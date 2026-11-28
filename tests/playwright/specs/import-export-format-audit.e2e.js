@@ -1474,6 +1474,13 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     const entries = unzipSync(new Uint8Array(await json.body()));
     expect(Object.keys(entries)).toEqual(['Second-board.json']);
     expect(JSON.parse(strFromU8(entries['Second-board.json']))).toMatchObject({ title: 'Second: board', comments: [] });
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/vikunja"]').first()).toBeVisible();
+    const vikunja = await page.request.get(`/api/export-all-boards/vikunja?boardIds=${extra.boardId}&fields=description`);
+    expect(vikunja.status()).toBe(200);
+    const archives = unzipSync(new Uint8Array(await vikunja.body()));
+    expect(Object.keys(archives)).toEqual(['Second-board.zip']);
+    const backup = unzipSync(archives['Second-board.zip']);
+    expect(strFromU8(backup['data.json'])).toContain('Second: board');
     const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]').first()).toBeVisible();
     const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
