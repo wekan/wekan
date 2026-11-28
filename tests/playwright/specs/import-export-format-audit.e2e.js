@@ -1448,6 +1448,9 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     await menu.click();
     const anchor = page.locator('a.export-all-boards-format[href*="/api/export-all-boards/markdown"]').first();
     await expect(anchor).toBeVisible();
+    for (const format of ['jira', 'obsidian', 'taiga', 'wrikeworkflow']) {
+      await expect(page.locator(`a.export-all-boards-format[href*="/api/export-all-boards/${format}"]`).last()).toBeVisible();
+    }
     const endpoint = '/api/export-all-boards/markdown';
     const response = await page.request.get(`${endpoint}?boardIds=${board.boardId},${extra.boardId},${other.boardId}&fields=description`);
     expect(response.status()).toBe(200);
