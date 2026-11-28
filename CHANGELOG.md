@@ -9,7 +9,8 @@ make changes there.
 
 Jira imports from **Jira Server and Data Center** as formatted
 text, with its people, watchers, worklogs and attachments, checked against
-**OpenProject's Jira Migrator**, and **OpenProject** is a List Sync source.
+**OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
+**Microsoft To Do**, **Google Tasks**, **KanbanFlow** and **Planka** too.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

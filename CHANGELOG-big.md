@@ -100,7 +100,8 @@ Which databases WeKan supports
 
 **In short:** Jira imports from **Jira Server and Data Center** as formatted
 text, with its people, watchers, worklogs and attachments, checked against
-**OpenProject's Jira Migrator**, and **OpenProject** is a List Sync source.
+**OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
+**Microsoft To Do**, **Google Tasks**, **KanbanFlow** and **Planka** too.
 
 This release adds the following new features:
 
@@ -127,8 +128,8 @@ maximum, an inherited name).
 
 </details>
 
-**List Sync** - a list kept in step with OpenProject, and with a Jira Data
-Center.
+**List Sync** - a list kept in step with OpenProject, a Jira Data Center and
+the services WeKan imports from through their API.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/410e2d584979d9c1167a35e99c3f5247785f1274">OpenProject is a Sync source, and Jira Sync takes a Data Center personal access token</a>. Thanks to xet7.</summary>
@@ -145,6 +146,26 @@ external id and the coverage report, with negative cases (malformed,
 shrinking and changing pages, a project identifier with a path in it), and
 `tests/playwright/specs/list-sync-error.e2e.js` saves an OpenProject source
 from the list menu.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1b11365ab2f32643321ecdcac61f0096f892b2be">Microsoft To Do, Google Tasks, KanbanFlow and Planka are Sync sources, one way</a>. Thanks to xet7.</summary>
+
+A list is kept in step with a Microsoft To Do list, a Google Tasks task list,
+a KanbanFlow board or a Planka board, with the same API clients, parsers and
+SSRF-guarded request as the import from their API
+(`models/lib/apiSyncSources.js`). Each parser gives a task its own id as the
+card's external id, so a re-fetched task updates its card. A hosted
+service's address is its own, whatever is typed; the Sync popup's "List what
+can be imported" button lists what the service has, with the sign-in typed
+there. Nothing is written back. The Sync documentation lists the npm API
+packages for these and other programs with their licenses, and why none is a
+dependency yet. `tests/apiSyncSources.test.cjs` checks the external ids, the
+sign-in, the fixed addresses and the fetcher, with negative cases (no token,
+Planka without its username, an attacker's address for a hosted service),
+and `tests/playwright/specs/list-sync-error.e2e.js` picks a To Do list from
+the popup and saves it.
 
 </details>
 
