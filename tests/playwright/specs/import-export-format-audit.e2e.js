@@ -2304,12 +2304,27 @@ test('Notion: a pasted database CSV imports, and a zip without a database is ref
       catch (e) { return `${e.error} ${e.reason}`; }
     }, Buffer.from(require('../../../node_modules/fflate').zipSync({ 'page.md': new Uint8Array([35, 32, 104, 105]) })).toString('base64'));
     expect(refused).toMatch(/^invalid-import-format .*no database CSV/);
-    await page.locator('#import-textarea').fill(`Name,Stage\n${expected.title},Doing\nOther,Review\n`);
+    await page.locator('#import-textarea').fill(`Name,Stage,Approved,Due\n${expected.title},Doing,Yes,10/10/2026\nOther,Review,No,\n`);
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     expect(db.find('lists', { boardId }).map(list => list.title).sort()).toEqual(expect.arrayContaining(['Doing', 'Review']));
     expect(db.find('cards', { boardId }).map(card => card.title).sort()).toEqual([expected.title, 'Other'].sort());
+    const Papa = require('papaparse');
+    const href = `/api/boards/${boardId}/export/notion`;
+    const response = await page.request.get(`${href}?fields=dates,custom-fields`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/csv');
+    const data = Papa.parse(await response.text(), { header: true, skipEmptyLines: true });
+    expect(data.errors).toEqual([]);
+    expect(data.data.find(row => row.Name === expected.title)).toMatchObject({ Status: 'Doing', Approved: 'Yes', Due: '10/10/2026' });
+    expect(data.data.find(row => row.Name === 'Other')).toMatchObject({ Status: 'Review', Approved: 'No', Due: '' });
+    expect(data.meta.fields).not.toContain('Swimlane');
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const selectedData = Papa.parse(await selected.text(), { header: true, skipEmptyLines: true });
+    expect(selectedData.meta.fields).not.toContain('Approved');
+    expect(selectedData.data.every(row => row.Due === '')).toBe(true);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
