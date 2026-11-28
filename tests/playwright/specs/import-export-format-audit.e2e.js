@@ -906,6 +906,47 @@ test('Trello ZIP export keeps same-named attachments separate and supports field
   }
 });
 
+test('Trello ZIP imports multiple boards without mixing same-named attachments', async ({ loggedInPage: page, user }) => {
+  const JSZip = require('jszip');
+  const zip = new JSZip();
+  const suffix = db.uniqueSuffix();
+  const boards = [['first', Buffer.from([0, 1, 255])], ['second', Buffer.from([0, 2, 255])]];
+  for (const [name, bytes] of boards) {
+    const title = name + suffix;
+    zip.file(`${title}/board.json`, JSON.stringify({
+      name: title, prefs: { background: 'blue', permissionLevel: 'private' },
+      lists: [{ id: 'list', name: 'List', pos: 1, closed: false }],
+      cards: [{ id: 'card', idList: 'list', name: title, pos: 1,
+        dateLastActivity: '2024-03-15T00:00:00.000Z',
+        attachments: [{ id: 'file', fileName: 'same.bin', name: 'same.bin', mimeType: 'application/octet-stream', isUpload: true }] }],
+      labels: [], members: [], actions: [], checklists: [],
+    }));
+    zip.file(`${title}/attachments/file_same.bin`, bytes);
+  }
+  const importedIds = [];
+  try {
+    await navigateInApp(page, '/import/trello');
+    await page.locator('.js-import-zip-file').setInputFiles({
+      name: 'boards.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    for (const [name, bytes] of boards) {
+      const imported = db.findOne('boards', { title: name + suffix });
+      expect(imported).toBeTruthy();
+      importedIds.push(imported._id);
+      const result = await page.request.get(`/api/boards/${imported._id}/export?authToken=${encodeURIComponent(user.token)}`);
+      expect(result.status()).toBe(200);
+      const restored = await result.json();
+      expect(restored.attachments).toHaveLength(1);
+      expect(Buffer.from(restored.attachments[0].file, 'base64')).toEqual(bytes);
+    }
+  } finally {
+    const ids = boards.map(([name]) => db.findOne('boards', { title: name + suffix })?._id).filter(Boolean);
+    db.cleanup({ boardIds: [...new Set([...importedIds, ...ids])] });
+  }
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
