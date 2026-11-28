@@ -1639,12 +1639,12 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
   try {
     await navigateInApp(page, '/import/clickup');
     await page.locator('#import-textarea').fill([
-      'Task ID,Task Name,Task Content,Status,Due date,Parent ID,Subtask IDs,Tags,Priority,List Name,Space Name',
+      'Task ID,Task Name,Task Content,Status,Due date,Parent ID,Subtask IDs,Tags,Priority,List Name,Space Name,Time Spent',
       // A cell holding a comma is quoted, as ClickUp's export (and WeKan's,
       // formatClickUpCsv) writes it; the unquoted tag list split into two cells
       // and moved every later column one to the right.
-      `t1,${expected.title},"Two of them, DN50",in progress,${Date.UTC(2026, 9, 10)},,[t2],"[${expected.label},web]",high,Website,From ClickUp`,
-      't2,Child task,,to do,,t1,,[],,Website,From ClickUp',
+      `t1,${expected.title},"Two of them, DN50",in progress,${Date.UTC(2026, 9, 10)},,[t2],"[${expected.label},web]",high,Website,From ClickUp,4500000`,
+      't2,Child task,,to do,,t1,,[],,Website,From ClickUp,',
     ].join('\r\n'));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1658,6 +1658,25 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
     const board = db.findOne('boards', { _id: boardId });
     expect(open.labelIds.map(id => board.labels.find(l => l._id === id).name).sort()).toEqual([expected.label, 'web'].sort());
     expect(db.find('swimlanes', { boardId }).map(lane => lane.title)).toContain('Website');
+    expect(open.spentTime).toBe(1.25);
+    const child = cards.find(card => card.title === 'Child task');
+    const Papa = require('papaparse');
+    const href = `/api/boards/${boardId}/export/clickup`;
+    const response = await page.request.get(`${href}?fields=description,labels,dates,subtasks,custom-fields`);
+    expect(response.status()).toBe(200);
+    const parsed = Papa.parse(await response.text(), { header: true, skipEmptyLines: true });
+    expect(parsed.errors).toEqual([]);
+    const task = parsed.data.find(row => row['Task ID'] === open._id);
+    expect(task).toMatchObject({
+      'Task Content': 'Two of them, DN50', 'List Name': 'Website', 'Due date': String(Date.UTC(2026, 9, 10)),
+      'Subtask IDs': `[${child._id}]`, 'Time Spent': '4500000', Priority: 'high',
+    });
+    expect(parsed.data.find(row => row['Task ID'] === child._id)['Parent ID']).toBe(open._id);
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
+      expect(row).toMatchObject({ Tags: '', Priority: '', 'Parent ID': '', 'Subtask IDs': '', 'Due date': '', 'Time Spent': '' });
+    }
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
