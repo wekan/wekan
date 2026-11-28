@@ -360,6 +360,55 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
   } finally { db.cleanup({ boardIds }); }
 });
 
+test('Markdown export preserves task details and honors the export selection', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [{ _id: 'md-label', name: 'Release notes', color: 'red' }] } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    description: 'A line of prose\n- [ ] Literal checkbox',
+    dueAt: new Date('2024-03-15T16:25:00.000Z'),
+    labelIds: ['md-label'],
+  } });
+  const checklistId = 'md-check-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'md-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId, title: 'Read   draft', isFinished: true, sort: 0 });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/markdown?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toContain('text/markdown');
+  expect(await download.text()).toContain([
+    '- [ ] Alpha Card #Release-notes @{2024-03-15} @@{16:25}',
+    '  A line of prose',
+    '  \\- [ ] Literal checkbox',
+    '  - [x] Read draft',
+  ].join('\n'));
+
+  for (const field of ['description', 'labels', 'dates', 'checklists']) {
+    const checkbox = page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`);
+    await expect(checkbox).toHaveAttribute('aria-checked', 'true');
+    await checkbox.click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  const body = await selected.text();
+  expect(body).toContain('- [ ] Alpha Card\n');
+  for (const detail of ['Release-notes', '2024-03-15', 'Literal checkbox', 'Read draft']) {
+    expect(body).not.toContain(detail);
+  }
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  const refused = await page.request.get(unauthorized.toString());
+  expect([401, 403]).toContain(refused.status());
+  expect(await refused.text()).not.toContain('Alpha Card');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
