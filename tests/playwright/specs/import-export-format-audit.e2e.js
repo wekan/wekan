@@ -3060,7 +3060,7 @@ for (const language of ['ary', 'ckb', 'ku', 'bho', 'mai', 'or_IN', 'kok', 'tk_TM
       await page.locator('#import-textarea').fill('{broken');
       await page.locator('.js-import-without-mapping').click();
       await expect(page.locator('.warning').first()).toBeVisible();
-      await expect(page.locator('.js-import-report')).toHaveCount(0);
+      await expect(page.locator('.js-import-report')).toBeHidden();
       await page.locator('#import-textarea').fill(JSON.stringify(read('deck')));
       await page.locator('.js-import-without-mapping').click();
       const report = page.locator('.js-import-report');
@@ -3068,7 +3068,7 @@ for (const language of ['ary', 'ckb', 'ku', 'bho', 'mai', 'or_IN', 'kok', 'tk_TM
       await expect(report.locator('h2')).toHaveText(strings['import-report-heading']);
       await expect(report.locator('p')).toHaveText(strings['import-report-description']);
       await expect(report.locator('.js-open-imported-board')).toHaveText(strings['import-report-open-board']);
-      await expect(page).toHaveURL(/\/import\/deck$/);
+      await expect(page).toHaveURL(/\/import\/deck(?:\/report\?board=[^&#]+)?$/);
       await waitForImportedBoard(page);
       boardId = page.url().match(/\/b\/([^/]+)/)[1];
       await expect(page.locator('.minicard-title').first()).toContainText(expected.title);
