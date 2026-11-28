@@ -13,8 +13,21 @@ const present = value => value !== undefined && value !== null && value !== '' &
 
 // The planning attributes as Sync reads them once selected; otherwise what the
 // one-time import does with them (a tag), as before.
-function issueRules(type, issue, estimateMapping, timeMappings, selected = new Set(), sprintField = null) {
+function issueRules(type, issue, estimateMapping, timeMappings, selected = new Set(), sprintField = null, markdown = false) {
   const planning = (field, otherwise) => (selected.has(field) ? mapped(field, true) : otherwise);
+  if (type === 'openproject') {
+    // What parseOpenProject reads of a work package (models/lib/externalParsers.js).
+    const link = target => mapped(target, true);
+    return { id: mapped('externalId'), subject: mapped('title'),
+      description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
+      dueDate: mapped('date_due'), startDate: mapped('date_started'), createdAt: mapped('date_creation'),
+      spentTime: mapped('spent_hours', true), estimatedTime: mapped('custom_fields', true),
+      remainingTime: mapped('custom_fields', true), percentageDone: mapped('custom_fields'),
+      storyPoints: mapped('custom_fields'),
+      _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
+        author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
+        version: link('tags'), parent: link('parent_ref') } };
+  }
   if (type === 'jira') {
     const fields = issue.fields || {};
     const timeRules = {}, trackingRules = { timeSpentSeconds: mapped('spentTime', true) };
@@ -25,7 +38,9 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     return { key: mapped('externalId'), fields: {
       ...(estimateMapping ? { [estimateMapping.estimateFieldId]: mapped('estimate') } : {}),
       summary: mapped('title'),
-      description: mapped('description', typeof fields.description === 'object'),
+      // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
+      // converted; only WeKan's own Markdown export is read as it is.
+      description: mapped('description', typeof fields.description === 'object' || !markdown),
       status: mapped('column_name'), labels: mapped('tags'), duedate: mapped('date_due'),
       assignee: mapped('owner_username'), reporter: mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
@@ -66,7 +81,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
 }
 
 function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, timeMappings = {}) {
-  if (!['jira', 'github', 'gitlab', 'gitea', 'forgejo'].includes(type)) throw new Error('Unsupported Sync coverage source.');
+  if (!['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject'].includes(type)) throw new Error('Unsupported Sync coverage source.');
+  const markdown = !!raw && !Array.isArray(raw) && raw.wekanTextFormat === 'markdown';
   const selected = new Set(fields === undefined ? ['title', 'description'] : fields);
   const rows = new Map();
   let occurrences = 0, omittedOccurrences = 0, excludedItems = 0, shortenedPaths = false;
@@ -107,23 +123,31 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       else if (rule.converted) add(path, 'converted', rule.target);
     }
   };
-  const issues = Array.isArray(raw) ? raw : raw.issues;
+  const workPackages = type === 'openproject' && !Array.isArray(raw);
+  const issues = Array.isArray(raw) ? raw
+    : (workPackages ? (raw._embedded && raw._embedded.elements) || [] : raw.issues);
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint || null : null;
-  const issuePath = Array.isArray(raw) ? '/*' : '/issues/*';
+  const issuePath = Array.isArray(raw) ? '/*' : (workPackages ? '/_embedded/elements/*' : '/issues/*');
   for (const issue of issues) {
     if (['github', 'gitea', 'forgejo'].includes(type) && issue.pull_request) {
       excludedItems++;
       add(issuePath, 'excluded-item');
       continue;
     }
-    inspect(issue, issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField), issuePath);
+    inspect(issue, issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown), issuePath);
   }
-  if (!Array.isArray(raw)) {
+  if (workPackages) {
+    // The collection's counters are transport state (server/lib/listSyncFetch.js).
+    inspect(raw, { _type: mapped('externalId'), total: mapped('externalId'), count: mapped('externalId'),
+      pageSize: mapped('externalId'), offset: mapped('externalId'), _embedded: { elements: mapped('externalId') } }, '');
+  } else if (!Array.isArray(raw)) {
     // Pagination counters/tokens are transport state, not issue data. Other
     // envelope extensions remain visible in the report.
     const envelope = { issues: mapped('externalId'), startAt: mapped('externalId'),
       maxResults: mapped('externalId'), total: mapped('externalId'), isLast: mapped('externalId'),
       nextPageToken: mapped('externalId'), board: { name: mapped('board.name') },
+      // WeKan's own Jira export saying its text is Markdown (jiraWikiMarkup.js).
+      wekanTextFormat: mapped('externalId'),
       // Which field is the Sprint (server/lib/listSyncFetch.js), not issue data.
       ...(sprintField ? { schema: mapped('externalId') } : {}) };
     inspect(raw, envelope, '');

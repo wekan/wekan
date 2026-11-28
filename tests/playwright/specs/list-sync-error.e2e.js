@@ -65,3 +65,24 @@ test('nonmembers cannot change Sync creation or archival settings',async({page,u
  expect(result).toBe('not-authorized');
  expect(db.findOne('lists',{_id:list._id}).syncSource).toEqual(original);
 });
+
+// OpenProject as a Sync source (2026-11-28): the list menu's Sync offers it,
+// with title and description to sync (no Sync planning for it), and saves it.
+test('list Sync offers OpenProject and saves it with its project identifier',async({page,user,board})=>{
+ const card=db.find('cards',{boardId:board.boardId})[0];
+ await loginWithToken(page,user.id,user.token);await openBoard(page,board.boardId,board.slug);
+ await page.evaluate(list=>{Popup.close();Popup.open('listSync',{dataContext:list})({currentTarget:document.body,target:document.body,preventDefault(){},stopPropagation(){}});},db.findOne('lists',{_id:card.listId}));
+ const picker=page.locator('.pop-over .js-list-sync-type');
+ await expect(picker.locator('option[value="openproject"]')).toHaveText('OpenProject');
+ await picker.selectOption('openproject');
+ await expect(page.locator('.js-toggle-sync-field')).toHaveCount(2);
+ await expect(page.locator('.js-toggle-sync-field[data-field="releases"]')).toHaveCount(0);
+ await page.locator('.js-list-sync-url').fill('https://example.invalid');
+ await page.locator('.js-list-sync-project-key').fill('demo-project');
+ await page.locator('.js-list-sync-save').click();
+ await expect.poll(()=>(db.findOne('lists',{_id:card.listId}).syncSource||{}).type).toBe('openproject');
+ expect(db.findOne('lists',{_id:card.listId}).syncSource.projectKey).toBe('demo-project');
+ // Negative: the server refuses planning fields OpenProject has none of.
+ const result=await page.evaluate(async id=>{try{await Meteor.callAsync('setListSyncSource',id,{type:'openproject',url:'https://example.invalid',projectKey:'demo-project',fields:['title','releases']});return 'accepted';}catch(error){return 'rejected';}},card.listId);
+ expect(result).toBe('rejected');
+});

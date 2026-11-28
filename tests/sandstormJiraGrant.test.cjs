@@ -26,7 +26,9 @@ console.log('  ok - a Jira list asks the Powerbox for a grant that keeps the sig
 // The fetcher sends no Authorization in a grain (the proxy owns it), and a
 // Jira source in a grain needs no token of WeKan's own: a marker says so.
 const fetchSrc = read('server/lib/listSyncFetch.js');
-assert.match(fetchSrc, /const headers = inGrain\(\) \? \{ Accept: 'application\/json' \} : \{ Authorization: `Basic \$\{auth\}`, Accept: 'application\/json' \};/);
+// Since 2026-11-28 the sign-in outside a grain is jiraAuthorization's (Basic,
+// or Bearer for a Data Center personal access token); in a grain still none.
+assert.match(fetchSrc, /const headers = inGrain\(\) \? \{ Accept: 'application\/json' \} : \{ Authorization: jiraAuthorization\(base, credential\), Accept: 'application\/json' \};/);
 const methods = read('server/methods/listSync.js');
 assert.match(methods, /source\.type === 'jira' && Meteor\.settings\?\.public\?\.sandstorm\) \{[\s\S]{0,200}credential = \{ token: SANDSTORM_GRANT_HOLDS_SIGN_IN, username: '', sourceKey \};/);
 // Negative: only Jira, only in a grain - GitLab sends its token in the query,

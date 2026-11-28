@@ -138,17 +138,18 @@ write-back is GitLab's only). What is left:
 - **History of a sync**: what a sync replaced goes to that list's (swimlane's,
   card's) History, newest visible; now an item that went away is archived and
   a changed title or description is overwritten when not edited locally.
-- **OpenProject as a Sync source**: its parser gives no external id per work
-  package (`models/lib/externalParsers.js`), so a sync would recreate every
-  card each run; it needs one, and a fetcher in `server/lib/listSyncFetch.js`.
 - **Two-way sync** for Jira and OpenProject, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`): a card's changes written back.
-- **The rest of their data shown in WeKan**: from Jira the issue history,
-  watchers, affected versions, single worklog entries, the images of the
-  markup linked to their attachments, remote links and votes; from OpenProject
-  its work package relations, watchers, journals (history), time entries,
-  versions, categories and custom field types. Each is imported, shown on the
-  card or board, exported back, and kept by Sync.
+- **The rest of their data shown in WeKan**: from Jira the issue history
+  (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
+  so how an imported row behaves under undo needs a decision first - and the
+  voters (a search gives only the count, which is imported); from OpenProject
+  its journals (history), time entries and custom field types, and its
+  sprints and versions in Sync (Sync offers it title and description). Each is
+  imported, shown on the card or board, exported back, and kept by Sync.
+  Watchers, affected versions, worklog entries, web links, votes and the
+  markup's images came in on 2026-11-28 for Jira, and OpenProject is a Sync
+  source.
 
 ## Need accounts on the tools, or a running copy of one
 
@@ -167,8 +168,9 @@ not have:
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
   import was compared on 2026-11-28 with OpenProject's Jira Migrator
   (opf/openproject `app/workers/import/jira_*`, which reads
-  `/rest/api/2/search?fields=*all&expand=changelog`) without one; what it
-  migrates and WeKan does not is in the feature requests above.
+  `/rest/api/2/search?fields=*all&expand=changelog`) without one, and
+  OpenProject's Sync against its documented API v3 without a running copy;
+  what is not imported yet is in the feature requests above.
 - Each tool's newest release, checked with a real export file of it: Planner,
   Wrike, Teamwork, Businessmap, MeisterTask, Quire and Jira - the
   proprietary ones, whose current export is only seen with an account

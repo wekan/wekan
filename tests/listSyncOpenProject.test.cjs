@@ -1,0 +1,120 @@
+'use strict';
+
+// OpenProject as a List Sync source (2026-11-28), and Jira's Data Center
+// personal access token in Sync too:
+//   * parseOpenProject gives each work package its id as `externalId`, so a
+//     re-fetched work package updates the card it made instead of a new one;
+//   * the fetcher reads every status and every page of
+//     /api/v3/projects/<project>/work_packages with Basic apikey:KEY;
+//   * the coverage report knows a work package's fields;
+//   * Jira Sync sends a token with no username as Bearer, outside Cloud.
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
+
+const root = path.join(__dirname, '..');
+
+function harness(responses) {
+  const calls = [];
+  const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
+    ...require('../models/lib/listSyncIssueDetails.js'),
+    fetchSafe: async (url, options) => {
+      calls.push({ url, options });
+      const response = responses.shift();
+      if (!response) throw new Error('Unexpected request');
+      return { ok: true, headers: new Headers(response.headers || {}), json: async () => response.body };
+    } };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/export /g, ''), context);
+  return { context, calls };
+}
+
+const wp = (id, subject) => ({ _type: 'WorkPackage', id, subject, description: { raw: `About ${subject}` },
+  _links: { status: { title: 'In progress' } } });
+const config = { url: 'https://openproject.example/', projectKey: 'demo-project' };
+
+test('OpenProject: every page and status, with the API key as Basic apikey', async () => {
+  const { context, calls } = harness([
+    { body: { _type: 'WorkPackageCollection', total: 3, count: 2, pageSize: 100, offset: 1, _embedded: { elements: [wp(1, 'One'), wp(2, 'Two')] } } },
+    { body: { _type: 'WorkPackageCollection', total: 3, count: 1, pageSize: 100, offset: 2, _embedded: { elements: [wp(3, 'Three')] } } },
+  ]);
+  const result = await context.fetchOpenProjectWorkPackages(config, { token: 'KEY' });
+  assert.deepEqual(Array.from(result._embedded.elements, e => e.id), [1, 2, 3]);
+  assert.equal(result.total, 3);
+  const first = new URL(calls[0].url);
+  assert.equal(first.origin + first.pathname, 'https://openproject.example/api/v3/projects/demo-project/work_packages');
+  assert.equal(first.searchParams.get('filters'), '[]', 'closed work packages too');
+  assert.equal(first.searchParams.get('offset'), '1');
+  assert.equal(new URL(calls[1].url).searchParams.get('offset'), '2');
+  assert.equal(calls[0].options.headers.Authorization, `Basic ${Buffer.from('apikey:KEY').toString('base64')}`);
+  assert.equal(calls[0].options.maxRedirects, 0, 'through the SSRF guard, no redirect');
+  assert.match(fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8'),
+    /LIST_SYNC_FETCHERS = \{[^}]*openproject: fetchOpenProjectWorkPackages,/, 'the sync job finds the fetcher');
+});
+
+test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
+  const cases = [
+    [{ body: { total: 2, _embedded: {} } }],
+    [{ body: { total: 2, _embedded: { elements: [wp(1, 'a')] } } }, { body: { total: 2, _embedded: { elements: [] } } }],
+    [{ body: { total: 2, _embedded: { elements: [wp(1, 'a')] } } }, { body: { total: 3, _embedded: { elements: [wp(2, 'b')] } } }],
+    [{ body: { total: 1, _embedded: { elements: [wp(1, 'a'), wp(2, 'b')] } } }],
+    [{ body: { total: 100001, _embedded: { elements: [] } } }],
+  ];
+  for (const responses of cases) {
+    const { context } = harness(responses);
+    await assert.rejects(context.fetchOpenProjectWorkPackages(config, { token: 'KEY' }));
+  }
+  const empty = harness([{ body: { total: 0, _embedded: { elements: [] } } }]);
+  assert.equal((await empty.context.fetchOpenProjectWorkPackages(config, { token: 'KEY' }))._embedded.elements.length, 0);
+  // A project identifier cannot add a path or a query.
+  for (const projectKey of ['../admin', 'a/b', 'a?x=1', '', 'a b']) {
+    const { context, calls } = harness([]);
+    await assert.rejects(context.fetchOpenProjectWorkPackages({ ...config, projectKey }, { token: 'KEY' }), /project identifier/);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('Jira Sync: a Data Center personal access token is Bearer, Cloud stays Basic', () => {
+  const { context } = harness([]);
+  assert.equal(context.jiraAuthorization('https://jira.example.org', { token: 'PAT' }), 'Bearer PAT');
+  assert.equal(context.jiraAuthorization('https://jira.example.org', { username: 'anna', token: 'pw' }), `Basic ${Buffer.from('anna:pw').toString('base64')}`);
+  assert.equal(context.jiraAuthorization('https://acme.atlassian.net', { token: 'T' }), `Basic ${Buffer.from(':T').toString('base64')}`,
+    'negative: Cloud never gets a Bearer API token');
+});
+
+test('the parser gives a work package its id as externalId, and OpenProject is a Sync source', async () => {
+  const { parseOpenProject, SYNC_CAPABLE_SOURCES } = await import(pathToFileURL(path.join(root, 'models/lib/externalParsers.js')).href);
+  const parsed = parseOpenProject({ _embedded: { elements: [wp(7, 'Seven'), { subject: 'No id' }] } });
+  assert.equal(parsed.tasks[0].externalId, '7');
+  assert.equal(parsed.tasks[0].title, 'Seven');
+  assert.equal('externalId' in parsed.tasks[1], false, 'negative: no id, no externalId');
+  assert.ok(SYNC_CAPABLE_SOURCES.includes('openproject'));
+  // The popup names it and offers what Sync writes for it.
+  const ui = fs.readFileSync(path.join(root, 'client/components/lists/listHeader.js'), 'utf8');
+  assert.match(ui, /openproject: 'OpenProject'/);
+});
+
+test('the coverage report reads a work package collection', () => {
+  const { describeSyncSourceCoverage } = require('../server/lib/listSyncSourceCoverage.js');
+  const raw = { _type: 'WorkPackageCollection', total: 1, count: 1, _embedded: { elements: [{
+    ...wp(1, 'One'), dueDate: '2026-12-01', lockVersion: 3, _links: { status: { title: 'New' }, project: { title: 'Demo' } },
+  }] } };
+  const report = describeSyncSourceCoverage('openproject', raw, ['title', 'description']);
+  assert.equal(report.sourceItems, 1);
+  const paths = report.rows.map(r => `${r.path}:${r.reason}`);
+  assert.ok(paths.includes('/_embedded/elements/*/lockVersion:unmapped'), paths.join(' '));
+  assert.ok(paths.includes('/_embedded/elements/*/_links/project:unmapped'));
+  assert.ok(!paths.some(p => p.startsWith('/_embedded/elements/*/subject')), 'the title is synced');
+  assert.ok(!paths.some(p => /^\/(total|count|_type)/.test(p)), 'collection counters are no data');
+  // Jira: a wiki-markup description is converted; WeKan's own Markdown export is not.
+  const jira = issues => describeSyncSourceCoverage('jira', issues, ['title', 'description']);
+  const converted = r => r.rows.some(row => row.path === '/issues/*/fields/description' && row.reason === 'converted');
+  assert.equal(converted(jira({ issues: [{ key: 'A-1', fields: { description: 'h1. x' } }] })), true);
+  assert.equal(converted(jira({ wekanTextFormat: 'markdown', issues: [{ key: 'A-1', fields: { description: '# x' } }] })), false);
+  assert.ok(!jira({ wekanTextFormat: 'markdown', issues: [] }).rows.some(r => r.path === '/wekanTextFormat'));
+});

@@ -933,7 +933,8 @@ const syncFieldLabel = field => ({ spentTime: 'spent-time-hours', estimate: 'scr
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type ? ['title', 'description', 'releases'] : ['title', 'description']);
+    // OpenProject: no Sync planning yet (models/lib/listSyncPlanning.js).
+    : type && type !== 'openproject' ? ['title', 'description', 'releases'] : ['title', 'description']);
 
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
@@ -1091,6 +1092,7 @@ Template.listSyncPopup.helpers({
       gitlab: 'GitLab',
       gitea: 'Gitea',
       forgejo: 'Forgejo',
+      openproject: 'OpenProject',
     };
     return labels[type] || type;
   },

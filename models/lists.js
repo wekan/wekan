@@ -355,7 +355,8 @@ Lists.attachSchema(
     },
     'syncSource.type': {
       /**
-       * which parser/fetcher to use: 'jira' | 'github' | 'gitlab' | 'gitea'
+       * which parser/fetcher to use: 'jira' | 'github' | 'gitlab' | 'gitea' |
+       * 'forgejo' | 'openproject'
        */
       type: String,
       optional: true,
@@ -370,7 +371,7 @@ Lists.attachSchema(
     'syncSource.projectKey': {
       /**
        * Jira project key, or "owner/repo" for GitHub/Gitea, or numeric project
-       * id for GitLab
+       * id for GitLab, or the project's id or identifier for OpenProject
        */
       type: String,
       optional: true,

@@ -220,15 +220,24 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   throw new Error('Sync pagination did not finish');
 }
 
+// Basic USERNAME:TOKEN - Cloud's email and API token, or a Server and Data
+// Center username and password - and, with no username outside Cloud, a Data
+// Center personal access token, which Jira takes only as Bearer (the import's
+// attachment sign-in decides the same, models/lib/importAttachmentAuth.js).
+export function jiraAuthorization(base, credential) {
+  const username = String((credential && credential.username) || '').trim();
+  if (!username && !new URL(base).hostname.endsWith('.atlassian.net')) return `Bearer ${credential.token}`;
+  return `Basic ${Buffer.from(`${username}:${credential.token}`).toString('base64')}`;
+}
+
 export async function fetchJiraIssues(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
   const query = `project=${syncSource.projectKey}`;
   const jql = encodeURIComponent(query);
   const url = `${base}/rest/api/2/search?jql=${jql}&maxResults=200`;
-  const auth = Buffer.from(`${credential.username || ''}:${credential.token}`).toString('base64');
   // In a grain the Powerbox grant carries the Jira sign-in (egress.mjs
   // syncApiRoot): the bridge proxy owns Authorization, so none is sent.
-  const headers = inGrain() ? { Accept: 'application/json' } : { Authorization: `Basic ${auth}`, Accept: 'application/json' };
+  const headers = inGrain() ? { Accept: 'application/json' } : { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
   const fields = Array.isArray(syncSource.fields) ? syncSource.fields : [];
   const planning = { releases: fields.includes('releases'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
@@ -351,8 +360,39 @@ export async function gitlabWrite(syncSource, credential, method, path, body) {
   try { return await response.json(); } catch (error) { throw new Error(`${origin} did not answer with JSON`); }
 }
 
+// OpenProject: GET /api/v3/projects/<id or identifier>/work_packages, every
+// status (the default filter leaves closed ones out, and a closed work package
+// is not one that went away), 100 a page; `offset` is the page number. The
+// API key is Basic apikey:KEY. The pages come back as one collection, the
+// shape parseOpenProject reads for import.
+export async function fetchOpenProjectWorkPackages(syncSource, credential) {
+  const base = String(syncSource.url || '').replace(/\/+$/, '');
+  const project = String(syncSource.projectKey || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(project)) throw new Error('Invalid OpenProject project identifier');
+  const headers = inGrain() ? { Accept: 'application/hal+json' } : {
+    Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}`, Accept: 'application/hal+json',
+  };
+  const elements = [];
+  let total;
+  for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
+    const url = `${base}/api/v3/projects/${encodeURIComponent(project)}/work_packages?pageSize=100&offset=${page}&filters=${encodeURIComponent('[]')}`;
+    const { body } = await fetchJson(url, headers);
+    const rows = body && body._embedded && body._embedded.elements;
+    if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0) throw new Error('Invalid OpenProject page');
+    if (total !== undefined && total !== body.total) throw new Error('OpenProject results changed during pagination; retry sync');
+    total = body.total;
+    if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
+    elements.push(...rows);
+    if (elements.length > total) throw new Error('Invalid OpenProject result count');
+    if (elements.length === total) return { _type: 'WorkPackageCollection', total, count: total, _embedded: { elements } };
+    if (!rows.length) throw new Error('Incomplete OpenProject pagination');
+  }
+  throw new Error('Sync pagination did not finish');
+}
+
 export const LIST_SYNC_FETCHERS = {
   jira: fetchJiraIssues,
+  openproject: fetchOpenProjectWorkPackages,
   github: fetchGithubIssues,
   gitea: fetchGiteaIssues,
   forgejo: fetchGiteaIssues,

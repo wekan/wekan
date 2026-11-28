@@ -517,6 +517,8 @@ export function parseOpenProject(data) {
     ].filter(Boolean);
     return {
       ...(files.length ? { attachments: files } : {}),
+      // The work package's id: what List Sync matches a card by.
+      ...(id !== undefined ? { externalId: id } : {}),
       ref: id,
       parent_ref: halId(links.parent),
       dependencies,
@@ -1381,6 +1383,7 @@ export const EXTERNAL_PARSERS = {
 // Sync-capable sources: sources whose normalized tasks carry `externalId`, so
 // models/lib/listSyncReconcile.js can match a re-fetched item back to the
 // card it already created. Deliberately a SUBSET of EXTERNAL_PARSERS -
-// deck/openproject/asana/zenkit/markdown parsers do not emit externalId yet,
-// so listing them here would silently recreate every card on every sync run.
-export const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo'];
+// deck/asana/zenkit/markdown parsers do not emit externalId yet, so listing
+// them here would silently recreate every card on every sync run. OpenProject
+// does since 2026-11-28 (the work package's id).
+export const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject'];

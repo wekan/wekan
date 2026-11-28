@@ -394,7 +394,9 @@ test('the settings, fetchers, schemas and both write paths are wired (source che
   const ui = read('client/components/lists/listHeader.js');
   assert.match(ui, /'remainingEstimate', 'sprint', 'releases'\]/);
   assert.match(ui, /type === 'gitlab' \? \['title', 'description', 'estimate', 'sprint', 'releases'\]/);
-  assert.match(ui, /type \? \['title', 'description', 'releases'\]/);
+  // Every other source offers releases; OpenProject (a Sync source since
+  // 2026-11-28) has no Sync planning, so it offers title and description only.
+  assert.match(ui, /type && type !== 'openproject' \? \['title', 'description', 'releases'\]/);
   assert.match(read('client/components/lists/listHeader.jade'), /if syncPlanningEnabled\n\s+p\.quiet\.js-list-sync-planning-hint/);
   assert.match(read('server/lib/tests/index.js'), /import '\.\/listSyncPlanning\.tests';/);
 });
