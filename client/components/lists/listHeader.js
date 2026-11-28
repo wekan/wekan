@@ -1183,7 +1183,8 @@ Template.listSyncPopup.events({
     const token = tpl.$('.js-list-sync-token').val() || '';
     const username = (tpl.$('.js-list-sync-username').val() || '').trim();
     const url = (tpl.$('.js-list-sync-url').val() || '').trim();
-    const credentials = API_SYNC_SOURCES[type].sign === 'token' ? { token } : { url, username, password: token };
+    const sign = API_SYNC_SOURCES[type].sign;
+    const credentials = sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token } : { url, username, password: token };
     tpl.syncFinding.set(true);
     tpl.syncFindMessage.set('');
     try {

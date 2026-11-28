@@ -49,6 +49,13 @@ const API_IMPORT_SERVICES = [
   { key: 'googlekeep', name: 'Google Keep', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  // One list of a Trello board, for List Sync only (models/lib/apiSyncSources.js):
+  // the Sync popup lists what there is with apiImportList; it is no import of
+  // the import page - a whole board is imported by server/trelloApiImport.js.
+  { key: 'trellolist', name: 'Trello (one list)', syncOnly: true, fields: [
+    { name: 'key', label: 'trello-api-key', required: true },
+    { name: 'token', label: 'trello-api-token', secret: true, required: true },
+  ] },
 ];
 
 const MAX_FIELD_LENGTH = 4096;

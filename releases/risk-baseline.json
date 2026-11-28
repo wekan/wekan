@@ -203,7 +203,11 @@
     "models/lib/apiImport/planka.js": [
       "https://github\\.com/plankanban/.*"
     ],
+    "models/lib/apiImport/trellolist.js": [
+      "https://api\\.trello\\.com(/.*)?"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.trello\\.com(/.*)?",
       "https://graph\\.microsoft\\.com(/.*)?",
       "https://tasks\\.googleapis\\.com(/.*)?",
       "https://kanbanflow\\.com(/.*)?"

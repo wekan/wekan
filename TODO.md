@@ -127,11 +127,9 @@ write-back is GitLab's only). What is left:
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
   Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
   ways), Gitea, Forgejo, OpenProject, Microsoft To Do, Google Tasks,
-  KanbanFlow and Planka (one way). Left:
+  KanbanFlow, Planka and a Trello list (one way). Left:
   - Sync of a **swimlane** and of a single **card**, with Sync settings in
     their menus, as the list's.
-  - **Trello** as a Sync source: a Trello list's cards (GET
-    /1/lists/<id>/cards) in a WeKan list; its import reads a whole board.
   - **Asana, Todoist, ClickUp, Linear, monday.com, Notion, Wrike, Taiga,
     Redmine** and the other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as

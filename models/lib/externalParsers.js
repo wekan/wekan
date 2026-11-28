@@ -40,6 +40,7 @@ import { SANDSTORM_APPS, sandstormParser } from './sandstorm/grainApps.js';
 import { parseKanbanflowApi } from './kanbanflowApiFormat.js';
 import { parseBasecampApi } from './basecampApiFormat.js';
 import { parseGoogleTasksApi } from './googletasksApiFormat.js';
+import { parseTrelloListApi } from './trelloListApiFormat.js';
 import { parseGoogleKeepApi } from './googlekeepApiFormat.js';
 import { issueAttachments } from './issueAttachments.js';
 import { parseICalendar } from './icalendarFormat.js';
@@ -1368,6 +1369,7 @@ export const EXTERNAL_PARSERS = {
   kanbanflow: parseKanbanflowApi,
   basecamp: parseBasecampApi,
   googletasks: parseGoogleTasksApi,
+  trellolist: parseTrelloListApi,
   googlekeep: parseGoogleKeepApi,
   // Calendars and chats. Mail, Slack, Google Takeout and Evernote are read on
   // the server (models/import.js): their decoders are server-only.

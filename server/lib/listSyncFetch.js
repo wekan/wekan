@@ -25,6 +25,7 @@ import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as plankaClient from '/models/lib/apiImport/planka';
+import * as trellolistClient from '/models/lib/apiImport/trellolist';
 // Jira's Sprint field schema, as models/lib/jiraScrumPlanning.js
 // JIRA_PLANNING_SCHEMA.sprint names it (tests/listSyncPlanning.test.cjs keeps
 // the two the same).
@@ -422,6 +423,7 @@ export const LIST_SYNC_FETCHERS = {
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
+  trellolist: apiSyncFetcher('trellolist', () => trellolistClient),
   jira: fetchJiraIssues,
   openproject: fetchOpenProjectWorkPackages,
   github: fetchGithubIssues,

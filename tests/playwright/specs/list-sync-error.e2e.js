@@ -123,3 +123,29 @@ test('list Sync offers Microsoft To Do: the list button fills in the To Do list,
  await page.evaluate(async id=>Meteor.callAsync('setListSyncSource',id,{type:'mstodo',url:'https://attacker.example',projectKey:'AAMk-work',token:null}),card.listId);
  expect(db.findOne('lists',{_id:card.listId}).syncSource.url).toBe('https://graph.microsoft.com');
 });
+
+// A Trello list as a Sync source: the API key in the username field, the
+// token as the credential, both sent only to list what there is.
+test('list Sync offers a Trello list: the list button sends the key and the token',async({page,user,board})=>{
+ const card=db.find('cards',{boardId:board.boardId})[0];
+ await loginWithToken(page,user.id,user.token);await openBoard(page,board.boardId,board.slug);
+ await page.evaluate(()=>{
+  const original=Meteor.callAsync;
+  window.__listCalls=[];
+  Meteor.callAsync=function(name,...args){
+   if(name==='apiImportList'){window.__listCalls.push(args);return Promise.resolve([{id:'a'.repeat(24),name:'Home / Doing'}]);}
+   return original.apply(this,[name,...args]);
+  };
+ });
+ await page.evaluate(list=>{Popup.close();Popup.open('listSync',{dataContext:list})({currentTarget:document.body,target:document.body,preventDefault(){},stopPropagation(){}});},db.findOne('lists',{_id:card.listId}));
+ await page.locator('.pop-over .js-list-sync-type').selectOption('trellolist');
+ await expect(page.locator('.pop-over .js-list-sync-type option[value="trellolist"]')).toHaveText('Trello');
+ await expect(page.locator('.pop-over .js-list-sync-url')).toHaveCount(0);
+ await page.locator('.js-list-sync-username').fill('trello-key');
+ await page.locator('.js-list-sync-token').fill('trello-token');
+ await page.locator('.js-list-sync-find').click();
+ await expect(page.locator('.js-list-sync-project-key')).toHaveValue('a'.repeat(24));
+ expect(await page.evaluate(()=>window.__listCalls)).toEqual([['trellolist',{key:'trello-key',token:'trello-token'}]]);
+ await page.locator('.js-list-sync-save').click();
+ await expect.poll(()=>(db.findOne('lists',{_id:card.listId}).syncSource||{}).url).toBe('https://api.trello.com');
+});

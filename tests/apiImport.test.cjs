@@ -20,7 +20,11 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi' };
 
 (async () => {
-  assert.deepEqual(API_IMPORT_SERVICES.map(s => s.key), KEYS);
+  // The import page's services; trellolist is for List Sync only
+  // (tests/apiSyncSources.test.cjs), refused by apiImportFetch.
+  assert.deepEqual(API_IMPORT_SERVICES.filter(s => !s.syncOnly).map(s => s.key), KEYS);
+  assert.deepEqual(API_IMPORT_SERVICES.filter(s => s.syncOnly).map(s => s.key), ['trellolist']);
+  assert.match(read('server/apiImport.js'), /if \(apiImportService\(service\)\.syncOnly\) throw new Meteor\.Error\('api-import-unknown-service'\);/);
   // The credentials a call may carry.
   assert.deepEqual(cleanApiImportCredentials('planka', { url: ' https://planka.example.org/ ', username: ' me ', password: ' p w ' }),
     { url: 'https://planka.example.org', username: 'me', password: ' p w ' }, 'a secret is kept exactly, the rest trimmed');

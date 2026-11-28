@@ -23,6 +23,11 @@ const documents = {
     tasks: [{ _id: 'K1', name: 'Buy milk', columnId: 'C1' }, { _id: 'K2', name: 'Post a letter', columnId: 'C1' }] },
   planka: { planka: { item: { id: 'B1', name: 'Board' }, included: { lists: [{ id: 'P', name: 'To do', position: 1 }],
     cards: [{ id: 'P1', name: 'Buy milk', listId: 'P', position: 1 }, { id: 'P2', name: 'Post a letter', listId: 'P', position: 2 }] } } },
+  trellolist: { trello: true, list: { id: 'a'.repeat(24), name: 'Doing' }, cards: [
+    { id: 'c'.repeat(24), name: 'Post a letter', pos: 2, closed: true, labels: [{ name: 'Mail', color: 'blue' }] },
+    { id: 'b'.repeat(24), name: 'Buy milk', desc: 'Two', pos: 1, due: '2026-12-01T10:00:00.000Z', dueComplete: true,
+      labels: [{ name: '', color: 'red' }, { name: 'x', color: 'not-a-colour' }] },
+  ] },
 };
 
 test('each service is a Sync source, and its parser gives every task its id as externalId', async () => {
@@ -42,6 +47,36 @@ test('each service is a Sync source, and its parser gives every task its id as e
   for (const type of ['teams', 'onenote', 'googlekeep', 'basecamp']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
 });
 
+test('Trello: a list\'s cards, the key and token only in the Authorization header', async () => {
+  const { parseTrelloListApi } = await load('models/lib/trelloListApiFormat.js');
+  const { tasks } = parseTrelloListApi(documents.trellolist);
+  assert.deepEqual(tasks.map(t => t.title), ['Buy milk', 'Post a letter'], 'in Trello\'s order');
+  assert.deepEqual([tasks[0].description, tasks[0].date_due, tasks[0].due_complete], ['Two', '2026-12-01T10:00:00.000Z', true]);
+  assert.deepEqual(tasks[0].tags, [{ name: 'red', color: 'red' }, { name: 'x' }], 'an unknown colour is left out');
+  assert.equal(tasks[1].archived, true, 'an archived card is archived');
+  assert.deepEqual(apiSync.apiSyncCredentials('trellolist', {}, { username: ' KEY ', token: 'TOK' }), { key: 'KEY', token: 'TOK' });
+  assert.throws(() => apiSync.apiSyncCredentials('trellolist', {}, { token: 'TOK' }), /API key/, 'negative: no key');
+  const client = await load('models/lib/apiImport/trellolist.js');
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push({ url, options });
+    if (url.includes('/members/me/boards')) return [{ name: 'Home', lists: [{ id: 'a'.repeat(24), name: 'Doing' }, { id: 'bad', name: 'x' }] }];
+    if (url.includes('/cards')) return documents.trellolist.cards;
+    return { name: 'Doing' };
+  };
+  assert.deepEqual(await client.list({ key: 'KEY', token: 'TOK' }, request), [{ id: 'a'.repeat(24), name: 'Home / Doing' }]);
+  const fetched = await client.fetch({ key: 'KEY', token: 'TOK' }, 'a'.repeat(24), request);
+  assert.equal(fetched.list.name, 'Doing');
+  assert.ok(calls.every(c => new URL(c.url).origin === 'https://api.trello.com' && !c.url.includes('KEY') && !c.url.includes('TOK')),
+    'only api.trello.com, and no secret in any URL');
+  assert.ok(calls.every(c => c.options.headers.Authorization === 'OAuth oauth_consumer_key="KEY", oauth_token="TOK"'));
+  assert.ok(calls.some(c => c.url.includes('filter=all')), 'archived cards too, so they are archived in WeKan');
+  await assert.rejects(client.fetch({ key: 'KEY', token: 'TOK' }, '../members/me', request), /Choose a Trello list/,
+    'negative: a list id cannot add a path');
+  await assert.rejects(client.list({ key: 'K"EY', token: 'TOK' }, request), /character/, 'negative: no header injection');
+  assert.throws(() => parseTrelloListApi({ trello: true, cards: [] }), /Trello list data/);
+});
+
 test('the sign-in: a token, or Planka\'s address, username and password', () => {
   assert.deepEqual(apiSync.apiSyncCredentials('mstodo', {}, { token: 'GRAPH' }), { token: 'GRAPH' });
   assert.deepEqual(apiSync.apiSyncCredentials('planka', { url: 'https://planka.example' }, { username: ' ann ', token: 'pw' }),
@@ -57,6 +92,7 @@ test('a hosted service\'s address is its own, whatever is typed', () => {
   assert.equal(normalizeSyncSource({ type: 'mstodo', url: 'https://attacker.example', projectKey: 'L1' }).url, 'https://graph.microsoft.com');
   assert.equal(normalizeSyncSource({ type: 'googletasks', projectKey: 'L1' }).url, 'https://tasks.googleapis.com');
   assert.equal(normalizeSyncSource({ type: 'kanbanflow', projectKey: 'B1' }).url, 'https://kanbanflow.com');
+  assert.equal(normalizeSyncSource({ type: 'trellolist', url: 'https://evil.example', projectKey: 'L1' }).url, 'https://api.trello.com');
   assert.equal(normalizeSyncSource({ type: 'planka', url: 'https://planka.example/', projectKey: 'B1' }).url, 'https://planka.example');
   assert.throws(() => normalizeSyncSource({ type: 'planka', projectKey: 'B1' }), /URL/, 'negative: Planka needs its address');
   assert.notEqual(syncSourceKey({ type: 'mstodo', projectKey: 'L1' }), syncSourceKey({ type: 'mstodo', projectKey: 'L2' }));

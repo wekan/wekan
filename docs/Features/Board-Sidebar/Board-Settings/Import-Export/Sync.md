@@ -677,8 +677,12 @@ are not synced.
 ### Sync from the services WeKan imports from through their API
 
 Since 2026-11-28 a list can be kept in step, one way, with a **Microsoft To
-Do** list, a **Google Tasks** task list, a **KanbanFlow** board or a
-**Planka** board (`models/lib/apiSyncSources.js`). They use the same clients
+Do** list, a **Google Tasks** task list, a **KanbanFlow** board, a
+**Planka** board or a **Trello** list (`models/lib/apiSyncSources.js`). For
+Trello, type the API key (https://trello.com/app-key) in the username field
+and the token as the credential; they go only to api.trello.com, in the
+Authorization header. A Trello list is a Sync source only: a whole board is
+imported by Add Board / Import / Trello. They use the same clients
 (`models/lib/apiImport/<service>.js`), parsers and SSRF-guarded request
 (`server/lib/apiImportRequest.js`) as Add Board / Import from the service's
 API, and each task's own id is the card's external id, so a re-fetched task

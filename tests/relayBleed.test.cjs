@@ -156,9 +156,19 @@ test('the credential header is built in one place, behind the host check (negati
   assert.equal(uses.length, 2, 'the definition and its one caller');
   assert.match(src, /return isTrelloCredentialHost\(url\) \? \{ Authorization: authHeader\(key, token\) \} : \{\};/);
   assert.doesNotMatch(src, /headers: \{ Authorization: authHeader/);
-  // Nowhere else in the server builds an OAuth credential header for an outbound request.
+  // Nowhere else in the server builds an OAuth credential header for an
+  // outbound request - except the Trello list Sync client (2026-11-28), whose
+  // every request goes to its fixed https://api.trello.com/1, checked here,
+  // through the import's request, which follows no redirect.
+  const LIST_CLIENT = path.join('models', 'lib', 'apiImport', 'trellolist.js');
   const others = sourceFiles().filter(file => !file.endsWith(path.join('server', 'trelloApiImport.js')))
+    .filter(file => !file.endsWith(LIST_CLIENT))
     .filter(file => /oauth_token="\$\{/.test(fs.readFileSync(file, 'utf8')))
     .map(file => path.relative(ROOT, file));
   assert.deepEqual(others, []);
+  const client = read(LIST_CLIENT);
+  assert.match(client, /^const API = 'https:\/\/api\.trello\.com\/1';$/m);
+  const calls = client.match(/request\(`[^`]*`/g) || [];
+  assert.ok(calls.length >= 3 && calls.every(call => call.startsWith('request(`${API}/')),
+    'every request of the Trello list client goes to its fixed address');
 });

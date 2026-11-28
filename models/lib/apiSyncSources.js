@@ -3,7 +3,7 @@
 // List Sync from the services WeKan already imports from through their API
 // (models/lib/apiImportServices.js, the clients in models/lib/apiImport/):
 // a list kept in step with a Microsoft To Do list, a Google Tasks task list,
-// a KanbanFlow board or a Planka board. ONE WAY: the service's tasks come to
+// a KanbanFlow board, a Planka board or a Trello list. ONE WAY: the service's tasks come to
 // WeKan, nothing is written back - each client only reads.
 //
 // The list's Sync settings hold the same things as for every source: the
@@ -21,6 +21,8 @@ const API_SYNC_SOURCES = {
   googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
   kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
   planka: { name: 'Planka', url: null, sign: 'password' },
+  // The API key in the username field, the token as the credential.
+  trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken' },
 };
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
@@ -42,6 +44,10 @@ function apiSyncCredentials(type, syncSource, credential) {
   if (!token) throw new Error('Save Sync settings with the service\'s sign-in before syncing.');
   if (API_SYNC_SOURCES[type].sign === 'token') return { token };
   const username = String((credential && credential.username) || '').trim();
+  if (API_SYNC_SOURCES[type].sign === 'keytoken') {
+    if (!username) throw new Error('Trello needs its API key in the Sync settings\' username field.');
+    return { key: username, token };
+  }
   if (!username) throw new Error('Planka needs its username in the Sync settings.');
   return { url: String((syncSource && syncSource.url) || ''), username, password: token };
 }
@@ -55,6 +61,9 @@ function apiSyncItemCount(type, raw) {
   }
   if (type === 'kanbanflow') {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
+  }
+  if (type === 'trellolist') {
+    return Array.isArray(raw.cards) ? raw.cards.length : 0;
   }
   if (type === 'planka') {
     const cards = raw.planka && raw.planka.included && raw.planka.included.cards;

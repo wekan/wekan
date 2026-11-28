@@ -21,6 +21,7 @@ export function validateImportSourceShape(source, value) {
     // What server/apiImport.js fetches (models/lib/apiImport/<key>.js).
     case 'planka': valid = Boolean(value?.planka?.item) && typeof value.planka.included === 'object'; break;
     case 'mstodo': case 'googletasks': valid = arrayAt(value, 'lists'); break;
+    case 'trellolist': valid = value?.trello === true && arrayAt(value, 'cards'); break;
     case 'kanbanflow': valid = Boolean(value?.board) && arrayAt(value, 'tasks'); break;
     case 'basecamp': valid = Boolean(value?.project) && (arrayAt(value, 'cardTables') || arrayAt(value, 'todolists')); break;
     case 'googlekeep': valid = arrayAt(value, 'notes'); break;

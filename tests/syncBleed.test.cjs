@@ -226,7 +226,7 @@ test('the platform fetch() is used only for fixed, WeKan-chosen hosts (negative)
     // The services' clients DEFINE fetch(credentials, id, request) - the
     // contract of models/lib/apiImportServices.js - and send every request
     // through the `request` they are given (checked below), never the platform's.
-    ...Object.fromEntries(['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep']
+    ...Object.fromEntries(['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'trellolist']
       .map(key => [`models/lib/apiImport/${key}.js`, 'defines fetch(); requests only through the request it is given'])),
   };
   for (const key of ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep']) {
