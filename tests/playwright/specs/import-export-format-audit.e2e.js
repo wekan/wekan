@@ -603,6 +603,55 @@ test('Org mode export resolves custom field values and protects admin-only field
   expect(await member.text()).not.toMatch(/Internal_notes|restricted prose/);
 });
 
+test('Nullboard export preserves list identity, raw notes and selected content', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const createdAt = new Date('2024-03-10T00:00:00.123Z');
+  db.updateOne('boards', { _id: board.boardId }, { $set: {
+    createdAt, labels: [{ _id: 'nbx-raw', name: 'raw', color: 'red' }],
+  } });
+  db.updateMany('lists', { _id: { $in: board.listIds.slice(0, 2) } }, { $set: { title: 'Same title' } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    title: 'Alpha\n  Card', description: 'First\nSecond  ', labelIds: ['nbx-raw'],
+  } });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { archived: true } });
+  const checklistId = 'nbx-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'nbx-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Read draft', isFinished: true, sort: 0 });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/nullboard?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-disposition']).toContain('.nbx');
+  const data = await download.json();
+  expect(data).toMatchObject({ format: 20190412, id: createdAt.getTime(), revision: 1 });
+  expect(data.lists).toEqual([
+    { title: 'Same title', notes: [{ text: 'Alpha Card\nFirst\nSecond\n\nReview\n[x] Read draft', raw: true, min: false }] },
+    { title: 'Same title', notes: [{ text: 'Beta Card', raw: false, min: false }] },
+    { title: 'List C', notes: [] },
+  ]);
+
+  for (const field of ['board-header', 'description', 'labels', 'checklists']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  expect(await selected.json()).toMatchObject({ id: data.id,
+    lists: [{ notes: [{ text: 'Alpha Card', raw: false }] }, { notes: [{ text: 'Beta Card' }] }, { notes: [] }] });
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  const refused = await page.request.get(unauthorized.toString());
+  expect([401, 403]).toContain(refused.status());
+  expect(await refused.text()).not.toContain('Alpha Card');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
