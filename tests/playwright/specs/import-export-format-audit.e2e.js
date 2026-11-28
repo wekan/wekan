@@ -1466,6 +1466,12 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(Object.keys(files)).toHaveLength(2);
     expect(strFromU8(files['Second-board.md'])).toContain('# Second: board');
     expect((await page.request.get(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
+    const ids = Array.from({ length: 1000 }, (_, index) => String(index));
+    expect((await page.request.get(`${endpoint}?boardIds=${ids.join(',')},${extra.boardId}`)).status()).toBe(404);
+    const withinLimit = ['0', '../invalid', ...ids.slice(0, 999), extra.boardId].join(',');
+    const limited = await page.request.get(`${endpoint}?boardIds=${withinLimit}`);
+    expect(limited.status()).toBe(200);
+    expect(Object.keys(unzipSync(new Uint8Array(await limited.body())))).toEqual(['Second-board.md']);
     const Papa = require('papaparse');
     for (const [format, filename, delimiter] of [['csv', 'Second-board.csv', ','], ['scsv', 'Second-board.csv', ';'], ['tsv', 'Second-board.tsv', '\t']]) {
       await expect(page.locator(`a.export-all-boards-format[href$="/${format}"], a.export-all-boards-format[href*="/${format}?"]`).first()).toBeVisible();
