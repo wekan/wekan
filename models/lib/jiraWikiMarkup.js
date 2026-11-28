@@ -16,6 +16,7 @@
 //
 // Pure, no Meteor: tests/jiraWikiMarkup.test.cjs.
 
+// Kept text stands in as \u0000<index>\u0000 until the lines are converted.
 const PLACEHOLDER = '\u0000';
 
 function fence(body, lang) {
@@ -138,14 +139,33 @@ export function jiraWikiToMarkdown(value) {
   }
   flushTable();
   return out.join('\n')
-    .replace(new RegExp(`${PLACEHOLDER}(\\d+)${PLACEHOLDER}`, 'g'), (all, i) => kept[Number(i)])
+    .replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)])
     .replace(/\n{3,}/g, '\n\n')
     .replace(/^\n+|\n+$/g, '');
 }
 
 // A Jira description or comment body, whichever form it came in: ADF from
-// Cloud's API v3, wiki markup from Server, Data Center and API v2.
-export function jiraTextToMarkdown(value, adfPlainText) {
-  if (typeof value === 'string') return jiraWikiToMarkdown(value);
+// Cloud's API v3, wiki markup from Server, Data Center and API v2. WeKan's own
+// Jira export writes Markdown and says so (`wekanTextFormat: 'markdown'`, see
+// models/lib/externalExportFormatters.js): its text is kept as it is, or a
+// round trip would read `# Heading` as a numbered list.
+export function jiraTextToMarkdown(value, adfPlainText, { markdown = false } = {}) {
+  if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value);
   return adfPlainText(value);
+}
+
+// Whether a Jira document is WeKan's own export, whose text is Markdown.
+export function jiraTextIsMarkdown(data) {
+  return !!data && !Array.isArray(data) && data.wekanTextFormat === 'markdown';
+}
+
+// `!name.png!` of the markup names the issue's attachment of that name: once
+// the import has stored those files, the image shows the stored file.
+// `files` is { name: url }; an image of no imported file is left as it is.
+export function linkImportedImages(markdown, files) {
+  if (typeof markdown !== 'string' || !markdown || !files) return markdown;
+  return markdown.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (all, alt, src) => {
+    const url = Object.prototype.hasOwnProperty.call(files, src) ? files[src] : null;
+    return typeof url === 'string' && url ? `![${alt}](${url})` : all;
+  });
 }

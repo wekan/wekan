@@ -1,6 +1,6 @@
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
-import { jiraTextToMarkdown } from './lib/jiraWikiMarkup';
+import { jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedImages } from './lib/jiraWikiMarkup';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -104,6 +104,7 @@ export class JiraCreator {
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
         names: (data && !Array.isArray(data) && data.names) || {}, importedKeys, skipFields,
+        markdown: jiraTextIsMarkdown(data),
       }));
     }
     return this.extras.get(issue);
@@ -245,7 +246,7 @@ export class JiraCreator {
         boardId,
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.
-        description: jiraTextToMarkdown(fields.description, adfPlainText),
+        description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown: jiraTextIsMarkdown(data) }),
         listId: this.lists[statusName],
         swimlaneId: this.swimlane,
         // Search order, which is the JQL's ORDER BY.
@@ -254,6 +255,14 @@ export class JiraCreator {
         userId: this._user(),
         labelIds: [],
       };
+      // The issue's web links (GET /issue/<key>/remotelink), under its text.
+      if (extra.remoteLinks.length) {
+        const links = extra.remoteLinks.map(link => `- [${link.title}](${link.url})`).join('\n');
+        cardToCreate.description = [cardToCreate.description, `**Links**\n\n${links}`].filter(Boolean).join('\n\n');
+      }
+      // Watchers who are mapped to WeKan users.
+      const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
+      if (watchers.length) cardToCreate.watchers = watchers;
       const time = jiraTimeTracking(fields);
       const { card: scrum } = jiraScrumMetadata(fields);
       if (Object.keys(scrum).length) {
@@ -261,6 +270,7 @@ export class JiraCreator {
         cardToCreate.scrumRevision = 1;
       }
       if (time.spent !== undefined) cardToCreate.spentTime = time.spent;
+      else if (extra.worklogs.length) cardToCreate.spentTime = extra.worklogs.reduce((sum, w) => sum + w.seconds, 0) / 3600;
       cardToCreate.customFields = JIRA_ESTIMATE_FIELDS
         .filter(field => time[field.key] !== undefined && this.timeFields[field.key])
         .map(field => ({ _id: this.timeFields[field.key], value: time[field.key] }));
@@ -300,7 +310,13 @@ export class JiraCreator {
       await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
       const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
       await insertImportedComments(comments, { boardId, cardId, now: this._now(), importerId: this._user() });
-      await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
+      await this.createTimeEntries(extra.worklogs, { boardId, cardId, spentTime: cardToCreate.spentTime });
+      const files = await this.createAttachments(extra.attachments, { boardId, cardId, key: issue.key || String(index) });
+      // !name.png! of the markup: the imported file of that name.
+      const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
+      const urls = Object.fromEntries(Object.entries(files).map(([name, id]) => [name, generateUniversalAttachmentUrl(id)]));
+      const description = linkImportedImages(cardToCreate.description, urls);
+      if (description !== cardToCreate.description) await Cards.direct.updateAsync(cardId, { $set: { description } });
     }
     // Sub-tasks and child issues imported together keep their parent; a
     // legacy Epic Link names the card's epic the same way.
@@ -391,7 +407,8 @@ export class JiraCreator {
   // Panel / Attachments / Default Storage. One that cannot be fetched is a
   // loss of the import, never fatal.
   async createAttachments(attachments, { boardId, cardId, key }) {
-    if (!Meteor.isServer || !Array.isArray(attachments) || !attachments.length) return;
+    const files = Object.create(null);
+    if (!Meteor.isServer || !Array.isArray(attachments) || !attachments.length) return files;
     const Attachments = require('/models/attachments').default;
     const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
     for (const att of attachments) {
@@ -402,15 +419,30 @@ export class JiraCreator {
           lost(downloaded.lost);
           continue;
         }
-        await Attachments.writeAsync(downloaded.buffer, {
+        const fileRef = await Attachments.writeAsync(downloaded.buffer, {
           fileName: att.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: this._user(),
           meta: { boardId, cardId, source: 'import' },
         }, true);
+        if (fileRef && fileRef._id && !files[att.name]) files[att.name] = fileRef._id;
       } catch (error) {
         lost(`download failed (${(error && error.message) || error})`);
       }
+    }
+    return files;
+  }
+
+  // Jira's worklog entries as the card's time entries (models/timeEntries.js):
+  // the day, who logged it when mapped, and its comment. Time spent that the
+  // entries do not account for (an export with only some of them) is one
+  // undated entry, as server/timeEntries.js keeps time spent before entries.
+  async createTimeEntries(worklogs, { boardId, cardId, spentTime }) {
+    if (!Meteor.isServer || !Array.isArray(worklogs) || !worklogs.length) return;
+    const TimeEntries = require('/models/timeEntries').default;
+    const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
+    for (const entry of jiraTimeEntries(worklogs, this.members, spentTime)) {
+      await TimeEntries.insertAsync({ ...entry, cardId, boardId });
     }
   }
 

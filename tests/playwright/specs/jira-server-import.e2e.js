@@ -70,3 +70,70 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('a Jira Server issue brings its affected versions, votes, web links and worklog, and the Jira export round-trips its Markdown', async ({ loggedInPage: page, request, user }) => {
+  const name = `Jira Server more ${db.uniqueSuffix()}`;
+  const source = { board: { name }, issues: [{
+    key: 'OPS-9',
+    remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
+    fields: {
+      summary: 'Patch the gateway', status: { name: 'Open' },
+      description: 'h3. Why',
+      versions: [{ name: '2.0' }],
+      votes: { votes: 3, hasVoted: false },
+      worklog: { startAt: 0, maxResults: 20, total: 2, worklogs: [
+        { author: person('anna'), timeSpentSeconds: 5400, started: '2026-11-20T09:00:00.000+0000', comment: 'Built *it*' },
+        { author: person('zoe'), timeSpentSeconds: 1800, started: '2026-11-21T09:00:00.000+0000' },
+      ] },
+    },
+  }] };
+  const boards = [];
+  try {
+    await navigateInApp(page, '/import/jira');
+    await page.locator('#import-textarea').fill(JSON.stringify(source));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    const boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    boards.push(boardId);
+
+    const card = db.find('cards', { boardId }).find(c => c.title.includes('OPS-9'));
+    expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
+    expect(card.spentTime).toBe(2);
+    const board = db.findOne('boards', { _id: boardId });
+    const labels = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
+    expect(labels).toContain('affects:2.0');
+    const votes = db.findOne('customFields', { boardIds: boardId, name: 'Jira votes' });
+    expect(card.customFields).toContainEqual({ _id: votes._id, value: 3 });
+    // The worklog: one time entry each, with its day, hours and comment; its
+    // author is the user the person became, or their name begins the note.
+    const entries = db.find('timeEntries', { cardId: card._id }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    expect(entries.map(e => [e.date, e.hours, e.source])).toEqual([['2026-11-20', 1.5, 'manual'], ['2026-11-21', 0.5, 'manual']]);
+    expect(entries[0].note).toMatch(/(^|: )Built \*\*it\*\*$/);
+    for (const entry of entries) expect(Boolean(entry.userId) || /^\w+ Example:/.test(entry.note || '')).toBe(true);
+
+    // The card shows the converted text and the link.
+    await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
+    const cp = new CardPage(page);
+    await cp.waitForOpen();
+    await expect(cp.root.locator('h3').filter({ hasText: 'Why' })).toBeVisible();
+    await expect(cp.root.locator('a[href="https://ci.invalid/build/9"]')).toHaveText('Build 9');
+
+    // Round trip: WeKan's Jira export is Markdown and says so; reading it
+    // back keeps a heading a heading (negative: not a numbered list).
+    db.updateOne('cards', { _id: card._id }, { $set: { description: '# Heading\n- item' } });
+    const response = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.wekanTextFormat).toBe('markdown');
+    const copy = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'jira'), exported);
+    boards.push(copy);
+    const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
+    expect(back.description).toBe('# Heading\n- item');
+  } finally {
+    for (const id of boards) {
+      db.deleteMany('timeEntries', { boardId: id });
+      db.deleteMany('customFields', { boardIds: id });
+      db.cleanup({ boardIds: [id] });
+    }
+  }
+});

@@ -1,4 +1,5 @@
 import { jiraTimeTracking } from './jiraTimeTracking.js';
+import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { mstodoBodyText } from './mstodoApiFormat.js';
 import { kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
@@ -1259,6 +1260,8 @@ export function parseMarkdownKanban(text) {
 // match a re-fetched issue back to the card it already created.
 export function parseJira(data) {
   const issues = Array.isArray(data) ? data : data.issues || [];
+  // Server and Data Center (REST v2) give wiki markup; Cloud v3 gives ADF.
+  const markdown = jiraTextIsMarkdown(data);
   const tasks = issues.map(issue => {
     const fields = issue.fields || {};
     const reporter = fields.reporter;
@@ -1268,7 +1271,7 @@ export function parseJira(data) {
       externalId: issue.key,
       title: [issue.key ? `[${issue.key}]` : null, fields.summary]
         .filter(Boolean).join(' ') || 'Imported issue',
-      description: adfPlainText(fields.description),
+      description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown }),
       column_name: (fields.status && fields.status.name) || 'Imported',
       swimlane_name: 'Default',
       date_due: fields.duedate,

@@ -16,7 +16,15 @@ import { jiraTextToMarkdown } from './jiraWikiMarkup.js';
 //   custom_fields customfield_NNNNN values, named from the search response's
 //                 `names` map (expand=names) when present
 //   attachments   { name, url } to download (JiraCreator)
-//   unsupported   an attachment with no address, and a parent outside the import
+//   watchers      the watchers' keys: the issue's `watchers` (GET
+//                 /issue/<key>/watchers, as OpenProject's Jira Migrator adds
+//                 it) or fields.watches.watchers
+//   worklogs      fields.worklog.worklogs: { seconds, day, author, authorName,
+//                 note } - time entries of the card (JiraCreator)
+//   remoteLinks   the issue's `remotelinks` (GET /issue/<key>/remotelink):
+//                 { title, url }, web addresses only
+//   unsupported   an attachment with no address, a parent outside the import,
+//                 and worklog entries the export left out
 
 function jiraName(value) {
   if (value === null || value === undefined) return undefined;
@@ -35,7 +43,8 @@ function jiraName(value) {
   return undefined;
 }
 
-export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [] } = {}) {
+export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {
+  const text = value => jiraTextToMarkdown(value, adfPlainText, { markdown });
   const fields = (issue && issue.fields) || {};
   const at = `/issues/${issue && issue.key ? issue.key : '?'}`;
   const tags = [];
@@ -43,17 +52,51 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   if (priority) tags.push(`priority:${priority}`);
   (Array.isArray(fields.components) ? fields.components : []).forEach(c => { const n = jiraName(c); if (n) tags.push(String(n)); });
   (Array.isArray(fields.fixVersions) ? fields.fixVersions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`version:${n}`); });
+  // Affected versions, as OpenProject's "observed in" versions.
+  (Array.isArray(fields.versions) ? fields.versions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`affects:${n}`); });
 
   const comments = ((fields.comment && Array.isArray(fields.comment.comments)) ? fields.comment.comments : [])
     .filter(Boolean)
     .map(c => ({
-      text: jiraTextToMarkdown(c.body, adfPlainText),
+      text: text(c.body),
       author: c.author && (c.author.accountId || c.author.name || c.author.emailAddress),
       authorName: c.author && (c.author.displayName || c.author.name),
       date: c.created,
     }));
 
   const unsupported = [];
+
+  const userKey = user => user && (user.accountId || user.name || user.emailAddress);
+  const watcherList = Array.isArray(issue && issue.watchers) ? issue.watchers
+    : (Array.isArray(issue && issue.watchers && issue.watchers.watchers) ? issue.watchers.watchers
+      : (fields.watches && Array.isArray(fields.watches.watchers) ? fields.watches.watchers : []));
+  const watchers = [...new Set(watcherList.map(userKey).filter(Boolean))];
+
+  const worklog = fields.worklog && typeof fields.worklog === 'object' ? fields.worklog : null;
+  const worklogs = (worklog && Array.isArray(worklog.worklogs) ? worklog.worklogs : [])
+    .filter(w => w && Number.isSafeInteger(w.timeSpentSeconds) && w.timeSpentSeconds > 0)
+    .map(w => {
+      const started = typeof w.started === 'string' ? w.started.slice(0, 10) : '';
+      return {
+        seconds: w.timeSpentSeconds,
+        day: /^\d{4}-\d\d-\d\d$/.test(started) ? started : null,
+        author: userKey(w.author),
+        authorName: w.author && (w.author.displayName || w.author.name),
+        note: text(w.comment).slice(0, 500),
+      };
+    });
+  const worklogTotal = worklog && Number(worklog.total);
+  if (Number.isFinite(worklogTotal) && worklogTotal > worklogs.length) {
+    unsupported.push({ path: `${at}/worklog`, reason: `${worklogTotal - worklogs.length} worklog entries are not in the export; the issue's total time spent is kept` });
+  }
+
+  const linkList = Array.isArray(issue && issue.remotelinks) ? issue.remotelinks
+    : (Array.isArray(issue && issue.remoteLinks) ? issue.remoteLinks : []);
+  const remoteLinks = linkList
+    .map(link => link && link.object)
+    .filter(o => o && typeof o.url === 'string' && /^https?:\/\//i.test(o.url))
+    .map(o => ({ title: String(o.title || o.url).replace(/[\[\]\n]/g, ' ').trim() || o.url, url: o.url }));
+
   const parentKey = fields.parent && fields.parent.key;
   if (parentKey && !importedKeys.has(parentKey)) {
     unsupported.push({ path: `${at}/parent`, reason: `parent ${parentKey} is not part of this import` });
@@ -69,6 +112,8 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     .filter(sub => sub.title);
 
   const custom = {};
+  // Votes: the count only - a search gives no voters.
+  if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom['Jira votes'] = fields.votes.votes;
   const skip = new Set(skipFields);
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
     const value = jiraName(fields[key]);
@@ -89,6 +134,9 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   });
   return {
     attachments,
+    watchers,
+    worklogs,
+    remoteLinks,
     tags,
     comments,
     parentKey: parentKey && importedKeys.has(parentKey) ? parentKey : undefined,

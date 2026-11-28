@@ -2,7 +2,8 @@
 // step can map each Jira user to a WeKan user. Shared: the page reads it from a
 // pasted document, the server (models/import.js) from an uploaded file.
 //
-// The assignee, and also the reporter, the creator and each comment's author:
+// The assignee, and also the reporter, the creator, each comment's author,
+// the watchers and the worklog authors:
 // a comment is written as its mapped author (models/lib/importedTaskPlan.js
 // importedComment), so an author who assigned nothing has to be offered too.
 // A person is keyed as JiraCreator looks them up - Cloud's accountId, Server's
@@ -31,6 +32,14 @@ export function jiraGetMembersToMap(data) {
     add(fields.creator);
     const comments = fields.comment && Array.isArray(fields.comment.comments) ? fields.comment.comments : [];
     comments.forEach(comment => add(comment && comment.author));
+    // Watchers and worklog authors, whom the import also maps
+    // (models/lib/jiraIssueExtras.js).
+    const watchers = Array.isArray(issue && issue.watchers) ? issue.watchers
+      : (issue && issue.watchers && Array.isArray(issue.watchers.watchers) ? issue.watchers.watchers
+        : (fields.watches && Array.isArray(fields.watches.watchers) ? fields.watches.watchers : []));
+    watchers.forEach(add);
+    const worklogs = fields.worklog && Array.isArray(fields.worklog.worklogs) ? fields.worklog.worklogs : [];
+    worklogs.forEach(worklog => add(worklog && worklog.author));
   });
   return Object.values(byId);
 }

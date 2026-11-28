@@ -426,6 +426,9 @@ export const formatters = {
     const fieldKey = name => `customfield_${90000 + fieldNames.indexOf(name) + 1}`;
     return {
       board: { name: board.title },
+      // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
+      // import keeps it as it is (models/lib/jiraWikiMarkup.js).
+      wekanTextFormat: 'markdown',
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
         schema: { [jiraEstimateMapping.estimateFieldId]: { type: 'number' } },
