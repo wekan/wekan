@@ -122,7 +122,8 @@ export function parseKanbanflowApi(input) {
       swimlane_name: lane,
       tags: [],
     };
-    if (text(source._id)) task.ref = text(source._id);
+    // The task's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
+    if (text(source._id)) { task.ref = text(source._id); task.externalId = task.ref; }
 
     const color = text(source.color).trim().toLowerCase();
     if (color) {

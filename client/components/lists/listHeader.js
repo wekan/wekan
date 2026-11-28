@@ -42,6 +42,8 @@ import {
 // methods validate `type` against, reused here so the picker can never offer
 // a source the backend would reject.
 import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
+// The services WeKan imports from through their API, as Sync sources.
+import { API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 import { fromNow } from '/imports/lib/dateUtils';
@@ -933,8 +935,9 @@ const syncFieldLabel = field => ({ spentTime: 'spent-time-hours', estimate: 'scr
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    // OpenProject: no Sync planning yet (models/lib/listSyncPlanning.js).
-    : type && type !== 'openproject' ? ['title', 'description', 'releases'] : ['title', 'description']);
+    // Releases only where the issues carry them (models/lib/listSyncPlanning.js
+    // SOURCE_PLANNING); OpenProject and the API services have none in Sync.
+    : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);
 
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
@@ -961,6 +964,10 @@ Template.listSyncPopup.onCreated(function () {
     writeBack: list?.syncSource?.writeBack === true,
   });
   tpl.hasCredential = new ReactiveVar(false);
+  // What a service has to sync (apiImportList), for the project picker.
+  tpl.syncFoundItems = new ReactiveVar([]);
+  tpl.syncFinding = new ReactiveVar(false);
+  tpl.syncFindMessage = new ReactiveVar('');
   tpl.syncNowResult = new ReactiveVar('');
   tpl.syncNowSuccess = new ReactiveVar(true);
   tpl.syncConflicts = new ReactiveVar([]);
@@ -1093,6 +1100,7 @@ Template.listSyncPopup.helpers({
       gitea: 'Gitea',
       forgejo: 'Forgejo',
       openproject: 'OpenProject',
+      ...Object.fromEntries(Object.entries(API_SYNC_SOURCES).map(([key, source]) => [key, source.name])),
     };
     return labels[type] || type;
   },
@@ -1101,6 +1109,25 @@ Template.listSyncPopup.helpers({
   },
   isSyncTypeSelected() {
     return !!Template.instance().selectedSyncType.get();
+  },
+  isApiSyncType() {
+    return isApiSyncSource(Template.instance().selectedSyncType.get());
+  },
+  syncFixedUrl() {
+    return !!apiSyncFixedUrl(Template.instance().selectedSyncType.get());
+  },
+  syncFoundItems() {
+    return Template.instance().syncFoundItems.get();
+  },
+  syncFinding() {
+    return Template.instance().syncFinding.get();
+  },
+  syncFindMessage() {
+    return Template.instance().syncFindMessage.get();
+  },
+  isCurrentSyncProject(id) {
+    const list = Template.currentData();
+    return !!list && !!list.syncSource && list.syncSource.projectKey === id;
   },
   currentSyncUrl() {
     const list = Template.currentData();
@@ -1147,6 +1174,33 @@ Template.listSyncPopup.helpers({
 });
 
 Template.listSyncPopup.events({
+  // A service's own list of what can be synced, with the sign-in typed in
+  // this popup - sent for this one request, as the API import does.
+  async 'click .js-list-sync-find'(event, tpl) {
+    event.preventDefault();
+    const type = tpl.selectedSyncType.get();
+    if (!isApiSyncSource(type)) return;
+    const token = tpl.$('.js-list-sync-token').val() || '';
+    const username = (tpl.$('.js-list-sync-username').val() || '').trim();
+    const url = (tpl.$('.js-list-sync-url').val() || '').trim();
+    const credentials = API_SYNC_SOURCES[type].sign === 'token' ? { token } : { url, username, password: token };
+    tpl.syncFinding.set(true);
+    tpl.syncFindMessage.set('');
+    try {
+      const items = await Meteor.callAsync('apiImportList', type, credentials);
+      tpl.syncFoundItems.set(items || []);
+      if (!items || !items.length) tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
+      else if (!tpl.$('.js-list-sync-project-key').val()) tpl.$('.js-list-sync-project-key').val(items[0].id);
+    } catch (error) {
+      tpl.syncFoundItems.set([]);
+      tpl.syncFindMessage.set(`${TAPi18n.__('api-import-failed')}: ${error.reason || error.message}`);
+    } finally {
+      tpl.syncFinding.set(false);
+    }
+  },
+  'change .js-list-sync-found'(event, tpl) {
+    tpl.$('.js-list-sync-project-key').val(event.currentTarget.value);
+  },
   async 'click .js-sandstorm-sync-grant'(evt, tpl) {
     evt.preventDefault();
     tpl.syncGrantError.set('');

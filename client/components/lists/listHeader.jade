@@ -468,12 +468,27 @@ template(name="listSyncPopup")
         each listSyncSourceTypes
           option(value="{{this}}" selected="{{#if isCurrentSyncType this}}selected{{/if}}") {{listSyncSourceLabel this}}
     if isSyncTypeSelected
-      label {{_ 'list-sync-url'}}
-      p
-        input.list-sync-url.js-list-sync-url(type="text" value="{{currentSyncUrl}}" placeholder="{{_ 'list-sync-url-placeholder'}}")
+      //- A hosted service of models/lib/apiSyncSources.js has its own address.
+      unless syncFixedUrl
+        label {{_ 'list-sync-url'}}
+        p
+          input.list-sync-url.js-list-sync-url(type="text" value="{{currentSyncUrl}}" placeholder="{{_ 'list-sync-url-placeholder'}}")
       label {{_ 'list-sync-project-key'}}
       p
         input.list-sync-project-key.js-list-sync-project-key(type="text" value="{{currentSyncProjectKey}}" placeholder="{{_ 'list-sync-project-key-placeholder'}}")
+      //- A service WeKan imports from through its API: what there is to sync,
+        listed with the sign-in typed below (apiImportList), so its id need
+        not be looked up by hand.
+      if isApiSyncType
+        p
+          button.js-list-sync-find(type="button" disabled=syncFinding) {{_ 'api-import-list'}}
+        if syncFoundItems.length
+          p
+            select.js-list-sync-found
+              each syncFoundItems
+                option(value=id selected="{{#if isCurrentSyncProject id}}selected{{/if}}") {{name}}
+        if syncFindMessage
+          p.quiet.js-list-sync-find-message= syncFindMessage
       //- A grain reaches a tracker only through an API a member allowed in the
         Sandstorm Powerbox, for the SAVED source (server/sandstormEgress.js).
       if isSandstorm

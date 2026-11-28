@@ -674,6 +674,56 @@ Jira's `fixVersions` as unmapped. Sprint goals and release notes are written
 only when a record is created; Jira's epic links, rank and closed-sprint history
 are not synced.
 
+### Sync from the services WeKan imports from through their API
+
+Since 2026-11-28 a list can be kept in step, one way, with a **Microsoft To
+Do** list, a **Google Tasks** task list, a **KanbanFlow** board or a
+**Planka** board (`models/lib/apiSyncSources.js`). They use the same clients
+(`models/lib/apiImport/<service>.js`), parsers and SSRF-guarded request
+(`server/lib/apiImportRequest.js`) as Add Board / Import from the service's
+API, and each task's own id is the card's external id, so a re-fetched task
+updates its card. In the list's Sync settings, choose the service, type its
+sign-in (an access token, or Planka's address, username and password) and
+press "List what can be imported" to pick what to sync; a hosted service has
+no address to type. Nothing is written back: WeKan's clients for these
+services only read. Microsoft Teams, OneNote, Google Keep and Basecamp are
+imported but not synced: their items are messages, pages and notes rather
+than tasks of one list, or (Basecamp) they need an account id beside the
+project.
+
+### API packages on npm (checked 2026-11-28)
+
+Ready-made API clients exist for many of these services. None is a WeKan
+dependency yet, on purpose: WeKan's own clients send every request through its
+SSRF guard (the address is chosen by a board member, so private, loopback and
+link-local addresses are refused, DNS is resolved once, and no redirect is
+followed), and most of these packages bring their own HTTP client, which
+would go around it. A package can be used once it takes the request function
+or `fetch` it is given, and it is at least two weeks old.
+
+| Service | Package | License | Its dependencies | Note |
+| --- | --- | --- | --- | --- |
+| Jira | `jira.js` 6.4.0 | MIT | zod | |
+| Trello | `trello.js` 2.3.0 | MIT | zod | |
+| Microsoft Graph (To Do, OneNote, Teams) | `@microsoft/microsoft-graph-client` 3.1.0 | MIT | tslib, @babel/runtime | |
+| GitHub | `@octokit/rest` 22.0.1 | MIT | @octokit/core and its plugins | |
+| GitLab | `@gitbeaker/rest` 44.1.10 | MIT | @gitbeaker/core, requester-utils | |
+| Asana | `asana` 3.4.0 | Apache-2.0 | superagent, @babel/cli | |
+| Google Tasks | `@googleapis/tasks` 18.0.0 | Apache-2.0 | googleapis-common | |
+| Notion | `@notionhq/client` 5.32.0 | MIT | none | |
+| Linear | `@linear/sdk` 104.0.0 | MIT | @graphql-typed-document-node/core | |
+| monday.com | `monday-sdk-js` 1.0.0-beta | MIT | node-fetch | |
+| Gitea, Forgejo | `gitea-js` 1.23.0 | MIT | none | |
+| ClickUp | `clickup.js` 5.0.0 | MIT | none | |
+| Todoist | `@doist/todoist-api-typescript` 7.10.0 | none named on npm | @doist/todoist-sdk | ask before use |
+| Basecamp | `basecamp-api` 1.5.1 | MIT | lodash, request, winston, xml2js | unmaintained since 2016 |
+| Kanboard | `kanboard` 0.0.3 | MIT | none | unmaintained since 2017 |
+| Redmine | `node-redmine` 0.2.2 | GPL-3.0 | | not usable: GPL |
+| Nextcloud (Deck) | `@nextcloud/axios` 2.6.0 | GPL-3.0-or-later | | not usable: GPL |
+
+Whether a package takes the request function it is given has to be read from
+its source before it is used; that was not checked here.
+
 ## How the numbers are calculated
 
 - **Schedule** ([server/listSync.js](../../../../../server/listSync.js)): the

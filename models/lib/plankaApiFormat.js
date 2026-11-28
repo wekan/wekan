@@ -190,7 +190,8 @@ export function parsePlankaApi(input) {
       swimlane_name: DEFAULT_SWIMLANE,
       tags: [],
     };
-    if (cardId) task.ref = cardId;
+    // The card's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
+    if (cardId) { task.ref = cardId; task.externalId = cardId; }
     if (archived) task.archived = true;
     const due = isoDate(card.dueDate);
     if (due) task.date_due = due;

@@ -106,7 +106,7 @@ details; WeKan's are below.
   in particular the Shop, webhooks, Admin Panel addresses and accessibility
   (47) specs, which pass in Chromium.
 
-## Feature requests: Import, Export and Sync with OpenProject and Jira
+## Feature requests: Import, Export and Sync with other programs
 
 Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with
 WeKan, so that all their data can be imported and shown in WeKan. What is there
@@ -115,6 +115,32 @@ a board as Jira or OpenProject JSON, and List Sync from Jira to one list (list
 menu / Sync, every 15 minutes, items that went away archived, read-only:
 write-back is GitLab's only). What is left:
 
+- **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
+  the swimlane's, the list's, the card's and the board's menus each offer
+  Import, Export and Sync with any program that can, choosing the program and
+  typing its API key, token or password in the popup. What each program can
+  do, and in which direction, is one table (a catalog beside
+  `models/lib/apiImportServices.js` and `SYNC_CAPABLE_SOURCES`), so a menu
+  offers only what works: some programs only import (an API to read, none to
+  write), some sync one way, GitLab both ways. There now: Import and Export in
+  the swimlane, list and card menus (files), the import page's API import
+  (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
+  Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
+  ways), Gitea, Forgejo, OpenProject, Microsoft To Do, Google Tasks,
+  KanbanFlow and Planka (one way). Left:
+  - Sync of a **swimlane** and of a single **card**, with Sync settings in
+    their menus, as the list's.
+  - **Trello** as a Sync source: a Trello list's cards (GET
+    /1/lists/<id>/cards) in a WeKan list; its import reads a whole board.
+  - **Asana, Todoist, ClickUp, Linear, monday.com, Notion, Wrike, Taiga,
+    Redmine** and the other file imports as API imports and Sync sources:
+    each needs an API client through the SSRF guard and its tasks' ids as
+    `externalId`. The npm packages for them, their licenses and why none is a
+    dependency yet are in
+    [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
+  - **Write-back** where the API allows it (Microsoft To Do, Google Tasks,
+    Jira, OpenProject, Trello, Planka): WeKan's changes written to the
+    service, as GitLab's are.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

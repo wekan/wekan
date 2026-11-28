@@ -154,7 +154,7 @@ async function main() {
     assert.deepEqual(trip, {
       title: 'Plan trip',
       description: 'Book early\nFlight offer: https://mail.google.com/mail/#all/abc\nhttps://example.com/x',
-      column_name: 'My Tasks', swimlane_name: 'Default', ref: 'tA', date_due: '2026-06-01T00:00:00.000Z',
+      column_name: 'My Tasks', swimlane_name: 'Default', ref: 'tA', externalId: 'tA', date_due: '2026-06-01T00:00:00.000Z',
       checklists: [{ title: 'Subtasks', items: [{ title: 'Flights', done: true }, { title: 'Hotel', done: false }] }],
     });
     assert.equal(second.archived, undefined);

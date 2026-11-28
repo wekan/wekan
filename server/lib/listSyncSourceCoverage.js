@@ -81,6 +81,13 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
 }
 
 function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, timeMappings = {}) {
+  // The services of models/lib/apiSyncSources.js: their parsers report what
+  // they leave out themselves (the import's loss report); here only the count.
+  const apiSync = require('../../models/lib/apiSyncSources');
+  if (apiSync.isApiSyncSource(type)) {
+    return { rows: [], occurrences: 0, omittedOccurrences: 0, excludedItems: 0,
+      sourceItems: apiSync.apiSyncItemCount(type, raw), truncated: false };
+  }
   if (!['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject'].includes(type)) throw new Error('Unsupported Sync coverage source.');
   const markdown = !!raw && !Array.isArray(raw) && raw.wekanTextFormat === 'markdown';
   const selected = new Set(fields === undefined ? ['title', 'description'] : fields);

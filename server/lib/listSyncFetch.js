@@ -19,6 +19,12 @@ import { fetchSafe } from '/server/lib/ssrfGuard';
 import { isSandstormServer, syncFetch } from '/server/sandstormEgress';
 import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
+// The services' API clients, as the API import uses them (server/apiImport.js).
+import { apiImportRequest } from '/server/lib/apiImportRequest';
+import * as mstodoClient from '/models/lib/apiImport/mstodo';
+import * as googletasksClient from '/models/lib/apiImport/googletasks';
+import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
+import * as plankaClient from '/models/lib/apiImport/planka';
 // Jira's Sprint field schema, as models/lib/jiraScrumPlanning.js
 // JIRA_PLANNING_SCHEMA.sprint names it (tests/listSyncPlanning.test.cjs keeps
 // the two the same).
@@ -390,7 +396,32 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   throw new Error('Sync pagination did not finish');
 }
 
+// The services WeKan imports from through their API (models/lib/apiSyncSources.js),
+// read with the same clients and the same SSRF-guarded request as that import
+// (server/lib/apiImportRequest.js); `projectKey` is the id of what was chosen
+// from the service's list. Not in a Sandstorm grain, where the import is not
+// either: a grain reaches other sites only through Powerbox grants.
+function apiSyncFetcher(type, client, request = () => apiImportRequest) {
+  // `client` and `request` are functions, read at the call: the module's
+  // imports are not there yet when the table below is built in a test.
+  return async (syncSource, credential) => {
+    if (inGrain()) throw new Error('Sync from this service is not available in Sandstorm.');
+    const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
+    const { cleanApiImportCredentials } = require('/models/lib/apiImportServices');
+    const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
+    try {
+      return await client().fetch(sign, String(syncSource.projectKey || ''), request());
+    } catch (error) {
+      throw syncFetchError(error);
+    }
+  };
+}
+
 export const LIST_SYNC_FETCHERS = {
+  mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
+  googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
+  kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
+  planka: apiSyncFetcher('planka', () => plankaClient),
   jira: fetchJiraIssues,
   openproject: fetchOpenProjectWorkPackages,
   github: fetchGithubIssues,

@@ -88,7 +88,8 @@ export function parseGoogleTasksApi(input) {
         column_name: title,
         swimlane_name: DEFAULT_SWIMLANE,
       };
-      if (text(task.id)) card.ref = text(task.id);
+      // The task's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
+      if (text(task.id)) { card.ref = text(task.id); card.externalId = card.ref; }
       if (text(task.parent)) {
         unsupported.push({ path: `${taskAt}/parent`, reason: `the parent of Google task "${card.title}" is not in the data; it is imported as its own card` });
       }

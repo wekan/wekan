@@ -8,6 +8,9 @@ function normalizeSyncSource(source) {
   let url = source.url || '';
   if (source.type === 'github') url = 'https://api.github.com';
   if (source.type === 'gitlab' && !url) url = 'https://gitlab.com';
+  // A hosted service of models/lib/apiSyncSources.js: its own address only.
+  const fixed = require('./apiSyncSources').apiSyncFixedUrl(source.type);
+  if (fixed) url = fixed;
   let parsed;
   try { parsed = new URL(url); } catch (error) { throw new Error('A valid Sync server URL is required.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {

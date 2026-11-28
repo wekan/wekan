@@ -132,7 +132,8 @@ export function parseMicrosoftTodoApi(input) {
 function parseTask(item, at, column, unsupported) {
   const title = text(item.title).trim();
   const task = { title, description: mstodoBodyText(item.body), column_name: column, swimlane_name: DEFAULT_SWIMLANE, tags: [] };
-  if (text(item.id)) task.ref = text(item.id);
+  // The task's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
+  if (text(item.id)) { task.ref = text(item.id); task.externalId = task.ref; }
   const date = (field, target) => {
     const value = mstodoDate(item[field]);
     if (value) task[target] = value;

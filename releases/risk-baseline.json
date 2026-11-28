@@ -203,6 +203,11 @@
     "models/lib/apiImport/planka.js": [
       "https://github\\.com/plankanban/.*"
     ],
+    "models/lib/apiSyncSources.js": [
+      "https://graph\\.microsoft\\.com(/.*)?",
+      "https://tasks\\.googleapis\\.com(/.*)?",
+      "https://kanbanflow\\.com(/.*)?"
+    ],
     "models/lib/kanbanflowApiFormat.js": [
       "https://kanbanflow\\.com/.*"
     ],

@@ -1,0 +1,66 @@
+'use strict';
+
+// List Sync from the services WeKan already imports from through their API
+// (models/lib/apiImportServices.js, the clients in models/lib/apiImport/):
+// a list kept in step with a Microsoft To Do list, a Google Tasks task list,
+// a KanbanFlow board or a Planka board. ONE WAY: the service's tasks come to
+// WeKan, nothing is written back - each client only reads.
+//
+// The list's Sync settings hold the same things as for every source: the
+// address (fixed for a hosted service, as GitHub's is), the "project" - here
+// the id of what was chosen from the service's own list (the Sync popup's
+// list button, apiImportList) - and the credential, server-only in
+// ListSyncCredentials: the access token, or Planka's username and password.
+// Each parser gives a task its id as `externalId`, which is how a re-fetched
+// task finds its card (models/lib/listSyncReconcile.js).
+//
+// Pure, no Meteor: tests/apiSyncSources.test.cjs.
+
+const API_SYNC_SOURCES = {
+  mstodo: { name: 'Microsoft To Do', url: 'https://graph.microsoft.com', sign: 'token' },
+  googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
+  kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
+  planka: { name: 'Planka', url: null, sign: 'password' },
+};
+
+const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
+
+function isApiSyncSource(type) {
+  return Object.prototype.hasOwnProperty.call(API_SYNC_SOURCES, type);
+}
+
+// The address of a hosted service; null for one the member gives (Planka).
+function apiSyncFixedUrl(type) {
+  return isApiSyncSource(type) ? API_SYNC_SOURCES[type].url : null;
+}
+
+// What the service's client signs in with, from the list's Sync settings and
+// its stored credential: { token } or Planka's { url, username, password }.
+function apiSyncCredentials(type, syncSource, credential) {
+  if (!isApiSyncSource(type)) throw new Error('Not a service Sync source.');
+  const token = String((credential && credential.token) || '');
+  if (!token) throw new Error('Save Sync settings with the service\'s sign-in before syncing.');
+  if (API_SYNC_SOURCES[type].sign === 'token') return { token };
+  const username = String((credential && credential.username) || '').trim();
+  if (!username) throw new Error('Planka needs its username in the Sync settings.');
+  return { url: String((syncSource && syncSource.url) || ''), username, password: token };
+}
+
+// How many items a fetched document holds, for the Sync report.
+function apiSyncItemCount(type, raw) {
+  if (!raw || typeof raw !== 'object') return 0;
+  if (type === 'mstodo' || type === 'googletasks') {
+    return (Array.isArray(raw.lists) ? raw.lists : [])
+      .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);
+  }
+  if (type === 'kanbanflow') {
+    return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
+  }
+  if (type === 'planka') {
+    const cards = raw.planka && raw.planka.included && raw.planka.included.cards;
+    return Array.isArray(cards) ? cards.length : 0;
+  }
+  return 0;
+}
+
+module.exports = { API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
