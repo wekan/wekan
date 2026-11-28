@@ -208,7 +208,9 @@ for (const [source, want] of Object.entries(FIDELITY)) {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
-      await page.locator('#import-textarea').fill(JSON.stringify(read(source)));
+      const input = read(source);
+      if (source === 'asana') input.data[0].actual_time_minutes = 75;
+      await page.locator('#import-textarea').fill(JSON.stringify(input));
       await page.locator('.js-import-without-mapping').click();
       await waitForImportedBoard(page);
       boardId = page.url().match(/\/b\/([^/]+)/)[1];
@@ -235,7 +237,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const names = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
       for (const label of want.labels) expect(names).toContain(label);
       if (source === 'asana') {
-        db.updateOne('cards', { _id: card._id }, { $set: { spentTime: 1.25 } });
+        expect(card.spentTime).toBe(1.25);
         const href = `/api/boards/${boardId}/export/asana`;
         const response = await page.request.get(`${href}?fields=description,comments,checklists,custom-fields,dates`);
         expect(response.status()).toBe(200);
@@ -2753,10 +2755,10 @@ test('kanboard: task links import as a parent card and one dependency per link',
 
 test('github: an embedded issue comment becomes a card comment, not description text', async ({ loggedInPage: page }) => {
   const issues = [{
-    number: 5, title: 'GitHub commented issue', body: 'Issue body only', state: 'open', comments: 1,
+    number: 5, created_at: '2026-08-31T12:00:00.000Z', title: 'GitHub commented issue', body: 'Issue body only', state: 'open', comments: 1,
     comments_data: [{ id: 50, body: 'Embedded GitHub reply', user: { login: 'gh-commenter' }, created_at: '2026-09-02T10:00:00Z' }],
   }];
-  let boardId;
+  let boardId, roundTripId;
   try {
     await navigateInApp(page, '/import/github');
     await page.locator('#import-textarea').fill(JSON.stringify(issues));
@@ -2764,6 +2766,7 @@ test('github: an embedded issue comment becomes a card comment, not description 
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     const card = db.findOne('cards', { boardId, title: 'GitHub commented issue' });
+    expect(new Date(card.createdAt).toISOString()).toBe('2026-08-31T12:00:00.000Z');
     expect(card.description).not.toContain('Embedded GitHub reply');
     expect(card.description).toContain('Issue body only');
     const comments = db.find('card_comments', { boardId });
@@ -2801,7 +2804,16 @@ test('github: an embedded issue comment becomes a card comment, not description 
     for (const key of ['notes', 'author', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
     await page.locator('.minicard .minicard-title').first().click();
     await expect(page.locator('.comment-text').first()).toContainText('Embedded GitHub reply');
-  } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
+    const exported = await page.request.get(`/api/boards/${boardId}/export/github?fields=description,dates`);
+    expect(exported.status()).toBe(200);
+    await navigateInApp(page, '/import/github');
+    await page.locator('#import-textarea').fill(await exported.text());
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    roundTripId = page.url().match(/\/b\/([^/]+)/)[1];
+    const roundTrip = db.findOne('cards', { boardId: roundTripId, title: card.title });
+    expect(new Date(roundTrip.createdAt).toISOString()).toBe('2026-08-31T12:00:00.000Z');
+  } finally { db.cleanup({ boardIds: [boardId, roundTripId].filter(Boolean) }); }
 });
 
 test('GitLab export maps selected board planning to iterations and milestones', async ({ boardPage: page, board, user2 }) => {
