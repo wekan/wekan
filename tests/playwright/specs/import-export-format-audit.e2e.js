@@ -1239,6 +1239,39 @@ test('every external export menu link returns text and refuses an unrelated user
   }
 });
 
+test('Jira: the board menu exports issue fields and honors field selection', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('cards', { _id: card._id }, { $set: { description: 'Jira audit notes', spentTime: 1.25,
+    dueAt: new Date('2026-10-10T00:00:00Z') } });
+  const checklistId = 'jira-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'jira-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Review draft', isFinished: true, sort: 0 });
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/jira?"]');
+  await expect(anchor).toBeVisible();
+  const href = (await anchor.getAttribute('href')).split('?')[0];
+  const response = await page.request.get(`${href}?fields=description,dates,checklists`);
+  expect(response.status()).toBe(200);
+  const { issues } = await response.json();
+  const { key, fields } = issues.find(issue => issue.fields.summary === 'Alpha Card');
+  expect(key).toMatch(/^WEKAN-\d+$/);
+  expect(fields).toMatchObject({ description: 'Jira audit notes',
+    status: { name: db.findOne('lists', { _id: card.listId }).title },
+    timetracking: { timeSpentSeconds: 4500 },
+    subtasks: [{ fields: { summary: 'Review draft', status: { statusCategory: { key: 'done' } } } }],
+  });
+  expect(new Date(fields.duedate).toISOString().slice(0, 10)).toBe('2026-10-10');
+  expect(fields.reporter).toBeUndefined();
+  const filtered = await page.request.get(`${href}?fields=description`);
+  expect(filtered.status()).toBe(200);
+  const selected = (await filtered.json()).issues.find(issue => issue.key === key).fields;
+  for (const name of ['timetracking', 'duedate', 'subtasks']) expect(selected).not.toHaveProperty(name);
+});
+
 test('Wrike workflow: the export menu downloads list statuses and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
