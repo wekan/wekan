@@ -471,6 +471,21 @@ directly after the merge.
   - `.tools/w/FerretDB` specifics — FerretDB `.go` files must contain **no**
     application-specific names (say "the client" / "a Meteor 3 driver" / a bare
     `#NNNN`); its `CHANGELOG.md` may use `wekan/wekan#NNNN`.
+  - `.tools/w/omi` specifics — **new features and fixes go into Omi itself**
+    (its FreePascal server, `public/server.pas` and its `public/omi*.pas`
+    units), **not into gitea-patches' scripts** (`mirror/`, the Python
+    github-to-gitea, gitea-to-gitlab and gitea-to-sourceforge). **Every Omi
+    feature has to work with Omi alone: without a running Gitea server, and
+    without Go or any other program Omi does not build itself** - there is no
+    Gitea server and no Go for the Amiga, which Omi is built for
+    (`releases/amiga/build.sh`). So Omi reads and writes its own `.omi`
+    repositories and a Gitea folder's files directly, speaks git's smart HTTP
+    in Pascal (`public/omigit.pas`) rather than running the `git` program, and
+    is tested with its own tests under `tests/`. Where the Amiga lacks
+    something - FreePascal has no TLS there, so `https://` cannot be reached -
+    the feature still works through `http://` (a TLS proxy on another
+    machine), and the docs say so. A gitea-patches script that does the same
+    job is a reference for WHAT to do, not a place to add it.
 
 ### CHANGELOG
 
