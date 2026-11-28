@@ -409,6 +409,54 @@ test('Markdown export preserves task details and honors the export selection', a
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('OPML export preserves nested outlines, note whitespace and metadata', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const createdAt = new Date('2024-03-15T16:25:00Z');
+  db.updateOne('boards', { _id: board.boardId }, { $set: {
+    labels: [{ _id: 'opml-label', name: 'A, B & C', color: 'red' }],
+  } });
+  db.updateOne('lists', { _id: card.listId }, { $set: { title: 'Done & signed' } });
+  db.updateOne('lists', { _id: board.listIds[2] }, { $set: { title: 'Empty' } });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { archived: true } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    description: 'One\r\nTwo\t"three"', createdAt, labelIds: ['opml-label'],
+  } });
+  const checklistId = 'opml-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'opml-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Read <draft>', isFinished: true, sort: 0 });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/opml?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toContain('text/x-opml');
+  const body = await download.text();
+  expect(body).toContain('<outline text="Done &amp; signed">');
+  expect(body).toContain('<outline text="Alpha Card" _note="One&#10;Two&#9;&quot;three&quot;" _complete="true" created="Fri, 15 Mar 2024 16:25:00 GMT" category="A  B &amp; C">');
+  expect(body).toContain('<outline text="Review">\n          <outline text="Read &lt;draft&gt;" _complete="true"/>');
+  expect(body).toContain('<outline text="Empty"/>');
+  expect(body).not.toContain('Gamma Card');
+
+  for (const field of ['description', 'labels', 'dates', 'checklists']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  expect(await selected.text()).toContain('<outline text="Alpha Card" _complete="true"/>');
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  const refused = await page.request.get(unauthorized.toString());
+  expect([401, 403]).toContain(refused.status());
+  expect(await refused.text()).not.toContain('Alpha Card');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
