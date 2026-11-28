@@ -1848,6 +1848,28 @@ test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due d
     const done = cards.find(card => card.title === 'Finished task');
     expect(done.labelIds.map(id => board.labels.find(l => l._id === id).name)).toEqual(['done']);
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/obsidian?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,labels,dates`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/markdown');
+    const markdown = await response.text();
+    expect(markdown).toContain('kanban-plugin: board');
+    expect(markdown).toContain('## Doing (2)');
+    expect(markdown).toContain(`- [ ] ${expected.title} #${expected.label.replace(/ /g, '-')} @{2026-10-10}`);
+    expect(markdown).toContain('    Two of them');
+    expect(markdown).toContain('- [x] Finished task');
+    expect(markdown).toContain('%% kanban:settings');
+    const selected = await page.request.get(`${href}?fields=labels`);
+    expect(selected.status()).toBe(200);
+    const selectedMarkdown = await selected.text();
+    expect(selectedMarkdown).not.toContain('Two of them');
+    expect(selectedMarkdown).not.toContain('@{2026-10-10}');
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
