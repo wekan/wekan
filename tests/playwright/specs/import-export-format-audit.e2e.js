@@ -990,9 +990,13 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
   const JSZip = require('jszip');
   const title = 'Trello mapping ' + db.uniqueSuffix();
   const username = db.findOne('users', { _id: user2.id }).username;
+  const extra = source === 'ZIP' ? Array.from({ length: 180 }, (_, index) => ({
+    id: 'trello-person-with-a-long-source-identifier-' + index,
+    username: 'external-' + index,
+  })) : [];
   const trello = JSON.stringify({
     name: title, prefs: { background: 'blue', permissionLevel: 'private' },
-    members: [{ id: 'person', username: 'external', fullName: 'Source member' }],
+    members: [{ id: 'person', username: 'external', fullName: 'Source member' }, ...extra],
     lists: [{ id: 'list', name: 'List', pos: 1, closed: false }],
     cards: [{ id: 'card', idList: 'list', name: 'Task', pos: 1, dateLastActivity: '2024-03-15T00:00:00.000Z', idMembers: ['person'] }],
     labels: [], checklists: [], actions: [],
@@ -1018,6 +1022,16 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
     await expect(page.locator('.js-trello-mapping-error')).toBeVisible();
     expect(db.findOne('boards', { title })).toBeNull();
     await usernameField.fill(username);
+    if (extra.length) {
+      const overrides = Object.fromEntries(extra.map(person => [person.id, username]));
+      expect(Buffer.byteLength(JSON.stringify(overrides))).toBeGreaterThan(8192);
+      await page.locator('.js-trello-member-username').evaluateAll((fields, overrides) => {
+        for (const field of fields) {
+          const username = overrides[field.dataset.personId];
+          if (username) field.value = username;
+        }
+      }, overrides);
+    }
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
     imported = db.findOne('boards', { title });
