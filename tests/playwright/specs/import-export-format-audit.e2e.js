@@ -1761,6 +1761,22 @@ test('MeisterTask: a project CSV imports with its sections, notes, due date and 
     expect(new Date(open.dueAt).toISOString()).toBe('2026-10-10T08:00:00.000Z');
     const lists = db.find('lists', { boardId });
     expect(lists.find(list => list._id === open.listId).title).toBe('Doing');
+    const completed = cards.find(card => card.title === 'Finished task');
+    db.updateOne('cards', { _id: completed._id }, { $set: { endAt: new Date('2026-10-09T08:00:00Z') } });
+    const href = `/api/boards/${boardId}/export/meistertask`;
+    const download = await page.request.get(`${href}?fields=description,labels,dates`);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+    const csv = await download.text();
+    expect(csv).toContain('project,section,name,notes,due_date,status,tags\r\n');
+    expect(csv).toContain(`From MeisterTask,Doing,${expected.title},"Two of them, DN50",2026-10-10T08:00:00+00:00,1,`);
+    expect(csv).toContain('From MeisterTask,Done,Finished task,,,2,');
+    expect(csv).toContain(expected.label);
+    expect(csv).toContain('urgent');
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const descriptionOnly = await selected.text();
+    for (const detail of [expected.label, 'urgent', '2026-10-10']) expect(descriptionOnly).not.toContain(detail);
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
