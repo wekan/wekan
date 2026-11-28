@@ -1689,8 +1689,8 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
     await navigateInApp(page, '/import/ticktick');
     await page.locator('#import-textarea').fill([
       q('Date: 2026-10-08+0000'), q('Version: 7.2'), q('Status: \n0 Normal\n1 Completed\n2 Archived'),
-      ['Folder Name', 'List Name', 'Title', 'Kind', 'Tags', 'Content', 'Is Check list', 'Due Date', 'Status', 'Column Name', 'taskId', 'parentId'].map(q).join(','),
-      ['', 'Sprint', expected.title, 'CHECKLIST', expected.label, 'Two of them\n▪Quote\n▫Order', 'Y', '2026-10-10T08:00:00+0000', '0', 'Doing', '1', ''].map(q).join(','),
+      ['Folder Name', 'List Name', 'Title', 'Kind', 'Tags', 'Content', 'Is Check list', 'Due Date', 'Priority', 'Status', 'Column Name', 'taskId', 'parentId'].map(q).join(','),
+      ['Office', 'Sprint', expected.title, 'CHECKLIST', expected.label, 'Two of them\n▪Quote\n▫Order', 'Y', '2026-10-10T08:00:00+0000', '5', '0', 'Doing', '1', ''].map(q).join(','),
     ].join('\n'));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1702,6 +1702,24 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
     expect(db.find('checklistItems', { cardId: card._id }).map(item => [item.title, item.isFinished])).toEqual([['Quote', true], ['Order', false]]);
     expect(db.find('lists', { boardId }).find(list => list._id === card.listId).title).toBe('Doing');
     expect(db.find('swimlanes', { boardId }).map(lane => lane.title)).toContain('Sprint');
+    db.updateOne('cards', { _id: card._id }, { $set: { recurrenceInterval: 'weekly' } });
+    const href = `/api/boards/${boardId}/export/ticktick`;
+    const response = await page.request.get(`${href}?fields=description,labels,dates,checklists,custom-fields`);
+    expect(response.status()).toBe(200);
+    const Papa = require('papaparse');
+    const parseTasks = csv => Papa.parse(csv.slice(csv.indexOf('"Folder Name"')), { header: true, skipEmptyLines: true });
+    const parsed = parseTasks(await response.text());
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data[0]).toMatchObject({
+      Title: expected.title, 'Column Name': 'Doing', Content: 'Two of them\n▪Quote\n▫Order',
+      'Due Date': '2026-10-10T08:00:00+0000', 'Is All Day': 'false',
+      'Folder Name': 'Office', Priority: '5', Repeat: 'RRULE:FREQ=WEEKLY;INTERVAL=1',
+    });
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    expect(parseTasks(await selected.text()).data[0]).toMatchObject({
+      Kind: 'TEXT', Content: 'Two of them', 'Due Date': '', Repeat: '', 'Folder Name': '', Priority: '0',
+    });
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
