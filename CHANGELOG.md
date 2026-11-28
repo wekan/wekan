@@ -5,12 +5,18 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Jira imports from **Jira Server and Data Center** as formatted
+text, with its people, watchers, worklogs and attachments, checked against
+**OpenProject's Jira Migrator**, and **OpenProject** is a List Sync source.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.36 2026-11-27 WeKan ® release
 
 Filtering a board by **yourself as assignee** now survives a page
-refresh, and a **Jira Server or Data Center** export imports with its
-formatting, its people and its attachments, checked against OpenProject's Jira
-Migrator.
+refresh, as filtering by anybody else already did.
 
 [All changes in v13.36](CHANGELOG-big.md#v1336-2026-11-27-wekan--release)
 

@@ -96,16 +96,91 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Jira imports from **Jira Server and Data Center** as formatted
+text, with its people, watchers, worklogs and attachments, checked against
+**OpenProject's Jira Migrator**, and **OpenProject** is a List Sync source.
+
+This release adds the following new features:
+
+**Jira import** - what OpenProject's Jira Migrator brings across, WeKan's Jira
+import brings too.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a85ec72963c7700747db2d863927b373da9d867a">Watchers, affected versions, worklog entries, web links, votes and the markup's images</a>. Thanks to xet7.</summary>
+
+A Jira issue's watchers become the card's watchers when mapped, its affected
+versions labels (`affects:2.0`), its worklog entries time entries with their
+day, author and comment (`models/lib/jiraTimeEntries.js`), its web links
+(`remotelinks`) a Links list under the description, its vote count a "Jira
+votes" field, and an image of the markup (`!name.png!`) shows the imported
+attachment of that name. Watchers and worklog authors are offered for member
+mapping too. Worklog entries the export left out are reported, and the card's
+total time spent is kept. WeKan's own Jira export is Markdown and now says so
+(`wekanTextFormat: markdown`): reading it as wiki markup, as the import did
+since the Jira Server change below, turned a heading into a numbered list;
+the import and List Sync keep it as it is. `tests/jiraServerImport.test.cjs`
+and `tests/playwright/specs/jira-server-import.e2e.js` check each, the round
+trip and the negative cases (no votes, no watchers, an entry over the
+maximum, an inherited name).
+
+</details>
+
+**List Sync** - a list kept in step with OpenProject, and with a Jira Data
+Center.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/410e2d584979d9c1167a35e99c3f5247785f1274">OpenProject is a Sync source, and Jira Sync takes a Data Center personal access token</a>. Thanks to xet7.</summary>
+
+A list's Sync settings offer OpenProject: its work packages, every status and
+every page of `/api/v3/projects/<project>/work_packages`, read with the API
+key (Basic `apikey:KEY`) through the SSRF guard. Each work package's id is its
+card's external id, so a re-fetched one updates its card instead of adding
+another; Sync offers it the title and description. Jira Sync sends a token
+given without a username as Bearer outside Cloud, as a Data Center personal
+access token needs; Cloud keeps Basic email and API token.
+`tests/listSyncOpenProject.test.cjs` checks the pages, the sign-in, the
+external id and the coverage report, with negative cases (malformed,
+shrinking and changing pages, a project identifier with a path in it), and
+`tests/playwright/specs/list-sync-error.e2e.js` saves an OpenProject source
+from the list menu.
+
+</details>
+
+and fixes the following bug:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6886b2ea03fe381b0c720bd478b12bab52855479">A Jira Server or Data Center export keeps its formatting, people and attachments</a>. Thanks to xet7.</summary>
+
+Compared with [OpenProject's Jira Migrator](https://www.openproject.org/blog/jira-migration/),
+which reads Jira Server and Data Center through REST API v2
+(`/rest/api/2/search?fields=*all&expand=changelog`). There a description and a
+comment are Jira wiki markup, not Cloud's ADF, and WeKan kept them as typed: a
+numbered list item `# step` was a heading, `*bold*` was italic, and `{code}`,
+`[text|url]`, `h2.` and `||tables||` showed as typed.
+`models/lib/jiraWikiMarkup.js` writes them as Markdown, leaving code blocks
+and inline code as they are; Cloud's ADF is read as before. The reporter, the
+creator and every comment's author are offered for member mapping, not only
+assignees, so a comment is written as its mapped author. An attachment is
+downloaded with a Data Center personal access token as Bearer when no username
+is given; Jira Cloud still needs its email.
+`tests/jiraServerImport.test.cjs` checks the markup, the people and the
+sign-in, with negative cases (words with `*`, ranges, Markdown, unsafe links,
+Cloud without its email), and `tests/playwright/specs/jira-server-import.e2e.js`
+imports a Server export through the import page and checks the mapping step
+and the formatted card.
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.36 2026-11-27 WeKan ® release
 
 **In short:** Filtering a board by **yourself as assignee** now survives a page
-refresh, and a **Jira Server or Data Center** export imports with its
-formatting, its people and its attachments, checked against OpenProject's Jira
-Migrator.
+refresh, as filtering by anybody else already did.
 
-This release fixes the following bugs:
-
-**Board filters** - a filter given in the board's address stays applied.
+This release fixes the following bug:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/feb86c033a0acaf19c48db035f0e56f5c3f68b67">Filtering by your own username as assignee survives a page refresh</a>. Thanks to BarbossHack and xet7.</summary>
@@ -125,34 +200,6 @@ username, and no duplicate. The UI test
 [filter-own-assignee-6948.e2e.js](https://github.com/wekan/wekan/commit/f4ec808e4ab64b9331092e8f17f989a06f0d5c51)
 refreshes a board filtered by the signed-in user and by another member, and
 checks that an unknown username filters nothing.
-
-</details>
-
-**Jira import** - an export from Jira Server and Data Center comes across as
-formatted text, with its people and files.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/6886b2ea03fe381b0c720bd478b12bab52855479">A Jira Server or Data Center export keeps its formatting, people and attachments</a>. Thanks to xet7.</summary>
-
-Compared with [OpenProject's Jira Migrator](https://www.openproject.org/blog/jira-migration/),
-which reads Jira Server and Data Center through REST API v2
-(`/rest/api/2/search?fields=*all&expand=changelog`). There a description and a
-comment are Jira wiki markup, not Cloud's ADF, and WeKan kept them as typed: a
-numbered list item `# step` was a heading, `*bold*` was italic, and `{code}`,
-`[text|url]`, `h2.` and `||tables||` showed as typed.
-`models/lib/jiraWikiMarkup.js` writes them as Markdown, leaving code blocks
-and inline code as they are; Cloud's ADF is read as before. The reporter, the
-creator and every comment's author are offered for member mapping, not only
-assignees, so a comment is written as its mapped author. An attachment is
-downloaded with a Data Center personal access token as Bearer when no username
-is given; Jira Cloud still needs its email. What OpenProject migrates that
-WeKan does not yet - history, watchers, affected versions, single worklogs -
-is in `TODO.md`.
-`tests/jiraServerImport.test.cjs` checks the markup, the people and the
-sign-in, with negative cases (words with `*`, ranges, Markdown, unsafe links,
-Cloud without its email), and `tests/playwright/specs/jira-server-import.e2e.js`
-imports a Server export through the import page and checks the mapping step
-and the formatted card.
 
 </details>
 
