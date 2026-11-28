@@ -753,6 +753,50 @@ test('Trello JSON export preserves archived cards, members, comments and checkli
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 });
 
+test('Trello JSON export preserves typed custom fields and protected access', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const samples = [
+    ['Estimate', 'number', 0, { number: '0' }],
+    ['Reviewed', 'checkbox', false, { checked: 'false' }],
+    ['Deadline', 'date', '2024-03-15T00:00:00.000Z', { date: '2024-03-15T00:00:00.000Z' }],
+    ['Private notes', 'text', 'restricted prose', { text: 'restricted prose' }],
+  ];
+  const definitions = samples.map(([name, type], index) => ({
+    _id: `trello-field-${index}-${card._id}`, name, type, sort: index,
+    settings: {}, boardIds: [board.boardId], adminOnly: name === 'Private notes',
+  }));
+  db.insertMany('customFields', definitions);
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    customFields: definitions.map((def, index) => ({ _id: def._id, value: samples[index][2] })),
+  } });
+  db.updateOne('boards', { _id: board.boardId }, { $push: {
+    members: { userId: user2.id, isActive: true, isAdmin: false },
+  } });
+
+  const path = `/api/boards/${board.boardId}/export/trello`;
+  const result = await page.request.get(path + '?fields=custom-fields');
+  expect(result.status()).toBe(200);
+  const output = await result.json();
+  const values = output.cards.find(item => item.id === card._id).customFieldItems;
+  for (const [name, type, , expectedValue] of samples) {
+    const field = output.customFields.find(item => item.name === name);
+    expect(field).toMatchObject({ type, modelType: 'board', idModel: board.boardId });
+    expect(values.find(item => item.idCustomField === field.id)).toMatchObject({
+      idModel: card._id, modelType: 'card', value: expectedValue,
+    });
+  }
+
+  const selected = await page.request.get(path + '?fields=description');
+  expect(selected.status()).toBe(200);
+  const filtered = await selected.json();
+  expect(filtered.customFields).toEqual([]);
+  expect(filtered.cards.every(item => item.customFieldItems.length === 0)).toBe(true);
+
+  const member = await page.request.get(path + '?fields=custom-fields&authToken=' + encodeURIComponent(user2.token));
+  expect(member.status()).toBe(403);
+  expect(await member.text()).not.toContain('restricted prose');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
