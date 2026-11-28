@@ -515,6 +515,56 @@ test('todo.txt export preserves task dates, list names and priority syntax', asy
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('Org mode export preserves planning, repeaters and checklist headings', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: {
+    labels: [{ _id: 'org-priority', name: 'priority:2', color: 'red' },
+      { _id: 'org-label', name: 'Équipe / 東京', color: 'green' }],
+  } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    labelIds: ['org-priority', 'org-label'],
+    startAt: new Date('2024-03-14T00:00:00Z'),
+    dueAt: new Date('2024-03-15T16:25:00Z'),
+    createdAt: new Date('2024-03-10T00:00:00Z'),
+    recurrenceInterval: 'weekly',
+    description: 'Notes\r\n* Literal heading',
+  } });
+  const checklistId = 'org-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'org-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Read draft', isFinished: true, sort: 0 });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { archived: true } });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/orgmode?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toContain('text/x-org');
+  const body = await download.text();
+  expect(body).toContain('** TODO [#2] Alpha Card :Équipe_東京:\n   SCHEDULED: <2024-03-14 Thu> DEADLINE: <2024-03-15 Fri 16:25 +1w>');
+  expect(body).toContain('   :CREATED:  [2024-03-10 Sun]');
+  expect(body).toContain('   Notes\n   * Literal heading\n*** Review\n**** DONE Read draft');
+  expect(body).toContain('* List C\n');
+  expect(body).not.toContain('Gamma Card');
+  for (const field of ['dates', 'labels', 'description', 'checklists']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  expect(await selected.text()).toContain('** TODO Alpha Card\n* List B');
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  const refused = await page.request.get(unauthorized.toString());
+  expect([401, 403]).toContain(refused.status());
+  expect(await refused.text()).not.toContain('Alpha Card');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
