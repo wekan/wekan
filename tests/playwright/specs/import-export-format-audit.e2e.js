@@ -947,6 +947,45 @@ test('Trello ZIP imports multiple boards without mixing same-named attachments',
   }
 });
 
+test('Trello import resolves existing usernames and keeps unmatched people inactive', async ({ loggedInPage: page, user2 }) => {
+  const username = db.findOne('users', { _id: user2.id }).username;
+  const title = 'Trello people ' + db.uniqueSuffix();
+  const document = {
+    name: title, prefs: { background: 'blue', permissionLevel: 'private' },
+    members: [{ id: 'existing', username, fullName: 'Existing user' },
+      { id: 'unmatched', username: 'trello-' + db.uniqueSuffix(), fullName: 'Imported reviewer' }],
+    lists: [{ id: 'list', name: 'List', pos: 1, closed: false }],
+    cards: [{ id: 'card', idList: 'list', name: 'Task', pos: 1,
+      dateLastActivity: '2024-03-15T00:00:00.000Z', idMembers: ['existing', 'unmatched'] }],
+    labels: [], checklists: [],
+    actions: [{ id: 'comment', type: 'commentCard', idMemberCreator: 'unmatched',
+      date: '2024-03-15T00:00:00.000Z', data: { card: { id: 'card' }, text: 'Review complete' } }],
+  };
+  let boardId, placeholder;
+  try {
+    await navigateInApp(page, '/import/trello');
+    await page.locator('#import-textarea').fill(JSON.stringify(document));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    const board = db.findOne('boards', { _id: boardId });
+    const card = db.findOne('cards', { boardId, title: 'Task' });
+    const comment = db.findOne('card_comments', { cardId: card._id });
+    placeholder = comment.userId;
+    expect(placeholder).not.toBe(user2.id);
+    expect(db.findOne('users', { _id: placeholder })).toMatchObject({
+      loginDisabled: true, profile: { fullname: 'Imported reviewer' },
+    });
+    expect(card.assignees).toEqual(expect.arrayContaining([user2.id, placeholder]));
+    for (const userId of [user2.id, placeholder]) {
+      expect(board.members.find(member => member.userId === userId)).toMatchObject({ isActive: false, isAdmin: false });
+    }
+  } finally {
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+    if (placeholder && placeholder !== user2.id) db.deleteOne('users', { _id: placeholder, loginDisabled: true });
+  }
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
