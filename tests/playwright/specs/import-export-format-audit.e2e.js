@@ -2520,6 +2520,31 @@ test('Focalboard: a board.jsonl imports with its lists, labels, description, che
     expect(lists.find(list => list._id === open.listId).title).toBe('Doing');
     expect(lists.find(list => list._id === cards.find(card => card.title === 'Finished task').listId).title).toBe('Done');
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/focalboard?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,labels,dates,checklists,comments`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-disposition']).toContain('.boardarchive');
+    const [header, boardLine, ...blockLines] = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+    expect(header.version).toBe(1);
+    const blocks = blockLines.map(line => line.data);
+    const exported = blocks.find(block => block.type === 'card' && block.title === expected.title);
+    const properties = Object.fromEntries(boardLine.data.cardProperties.map(property => [property.name, property]));
+    const [status] = properties.Status.options.filter(option => option.id === exported.fields.properties[properties.Status.id]);
+    expect(status.value).toBe('Doing');
+    expect(properties.Labels.options.filter(option => exported.fields.properties[properties.Labels.id].includes(option.id)).map(option => option.value)).toEqual([expected.label]);
+    expect(JSON.parse(exported.fields.properties[properties.Due.id])).toEqual({ from: Date.UTC(2026, 9, 10) });
+    const content = exported.fields.contentOrder.map(id => blocks.find(block => block.id === id));
+    expect(content).toMatchObject([{ type: 'text', title: 'Two of them' }, { type: 'checkbox', title: 'Call vendor', fields: { value: true } }]);
+    expect(blocks.find(block => block.type === 'comment' && block.parentId === exported.id).title).toContain('Ordered');
+    const limited = await page.request.get(`${href}?fields=dates`);
+    expect(limited.status()).toBe(200);
+    expect(await limited.text()).not.toMatch(/Two of them|Call vendor|Ordered/);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
