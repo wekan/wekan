@@ -1520,6 +1520,29 @@ test('Tasks.org: a backup imports with its lists, notes, tags, priority, due dat
     const lists = db.find('lists', { boardId });
     expect(lists.find(list => list._id === open.listId).title).toBe('Doing');
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/tasksorg?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,labels,dates,subtasks`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.version).toBe(151300);
+    const parent = exported.data.tasks.find(entry => entry.task.title === expected.title);
+    const child = exported.data.tasks.find(entry => entry.task.title === 'Audit subtask');
+    expect(parent.task).toMatchObject({ notes: 'Two of them, DN50', dueDate: due });
+    expect(parent.tags).toEqual([expect.objectContaining({ name: expected.label })]);
+    expect(child.task.completionDate).toBe(due);
+    expect(child.caldavTasks[0].remoteParent).toBe(parent.task.remoteId);
+    expect(exported.data.caldavCalendars.find(calendar => calendar.uuid === parent.caldavTasks[0].calendar).name).toBe('Doing');
+    const restricted = await page.request.get(`${href}?fields=description`);
+    expect(restricted.status()).toBe(200);
+    const limited = (await restricted.json()).data.tasks.find(entry => entry.task.title === expected.title);
+    expect(limited.task.dueDate).toBeUndefined();
+    expect(limited.tags).toBeUndefined();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
