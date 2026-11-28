@@ -1723,6 +1723,25 @@ test('Quire: a project CSV imports with its statuses, subtask, tags, dates and p
     expect(open.labelIds.map(id => board.labels.find(l => l._id === id).name).sort()).toEqual([expected.label, 'UI'].sort());
     expect(db.find('lists', { boardId }).map(list => list.title)).toEqual(expect.arrayContaining(['In progress', 'Completed']));
     expect(db.find('customFields', { boardIds: boardId }).map(field => field.name)).toContain('Priority');
+    const Papa = require('papaparse');
+    const href = `/api/boards/${boardId}/export/quire`;
+    const download = await page.request.get(`${href}?fields=description,labels,dates,subtasks,custom-fields`);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+    const parsed = Papa.parse(await download.text(), { skipEmptyLines: true });
+    expect(parsed.errors).toEqual([]);
+    const [header, ...rows] = parsed.data;
+    expect(header.filter(name => name === 'Tag')).toHaveLength(2);
+    const parentRow = rows.find(row => row[2] === expected.title);
+    const childRow = rows.find(row => row[2] === 'Child task');
+    expect(parentRow.slice(3, 8)).toEqual(['In progress', '', 'High', 'Oct 1, 2026', 'Oct 10, 2026']);
+    expect(childRow[1]).toBe(parentRow[0]);
+    expect(childRow[4]).toBe('Oct 5, 2026');
+    expect(parentRow.filter((_, index) => header[index] === 'Tag').sort()).toEqual([expected.label, 'UI'].sort());
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const [, ...selectedRows] = Papa.parse(await selected.text(), { skipEmptyLines: true }).data;
+    for (const row of selectedRows) expect([row[1], row[4], row[5], row[6], row[7], row[9]]).toEqual(['', '', 'Medium', '', '', '']);
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
