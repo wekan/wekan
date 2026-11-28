@@ -1,0 +1,151 @@
+'use strict';
+
+// Jira's wiki markup as WeKan's Markdown.
+//
+// Jira Cloud's REST API v3 gives a description or a comment as an Atlassian
+// Document Format object (externalParsers.js adfPlainText). Jira Server and
+// Data Center - and API v2 on Cloud too - give it as a STRING of Jira wiki
+// markup, the "Text Formatting Notation" of Jira's own help. Kept as it was,
+// that string means something else in Markdown: a numbered list item `# step`
+// is a heading, `*bold*` is italic, and `{code}`, `[text|url]`, `h2.` and
+// `||table||` show as typed. This writes the same text as Markdown, with what
+// has no Markdown counterpart (colour, underline, panels) kept as its text.
+//
+// Inside {code} and {noformat} nothing is converted, and neither is
+// {{monospace}}, which become a fenced block and inline code.
+//
+// Pure, no Meteor: tests/jiraWikiMarkup.test.cjs.
+
+const PLACEHOLDER = '\u0000';
+
+function fence(body, lang) {
+  const text = body.replace(/^\n+|\n+$/g, '');
+  const longest = Math.max(2, ...(text.match(/`+/g) || []).map(run => run.length));
+  const ticks = '`'.repeat(longest + 1);
+  return `${ticks}${lang || ''}\n${text}\n${ticks}`;
+}
+
+function inlineCode(body) {
+  const ticks = (body.match(/`+/g) || []).reduce((n, run) => Math.max(n, run.length), 0) + 1;
+  const tick = '`'.repeat(ticks);
+  const pad = /^`|`$/.test(body) ? ' ' : '';
+  return `${tick}${pad}${body}${pad}${tick}`;
+}
+
+// Text effects inside one line. Jira's effect characters count only at a
+// word's edge: `*bold*`, not the * of 2*3*4; and not a Markdown `**`.
+function inline(line, keep) {
+  let out = line;
+  // [text|url], [url], [~username], [mailto:x], and an anchor [#name].
+  out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
+    const url = target.split('|')[0].trim();
+    if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
+    return keep(`[${label.trim() || url}](${url})`);
+  });
+  out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
+  out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));
+  // !image.png! and !image.png|thumbnail! - the issue's attachment of that
+  // name, or an address.
+  out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|[^!\n]*)?!/g, (all, src) => {
+    const name = src.trim();
+    if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
+    return keep(`![${name.split('/').pop()}](${name})`);
+  });
+  // {color:red}text{color} and the other inline macros without a Markdown form.
+  out = out.replace(/\{color(?::[^}]*)?\}/g, '');
+  out = out.replace(/\{anchor:[^}]*\}/g, '');
+  // ?? citation ??
+  out = out.replace(/(^|[^\w?])\?\?(?=\S)(.+?)(?<=\S)\?\?(?![\w?])/g, (all, pre, body) => `${pre}<cite>${body}</cite>`);
+  // *strong*  ->  **strong**
+  out = out.replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (all, pre, body) => `${pre}**${body}**`);
+  // -deleted-  ->  ~~deleted~~ (never the - of a list, a range or a word)
+  out = out.replace(/(^|[\s(])-(?=[^\s-])([^-\n]*?[^\s-])-(?=$|[\s).,;:!?])/g, (all, pre, body) => `${pre}~~${body}~~`);
+  // +inserted+ has no Markdown form: the text.
+  out = out.replace(/(^|[^\w+])\+(?=[^\s+])([^+\n]*?[^\s+])\+(?![\w+])/g, (all, pre, body) => `${pre}${body}`);
+  // ^superscript^ and ~subscript~ as HTML, as Markdown allows; Jira takes
+  // them inside a word too (x^2^, H~2~O), but never across a space.
+  out = out.replace(/(?<!\^)\^([^\s^]+)\^(?!\^)/g, (all, body) => `<sup>${body}</sup>`);
+  out = out.replace(/(?<!~)~([^\s~]+)~(?!~)/g, (all, body) => `<sub>${body}</sub>`);
+  // A forced line break.
+  out = out.replace(/\s*\\\\\s*/g, '  \n');
+  return out;
+}
+
+function tableRow(line, keep) {
+  const header = /^\s*\|\|/.test(line);
+  const cells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '').split(/\|\|?/)
+    .map(cell => inline(cell.trim(), keep).replace(/\\/g, '\\\\').replace(/\|/g, '\\|'));
+  return { header, cells };
+}
+
+export function jiraWikiToMarkdown(value) {
+  if (typeof value !== 'string' || !value) return '';
+  const kept = [];
+  const keep = text => {
+    kept.push(text);
+    return `${PLACEHOLDER}${kept.length - 1}${PLACEHOLDER}`;
+  };
+  let text = value.replace(/\r\n?/g, '\n');
+  // Blocks whose content is literal, first.
+  text = text.replace(/\{code(?::([^}]*))?\}([\s\S]*?)\{code\}/g, (all, opts, body) => {
+    const lang = (opts || '').split('|').map(part => part.trim()).find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
+    return `\n${keep(fence(body, lang ? lang.toLowerCase() : ''))}\n`;
+  });
+  text = text.replace(/\{noformat(?::[^}]*)?\}([\s\S]*?)\{noformat\}/g, (all, body) => `\n${keep(fence(body, ''))}\n`);
+  text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
+  // {quote} ... {quote} becomes a block quote; {panel}, {color} blocks keep
+  // their text.
+  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) =>
+    `\n${body.replace(/^\n+|\n+$/g, '').split('\n').map(line => `> ${line}`.trimEnd()).join('\n')}\n`);
+  text = text.replace(/\{panel(?::[^}]*)?\}/g, '\n');
+
+  const out = [];
+  let table = null;
+  const flushTable = () => {
+    if (!table) return;
+    const width = Math.max(...table.map(row => row.cells.length));
+    const pad = cells => [...cells, ...Array(width - cells.length).fill('')];
+    const rows = table[0].header ? table : [{ header: true, cells: Array(width).fill('') }, ...table];
+    out.push(`| ${pad(rows[0].cells).join(' | ')} |`);
+    out.push(`|${Array(width).fill(' --- ').join('|')}|`);
+    rows.slice(1).forEach(row => out.push(`| ${pad(row.cells).join(' | ')} |`));
+    table = null;
+  };
+  for (const line of text.split('\n')) {
+    if (/^\s*\|/.test(line) && /\|\s*$/.test(line)) {
+      if (!table) table = [];
+      table.push(tableRow(line, keep));
+      continue;
+    }
+    flushTable();
+    let match;
+    if ((match = /^\s*h([1-6])\.\s+(.*)$/.exec(line))) {
+      out.push(`${'#'.repeat(Number(match[1]))} ${inline(match[2], keep)}`);
+    } else if ((match = /^\s*bq\.\s+(.*)$/.exec(line))) {
+      out.push(`> ${inline(match[1], keep)}`);
+    } else if ((match = /^\s*([*#-]+)\s+(.*)$/.exec(line)) && !/^-{2,}$/.test(match[1])
+      && (match[1].length === 1 || /^[*#]+$/.test(match[1]))) {
+      // * bullet, # numbered, ** and #* nested: each level by the last mark.
+      const marks = match[1];
+      const indent = '   '.repeat(marks.length - 1);
+      const bullet = marks[marks.length - 1] === '#' ? '1.' : '-';
+      out.push(`${indent}${bullet} ${inline(match[2], keep)}`);
+    } else if (/^\s*-{4,}\s*$/.test(line)) {
+      out.push('---');
+    } else {
+      out.push(inline(line, keep));
+    }
+  }
+  flushTable();
+  return out.join('\n')
+    .replace(new RegExp(`${PLACEHOLDER}(\\d+)${PLACEHOLDER}`, 'g'), (all, i) => kept[Number(i)])
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+|\n+$/g, '');
+}
+
+// A Jira description or comment body, whichever form it came in: ADF from
+// Cloud's API v3, wiki markup from Server, Data Center and API v2.
+export function jiraTextToMarkdown(value, adfPlainText) {
+  if (typeof value === 'string') return jiraWikiToMarkdown(value);
+  return adfPlainText(value);
+}

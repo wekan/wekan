@@ -1,5 +1,6 @@
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
+import { jiraTextToMarkdown } from './lib/jiraWikiMarkup';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -243,7 +244,8 @@ export class JiraCreator {
         archived: false,
         boardId,
         dateLastActivity: this._now(),
-        description: adfPlainText(fields.description),
+        // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.
+        description: jiraTextToMarkdown(fields.description, adfPlainText),
         listId: this.lists[statusName],
         swimlaneId: this.swimlane,
         // Search order, which is the JQL's ORDER BY.

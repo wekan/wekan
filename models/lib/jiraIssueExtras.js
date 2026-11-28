@@ -1,6 +1,7 @@
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
+import { jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 // What a Jira Cloud REST v3 issue carries beyond the fields JiraCreator has
 // always mapped (summary, ADF description, status, labels, assignee, reporter,
@@ -8,7 +9,8 @@ import { adfPlainText } from './externalParsers.js';
 // database so it can be tested in plain Node.
 //
 //   tags          priority, components and fix versions, as board labels
-//   comments      fields.comment.comments, ADF bodies as plain text
+//   comments      fields.comment.comments: ADF bodies as plain text, wiki
+//                 markup ones (Server, Data Center, API v2) as Markdown
 //   parentKey     fields.parent.key, linked when that issue is imported too
 //   subtasks      fields.subtasks that are NOT imported: a checklist instead
 //   custom_fields customfield_NNNNN values, named from the search response's
@@ -45,7 +47,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const comments = ((fields.comment && Array.isArray(fields.comment.comments)) ? fields.comment.comments : [])
     .filter(Boolean)
     .map(c => ({
-      text: adfPlainText(c.body),
+      text: jiraTextToMarkdown(c.body, adfPlainText),
       author: c.author && (c.author.accountId || c.author.name || c.author.emailAddress),
       authorName: c.author && (c.author.displayName || c.author.name),
       date: c.created,

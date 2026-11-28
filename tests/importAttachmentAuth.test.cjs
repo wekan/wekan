@@ -119,7 +119,7 @@ test('negative: incomplete or malformed sign-ins are no sign-in', () => {
   assert.equal(attachmentSignIn('openproject', { url: 'ftp://op.example.test', token: 't' }), null);
   assert.equal(attachmentSignIn('openproject', { url: 'https://op.example.test', token: '  ' }), null);
   assert.equal(attachmentSignIn('zenkit', { token: 't' }), null);
-  assert.match(attachmentRequest('jira', { name: 'x', url: 'https://acme.atlassian.net/rest/api/3/attachment/content/1' }).lost, /Jira address, email and API token/);
+  assert.match(attachmentRequest('jira', { name: 'x', url: 'https://acme.atlassian.net/rest/api/3/attachment/content/1' }).lost, /Jira address and a token on the import page: an email and API token on Cloud/);
   assert.match(attachmentRequest('openproject', { name: 'a', path: '/api/v3/attachments/1/content' }).lost, /sign-in on the import page/);
   assert.equal(isAttachmentAuthShape(undefined), true);
   assert.equal(isAttachmentAuthShape({ url: 'a', username: 'b', token: 'c' }), true);

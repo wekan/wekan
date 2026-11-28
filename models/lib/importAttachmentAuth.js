@@ -6,6 +6,9 @@
 //
 //   Jira         fields.attachment[].content - /rest/api/3/attachment/content/<id>,
 //                which answers with a redirect to the file; Basic EMAIL:API-TOKEN
+//                on Cloud, Basic USERNAME:PASSWORD on Server and Data Center, or,
+//                with no username, Bearer PERSONAL-ACCESS-TOKEN (Data Center 8.14+)
+//                - /secure/attachment/<id>/<name> there
 //   Deck         GET /index.php/apps/deck/api/v1.0|v1.1/boards/<board>/stacks/<stack>
 //                /cards/<card>/attachments/<id> (v1.1 for the `file` type, the
 //                Nextcloud Files ones of Deck 1.3+); Basic USER:APP-PASSWORD,
@@ -34,7 +37,10 @@
 // Pure, no Meteor: tests/importAttachmentAuth.test.cjs.
 
 const SOURCES = {
-  jira: { url: true, username: true },
+  // The username is optional on Server and Data Center: without one the
+  // token is a personal access token, which Jira takes only as Bearer.
+  // Cloud (*.atlassian.net) still needs the email.
+  jira: { url: true, username: true, usernameOptional: true },
   deck: { url: true, username: true },
   openproject: { url: true, username: false },
   asana: { url: false, username: false, origin: 'https://app.asana.com' },
@@ -71,17 +77,20 @@ function attachmentSignIn(source, auth) {
   if (!spec || !auth || !isAttachmentAuthShape(auth)) return null;
   const token = String(auth.token || '').trim();
   const username = String(auth.username || '').trim();
-  if (!token || (spec.username && !username)) return null;
+  if (!token || (spec.username && !spec.usernameOptional && !username)) return null;
   let origin = spec.origin;
   let base = spec.origin;
   if (spec.url) {
     origin = originOf(auth.url);
     if (!origin) return null;
+    // Jira Cloud takes an API token only with its email (Basic); a token
+    // without one is a Data Center personal access token, never Cloud's.
+    if (spec.usernameOptional && !username && /\.atlassian\.net$/i.test(new URL(origin).hostname)) return null;
     base = String(auth.url).trim().replace(/\/+$/, '');
   }
   const basic = (user, password) => `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
   const headers = {
-    jira: () => ({ Authorization: basic(username, token) }),
+    jira: () => ({ Authorization: username ? basic(username, token) : `Bearer ${token}` }),
     deck: () => ({ Authorization: basic(username, token), 'OCS-APIRequest': 'true' }),
     openproject: () => ({ Authorization: basic('apikey', token) }),
     asana: () => ({ Authorization: `Bearer ${token}` }),
@@ -146,7 +155,7 @@ function attachmentRequest(source, attachment, auth) {
   }
   if (!att.url) return { lost: 'not downloaded: no address' };
   // Jira serves no attachment without a sign-in.
-  if (source === 'jira' && !signIn) return { lost: 'not downloaded: give the Jira address, email and API token on the import page' };
+  if (source === 'jira' && !signIn) return { lost: 'not downloaded: give the Jira address and a token on the import page: an email and API token on Cloud, a username and password or a personal access token on Server and Data Center' };
   // Slack answers a file without a sign-in with its sign-in page, which is no
   // file - and a link that is not on Slack's file host gets no token.
   if (source === 'slack') {

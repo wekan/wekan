@@ -120,6 +120,15 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
+- Jira Server and Data Center, checked with a real instance: WeKan's Jira
+  import was compared on 2026-11-28 with OpenProject's Jira Migrator
+  (opf/openproject `app/workers/import/jira_*`, which reads
+  `/rest/api/2/search?fields=*all&expand=changelog`), and its wiki markup,
+  people and personal access tokens are handled now. Still not imported, as
+  OpenProject does: the issue history (`changelog.histories`), watchers,
+  affected versions (`fields.versions`), single worklog entries (only the
+  totals are), and an image in the markup (`!name.png!`) linked to the
+  imported attachment of that name rather than to its bare name.
 - Each tool's newest release, checked with a real export file of it: Planner,
   Wrike, Teamwork, Businessmap, MeisterTask, Quire and Jira - the
   proprietary ones, whose current export is only seen with an account

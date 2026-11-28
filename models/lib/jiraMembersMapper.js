@@ -1,20 +1,36 @@
-// Extract the distinct assignees from a Jira export so the import "map members"
+// Extract the distinct people of a Jira export so the import "map members"
 // step can map each Jira user to a WeKan user. Shared: the page reads it from a
 // pasted document, the server (models/import.js) from an uploaded file.
+//
+// The assignee, and also the reporter, the creator and each comment's author:
+// a comment is written as its mapped author (models/lib/importedTaskPlan.js
+// importedComment), so an author who assigned nothing has to be offered too.
+// A person is keyed as JiraCreator looks them up - Cloud's accountId, Server's
+// and Data Center's username (`name`), or the email address.
+function jiraUserKey(user) {
+  return user && (user.accountId || user.name || user.emailAddress);
+}
+
 export function jiraGetMembersToMap(data) {
-  const issues = Array.isArray(data) ? data : data.issues || [];
+  const issues = Array.isArray(data) ? data : (data && data.issues) || [];
   const byId = {};
-  issues.forEach(issue => {
-    const assignee = issue.fields && issue.fields.assignee;
-    if (!assignee) return;
-    const id = assignee.accountId || assignee.name || assignee.emailAddress;
+  const add = user => {
+    const id = jiraUserKey(user);
     if (!id || byId[id]) return;
     byId[id] = {
       id,
-      username: assignee.name || assignee.displayName || id,
-      fullName: assignee.displayName || assignee.name || id,
+      username: user.name || user.displayName || id,
+      fullName: user.displayName || user.name || id,
       wekanId: null,
     };
+  };
+  issues.forEach(issue => {
+    const fields = (issue && issue.fields) || {};
+    add(fields.assignee);
+    add(fields.reporter);
+    add(fields.creator);
+    const comments = fields.comment && Array.isArray(fields.comment.comments) ? fields.comment.comments : [];
+    comments.forEach(comment => add(comment && comment.author));
   });
   return Object.values(byId);
 }
