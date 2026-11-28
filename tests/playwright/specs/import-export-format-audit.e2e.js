@@ -1455,6 +1455,17 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(Object.keys(files)).toHaveLength(2);
     expect(strFromU8(files['Second-board.md'])).toContain('# Second: board');
     expect((await page.request.get(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
+    const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]').first()).toBeVisible();
+    const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
+    expect(excel.status()).toBe(200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(await excel.body());
+    expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(expect.arrayContaining([
+      db.findOne('boards', { _id: board.boardId }).title.slice(0, 31), 'Second board',
+    ]));
+    expect(workbook.worksheets).toHaveLength(2);
+    expect(workbook.worksheets.some(sheet => sheet.getSheetValues().flat().includes('Alpha Card'))).toBe(true);
   } finally {
     db.cleanup({ boardIds: [extra.boardId, other.boardId] });
   }
