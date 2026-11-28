@@ -1210,22 +1210,25 @@ test('every external export menu link returns text and refuses an unrelated user
       expect([401, 403]).toContain(refused.status());
     });
   }
-  // The Wrike workflow is the board's lists, not its cards: Wrike's GET
-  // /workflows JSON with a custom status per list (models/lib/wrikeWorkflow.js).
-  await test.step('wrikeworkflow', async () => {
-    const anchor = page.locator('.js-pop-over a[href*="/export/wrikeworkflow?"]');
-    await expect(anchor).toBeVisible();
-    const href = await anchor.getAttribute('href');
-    const response = await page.request.get(href);
-    expect(response.status()).toBe(200);
-    const workflow = await response.json();
-    expect(workflow.kind).toBe('workflows');
-    const lists = db.find('lists', { boardId: board.boardId, archived: false }).map(list => list.title);
-    expect(workflow.data[0].customStatuses.map(status => status.name)).toEqual(expect.arrayContaining(lists));
-    const unauthorized = new URL(href, page.url());
-    unauthorized.searchParams.set('authToken', user2.token);
-    expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
-  });
+});
+
+test('Wrike workflow: the export menu downloads list statuses and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/wrikeworkflow?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const response = await page.request.get(href);
+  expect(response.status()).toBe(200);
+  const workflow = await response.json();
+  expect(workflow.kind).toBe('workflows');
+  const lists = db.find('lists', { boardId: board.boardId, archived: false }).map(list => list.title);
+  expect(workflow.data[0].customStatuses.map(status => status.name)).toEqual(expect.arrayContaining(lists));
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 });
 
 // A Kanri single-board export: columns, a card with its description, due date,
