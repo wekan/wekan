@@ -192,7 +192,9 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
 test('openproject: parent hierarchy and relations link the imported cards', async ({ loggedInPage: page }) => {
   const wp = (id, subject, extra = {}) => ({ id, subject, _links: { status: { title: 'Open' }, ...extra.links }, ...extra.body });
   const doc = { _embedded: { elements: [
-    wp(10, 'Epic parent'),
+    wp(10, 'Epic parent', { body: { description: { raw: 'Parent notes' }, dueDate: '2026-10-10',
+      _embedded: { activities: [{ _type: 'Activity::Comment', comment: { raw: 'Parent comment' },
+        _links: { user: { title: 'op-user' } } }] } } }),
     wp(11, 'Child item', {
       links: { parent: { href: '/api/v3/work_packages/10' } },
       body: { _embedded: { relations: { elements: [
@@ -215,6 +217,31 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
     expect(parent.parentId || '').toBe('');
     expect(child.cardDependencies.map(d => [d.cardId, d.type])).toEqual([[blocked._id, 'blocks']]);
     await expect(page.locator('.minicard')).toHaveCount(3);
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/openproject?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,dates,comments,people,subtasks`);
+    expect(response.status()).toBe(200);
+    const { _embedded: { elements } } = await response.json();
+    const exported = elements.find(item => item.subject === 'Epic parent');
+    const exportedChild = elements.find(item => item.subject === 'Child item');
+    expect(exported.description.raw).toBe('Parent notes');
+    expect(new Date(exported.dueDate).toISOString().slice(0, 10)).toBe('2026-10-10');
+    const comment = db.findOne('card_comments', { cardId: parent._id });
+    const author = db.findOne('users', { _id: comment.userId });
+    expect(exported._embedded.activities[0]).toMatchObject({
+      _type: 'Activity::Comment', comment: { raw: 'Parent comment' }, _links: { user: { title: author.username } },
+    });
+    expect(exportedChild._links).toMatchObject({ status: { title: 'Open' }, parent: { href: `/api/v3/work_packages/${exported.id}` } });
+    const filtered = await page.request.get(`${href}?fields=description`);
+    expect(filtered.status()).toBe(200);
+    const selected = (await filtered.json())._embedded.elements;
+    expect(selected.find(item => item.subject === 'Epic parent')._embedded).toBeUndefined();
+    expect(selected.find(item => item.subject === 'Child item')._links.parent).toBeUndefined();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
