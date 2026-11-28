@@ -1417,8 +1417,16 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
     const settings = page.locator('.js-export-all-boards');
     if (!(await settings.isVisible().catch(() => false))) await page.locator('.js-toggle-page-sidebar').first().click();
     await settings.click();
-    await expect(page.locator('.js-pop-over a.export-all-boards-format[href*="/api/export-all-boards/excel?"]')).toBeVisible();
-    await expect(page.locator('.js-pop-over a.export-all-boards-format[href*="/api/export-all-boards/wrike?"]')).toBeVisible();
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]')).toBeVisible();
+    await expect(page.locator('a.export-all-boards-format[href$="/api/export-all-boards/wrike"], a.export-all-boards-format[href*="/api/export-all-boards/wrike?"]')).toBeVisible();
+    const wrike = await page.request.get(`/api/export-all-boards/wrike?boardIds=${board.boardId}`);
+    expect(wrike.status()).toBe(200);
+    const [wrikeFile] = Object.values(unzipSync(new Uint8Array(await wrike.body())));
+    const wrikeBook = new ExcelJS.Workbook();
+    await wrikeBook.xlsx.load(Buffer.from(wrikeFile));
+    const tasks = wrikeBook.getWorksheet('Tasks');
+    expect(tasks.getRow(1).values.slice(1, 4)).toEqual(['Key', 'Parent Task', 'Title']);
+    expect(tasks.getSheetValues().flat()).toContain('Alpha Card');
     const excel = await page.request.get(`/api/export-all-boards/excel?authToken=${encodeURIComponent(user.token)}`);
     expect(excel.status()).toBe(200);
     const workbook = new ExcelJS.Workbook();
