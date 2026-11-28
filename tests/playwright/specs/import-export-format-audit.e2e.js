@@ -2553,6 +2553,7 @@ test('Trello HTTP import enforces the Admin Panel import switch and rejects inva
   const original = !!settings.disableAllImport;
   const count = () => db.find('boards', { 'members.userId': adminUser.id }).length;
   const before = count();
+  const importedIds = [];
   try {
     if (!original) await selector.click();
     await expect.poll(() => db.findOne('settings', { _id: settings._id }).disableAllImport).toBe(true);
@@ -2578,7 +2579,32 @@ test('Trello HTTP import enforces the Admin Panel import switch and rejects inva
     const anonymous = await request.post('/import-trello', { data: { board: read('trello') } });
     expect(anonymous.status()).toBe(401);
     expect(count()).toBe(before);
+
+    const JSZip = require('jszip');
+    for (const contentType of ['application/json', 'application/zip']) {
+      const board = {
+        name: `Trello HTTP ${db.uniqueSuffix()}`,
+        lists: [{ id: 'list', name: 'Todo' }],
+        cards: [{ id: 'card', idList: 'list', name: 'Imported task' }],
+      };
+      let data = { board };
+      if (contentType === 'application/zip') {
+        const zip = new JSZip();
+        zip.file('board.json', JSON.stringify(board));
+        data = await zip.generateAsync({ type: 'nodebuffer' });
+      }
+      const response = await request.post('/import-trello', {
+        headers: { Authorization: `Bearer ${adminUser.token}`, 'Content-Type': contentType }, data,
+      });
+      expect(response.status()).toBe(200);
+      const { boardIds } = await response.json();
+      importedIds.push(...boardIds);
+      expect(boardIds).toHaveLength(1);
+      expect(db.findOne('boards', { _id: boardIds[0] }).title).toBe(board.name);
+      expect(db.find('cards', { boardId: boardIds[0] }).map(card => card.title)).toEqual(['Imported task']);
+    }
   } finally {
+    db.cleanup({ boardIds: importedIds });
     db.updateOne('settings', { _id: settings._id }, { $set: { disableAllImport: original } });
   }
 });
