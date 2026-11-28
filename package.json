@@ -103,7 +103,7 @@
     "i18next-sprintf-postprocessor": "^0.2.2",
     "imapflow": "2.12.1",
     "isomorphic-git": "1.44.10",
-    "jquery": "^4.0.0",
+    "jquery": "^4.1.0",
     "jquery-ui": "^1.14.2",
     "limax": "^4.2.3",
     "mailparser": "3.14.2",
