@@ -1403,6 +1403,26 @@ test('Pivotal Tracker: a stories CSV imports with its states, labels, comments a
     expectCommentsBy(db.find('card_comments', { cardId: open._id }), [['Looks good', 'Ana Lee']]);
     const items = db.find('checklistItems', { cardId: open._id });
     expect(items.map(item => [item.title, item.isFinished]).sort()).toEqual([['Call', true], ['Pay', false]]);
+    const Papa = require('papaparse');
+    const href = `/api/boards/${boardId}/export/pivotal`;
+    const download = await page.request.get(`${href}?fields=description,labels,dates,people,checklists,comments,custom-fields`);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+    const parsed = Papa.parse(await download.text(), { skipEmptyLines: true });
+    expect(parsed.errors).toEqual([]);
+    const [header, ...rows] = parsed.data;
+    const story = rows.find(row => row[0] === expected.title);
+    expect(story.slice(2, 7)).toEqual(['bug', '2', 'p1 - High', 'started', 'Oct 1, 2026']);
+    expect(story[header.indexOf('Description')]).toBe('Two of them, DN50');
+    expect(story[header.indexOf('Comment')]).toContain('Looks good');
+    expect(story.slice(header.indexOf('Task'))).toEqual(['Call', 'completed', 'Pay', 'not completed']);
+    expect(rows.find(row => row[0] === 'Finished story')[header.indexOf('Accepted at')]).toBe('Sep 3, 2026');
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const [selectedHeader, ...selectedRows] = Papa.parse(await selected.text(), { skipEmptyLines: true }).data;
+    expect(selectedHeader).not.toContain('Comment');
+    expect(selectedHeader).not.toContain('Task');
+    expect(selectedRows.find(row => row[0] === expected.title).slice(1, 5)).toEqual(['', 'feature', '', '']);
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
