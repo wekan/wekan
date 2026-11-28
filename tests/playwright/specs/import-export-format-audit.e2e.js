@@ -334,10 +334,13 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
     const attachments = db.find('attachments', { 'meta.boardId': board._id });
     expect(attachments).toHaveLength(1);
     await openBoard(page, board._id, board.slug);
-    const mtok = await page.evaluate(() => Meteor.connection._lastSessionId);
-    const file = await page.request.get(`/cdn/storage/attachments/${attachments[0]._id}/original/audit.txt`, { headers: { 'x-mtok': mtok } });
+    const file = await page.request.get(`/api/attachment/download/${attachments[0]._id}?raw=1`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    });
     expect(file.status()).toBe(200);
-    expect(await file.body()).toEqual(bytes);
+    const downloaded = file.headers()['content-type']?.includes('application/json')
+      ? Buffer.from((await file.json()).base64Data, 'base64') : await file.body();
+    expect(downloaded).toEqual(bytes);
     const response = await page.request.get(`/api/boards/${board._id}/export?authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
@@ -854,6 +857,28 @@ test('Trello ZIP export keeps same-named attachments separate and supports field
   const unauthorized = new URL(href, page.url());
   unauthorized.searchParams.set('authToken', user2.token);
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
+
+  let importedId;
+  try {
+    await navigateInApp(page, '/import/trello');
+    await page.locator('.js-import-zip-file').setInputFiles({
+      name: 'trello.zip', mimeType: 'application/zip', buffer: await result.body(),
+    });
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    importedId = page.url().match(/\/b\/([^/]+)/)[1];
+    const reexport = await page.request.get(`/api/boards/${importedId}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(reexport.status()).toBe(200);
+    const restored = await reexport.json();
+    for (const original of files) {
+      const source = cards.find(card => card._id === original.cardId);
+      const target = restored.cards.find(card => card.title === source.title);
+      const file = restored.attachments.find(item => item.cardId === target._id);
+      expect(Buffer.from(file.file, 'base64')).toEqual(original.bytes);
+    }
+  } finally {
+    if (importedId) db.cleanup({ boardIds: [importedId] });
+  }
 });
 
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
