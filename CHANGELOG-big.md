@@ -101,7 +101,7 @@ Which databases WeKan supports
 **In short:** Jira imports from **Jira Server and Data Center** as formatted
 text, with its people, watchers, worklogs and attachments, checked against
 **OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
-**Microsoft To Do**, **Google Tasks**, **KanbanFlow** and **Planka** too.
+**Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello** too.
 
 This release adds the following new features:
 
@@ -166,6 +166,24 @@ sign-in, the fixed addresses and the fetcher, with negative cases (no token,
 Planka without its username, an attacker's address for a hosted service),
 and `tests/playwright/specs/list-sync-error.e2e.js` picks a To Do list from
 the popup and saves it.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ec280e50ec6891b6d69de193477707c76bc93511">A list syncs with a Trello list, one way</a>. Thanks to xet7.</summary>
+
+A WeKan list is kept in step with one Trello list - its cards, archived ones
+too - through Trello's REST API (`models/lib/apiImport/trellolist.js`), each
+card's Trello id its card's external id. The Sync popup's list button lists
+the open lists of the member's open boards; the API key goes in the username
+field and the token as the credential, both sent only to api.trello.com in
+the Authorization header, never in a URL. A Trello list is a Sync source
+only; a whole board is imported by Add Board / Import / Trello. The SyncBleed
+and RelayBleed guards allow the new client and check that every request of it
+goes to its fixed address. `tests/apiSyncSources.test.cjs` covers the parser,
+the client and the negative cases (no key, a list id with a path in it, a key
+that would inject a header); `tests/playwright/specs/list-sync-error.e2e.js`
+lists a Trello list from the popup and saves it.
 
 </details>
 
