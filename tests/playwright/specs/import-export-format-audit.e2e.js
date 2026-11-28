@@ -1483,6 +1483,18 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(strFromU8(backup['data.json'])).toContain('Second: board');
     const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]').first()).toBeVisible();
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/planner"]').first()).toBeVisible();
+    const planner = await page.request.get(`/api/export-all-boards/planner?boardIds=${board.boardId}`);
+    expect(planner.status()).toBe(200);
+    const plans = unzipSync(new Uint8Array(await planner.body()));
+    expect(Object.keys(plans)).toHaveLength(1);
+    const [planFile] = Object.keys(plans);
+    expect(planFile).toMatch(/\.xlsx$/);
+    const plan = new ExcelJS.Workbook();
+    await plan.xlsx.load(Buffer.from(plans[planFile]));
+    const tasks = plan.getWorksheet('Tasks');
+    expect(tasks.getRow(5).values.slice(1, 4)).toEqual(['Task ID', 'Task Name', 'Bucket Name']);
+    expect(tasks.getSheetValues().flat()).toContain('Alpha Card');
     const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
     expect(excel.status()).toBe(200);
     const workbook = new ExcelJS.Workbook();
