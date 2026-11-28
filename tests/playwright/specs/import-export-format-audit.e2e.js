@@ -2452,6 +2452,26 @@ test('Taskwarrior: tasks import with their list, labels, dates, annotations and 
     const done = cards.find(card => card.title === 'Finished task');
     expect(lists.find(list => list._id === done.listId).title).toBe('Done');
     expect((done.cardDependencies || []).map(dep => dep.cardId)).toEqual([open._id]);
+    db.updateOne('cards', { _id: open._id }, { $set: { recurrenceInterval: 'weekly' } });
+    const href = `/api/boards/${boardId}/export/taskwarrior`;
+    const exportResponse = await page.request.get(`${href}?fields=labels,dates,comments,dependencies`);
+    expect(exportResponse.status()).toBe(200);
+    const tasks = await exportResponse.json();
+    const waiting = tasks.find(task => task.description === 'Finished task');
+    const blocker = tasks.find(task => task.description === expected.title);
+    expect(blocker).toMatchObject({
+      uuid: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/),
+      priority: 'H', project: 'Plant', due: '20261010T000000Z', recur: 'weekly',
+      annotations: [expect.objectContaining({ description: expect.stringContaining('Call the vendor') })],
+    });
+    expect(waiting).toMatchObject({ status: 'completed', end: '20261009T120000Z', depends: [blocker.uuid] });
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const selectedTasks = await selected.json();
+    expect(selectedTasks.map(task => task.uuid)).toEqual(tasks.map(task => task.uuid));
+    for (const task of selectedTasks) {
+      for (const key of ['priority', 'due', 'annotations', 'depends', 'recur']) expect(task).not.toHaveProperty(key);
+    }
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
