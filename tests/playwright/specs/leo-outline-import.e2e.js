@@ -12,13 +12,13 @@ const outline = `<?xml version="1.0" encoding="utf-8"?>
 <leo_header file_format="2" wekan_board="Leo audit"/>
 <vnodes>
 <v t="w.1"><vh>Outline list</vh>
-<v t="w.2" a="M"><vh>Leo card &amp; more</vh>
+<v t="w.20240315162500.2" a="M"><vh>Leo card &amp; more</vh>
 <v t="w.3"><vh>Steps</vh><v t="w.4" a="M"><vh>First</vh></v><v t="w.5"><vh>Second</vh></v></v>
 </v>
 </v>
 </vnodes>
 <tnodes>
-<t tx="w.2">Body line 1 &amp; a &lt; b
+<t tx="w.20240315162500.2">Body line 1 &amp; a &lt; b
 Body &lt;script&gt;alert(1)&lt;/script&gt;2</t>
 </tnodes>
 </leo_file>`;
@@ -39,6 +39,7 @@ test(`a Leo outline imports lists, cards, bodies and checklists (${language})`, 
     const cards = db.find('cards', { boardId });
     expect(cards).toHaveLength(1);
     expect(cards[0].title).toBe('Leo card & more');
+    expect(new Date(cards[0].createdAt).toISOString()).toBe('2024-03-15T16:25:00.000Z');
     // The parsed tasks pass the shared import sanitizer: the script is removed
     // and, as for every importer, a string that carried markup comes back
     // entity-encoded (the Markdown viewer shows `&amp;` as `&`).
