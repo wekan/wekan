@@ -1043,6 +1043,68 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
   }
 });
 
+test('Deck export separates same-named stacks and preserves completed cards', async ({ boardPage: page, board, user, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const username = db.findOne('users', { _id: user.id }).username;
+  const due = new Date('2024-03-15T16:25:00Z');
+  db.updateMany('lists', { _id: { $in: board.listIds.slice(0, 2) } }, { $set: { title: 'Same title' } });
+  db.updateOne('boards', { _id: board.boardId }, { $set: {
+    labels: [{ _id: 'deck-label', name: 'Release', color: 'blue' }],
+  } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    description: 'Review notes', dueAt: due, dueComplete: true, assignees: [user.id],
+    labelIds: ['deck-label'], userId: user.id,
+  } });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { archived: true } });
+  db.insertOne('card_comments', { _id: 'deck-comment-' + card._id, cardId: card._id, boardId: board.boardId,
+    userId: user.id, text: 'Looks good', createdAt: due });
+
+  await new BoardPage(page).openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/deck?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const response = await page.request.get(href);
+  expect(response.status()).toBe(200);
+  const output = await response.json();
+  expect(output.stacks).toMatchObject([
+    { title: 'Same title', cards: [{ title: 'Alpha Card', description: 'Review notes', duedate: due.toISOString(),
+      done: true, labels: [{ title: 'Release' }], owner: { uid: username },
+      assignedUsers: [{ participant: { uid: username } }],
+      comments: [{ message: 'Looks good', actorId: username, creationDateTime: due.toISOString() }] }] },
+    { title: 'Same title', cards: [{ title: 'Beta Card' }] },
+    { title: 'List C', cards: [] },
+  ]);
+
+  for (const field of ['description', 'dates', 'labels', 'people', 'comments']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const filtered = await page.request.get(await anchor.getAttribute('href'));
+  expect(filtered.status()).toBe(200);
+  expect((await filtered.json()).stacks[0].cards[0]).toEqual({ title: 'Alpha Card', description: '', labels: [], done: true });
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
+
+  let importedId;
+  try {
+    await navigateInApp(page, '/import/deck');
+    await page.locator('#import-textarea').fill(JSON.stringify(output));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    importedId = page.url().match(/\/b\/([^/]+)/)[1];
+    const restored = db.findOne('cards', { boardId: importedId, title: 'Alpha Card' });
+    const second = db.findOne('cards', { boardId: importedId, title: 'Beta Card' });
+    expect(second.listId).not.toBe(restored.listId);
+    expect(restored).toMatchObject({ description: 'Review notes', dueComplete: true });
+    expect(new Date(restored.dueAt).toISOString()).toBe(due.toISOString());
+    expect(db.findOne('card_comments', { cardId: restored._id }).text).toBe('Looks good');
+  } finally {
+    if (importedId) db.cleanup({ boardIds: [importedId] });
+  }
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
