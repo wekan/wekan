@@ -2374,6 +2374,31 @@ test('Microsoft Planner: the export menu link returns a Planner workbook and ref
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 });
 
+test('External workbook links download one board as Wrike, Teamwork.com, Businessmap and monday.com', async ({ boardPage: page }) => {
+  const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  for (const [format, headings] of [
+    ['wrike', ['Key', 'Parent Task', 'Title']],
+    ['teamwork', ['Tasklist', 'Task', 'Description']],
+    ['businessmap', ['Title', 'Description', 'Column']],
+    ['monday', ['Name', 'Group', 'Status']],
+  ]) {
+    const anchor = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
+    await expect(anchor).toBeVisible();
+    const response = await page.request.get(await anchor.getAttribute('href'));
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('spreadsheetml.sheet');
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await response.body());
+    const [sheet] = book.worksheets;
+    expect(sheet.getRow(1).values.slice(1, 4)).toEqual(headings);
+    expect(sheet.getSheetValues().flat()).toContain('Alpha Card');
+  }
+});
+
 // A real Planner export (tests/fixtures/planner/, from the plannr package):
 // buckets, tasks, the owner, dates, the checklist and the custom fields.
 test('Microsoft Planner: an exported plan imports through the page', async ({ loggedInPage: page }) => {
