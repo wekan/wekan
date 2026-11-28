@@ -2668,6 +2668,20 @@ test('kanboard: task links import as a parent card and one dependency per link',
     const events = db.find('recoveryEvents', { boardIds: boardId });
     expect(events.map(e => e.detail).join('\n')).toContain('/tasks/2/links/1');
     await expect(page.locator('.minicard')).toHaveCount(3);
+    const exported = await page.request.get(`/api/boards/${boardId}/export/kanboard?fields=description,dependencies,subtasks`);
+    expect(exported.status()).toBe(200);
+    const { tasks } = await exported.json();
+    const byTitle = Object.fromEntries(tasks.map(task => [task.title, task]));
+    expect(byTitle[epic.title].links).toEqual(expect.arrayContaining([
+      expect.objectContaining({ task_id: byTitle[story.title].id, label: 'is a parent of' }),
+      expect.objectContaining({ task_id: byTitle[blocked.title].id, label: 'blocks' }),
+    ]));
+    expect(byTitle[story.title].links).toEqual([
+      expect.objectContaining({ task_id: byTitle[epic.title].id, label: 'is a child of' }),
+    ]);
+    expect(byTitle[blocked.title].links).toEqual([
+      expect.objectContaining({ task_id: byTitle[epic.title].id, label: 'is blocked by' }),
+    ]);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
