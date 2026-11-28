@@ -170,6 +170,21 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
     const lists = Object.fromEntries(db.find('lists', { boardId }).map(l => [l._id, l.title]));
     expect([lists[first.listId], lists[child.listId]]).toEqual(['Audit list', 'Done']);
     expect(db.find('checklistItems', { boardId }).map(i => [i.title, i.isFinished])).toEqual([['Audit item', true]]);
+    const href = `/api/boards/${boardId}/export/zenkit`;
+    const exportResponse = await page.request.get(`${href}?fields=description,checklists,subtasks,custom-fields`);
+    expect(exportResponse.status()).toBe(200);
+    const exported = await exportResponse.json();
+    expect(exported.stages).toEqual(expect.arrayContaining([{ name: 'Audit list' }, { name: 'Done' }]));
+    expect(exported.items.find(item => item.id === first._id)).toMatchObject({
+      title: first.title, description: expected.description, stage_name: 'Audit list',
+      fields: { 'Audit points': 5 }, checklists: [{ items: [{ text: 'Audit item', checked: true }] }],
+    });
+    expect(exported.items.find(item => item.id === child._id)).toMatchObject({ parent_id: first._id, stage_name: 'Done' });
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    for (const item of (await selected.json()).items) {
+      for (const key of ['parent_id', 'fields', 'checklists']) expect(item).not.toHaveProperty(key);
+    }
     await expect(page.locator('.minicard')).toHaveCount(2);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
