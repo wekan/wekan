@@ -565,6 +565,44 @@ test('Org mode export preserves planning, repeaters and checklist headings', asy
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('Org mode export resolves custom field values and protects admin-only fields', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const definitions = [
+    { _id: 'org-number-' + card._id, name: 'Estimated hours', type: 'number' },
+    { _id: 'org-check-' + card._id, name: 'Reviewed', type: 'checkbox' },
+    { _id: 'org-select-' + card._id, name: 'Release stage', type: 'dropdownMultiSelect', settings: {
+      dropdownItems: [{ _id: 'draft', name: 'Draft' }, { _id: 'approved', name: 'Approved' }],
+    } },
+    { _id: 'org-secret-' + card._id, name: 'Internal notes', type: 'text', adminOnly: true },
+  ];
+  db.insertMany('customFields', definitions.map((def, sort) => ({
+    settings: {}, ...def, sort, boardIds: [board.boardId],
+  })));
+  db.updateOne('cards', { _id: card._id }, { $set: { customFields: definitions.map((def, index) => ({
+    _id: def._id, value: [0, false, ['draft', 'approved'], 'restricted prose'][index],
+  })) } });
+  db.updateOne('boards', { _id: board.boardId }, { $push: {
+    members: { userId: user2.id, isActive: true, isAdmin: false, isNoComments: false, isCommentOnly: false },
+  } });
+
+  const url = `/api/boards/${board.boardId}/export/orgmode`;
+  const owner = await page.request.get(url + '?fields=custom-fields');
+  expect(owner.status()).toBe(200);
+  const contents = await owner.text();
+  expect(contents).toContain('   :Estimated_hours: 0');
+  expect(contents).toContain('   :Reviewed: false');
+  expect(contents).toContain('   :Release_stage: Draft, Approved');
+  expect(contents).toContain('   :Internal_notes: restricted prose');
+
+  const unselected = await page.request.get(url + '?fields=description');
+  expect(unselected.status()).toBe(200);
+  expect(await unselected.text()).not.toMatch(/Estimated_hours|Reviewed|Release_stage|restricted prose/);
+
+  const member = await page.request.get(url + '?fields=custom-fields&authToken=' + encodeURIComponent(user2.token));
+  expect(member.status()).toBe(403);
+  expect(await member.text()).not.toMatch(/Internal_notes|restricted prose/);
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
