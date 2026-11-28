@@ -2369,6 +2369,17 @@ test('Microsoft Planner: the export menu link returns a Planner workbook and ref
   const titles = [];
   sheet.eachRow((row, number) => { if (number > 5) titles.push(row.getCell(2).value); });
   expect(titles).toContain('Alpha Card');
+  const descriptionOnly = new URL(href, page.url());
+  descriptionOnly.searchParams.set('fields', 'description');
+  const selected = await page.request.get(descriptionOnly.toString());
+  expect(selected.status()).toBe(200);
+  const selectedBook = new ExcelJS.Workbook();
+  await selectedBook.xlsx.load(await selected.body());
+  const selectedSheet = selectedBook.getWorksheet('Tasks');
+  const alpha = selectedSheet.getRows(6, selectedSheet.rowCount - 5).find(row => row.getCell(2).value === 'Alpha Card');
+  for (const column of [6, 7, 8, 9, 10, 12, 15, 16, 17]) {
+    expect(alpha.getCell(column).value || '').toBe('');
+  }
   const unauthorized = new URL(href, page.url());
   unauthorized.searchParams.set('authToken', user2.token);
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
