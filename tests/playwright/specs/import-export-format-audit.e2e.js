@@ -1521,6 +1521,15 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     const [businessmapSheet] = businessmapBook.worksheets;
     expect(businessmapSheet.getRow(1).values.slice(1, 5)).toEqual(['Title', 'Description', 'Column', 'Lane']);
     expect(businessmapSheet.getSheetValues().flat()).toContain('Alpha Card');
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/monday"]').first()).toBeVisible();
+    const monday = await page.request.get(`/api/export-all-boards/monday?boardIds=${board.boardId}&fields=description`);
+    expect(monday.status()).toBe(200);
+    const [mondayFile] = Object.values(unzipSync(new Uint8Array(await monday.body())));
+    const mondayBook = new ExcelJS.Workbook();
+    await mondayBook.xlsx.load(Buffer.from(mondayFile));
+    const [mondaySheet] = mondayBook.worksheets;
+    expect(mondaySheet.getRow(1).values.slice(1, 5)).toEqual(['Name', 'Group', 'Status', 'Person']);
+    expect(mondaySheet.getSheetValues().flat()).toContain('Alpha Card');
     const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
     expect(excel.status()).toBe(200);
     const workbook = new ExcelJS.Workbook();
