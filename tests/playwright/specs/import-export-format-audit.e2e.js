@@ -1458,6 +1458,22 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(Object.keys(files)).toHaveLength(2);
     expect(strFromU8(files['Second-board.md'])).toContain('# Second: board');
     expect((await page.request.get(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
+    const Papa = require('papaparse');
+    for (const [format, filename, delimiter] of [['csv', 'Second-board.csv', ','], ['scsv', 'Second-board.csv', ';'], ['tsv', 'Second-board.tsv', '\t']]) {
+      await expect(page.locator(`a.export-all-boards-format[href$="/${format}"], a.export-all-boards-format[href*="/${format}?"]`).first()).toBeVisible();
+      const result = await page.request.get(`/api/export-all-boards/${format}?boardIds=${extra.boardId}&fields=description`);
+      expect(result.status()).toBe(200);
+      const entries = unzipSync(new Uint8Array(await result.body()));
+      expect(Object.keys(entries)).toEqual([filename]);
+      const table = Papa.parse(strFromU8(entries[filename]), { delimiter, skipEmptyLines: true }).data;
+      expect(table[0]).toEqual(expect.arrayContaining(['Title', 'Description']));
+    }
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/wekan"]').first()).toBeVisible();
+    const json = await page.request.get(`/api/export-all-boards/wekan?boardIds=${extra.boardId}&fields=description&attachments=false`);
+    expect(json.status()).toBe(200);
+    const entries = unzipSync(new Uint8Array(await json.body()));
+    expect(Object.keys(entries)).toEqual(['Second-board.json']);
+    expect(JSON.parse(strFromU8(entries['Second-board.json']))).toMatchObject({ title: 'Second: board', comments: [] });
     const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]').first()).toBeVisible();
     const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
