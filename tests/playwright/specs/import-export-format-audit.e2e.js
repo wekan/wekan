@@ -812,6 +812,31 @@ test('Trello JSON export preserves typed custom fields and protected access', as
   const member = await page.request.get(path + '?fields=custom-fields&authToken=' + encodeURIComponent(user2.token));
   expect(member.status()).toBe(403);
   expect(await member.text()).not.toContain('restricted prose');
+
+  output.customFields.push({ id: 'trello-stage', name: 'Stage', type: 'list',
+    display: { cardFront: true }, options: [{ id: 'option-ready', value: { text: 'Ready' } }] });
+  values.push({ idCustomField: 'trello-stage', idValue: 'option-ready' });
+  let restoredId;
+  try {
+    await navigateInApp(page, '/import/trello');
+    await page.locator('#import-textarea').fill(JSON.stringify(output));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    restoredId = page.url().match(/\/b\/([^/]+)/)[1];
+    const restored = db.findOne('cards', { boardId: restoredId, title: 'Alpha Card' });
+    const restoredFields = db.find('customFields', { boardIds: restoredId });
+    const restoredValue = name => restored.customFields.find(item =>
+      item._id === restoredFields.find(field => field.name === name)._id).value;
+    expect(restoredValue('Estimate')).toBe(0);
+    expect(restoredValue('Reviewed')).toBe(false);
+    expect(restoredValue('Deadline')).toBe('2024-03-15T00:00:00.000Z');
+    expect(restoredValue('Private notes')).toBe('restricted prose');
+    const stage = restoredFields.find(field => field.name === 'Stage');
+    expect(stage.type).toBe('dropdown');
+    expect(stage.settings.dropdownItems.find(option => option._id === restoredValue('Stage')).name).toBe('Ready');
+  } finally {
+    if (restoredId) db.cleanup({ boardIds: [restoredId] });
+  }
 });
 
 test('Trello ZIP export keeps same-named attachments separate and supports field selection', async ({ boardPage: page, request, board, user, user2 }) => {
