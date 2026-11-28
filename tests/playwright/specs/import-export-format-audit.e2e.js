@@ -447,6 +447,51 @@ test('Markdown export preserves task details and honors the export selection', a
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('Leo export preserves the outline, marks and linked card bodies', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const body = 'Draft & notes\nReview 1 < 2';
+  db.updateOne('lists', { _id: card.listId }, { $set: { title: 'Done & signed' } });
+  db.updateOne('cards', { _id: card._id }, { $set: { description: body, createdAt: new Date('2024-03-15T16:25:00Z') } });
+  const checklistId = 'leo-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'leo-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Read <draft>', isFinished: true, sort: 0 });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/leo?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-type']).toContain('xml');
+  const outline = await page.evaluate(xml => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const card = [...doc.querySelectorAll('vnodes > v > v')].find(node => node.firstElementChild.textContent === 'Alpha Card');
+    const id = card?.getAttribute('t');
+    return {
+      title: doc.querySelector('leo_header')?.getAttribute('wekan_board'),
+      list: card?.parentElement.firstElementChild.textContent, id, mark: card?.getAttribute('a'),
+      step: card?.querySelector(':scope > v > v > vh')?.textContent,
+      stepMark: card?.querySelector(':scope > v > v')?.getAttribute('a'),
+      body: [...doc.querySelectorAll('tnodes > t')].find(node => node.getAttribute('tx') === id)?.textContent,
+    };
+  }, await download.text());
+  expect(outline).toMatchObject({
+    title: db.findOne('boards', { _id: board.boardId }).title, list: 'Done & signed',
+    id: expect.stringMatching(/^wekan\.20240315162500\.\d+$/), mark: 'M', step: 'Read <draft>', stepMark: 'M', body,
+  });
+  const selection = await page.request.get(`/api/boards/${board.boardId}/export/leo?fields=labels`);
+  expect(selection.status()).toBe(200);
+  const selected = await selection.text();
+  for (const detail of ['20240315162500', 'Draft &amp; notes', 'Read &lt;draft&gt;']) expect(selected).not.toContain(detail);
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
+});
+
 test('OPML export preserves nested outlines, note whitespace and metadata', async ({ boardPage: page, board, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const createdAt = new Date('2024-03-15T16:25:00Z');
