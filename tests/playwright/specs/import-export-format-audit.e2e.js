@@ -986,6 +986,49 @@ test('Trello import resolves existing usernames and keeps unmatched people inact
   }
 });
 
+for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping overrides a username without granting board access`, async ({ loggedInPage: page, user2 }) => {
+  const JSZip = require('jszip');
+  const title = 'Trello mapping ' + db.uniqueSuffix();
+  const username = db.findOne('users', { _id: user2.id }).username;
+  const trello = JSON.stringify({
+    name: title, prefs: { background: 'blue', permissionLevel: 'private' },
+    members: [{ id: 'person', username: 'external', fullName: 'Source member' }],
+    lists: [{ id: 'list', name: 'List', pos: 1, closed: false }],
+    cards: [{ id: 'card', idList: 'list', name: 'Task', pos: 1, dateLastActivity: '2024-03-15T00:00:00.000Z', idMembers: ['person'] }],
+    labels: [], checklists: [], actions: [],
+  });
+  let imported;
+  try {
+    await navigateInApp(page, '/import/trello');
+    if (source === 'ZIP') {
+      const archive = new JSZip();
+      archive.file('board.json', trello);
+      await page.locator('.js-import-zip-file').setInputFiles({
+        name: 'board.zip', mimeType: 'application/zip', buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+      });
+    } else {
+      await page.locator('#import-textarea').fill(trello);
+    }
+    await page.locator('.js-trello-people').click();
+    const usernameField = page.getByRole('textbox', { name: 'Source member' });
+    await expect(usernameField).toBeVisible();
+    expect(db.findOne('boards', { title })).toBeNull();
+    await usernameField.fill('missing-' + db.uniqueSuffix());
+    await page.locator('.js-import-without-mapping').click();
+    await expect(page.locator('.js-trello-mapping-error')).toBeVisible();
+    expect(db.findOne('boards', { title })).toBeNull();
+    await usernameField.fill(username);
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    imported = db.findOne('boards', { title });
+    expect(imported.members.find(member => member.userId === user2.id))
+      .toMatchObject({ isActive: false, isAdmin: false });
+    expect(db.findOne('cards', { boardId: imported._id, title: 'Task' }).assignees).toContain(user2.id);
+  } finally {
+    if (imported) db.cleanup({ boardIds: [imported._id] });
+  }
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
