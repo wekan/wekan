@@ -707,6 +707,52 @@ test('Kanri export preserves column identity, due dates, tags and tasks', async 
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('Trello JSON export preserves archived cards, members, comments and checklists', async ({ boardPage: page, board, user, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const modifiedAt = new Date('2024-03-11T00:00:00.456Z');
+  db.updateOne('lists', { _id: board.listIds[0] }, { $set: { archived: true } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    archived: true, assignees: [user.id], modifiedAt, description: 'Review notes',
+  } });
+  const checklist = 'trello-check-' + card._id;
+  db.insertOne('checklists', { _id: checklist, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'trello-item-' + card._id, checklistId: checklist, cardId: card._id,
+    boardId: board.boardId, title: 'Read draft', isFinished: true, sort: 0 });
+  db.insertOne('card_comments', { _id: 'trello-comment-' + card._id, cardId: card._id, boardId: board.boardId,
+    userId: user.id, text: 'Looks good', createdAt: modifiedAt });
+
+  await new BoardPage(page).openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/trello?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  const output = await download.json();
+  const username = db.findOne('users', { _id: user.id }).username;
+  const cardOut = output.cards.find(item => item.id === card._id);
+  expect(output.lists[0]).toMatchObject({ id: board.listIds[0], closed: true, pos: 1 });
+  expect(cardOut).toMatchObject({ name: 'Alpha Card', desc: 'Review notes', closed: true, dateLastActivity: modifiedAt.toISOString(),
+    idMembers: [username], idChecklists: [card._id + '-checklist-1'] });
+  expect(output.members).toContainEqual({ id: username, username, fullName: username });
+  expect(output.checklists[0]).toMatchObject({ id: cardOut.idChecklists[0], idCard: card._id,
+    checkItems: [{ name: 'Read draft', state: 'complete' }] });
+  expect(output.actions[0]).toMatchObject({ type: 'commentCard', idMemberCreator: username, data: { text: 'Looks good', card: { id: card._id } } });
+
+  for (const field of ['description', 'people', 'comments', 'checklists']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  const filtered = await selected.json();
+  expect(filtered).toMatchObject({ members: [], actions: [], checklists: [] });
+  expect(filtered.cards.find(item => item.id === card._id)).toMatchObject({ desc: '', idMembers: [], idChecklists: [] });
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
