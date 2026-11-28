@@ -2343,6 +2343,25 @@ test('Todoist: a project template imports with its sections, labels, description
     const lists = db.find('lists', { boardId });
     expect(lists.find(list => list._id === open.listId).title).toBe('Doing');
     expect(lists.find(list => list._id === cards.find(card => card.title === 'Finished task').listId).title).toBe('Done');
+    db.updateOne('cards', { _id: open._id }, { $set: { startAt: new Date('2026-10-09T14:30:00Z') } });
+    const checklistId = db.findOne('checklists', { cardId: open._id })._id;
+    db.insertOne('checklistItems', { _id: 'todoist-' + open._id, boardId, cardId: open._id,
+      checklistId, title: 'Completed checklist entry', isFinished: true, sort: 99 });
+    const href = `/api/boards/${boardId}/export/todoist`;
+    const download = await page.request.get(`${href}?fields=description,labels,dates,checklists,comments`);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+    const csv = await download.text();
+    expect(csv).toContain('meta,view_style=board');
+    expect(csv).toContain('section,Doing');
+    expect(csv).toContain(`task,${expected.title} @${label},"Two of them, DN50",1,1,,,2026-10-09 14:30,en,UTC,,,2026-10-10,en\r\n`);
+    expect(csv).toContain('task,Call vendor,,4,2');
+    expect(csv).toContain('note,Ordered');
+    expect(csv).not.toContain('Completed checklist entry');
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const descriptionOnly = await selected.text();
+    for (const detail of ['2026-10-09', 'Call vendor', 'note,Ordered', `@${label}`]) expect(descriptionOnly).not.toContain(detail);
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
