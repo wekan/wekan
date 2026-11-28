@@ -1437,6 +1437,29 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
   } finally { db.cleanup({ boardIds: [extra.boardId] }); }
 });
 
+test('Export all boards ZIP only includes selected boards the user may export', async ({ boardPage: page, board, user, user2 }) => {
+  const { unzipSync, strFromU8 } = require('../../../node_modules/fflate');
+  const extra = db.seedBoard({ ownerId: user.id, title: 'Second: board' });
+  const other = db.seedBoard({ ownerId: user2.id, title: 'Other board' });
+  try {
+    await navigateInApp(page, '/');
+    const menu = page.locator('.js-export-all-boards');
+    if (!(await menu.isVisible().catch(() => false))) await page.locator('.js-toggle-page-sidebar').first().click();
+    await menu.click();
+    const anchor = page.locator('a.export-all-boards-format[href*="/api/export-all-boards/markdown"]').first();
+    await expect(anchor).toBeVisible();
+    const endpoint = '/api/export-all-boards/markdown';
+    const response = await page.request.get(`${endpoint}?boardIds=${board.boardId},${extra.boardId},${other.boardId}&fields=description`);
+    expect(response.status()).toBe(200);
+    const files = unzipSync(new Uint8Array(await response.body()));
+    expect(Object.keys(files)).toHaveLength(2);
+    expect(strFromU8(files['Second-board.md'])).toContain('# Second: board');
+    expect((await page.request.get(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
+  } finally {
+    db.cleanup({ boardIds: [extra.boardId, other.boardId] });
+  }
+});
+
 // Pivotal Tracker's stories CSV: states as lists, repeated Owned By, Comment
 // and Task columns, the estimate as the Story points field.
 test('Pivotal Tracker: a stories CSV imports with its states, labels, comments and tasks', async ({ loggedInPage: page }) => {
