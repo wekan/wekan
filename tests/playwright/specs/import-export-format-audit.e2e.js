@@ -1457,6 +1457,23 @@ test('Redmine: an issues CSV imports with its statuses, tracker, parent task and
     const lists = db.find('lists', { boardId });
     expect(lists.find(list => list._id === open.listId).title).toBe('In Progress');
     expect(db.find('customFields', { boardIds: boardId }).map(field => field.name).sort()).toEqual(['Estimated time', 'Priority']);
+    const Papa = require('papaparse');
+    const href = `/api/boards/${boardId}/export/redmine`;
+    const download = await page.request.get(`${href}?fields=description,labels,dates,subtasks,dependencies,custom-fields`);
+    expect(download.status()).toBe(200);
+    expect((await download.body()).subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
+    const parsed = Papa.parse(await download.text(), { header: true, skipEmptyLines: true });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data.find(row => row.Subject === expected.title)).toMatchObject({
+      'Unique ID': open._id, Tracker: 'Bug', Status: 'In Progress', Priority: 'High',
+      Description: 'Two of them; DN50', 'Due date': '2026-10-05', 'Estimated time': '3.00', 'Blocked by': footer._id,
+    });
+    expect(parsed.data.find(row => row.Subject === 'Child task')['Parent task']).toBe(open._id);
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
+      expect(row).toMatchObject({ Tracker: '', Priority: '', 'Due date': '', 'Estimated time': '', 'Blocked by': '', 'Parent task': '' });
+    }
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
