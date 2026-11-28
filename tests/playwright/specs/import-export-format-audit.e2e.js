@@ -2704,6 +2704,22 @@ test('github: an embedded issue comment becomes a card comment, not description 
     expect(comments.map(c => c.cardId)).toEqual([card._id]);
     expectCommentsBy(comments, [['Embedded GitHub reply', 'gh-commenter']]);
     expect(new Date(comments[0].createdAt).toISOString()).toBe('2026-09-02T10:00:00.000Z');
+    const authorLogin = db.findOne('users', { _id: comments[0].userId }).username;
+    for (const format of ['github', 'gitea', 'forgejo']) {
+      const href = `/api/boards/${boardId}/export/${format}`;
+      const full = await page.request.get(`${href}?fields=description,comments,people,dates`);
+      expect(full.status()).toBe(200);
+      const [issue] = await full.json();
+      expect(issue).toMatchObject({
+        title: card.title, body: card.description, state: 'open',
+        comments_data: [{ body: 'Embedded GitHub reply', user: { login: authorLogin }, created_at: '2026-09-02T10:00:00.000Z' }],
+      });
+      const selected = await page.request.get(`${href}?fields=description`);
+      expect(selected.status()).toBe(200);
+      const [bodyOnly] = await selected.json();
+      expect(bodyOnly).toMatchObject({ body: card.description });
+      for (const key of ['comments_data', 'user', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
+    }
     await page.locator('.minicard .minicard-title').first().click();
     await expect(page.locator('.comment-text').first()).toContainText('Embedded GitHub reply');
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
