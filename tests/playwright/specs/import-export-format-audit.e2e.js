@@ -234,6 +234,27 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       const board = db.findOne('boards', { _id: boardId });
       const names = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
       for (const label of want.labels) expect(names).toContain(label);
+      if (source === 'asana') {
+        db.updateOne('cards', { _id: card._id }, { $set: { spentTime: 1.25 } });
+        const href = `/api/boards/${boardId}/export/asana`;
+        const response = await page.request.get(`${href}?fields=description,comments,checklists,custom-fields,dates`);
+        expect(response.status()).toBe(200);
+        const { data: [task] } = await response.json();
+        expect(task).toMatchObject({
+          gid: card._id, name: card.title, notes: card.description, actual_time_minutes: 75,
+          subtasks: [{ name: 'Audit subtask', completed: true }],
+          stories: [{ resource_subtype: 'comment_added', text: expected.comment }],
+          custom_fields: expect.arrayContaining([
+            { name: 'Audit points', number_value: 5 }, { name: 'Audit stage', text_value: 'Review' },
+          ]),
+        });
+        const selected = await page.request.get(`${href}?fields=description`);
+        expect(selected.status()).toBe(200);
+        const { data: [descriptionOnly] } = await selected.json();
+        for (const key of ['actual_time_minutes', 'stories', 'subtasks', 'custom_fields']) {
+          expect(descriptionOnly).not.toHaveProperty(key);
+        }
+      }
       // The comment and checklist are visible in the opened card, not only stored.
       // The title, not the minicard's middle: a minicard can show its
       // checklist, and a click there edits the checklist instead.
