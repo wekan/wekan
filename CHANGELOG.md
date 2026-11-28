@@ -8,7 +8,9 @@ make changes there.
 # v13.36 2026-11-27 WeKan ® release
 
 Filtering a board by **yourself as assignee** now survives a page
-refresh, as filtering by anybody else already did.
+refresh, and a **Jira Server or Data Center** export imports with its
+formatting, its people and its attachments, checked against OpenProject's Jira
+Migrator.
 
 [All changes in v13.36](CHANGELOG-big.md#v1336-2026-11-27-wekan--release)
 

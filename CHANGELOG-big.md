@@ -99,9 +99,13 @@ Which databases WeKan supports
 # v13.36 2026-11-27 WeKan ® release
 
 **In short:** Filtering a board by **yourself as assignee** now survives a page
-refresh, as filtering by anybody else already did.
+refresh, and a **Jira Server or Data Center** export imports with its
+formatting, its people and its attachments, checked against OpenProject's Jira
+Migrator.
 
-This release fixes the following bug:
+This release fixes the following bugs:
+
+**Board filters** - a filter given in the board's address stays applied.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/feb86c033a0acaf19c48db035f0e56f5c3f68b67">Filtering by your own username as assignee survives a page refresh</a>. Thanks to BarbossHack and xet7.</summary>
@@ -121,6 +125,34 @@ username, and no duplicate. The UI test
 [filter-own-assignee-6948.e2e.js](https://github.com/wekan/wekan/commit/f4ec808e4ab64b9331092e8f17f989a06f0d5c51)
 refreshes a board filtered by the signed-in user and by another member, and
 checks that an unknown username filters nothing.
+
+</details>
+
+**Jira import** - an export from Jira Server and Data Center comes across as
+formatted text, with its people and files.
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6886b2ea03fe381b0c720bd478b12bab52855479">A Jira Server or Data Center export keeps its formatting, people and attachments</a>. Thanks to xet7.</summary>
+
+Compared with [OpenProject's Jira Migrator](https://www.openproject.org/blog/jira-migration/),
+which reads Jira Server and Data Center through REST API v2
+(`/rest/api/2/search?fields=*all&expand=changelog`). There a description and a
+comment are Jira wiki markup, not Cloud's ADF, and WeKan kept them as typed: a
+numbered list item `# step` was a heading, `*bold*` was italic, and `{code}`,
+`[text|url]`, `h2.` and `||tables||` showed as typed.
+`models/lib/jiraWikiMarkup.js` writes them as Markdown, leaving code blocks
+and inline code as they are; Cloud's ADF is read as before. The reporter, the
+creator and every comment's author are offered for member mapping, not only
+assignees, so a comment is written as its mapped author. An attachment is
+downloaded with a Data Center personal access token as Bearer when no username
+is given; Jira Cloud still needs its email. What OpenProject migrates that
+WeKan does not yet - history, watchers, affected versions, single worklogs -
+is in `TODO.md`.
+`tests/jiraServerImport.test.cjs` checks the markup, the people and the
+sign-in, with negative cases (words with `*`, ranges, Markdown, unsafe links,
+Cloud without its email), and `tests/playwright/specs/jira-server-import.e2e.js`
+imports a Server export through the import page and checks the mapping step
+and the formatted card.
 
 </details>
 
