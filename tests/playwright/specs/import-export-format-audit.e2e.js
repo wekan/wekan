@@ -652,6 +652,61 @@ test('Nullboard export preserves list identity, raw notes and selected content',
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
+test('Kanri export preserves column identity, due dates, tags and tasks', async ({ boardPage: page, board, user2 }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const createdAt = new Date('2024-03-10T00:00:00.123Z');
+  const modifiedAt = new Date('2024-03-11T00:00:00.456Z');
+  db.updateOne('boards', { _id: board.boardId }, { $set: {
+    createdAt, modifiedAt, labels: [{ _id: 'kanri-red', name: 'Release', color: 'red' }],
+  } });
+  db.updateMany('lists', { _id: { $in: board.listIds.slice(0, 2) } }, { $set: { title: 'Same title' } });
+  const dueDate = new Date('2024-03-15T16:25:00Z');
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    labelIds: ['kanri-red'], description: 'Review notes', dueAt: dueDate, dueComplete: true, color: 'red',
+  } });
+  db.updateOne('cards', { boardId: board.boardId, title: 'Gamma Card' }, { $set: { archived: true } });
+  const checklistId = 'kanri-' + card._id;
+  db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
+  db.insertOne('checklistItems', { _id: 'kanri-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
+    title: 'Read draft', isFinished: true, sort: 0 });
+
+  const bp = new BoardPage(page);
+  await bp.openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/kanri?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const download = await page.request.get(href);
+  expect(download.status()).toBe(200);
+  const doc = await download.json();
+  expect(doc).toMatchObject({ id: board.boardId, lastEdited: modifiedAt.toISOString(), createdAt: createdAt.toISOString(),
+    background: null, globalTags: [{ id: 'kanri-red', text: 'Release', color: '#eb4646', style: 'background-color: #eb4646; color: #000000' }] });
+  expect(doc.columns).toMatchObject([
+    { id: board.listIds[0], title: 'Same title', cards: [{ id: card._id, name: 'Alpha Card',
+      description: 'Review notes', dueDate: dueDate.toISOString(), isDueDateCompleted: true, color: 'bg-red-600',
+      tasks: [{ id: card._id + '-task-1', name: 'Read draft', finished: true }], tags: doc.globalTags }] },
+    { id: board.listIds[1], title: 'Same title', cards: [{ name: 'Beta Card' }] },
+    { id: board.listIds[2], title: 'List C', cards: [] },
+  ]);
+  for (const field of ['description', 'dates', 'labels', 'checklists']) {
+    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
+  }
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  const filtered = await selected.json();
+  expect(filtered.globalTags).toEqual([]);
+  expect(filtered.columns[0].cards[0]).toMatchObject({
+    name: 'Alpha Card', description: '', dueDate: null, isDueDateCompleted: false, tasks: [], tags: [],
+  });
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  const refused = await page.request.get(unauthorized.toString());
+  expect([401, 403]).toContain(refused.status());
+  expect(await refused.text()).not.toContain('Alpha Card');
+});
+
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
   const bp = new BoardPage(page);
   await bp.openSidebar();
