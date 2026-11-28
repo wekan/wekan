@@ -2720,6 +2720,19 @@ test('github: an embedded issue comment becomes a card comment, not description 
       expect(bodyOnly).toMatchObject({ body: card.description });
       for (const key of ['comments_data', 'user', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
     }
+    const gitlab = `/api/boards/${boardId}/export/gitlab`;
+    const full = await page.request.get(`${gitlab}?fields=description,comments,people,dates`);
+    expect(full.status()).toBe(200);
+    const [issue] = await full.json();
+    expect(issue).toMatchObject({
+      title: card.title, description: card.description, state: 'opened',
+      notes: [{ body: 'Embedded GitHub reply', author: { username: authorLogin }, created_at: '2026-09-02T10:00:00.000Z', system: false }],
+    });
+    const selected = await page.request.get(`${gitlab}?fields=description`);
+    expect(selected.status()).toBe(200);
+    const [bodyOnly] = await selected.json();
+    expect(bodyOnly.description).toBe(card.description);
+    for (const key of ['notes', 'author', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
     await page.locator('.minicard .minicard-title').first().click();
     await expect(page.locator('.comment-text').first()).toContainText('Embedded GitHub reply');
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
