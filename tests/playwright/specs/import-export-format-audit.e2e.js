@@ -357,6 +357,20 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
     const again = await page.request.get(`/api/boards/${restored}/export?authToken=${encodeURIComponent(user.token)}`);
     expect(again.status()).toBe(200);
     expect(Buffer.from((await again.json()).attachments[0].file, 'base64')).toEqual(bytes);
+
+    const trello = await page.request.get(`/api/boards/${restored}/export/trellozip?authToken=${encodeURIComponent(user.token)}`);
+    expect(trello.status()).toBe(200);
+    await navigateInApp(page, '/import/trello');
+    await page.locator('.js-import-zip-file').setInputFiles({ name: 'trello.zip', mimeType: 'application/zip', buffer: await trello.body() });
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    const importedAgain = page.url().match(/\/b\/([^/]+)/)[1];
+    boardIds.push(importedAgain);
+    const trelloRoundTrip = await page.request.get(`/api/boards/${importedAgain}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(trelloRoundTrip.status()).toBe(200);
+    const importedAttachments = (await trelloRoundTrip.json()).attachments;
+    expect(importedAttachments).toHaveLength(1);
+    expect(Buffer.from(importedAttachments[0].file, 'base64')).toEqual(bytes);
   } finally { db.cleanup({ boardIds }); }
 });
 
@@ -795,6 +809,51 @@ test('Trello JSON export preserves typed custom fields and protected access', as
   const member = await page.request.get(path + '?fields=custom-fields&authToken=' + encodeURIComponent(user2.token));
   expect(member.status()).toBe(403);
   expect(await member.text()).not.toContain('restricted prose');
+});
+
+test('Trello ZIP export keeps same-named attachments separate and supports field selection', async ({ boardPage: page, request, board, user, user2 }) => {
+  const JSZip = require('jszip');
+  const cards = db.find('cards', { boardId: board.boardId });
+  const files = [];
+  for (const [index, card] of cards.slice(0, 2).entries()) {
+    const bytes = Buffer.from([0, index, 255, 42]);
+    const query = new URLSearchParams({ boardId: board.boardId, swimlaneId: board.swimlaneId,
+      listId: card.listId, cardId: card._id, fileName: 'same.bin', fileType: 'application/octet-stream' });
+    const upload = await request.post(`/api/attachment/upload?${query}`, {
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/octet-stream' }, data: bytes,
+    });
+    expect(upload.status()).toBe(200);
+    const { attachmentId } = await upload.json();
+    const stored = db.findOne('attachments', { _id: attachmentId });
+    files.push({ attachmentId, cardId: card._id, name: stored.name, bytes });
+  }
+  await new BoardPage(page).openSidebar();
+  await page.locator('.board-sidebar .js-open-board-menu').click();
+  await page.locator('.js-pop-over .js-export-board').click();
+  const anchor = page.locator('.js-pop-over a[href*="/export/trellozip?"]');
+  await expect(anchor).toBeVisible();
+  const href = await anchor.getAttribute('href');
+  const result = await page.request.get(href);
+  expect(result.status()).toBe(200);
+  expect(result.headers()['content-type']).toContain('application/zip');
+  const archive = await JSZip.loadAsync(await result.body());
+  const doc = JSON.parse(await archive.file('board.json').async('string'));
+  for (const { attachmentId, cardId, name, bytes } of files) {
+    const card = doc.cards.find(item => item.id === cardId);
+    expect(card.attachments).toMatchObject([{ id: attachmentId, fileName: name, bytes: bytes.length }]);
+    expect(await archive.file(`attachments/${attachmentId}_${name}`).async('nodebuffer')).toEqual(bytes);
+  }
+  await page.locator('.js-pop-over .js-export-field-toggle[data-field="attachments"]').click();
+  const selected = await page.request.get(await anchor.getAttribute('href'));
+  expect(selected.status()).toBe(200);
+  const withoutFiles = await JSZip.loadAsync(await selected.body());
+  expect(Object.keys(withoutFiles.files)).toEqual(['board.json']);
+  const filtered = JSON.parse(await withoutFiles.file('board.json').async('string'));
+  expect(filtered.cards.every(card => card.attachments.length === 0)).toBe(true);
+
+  const unauthorized = new URL(href, page.url());
+  unauthorized.searchParams.set('authToken', user2.token);
+  expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 });
 
 test('every external export menu link returns text and refuses an unrelated user', async ({ boardPage: page, board, user2 }) => {
