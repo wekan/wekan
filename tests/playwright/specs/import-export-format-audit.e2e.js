@@ -1512,6 +1512,15 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     const [teamworkSheet] = teamworkBook.worksheets;
     expect(teamworkSheet.getRow(1).values.slice(1, 5)).toEqual(['Tasklist', 'Task', 'Description', 'Assign to']);
     expect(teamworkSheet.getSheetValues().flat()).toContain('Alpha Card');
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/businessmap"]').first()).toBeVisible();
+    const businessmap = await page.request.get(`/api/export-all-boards/businessmap?boardIds=${board.boardId}&fields=description`);
+    expect(businessmap.status()).toBe(200);
+    const [businessmapFile] = Object.values(unzipSync(new Uint8Array(await businessmap.body())));
+    const businessmapBook = new ExcelJS.Workbook();
+    await businessmapBook.xlsx.load(Buffer.from(businessmapFile));
+    const [businessmapSheet] = businessmapBook.worksheets;
+    expect(businessmapSheet.getRow(1).values.slice(1, 5)).toEqual(['Title', 'Description', 'Column', 'Lane']);
+    expect(businessmapSheet.getSheetValues().flat()).toContain('Alpha Card');
     const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
     expect(excel.status()).toBe(200);
     const workbook = new ExcelJS.Workbook();
