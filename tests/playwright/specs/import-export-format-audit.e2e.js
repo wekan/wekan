@@ -1717,6 +1717,28 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
     expect(story.scrum.sprintId).toBe(sprints[0]._id);
     expect(db.find('attachments', { 'meta.boardId': boardId })).toHaveLength(0);
     await expect(page.locator('.minicard-title', { hasText: 'Write copy' })).toBeVisible();
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/taiga?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,dates,comments,labels,subtasks,scrum`);
+    expect(response.status()).toBe(200);
+    const dump = await response.json();
+    const exportedStory = dump.user_stories.find(row => row.subject === 'Write copy');
+    expect(exportedStory).toMatchObject({ status: 'In progress', milestone: 'Sprint 1',
+      history: [expect.objectContaining({ comment: 'Looks good' })] });
+    expect(dump.milestones).toMatchObject([{ name: 'Sprint 1', estimated_start: '2024-03-01', estimated_finish: '2024-03-14' }]);
+    expect(dump.tasks.filter(row => row.user_story === exportedStory.ref).map(row => row.subject).sort())
+      .toEqual(['Intro paragraph', 'Outro paragraph']);
+    expect(dump.epics.find(row => row.subject === 'Content').related_user_stories)
+      .toContainEqual(expect.objectContaining({ user_story: exportedStory.ref }));
+    expect(dump.issues.find(row => row.subject === 'Broken footer link')).toMatchObject({ type: 'Bug', priority: 'High', severity: 'Critical' });
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    expect((await selected.json()).milestones).toEqual([]);
   } finally {
     if (boardId) {
       db.deleteMany('scrumSprints', { boardId });
