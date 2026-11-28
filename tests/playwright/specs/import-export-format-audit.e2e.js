@@ -2738,6 +2738,41 @@ test('github: an embedded issue comment becomes a card comment, not description 
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
+test('GitLab export maps selected board planning to iterations and milestones', async ({ boardPage: page, board, user2 }) => {
+  const id = db.uniqueSuffix();
+  const sprint = `sprint-${id}`;
+  const release = `release-${id}`;
+  const cancelled = `cancelled-${id}`;
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const second = db.find('cards', { boardId: board.boardId }).find(row => row._id !== card._id);
+  const dates = { plannedStart: new Date('2026-10-01T00:00:00.000Z'), plannedEnd: new Date('2026-10-14T00:00:00.000Z') };
+  try {
+    db.insertOne('scrumSprints', { _id: sprint, boardId: board.boardId, name: 'Sprint', goal: 'Ship', state: 'active', ...dates });
+    db.insertOne('scrumSprints', { _id: cancelled, boardId: board.boardId, name: 'Cancelled', state: 'cancelled', ...dates });
+    db.insertOne('scrumReleases', { _id: release, boardId: board.boardId, name: 'Release', notes: 'Notes', state: 'released', ...dates });
+    db.updateOne('cards', { _id: card._id }, { $set: { scrum: { sprintId: sprint, releaseIds: [release] } } });
+    db.updateOne('cards', { _id: second._id }, { $set: { scrum: { sprintId: cancelled } } });
+    const href = `/api/boards/${board.boardId}/export/gitlab`;
+    const response = await page.request.get(`${href}?fields=scrum`);
+    expect(response.status()).toBe(200);
+    const issues = await response.json();
+    const issue = issues.find(row => row.title === card.title);
+    expect(issue.iteration).toEqual({ id: 1, iid: 1, title: 'Sprint', description: 'Ship', state: 2, start_date: '2026-10-01', due_date: '2026-10-14' });
+    expect(issue.milestone).toEqual({ id: 1, iid: 1, title: 'Release', description: 'Notes', state: 'closed', start_date: '2026-10-01', due_date: '2026-10-14' });
+    expect(issues.find(row => row.title === second.title)).not.toHaveProperty('iteration');
+    const omitted = await page.request.get(`${href}?fields=description`);
+    expect(omitted.status()).toBe(200);
+    const omittedIssue = (await omitted.json()).find(row => row.title === card.title);
+    expect(omittedIssue).not.toHaveProperty('iteration');
+    expect(omittedIssue).not.toHaveProperty('milestone');
+    const denied = await page.request.get(`${href}?fields=scrum&authToken=${encodeURIComponent(user2.token)}`);
+    expect([401, 403]).toContain(denied.status());
+  } finally {
+    db.deleteMany('scrumSprints', { _id: { $in: [sprint, cancelled] } });
+    db.deleteMany('scrumReleases', { _id: release });
+  }
+});
+
 // Hawaiian instructions preserve the external tools' commands and exclusions.
 for (const source of ['opml', 'orgmode', 'meistertask', 'obsidian', 'linear',
   'ticktick', 'clickup', 'nullboard', 'kanri', 'pivotal', 'tasksorg', 'monday',
