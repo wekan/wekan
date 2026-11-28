@@ -1673,6 +1673,26 @@ test('Linear: a CSV export imports with its statuses, team, labels, priority and
     expect(open.labelIds.map(id => board.labels.find(l => l._id === id).name).sort()).toEqual([expected.label, 'UI'].sort());
     expect(db.find('swimlanes', { boardId }).map(lane => lane.title)).toContain('Engineering');
     expect(db.find('customFields', { boardIds: boardId }).map(field => field.name)).toContain('Priority');
+    const Papa = require('papaparse');
+    db.updateOne('cards', { _id: child._id }, { $set: { description: '=1+1' } });
+    const href = `/api/boards/${boardId}/export/linear`;
+    const exportResponse = await page.request.get(`${href}?fields=description,dates,labels,subtasks,custom-fields`);
+    expect(exportResponse.status()).toBe(200);
+    expect(exportResponse.headers()['content-type']).toContain('text/csv');
+    const parsed = Papa.parse(await exportResponse.text(), { header: true, skipEmptyLines: true });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data.find(row => row.ID === open._id)).toMatchObject({
+      Team: 'Engineering', Status: 'In Progress', Description: 'Two of them, DN50',
+      Priority: 'High', 'Due Date': '2026-10-10',
+    });
+    expect(parsed.data.find(row => row.ID === child._id)).toMatchObject({
+      'Parent issue': open._id, Description: "'=1+1",
+    });
+    const selected = await page.request.get(`${href}?fields=description`);
+    expect(selected.status()).toBe(200);
+    for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
+      expect(row).toMatchObject({ Priority: 'No priority', Labels: '', 'Due Date': '', 'Parent issue': '' });
+    }
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
