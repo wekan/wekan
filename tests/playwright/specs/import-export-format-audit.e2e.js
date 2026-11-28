@@ -1590,6 +1590,26 @@ test('Super Productivity: a backup imports with its projects, lists, labels and 
     expect(sub.parentId).toBe(open._id);
     expect(db.find('swimlanes', { boardId }).map(lane => lane.title)).toContain('From Super Productivity');
     await expect(page.locator('.minicard-title', { hasText: expected.title })).toBeVisible();
+    const bp = new BoardPage(page);
+    await bp.openSidebar();
+    await page.locator('.board-sidebar .js-open-board-menu').click();
+    await page.locator('.js-pop-over .js-export-board').click();
+    const anchor = page.locator('.js-pop-over a[href*="/export/superproductivity?"]');
+    await expect(anchor).toBeVisible();
+    const href = (await anchor.getAttribute('href')).split('?')[0];
+    const response = await page.request.get(`${href}?fields=description,dates,labels,subtasks`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    const tasks = Object.values(exported.data.task.entities);
+    const parent = tasks.find(task => task.title === expected.title);
+    const child = tasks.find(task => task.title === 'Sub-task from Super Productivity');
+    const started = tasks.find(task => task.title === 'Started task');
+    expect(parent).toMatchObject({ notes: 'Two of them, DN50', dueDay: '2026-10-10', timeSpent: 1800000, subTaskIds: [child.id] });
+    expect(child).toMatchObject({ parentId: parent.id, isDone: true });
+    expect(started.tagIds).toContain('KANBAN_IN_PROGRESS');
+    expect(parent.tagIds.map(id => exported.data.tag.entities[id].title)).toContain(expected.label);
+    expect(exported.data.project.entities[parent.projectId].taskIds).toEqual(expect.arrayContaining([parent.id, started.id]));
+    expect(exported.data.boards.boardCfgs[0].panels.map(panel => panel.title)).toEqual(expect.arrayContaining(['To Do', 'In Progress', 'Done']));
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
