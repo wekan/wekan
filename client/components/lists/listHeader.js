@@ -925,6 +925,16 @@ Template.setListColorPopup.events({
 // only: reads the list's own (already published, credential-free) syncSource
 // fields and calls the configuration, Sync and conflict-resolution methods in
 // server/methods/listSync.js. Authority and fresh comparison checks stay there.
+const supportsProjectLookup = type => !Meteor.settings.public?.sandstorm &&
+  (isApiSyncSource(type) || ['jira', 'openproject'].includes(type));
+
+function clearProjectLookup(tpl) {
+  tpl.projectLookup = null;
+  tpl.syncFoundItems.set([]);
+  tpl.syncFindMessage.set('');
+  tpl.syncFinding.set(false);
+}
+
 const syncFieldLabel = field => ({ spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
   originalEstimate: 'sync-original-time', remainingEstimate: 'sync-remaining-time',
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
@@ -1112,7 +1122,7 @@ Template.listSyncPopup.helpers({
     return !!Template.instance().selectedSyncType.get();
   },
   isApiSyncType() {
-    return isApiSyncSource(Template.instance().selectedSyncType.get());
+    return supportsProjectLookup(Template.instance().selectedSyncType.get());
   },
   syncFixedUrl() {
     return !!apiSyncFixedUrl(Template.instance().selectedSyncType.get());
@@ -1186,27 +1196,34 @@ Template.listSyncPopup.events({
   async 'click .js-list-sync-find'(event, tpl) {
     event.preventDefault();
     const type = tpl.selectedSyncType.get();
-    if (!isApiSyncSource(type)) return;
+    if (!supportsProjectLookup(type) || tpl.syncFinding.get()) return;
     const token = tpl.$('.js-list-sync-token').val() || '';
     const username = (tpl.$('.js-list-sync-username').val() || '').trim();
     const url = (tpl.$('.js-list-sync-url').val() || '').trim();
-    const sign = API_SYNC_SOURCES[type].sign;
-    const credentials = sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token } : { url, username, password: token };
+    const sign = API_SYNC_SOURCES[type]?.sign;
+    const credentials = sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token }
+      : sign === 'password' ? { url, username, password: token }
+        : { url, token, ...(type === 'jira' && username ? { username } : {}) };
+    const request = {};
+    tpl.projectLookup = request;
     tpl.syncFinding.set(true);
     tpl.syncFindMessage.set('');
     try {
       const items = await Meteor.callAsync('apiImportList', type, credentials);
+      if (tpl.view.isDestroyed || tpl.projectLookup !== request) return;
       tpl.syncFoundItems.set(items || []);
       if (!items || !items.length) tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
       else if (!tpl.$('.js-list-sync-project-key').val()) tpl.$('.js-list-sync-project-key').val(items[0].id);
     } catch (error) {
+      if (tpl.view.isDestroyed || tpl.projectLookup !== request) return;
       tpl.syncFoundItems.set([]);
       tpl.syncFindMessage.set(`${TAPi18n.__('api-import-failed')}: ${error.reason || error.message}`);
     } finally {
-      tpl.syncFinding.set(false);
+      if (tpl.projectLookup === request) tpl.syncFinding.set(false);
     }
   },
   'change .js-list-sync-found'(event, tpl) {
+    tpl.clearSyncPreview();
     tpl.$('.js-list-sync-project-key').val(event.currentTarget.value);
   },
   async 'click .js-sandstorm-sync-grant'(evt, tpl) {
@@ -1233,8 +1250,12 @@ Template.listSyncPopup.events({
       else tpl.runReports.set(reports);
     });
   },
-  'input .js-list-sync-url, input .js-list-sync-project-key, input .js-list-sync-token, input .js-list-sync-username'(event, tpl) {
+  'input .js-list-sync-project-key, input .js-list-sync-status-id'(event, tpl) {
     tpl.clearSyncPreview();
+  },
+  'input .js-list-sync-url, input .js-list-sync-token, input .js-list-sync-username'(event, tpl) {
+    tpl.clearSyncPreview();
+    clearProjectLookup(tpl);
   },
   'click .js-list-sync-preview'(event, tpl) {
     event.preventDefault();
@@ -1301,6 +1322,7 @@ Template.listSyncPopup.events({
   },
   'change .js-list-sync-type'(event, tpl) {
     tpl.clearSyncPreview();
+    clearProjectLookup(tpl);
     tpl.selectedSyncType.set(event.currentTarget.value);
     const kept = syncFieldChoices(event.currentTarget.value);
     tpl.selectedSyncFields.set(tpl.selectedSyncFields.get().filter(field => kept.includes(field)));

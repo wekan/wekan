@@ -75,15 +75,17 @@ test('list Sync offers OpenProject and saves it with its project identifier',asy
  const picker=page.locator('.pop-over .js-list-sync-type');
  await expect(picker.locator('option[value="openproject"]')).toHaveText('OpenProject');
  await picker.selectOption('openproject');
- await expect(page.locator('.js-toggle-sync-field')).toHaveCount(2);
- await expect(page.locator('.js-toggle-sync-field[data-field="releases"]')).toHaveCount(0);
+ await expect(page.locator('.js-toggle-sync-field')).toHaveCount(5);
+ await expect(page.locator('.js-toggle-sync-field[data-field="releases"]')).toHaveCount(1);
  await page.locator('.js-list-sync-url').fill('https://example.invalid');
  await page.locator('.js-list-sync-project-key').fill('demo-project');
+ await page.locator('.js-list-sync-status-id').fill('22');
  await page.locator('.js-list-sync-save').click();
  await expect.poll(()=>(db.findOne('lists',{_id:card.listId}).syncSource||{}).type).toBe('openproject');
  expect(db.findOne('lists',{_id:card.listId}).syncSource.projectKey).toBe('demo-project');
- // Negative: the server refuses planning fields OpenProject has none of.
- const result=await page.evaluate(async id=>{try{await Meteor.callAsync('setListSyncSource',id,{type:'openproject',url:'https://example.invalid',projectKey:'demo-project',fields:['title','releases']});return 'accepted';}catch(error){return 'rejected';}},card.listId);
+ expect(db.findOne('lists',{_id:card.listId}).syncSource.statusId).toBe('22');
+ // Negative: a malformed status id is refused.
+ const result=await page.evaluate(async id=>{try{await Meteor.callAsync('setListSyncSource',id,{type:'openproject',url:'https://example.invalid',projectKey:'demo-project',fields:['title','releases'],statusId:'invalid'});return 'accepted';}catch(error){return 'rejected';}},card.listId);
  expect(result).toBe('rejected');
 });
 
@@ -148,4 +150,38 @@ test('list Sync offers a Trello list: the list button sends the key and the toke
  expect(await page.evaluate(()=>window.__listCalls)).toEqual([['trellolist',{key:'trello-key',token:'trello-token'}]]);
  await page.locator('.js-list-sync-save').click();
  await expect.poll(()=>(db.findOne('lists',{_id:card.listId}).syncSource||{}).url).toBe('https://api.trello.com');
+});
+
+test('Jira and OpenProject List Sync can look up projects using the supplied credentials', async ({ page, user, board }) => {
+  const card = db.find('cards', { boardId: board.boardId })[0];
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await page.evaluate(() => {
+    const call = Meteor.callAsync;
+    window.__projectLookups = [];
+    Meteor.callAsync = function (name, ...args) {
+      if (name !== 'apiImportList') return call.call(this, name, ...args);
+      window.__projectLookups.push(args);
+      return Promise.resolve([{ id: '1', name: 'First' }, { id: '2', name: 'Second' }]);
+    };
+  });
+  await page.evaluate(list => {
+    Popup.close();
+    Popup.open('listSync', { dataContext: list })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, db.findOne('lists', { _id: card.listId }));
+  for (const type of ['jira', 'openproject']) {
+    await page.locator('.js-list-sync-type').selectOption(type);
+    await page.locator('.js-list-sync-url').fill('https://tracker.example.test');
+    await page.locator('.js-list-sync-token').fill('fixture-token');
+    if (type === 'jira') await page.locator('.js-list-sync-username').fill('member@example.test');
+    await page.locator('.js-list-sync-find').click();
+    await page.locator('.js-list-sync-found').selectOption('2');
+    await expect(page.locator('.js-list-sync-project-key')).toHaveValue('2');
+  }
+  expect(await page.evaluate(() => window.__projectLookups)).toEqual([
+    ['jira', { url: 'https://tracker.example.test', token: 'fixture-token', username: 'member@example.test' }],
+    ['openproject', { url: 'https://tracker.example.test', token: 'fixture-token' }],
+  ]);
 });
