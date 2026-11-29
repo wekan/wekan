@@ -45,7 +45,7 @@ export const IMPORT_SOURCES = [
   { key: 'jira', name: 'Jira', paste: true, files: JSON_FILE, send: 'json', creator: 'jira' },
   { key: 'kanboard', name: 'Kanboard', ...JSON_SOURCE },
   { key: 'deck', name: 'NextCloud Deck', ...JSON_SOURCE },
-  { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE },
+  { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE, api: true },
   { key: 'github', name: 'GitHub', ...JSON_SOURCE },
   { key: 'gitlab', name: 'GitLab', ...JSON_SOURCE },
   { key: 'gitea', name: 'Gitea', ...JSON_SOURCE },

@@ -1,0 +1,36 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+test('OpenProject lists projects and imports all pages of the selected project', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const credentials = { url: 'https://example.test/work', token: 'test-key' };
+  const request = async (url, { method, headers }) => {
+    const { pathname, searchParams, origin } = new URL(url);
+    assert.equal(origin, 'https://example.test');
+    assert.equal(method, 'GET');
+    assert.equal(headers.Authorization, 'Basic ' + Buffer.from('apikey:test-key').toString('base64'));
+    assert.ok(!url.includes('test-key'));
+    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Selected project' };
+    const page = Number(searchParams.get('offset'));
+    assert.equal(searchParams.get('filters'), '[]');
+    return { total: 2, _embedded: { elements: [pathname.endsWith('/projects')
+      ? { id: page, name: 'Project ' + page } : { id: page, subject: 'Task ' + page }] } };
+  };
+  assert.deepEqual(await client.list(credentials, request), [
+    { id: '1', name: 'Project 1' }, { id: '2', name: 'Project 2' },
+  ]);
+  const board = parseOpenProject(await client.fetch(credentials, '1', request));
+  assert.equal(board.board.name, 'Selected project');
+  assert.deepEqual(board.tasks.map(task => task.title), ['Task 1', 'Task 2']);
+});
+
+test('OpenProject rejects path input and duplicate or incomplete pages', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://example.test', token: 'test-key' };
+  await assert.rejects(client.fetch(credentials, '../1', () => assert.fail('Unexpected request')), /Choose/);
+  await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [{ id: 1 }] } })), /repeated/);
+  await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [] } })), /Incomplete/);
+});

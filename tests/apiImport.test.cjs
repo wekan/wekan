@@ -15,9 +15,9 @@ const { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportC
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi'];
+const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject'];
 const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
-  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi' };
+  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject' };
 
 (async () => {
   // The import page's services; trellolist is for List Sync only
@@ -83,13 +83,13 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
     assert.match(sources, new RegExp(`\\{ key: '${key}', name: '[^']+', \\.\\.\\.JSON_SOURCE(, [^}]*)?, api: true \\}`), key);
     assert.match(shape, new RegExp(`case '${key}'`), key);
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
-    assert.match(importJs, new RegExp(`      case '${key}':`), key);
+    if (key !== 'openproject') assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     assert.ok(fs.existsSync(path.join(ROOT, `tests/${key}ApiImport.test.cjs`)), `${key} test`);
     if (key === 'todoistapi') {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
-    } else {
+    } else if (key !== 'openproject') {
       assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
       assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
     }

@@ -17,6 +17,7 @@ const FIELDS = {
   googletasks: ['token'],
   googlekeep: ['token'],
   todoistapi: ['token'],
+  openproject: ['url', 'token'],
 };
 
 // What each fetch returns, small.
