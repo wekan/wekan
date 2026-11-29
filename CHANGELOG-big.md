@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject custom fields**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/61d69e80708d7629c23bb863c16568e9061eb918">Read custom field names when importing from the OpenProject API</a>. Thanks to xet7.</summary>
+
+OpenProject project import uses work package schemas to name custom
+fields. It reuses embedded schemas and reads each missing schema once.
+
+</details>
+
 **Todoist import**
 
 <details>
