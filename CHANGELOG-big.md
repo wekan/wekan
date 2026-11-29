@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9739bddfe6f760b1ca8d20b45783196a4771cca5">Sync saved project queries</a>. Thanks to xet7.</summary>
+
+OpenProject List Sync can follow a saved query by ID. It checks that the
+query belongs to the configured project and reads all result pages.
+Use the query's own status selection when syncing a saved query.
+
+</details>
+
 **Jira List Sync**
 
 <details>
