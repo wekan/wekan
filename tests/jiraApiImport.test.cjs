@@ -37,3 +37,26 @@ test('Jira rejects repeat search cursors and incomplete Data Center pages', asyn
   await assert.rejects(client.fetch({ url: 'https://jira.example.test', token: 'x' }, 'DEMO',
     async () => ({ issues: [], startAt: 0, total: 1 })), /Incomplete/);
 });
+
+test('Jira follows truncated comments and worklogs, honoring the comment selection', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const calls = [];
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/search')) return { total: 1, startAt: 0, issues: [{ key: 'DEMO-1', fields: {
+      comment: { total: 2, comments: [{ id: '1' }] }, worklog: { total: 2, worklogs: [{ id: '1' }] },
+    } }] };
+    const key = pathname.endsWith('/comment') ? 'comments' : 'worklogs';
+    calls.push(key);
+    const offset = Number(searchParams.get('startAt'));
+    return { total: 2, startAt: offset, [key]: [{ id: String(offset + 1) }] };
+  };
+  const full = await client.fetch(credentials, 'DEMO', request);
+  assert.equal(full.issues[0].fields.comment.comments.length, 2);
+  assert.equal(full.issues[0].fields.worklog.worklogs.length, 2);
+  assert.deepEqual(calls, ['comments', 'comments', 'worklogs', 'worklogs']);
+  calls.length = 0;
+  await client.fetch(credentials, 'DEMO', request, ['dates']);
+  assert.deepEqual(calls, ['worklogs', 'worklogs']);
+});

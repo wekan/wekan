@@ -26,7 +26,50 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
-export async function fetch(credentials, id, request) {
+async function issueRecords(get, path, key) {
+  const rows = [];
+  const seen = new Set();
+  let total;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result = await get(`${path}?startAt=${rows.length}&maxResults=100`);
+    if (!Array.isArray(result?.[key]) || result.startAt !== rows.length ||
+        !Number.isSafeInteger(result.total) || result.total < 0 || result.total > MAX_ISSUES ||
+        (total !== undefined && total !== result.total)) {
+      throw new Error('Invalid Jira issue details page');
+    }
+    total = result.total;
+    for (const row of result[key]) {
+      if (typeof row?.id !== 'string' || !row.id || seen.has(row.id)) throw new Error('Invalid or repeated Jira issue detail');
+      seen.add(row.id);
+      rows.push(row);
+    }
+    if (rows.length === total) return { ...result, [key]: rows, startAt: 0 };
+    if (!result[key].length || rows.length > total) throw new Error('Incomplete Jira issue details');
+  }
+  throw new Error('Jira issue detail pagination did not finish');
+}
+
+async function completeIssueRecords({ issues, names, schema }, get, cloud, fields) {
+  const includeComments = !fields?.length || fields.includes('comments');
+  const base = `/rest/api/${cloud ? 3 : 2}/issue`;
+  for (const issue of issues) {
+    for (const [field, key] of [['comment', 'comments'], ['worklog', 'worklogs']]) {
+      if (field === 'comment' && !includeComments) continue;
+      const current = issue.fields?.[field];
+      const count = current?.[key]?.length || 0;
+      if (!(current?.total > count || current?.startAt > 0)) continue;
+      const path = `${base}/${encodeURIComponent(issue.key)}/${field}`;
+      try {
+        issue.fields[field] = await issueRecords(get, path, key);
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+      }
+    }
+  }
+  return { issues, names, schema };
+}
+
+export async function fetch(credentials, id, request, fields) {
   if (typeof id !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(id)) throw new Error('Choose a Jira project');
   const { cloud, get } = client(credentials, request);
   const issues = [];
@@ -56,11 +99,11 @@ export async function fetch(credentials, id, request) {
       if (issues.length > MAX_ISSUES) throw new Error('Jira issue limit exceeded');
     }
     if (!cloud) {
-      if (issues.length === total) return { issues, names, schema };
+      if (issues.length === total) return completeIssueRecords({ issues, names, schema }, get, cloud, fields);
       if (issues.length > total || !response.issues.length) throw new Error('Incomplete Jira issue pagination');
       continue;
     }
-    if (response.isLast === true) return { issues, names, schema };
+    if (response.isLast === true) return completeIssueRecords({ issues, names, schema }, get, cloud, fields);
     const token = response.nextPageToken;
     if (typeof token !== 'string' || !token || token.length > 10000 || tokens.has(token)) {
       throw new Error('Incomplete or repeating Jira Cloud pagination');
