@@ -29,7 +29,10 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   clickupapi: { list: { name: 'Pumps' }, tasks: [
-    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, custom_fields: [
+    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, comments: [
+      { id: '51', comment_text: 'Pump inspected', date: '1790856000000' },
+      { id: '52', parent: '51', comment_text: 'Thanks', date: '1790859600000' },
+    ], custom_fields: [
       { name: 'Verified', type: 'checkbox', value: false },
       { name: 'Priority', type: 'drop_down', value: 'high', type_config: { options: [{ id: 'high', name: 'High' }] } },
     ] },
@@ -110,6 +113,9 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         const pump = cards.find(card => card.title === 'Check pump');
         expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
         expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
+        const comments = db.find('card_comments', { cardId: pump._id });
+        const parent = comments.find(comment => comment.text === 'Pump inspected');
+        expect(comments.find(comment => comment.text === 'Thanks')).toMatchObject({ parentId: parent._id });
         const verified = db.findOne('customFields', { boardIds: boardId, name: 'Verified' });
         const priority = db.findOne('customFields', { boardIds: boardId, name: 'Priority' });
         expect(verified.type).toBe('checkbox');

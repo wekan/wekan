@@ -34,7 +34,45 @@ export async function list(credentials, request) {
   return [...lists.values()];
 }
 
-export async function fetch(credentials, id, request) {
+async function readComments(credentials, request, taskId) {
+  const comments = [];
+  const seen = new Set();
+  let cursor = {};
+  const add = (comment, parent) => {
+    const id = String(comment?.id ?? '');
+    if (!listId(id) || seen.has(id)) throw new Error('Invalid or repeated ClickUp comment ID');
+    seen.add(id);
+    comments.push({ ...comment, ...(parent ? { parent } : {}) });
+  };
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result = await get(credentials, request, `task/${encodeURIComponent(taskId)}/comment`, cursor);
+    if (!Array.isArray(result?.comments)) throw new Error('Invalid ClickUp comment page');
+    for (const comment of result.comments) {
+      add(comment);
+      if (Number(comment.reply_count ?? comment.threaded_replies) > 0) {
+        const thread = await get(credentials, request, `comment/${comment.id}/reply`);
+        if (!Array.isArray(thread?.comments)) throw new Error('Invalid ClickUp comment thread');
+        for (const reply of thread.comments) add(reply, String(comment.id));
+      }
+    }
+    if (result.comments.length < 25) return comments;
+    const last = result.comments.at(-1);
+    if (!listId(last.date)) throw new Error('Invalid ClickUp comment cursor');
+    cursor = { start: last.date, start_id: last.id };
+  }
+  throw new Error('ClickUp comment pagination limit exceeded');
+}
+
+async function attachComments(credentials, request, tasks) {
+  const concurrency = 6;
+  for (let offset = 0; offset < tasks.length; offset += concurrency) {
+    await Promise.all(tasks.slice(offset, offset + concurrency).map(async task => {
+      task.comments = await readComments(credentials, request, task.id);
+    }));
+  }
+}
+
+export async function fetch(credentials, id, request, fields) {
   if (!listId(id)) throw new Error('Invalid ClickUp list ID');
   const list = await get(credentials, request, `list/${id}`);
   if (String(list?.id) !== String(id) || typeof list.name !== 'string') throw new Error('ClickUp did not return the selected list');
@@ -53,8 +91,15 @@ export async function fetch(credentials, id, request) {
       seen.add(task.id);
       tasks.push(task);
     }
-    if (result.last_page === true || (result.last_page !== false && result.tasks.length < 100)) return { list, tasks };
+    if (result.last_page === true || (result.last_page !== false && result.tasks.length < 100)) {
+      if (!fields?.length || fields.includes('comments')) await attachComments(credentials, request, tasks);
+      return { list, tasks };
+    }
     if (!result.tasks.length) throw new Error('ClickUp pagination did not finish');
   }
   throw new Error('ClickUp pagination limit exceeded');
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, ['title', 'description']);
 }

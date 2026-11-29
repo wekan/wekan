@@ -47,6 +47,18 @@ function customFieldsFor(task, index, unsupported) {
   return { custom_fields: Object.fromEntries(values), custom_field_types: Object.fromEntries(types) };
 }
 
+function importedComments(task) {
+  if (!Array.isArray(task.comments)) return [];
+  return task.comments.filter(comment => typeof comment?.comment_text === 'string' && comment.comment_text.trim())
+    .map(comment => ({
+      ref: String(comment.id),
+      text: comment.comment_text,
+      author: comment.user?.email || comment.user?.username,
+      date: timestamp(comment.date),
+      ...(comment.parent ? { reply_to: String(comment.parent) } : {}),
+    }));
+}
+
 export function parseClickUpApi({ list, tasks }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -66,6 +78,7 @@ export function parseClickUpApi({ list, tasks }, fields) {
       ...(include('people') && Array.isArray(task.assignees) ? {
         owner_username: task.assignees[0]?.email || task.assignees[0]?.username,
       } : {}),
+      ...(include('comments') ? { comments: importedComments(task) } : {}),
       ...(include('custom-fields') ? customFieldsFor(task, index, unsupported) : {}),
       ...(include('dates') ? {
         date_creation: timestamp(task.date_created), date_due: timestamp(task.due_date),

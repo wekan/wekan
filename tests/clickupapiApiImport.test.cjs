@@ -33,7 +33,7 @@ test('ClickUp lists nested and folderless lists and reads all task pages', async
   assert.deepEqual(await list(credentials, request), [
     { id: '3', name: 'Team / Space / Loose' }, { id: '5', name: 'Team / Space / Folder / Pumps' },
   ]);
-  const imported = parseClickUpApi(await fetch(credentials, '5', request));
+  const imported = parseClickUpApi(await fetch(credentials, '5', request, ['description', 'dates', 'subtasks']));
   assert.equal(imported.board.name, 'Pumps');
   assert.equal(imported.tasks[0].description, '**Check**');
   assert.equal(imported.tasks[1].parent_ref, 'pump');
@@ -66,4 +66,38 @@ test('ClickUp custom fields use native value types and report unmapped details',
   const selected = parseClickUpApi(document, ['description']);
   assert.equal(selected.tasks[0].custom_fields, undefined);
   assert.deepEqual(selected.unsupported, []);
+});
+
+test('ClickUp fetches earlier comment pages and preserves threaded replies', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/clickupapi.js');
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
+  const comments = Array.from({ length: 25 }, (_, i) => ({
+    id: String(50 - i), date: String(2000 - i), comment_text: 'Comment ' + i,
+    ...(i === 0 ? { reply_count: 1 } : {}),
+  }));
+  let readDetails = true;
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/list/5')) return { id: '5', name: 'Pumps' };
+    if (pathname.endsWith('/list/5/task')) return { tasks: [{ id: 'pump', name: 'Check pump' }], last_page: true };
+    assert.ok(readDetails, 'List Sync does not request comments');
+    if (pathname.endsWith('/comment/50/reply')) {
+      return { comments: [{ id: '70', date: '3000', comment_text: 'Reply', user: { username: 'Pat' } }] };
+    }
+    assert.ok(pathname.endsWith('/task/pump/comment'));
+    if (!searchParams.has('start')) return { comments };
+    assert.equal(searchParams.get('start'), '1976');
+    assert.equal(searchParams.get('start_id'), '26');
+    return { comments: [{ id: '25', date: '1000', comment_text: 'Earlier' }] };
+  };
+  const credentials = { token: 'pk_fixture' };
+  const result = parseClickUpApi(await fetch(credentials, '5', request));
+  assert.equal(result.tasks[0].comments.length, 27);
+  assert.deepEqual(result.tasks[0].comments.find(comment => comment.ref === '70'), {
+    ref: '70', text: 'Reply', author: 'Pat', date: '1970-01-01T00:00:03.000Z', reply_to: '50',
+  });
+  assert.equal(result.tasks[0].comments.at(-1).text, 'Earlier');
+  readDetails = false;
+  await fetchForSync(credentials, '5', request);
+  await fetch(credentials, '5', request, ['description']);
 });
