@@ -50,7 +50,7 @@
     "chai-as-promised": "^8.0.2",
     "css-loader": "^7.1.4",
     "enhanced-resolve": "5.26.0",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.9",
     "mongodb": "^7.9.1",
     "puppeteer": "^25.18.1",
     "sinon": "^22.1.0",
