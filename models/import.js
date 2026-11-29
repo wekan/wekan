@@ -1,3 +1,4 @@
+import { pruneImportDocument } from './lib/importParts';
 import { validateImportSourceShape } from './lib/importSourceShape';
 import { requireBoardMutation } from '/models/lib/boardMutationGuard';
 import { Meteor } from 'meteor/meteor';
@@ -136,6 +137,7 @@ Meteor.methods({
         return require('/models/lib/jiraMembersMapper').jiraGetMembersToMap(board);
       }
     }
+    if (importSource === 'openproject') pruneImportDocument(board, data.importFields, importSource);
     try { validateImportSourceShape(importSource, board); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     let creator;

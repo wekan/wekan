@@ -26,12 +26,38 @@ const PART_ARRAYS = {
   subtasks: ['subtaskItems'],
 };
 
-function pruneImportDocument(doc, fields) {
+function pruneOpenProject(doc, wanted) {
+  const embedded = doc._embedded;
+  const rows = Array.isArray(doc) ? doc : embedded?.elements || doc.elements;
+  if (!Array.isArray(rows)) return;
+  if (embedded && !wanted.has('dates')) delete embedded.timeEntries;
+  if (embedded && !wanted.has('custom-fields')) delete embedded.schemas;
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const details = row._embedded;
+    if (!wanted.has('comments') && details) delete details.activities;
+    if (!wanted.has('attachments') && details) delete details.attachments;
+    if (!wanted.has('dates')) {
+      for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'spentTime']) delete row[key];
+      if (details) delete details.timeEntries;
+    }
+    if (!wanted.has('custom-fields')) {
+      if (details) delete details.schema;
+      for (const values of [row, row._links]) {
+        for (const key of Object.keys(values || {})) if (/^customField\d+$/.test(key)) delete values[key];
+      }
+      for (const key of ['estimatedTime', 'remainingTime', 'percentageDone', 'storyPoints']) delete row[key];
+    }
+  }
+}
+
+function pruneImportDocument(doc, fields, source) {
   // No selection is "everything", the same rule every exporter follows.
   if (!doc || typeof doc !== 'object' || !Array.isArray(fields) || fields.length === 0) {
     return doc;
   }
   const wanted = new Set(fields);
+  if (source === 'openproject') pruneOpenProject(doc, wanted);
   if (!wanted.has('scrum') || !wanted.has('custom-fields')) delete doc.wekanScrumMapping;
   // Jira time tracking is nested in issues rather than top-level customFields.
   // Prune both supported representations so fallback fields cannot restore a

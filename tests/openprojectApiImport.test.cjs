@@ -95,3 +95,24 @@ test('OpenProject uses one schema request per work package type and preserves na
   await client.fetch(credentials, '1', request, ['dates']);
   assert.equal(schemaRequests, 1);
 });
+
+test('OpenProject field selection filters embedded data from an export before parsing', async () => {
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const doc = { _embedded: { schemas: [{ customField7: { name: 'Effort' } }], elements: [{
+    id: 1, subject: 'Task', customField7: 3, spentTime: 'PT1H', dueDate: '2026-11-30',
+    _links: { customField8: { title: 'Option' } },
+    _embedded: { activities: [{ comment: { raw: 'Note' } }],
+      attachments: [{ _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }] },
+  }] } };
+  const [task] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['labels'], 'openproject')).tasks;
+  assert.equal(task.title, 'Task');
+  assert.deepEqual(task.comments, []);
+  assert.equal(task.attachments, undefined);
+  assert.deepEqual(task.custom_fields, {});
+  assert.equal(task.spent_hours, undefined);
+  assert.equal(task.date_due, undefined);
+  const [full] = parseOpenProject(pruneImportDocument(doc, [], 'openproject')).tasks;
+  assert.equal(full.custom_fields.Effort, 3);
+  assert.equal(full.spent_hours, 1);
+});

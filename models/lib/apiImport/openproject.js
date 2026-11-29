@@ -110,7 +110,7 @@ export async function fetch(credentials, id, request, fields) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
       .map(workPackage => readWorkPackageDetails(get, workPackage, fields))));
   }
-  const timeEntries = await optionalCollection(get, '/api/v3/time_entries', [
+  const timeEntries = (!fields?.length || fields.includes('dates')) && await optionalCollection(get, '/api/v3/time_entries', [
     { project_id: { operator: '=', values: [id] } },
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
   ]);
