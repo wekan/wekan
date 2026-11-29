@@ -67,7 +67,7 @@ Meteor.methods({
     const result = [];
     for (const id of new Set(ids)) {
       try {
-        const document = await CLIENTS[service].fetch(clean, id, apiImportRequest);
+        const document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
           { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean }, service, null);
         result.push({ id, ok: Boolean(boardId) });
@@ -79,16 +79,17 @@ Meteor.methods({
     return result;
   },
 
-  async apiImportFetch(service, credentials, id) {
+  async apiImportFetch(service, credentials, id, fields) {
     check(service, String);
     check(credentials, Match.Any);
     check(id, String);
+    check(fields, Match.Optional([String]));
     const clean = await prepare(this.userId, service, credentials);
     // A List Sync source only (a Trello list): synced, never imported from here.
     if (apiImportService(service).syncOnly) throw new Meteor.Error('api-import-unknown-service');
     if (!id || id.length > MAX_ID_LENGTH) throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     try {
-      return await CLIENTS[service].fetch(clean, id, apiImportRequest);
+      return await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
     } catch (error) { throw failure(error); }
   },
 });

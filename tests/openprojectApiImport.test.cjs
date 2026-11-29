@@ -21,6 +21,13 @@ test('OpenProject lists projects and imports all pages of the selected project',
         comment: { raw: 'Work' }, _links: { entity: { href: '/api/v3/work_packages/1' }, user: { title: 'Alice' } } }] } };
     }
     assert.equal(searchParams.get('filters'), '[]');
+    if (pathname.endsWith('/activities') || pathname.endsWith('/attachments')) {
+      const first = pathname.includes('/work_packages/1/');
+      const row = pathname.endsWith('/activities')
+        ? { id: 1, _type: 'Activity', comment: { raw: 'Looks good' }, _links: { user: { title: 'Alice' } } }
+        : { id: 1, fileName: 'plan.pdf', _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } };
+      return { total: first ? 1 : 0, _embedded: { elements: first ? [row] : [] } };
+    }
     return { total: 2, _embedded: { elements: [pathname.endsWith('/projects')
       ? { id: page, name: 'Project ' + page } : { id: page, subject: 'Task ' + page }] } };
   };
@@ -33,6 +40,11 @@ test('OpenProject lists projects and imports all pages of the selected project',
   assert.equal(board.tasks[0].spent_hours, 1.5);
   assert.deepEqual(board.tasks[0].worklogs, [{ seconds: 5400, day: '2026-11-30', note: 'Work', author: 'Alice' }]);
   assert.equal(board.tasks[1].worklogs, undefined);
+  assert.deepEqual(board.tasks[0].comments.map(comment => comment.text), ['Looks good']);
+  assert.deepEqual(board.tasks[0].attachments, [{ name: 'plan.pdf', path: '/api/v3/attachments/1/content' }]);
+  const filtered = parseOpenProject(await client.fetch(credentials, '1', request, ['dates']));
+  assert.deepEqual(filtered.tasks[0].comments, []);
+  assert.equal(filtered.tasks[0].attachments, undefined);
 });
 
 test('OpenProject rejects path input and duplicate or incomplete pages', async () => {

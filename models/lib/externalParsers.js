@@ -568,7 +568,7 @@ export function parseOpenProject(data) {
       custom_fields: custom,
       ...(watchers.length ? { watchers } : {}),
       comments: embeddedElements(wp, 'activities')
-        .filter(a => a && a._type === 'Activity::Comment' && a.comment && a.comment.raw)
+        .filter(a => a && a.comment && typeof a.comment.raw === 'string' && a.comment.raw.trim())
         .map(a => ({ text: a.comment.raw, author: halTitle(a._links && a._links.user), date: a.createdAt })),
     };
   });

@@ -1593,7 +1593,7 @@ Template.apiImportFetch.events({
     const id = selected[0].value;
     tpl.busy.set(true);
     tpl.message.set('');
-    Meteor.call('apiImportFetch', Template.currentData().service, apiImportCredentials(tpl), id, (error, data) => {
+    Meteor.call('apiImportFetch', Template.currentData().service, apiImportCredentials(tpl), id, selectedFields(), (error, data) => {
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
       tpl.$('.js-api-import-field[type="password"]').val('');
