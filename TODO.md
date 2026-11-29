@@ -139,7 +139,7 @@ write-back is GitLab's only). What is left:
     dependency yet are in
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - ClickUp lists can be imported through the API and synced one way.
-    API enrichment for comments, attachments and custom fields remains.
+    Project import includes custom fields. Comments and attachments remain.
   - Asana project tasks can be imported through the API and synced into a
     list. Project import includes task comments, attachments and nested
     subtasks. Subtask Sync remains.

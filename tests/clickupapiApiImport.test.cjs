@@ -43,3 +43,27 @@ test('ClickUp lists nested and folderless lists and reads all task pages', async
   await assert.rejects(fetch(credentials, '5', async url => new URL(url).pathname.endsWith('/task')
     ? { last_page: false, tasks: [] } : { id: '5', name: 'Pumps' }), /pagination did not finish/);
 });
+
+test('ClickUp custom fields use native value types and report unmapped details', async () => {
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const document = { list: { name: 'Pumps' }, tasks: [{ id: 'pump', name: 'Check pump', custom_fields: [
+    { name: 'Verified', type: 'checkbox', value: false },
+    { name: 'Count', type: 'number', value: '0' },
+    { name: 'Inspection', type: 'date', value: '1000' },
+    { name: 'Priority', type: 'drop_down', value: 1, type_config: { options: [{ orderindex: '1', name: 'High' }] } },
+    { name: 'Areas', type: 'labels', value: ['a'], type_config: { options: [{ id: 'a', label: 'Wet' }] } },
+    { name: 'Broken dropdown', type: 'drop_down', value: 'unknown' },
+    { name: 'People', type: 'users', value: [{ id: 5 }] },
+  ] }] };
+  const result = parseClickUpApi(document);
+  assert.deepEqual(result.tasks[0].custom_fields, {
+    Verified: false, Count: 0, Inspection: '1970-01-01T00:00:01.000Z', Priority: 'High', Areas: ['Wet'],
+  });
+  assert.deepEqual(planImportedCustomFields(result.tasks).fields.map(({ type }) => type),
+    ['checkbox', 'number', 'date', 'dropdown', 'dropdownMultiSelect']);
+  assert.equal(result.unsupported.length, 2);
+  const selected = parseClickUpApi(document, ['description']);
+  assert.equal(selected.tasks[0].custom_fields, undefined);
+  assert.deepEqual(selected.unsupported, []);
+});

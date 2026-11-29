@@ -29,7 +29,10 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   clickupapi: { list: { name: 'Pumps' }, tasks: [
-    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' } },
+    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, custom_fields: [
+      { name: 'Verified', type: 'checkbox', value: false },
+      { name: 'Priority', type: 'drop_down', value: 'high', type_config: { options: [{ id: 'high', name: 'High' }] } },
+    ] },
     { id: 'valve', name: 'Open valve', parent: 'pump', status: { status: 'Inspection' } },
   ] },
   asana: { project: { name: 'Pump station' }, data: [
@@ -107,6 +110,13 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         const pump = cards.find(card => card.title === 'Check pump');
         expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
         expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
+        const verified = db.findOne('customFields', { boardIds: boardId, name: 'Verified' });
+        const priority = db.findOne('customFields', { boardIds: boardId, name: 'Priority' });
+        expect(verified.type).toBe('checkbox');
+        expect(priority.type).toBe('dropdown');
+        expect(pump.customFields).toEqual(expect.arrayContaining([
+          { _id: verified._id, value: false }, { _id: priority._id, value: priority.settings.dropdownItems[0]._id },
+        ]));
       } else if (key === 'asana') {
         expect(titles).toEqual(['Check pump', 'Inspect seal', 'Open valve']);
         const pump = cards.find(card => card.title === 'Check pump');
