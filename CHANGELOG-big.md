@@ -111,6 +111,17 @@ This release adds the following new features:
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1b987e787cabae45b70f4fee58216c5c2baf6fc3">Select work packages by OpenProject status ID</a>. Thanks to xet7.</summary>
+
+A list can follow one status in its OpenProject project. The stored
+project identity remains the same when the filter changes, so Sync
+can match the cards it already created.
+
+</details>
+
+**OpenProject List Sync**
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f5f07f6c31b404fec2e5ca3780e6329e75ceacde">Sync work package spent time totals</a>. Thanks to xet7.</summary>
 
 Select Spent time in OpenProject List Sync settings to merge the source
