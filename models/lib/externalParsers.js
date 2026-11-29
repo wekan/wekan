@@ -944,6 +944,7 @@ export function parseAsana(data) {
     return {
       ...(files.length ? { attachments: files } : {}),
       ref: t.gid !== undefined && t.gid !== null ? String(t.gid) : undefined,
+      ...(t.gid !== undefined && t.gid !== null ? { externalId: String(t.gid) } : {}),
       parent_ref: t.parent && t.parent.gid !== undefined ? String(t.parent.gid) : undefined,
       // Each dependency is also listed on the other task as a dependent; keep
       // one side: this task is blocked by what it depends on.

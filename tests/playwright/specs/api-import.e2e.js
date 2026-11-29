@@ -21,11 +21,15 @@ const FIELDS = {
   todoistapi: ['token'],
   openproject: ['url', 'token'],
   redmineapi: ['url', 'token'],
+  asana: ['token'],
   jira: ['url', 'username', 'token'],
 };
 
 // What each fetch returns, small.
 const FETCHED = {
+  asana: { project: { name: 'Pump station' }, data: [
+    { gid: '21', name: 'Check pump', memberships: [{ section: { name: 'Inspection' } }] },
+  ] },
   redmineapi: { project: { id: 4, name: 'Pumps' }, issues: [
     { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
     { id: 13, subject: 'Replace valve', status: { name: 'Resolved' }, parent: { id: 12 } },
@@ -87,6 +91,9 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Plant tulips']);
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
+      } else if (key === 'asana') {
+        expect(titles).toEqual(['Check pump']);
+        expect(db.findOne('lists', { _id: cards[0].listId }).title).toBe('Inspection');
       } else if (key === 'redmineapi') {
         expect(titles).toEqual(['Inspect pump', 'Replace valve']);
         const parent = cards.find(card => card.title === 'Inspect pump');

@@ -22,11 +22,12 @@ import * as jira from '/models/lib/apiImport/jira';
 import * as openproject from '/models/lib/apiImport/openproject';
 import * as todoistapi from '/models/lib/apiImport/todoistapi';
 
+import * as asana from '/models/lib/apiImport/asana';
 import * as redmineapi from '/models/lib/apiImport/redmineapi';
 
 const { apiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, jira };
+const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, asana, jira };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

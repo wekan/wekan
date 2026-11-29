@@ -210,7 +210,11 @@
     "models/lib/apiImport/trellolist.js": [
       "https://api\\.trello\\.com(/.*)?"
     ],
+    "models/lib/apiImport/asana.js": [
+      "https://app\\.asana\\.com/api/1\\.0"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://app\\.asana\\.com",
       "https://api\\.todoist\\.com",
       "https://api\\.trello\\.com(/.*)?",
       "https://graph\\.microsoft\\.com(/.*)?",

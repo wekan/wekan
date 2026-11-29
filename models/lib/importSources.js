@@ -50,7 +50,7 @@ export const IMPORT_SOURCES = [
   { key: 'gitlab', name: 'GitLab', ...JSON_SOURCE },
   { key: 'gitea', name: 'Gitea', ...JSON_SOURCE },
   { key: 'forgejo', name: 'Forgejo', ...JSON_SOURCE },
-  { key: 'asana', name: 'Asana', ...JSON_SOURCE },
+  { key: 'asana', name: 'Asana', ...JSON_SOURCE, api: true },
   { key: 'zenkit', name: 'Zenkit', ...JSON_SOURCE },
   { key: 'markdown', name: 'Markdown', ...TEXT, files: ['.md', '.markdown', '.txt'] },
   { key: 'leo', name: 'Leo', ...TEXT, files: ['.leo'] },
