@@ -102,9 +102,24 @@ Which databases WeKan supports
 text, with its people, watchers, worklogs and attachments, checked against
 **OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
 **Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
-too.
+too. The Problems panel shows the latest History integrity check and opens
+Data health findings for review.
 
 This release adds the following new features:
+
+**Admin Panel / Problems**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/efdfb081c85bb960bb2324a81f06b5f85c8af6ae">Current History integrity results, Data health details and CSV summaries</a>. Thanks to xet7.</summary>
+
+Security Report shows how many History rows the last completed check read,
+with separate counts for checksum mismatches and concurrent forks. Summary
+lets administrators browse duplicate card numbers and their cards, and
+select an active member to administer a board without an active admin.
+CSV downloads include the Problems overview, the latest History check
+and event totals by severity.
+
+</details>
 
 **Jira import** - what OpenProject's Jira Migrator brings across, WeKan's Jira
 import brings too.
