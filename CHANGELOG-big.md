@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/00ddd139b92c1500a80d8b5880e6e804cf851709">Follow a saved Jira filter within a project</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center lists can select a saved filter by ID.
+It applies within the configured project and can be combined with a
+status filter.
+
+</details>
+
 **List Sync project selection**
 
 <details>
