@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0a4cb321b4d5f7aac4a491ab786699d40a2df259">Preserve date and choice custom fields in OpenProject JSON</a>. Thanks to xet7.</summary>
+
+The export identifies date, single-choice and multiple-choice fields in
+the schema. Multi-choice values keep each selected option, including
+option names containing commas.
+
+</details>
+
 **OpenProject custom fields**
 
 <details>
