@@ -102,13 +102,21 @@ Which databases WeKan supports
 through its API. **List Sync** can look up projects, narrow them by status,
 and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
-**Redmine** projects can be imported with issue relations or synced one way
-into a list.
+**Redmine** projects can be imported with issue relations and public comments
+or synced one way into a list.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
 
 **Redmine**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b348233eafa5d0bf92ab8fb0fbb7ceaad156443d">Import public issue journal comments</a>. Thanks to xet7.</summary>
+
+Project imports can read public notes from Redmine issue journals and
+preserve their author and timestamp. Redmine private notes stay private.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a36732b7fcc7a53d579a9d828f8a4de20de6e1cd">Import issue relations as card dependencies</a>. Thanks to xet7.</summary>
