@@ -106,13 +106,22 @@ import, export and Sync carry more work-package and Scrum planning details.
 and attachments, or synced one way into a list.
 **Asana** project tasks can be imported with comments, attachments and
 nested subtasks, or synced into a list.
-**ClickUp** lists can be imported with custom fields and threaded comments,
-or synced into a list.
+**ClickUp** lists can be imported with custom fields, threaded comments and
+downloadable attachments, or synced into a list.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
 
 **ClickUp**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d5ee067ea574f5c06bdf38bb0911546b2cb9d454">Import downloadable task attachments</a>. Thanks to xet7.</summary>
+
+ClickUp imports read attachment metadata when attachments are selected.
+Downloads use the guarded attachment importer and failures appear in the
+import report.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/463039a8a14b4232801918a9c4acde24e8daa0ce">Import task comments and replies through the REST API</a>. Thanks to xet7.</summary>
