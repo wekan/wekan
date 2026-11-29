@@ -25,7 +25,7 @@ import GithubImportJobs from '/models/githubImportJobs';
 import { csvMappingData, parseCsvImportText, startCsvMapping } from './csvMapping';
 
 const { jiraEstimateCandidates, discoveredJiraEstimateMapping } = require('/models/lib/jiraEstimateMapping');
-const { attachmentAuthFields } = require('/models/lib/importAttachmentAuth');
+const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/importAttachmentAuth');
 
 // The sign-in for an import's attachment files (models/lib/importAttachmentAuth.js),
 // read from the page when Import is pressed and held only until that import
@@ -33,6 +33,8 @@ const { attachmentAuthFields } = require('/models/lib/importAttachmentAuth');
 // The token field is emptied at once.
 function takeAttachmentAuth(tpl, importTpl) {
   importTpl.attachmentAuth = null;
+  const fetched = tpl.fetchedAttachmentAuth;
+  tpl.fetchedAttachmentAuth = null;
   if (!attachmentAuthFields(Session.get('importSource'))) return;
   const field = cls => tpl.find(cls);
   const value = cls => (field(cls) ? field(cls).value.trim() : '');
@@ -40,6 +42,10 @@ function takeAttachmentAuth(tpl, importTpl) {
     token: value('.js-import-attachment-token') };
   if (field('.js-import-attachment-token')) field('.js-import-attachment-token').value = '';
   if (auth.token) importTpl.attachmentAuth = auth;
+  else if (fetched && !field('.js-import-file')?.files.length &&
+      fetched.text === field('.js-import-json')?.value) {
+    importTpl.attachmentAuth = fetched.credentials;
+  }
 }
 
 // Sent with ONE import call, then forgotten.
@@ -831,6 +837,9 @@ Template.importTextarea.onCreated(function () {
 });
 
 Template.importTextarea.events({
+  'change .js-import-file, input .js-import-json'(event, tpl) {
+    tpl.fetchedAttachmentAuth = null;
+  },
   'input .js-import-json'(evt, tpl) {
     if (Session.get('importSource') !== 'jira') return;
     let data = null;
@@ -1593,14 +1602,24 @@ Template.apiImportFetch.events({
     const id = selected[0].value;
     tpl.busy.set(true);
     tpl.message.set('');
-    Meteor.call('apiImportFetch', Template.currentData().service, apiImportCredentials(tpl), id, selectedFields(), (error, data) => {
+    const service = Template.currentData().service;
+    const credentials = apiImportCredentials(tpl);
+    const parent = findParentTemplateInstance(tpl, 'importTextarea');
+    if (parent) parent.fetchedAttachmentAuth = null;
+    Meteor.call('apiImportFetch', service, credentials, id, selectedFields(), (error, data) => {
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
       tpl.$('.js-api-import-field[type="password"]').val('');
-      const textarea = document.getElementById('import-textarea');
+      const textarea = parent?.find('.js-import-json');
       if (textarea) {
-        textarea.value = JSON.stringify(data);
+        const text = JSON.stringify(data);
+        textarea.value = text;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        if (apiImportService(service)?.batch && credentials.token && isAttachmentAuthShape(credentials)) {
+          // This credential is for the fetched document only, through the
+          // upcoming import. Editing or replacing the document drops it.
+          parent.fetchedAttachmentAuth = { text, credentials };
+        }
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));
       return undefined;
