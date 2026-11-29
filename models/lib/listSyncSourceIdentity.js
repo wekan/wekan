@@ -17,8 +17,8 @@ function normalizeSyncSource(source) {
     throw new Error('Use a Sync server URL without credentials, query parameters or fragments.');
   }
   const { statusId: requestedStatus, ...rest } = source;
-  const statusId = source.type === 'openproject' ? String(requestedStatus || '').trim() : '';
-  if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid OpenProject status ID.');
+  const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
+  if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Sync status ID.');
   return { ...rest, url: parsed.href.replace(/\/+$/, ''), projectKey, ...(statusId ? { statusId } : {}) };
 }
 

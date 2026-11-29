@@ -241,7 +241,12 @@ export function jiraAuthorization(base, credential) {
 
 export async function fetchJiraIssues(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
-  const query = `project=${syncSource.projectKey}`;
+  const statusId = syncSource.statusId || '';
+  if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Jira status ID');
+  if (statusId && !/^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey)) throw new Error('Invalid Jira project key');
+  const query = statusId
+    ? `project="${syncSource.projectKey}" AND status=${statusId}`
+    : `project=${syncSource.projectKey}`;
   const jql = encodeURIComponent(query);
   const url = `${base}/rest/api/2/search?jql=${jql}&maxResults=200`;
   // In a grain the Powerbox grant carries the Jira sign-in (egress.mjs

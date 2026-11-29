@@ -1138,8 +1138,8 @@ Template.listSyncPopup.helpers({
     const list = Template.currentData();
     return (list && list.syncSource && list.syncSource.projectKey) || '';
   },
-  isOpenProjectSync() {
-    return Template.instance().selectedSyncType.get() === 'openproject';
+  supportsSyncStatus() {
+    return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());
   },
   currentSyncStatusId() {
     return Template.currentData()?.syncSource?.statusId || '';
@@ -1326,7 +1326,7 @@ Template.listSyncPopup.events({
       type,
       url,
       projectKey,
-      ...(type === 'openproject' ? { statusId: tpl.find('.js-list-sync-status-id')?.value || '' } : {}),
+      ...(['jira', 'openproject'].includes(type) ? { statusId: tpl.find('.js-list-sync-status-id')?.value || '' } : {}),
       enabled: tpl.selectedSyncEnabled.get(),
       fields: tpl.selectedSyncFields.get(),
       ...(['jira', 'gitlab'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')

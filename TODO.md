@@ -163,7 +163,7 @@ write-back is GitLab's only). What is left:
   them again. The key stays server-only and write-only, as in
   `ListSyncCredentials` now.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board
-  column, a JQL filter or a saved query) shown in a WeKan list. OpenProject List Sync can
+  column, a JQL filter or a saved query) shown in a WeKan list. Jira and OpenProject List Sync can
   filter by status ID. Still to add: a Swimlane (an epic, a component, a version or a sprint), a single Card (one
   issue or work package) and other data (sprints and versions to WeKan Scrum,
   custom fields, people), each with Sync Settings in its own menu.
