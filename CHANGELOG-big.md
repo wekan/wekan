@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Jira project import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fd1dff742e100d1e54450e01caafe5eaba2b87ca">Fetch the remaining Jira comments and worklogs during import</a>. Thanks to xet7.</summary>
+
+When Jira issue search includes only part of an issue's comments or
+worklogs, the API importer reads the issue's complete paginated list.
+Comments follow the import selection.
+
+</details>
+
 **OpenProject work packages**
 
 <details>
