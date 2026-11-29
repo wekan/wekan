@@ -108,6 +108,18 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/47332fa88febe06a9cd936ce2ea06344a372d831">Keep dated card time entries in OpenProject JSON</a>. Thanks to xet7.</summary>
+
+The OpenProject JSON export can carry dated worklogs with the Dates
+selection, including authors and notes when those fields are selected.
+When a correction reduces a card's total below the sum of its positive
+entries, the export keeps the corrected total.
+
+</details>
+
 **OpenProject time entries**
 
 <details>
