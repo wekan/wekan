@@ -377,6 +377,7 @@ Lists.attachSchema(
       optional: true,
     },
     'syncSource.statusId': { type: String, optional: true },
+    'syncSource.filterId': { type: String, optional: true },
     'syncSource.timeMappingIdentities': { type: Object, optional: true, blackbox: true },
     'syncSource.estimateCustomFieldId': { type: String, optional: true },
     'syncSource.estimateMappingIdentity': { type: String, optional: true },

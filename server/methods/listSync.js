@@ -61,6 +61,7 @@ Meteor.methods({
       url: Match.Optional(String),
       projectKey: String,
       statusId: Match.Optional(String),
+      filterId: Match.Optional(String),
       enabled: Match.Optional(Boolean),
       createCards: Match.Optional(Boolean),
       archiveCards: Match.Optional(Boolean),
@@ -142,6 +143,7 @@ Meteor.methods({
       const publicSource = source ? {
         type: source.type, url: source.url, projectKey: source.projectKey,
         ...(source.statusId ? { statusId: source.statusId } : {}),
+        ...(source.filterId ? { filterId: source.filterId } : {}),
         enabled: config.enabled !== false,
         createCards: config.createCards !== false,
         archiveCards: config.archiveCards !== false,

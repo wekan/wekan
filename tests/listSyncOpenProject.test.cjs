@@ -176,15 +176,16 @@ test('Jira Cloud and Data Center Sync scope each issue search to the selected st
   for (const cloud of [true, false]) {
     const url = cloud ? 'https://example.atlassian.net' : 'https://jira.example.test';
     const base = { url, type: 'jira', projectKey: 'DEMO' };
-    const source = normalizeSyncSource({ ...base, statusId: ' 22 ' });
+    const source = normalizeSyncSource({ ...base, statusId: ' 22 ', filterId: ' 34 ' });
     assert.equal(syncSourceKey(source), syncSourceKey(base));
     const { context, calls } = harness([{ body: cloud
       ? { issues: [], isLast: true } : { issues: [], startAt: 0, total: 0 } }]);
     await context.fetchJiraIssues(source, { token: 'fixture', username: 'jira@example.test' });
     const request = new URL(calls[0].url);
     assert.equal(request.pathname, cloud ? '/rest/api/3/search/jql' : '/rest/api/2/search');
-    assert.equal(request.searchParams.get('jql'), 'project="DEMO" AND status=22');
+    assert.equal(request.searchParams.get('jql'), 'project="DEMO" AND status=22 AND filter=34');
     await assert.rejects(context.fetchJiraIssues({ ...source, statusId: '22 extra' }, { token: 'fixture' }), /status ID/);
+    await assert.rejects(context.fetchJiraIssues({ ...source, filterId: '34 extra' }, { token: 'fixture' }), /filter ID/);
     assert.equal(calls.length, 1);
   }
 });

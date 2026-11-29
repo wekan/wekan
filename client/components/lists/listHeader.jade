@@ -480,6 +480,10 @@ template(name="listSyncPopup")
         label(for="list-sync-status-id") {{_ 'status'}} #
         p
           input.js-list-sync-status-id(id="list-sync-status-id" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value="{{currentSyncStatusId}}" placeholder="{{_ 'predicate-all'}}")
+      if supportsSyncFilter
+        label(for="list-sync-filter-id") {{_ 'filter'}} #
+        p
+          input.js-list-sync-filter-id(id="list-sync-filter-id" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value="{{currentSyncFilterId}}")
       //- A service WeKan imports from through its API: what there is to sync,
         listed with the sign-in typed below (apiImportList), so its id need
         not be looked up by hand.

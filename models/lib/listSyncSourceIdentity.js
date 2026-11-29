@@ -16,10 +16,16 @@ function normalizeSyncSource(source) {
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error('Use a Sync server URL without credentials, query parameters or fragments.');
   }
-  const { statusId: requestedStatus, ...rest } = source;
+  const { statusId: requestedStatus, filterId: requestedFilter, ...rest } = source;
   const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Sync status ID.');
-  return { ...rest, url: parsed.href.replace(/\/+$/, ''), projectKey, ...(statusId ? { statusId } : {}) };
+  const filterId = source.type === 'jira' ? String(requestedFilter || '').trim() : '';
+  if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Jira filter ID.');
+  if (source.type === 'jira' && (statusId || filterId) && !/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) {
+    throw new Error('Invalid Jira project key.');
+  }
+  return { ...rest, url: parsed.href.replace(/\/+$/, ''), projectKey,
+    ...(statusId ? { statusId } : {}), ...(filterId ? { filterId } : {}) };
 }
 
 function syncSourceKey(source) {

@@ -242,11 +242,16 @@ export function jiraAuthorization(base, credential) {
 export async function fetchJiraIssues(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
   const statusId = syncSource.statusId || '';
+  const filterId = syncSource.filterId || '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Jira status ID');
-  if (statusId && !/^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey)) throw new Error('Invalid Jira project key');
-  const query = statusId
-    ? `project="${syncSource.projectKey}" AND status=${statusId}`
-    : `project=${syncSource.projectKey}`;
+  if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Jira filter ID');
+  const scoped = statusId || filterId;
+  if (scoped && !/^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey)) throw new Error('Invalid Jira project key');
+  const query = [
+    scoped ? `project="${syncSource.projectKey}"` : `project=${syncSource.projectKey}`,
+    ...(statusId ? [`status=${statusId}`] : []),
+    ...(filterId ? [`filter=${filterId}`] : []),
+  ].join(' AND ');
   const jql = encodeURIComponent(query);
   const url = `${base}/rest/api/2/search?jql=${jql}&maxResults=200`;
   // In a grain the Powerbox grant carries the Jira sign-in (egress.mjs
