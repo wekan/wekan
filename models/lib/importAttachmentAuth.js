@@ -20,6 +20,7 @@
 //                fetched without the token; Bearer PERSONAL-ACCESS-TOKEN
 //   GitLab       GET /api/v4/projects/<id>/uploads/<secret>/<file> (GitLab 17.4+)
 //                for an /uploads/ link of a private project; Bearer TOKEN
+//   Redmine      issue attachments[].content_url; X-Redmine-API-Key
 //   Slack        a message file's url_private(_download), on files.slack.com;
 //                Bearer TOKEN with the files:read scope. Without one Slack
 //                answers with its sign-in page, so no token, no download.
@@ -45,6 +46,7 @@ const SOURCES = {
   openproject: { url: true, username: false },
   asana: { url: false, username: false, origin: 'https://app.asana.com' },
   gitlab: { url: true, username: false },
+  redmineapi: { url: true, username: false },
   slack: { url: false, username: false, origin: 'https://files.slack.com' },
 };
 
@@ -95,6 +97,7 @@ function attachmentSignIn(source, auth) {
     openproject: () => ({ Authorization: basic('apikey', token) }),
     asana: () => ({ Authorization: `Bearer ${token}` }),
     gitlab: () => ({ Authorization: `Bearer ${token}` }),
+    redmineapi: () => ({ 'X-Redmine-API-Key': token }),
     slack: () => ({ Authorization: `Bearer ${token}` }),
   }[source]();
   return { origin, base, headers };
@@ -129,6 +132,13 @@ function attachmentRequest(source, attachment, auth) {
   const signIn = attachmentSignIn(source, auth);
   const att = attachment || {};
   const withHeaders = url => (signIn && originOf(url) === signIn.origin ? { ...signIn.headers } : {});
+  if (source === 'redmineapi') {
+    if (!signIn) return { lost: 'not downloaded: give the Redmine address and API key' };
+    if (originOf(att.url) !== signIn.origin) return { lost: 'not downloaded: not on the configured Redmine origin' };
+    // Redmine streams the file directly. Its custom API-key header must
+    // never follow a redirect, even when a proxy adds one.
+    return { url: att.url, headers: withHeaders(att.url), maxRedirects: 0 };
+  }
   if (source === 'asana' && att.asanaGid) {
     if (signIn && /^\d+$/.test(String(att.asanaGid))) {
       return { url: `${signIn.base}/api/1.0/attachments/${att.asanaGid}?opt_fields=download_url,name`,

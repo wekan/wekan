@@ -68,6 +68,10 @@ export function parseRedmineApi({ project, issues }, fields) {
       ...(include('dates') && issue.closed_on ? { date_end: issue.closed_on } : {}),
       ...(include('dates') && issue.spent_hours > 0 ? { spent_hours: Number(issue.spent_hours) } : {}),
       ...(include('comments') && Array.isArray(issue.comments) ? { comments: issue.comments } : {}),
+      ...(include('attachments') && Array.isArray(issue.attachments) ? {
+        attachments: issue.attachments.filter(file => typeof file?.filename === 'string')
+          .map(file => ({ name: file.filename, url: file.content_url })),
+      } : {}),
       custom_fields: customFields,
     };
   });

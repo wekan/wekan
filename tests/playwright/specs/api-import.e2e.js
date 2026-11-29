@@ -185,7 +185,8 @@ test('Redmine imports a selected project and syncs the same source into a list',
       ] } },
       '/issues/13.json': { issue: { id: 13, project, journals: [] } },
       '/issues.json': { offset: 0, total_count: 2, issues: [
-        { id: 12, project: { id: 4 }, subject, relations: [relation] },
+        { id: 12, project: { id: 4 }, subject, relations: [relation],
+          attachments: [{ filename: 'outside.txt', content_url: 'https://other.example/outside.txt' }] },
         { id: 13, project: { id: 4 }, subject: 'Open valve', relations: [relation] },
       ] },
     };
@@ -200,7 +201,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
-    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments'], 'me'))
+    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments'], 'me'))
       .toEqual([{ id: '4', ok: true }]);
     importedBoardId = db.findOne('boards', { title: project.name })._id;
     const pump = db.findOne('cards', { boardId: importedBoardId, title: subject });
@@ -208,6 +209,8 @@ test('Redmine imports a selected project and syncs the same source into a list',
     expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
     expect(valve.cardDependencies || []).toEqual([]);
     expect(db.find('card_comments', { boardId: importedBoardId }).map(comment => comment.text)).toEqual(['Pump inspected']);
+    const report = await call('importReportForBoard', importedBoardId);
+    expect(JSON.stringify(report)).toContain('not on the configured Redmine origin');
     await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const original = db.findOne('cards', { listId, syncExternalId: '12' });

@@ -21,8 +21,8 @@ const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`;
 
 const JIRA = { url: 'https://acme.atlassian.net', username: 'me@acme.test', token: 'jira-token' };
 
-test('the six services and what each asks for; Zenkit publishes no download', () => {
-  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'slack']);
+test('the supported services and what each asks for; Zenkit publishes no download', () => {
+  assert.deepEqual(ATTACHMENT_AUTH_SOURCES, ['jira', 'deck', 'openproject', 'asana', 'gitlab', 'redmineapi', 'slack']);
   assert.deepEqual(attachmentAuthFields('slack'), { url: false, username: false }, 'Slack: a token, on its fixed file host');
   assert.deepEqual(attachmentAuthFields('jira'), { url: true, username: true });
   assert.deepEqual(attachmentAuthFields('deck'), { url: true, username: true });
@@ -44,6 +44,15 @@ test('each service signs in the way its API documents', () => {
     { origin: 'https://app.asana.com', base: 'https://app.asana.com', headers: { Authorization: 'Bearer pat' } });
   assert.deepEqual(attachmentSignIn('gitlab', { url: 'https://gitlab.example.test', token: 'glpat' }).headers,
     { Authorization: 'Bearer glpat' });
+});
+
+test('Redmine sends its API key only to its configured origin and never follows redirects', () => {
+  const auth = { url: 'https://redmine.example/tracker', token: 'redmine-key' };
+  const url = auth.url + '/attachments/download/3/report.txt';
+  assert.deepEqual(attachmentRequest('redmineapi', { url }, auth),
+    { url, headers: { 'X-Redmine-API-Key': auth.token }, maxRedirects: 0 });
+  assert.match(attachmentRequest('redmineapi', { url: 'https://other.example/report.txt' }, auth).lost, /configured Redmine origin/);
+  assert.match(attachmentRequest('redmineapi', { url }, null).lost, /API key/);
 });
 
 test('Jira: the content address, with the sign-in', () => {

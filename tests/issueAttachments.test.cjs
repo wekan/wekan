@@ -62,7 +62,7 @@ test('the parsers pass them on and the creator downloads them safely into defaul
   // Through the import's sign-in plan (models/lib/importAttachmentAuth.js),
   // which ends in the same SSRF-guarded fetchImportedAttachment.
   assert.match(creator, /downloadImportAttachment\(this\.source, att, attachmentAuth\.get\(this\)\)/);
-  assert.match(read('models/lib/importAttachmentDownload.js'), /await fetchImportedAttachment\(request\.url, \{ headers: request\.headers \}\)/);
+  assert.match(read('models/lib/importAttachmentDownload.js'), /await fetchImportedAttachment\(request\.url, \{ headers: request\.headers, maxRedirects: request\.maxRedirects \}\)/);
   assert.match(creator, /Attachments\.writeAsync\(downloaded\.buffer, \{[\s\S]*?\}, true\)/);
   // negative: Meteor-Files' own download follows redirects unchecked (FollowBleed)
   assert.doesNotMatch(creator, /Attachments\.loadAsync\(/);

@@ -34,16 +34,15 @@ const MAX_IMPORT_REDIRECTS = 5;
  * Fetch an attachment URL named by an imported board.
  *
  * @param {string} url
- * @param {{headers?: Object}} [options]  the service's sign-in, for a file
- *   behind it (models/lib/importAttachmentAuth.js); fetchSafe drops it on a
- *   redirect to another origin
+ * @param {{headers?: Object, maxRedirects?: number}} [options]  the service's
+ *   sign-in and redirect limit (models/lib/importAttachmentAuth.js)
  * @returns {Promise<{blocked: true, reason: string} | {buffer: Buffer, type: string|null}>}
  *   `blocked` when the URL — or a redirect it answered with — is not allowed to
  *   be contacted; the caller skips that one attachment. Throws on an ordinary
  *   download failure (HTTP error, network), which callers already treat as
  *   "skip this attachment".
  */
-export async function fetchImportedAttachment(url, { headers } = {}) {
+export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX_IMPORT_REDIRECTS } = {}) {
   const validation = await validateAttachmentUrl(url);
   if (!validation.valid) {
     return { blocked: true, reason: validation.reason };
@@ -55,7 +54,7 @@ export async function fetchImportedAttachment(url, { headers } = {}) {
 
   let res;
   try {
-    res = await fetchSafe(url, { maxRedirects: MAX_IMPORT_REDIRECTS, ...(headers ? { headers } : {}) });
+    res = await fetchSafe(url, { maxRedirects, ...(headers ? { headers } : {}) });
   } catch (error) {
     const message = (error && error.message) || 'download failed';
     if (/^SSRF_GUARD:/.test(message)) {
@@ -91,7 +90,7 @@ export async function downloadImportAttachment(source, attachment, auth) {
   if (request.lost) return { lost: request.lost };
   let answer;
   try {
-    answer = await fetchImportedAttachment(request.url, { headers: request.headers });
+    answer = await fetchImportedAttachment(request.url, { headers: request.headers, maxRedirects: request.maxRedirects });
   } catch (error) {
     // The status only: an error never carries the address or the sign-in.
     return { lost: `download failed (${(error && error.message) || 'error'})` };

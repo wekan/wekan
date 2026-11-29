@@ -60,9 +60,13 @@ export async function fetch(credentials, id, request, fields) {
   if (String(project?.id) !== String(id) || typeof project.name !== 'string') {
     throw new Error('Redmine did not return the selected project');
   }
+  const include = [
+    ...(!fields?.length || fields.includes('dependencies') ? ['relations'] : []),
+    ...(!fields?.length || fields.includes('attachments') ? ['attachments'] : []),
+  ].join(',');
   const issues = await readPages(credentials, request, 'issues', {
     project_id: id, subproject_id: '!*', status_id: '*', sort: 'id:asc',
-    ...(!fields?.length || fields.includes('dependencies') ? { include: 'relations' } : {}),
+    ...(include ? { include } : {}),
   });
   if (issues.some(issue => String(issue.project?.id) !== String(id) || typeof issue.subject !== 'string' || !issue.subject.trim())) {
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');
