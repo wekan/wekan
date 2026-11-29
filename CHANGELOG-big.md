@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject custom fields**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b8a9150aba9d406d0d694256a7fd4fd0b9463be6">Import OpenProject dates and choices as native custom fields</a>. Thanks to xet7.</summary>
+
+Fields declared as dates, single choices and multiple choices use the
+corresponding WeKan field types. Choice options are built from the values
+present in the imported work packages.
+
+</details>
+
 **OpenProject import**
 
 <details>
