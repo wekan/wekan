@@ -578,6 +578,7 @@ Meteor.methods({
       case 'basecamp':
       case 'googletasks':
       case 'todoistapi':
+      case 'clickupapi':
       case 'redmineapi':
       case 'googlekeep':
         // What server/apiImport.js fetched from the service's API (or that JSON

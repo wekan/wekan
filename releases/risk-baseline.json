@@ -213,7 +213,11 @@
     "models/lib/apiImport/asana.js": [
       "https://app\\.asana\\.com/api/1\\.0"
     ],
+    "models/lib/apiImport/clickupapi.js": [
+      "https://api\\.clickup\\.com/api/v2"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.clickup\\.com",
       "https://app\\.asana\\.com",
       "https://api\\.todoist\\.com",
       "https://api\\.trello\\.com(/.*)?",

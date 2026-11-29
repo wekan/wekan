@@ -1,0 +1,45 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+test('ClickUp lists nested and folderless lists and reads all task pages', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/clickupapi.js');
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
+  const credentials = { token: 'pk_fixture' };
+  const request = async (url, { headers }) => {
+    const { origin, pathname, searchParams } = new URL(url);
+    assert.equal(origin, 'https://api.clickup.com');
+    assert.equal(headers.Authorization, credentials.token);
+    assert.ok(!url.includes(credentials.token));
+    const fixtures = {
+      '/api/v2/team': { teams: [{ id: '1', name: 'Team' }] },
+      '/api/v2/team/1/space': { spaces: [{ id: '2', name: 'Space' }] },
+      '/api/v2/space/2/list': { lists: [{ id: '3', name: 'Loose' }] },
+      '/api/v2/space/2/folder': { folders: [{ id: '4', name: 'Folder' }] },
+      '/api/v2/folder/4/list': { lists: [{ id: '5', name: 'Pumps' }] },
+      '/api/v2/list/5': { id: '5', name: 'Pumps' },
+    };
+    if (fixtures[pathname]) return fixtures[pathname];
+    assert.equal(pathname, '/api/v2/list/5/task');
+    assert.equal(searchParams.get('include_closed'), 'true');
+    assert.equal(searchParams.get('subtasks'), 'true');
+    if (searchParams.get('page') === '0') return {
+      tasks: [{ id: 'pump', name: 'Check pump', status: { status: 'Doing' }, markdown_description: '**Check**' }],
+      last_page: false,
+    };
+    assert.equal(searchParams.get('page'), '1');
+    return { tasks: [{ id: 'valve', parent: 'pump', name: 'Open valve', date_created: '1000' }], last_page: true };
+  };
+  assert.deepEqual(await list(credentials, request), [
+    { id: '3', name: 'Team / Space / Loose' }, { id: '5', name: 'Team / Space / Folder / Pumps' },
+  ]);
+  const imported = parseClickUpApi(await fetch(credentials, '5', request));
+  assert.equal(imported.board.name, 'Pumps');
+  assert.equal(imported.tasks[0].description, '**Check**');
+  assert.equal(imported.tasks[1].parent_ref, 'pump');
+  assert.equal(imported.tasks[1].date_creation, '1970-01-01T00:00:01.000Z');
+  assert.deepEqual(imported.tasks.map(task => task.externalId), ['pump', 'valve']);
+  await assert.rejects(fetch(credentials, '../5', request), /Invalid ClickUp list ID/);
+  await assert.rejects(fetch(credentials, '5', async url => new URL(url).pathname.endsWith('/task')
+    ? { last_page: false, tasks: [] } : { id: '5', name: 'Pumps' }), /pagination did not finish/);
+});

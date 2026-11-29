@@ -63,6 +63,9 @@ const API_IMPORT_SERVICES = [
   { key: 'asana', name: 'Asana', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'clickupapi', name: 'ClickUp', batch: true, fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'jira', name: 'Jira', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },

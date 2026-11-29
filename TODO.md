@@ -130,7 +130,7 @@ write-back is GitLab's only). What is left:
   KanbanFlow, Planka, Todoist projects and a Trello list (one way). Left:
   - Sync of a **swimlane** and of a single **card**, with Sync settings in
     their menus, as the list's.
-  - **ClickUp, Linear, monday.com, Notion, Wrike, Taiga** and the
+  - **Linear, monday.com, Notion, Wrike, Taiga** and the
     other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
     `externalId`. Todoist API imports active tasks; completed task history,
@@ -138,6 +138,8 @@ write-back is GitLab's only). What is left:
     services, their licenses and why none is a
     dependency yet are in
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
+  - ClickUp lists can be imported through the API and synced one way.
+    API enrichment for comments, attachments and custom fields remains.
   - Asana project tasks can be imported through the API and synced into a
     list. Project import includes task comments, attachments and nested
     subtasks. Subtask Sync remains.

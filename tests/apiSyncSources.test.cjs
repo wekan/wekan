@@ -19,6 +19,7 @@ const apiSync = require('../models/lib/apiSyncSources.js');
 const documents = {
   mstodo: { mstodo: true, lists: [{ id: 'L1', displayName: 'Errands', tasks: [{ id: 'T1', title: 'Buy milk' }, { id: 'T2', title: 'Post a letter' }] }] },
   googletasks: { googletasks: true, lists: [{ id: 'L1', title: 'Errands', tasks: [{ id: 'G1', title: 'Buy milk' }, { id: 'G2', title: 'Post a letter' }] }] },
+  clickupapi: { list: { name: 'Errands' }, tasks: [{ id: '21', name: 'Buy milk' }, { id: '22', name: 'Post a letter' }] },
   asana: { project: { name: 'Errands' }, data: [{ gid: '21', name: 'Buy milk' }, { gid: '22', name: 'Post a letter' }] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],

@@ -76,6 +76,7 @@ export const IMPORT_SOURCES = [
   { key: 'obsidian', name: 'Obsidian Kanban', ...TEXT, files: ['.md'] },
   { key: 'linear', name: 'Linear', ...TEXT, files: ['.csv'] },
   { key: 'ticktick', name: 'TickTick', ...TEXT, files: ['.csv'] },
+  { key: 'clickupapi', name: 'ClickUp (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
   { key: 'clickup', name: 'ClickUp', ...TEXT, files: ['.csv'] },
   { key: 'nullboard', name: 'Nullboard', ...TEXT, files: ['.nbx', '.json'] },
   { key: 'kanri', name: 'Kanri', ...JSON_SOURCE },

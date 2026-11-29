@@ -15,9 +15,9 @@ const { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportC
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'redmineapi', 'asana', 'jira'];
+const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'redmineapi', 'asana', 'clickupapi', 'jira'];
 const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
-  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana' };
+  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi' };
 
 (async () => {
   // The import page's services; trellolist is for List Sync only
@@ -87,7 +87,7 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
     if (!['openproject', 'asana'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     assert.ok(fs.existsSync(path.join(ROOT, `tests/${key}ApiImport.test.cjs`)), `${key} test`);
-    if (['todoistapi', 'redmineapi'].includes(key)) {
+    if (['todoistapi', 'redmineapi', 'clickupapi'].includes(key)) {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
     } else if (!['openproject', 'jira', 'asana'].includes(key)) {

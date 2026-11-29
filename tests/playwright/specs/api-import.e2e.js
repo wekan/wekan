@@ -22,11 +22,16 @@ const FIELDS = {
   openproject: ['url', 'token'],
   redmineapi: ['url', 'token'],
   asana: ['token'],
+  clickupapi: ['token'],
   jira: ['url', 'username', 'token'],
 };
 
 // What each fetch returns, small.
 const FETCHED = {
+  clickupapi: { list: { name: 'Pumps' }, tasks: [
+    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' } },
+    { id: 'valve', name: 'Open valve', parent: 'pump', status: { status: 'Inspection' } },
+  ] },
   asana: { project: { name: 'Pump station' }, data: [
     { gid: '21', name: 'Check pump', memberships: [{ section: { name: 'Inspection' } }],
       stories: [
@@ -97,6 +102,11 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Plant tulips']);
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
+      } else if (key === 'clickupapi') {
+        expect(titles).toEqual(['Check pump', 'Open valve']);
+        const pump = cards.find(card => card.title === 'Check pump');
+        expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
+        expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
       } else if (key === 'asana') {
         expect(titles).toEqual(['Check pump', 'Inspect seal', 'Open valve']);
         const pump = cards.find(card => card.title === 'Check pump');
