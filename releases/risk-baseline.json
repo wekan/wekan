@@ -31,6 +31,10 @@
     "4221c252d2f11ad658d60d2a0ab6147feb3d984e62e204a64c9ce8562e2410b0"
   ],
   "allowUrlPatternsByFile": {
+    "models/lib/apiImport/todoistapi.js": [
+      "https://api\\.todoist\\.com/api/v1",
+      "https://developer\\.todoist\\.com/api/v1/"
+    ],
     "models/lib/paymentCodes.js": [
       "https://paypal\\.me/?.*"
     ],
@@ -207,6 +211,7 @@
       "https://api\\.trello\\.com(/.*)?"
     ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.todoist\\.com",
       "https://api\\.trello\\.com(/.*)?",
       "https://graph\\.microsoft\\.com(/.*)?",
       "https://tasks\\.googleapis\\.com(/.*)?",
