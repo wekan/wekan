@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d174da509141ae8a64de62dbfd7bcc03aa4e5a25">Sync OpenProject sprints and versions to WeKan Scrum</a>. Thanks to xet7.</summary>
+
+OpenProject lists can select Sprint and Releases in Sync settings.
+Linked sprints and versions are read with their planning dates and
+applied using the existing Scrum planning merge.
+
+</details>
+
 **OpenProject planning**
 
 <details>
