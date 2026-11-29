@@ -13,8 +13,8 @@ and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
 **Redmine** projects can be imported with issue relations, public comments
 and attachments, or synced one way into a list.
-**Asana** project tasks can be imported with comments and attachments,
-or synced into a list.
+**Asana** project tasks can be imported with comments, attachments and
+nested subtasks, or synced into a list.
 **History** shows readable archive and restore statuses.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
