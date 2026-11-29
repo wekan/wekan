@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject planning**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ca6a5533a195afe0f79c52f78e0ce2157af6bcdf">Read linked sprints and versions when importing a project</a>. Thanks to xet7.</summary>
+
+The API importer reads linked sprint and version records when Scrum is
+selected. Cards keep their sprint and release assignments and the
+existing Scrum importer reads the planning dates.
+
+</details>
+
 **OpenProject work packages**
 
 <details>
