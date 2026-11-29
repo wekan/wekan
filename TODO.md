@@ -139,8 +139,8 @@ write-back is GitLab's only). What is left:
     dependency yet are in
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - Asana project tasks can be imported through the API and synced into a
-    list. Project import includes task comments and attachments. Nested
-    subtasks remain.
+    list. Project import includes task comments, attachments and nested
+    subtasks. Subtask Sync remains.
   - Redmine projects can be imported through their API and synced one way
     into a list. Project import includes issue relations and public journal
     comments, field changes shown in those comments, and attachments.

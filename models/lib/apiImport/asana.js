@@ -1,5 +1,6 @@
 const API = 'https://app.asana.com/api/1.0';
 const MAX_PAGES = 200;
+const MAX_PROJECT_TASKS = 20000;
 const gid = value => typeof value === 'string' && /^\d{1,32}$/.test(value);
 
 function read({ token }, request, path, params = {}) {
@@ -44,6 +45,29 @@ export async function list(credentials, request) {
   return [...projects.values()];
 }
 
+async function readSubtasks(credentials, request, tasks, optFields) {
+  const byId = new Map(tasks.map(task => [task.gid, task]));
+  for (const parent of tasks) {
+    if (parent.num_subtasks === 0) continue;
+    const children = await pages(credentials, request, `tasks/${parent.gid}/subtasks`, { opt_fields: optFields });
+    for (const child of children) {
+      const existing = byId.get(child.gid);
+      const declaredParent = existing?.parent?.gid || child.parent?.gid;
+      if (child.gid === parent.gid || (declaredParent && declaredParent !== parent.gid)) {
+        throw new Error('Asana returned an inconsistent subtask hierarchy');
+      }
+      if (existing) {
+        existing.parent = { gid: parent.gid };
+        continue;
+      }
+      if (tasks.length >= MAX_PROJECT_TASKS) throw new Error('Asana project task limit exceeded');
+      child.parent = { gid: parent.gid };
+      byId.set(child.gid, child);
+      tasks.push(child);
+    }
+  }
+}
+
 async function readTaskDetails(credentials, request, tasks, include) {
   const concurrency = 6;
   for (let offset = 0; offset < tasks.length; offset += concurrency) {
@@ -74,16 +98,17 @@ export async function fetch(credentials, id, request, fields) {
     ...(include('people') ? ['assignee.name', 'followers.name'] : []),
     ...(include('dates') ? ['due_at', 'due_on', 'start_at', 'start_on', 'created_at', 'completed_at', 'actual_time_minutes'] : []),
     ...(include('labels') ? ['tags.name'] : []),
-    ...(include('subtasks') ? ['parent.gid'] : []),
+    ...(include('subtasks') ? ['parent.gid', 'num_subtasks'] : []),
     ...(include('dependencies') ? ['dependencies.gid'] : []),
     ...(include('custom-fields') ? ['custom_fields.name', 'custom_fields.display_value'] : []),
     ...(include('scrum') ? ['resource_subtype'] : []),
-  ];
-  const tasks = await pages(credentials, request, `projects/${id}/tasks`, { opt_fields: optFields.join(',') });
+  ].join(',');
+  const tasks = await pages(credentials, request, `projects/${id}/tasks`, { opt_fields: optFields });
+  if (include('subtasks')) await readSubtasks(credentials, request, tasks, optFields);
   for (const task of tasks) {
     if (typeof task.name !== 'string' || !task.name.trim()) throw new Error('Asana returned an unnamed task');
     task.memberships = (Array.isArray(task.memberships) ? task.memberships : [])
-      .filter(membership => membership.project?.gid === id);
+      .filter(membership => membership?.project?.gid === id);
   }
   if (include('comments') || include('attachments')) await readTaskDetails(credentials, request, tasks, include);
   return { project, data: tasks };

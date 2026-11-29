@@ -33,6 +33,8 @@ const FETCHED = {
         { resource_subtype: 'comment_added', comment_gid: '31', anchor_gid: '21', text: 'Ready' },
         { resource_subtype: 'comment_added', comment_gid: '32', anchor_gid: '31', text: 'Thanks' },
       ] },
+    { gid: '22', name: 'Open valve', parent: { gid: '21' } },
+    { gid: '23', name: 'Inspect seal', parent: { gid: '22' } },
   ] },
   redmineapi: { project: { id: 4, name: 'Pumps' }, issues: [
     { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
@@ -96,11 +98,15 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
       } else if (key === 'asana') {
-        expect(titles).toEqual(['Check pump']);
-        const comments = db.find('card_comments', { cardId: cards[0]._id });
+        expect(titles).toEqual(['Check pump', 'Inspect seal', 'Open valve']);
+        const pump = cards.find(card => card.title === 'Check pump');
+        const valve = cards.find(card => card.title === 'Open valve');
+        expect(valve.parentId).toBe(pump._id);
+        expect(cards.find(card => card.title === 'Inspect seal').parentId).toBe(valve._id);
+        const comments = db.find('card_comments', { cardId: pump._id });
         const parent = comments.find(comment => comment.text === 'Ready');
         expect(comments.find(comment => comment.text === 'Thanks')).toMatchObject({ parentId: parent._id });
-        expect(db.findOne('lists', { _id: cards[0].listId }).title).toBe('Inspection');
+        expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
       } else if (key === 'redmineapi') {
         expect(titles).toEqual(['Inspect pump', 'Replace valve']);
         const parent = cards.find(card => card.title === 'Inspect pump');

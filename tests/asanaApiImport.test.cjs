@@ -33,9 +33,9 @@ test('Asana lists projects and imports each page into the selected project secti
     }
     assert.equal(pathname, '/api/1.0/projects/20/tasks');
     assert.equal(searchParams.get('limit'), '100');
-    if (searchParams.get('offset') === 'page-two') return { data: [{ gid: '22', name: 'Valve' }], next_page: null };
+    if (searchParams.get('offset') === 'page-two') return { data: [{ gid: '22', name: 'Valve', num_subtasks: 0 }], next_page: null };
     return {
-      data: [{ gid: '21', name: 'Pump', notes: 'Inspect', memberships: [
+      data: [{ gid: '21', name: 'Pump', num_subtasks: 0, notes: 'Inspect', memberships: [
         { project: { gid: '99' }, section: { name: 'Elsewhere' } },
         { project: { gid: '20' }, section: { name: 'Inspection' } },
       ] }],
@@ -59,4 +59,39 @@ test('Asana lists projects and imports each page into the selected project secti
   await assert.rejects(fetch(credentials, '../20', request), /Invalid Asana project ID/);
   await assert.rejects(list(credentials,
     async () => ({ data: [], next_page: { offset: 'unchanged' } })), /pagination did not finish/);
+});
+
+test('Asana traverses nested subtasks and keeps project-listed children only once', async () => {
+  const { fetch } = await import('../models/lib/apiImport/asana.js');
+  const { parseAsana } = await import('../models/lib/externalParsers.js');
+  const paths = [];
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    paths.push(pathname);
+    if (pathname.endsWith('/projects/20')) return { data: { gid: '20', name: 'Pumps' } };
+    assert.match(searchParams.get('opt_fields'), /num_subtasks/);
+    const root = { gid: '21', name: 'Pump', num_subtasks: 1 };
+    const child = { gid: '22', name: 'Valve', num_subtasks: 1, parent: { gid: '21' } };
+    const grandchild = { gid: '23', name: 'Seal', num_subtasks: 0 };
+    const collections = {
+      '/api/1.0/projects/20/tasks': [root, child],
+      '/api/1.0/tasks/21/subtasks': [child],
+      '/api/1.0/tasks/22/subtasks': [grandchild],
+    };
+    assert.ok(collections[pathname], pathname);
+    return { data: collections[pathname], next_page: null };
+  };
+  const imported = parseAsana(await fetch({ token: 'test' }, '20', request, ['subtasks']));
+  assert.deepEqual(imported.tasks.map(task => [task.ref, task.parent_ref]), [
+    ['21', undefined], ['22', '21'], ['23', '22'],
+  ]);
+  assert.deepEqual(paths.slice(-2), ['/api/1.0/tasks/21/subtasks', '/api/1.0/tasks/22/subtasks']);
+  const inconsistent = async url => {
+    const result = await request(url);
+    if (new URL(url).pathname.endsWith('/tasks/22/subtasks')) {
+      result.data[0].parent = { gid: '99' };
+    }
+    return result;
+  };
+  await assert.rejects(fetch({ token: 'test' }, '20', inconsistent, ['subtasks']), /inconsistent subtask hierarchy/);
 });
