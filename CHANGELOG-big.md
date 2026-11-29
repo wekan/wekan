@@ -111,6 +111,17 @@ This release adds the following new features:
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f5f07f6c31b404fec2e5ca3780e6329e75ceacde">Sync work package spent time totals</a>. Thanks to xet7.</summary>
+
+Select Spent time in OpenProject List Sync settings to merge the source
+work package total into the card. A zero total is synced and a missing
+total leaves the card's time alone.
+
+</details>
+
+**OpenProject List Sync**
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d174da509141ae8a64de62dbfd7bcc03aa4e5a25">Sync OpenProject sprints and versions to WeKan Scrum</a>. Thanks to xet7.</summary>
 
 OpenProject lists can select Sprint and Releases in Sync settings.
