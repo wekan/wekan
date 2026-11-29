@@ -454,7 +454,8 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
     const { cleanApiImportCredentials } = require('/models/lib/apiImportServices');
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
-      return await client().fetch(sign, String(syncSource.projectKey || ''), request());
+      const api = client();
+      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request());
     } catch (error) {
       throw syncFetchError(error);
     }

@@ -44,6 +44,25 @@ export async function list(credentials, request) {
   return [...projects.values()];
 }
 
+async function readTaskDetails(credentials, request, tasks, include) {
+  const concurrency = 6;
+  for (let offset = 0; offset < tasks.length; offset += concurrency) {
+    await Promise.all(tasks.slice(offset, offset + concurrency).map(async task => {
+      if (include('comments')) {
+        task.stories = await pages(credentials, request, `tasks/${task.gid}/stories`, {
+          resource_subtype: 'comment_added',
+          opt_fields: 'resource_subtype,text,created_by.name,created_at,likes.user.name,num_likes,comment_gid,anchor_gid',
+        });
+      }
+      if (include('attachments')) {
+        task.attachments = await pages(credentials, request, 'attachments', {
+          parent: task.gid, opt_fields: 'name,host',
+        });
+      }
+    }));
+  }
+}
+
 export async function fetch(credentials, id, request, fields) {
   if (!gid(id)) throw new Error('Invalid Asana project ID');
   const project = (await read(credentials, request, `projects/${id}`, { opt_fields: 'name' }))?.data;
@@ -66,5 +85,10 @@ export async function fetch(credentials, id, request, fields) {
     task.memberships = (Array.isArray(task.memberships) ? task.memberships : [])
       .filter(membership => membership.project?.gid === id);
   }
+  if (include('comments') || include('attachments')) await readTaskDetails(credentials, request, tasks, include);
   return { project, data: tasks };
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, ['description', 'dates']);
 }

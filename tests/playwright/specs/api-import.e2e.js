@@ -28,7 +28,11 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   asana: { project: { name: 'Pump station' }, data: [
-    { gid: '21', name: 'Check pump', memberships: [{ section: { name: 'Inspection' } }] },
+    { gid: '21', name: 'Check pump', memberships: [{ section: { name: 'Inspection' } }],
+      stories: [
+        { resource_subtype: 'comment_added', comment_gid: '31', anchor_gid: '21', text: 'Ready' },
+        { resource_subtype: 'comment_added', comment_gid: '32', anchor_gid: '31', text: 'Thanks' },
+      ] },
   ] },
   redmineapi: { project: { id: 4, name: 'Pumps' }, issues: [
     { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
@@ -93,6 +97,9 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
       } else if (key === 'asana') {
         expect(titles).toEqual(['Check pump']);
+        const comments = db.find('card_comments', { cardId: cards[0]._id });
+        const parent = comments.find(comment => comment.text === 'Ready');
+        expect(comments.find(comment => comment.text === 'Thanks')).toMatchObject({ parentId: parent._id });
         expect(db.findOne('lists', { _id: cards[0].listId }).title).toBe('Inspection');
       } else if (key === 'redmineapi') {
         expect(titles).toEqual(['Inspect pump', 'Replace valve']);

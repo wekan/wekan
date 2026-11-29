@@ -983,6 +983,8 @@ export function parseAsana(data) {
           const likes = (Array.isArray(story.likes) ? story.likes : []).map(like => asanaUser(like && like.user)).filter(Boolean);
           const count = Math.max(Number(story.num_likes) || 0, likes.length);
           return { text: story.text, author: asanaUser(story.created_by), date: story.created_at,
+            ...(story.comment_gid ? { ref: String(story.comment_gid) } : {}),
+            ...(story.anchor_gid && String(story.anchor_gid) !== String(t.gid) ? { reply_to: String(story.anchor_gid) } : {}),
             ...(count ? { reactions: [{ emoji: '👍', authors: likes, count }] } : {}) };
         }),
     };
