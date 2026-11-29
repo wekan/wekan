@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject work packages**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3aada40dc0b0a277f6ebce760f737c397af0b377">Import work package relations and watchers through the API</a>. Thanks to xet7.</summary>
+
+OpenProject project imports can retrieve work package relations and
+watchers when those parts are selected and visible to the API account.
+
+</details>
+
 **OpenProject export**
 
 <details>
