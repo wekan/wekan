@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Todoist import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/85db1ba36637399e5629d5d6c619b6945c0d66c7">Import Todoist task comments through the API</a>. Thanks to xet7.</summary>
+
+When Comments is selected, the Todoist API importer fetches the task's
+comment pages and includes them on the imported card.
+
+</details>
+
 **Project attachments**
 
 <details>
