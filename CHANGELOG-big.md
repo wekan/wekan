@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/31812a68a9ffb65ef12cf0d887ddb7b2d8cea1fb">Filter Jira issues by status ID</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center lists can follow one project status. Changing
+the status filter keeps the project identity used to match existing cards.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
