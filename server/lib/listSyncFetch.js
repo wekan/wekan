@@ -381,10 +381,13 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const headers = inGrain() ? { Accept: 'application/hal+json' } : {
     Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}`, Accept: 'application/hal+json',
   };
+  const statusId = syncSource.statusId || '';
+  if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid OpenProject status ID');
+  const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   const elements = [];
   let total;
   for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
-    const url = `${base}/api/v3/projects/${encodeURIComponent(project)}/work_packages?pageSize=100&offset=${page}&filters=${encodeURIComponent('[]')}`;
+    const url = `${base}/api/v3/projects/${encodeURIComponent(project)}/work_packages?pageSize=100&offset=${page}&filters=${encodeURIComponent(JSON.stringify(filters))}`;
     const { body } = await fetchJson(url, headers);
     const rows = body && body._embedded && body._embedded.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0) throw new Error('Invalid OpenProject page');

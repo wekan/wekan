@@ -16,7 +16,10 @@ function normalizeSyncSource(source) {
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error('Use a Sync server URL without credentials, query parameters or fragments.');
   }
-  return { ...source, url: parsed.href.replace(/\/+$/, ''), projectKey };
+  const { statusId: requestedStatus, ...rest } = source;
+  const statusId = source.type === 'openproject' ? String(requestedStatus || '').trim() : '';
+  if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid OpenProject status ID.');
+  return { ...rest, url: parsed.href.replace(/\/+$/, ''), projectKey, ...(statusId ? { statusId } : {}) };
 }
 
 function syncSourceKey(source) {

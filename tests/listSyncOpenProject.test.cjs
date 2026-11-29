@@ -156,3 +156,17 @@ test('OpenProject Sync distinguishes a zero spent total from unavailable time', 
   assert.deepEqual(result.tasks.map(task => task.spentTime), [1.5, 0, undefined]);
   assert.deepEqual(selectSyncTextFields(result.tasks, ['title']).map(task => task.spentTime), [undefined, undefined, undefined]);
 });
+
+test('OpenProject Sync applies a status filter without changing the source identity', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const source = { ...config, type: 'openproject' };
+  const narrowed = normalizeSyncSource({ ...source, statusId: ' 9 ' });
+  assert.equal(narrowed.statusId, '9');
+  assert.equal(syncSourceKey(narrowed), syncSourceKey(source));
+  const { context, calls } = harness([{ body: { total: 0, _embedded: { elements: [] } } }]);
+  await context.fetchOpenProjectWorkPackages(narrowed, { token: 'fixture' });
+  assert.deepEqual(JSON.parse(new URL(calls[0].url).searchParams.get('filters')),
+    [{ status_id: { operator: '=', values: ['9'] } }]);
+  await assert.rejects(context.fetchOpenProjectWorkPackages({ ...source, statusId: '9&offset=2' }, { token: 'fixture' }), /Invalid/);
+  assert.equal(calls.length, 1);
+});

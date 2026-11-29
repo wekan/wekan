@@ -476,6 +476,10 @@ template(name="listSyncPopup")
       label {{_ 'list-sync-project-key'}}
       p
         input.list-sync-project-key.js-list-sync-project-key(type="text" value="{{currentSyncProjectKey}}" placeholder="{{_ 'list-sync-project-key-placeholder'}}")
+      if isOpenProjectSync
+        label(for="list-sync-status-id") {{_ 'status'}} #
+        p
+          input.js-list-sync-status-id(id="list-sync-status-id" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="16" value="{{currentSyncStatusId}}" placeholder="{{_ 'predicate-all'}}")
       //- A service WeKan imports from through its API: what there is to sync,
         listed with the sign-in typed below (apiImportList), so its id need
         not be looked up by hand.
