@@ -146,3 +146,33 @@ test('OpenProject exports and imports typed fields, including a comma in a choic
   assert.deepEqual(task.custom_fields, { ...item.customFields, Date: '2026-11-30T10:00:00.000Z' });
   assert.deepEqual(task.custom_field_types, item.customFieldTypes);
 });
+
+test('OpenProject fetches advertised relations and watchers from the configured instance', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const calls = [];
+  const request = async url => {
+    const { origin, pathname } = new URL(url);
+    assert.equal(origin, 'https://example.test');
+    calls.push(pathname);
+    const page = elements => ({ total: elements.length, _embedded: { elements } });
+    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
+    if (pathname.endsWith('/work_packages')) return page([{ id: 1, _links: {
+      relations: { href: '/api/v3/work_packages/1/relations' },
+      watchers: { href: 'https://ignored.test/api/v3/work_packages/1/watchers' },
+    } }, { id: 2 }]);
+    if (pathname.endsWith('/relations')) return page([{ id: 1, type: 'blocks', _links: {
+      from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' },
+    } }]);
+    if (pathname.endsWith('/watchers')) return page([{ id: 1, name: 'Alice' }]);
+    assert.fail(pathname);
+  };
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const result = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
+  assert.deepEqual(result.tasks[0].dependencies, [{ ref: '2', type: 'blocks' }]);
+  assert.deepEqual(result.tasks[0].watchers, ['Alice']);
+  assert.equal(calls.filter(path => /\/(watchers|relations)$/.test(path)).length, 2);
+  const filtered = parseOpenProject(await client.fetch(credentials, '1', request, ['labels']));
+  assert.deepEqual(filtered.tasks[0].dependencies, []);
+  assert.equal(filtered.tasks[0].watchers, undefined);
+});

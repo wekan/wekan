@@ -37,6 +37,8 @@ function pruneOpenProject(doc, wanted) {
     const details = row._embedded;
     if (!wanted.has('comments') && details) delete details.activities;
     if (!wanted.has('attachments') && details) delete details.attachments;
+    if (!wanted.has('dependencies') && details) delete details.relations;
+    if (!wanted.has('people') && details) delete details.watchers;
     if (!wanted.has('dates')) {
       for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'spentTime']) delete row[key];
       if (details) delete details.timeEntries;

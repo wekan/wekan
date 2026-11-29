@@ -48,9 +48,13 @@ async function optionalCollection(get, path, filters) {
 async function readWorkPackageDetails(get, workPackage, fields) {
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
-  for (const [field, key] of [['comments', 'activities'], ['attachments', 'attachments']]) {
+  for (const [field, key] of [
+    ['comments', 'activities'], ['attachments', 'attachments'],
+    ['dependencies', 'relations'], ['people', 'watchers'],
+  ]) {
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
+    if ((key === 'relations' || key === 'watchers') && !workPackage._links?.[key]?.href) continue;
     if (Array.isArray(initial) || (Array.isArray(initial?.elements) && initial.total === initial.elements.length)) continue;
     const rows = await optionalCollection(get, `${path}/${key}`);
     if (rows) embedded[key] = rows;
