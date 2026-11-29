@@ -38,6 +38,22 @@ export async function list(credentials, request) {
   return projects.map(({ id, name }) => ({ id: String(id), name }));
 }
 
+async function readComments(credentials, request, issues, projectId) {
+  const concurrency = 6;
+  for (let offset = 0; offset < issues.length; offset += concurrency) {
+    await Promise.all(issues.slice(offset, offset + concurrency).map(async issue => {
+      const detail = (await get(credentials, request, `issues/${issue.id}`, { include: 'journals' }))?.issue;
+      if (String(detail?.id) !== String(issue.id) || String(detail.project?.id) !== String(projectId) ||
+          !Array.isArray(detail.journals)) {
+        throw new Error('Redmine did not return the selected issue journals');
+      }
+      issue.comments = detail.journals
+        .filter(journal => journal?.private_notes === false && typeof journal.notes === 'string' && journal.notes.trim())
+        .map(journal => ({ text: journal.notes, author: journal.user?.name, date: journal.created_on }));
+    }));
+  }
+}
+
 export async function fetch(credentials, id, request, fields) {
   if (!validId(id)) throw new Error('Invalid Redmine project ID');
   const { project } = await get(credentials, request, `projects/${id}`) || {};
@@ -51,5 +67,10 @@ export async function fetch(credentials, id, request, fields) {
   if (issues.some(issue => String(issue.project?.id) !== String(id) || typeof issue.subject !== 'string' || !issue.subject.trim())) {
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');
   }
+  if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id);
   return { project, issues };
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, ['title', 'description']);
 }

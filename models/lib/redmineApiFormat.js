@@ -67,6 +67,7 @@ export function parseRedmineApi({ project, issues }, fields) {
       ...(include('dates') && issue.due_date ? { date_due: issue.due_date } : {}),
       ...(include('dates') && issue.closed_on ? { date_end: issue.closed_on } : {}),
       ...(include('dates') && issue.spent_hours > 0 ? { spent_hours: Number(issue.spent_hours) } : {}),
+      ...(include('comments') && Array.isArray(issue.comments) ? { comments: issue.comments } : {}),
       custom_fields: customFields,
     };
   });

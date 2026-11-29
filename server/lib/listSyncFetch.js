@@ -463,7 +463,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
-  redmineapi: apiSyncFetcher('redmineapi', () => redmineapiClient),
+  redmineapi: apiSyncFetcher('redmineapi', () => ({ fetch: redmineapiClient.fetchForSync })),
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
