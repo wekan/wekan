@@ -168,6 +168,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
   const listId = board.listIds[0];
   const project = { id: 4, name: 'Redmine Pump Station' };
   const token = 'redmine-test-key';
+  const relation = { id: 8, issue_id: 12, issue_to_id: 13, relation_type: 'blocks' };
   let subject = 'Check pump';
   const server = http.createServer((req, res) => {
     if (req.headers['x-redmine-api-key'] !== token) {
@@ -178,7 +179,10 @@ test('Redmine imports a selected project and syncs the same source into a list',
     const documents = {
       '/projects.json': { offset: 0, total_count: 1, projects: [project] },
       '/projects/4.json': { project },
-      '/issues.json': { offset: 0, total_count: 1, issues: [{ id: 12, project: { id: 4 }, subject }] },
+      '/issues.json': { offset: 0, total_count: 2, issues: [
+        { id: 12, project: { id: 4 }, subject, relations: [relation] },
+        { id: 13, project: { id: 4 }, subject: 'Open valve', relations: [relation] },
+      ] },
     };
     res.writeHead(documents[pathname] ? 200 : 404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(documents[pathname] || {}));
@@ -191,12 +195,15 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
-    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description'], 'me'))
+    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies'], 'me'))
       .toEqual([{ id: '4', ok: true }]);
     importedBoardId = db.findOne('boards', { title: project.name })._id;
-    expect(db.findOne('cards', { boardId: importedBoardId }).title).toBe(subject);
+    const pump = db.findOne('cards', { boardId: importedBoardId, title: subject });
+    const valve = db.findOne('cards', { boardId: importedBoardId, title: 'Open valve' });
+    expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
+    expect(valve.cardDependencies || []).toEqual([]);
     await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });
-    expect(await call('syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     const original = db.findOne('cards', { listId, syncExternalId: '12' });
     subject = 'Replace pump';
     expect(await call('syncListNow', listId)).toMatchObject({ updated: 1 });

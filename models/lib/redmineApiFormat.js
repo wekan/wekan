@@ -1,3 +1,40 @@
+import { REDMINE_RELATIONS } from './redmineCsvFormat.js';
+
+const relationTypes = new Map(REDMINE_RELATIONS.map(relation =>
+  [relation.key.slice('relation_'.length), relation]));
+
+function importRelations(issues, tasks) {
+  const byId = new Map(tasks.map(task => [task.ref, task]));
+  const seen = new Set();
+  const unsupported = [];
+  for (const issue of issues) {
+    for (const relation of Array.isArray(issue.relations) ? issue.relations : []) {
+      const from = String(relation?.issue_id);
+      const to = String(relation?.issue_to_id);
+      if (from === to || ![from, to].includes(String(issue.id))) continue;
+      // Redmine returns the same directed record under both of its endpoints.
+      const key = JSON.stringify([from, to, relation.relation_type]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const path = `/issues/${issue.id}/relations`;
+      const mapping = relationTypes.get(relation.relation_type);
+      if (!byId.has(from) || !byId.has(to)) {
+        unsupported.push({ path, reason: 'Redmine relation points outside the imported project' });
+        continue;
+      }
+      if (!mapping) {
+        unsupported.push({ path, reason: 'Redmine relation type is unknown' });
+        continue;
+      }
+      if (mapping.lossy || relation.delay) {
+        unsupported.push({ path, reason: 'Redmine relation type or scheduling delay cannot be fully represented' });
+      }
+      (byId.get(from).dependencies ||= []).push({ ref: to, type: mapping.type });
+    }
+  }
+  return unsupported;
+}
+
 export function parseRedmineApi({ project, issues }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -33,5 +70,6 @@ export function parseRedmineApi({ project, issues }, fields) {
       custom_fields: customFields,
     };
   });
-  return { board: { name: project.name }, columns: [...columns].map(title => ({ title })), tasks };
+  const unsupported = include('dependencies') ? importRelations(issues, tasks) : [];
+  return { unsupported, board: { name: project.name }, columns: [...columns].map(title => ({ title })), tasks };
 }

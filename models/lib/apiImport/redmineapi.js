@@ -38,7 +38,7 @@ export async function list(credentials, request) {
   return projects.map(({ id, name }) => ({ id: String(id), name }));
 }
 
-export async function fetch(credentials, id, request) {
+export async function fetch(credentials, id, request, fields) {
   if (!validId(id)) throw new Error('Invalid Redmine project ID');
   const { project } = await get(credentials, request, `projects/${id}`) || {};
   if (String(project?.id) !== String(id) || typeof project.name !== 'string') {
@@ -46,6 +46,7 @@ export async function fetch(credentials, id, request) {
   }
   const issues = await readPages(credentials, request, 'issues', {
     project_id: id, subproject_id: '!*', status_id: '*', sort: 'id:asc',
+    ...(!fields?.length || fields.includes('dependencies') ? { include: 'relations' } : {}),
   });
   if (issues.some(issue => String(issue.project?.id) !== String(id) || typeof issue.subject !== 'string' || !issue.subject.trim())) {
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');

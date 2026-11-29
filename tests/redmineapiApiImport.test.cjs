@@ -18,6 +18,7 @@ test('Redmine lists projects and reads all issue pages for the selected project'
     assert.equal(pathname, '/tracker/issues.json');
     assert.equal(searchParams.get('project_id'), '5');
     assert.equal(searchParams.get('status_id'), '*');
+    assert.equal(searchParams.get('include'), 'relations');
     assert.equal(searchParams.get('subproject_id'), '!*');
     return { offset, total_count: 2, issues: [{ id: 10 + offset, project: { id: 5 },
       subject: 'Valve', status: { name: 'Resolved' }, done_ratio: 100, spent_hours: 2 }] };
@@ -36,4 +37,21 @@ test('Redmine lists projects and reads all issue pages for the selected project'
   await assert.rejects(fetchProject(credentials, '5', async url => url.includes('/projects/')
     ? { project: { id: 5, name: 'Pumps' } }
     : { offset: 0, total_count: 1, issues: [{ id: 7, subject: 'Other', project: { id: 6 } }] }), /outside the selected project/);
+});
+
+test('Redmine imports directed relations once and reports omitted relation details', async () => {
+  const { parseRedmineApi } = await import('../models/lib/redmineApiFormat.js');
+  const blocks = { issue_id: 2, issue_to_id: 1, relation_type: 'blocks' };
+  const precedes = { issue_id: 2, issue_to_id: 3, relation_type: 'precedes', delay: 4 };
+  const outside = { issue_id: 2, issue_to_id: 9, relation_type: 'relates' };
+  const document = { project: { name: 'Pumps' }, issues: [
+    { id: 1, subject: 'First', relations: [blocks] },
+    { id: 2, subject: 'Second', relations: [blocks, precedes, outside] },
+    { id: 3, subject: 'Third', relations: [precedes] },
+  ] };
+  const result = parseRedmineApi(document);
+  assert.equal(result.tasks[0].dependencies, undefined);
+  assert.deepEqual(result.tasks[1].dependencies, [{ ref: '1', type: 'blocks' }, { ref: '3', type: 'related-to' }]);
+  assert.equal(result.unsupported.length, 2);
+  assert.ok(parseRedmineApi(document, ['description']).tasks.every(task => !task.dependencies));
 });
