@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Project attachments**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b217435303377c08009441fb4191d7ef5ca3827c">Reuse Jira and OpenProject API credentials for attachments</a>. Thanks to xet7.</summary>
+
+The review step keeps the fetched project's credentials for that import.
+Editing the fetched text or selecting a file clears them.
+
+</details>
+
 **Jira project import**
 
 <details>
