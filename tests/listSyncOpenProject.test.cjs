@@ -189,3 +189,22 @@ test('Jira Cloud and Data Center Sync scope each issue search to the selected st
     assert.equal(calls.length, 1);
   }
 });
+
+test('OpenProject Sync paginates a saved query and refuses a different project', async () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const source = { ...config, type: 'openproject' };
+  const querySource = normalizeSyncSource({ ...source, filterId: ' 21 ' });
+  assert.equal(syncSourceKey(querySource), syncSourceKey(source));
+  const queryPage = (offset, owner) => ({ body: { id: 21, _links: { project: { href: '/api/v3/projects/' + owner } },
+    _embedded: { results: { offset, total: 2, _embedded: { elements: [wp(offset, 'Task')] } } } } });
+  const { context, calls } = harness([{ body: { id: 5 } }, queryPage(1, 5), queryPage(2, 5)]);
+  const result = await context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' });
+  assert.deepEqual(Array.from(result._embedded.elements, item => item.id), [1, 2]);
+  assert.equal(new URL(calls[0].url).pathname, '/api/v3/projects/demo-project');
+  assert.equal(new URL(calls[1].url).pathname, '/api/v3/queries/21');
+  assert.equal(new URL(calls[2].url).searchParams.get('offset'), '2');
+  assert.equal(new URL(calls[2].url).searchParams.has('filters'), false);
+  const foreign = harness([{ body: { id: 5 } }, queryPage(1, 6)]);
+  await assert.rejects(foreign.context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' }), /configured project/);
+  assert.throws(() => normalizeSyncSource({ ...querySource, statusId: '2' }), /saved OpenProject query or a status ID/);
+});

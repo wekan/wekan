@@ -19,8 +19,11 @@ function normalizeSyncSource(source) {
   const { statusId: requestedStatus, filterId: requestedFilter, ...rest } = source;
   const statusId = ['jira', 'openproject'].includes(source.type) ? String(requestedStatus || '').trim() : '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid Sync status ID.');
-  const filterId = source.type === 'jira' ? String(requestedFilter || '').trim() : '';
-  if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Jira filter ID.');
+  const filterId = ['jira', 'openproject'].includes(source.type) ? String(requestedFilter || '').trim() : '';
+  if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid Sync filter ID.');
+  if (source.type === 'openproject' && statusId && filterId) {
+    throw new Error('Use the saved OpenProject query or a status ID.');
+  }
   if (source.type === 'jira' && (statusId || filterId) && !/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) {
     throw new Error('Invalid Jira project key.');
   }

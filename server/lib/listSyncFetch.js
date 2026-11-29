@@ -393,14 +393,31 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   };
   const statusId = syncSource.statusId || '';
   if (statusId && !/^[1-9]\d{0,15}$/.test(statusId)) throw new Error('Invalid OpenProject status ID');
+  const filterId = syncSource.filterId || '';
+  if (filterId && !/^[1-9]\d{0,15}$/.test(filterId)) throw new Error('Invalid OpenProject query ID');
+  if (filterId && statusId) throw new Error('Use the saved OpenProject query or a status ID');
+  const projectPath = `/api/v3/projects/${encodeURIComponent(project)}`;
+  const get = async path => (await fetchJson(base + path, headers)).body;
+  const projectId = !filterId || /^\d+$/.test(project) ? project : String((await get(projectPath))?.id || '');
+  if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   const elements = [];
   let total;
   for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
-    const url = `${base}/api/v3/projects/${encodeURIComponent(project)}/work_packages?pageSize=100&offset=${page}&filters=${encodeURIComponent(JSON.stringify(filters))}`;
-    const { body } = await fetchJson(url, headers);
+    const paging = `pageSize=100&offset=${page}`;
+    let body;
+    if (filterId) {
+      const query = await get(`/api/v3/queries/${filterId}?${paging}`);
+      const href = query?._links?.project?.href;
+      const owner = typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/(\d+)\/?$/.exec(href)?.[1];
+      if (String(query?.id) !== filterId || owner !== projectId) throw new Error('The OpenProject query must belong to the configured project');
+      body = query._embedded?.results;
+    } else {
+      body = await get(`${projectPath}/work_packages?${paging}&filters=${encodeURIComponent(JSON.stringify(filters))}`);
+    }
     const rows = body && body._embedded && body._embedded.elements;
-    if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0) throw new Error('Invalid OpenProject page');
+    if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0 ||
+        (filterId && body.offset !== undefined && body.offset !== page)) throw new Error('Invalid OpenProject page');
     if (total !== undefined && total !== body.total) throw new Error('OpenProject results changed during pagination; retry sync');
     total = body.total;
     if (total > MAX_SYNC_ITEMS) throw new Error('Sync item limit exceeded');
@@ -408,7 +425,6 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
       const fields = syncSource.fields || [];
-      const get = async path => (await fetchJson(base + path, headers)).body;
       const [sprints, versions] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],

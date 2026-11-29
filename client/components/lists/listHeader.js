@@ -1152,7 +1152,7 @@ Template.listSyncPopup.helpers({
     return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());
   },
   supportsSyncFilter() {
-    return Template.instance().selectedSyncType.get() === 'jira';
+    return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());
   },
   currentSyncFilterId() {
     return Template.currentData()?.syncSource?.filterId || '';
@@ -1355,7 +1355,7 @@ Template.listSyncPopup.events({
       url,
       projectKey,
       ...(['jira', 'openproject'].includes(type) ? { statusId: tpl.find('.js-list-sync-status-id')?.value || '' } : {}),
-      ...(type === 'jira' ? { filterId: tpl.find('.js-list-sync-filter-id')?.value || '' } : {}),
+      ...(['jira', 'openproject'].includes(type) ? { filterId: tpl.find('.js-list-sync-filter-id')?.value || '' } : {}),
       enabled: tpl.selectedSyncEnabled.get(),
       fields: tpl.selectedSyncFields.get(),
       ...(['jira', 'gitlab'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')
