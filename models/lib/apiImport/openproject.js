@@ -62,6 +62,32 @@ async function readWorkPackageDetails(get, workPackage, fields) {
   return { ...workPackage, _embedded: embedded };
 }
 
+async function readPlanning(get, workPackages, kind) {
+  const records = new Map();
+  const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);
+  for (const item of workPackages) {
+    const href = item._links?.[kind]?.href;
+    const id = typeof href === 'string' && pathPattern.exec(href)?.[1];
+    if (!id || records.get(id)) continue;
+    const embedded = item._embedded?.[kind];
+    if (String(embedded?.id) === id) records.set(id, embedded);
+    else records.set(id, null);
+  }
+  const missing = [...records].filter(([, record]) => !record).map(([id]) => id);
+  for (let index = 0; index < missing.length; index += 4) {
+    await Promise.all(missing.slice(index, index + 4).map(async id => {
+      try {
+        const record = await get(`/api/v3/${kind}s/${id}`);
+        if (String(record?.id) !== id) throw new Error('Invalid OpenProject planning resource');
+        records.set(id, record);
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+      }
+    }));
+  }
+  return [...records.values()].filter(Boolean);
+}
+
 export async function list(credentials, request) {
   const projects = await collection(reader(credentials, request), '/api/v3/projects');
   return projects.map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
@@ -118,5 +144,14 @@ export async function fetch(credentials, id, request, fields) {
     { project_id: { operator: '=', values: [id] } },
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
   ]);
-  return { _links: { self: { title: project.name } }, _embedded: { elements, ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}), ...(timeEntries ? { timeEntries } : {}) } };
+  const planning = !fields?.length || fields.includes('scrum');
+  const [versions, sprints] = planning
+    ? await Promise.all(['version', 'sprint'].map(kind => readPlanning(get, elements, kind))) : [[], []];
+  return { _links: { self: { title: project.name } }, _embedded: {
+    elements,
+    ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),
+    ...(timeEntries ? { timeEntries } : {}),
+    ...(versions.length ? { versions } : {}),
+    ...(sprints.length ? { sprints } : {}),
+  } };
 }

@@ -176,3 +176,30 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   assert.deepEqual(filtered.tasks[0].dependencies, []);
   assert.equal(filtered.tasks[0].watchers, undefined);
 });
+
+test('OpenProject API import resolves shared sprint and version links using the configured instance', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const paths = [];
+  const request = async url => {
+    const { origin, pathname } = new URL(url);
+    assert.equal(origin, 'https://example.test');
+    paths.push(pathname);
+    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Planning' };
+    if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [1, 2].map(id => ({
+      id, _links: { version: { href: 'https://ignored.test/api/v3/versions/2' }, sprint: { href: '/api/v3/sprints/3' } },
+    })) } };
+    if (pathname.endsWith('/versions/2')) return { id: 2, name: 'Release', status: 'open', endDate: '2026-12-20' };
+    if (pathname.endsWith('/sprints/3')) return { id: 3, name: 'Sprint', startDate: '2026-12-01',
+      finishDate: '2026-12-12', _links: { status: { href: 'urn:openproject-org:api:v3:sprints:status:in_planning' } } };
+    assert.fail(pathname);
+  };
+  const result = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['scrum']);
+  const { sprints, releases, cards } = parseOpenProject(result).scrumTransfer;
+  assert.equal(sprints[0].name, 'Sprint');
+  assert.equal(releases[0].name, 'Release');
+  assert.equal(cards.length, 2);
+  assert.ok(cards.every(card => card.scrum.sprintId && card.scrum.releaseId));
+  assert.equal(paths.filter(path => path.endsWith('/sprints/3')).length, 1);
+  assert.equal(paths.filter(path => path.endsWith('/versions/2')).length, 1);
+});
