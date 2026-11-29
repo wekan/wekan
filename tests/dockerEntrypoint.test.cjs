@@ -90,7 +90,10 @@ test('db-ready says why, without the username or password of MONGO_URL', { skip:
     { env: { ...process.env, NODE_PATH: path.join(ROOT, 'node_modules') }, encoding: 'utf8', timeout: 30000 });
   const bad = probe('mongodb://us/er:hunter2@db/wekan');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /rejected by the driver: Username contains unescaped characters \*\*\*/);
+  // The driver before 7.9.1 named the username here, which db-ready masks as
+  // ***; 7.9.1 names none (#6951). Either way the reason is said, and no
+  // username or password is (the doesNotMatch below).
+  assert.match(bad.stderr, /rejected by the driver: Username contains unescaped characters( \*\*\*)?$/m);
   assert.doesNotMatch(bad.stderr, /us\/er|hunter2/);
   // Negative: an ordinary reason keeps what the admin needs - the host and port.
   const refused = probe('mongodb://wekan:hunter2@127.0.0.1:1/wekan');
