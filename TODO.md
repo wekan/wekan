@@ -168,9 +168,11 @@ write-back is GitLab's only). What is left:
   filter by status ID or use a saved search ID. Still to add: a Swimlane (an epic, a component, a version or a sprint), a single Card (one
   issue or work package) and other data (sprints and versions to WeKan Scrum,
   custom fields, people), each with Sync Settings in its own menu.
-- **History of a sync**: what a sync replaced goes to that list's (swimlane's,
-  card's) History, newest visible; now an item that went away is archived and
-  a changed title or description is overwritten when not edited locally.
+- **History of a sync**: List Sync records the previous and new values when
+  it replaces a card's title or description, and records when it archives a
+  card removed from the source. These changes appear newest first in the
+  existing History views. Sync targets for a swimlane or an individual card
+  are still pending as described above.
 - **Two-way sync** for Jira and OpenProject, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`): a card's changes written back.
 - **The rest of their data shown in WeKan**: from Jira the issue history

@@ -104,3 +104,44 @@ test('without Scrum on the board, a Sync leaves planning alone', async ({ page, 
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
+
+test('List Sync shows replaced values and archived cards in list History', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  issues = [
+    { iid: 21, title: 'Old pump title', description: 'Old pump description', state: 'opened' },
+    { iid: 22, title: 'Removed valve', state: 'opened' },
+  ];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await call(page, 'setLanguage', 'en');
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'gitlab', url: base, projectKey: '42',
+      token: 'planning-test-token', fields: ['title', 'description'], archiveCards: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const pump = db.findOne('cards', { listId, syncExternalId: '21' });
+    const valve = db.findOne('cards', { listId, syncExternalId: '22' });
+    issues = [{ ...issues[0], title: 'New pump title', description: 'New pump description' }];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, archived: 1 });
+
+    const rows = db.find('changeHistory', { boardId: board.boardId, listId });
+    const title = rows.find(row => row.cardId === pump._id && row.group === 'title');
+    const description = rows.find(row => row.cardId === pump._id && row.group === 'description');
+    const archive = rows.find(row => row.cardId === valve._id && row.group === 'lifecycle');
+    expect(title).toMatchObject({ userId: user.id, previousContent: { field: 'title', value: 'Old pump title' },
+      newContent: { field: 'title', value: 'New pump title' } });
+    expect(description).toMatchObject({ previousContent: { field: 'description', value: 'Old pump description\n\nSource: #21' },
+      newContent: { field: 'description', value: 'New pump description\n\nSource: #21' } });
+    expect(archive).toMatchObject({ newContent: { field: 'archived', value: true } });
+
+    await page.locator(`#js-list-${listId} .js-open-list-menu`).click();
+    await page.locator('.js-list-history').click();
+    for (const [row, text] of [[title, 'New pump title'], [description, 'New pump description'], [archive, 'Archived']]) {
+      const details = page.locator('.history-rows tbody tr')
+        .filter({ has: page.locator(`.js-history-select[data-id="${row._id}"]`) }).locator('.history-content');
+      await expect(details).toContainText(text);
+    }
+  } finally {
+    db.deleteMany('changeHistory', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});

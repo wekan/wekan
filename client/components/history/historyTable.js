@@ -117,6 +117,9 @@ function summarise(row) {
     const state = content.rule ? content : row.previousContent;
     return [state?.rule?.title, state?.trigger?.desc || state?.trigger?.activityType, state?.action?.desc || state?.action?.actionType, TAPi18n.__(content.rule ? (content.rule.enabled === false ? 'r-rule-disabled' : 'r-rule-enabled') : 'history-change-removed')].filter(Boolean).join(' — ');
   }
+  if (content.field === 'archived' && typeof content.value === 'boolean') {
+    return TAPi18n.__(content.value ? 'archived' : 'history-change-restored');
+  }
   if (typeof content.value === 'string') return content.value;
   // An emptied field has no text to show; an em dash reads as "nothing here" in
   // every language, which a translated word would have needed 197 files to do.
