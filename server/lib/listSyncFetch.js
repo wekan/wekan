@@ -24,6 +24,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning } from '/models/lib/apiImport/openproject';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
+import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as plankaClient from '/models/lib/apiImport/planka';
@@ -462,6 +463,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
+  redmineapi: apiSyncFetcher('redmineapi', () => redmineapiClient),
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),

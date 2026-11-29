@@ -578,12 +578,13 @@ Meteor.methods({
       case 'basecamp':
       case 'googletasks':
       case 'todoistapi':
+      case 'redmineapi':
       case 'googlekeep':
         // What server/apiImport.js fetched from the service's API (or that JSON
         // pasted) - see models/lib/<key>ApiFormat.js.
         check(board, Object);
         try {
-          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard);
+          importedBoard = EXTERNAL_PARSERS[importSource](importedBoard, data.importFields);
         } catch (error) {
           throw new Meteor.Error('invalid-import-format', error.message);
         }

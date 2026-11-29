@@ -21,6 +21,7 @@ const API_SYNC_SOURCES = {
   googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
   todoistapi: { name: 'Todoist', url: 'https://api.todoist.com', sign: 'token' },
   kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
+  redmineapi: { name: 'Redmine', url: null, sign: 'urltoken' },
   planka: { name: 'Planka', url: null, sign: 'password' },
   // The API key in the username field, the token as the credential.
   trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken' },
@@ -44,6 +45,7 @@ function apiSyncCredentials(type, syncSource, credential) {
   const token = String((credential && credential.token) || '');
   if (!token) throw new Error('Save Sync settings with the service\'s sign-in before syncing.');
   if (API_SYNC_SOURCES[type].sign === 'token') return { token };
+  if (API_SYNC_SOURCES[type].sign === 'urltoken') return { url: syncSource?.url || '', token };
   const username = String((credential && credential.username) || '').trim();
   if (API_SYNC_SOURCES[type].sign === 'keytoken') {
     if (!username) throw new Error('Trello needs its API key in the Sync settings\' username field.');
@@ -63,6 +65,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'kanbanflow' || type === 'todoistapi') {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
   }
+  if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'trellolist') {
     return Array.isArray(raw.cards) ? raw.cards.length : 0;
   }

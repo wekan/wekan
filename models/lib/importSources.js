@@ -80,6 +80,7 @@ export const IMPORT_SOURCES = [
   { key: 'nullboard', name: 'Nullboard', ...TEXT, files: ['.nbx', '.json'] },
   { key: 'kanri', name: 'Kanri', ...JSON_SOURCE },
   { key: 'pivotal', name: 'Pivotal Tracker', ...TEXT, files: ['.csv'] },
+  { key: 'redmineapi', name: 'Redmine (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
   { key: 'redmine', name: 'Redmine', ...TEXT, files: ['.csv'] },
   { key: 'tasksorg', name: 'Tasks.org', ...JSON_SOURCE },
   { key: 'monday', name: 'monday.com', ...EXCEL },

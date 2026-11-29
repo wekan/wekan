@@ -4,6 +4,8 @@
 // returns imports as a board through the page, and the server methods refuse
 // what they should. The services themselves are not reached from here: the
 // live tests (releases/live-tests/<key>-import.mjs) do that with real accounts.
+const http = require('node:http');
+const { listenReachable } = require('../helpers/reachable-server.cjs');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { navigateInApp } = require('../helpers/auth');
@@ -18,11 +20,16 @@ const FIELDS = {
   googlekeep: ['token'],
   todoistapi: ['token'],
   openproject: ['url', 'token'],
+  redmineapi: ['url', 'token'],
   jira: ['url', 'username', 'token'],
 };
 
 // What each fetch returns, small.
 const FETCHED = {
+  redmineapi: { project: { id: 4, name: 'Pumps' }, issues: [
+    { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
+    { id: 13, subject: 'Replace valve', status: { name: 'Resolved' }, parent: { id: 12 } },
+  ] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
     { id: 'T1', content: 'Buy milk', section_id: 'S1' },
     { id: 'T2', content: 'Return bottles', section_id: 'S1', parent_id: 'T1' },
@@ -80,6 +87,12 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Plant tulips']);
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
+      } else if (key === 'redmineapi') {
+        expect(titles).toEqual(['Inspect pump', 'Replace valve']);
+        const parent = cards.find(card => card.title === 'Inspect pump');
+        const child = cards.find(card => card.title === 'Replace valve');
+        expect(child.parentId).toBe(parent._id);
+        expect(db.findOne('lists', { _id: child.listId }).title).toBe('Resolved');
       } else if (key === 'todoistapi') {
         expect(titles).toEqual(['Buy milk', 'Return bottles']);
         const milk = cards.find(card => card.title === 'Buy milk');
@@ -105,7 +118,7 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
     await attempt('apiImportList', 'mstodo', { token: 'x', url: 'https://example.org' });
     await attempt('apiImportList', 'planka', { url: 'file:///etc/passwd', username: 'u', password: 'p' });
     // The SSRF guard: the server never reaches its own network for a member.
-    await attempt('apiImportList', 'planka', { url: 'http://127.0.0.1:3000', username: 'u', password: 'p' });
+    await attempt('apiImportList', 'planka', { url: 'http://127.0.0.2:3000', username: 'u', password: 'p' });
     await attempt('apiImportFetch', 'mstodo', { token: 'x' }, '');
     return out;
   });
@@ -148,5 +161,49 @@ test('Jira and OpenProject batch selection reports each project and keeps failed
     expect(args[0]).toBe(service);
     expect(args[2]).toEqual(['A', 'B']);
     expect(options.noRetry).toBe(true);
+  }
+});
+
+test('Redmine imports a selected project and syncs the same source into a list', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const project = { id: 4, name: 'Redmine Pump Station' };
+  const token = 'redmine-test-key';
+  let subject = 'Check pump';
+  const server = http.createServer((req, res) => {
+    if (req.headers['x-redmine-api-key'] !== token) {
+      res.writeHead(401).end();
+      return;
+    }
+    const { pathname } = new URL(req.url, 'http://localhost');
+    const documents = {
+      '/projects.json': { offset: 0, total_count: 1, projects: [project] },
+      '/projects/4.json': { project },
+      '/issues.json': { offset: 0, total_count: 1, issues: [{ id: 12, project: { id: 4 }, subject }] },
+    };
+    res.writeHead(documents[pathname] ? 200 : 404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(documents[pathname] || {}));
+  });
+  const url = await listenReachable(server);
+  const call = (name, ...args) => page.evaluate(async ({ name, args }) => {
+    try { return await Meteor.callAsync(name, ...args); }
+    catch (error) { throw new Error(error.reason || error.message); }
+  }, { name, args });
+  let importedBoardId;
+  try {
+    expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
+    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description'], 'me'))
+      .toEqual([{ id: '4', ok: true }]);
+    importedBoardId = db.findOne('boards', { title: project.name })._id;
+    expect(db.findOne('cards', { boardId: importedBoardId }).title).toBe(subject);
+    await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });
+    expect(await call('syncListNow', listId)).toMatchObject({ created: 1 });
+    const original = db.findOne('cards', { listId, syncExternalId: '12' });
+    subject = 'Replace pump';
+    expect(await call('syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(db.findOne('cards', { _id: original._id }).title).toBe(subject);
+  } finally {
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+    await new Promise(resolve => server.close(resolve));
   }
 });

@@ -56,6 +56,10 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'redmineapi', name: 'Redmine', batch: true, fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'jira', name: 'Jira', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },

@@ -1204,6 +1204,8 @@ function start_spec_test_server(){
 	echo "==> Starting the WeKan test server on http://localhost:3000 (log: $logdir/wekan-test-server.log)."
 	MONGO_URL="$WEKAN_MONGO_URL" ROOT_URL="http://localhost:3000" PORT=3000 \
 	  WRITABLE_PATH="$writable" WITH_API=true \
+	  LIST_SYNC_ALLOWED_PRIVATE_HOSTS="${LIST_SYNC_ALLOWED_PRIVATE_HOSTS:-127.0.0.1}" \
+	  API_IMPORT_ALLOWED_PRIVATE_HOSTS="${API_IMPORT_ALLOWED_PRIVATE_HOSTS:-127.0.0.1}" \
 	  DEFAULT_METEOR_REACTIVITY_ORDER="changeStreams,oplog,polling" \
 	  NODE_OPTIONS="${WEKAN_TEST_NODE_OPTIONS:---max-old-space-size=4096}" \
 	  "$NODE_BIN" "$BUNDLE_DIR/main.js" >> "$logdir/wekan-test-server.log" 2>&1 &
@@ -1638,6 +1640,7 @@ function run_all_tests(){
 	# guard refuses unless the administrator allows that exact host. Only the
 	# test server allows it; the specs use other internal names for refusals.
 	export LIST_SYNC_ALLOWED_PRIVATE_HOSTS=127.0.0.1
+	export API_IMPORT_ALLOWED_PRIVATE_HOSTS=127.0.0.1
 	# The Docker and Snap default, so the browser tests see the framing policy
 	# (FrameBleed) the way a real install sends it.
 	export BROWSER_POLICY_ENABLED=true
