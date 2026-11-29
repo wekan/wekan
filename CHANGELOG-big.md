@@ -104,9 +104,21 @@ and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
 **Redmine** projects can be imported with issue relations, public comments
 and attachments, or synced one way into a list.
+**Asana** project tasks can be imported and synced into a list.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
+
+**Asana**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7199c7fe35bf9032f00a376118b2b439484f440f">Import and sync projects through the REST API</a>. Thanks to xet7.</summary>
+
+Choose an Asana project using an access token. Import groups tasks by the
+section they occupy in the selected project. List Sync matches tasks by
+their Asana IDs and reads all result pages.
+
+</details>
 
 **Redmine**
 
