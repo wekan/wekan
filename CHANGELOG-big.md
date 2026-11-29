@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/59b0a9bf66f9ca898778759f630e0a2f5bd4cd07">Fetch a selected OpenProject project through the API</a>. Thanks to xet7.</summary>
+
+Add Board / Import / OpenProject lists projects accessible to the API key
+and fetches all pages of work packages from the chosen project. The
+existing OpenProject importer uses that data to create a board.
+
+</details>
+
 **Todoist**
 
 <details>
