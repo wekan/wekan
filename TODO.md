@@ -148,7 +148,9 @@ write-back is GitLab's only). What is left:
   selected - the same parts as the import page and its popups already choose
   (description, comments, checklists, custom fields, dates, people,
   attachments), with one board per project. OpenProject can fetch one selected
-  project per import. Bulk selection and Jira API project import remain.
+  project per import. Jira Cloud and Data Center can also fetch one selected
+  project. Bulk selection and fetching related records beyond issue search
+  results remain.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync settings from the import's sign-in**: when the address and API key

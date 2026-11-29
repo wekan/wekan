@@ -42,7 +42,7 @@ export const IMPORT_SOURCES = [
   { key: 'trello', name: 'Trello', paste: true, files: JSON_FILE, send: 'json', creator: 'trello', package: true },
   { key: 'csv', name: 'CSV / TSV', paste: true, files: ['.csv', '.tsv', '.txt'], send: 'rows', creator: 'csv' },
   { key: 'excel', name: 'Excel', files: ['.xlsx'], send: 'excel', creator: 'csv' },
-  { key: 'jira', name: 'Jira', paste: true, files: JSON_FILE, send: 'json', creator: 'jira' },
+  { key: 'jira', name: 'Jira', paste: true, files: JSON_FILE, send: 'json', creator: 'jira', api: true },
   { key: 'kanboard', name: 'Kanboard', ...JSON_SOURCE },
   { key: 'deck', name: 'NextCloud Deck', ...JSON_SOURCE },
   { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE, api: true },

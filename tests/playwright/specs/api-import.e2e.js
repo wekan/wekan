@@ -18,6 +18,7 @@ const FIELDS = {
   googlekeep: ['token'],
   todoistapi: ['token'],
   openproject: ['url', 'token'],
+  jira: ['url', 'username', 'token'],
 };
 
 // What each fetch returns, small.

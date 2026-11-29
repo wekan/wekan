@@ -15,9 +15,9 @@ const { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportC
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject'];
+const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'jira'];
 const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
-  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject' };
+  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', jira: 'parseJira' };
 
 (async () => {
   // The import page's services; trellolist is for List Sync only
@@ -80,7 +80,8 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   for (const key of KEYS) {
     // OneNote and Teams also read a file of their own (files, zipSend), still a JSON source.
-    assert.match(sources, new RegExp(`\\{ key: '${key}', name: '[^']+', \\.\\.\\.JSON_SOURCE(, [^}]*)?, api: true \\}`), key);
+    if (key === 'jira') assert.match(sources, /key: 'jira'.*api: true/);
+    else assert.match(sources, new RegExp(`\\{ key: '${key}', name: '[^']+', \\.\\.\\.JSON_SOURCE(, [^}]*)?, api: true \\}`), key);
     assert.match(shape, new RegExp(`case '${key}'`), key);
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
     if (key !== 'openproject') assert.match(importJs, new RegExp(`      case '${key}':`), key);
@@ -89,7 +90,7 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
     if (key === 'todoistapi') {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
-    } else if (key !== 'openproject') {
+    } else if (!['openproject', 'jira'].includes(key)) {
       assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
       assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
     }
