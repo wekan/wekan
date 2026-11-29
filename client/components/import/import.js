@@ -1522,6 +1522,7 @@ Template.apiImportFetch.onCreated(function () {
 
 Template.apiImportFetch.helpers({
   fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
+  batch() { return apiImportService(Template.currentData().service)?.batch; },
   items() { return Template.instance().items.get(); },
   busy() { return Template.instance().busy.get(); },
   message() { return Template.instance().message.get(); },
@@ -1553,9 +1554,43 @@ Template.apiImportFetch.events({
       return undefined;
     });
   },
+  'click .js-api-import-select-all'(event, tpl) {
+    for (const option of tpl.find('.js-api-import-item').options) option.selected = true;
+  },
+  async 'click .js-api-import-projects'(event, tpl) {
+    const selected = [...tpl.find('.js-api-import-item').selectedOptions];
+    if (!selected.length || tpl.busy.get()) return;
+    const parent = findParentTemplateInstance(tpl, 'import');
+    if (!parent) return;
+    const service = Template.currentData().service;
+    const credentials = apiImportCredentials(tpl);
+    tpl.busy.set(true);
+    tpl.message.set('');
+    parent.manyResults.set(null);
+    parent.manyProgress.set(TAPi18n.__('import-many-boards'));
+    tpl.$('.js-api-import-field[type="password"]').val('');
+    try {
+      const result = await Meteor.applyAsync('apiImportProjects',
+        [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true)],
+        { noRetry: true });
+      const names = new Map(selected.map(option => [option.value, option.text]));
+      const completed = new Set(result.filter(row => row.ok).map(row => row.id));
+      tpl.items.set(tpl.items.get().filter(item => !completed.has(item.id)));
+      parent.manyResults.set(result.map(row => ({
+        name: names.get(row.id), ok: row.ok, error: row.ok ? '' : TAPi18n.__(row.error || 'error-json-malformed'),
+      })));
+    } catch (error) {
+      apiImportFailed(tpl, error);
+    } finally {
+      parent.manyProgress.set('');
+      tpl.busy.set(false);
+    }
+  },
   'click .js-api-import-fetch'(event, tpl) {
     event.preventDefault();
-    const id = String(tpl.$('.js-api-import-item').val() || '');
+    const selected = tpl.find('.js-api-import-item').selectedOptions;
+    if (selected.length !== 1 || tpl.busy.get()) return;
+    const id = selected[0].value;
     tpl.busy.set(true);
     tpl.message.set('');
     Meteor.call('apiImportFetch', Template.currentData().service, apiImportCredentials(tpl), id, (error, data) => {

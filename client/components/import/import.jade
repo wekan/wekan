@@ -371,10 +371,14 @@ template(name="apiImportFetch")
     if items.length
       p
         label(for="api-import-item") {{_ 'api-import-choose'}}
-        select.js-api-import-item(id="api-import-item")
+        select.js-api-import-item(id="api-import-item" multiple=batch disabled=busy)
           each items
             option(value=id) {{name}}
       p
         button.primary.js-api-import-fetch(type="button" disabled=busy) {{_ 'api-import-fetch'}}
+      if batch
+        p
+          button.js-api-import-select-all(type="button" disabled=busy) {{_ 'select-all'}}
+          button.primary.js-api-import-projects(type="button" disabled=busy) {{_ 'import-many-boards'}}
     if message
       p.quiet.js-api-import-message= message

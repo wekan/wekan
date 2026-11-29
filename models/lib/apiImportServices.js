@@ -52,11 +52,11 @@ const API_IMPORT_SERVICES = [
   { key: 'todoistapi', name: 'Todoist', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'openproject', name: 'OpenProject', fields: [
+  { key: 'openproject', name: 'OpenProject', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'jira', name: 'Jira', fields: [
+  { key: 'jira', name: 'Jira', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },

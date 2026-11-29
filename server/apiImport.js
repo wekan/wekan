@@ -7,6 +7,7 @@ import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import { assertImportEnabled } from '/models/lib/importExportSecurity';
+import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import * as planka from '/models/lib/apiImport/planka';
 import * as mstodo from '/models/lib/apiImport/mstodo';
@@ -51,6 +52,33 @@ Meteor.methods({
     } catch (error) { throw failure(error); }
   },
 
+  async apiImportProjects(service, credentials, ids, fields, membersMode) {
+    check(service, String);
+    check(credentials, Match.Any);
+    check(ids, [String]);
+    check(fields, Match.Optional([String]));
+    check(membersMode, Match.OneOf('me', 'placeholder'));
+    const clean = await prepare(this.userId, service, credentials);
+    if (!apiImportService(service).batch) throw new Meteor.Error('api-import-unknown-service');
+    if (!ids.length || ids.length > 1000 || ids.some(id => !id || id.length > MAX_ID_LENGTH)) {
+      throw new Meteor.Error('api-import-failed', 'Choose what to import.');
+    }
+
+    const result = [];
+    for (const id of new Set(ids)) {
+      try {
+        const document = await CLIENTS[service].fetch(clean, id, apiImportRequest);
+        const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
+          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean }, service, null);
+        result.push({ id, ok: Boolean(boardId) });
+      } catch (error) {
+        // Return only an error code; request details can contain private data.
+        result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed' });
+      }
+    }
+    return result;
+  },
+
   async apiImportFetch(service, credentials, id) {
     check(service, String);
     check(credentials, Match.Any);
@@ -68,3 +96,5 @@ Meteor.methods({
 // Each call makes requests to another site with the member's credentials.
 DDPRateLimiter.addRule({ type: 'method', name: name => ['apiImportList', 'apiImportFetch'].includes(name),
   connectionId: () => true }, 10, 60000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'apiImportProjects', userId: id => Boolean(id) }, 2, 60000);
