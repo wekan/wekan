@@ -28,7 +28,12 @@ test('Todoist reads project pages, sections and active tasks through the injecte
       case '/api/v1/tasks': return cursor
         ? { results: [{ id: 'T2', project_id: 'P1', parent_id: 'T1', content: 'Return bottles' }], next_cursor: null }
         : { results: [{ id: 'T1', project_id: 'P1', section_id: 'S1', content: 'Buy milk', description: 'Organic',
-          labels: ['shopping'], due: { date: '2026-12-01' } }], next_cursor: 'tasks2' };
+          note_count: 2, labels: ['shopping'], due: { date: '2026-12-01' } }], next_cursor: 'tasks2' };
+      case '/api/v1/comments': {
+        assert.equal(parsed.searchParams.get('task_id'), 'T1');
+        return { results: [{ id: cursor ? 'C2' : 'C1', item_id: 'T1', content: cursor ? 'Second note' : 'First note',
+          posted_at: '2026-11-30T10:00:00Z', posted_uid: 'U1' }], next_cursor: cursor ? null : 'more-comments' };
+      }
       default: throw new Error('Unexpected path');
     }
   };
@@ -41,6 +46,11 @@ test('Todoist reads project pages, sections and active tasks through the injecte
     swimlane_name: 'Default', tags: ['shopping'], date_due: '2026-12-01T00:00:00.000Z',
   });
   assert.equal(board.tasks[1].parent_ref, 'T1');
+  assert.ok(!calls.some(url => url.pathname.endsWith('/comments')));
+  const withComments = parseTodoistApi(await client.fetch(credentials, 'P1', request, ['comments']));
+  assert.deepEqual(withComments.tasks[0].comments.map(comment => comment.text), ['First note', 'Second note']);
+  assert.equal(withComments.tasks[0].comments[0].date, '2026-11-30T10:00:00.000Z');
+  assert.equal(withComments.tasks[1].comments, undefined);
   assert.ok(calls.some(url => url.searchParams.get('cursor') === 'p + 2'));
   for (const url of calls.filter(url => /\/(tasks|sections)$/.test(url.pathname))) {
     assert.equal(url.searchParams.get('project_id'), 'P1');

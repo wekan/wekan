@@ -134,7 +134,7 @@ write-back is GitLab's only). What is left:
     Redmine** and the other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
     `externalId`. Todoist API imports active tasks; completed task history,
-    comments and write-back still need support. The npm packages for the other
+    project-level comments, comment Sync and write-back still need support. The npm packages for the other
     services, their licenses and why none is a
     dependency yet are in
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).

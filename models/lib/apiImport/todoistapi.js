@@ -10,11 +10,12 @@ function get(credentials, request, path) {
   return request(API + path, { method: 'GET', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
 }
 
-async function readPages(credentials, request, collection, projectId) {
+async function readPages(credentials, request, collection, projectId, taskId) {
   const rows = new Map();
   const seen = new Set();
   const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
   if (projectId) query.set('project_id', projectId);
+  if (taskId) query.set('task_id', taskId);
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const response = await get(credentials, request, `/${collection}?${query}`);
     if (!Array.isArray(response?.results) ||
@@ -22,7 +23,8 @@ async function readPages(credentials, request, collection, projectId) {
       throw new Error('Todoist returned an invalid page');
     }
     for (const row of response.results) {
-      if (typeof row?.id !== 'string' || !row.id || (projectId && row.project_id !== projectId)) {
+      if (typeof row?.id !== 'string' || !row.id || (projectId && row.project_id !== projectId) ||
+          (taskId && (row.task_id || row.item_id) !== taskId)) {
         throw new Error('Todoist returned an invalid item');
       }
       rows.set(row.id, row);
@@ -43,7 +45,7 @@ export async function list(credentials, request) {
     .map(project => ({ id: project.id, name: project.name || project.id }));
 }
 
-export async function fetch(credentials, id, request) {
+export async function fetch(credentials, id, request, fields) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Choose a Todoist project');
   const project = await get(credentials, request, `/projects/${id}`);
   if (project?.id !== id || project.is_archived || project.is_deleted) {
@@ -53,5 +55,17 @@ export async function fetch(credentials, id, request) {
     readPages(credentials, request, 'sections', id),
     readPages(credentials, request, 'tasks', id),
   ]);
+  if (fields?.includes('comments')) {
+    const commentedTasks = tasks.filter(task => task.note_count > 0 && !task.is_deleted);
+    let commentCount = 0;
+    for (let index = 0; index < commentedTasks.length; index += 4) {
+      await Promise.all(commentedTasks.slice(index, index + 4).map(async task => {
+        const comments = await readPages(credentials, request, 'comments', undefined, task.id);
+        commentCount += comments.length;
+        if (commentCount > MAX_TODOIST_ITEMS) throw new Error('Todoist returned too many comments');
+        task.comments = comments;
+      }));
+    }
+  }
   return { project, sections, tasks };
 }

@@ -41,6 +41,13 @@ export function parseTodoistApi(data) {
     seen.add(task.id);
     const due = isoDate(task.due?.datetime || task.due?.date);
     const deadline = isoDate(task.deadline?.date);
+    const comments = (Array.isArray(task.comments) ? task.comments : [])
+      .filter(comment => !comment?.is_deleted && text(comment?.content).trim())
+      .map(comment => ({
+        text: comment.content,
+        date: isoDate(comment.posted_at),
+        author: text(comment.posted_uid),
+      }));
     tasks.push({
       ref: task.id,
       externalId: task.id,
@@ -49,6 +56,7 @@ export function parseTodoistApi(data) {
       column_name: sections.get(task.section_id) || 'Inbox',
       swimlane_name: DEFAULT_SWIMLANE,
       tags: Array.isArray(task.labels) ? task.labels.filter(label => typeof label === 'string' && label.trim()) : [],
+      ...(comments.length ? { comments } : {}),
       ...(task.parent_id ? { parent_ref: task.parent_id } : {}),
       ...(deadline || due ? { date_due: deadline || due } : {}),
       ...(deadline && due ? { date_started: due } : {}),
