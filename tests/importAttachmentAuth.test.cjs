@@ -55,6 +55,39 @@ test('Redmine sends its API key only to its configured origin and never follows 
   assert.match(attachmentRequest('redmineapi', { url }, null).lost, /API key/);
 });
 
+require('node:test').test('Redmine downloads authenticated attachment bytes through the guarded request', async () => {
+  const source = read('models/lib/importAttachmentDownload.js')
+    .replace(/^import .*$/m, '')
+    .replace(/^export /gm, '');
+  const origin = 'https://redmine.example';
+  const url = origin + '/tracker/attachments/download/3/report.txt';
+  const bytes = Buffer.from([0, 10, 255, 32]);
+  const validated = [];
+  const requests = [];
+  const validateAttachmentUrl = async address => {
+    validated.push(address);
+    return { valid: true };
+  };
+  const fetchSafe = async (address, options) => {
+    requests.push({ address, options });
+    return new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream; charset=binary' } });
+  };
+  const requireImportDependency = id => {
+    if (id === '/server/lib/ssrfGuard') return { fetchSafe };
+    assert.equal(id, './importAttachmentAuth');
+    return { attachmentRequest };
+  };
+  const download = new Function('require', 'validateAttachmentUrl',
+    `${source}\nreturn downloadImportAttachment;`)(requireImportDependency, validateAttachmentUrl);
+  const result = await download('redmineapi', { name: 'report.txt', url }, { url: origin, token: 'test-key' });
+
+  assert.deepEqual(validated, [url]);
+  assert.deepEqual(requests, [{
+    address: url, options: { maxRedirects: 0, headers: { 'X-Redmine-API-Key': 'test-key' } },
+  }]);
+  assert.deepEqual(result, { buffer: bytes, type: 'application/octet-stream' });
+});
+
 test('Jira: the content address, with the sign-in', () => {
   const r = attachmentRequest('jira', { name: 'a.png', url: 'https://acme.atlassian.net/rest/api/3/attachment/content/10003' }, JIRA);
   assert.deepEqual(r, { url: 'https://acme.atlassian.net/rest/api/3/attachment/content/10003',
