@@ -29,7 +29,7 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   clickupapi: { list: { name: 'Pumps' }, tasks: [
-    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, comments: [
+    { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, attachments: [{ title: 'Missing file' }], comments: [
       { id: '51', comment_text: 'Pump inspected', date: '1790856000000' },
       { id: '52', parent: '51', comment_text: 'Thanks', date: '1790859600000' },
     ], custom_fields: [
@@ -120,6 +120,8 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         const priority = db.findOne('customFields', { boardIds: boardId, name: 'Priority' });
         expect(verified.type).toBe('checkbox');
         expect(priority.type).toBe('dropdown');
+        const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
+        expect(JSON.stringify(report)).toContain('ClickUp attachment has no usable download address');
         expect(pump.customFields).toEqual(expect.arrayContaining([
           { _id: verified._id, value: false }, { _id: priority._id, value: priority.settings.dropdownItems[0]._id },
         ]));

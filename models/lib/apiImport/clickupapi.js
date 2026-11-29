@@ -63,11 +63,18 @@ async function readComments(credentials, request, taskId) {
   throw new Error('ClickUp comment pagination limit exceeded');
 }
 
-async function attachComments(credentials, request, tasks) {
+async function readTaskDetails(credentials, request, tasks, { comments, attachments }) {
   const concurrency = 6;
   for (let offset = 0; offset < tasks.length; offset += concurrency) {
     await Promise.all(tasks.slice(offset, offset + concurrency).map(async task => {
-      task.comments = await readComments(credentials, request, task.id);
+      if (comments) task.comments = await readComments(credentials, request, task.id);
+      if (attachments) {
+        const detail = await get(credentials, request, `task/${encodeURIComponent(task.id)}`);
+        if (detail?.id !== task.id || (detail.attachments !== undefined && !Array.isArray(detail.attachments))) {
+          throw new Error('ClickUp did not return attachments for the selected task');
+        }
+        task.attachments = detail.attachments || [];
+      }
     }));
   }
 }
@@ -92,7 +99,9 @@ export async function fetch(credentials, id, request, fields) {
       tasks.push(task);
     }
     if (result.last_page === true || (result.last_page !== false && result.tasks.length < 100)) {
-      if (!fields?.length || fields.includes('comments')) await attachComments(credentials, request, tasks);
+      const comments = !fields?.length || fields.includes('comments');
+      const attachments = !fields?.length || fields.includes('attachments');
+      if (comments || attachments) await readTaskDetails(credentials, request, tasks, { comments, attachments });
       return { list, tasks };
     }
     if (!result.tasks.length) throw new Error('ClickUp pagination did not finish');

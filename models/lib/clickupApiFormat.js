@@ -59,6 +59,23 @@ function importedComments(task) {
     }));
 }
 
+function importedAttachments(task, index, unsupported) {
+  const attachments = Array.isArray(task.attachments) ? task.attachments : [];
+  return attachments.flatMap((file, fileIndex) => {
+    const url = file?.url;
+    if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+      unsupported.push({
+        path: `/tasks/${index}/attachments/${fileIndex}`,
+        reason: 'ClickUp attachment has no usable download address',
+      });
+      return [];
+    }
+    // The common downloader validates the address and each redirect.
+    // ClickUp credentials are used for the task lookup only.
+    return [{ name: typeof file.title === 'string' && file.title.trim() ? file.title : 'attachment', url }];
+  });
+}
+
 export function parseClickUpApi({ list, tasks }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -78,6 +95,7 @@ export function parseClickUpApi({ list, tasks }, fields) {
       ...(include('people') && Array.isArray(task.assignees) ? {
         owner_username: task.assignees[0]?.email || task.assignees[0]?.username,
       } : {}),
+      ...(include('attachments') ? { attachments: importedAttachments(task, index, unsupported) } : {}),
       ...(include('comments') ? { comments: importedComments(task) } : {}),
       ...(include('custom-fields') ? customFieldsFor(task, index, unsupported) : {}),
       ...(include('dates') ? {

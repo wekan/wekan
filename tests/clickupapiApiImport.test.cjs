@@ -91,7 +91,7 @@ test('ClickUp fetches earlier comment pages and preserves threaded replies', asy
     return { comments: [{ id: '25', date: '1000', comment_text: 'Earlier' }] };
   };
   const credentials = { token: 'pk_fixture' };
-  const result = parseClickUpApi(await fetch(credentials, '5', request));
+  const result = parseClickUpApi(await fetch(credentials, '5', request, ['comments']));
   assert.equal(result.tasks[0].comments.length, 27);
   assert.deepEqual(result.tasks[0].comments.find(comment => comment.ref === '70'), {
     ref: '70', text: 'Reply', author: 'Pat', date: '1970-01-01T00:00:03.000Z', reply_to: '50',
@@ -100,4 +100,26 @@ test('ClickUp fetches earlier comment pages and preserves threaded replies', asy
   readDetails = false;
   await fetchForSync(credentials, '5', request);
   await fetch(credentials, '5', request, ['description']);
+});
+
+test('ClickUp reads attachment metadata for the selected task only when requested', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/clickupapi.js');
+  const { parseClickUpApi } = await import('../models/lib/clickupApiFormat.js');
+  const calls = [];
+  const url = 'https://attachments.clickup.example/report.txt';
+  const request = async address => {
+    const { pathname } = new URL(address);
+    calls.push(pathname);
+    if (pathname.endsWith('/list/5')) return { id: '5', name: 'Pumps' };
+    if (pathname.endsWith('/list/5/task')) return { tasks: [{ id: 'pump', name: 'Check pump' }], last_page: true };
+    assert.equal(pathname, '/api/v2/task/pump');
+    return { id: 'pump', attachments: [{ title: 'Report.txt', url }, { title: 'Missing URL' }] };
+  };
+  const credentials = { token: 'pk_fixture' };
+  const result = parseClickUpApi(await fetch(credentials, '5', request, ['attachments']));
+  assert.deepEqual(result.tasks[0].attachments, [{ name: 'Report.txt', url }]);
+  assert.equal(result.unsupported.length, 1);
+  assert.equal(calls.at(-1), '/api/v2/task/pump');
+  await fetchForSync(credentials, '5', request);
+  assert.equal(calls.filter(path => path === '/api/v2/task/pump').length, 1);
 });
