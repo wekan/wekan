@@ -119,9 +119,24 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
     : [];
+  const timeEntriesByCard = new Map();
+  if (format === 'openproject' && want('dates') && !light && cardIds.length) {
+    const TimeEntries = require('/models/timeEntries').default;
+    const entries = await TimeEntries.find({ boardId, cardId: { $in: cardIds }, date: { $type: 'string' }, hours: { $gt: 0, $lte: 1000 } },
+      { fields: { cardId: 1, date: 1, hours: 1, userId: 1, note: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
+    for (const entry of entries) {
+      if (!timeEntriesByCard.has(entry.cardId)) timeEntriesByCard.set(entry.cardId, []);
+      timeEntriesByCard.get(entry.cardId).push(entry);
+    }
+  }
   const userIds = new Set();
   if (want('people')) cards.forEach(c => [c.userId, ...(c.assignees || []), ...(c.members || [])].forEach(id => id && userIds.add(id)));
   comments.forEach(c => c.userId && userIds.add(c.userId));
+  if (want('people')) {
+    for (const entries of timeEntriesByCard.values()) {
+      for (const entry of entries) if (entry.userId) userIds.add(entry.userId);
+    }
+  }
   const users = userIds.size ? await ReactiveCache.getUsers({ _id: { $in: [...userIds] } }) : [];
   // Admin Panel / Anonymize export users, for every external format: the names
   // and the cards' and comments' text (CrossBoardExportBleed - only the JSON
@@ -177,6 +192,11 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       ...(want('dates') && ['daily', 'weekly', 'monthly'].includes(c.recurrenceInterval) ? { recurrence: c.recurrenceInterval } : {}),
       // Hours spent, for formats with a place for tracked time (Super Productivity).
       ...(want('dates') && Number(c.spentTime) > 0 ? { spentTime: Number(c.spentTime) } : {}),
+      ...(timeEntriesByCard.has(c._id) ? { timeEntries: timeEntriesByCard.get(c._id).map(entry => ({
+        date: entry.date, hours: entry.hours,
+        ...(want('people') && entry.userId ? { author: username(entry.userId) } : {}),
+        ...(!anonymized && want('comments') && entry.note ? { note: entry.note } : {}),
+      })) } : {}),
       ...(comments.length ? { comments: comments.filter(cm => cm.cardId === c._id)
         // A light comment is only counted; its text is read with its page.
         .map(cm => ({ text: light ? '\u00b7' : cm.text, author: username(cm.userId), date: iso(cm.createdAt) })) } : {}),

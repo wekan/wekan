@@ -42,3 +42,18 @@ test('OpenProject rejects path input and duplicate or incomplete pages', async (
   await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [{ id: 1 }] } })), /repeated/);
   await assert.rejects(client.list(credentials, async () => ({ total: 2, _embedded: { elements: [] } })), /Incomplete/);
 });
+
+test('OpenProject JSON round-trips dated worklogs and preserves adjusted card totals', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const timeEntries = [{ date: '2026-11-30', hours: 1.5, author: 'Alice', note: 'Work' }];
+  const result = formatters.openproject({ items: [
+    { cardId: '1', title: 'Normal', spentTime: 2, timeEntries },
+    { cardId: '2', title: 'Adjusted', spentTime: 1, timeEntries },
+  ] });
+  const [normal, adjusted] = parseOpenProject(result).tasks;
+  assert.equal(normal.spent_hours, 2);
+  assert.deepEqual(normal.worklogs, [{ seconds: 5400, day: '2026-11-30', author: 'Alice', note: 'Work' }]);
+  assert.equal(adjusted.spent_hours, 1);
+  assert.equal(adjusted.worklogs, undefined);
+});

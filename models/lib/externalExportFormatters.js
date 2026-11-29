@@ -91,6 +91,22 @@ const numericIds = items => new Map(items.map((item, index) => [item.cardId, ind
 // those APIs number theirs. What the importer reads back is
 // models/lib/externalScrumPlanning.js. A cancelled sprint or release has no
 // equivalent in either and is left out, with its cards unassigned.
+function openProjectTimeEntries(item) {
+  const entries = list(item.timeEntries).filter(entry => entry && typeof entry.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && Number.isFinite(entry.hours) && entry.hours > 0 && entry.hours <= 1000);
+  // OpenProject worklogs are positive. When a negative adjustment makes their
+  // sum exceed the card total, preserve the total without those worklogs.
+  const sum = entries.reduce((total, entry) => total + Math.round(entry.hours * 10000), 0);
+  if (sum > Math.round((Number(item.spentTime) || 0) * 10000)) return [];
+  return entries.map(entry => ({
+    _type: 'TimeEntry',
+    hours: `PT${entry.hours}H`,
+    spentOn: entry.date,
+    ...(entry.note ? { comment: { raw: entry.note } } : {}),
+    ...(entry.author ? { _links: { user: { title: entry.author } } } : {}),
+  }));
+}
+
 const day = value => (value ? new Date(value).toISOString().slice(0, 10) : undefined);
 function planningIndex({ scrumSprints, scrumReleases }) {
   const numbered = rows => new Map(list(rows).filter(row => row && row.state !== 'cancelled')
@@ -339,38 +355,42 @@ export const formatters = {
         ...(fieldNames.length ? { schemas: [Object.fromEntries(fieldNames.map(name => [fieldKey(name), { name }]))] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),
-        elements: items.map(i => ({
-          id: ids.get(i.cardId),
-          subject: i.title,
-          description: { raw: i.description },
-          dueDate: i.dueAt,
-          ...(has(i.startAt) ? { startDate: i.startAt } : {}),
-          ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
-          ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
-          // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
-          ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 100) / 100}H` } : {}),
-          ...Object.fromEntries(Object.entries(i.customFields || {}).map(([name, value]) => [fieldKey(name), value])),
-          _links: {
-            status: { title: i.listTitle },
-            ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
-              title: releaseOf(planning, i).name } } : {}),
-            ...(sprintOf(planning, i) ? { sprint: { href: `/api/v3/sprints/${sprintOf(planning, i).number}`,
-              title: sprintOf(planning, i).name } } : {}),
-            ...(has(i.owner) ? { assignee: { title: i.owner } } : {}),
-            ...(list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
-            ...(has(i.creator) ? { author: { title: i.creator } } : {}),
-            ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
-          },
-          // Comments as activities, and what the work package waits for as
-          // "blocked" relations from it, which the OpenProject import reads.
-          ...(list(i.comments).length || blockers.has(i.cardId) ? { _embedded: {
-            ...(list(i.comments).length ? { activities: i.comments.map(c => ({
-              _type: 'Activity::Comment', comment: { raw: c.text }, createdAt: c.date,
-              _links: { user: { title: c.author } } })) } : {}),
-            ...(blockers.has(i.cardId) ? { relations: blockers.get(i.cardId).map(on => ({ _type: 'Relation', type: 'blocked',
-              _links: { from: { href: `/api/v3/work_packages/${ids.get(i.cardId)}` }, to: { href: `/api/v3/work_packages/${ids.get(on)}` } } })) } : {}),
-          } } : {}),
-        })),
+        elements: items.map(i => {
+          const timeEntries = openProjectTimeEntries(i);
+          return {
+            id: ids.get(i.cardId),
+            subject: i.title,
+            description: { raw: i.description },
+            dueDate: i.dueAt,
+            ...(has(i.startAt) ? { startDate: i.startAt } : {}),
+            ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
+            ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
+            // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
+            ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
+            ...Object.fromEntries(Object.entries(i.customFields || {}).map(([name, value]) => [fieldKey(name), value])),
+            _links: {
+              status: { title: i.listTitle },
+              ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
+                title: releaseOf(planning, i).name } } : {}),
+              ...(sprintOf(planning, i) ? { sprint: { href: `/api/v3/sprints/${sprintOf(planning, i).number}`,
+                title: sprintOf(planning, i).name } } : {}),
+              ...(has(i.owner) ? { assignee: { title: i.owner } } : {}),
+              ...(list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
+              ...(has(i.creator) ? { author: { title: i.creator } } : {}),
+              ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
+            },
+            // Comments as activities, and what the work package waits for as
+            // "blocked" relations from it, which the OpenProject import reads.
+            ...(timeEntries.length || list(i.comments).length || blockers.has(i.cardId) ? { _embedded: {
+              ...(timeEntries.length ? { timeEntries } : {}),
+              ...(list(i.comments).length ? { activities: i.comments.map(c => ({
+                _type: 'Activity::Comment', comment: { raw: c.text }, createdAt: c.date,
+                _links: { user: { title: c.author } } })) } : {}),
+              ...(blockers.has(i.cardId) ? { relations: blockers.get(i.cardId).map(on => ({ _type: 'Relation', type: 'blocked',
+                _links: { from: { href: `/api/v3/work_packages/${ids.get(i.cardId)}` }, to: { href: `/api/v3/work_packages/${ids.get(on)}` } } })) } : {}),
+            } } : {}),
+          };
+        }),
       },
     };
   },

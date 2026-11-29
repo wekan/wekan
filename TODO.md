@@ -172,7 +172,7 @@ write-back is GitLab's only). What is left:
   (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
   so how an imported row behaves under undo needs a decision first - and the
   voters (a search gives only the count, which is imported); from OpenProject
-  its journals (history), time entry export and Sync, custom field types, and its
+  its journals (history), time entry Sync, custom field types, and its
   sprints and versions in Sync (Sync offers it title and description). Each is
   imported, shown on the card or board, exported back, and kept by Sync.
   Watchers, affected versions, worklog entries, web links, votes and the
