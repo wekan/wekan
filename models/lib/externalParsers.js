@@ -1,3 +1,4 @@
+import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { API_SYNC_TYPES } from './apiSyncSources.js';
@@ -420,12 +421,12 @@ export function parseNextcloudDeck(data) {
 // relations, watchers and attachments are read when embedded on a work
 // package, since the collection itself only links to them.
 // ISO 8601 duration as hours; OpenProject uses PT..H..M and P..D for days.
-export function isoDurationHours(value) {
+export function isoDurationHours(value, precision = 100) {
   if (typeof value !== 'string') return undefined;
   const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value);
   if (!m || value === 'P' || value === 'PT') return undefined;
   const [, d = 0, h = 0, min = 0, sec = 0] = m;
-  return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * 100) / 100;
+  return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
 }
 
 function halTitle(link) {
@@ -449,6 +450,20 @@ const OPENPROJECT_RELATIONS = {
   blocks: 'blocks', blocked: 'is-blocked-by', duplicates: 'duplicates', duplicated: 'is-duplicated-by',
 };
 
+function openProjectWorklogs(rows) {
+  return rows.flatMap(row => {
+    const hours = isoDurationHours(row?.hours, 3600);
+    const seconds = Math.round(hours * 3600);
+    if (!Number.isSafeInteger(seconds) || seconds <= 0 || hours > timeEntryLimits.MAX_HOURS || row.ongoing === true) return [];
+    const date = typeof row.spentOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.spentOn)
+      ? new Date(`${row.spentOn}T00:00:00Z`) : null;
+    const day = date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === row.spentOn
+      ? row.spentOn : undefined;
+    const author = halTitle(row._links?.user);
+    return [{ seconds, day, author, note: typeof row.comment === 'string' ? row.comment : row.comment?.raw }];
+  });
+}
+
 export function parseOpenProject(data) {
   const elements =
     (data._embedded && data._embedded.elements) ||
@@ -464,6 +479,14 @@ export function parseOpenProject(data) {
     });
   });
   const unsupported = [];
+  const projectTime = new Map();
+  for (const row of embeddedElements(data, 'timeEntries')) {
+    const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
+    const id = typeof href === 'string' && /\/work_packages\/(\d+)\/?$/.exec(href)?.[1];
+    if (!id) continue;
+    if (!projectTime.has(id)) projectTime.set(id, []);
+    projectTime.get(id).push(row);
+  }
   const tasks = elements.map((wp, index) => {
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
@@ -488,6 +511,8 @@ export function parseOpenProject(data) {
     }
 
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;
+    const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'));
+    const logHours = worklogs.reduce((sum, entry) => sum + Math.round(entry.seconds / 3600 * 10000), 0) / 10000;
     const dependencies = [];
     embeddedElements(wp, 'relations').forEach(rel => {
       const relLinks = (rel && rel._links) || {};
@@ -532,7 +557,10 @@ export function parseOpenProject(data) {
       date_due: wp.dueDate || wp.due_date || wp.date,
       date_started: wp.startDate,
       date_creation: wp.createdAt,
-      spent_hours: isoDurationHours(wp.spentTime),
+      spent_hours: worklogs.length
+        ? Math.max(isoDurationHours(wp.spentTime, 10000) || 0, logHours)
+        : isoDurationHours(wp.spentTime),
+      ...(worklogs.length ? { worklogs } : {}),
       owner_username: halTitle(links.assignee),
       assignees: [halTitle(links.responsible)].filter(Boolean),
       requested_by: halTitle(links.author),

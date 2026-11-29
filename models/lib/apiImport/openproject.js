@@ -9,12 +9,12 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function collection(get, path) {
+async function collection(get, path, filters = []) {
   const elements = [];
   const seen = new Set();
   let total;
   for (let offset = 1; offset <= MAX_PAGES; offset += 1) {
-    const query = new URLSearchParams({ offset, pageSize: PAGE_SIZE, filters: '[]' });
+    const query = new URLSearchParams({ offset, pageSize: PAGE_SIZE, filters: JSON.stringify(filters) });
     const page = await get(`${path}?${query}`);
     const rows = page?._embedded?.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(page.total) || page.total < 0 ||
@@ -49,5 +49,15 @@ export async function fetch(credentials, id, request) {
   const project = await get(path);
   if (String(project?.id) !== id || typeof project.name !== 'string') throw new Error('Invalid OpenProject project');
   const elements = await collection(get, `${path}/work_packages`);
-  return { _links: { self: { title: project.name } }, _embedded: { elements } };
+  let timeEntries;
+  try {
+    timeEntries = await collection(get, '/api/v3/time_entries', [
+      { project_id: { operator: '=', values: [id] } },
+      { entity_type: { operator: '=', values: ['WorkPackage'] } },
+    ]);
+  } catch (error) {
+    // Time entries can be unavailable on older servers or for this account.
+    if (![403, 404].includes(error.status)) throw error;
+  }
+  return { _links: { self: { title: project.name } }, _embedded: { elements, ...(timeEntries ? { timeEntries } : {}) } };
 }

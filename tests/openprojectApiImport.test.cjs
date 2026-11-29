@@ -15,6 +15,11 @@ test('OpenProject lists projects and imports all pages of the selected project',
     assert.ok(!url.includes('test-key'));
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Selected project' };
     const page = Number(searchParams.get('offset'));
+    if (pathname.endsWith('/time_entries')) {
+      assert.deepEqual(JSON.parse(searchParams.get('filters'))[0], { project_id: { operator: '=', values: ['1'] } });
+      return { total: 1, _embedded: { elements: [{ id: 1, hours: 'PT1H30M', spentOn: '2026-11-30',
+        comment: { raw: 'Work' }, _links: { entity: { href: '/api/v3/work_packages/1' }, user: { title: 'Alice' } } }] } };
+    }
     assert.equal(searchParams.get('filters'), '[]');
     return { total: 2, _embedded: { elements: [pathname.endsWith('/projects')
       ? { id: page, name: 'Project ' + page } : { id: page, subject: 'Task ' + page }] } };
@@ -25,6 +30,9 @@ test('OpenProject lists projects and imports all pages of the selected project',
   const board = parseOpenProject(await client.fetch(credentials, '1', request));
   assert.equal(board.board.name, 'Selected project');
   assert.deepEqual(board.tasks.map(task => task.title), ['Task 1', 'Task 2']);
+  assert.equal(board.tasks[0].spent_hours, 1.5);
+  assert.deepEqual(board.tasks[0].worklogs, [{ seconds: 5400, day: '2026-11-30', note: 'Work', author: 'Alice' }]);
+  assert.equal(board.tasks[1].worklogs, undefined);
 });
 
 test('OpenProject rejects path input and duplicate or incomplete pages', async () => {

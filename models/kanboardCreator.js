@@ -264,6 +264,13 @@ export class KanboardCreator {
       if (values.length) cardToCreate.customFields = values;
       const cardId = await writeImportedEntity(Cards, cardToCreate);
       cardIds[index] = cardId;
+      if (Meteor.isServer && task.worklogs?.length) {
+        const TimeEntries = require('/models/timeEntries').default;
+        const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
+        for (const entry of jiraTimeEntries(task.worklogs, this.members, cardToCreate.spentTime)) {
+          await TimeEntries.insertAsync({ ...entry, cardId, boardId });
+        }
+      }
       // Subtasks of many sources arrive as checklists.
       await insertImportedChecklists(plan.checklists, { boardId, cardId, now: this._now() });
       await insertImportedComments(plan.comments, { boardId, cardId, now: this._now(), importerId: this._user() });
