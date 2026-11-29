@@ -289,6 +289,7 @@ function customFieldValue(value) {
 // actually present: all numbers -> number, all booleans -> checkbox, else text.
 export function planImportedCustomFields(tasks) {
   const values = new Map();
+  const fieldHints = new Map();
   const unsupported = [];
   (Array.isArray(tasks) ? tasks : []).forEach(task => {
     const fields = task && task.custom_fields;
@@ -307,13 +308,26 @@ export function planImportedCustomFields(tasks) {
         values.set(name, []);
       }
       values.get(name).push(value);
+      const hint = task.custom_field_types?.[rawName];
+      if (!fieldHints.has(name)) fieldHints.set(name, []);
+      fieldHints.get(name).push({ hint, rawValue });
     }
   });
-  const fields = [...values.entries()].map(([name, list]) => ({
-    name,
-    type: list.every(v => typeof v === 'number') ? 'number'
-      : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text',
-  }));
+  const fields = [...values.entries()].map(([name, list]) => {
+    const hints = fieldHints.get(name);
+    if (hints.every(({ hint, rawValue }) => hint === 'date' && importedDate(rawValue))) {
+      return { name, type: 'date' };
+    }
+    const type = hints[0].hint;
+    if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
+      hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :
+        Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string')))) {
+      const choices = [...new Set(hints.flatMap(({ rawValue }) => rawValue))].filter(Boolean);
+      return { name, type, settings: { dropdownItems: choices.map((name, index) => ({ _id: String(index + 1), name })) } };
+    }
+    return { name, type: list.every(v => typeof v === 'number') ? 'number'
+      : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text' };
+  });
   return { fields, unsupported };
 }
 
@@ -328,6 +342,13 @@ export function importedCustomFieldValues(task, fields) {
     let value = customFieldValue(rawValue);
     if (!field || value === undefined) continue;
     if (field.type === 'text') value = String(value);
+    if (field.type === 'date') value = importedDate(rawValue);
+    if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
+      const itemId = name => field.settings.dropdownItems.find(item => item.name === name)?._id;
+      value = field.type === 'dropdown' ? itemId(rawValue)
+        : Array.isArray(rawValue) ? rawValue.map(itemId).filter(Boolean) : undefined;
+    }
+    if (value === undefined) continue;
     out.push({ name: field.name, value });
   }
   return out;

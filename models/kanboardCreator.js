@@ -330,7 +330,7 @@ export class KanboardCreator {
     const ids = this.customFieldIds;
     for (const field of this.customFieldPlan) {
       ids[field.name] = await writeImportedEntity(CustomFields, {
-        boardIds: [boardId], name: field.name, type: field.type, settings: {},
+        boardIds: [boardId], name: field.name, type: field.type, settings: field.settings || {},
         showOnCard: false, automaticallyOnCard: false, alwaysOnCard: false,
         showLabelOnMiniCard: false, createdAt: this._now(),
       });

@@ -471,11 +471,14 @@ export function parseOpenProject(data) {
     (Array.isArray(data) ? data : []);
   // customFieldN -> its name, from any embedded schema.
   const fieldNames = {};
+  const fieldTypes = new Map();
   const schemas = embeddedElements(data, 'schemas');
   elements.forEach(wp => { if (wp && wp._embedded && wp._embedded.schema) schemas.push(wp._embedded.schema); });
   schemas.forEach(schema => {
     Object.keys(schema || {}).filter(k => /^customField\d+$/.test(k)).forEach(key => {
       if (schema[key] && typeof schema[key].name === 'string') fieldNames[key] = schema[key].name;
+      const type = { Date: 'date', DateTime: 'date', CustomOption: 'dropdown', '[]CustomOption': 'dropdownMultiSelect' }[schema[key]?.type];
+      if (type) fieldTypes.set(key, type);
     });
   });
   const unsupported = [];
@@ -490,16 +493,23 @@ export function parseOpenProject(data) {
   const tasks = elements.map((wp, index) => {
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
-    const custom = {};
+    const custom = Object.create(null);
+    const customTypes = Object.create(null);
     const addField = (key, value) => {
       if (value === undefined || value === null || value === '') return;
-      custom[fieldNames[key] || key] = value;
+      const name = fieldNames[key] || key;
+      custom[name] = value;
+      if (fieldTypes.has(key)) customTypes[name] = fieldTypes.get(key);
     };
     Object.keys(wp).filter(k => /^customField\d+$/.test(k)).forEach(key => {
       const value = wp[key];
       addField(key, value && typeof value === 'object' && !Array.isArray(value) ? value.raw : value);
     });
-    Object.keys(links).filter(k => /^customField\d+$/.test(k)).forEach(key => addField(key, halTitle(links[key])));
+    Object.keys(links).filter(k => /^customField\d+$/.test(k)).forEach(key => {
+      const link = links[key];
+      addField(key, fieldTypes.get(key) === 'dropdownMultiSelect' && Array.isArray(link)
+        ? link.map(halTitle).filter(Boolean) : halTitle(link));
+    });
     const estimated = isoDurationHours(wp.estimatedTime);
     if (estimated !== undefined) custom['Estimated time (hours)'] = estimated;
     const remaining = isoDurationHours(wp.remainingTime);
@@ -565,7 +575,8 @@ export function parseOpenProject(data) {
       assignees: [halTitle(links.responsible)].filter(Boolean),
       requested_by: halTitle(links.author),
       tags,
-      custom_fields: custom,
+      custom_fields: { ...custom },
+      ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(watchers.length ? { watchers } : {}),
       comments: embeddedElements(wp, 'activities')
         .filter(a => a && a.comment && typeof a.comment.raw === 'string' && a.comment.raw.trim())

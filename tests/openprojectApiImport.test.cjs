@@ -116,3 +116,21 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.equal(full.custom_fields.Effort, 3);
   assert.equal(full.spent_hours, 1);
 });
+
+test('OpenProject schema dates and choices become native WeKan custom fields', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const result = parseOpenProject({ _embedded: {
+    schemas: [{ customField1: { name: 'Review date', type: 'Date' },
+      customField2: { name: 'Risk', type: 'CustomOption' }, customField3: { name: 'Tools', type: '[]CustomOption' } }],
+    elements: [{ id: 1, customField1: '2026-11-30', _links: {
+      customField2: { title: 'High' }, customField3: [{ title: 'One' }, { title: 'Two' }],
+    } }],
+  } });
+  const { fields } = planImportedCustomFields(result.tasks);
+  assert.deepEqual(fields.map(({ name, type }) => [name, type]), [
+    ['Review date', 'date'], ['Risk', 'dropdown'], ['Tools', 'dropdownMultiSelect'],
+  ]);
+  assert.deepEqual(importedCustomFieldValues(result.tasks[0], fields).map(({ value }) => value),
+    [new Date('2026-11-30T00:00:00Z'), '1', ['1', '2']]);
+});
