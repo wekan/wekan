@@ -111,6 +111,14 @@ This release adds the following new features:
 **Redmine**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5cfed2552c0ef77dbbf4069823550b3b7665d278">Preserve public issue field changes during import</a>. Thanks to xet7.</summary>
+
+Imported journal comments include the previous and new field values,
+including journal entries with no written note.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a1df70ed913d21518ff1cb14a58c6b69111e8d7c">Import issue attachments through the REST API</a>. Thanks to xet7.</summary>
 
 Project import downloads selected attachments from the configured Redmine
