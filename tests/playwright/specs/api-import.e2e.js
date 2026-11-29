@@ -180,7 +180,8 @@ test('Redmine imports a selected project and syncs the same source into a list',
       '/projects.json': { offset: 0, total_count: 1, projects: [project] },
       '/projects/4.json': { project },
       '/issues/12.json': { issue: { id: 12, project, journals: [
-        { notes: 'Pump inspected', private_notes: false, created_on: '2026-10-01T12:00:00Z' },
+        { notes: 'Pump inspected', private_notes: false, created_on: '2026-10-01T12:00:00Z',
+          details: [{ property: 'attr', name: 'subject', old_value: 'Inspect pump', new_value: 'Check pump' }] },
         { notes: 'Private note', private_notes: true },
       ] } },
       '/issues/13.json': { issue: { id: 13, project, journals: [] } },
@@ -208,7 +209,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
     const valve = db.findOne('cards', { boardId: importedBoardId, title: 'Open valve' });
     expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
     expect(valve.cardDependencies || []).toEqual([]);
-    expect(db.find('card_comments', { boardId: importedBoardId }).map(comment => comment.text)).toEqual(['Pump inspected']);
+    expect(db.find('card_comments', { boardId: importedBoardId }).map(comment => comment.text)).toEqual(['Pump inspected\n\nRedmine journal\n\n    "attr" "subject": "Inspect pump" → "Check pump"']);
     const report = await call('importReportForBoard', importedBoardId);
     expect(JSON.stringify(report)).toContain('not on the configured Redmine origin');
     await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });

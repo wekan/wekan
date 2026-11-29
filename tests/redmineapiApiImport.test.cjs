@@ -20,9 +20,9 @@ test('Redmine lists projects and reads all issue pages for the selected project'
       assert.equal(searchParams.get('include'), 'journals');
       return { issue: { id: Number(pathname.match(/(\d+)\.json$/)[1]), project: { id: 5 }, journals: [
         { notes: 'Public note', private_notes: false, user: { name: 'Pat' }, created_on: '2026-01-01T12:00:00Z' },
-        { notes: 'Private note', private_notes: true },
+        { notes: 'Private note', private_notes: true, details: [{ property: 'attr', name: 'subject', new_value: 'Private change' }] },
         { notes: 'Unclassified note' },
-        { notes: '', private_notes: false, details: [{ property: 'attr' }] },
+        { notes: '', private_notes: false, details: [{ property: 'attr', name: 'subject', old_value: 'Pump', new_value: 'Valve' }] },
       ] } };
     }
     assert.equal(pathname, '/tracker/issues.json');
@@ -43,7 +43,10 @@ test('Redmine lists projects and reads all issue pages for the selected project'
   assert.deepEqual(parsed.tasks[0].attachments, [
     { name: 'report.txt', url: 'https://redmine.example/tracker/attachments/download/3/report.txt' },
   ]);
-  assert.deepEqual(parsed.tasks[0].comments, [{ text: 'Public note', author: 'Pat', date: '2026-01-01T12:00:00Z' }]);
+  assert.deepEqual(parsed.tasks[0].comments, [
+    { text: 'Public note', author: 'Pat', date: '2026-01-01T12:00:00Z' },
+    { text: 'Redmine journal\n\n    "attr" "subject": "Pump" → "Valve"', author: undefined, date: undefined },
+  ]);
   const selected = parseRedmineApi(await fetchProject(credentials, '5', (url, opts) => request(url, opts, null), ['description']), ['description']);
   assert.deepEqual(selected.tasks[0].custom_fields, {});
   assert.equal(selected.tasks[0].spent_hours, undefined);

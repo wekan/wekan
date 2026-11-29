@@ -140,7 +140,8 @@ write-back is GitLab's only). What is left:
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - Redmine projects can be imported through their API and synced one way
     into a list. Project import includes issue relations and public journal
-    comments and attachments. Journal change history and relation Sync remain.
+    comments, field changes shown in those comments, and attachments.
+    Relation Sync remains.
   - **Write-back** where the API allows it (Microsoft To Do, Google Tasks,
     Jira, OpenProject, Trello, Planka): WeKan's changes written to the
     service, as GitLab's are.

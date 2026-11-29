@@ -38,6 +38,21 @@ export async function list(credentials, request) {
   return projects.map(({ id, name }) => ({ id: String(id), name }));
 }
 
+// The journal's old and new values describe changes that already happened
+// in Redmine. Keep them as source text with the note, author and timestamp.
+function journalComment(journal) {
+  if (journal?.private_notes !== false) return null;
+  const note = typeof journal.notes === 'string' ? journal.notes.trim() : '';
+  const details = Array.isArray(journal.details) ? journal.details : [];
+  const value = raw => JSON.stringify(raw ?? null);
+  const changes = details
+    .filter(detail => typeof detail?.property === 'string' && typeof detail.name === 'string')
+    .map(detail => `    ${value(detail.property)} ${value(detail.name)}: ${value(detail.old_value)} → ${value(detail.new_value)}`);
+  const history = changes.length ? ['Redmine journal', '', ...changes].join('\n') : '';
+  const text = [note, history].filter(Boolean).join('\n\n');
+  return text ? { text, author: journal.user?.name, date: journal.created_on } : null;
+}
+
 async function readComments(credentials, request, issues, projectId) {
   const concurrency = 6;
   for (let offset = 0; offset < issues.length; offset += concurrency) {
@@ -47,9 +62,7 @@ async function readComments(credentials, request, issues, projectId) {
           !Array.isArray(detail.journals)) {
         throw new Error('Redmine did not return the selected issue journals');
       }
-      issue.comments = detail.journals
-        .filter(journal => journal?.private_notes === false && typeof journal.notes === 'string' && journal.notes.trim())
-        .map(journal => ({ text: journal.notes, author: journal.user?.name, date: journal.created_on }));
+      issue.comments = detail.journals.map(journalComment).filter(Boolean);
     }));
   }
 }
