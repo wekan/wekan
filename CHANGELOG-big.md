@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject work packages**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2592f2411eb1e1b1bf57e9123c12bfa37f379943">Fetch comments and attachment metadata when importing a project</a>. Thanks to xet7.</summary>
+
+OpenProject API imports read work package comments and attachment metadata
+when those parts are selected. The existing attachment importer can download
+the listed files with the OpenProject credentials.
+
+</details>
+
 **OpenProject export**
 
 <details>
