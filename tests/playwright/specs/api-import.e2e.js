@@ -112,3 +112,41 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
   expect(results).toEqual(['api-import-unknown-service', 'api-import-credentials', 'api-import-credentials',
     'api-import-credentials', 'api-import-failed', 'api-import-failed']);
 });
+
+test('Jira and OpenProject batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
+  for (const service of ['jira', 'openproject']) {
+    await navigateInApp(page, `/import/${service}`);
+    await page.evaluate(() => {
+      const meteor = window.Meteor;
+      if (window.__projectImportCalls) return;
+      window.__projectImportCalls = [];
+      const originalCall = meteor.call;
+      meteor.call = function (name, ...args) {
+        if (name === 'apiImportList') return args.at(-1)(null, [
+          { id: 'A', name: 'First project' }, { id: 'B', name: 'Second project' },
+        ]);
+        return originalCall.call(this, name, ...args);
+      };
+      const originalApply = meteor.applyAsync;
+      meteor.applyAsync = function (name, ...args) {
+        if (name !== 'apiImportProjects') return originalApply.call(this, name, ...args);
+        window.__projectImportCalls.push(args);
+        return Promise.resolve([{ id: 'A', ok: true }, { id: 'B', ok: false, error: 'api-import-failed' }]);
+      };
+    });
+    await page.locator('#api-import-url').fill('https://example.test');
+    await page.locator('#api-import-token').fill('test-token');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-select-all').click();
+    await page.locator('.js-api-import-projects').click();
+    const results = page.locator('.js-import-many-results');
+    await expect(results.locator('.is-imported')).toContainText('First project');
+    await expect(results.locator('.is-failed')).toContainText('Second project');
+    await expect(page.locator('.js-api-import-item option')).toHaveText(['Second project']);
+    await expect(page.locator('#api-import-token')).toHaveValue('');
+    const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));
+    expect(args[0]).toBe(service);
+    expect(args[2]).toEqual(['A', 'B']);
+    expect(options.noRetry).toBe(true);
+  }
+});
