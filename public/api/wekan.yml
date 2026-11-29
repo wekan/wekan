@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.36
+  version: v13.37
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -7921,7 +7921,8 @@ definitions:
     properties:
       type:
         description: |
-           which parser/fetcher to use: 'jira' | 'github' | 'gitlab' | 'gitea'
+           which parser/fetcher to use: 'jira' | 'github' | 'gitlab' | 'gitea' |
+           'forgejo' | 'openproject'
         type: string
       url:
         description: |
@@ -7930,7 +7931,7 @@ definitions:
       projectKey:
         description: |
            Jira project key, or "owner/repo" for GitHub/Gitea, or numeric project
-           id for GitLab
+           id for GitLab, or the project's id or identifier for OpenProject
         type: string
       timeMappingIdentities:
         type: object
