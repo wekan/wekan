@@ -39,6 +39,7 @@ import { parseOnenoteApi } from './onenoteApiFormat.js';
 import { SANDSTORM_APPS, sandstormParser } from './sandstorm/grainApps.js';
 import { parseKanbanflowApi } from './kanbanflowApiFormat.js';
 import { parseBasecampApi } from './basecampApiFormat.js';
+import { parseTodoistApi } from './todoistApiFormat.js';
 import { parseGoogleTasksApi } from './googletasksApiFormat.js';
 import { parseTrelloListApi } from './trelloListApiFormat.js';
 import { parseGoogleKeepApi } from './googlekeepApiFormat.js';
@@ -1369,6 +1370,7 @@ export const EXTERNAL_PARSERS = {
   kanbanflow: parseKanbanflowApi,
   basecamp: parseBasecampApi,
   googletasks: parseGoogleTasksApi,
+  todoistapi: parseTodoistApi,
   trellolist: parseTrelloListApi,
   googlekeep: parseGoogleKeepApi,
   // Calendars and chats. Mail, Slack, Google Takeout and Evernote are read on

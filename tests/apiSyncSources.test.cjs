@@ -19,6 +19,8 @@ const apiSync = require('../models/lib/apiSyncSources.js');
 const documents = {
   mstodo: { mstodo: true, lists: [{ id: 'L1', displayName: 'Errands', tasks: [{ id: 'T1', title: 'Buy milk' }, { id: 'T2', title: 'Post a letter' }] }] },
   googletasks: { googletasks: true, lists: [{ id: 'L1', title: 'Errands', tasks: [{ id: 'G1', title: 'Buy milk' }, { id: 'G2', title: 'Post a letter' }] }] },
+  todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],
+    tasks: [{ id: 'D1', content: 'Buy milk' }, { id: 'D2', content: 'Post a letter' }] },
   kanbanflow: { board: { _id: 'B1', name: 'Board', columns: [{ uniqueId: 'C1', name: 'To do' }] },
     tasks: [{ _id: 'K1', name: 'Buy milk', columnId: 'C1' }, { _id: 'K2', name: 'Post a letter', columnId: 'C1' }] },
   planka: { planka: { item: { id: 'B1', name: 'Board' }, included: { lists: [{ id: 'P', name: 'To do', position: 1 }],

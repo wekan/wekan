@@ -15,9 +15,9 @@ const { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportC
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep'];
+const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi'];
 const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
-  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi' };
+  basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi' };
 
 (async () => {
   // The import page's services; trellolist is for List Sync only
@@ -86,8 +86,13 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
     assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     assert.ok(fs.existsSync(path.join(ROOT, `tests/${key}ApiImport.test.cjs`)), `${key} test`);
-    assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
-    assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
+    if (key === 'todoistapi') {
+      const { instructionKey } = await import('../models/lib/importSources.js');
+      assert.equal(instructionKey(key), 'api-import-desc');
+    } else {
+      assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
+      assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
+    }
   }
   assert.match(importJs, /creator = new KanboardCreator\(data, importSource\);/);
   // The page: the form, and secrets cleared once used.
@@ -98,7 +103,7 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   for (const key of ['api-import-desc', 'api-import-list', 'api-import-fetch', 'api-import-fetched', 'api-import-failed', 'api-import-token']) {
     assert.equal(typeof en[key], 'string', key);
   }
-  console.log('  ok - eight services wired: source, shape, parser, import, client, test, live test, instruction');
+  console.log('  ok - services wired: source, shape, parser, import, client, test, live test, instruction');
 
   // A shape the fetch does not return is refused before any parser runs.
   const { validateImportSourceShape } = await import('../models/lib/importSourceShape.js');

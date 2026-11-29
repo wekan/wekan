@@ -23,6 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
+import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as plankaClient from '/models/lib/apiImport/planka';
 import * as trellolistClient from '/models/lib/apiImport/trellolist';
@@ -421,6 +422,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
 export const LIST_SYNC_FETCHERS = {
   mstodo: apiSyncFetcher('mstodo', () => mstodoClient),
   googletasks: apiSyncFetcher('googletasks', () => googletasksClient),
+  todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
   trellolist: apiSyncFetcher('trellolist', () => trellolistClient),

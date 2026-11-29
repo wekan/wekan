@@ -19,6 +19,7 @@
 const API_SYNC_SOURCES = {
   mstodo: { name: 'Microsoft To Do', url: 'https://graph.microsoft.com', sign: 'token' },
   googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
+  todoistapi: { name: 'Todoist', url: 'https://api.todoist.com', sign: 'token' },
   kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
   planka: { name: 'Planka', url: null, sign: 'password' },
   // The API key in the username field, the token as the credential.
@@ -59,7 +60,7 @@ function apiSyncItemCount(type, raw) {
     return (Array.isArray(raw.lists) ? raw.lists : [])
       .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);
   }
-  if (type === 'kanbanflow') {
+  if (type === 'kanbanflow' || type === 'todoistapi') {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
   }
   if (type === 'trellolist') {

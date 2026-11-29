@@ -1,0 +1,58 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+test('Todoist reads project pages, sections and active tasks through the injected request', async () => {
+  const client = await import('../models/lib/apiImport/todoistapi.js');
+  const { parseTodoistApi } = await import('../models/lib/todoistApiFormat.js');
+  const project = { id: 'P1', name: 'Errands' };
+  const credentials = { token: 'TODOIST_SECRET' };
+  const calls = [];
+  const request = async (url, options) => {
+    const parsed = new URL(url);
+    calls.push(parsed);
+    assert.equal(parsed.origin, 'https://api.todoist.com');
+    assert.ok(!url.includes(credentials.token));
+    assert.equal(options.headers.Authorization, 'Bearer TODOIST_SECRET');
+    assert.equal(options.method, 'GET');
+    const cursor = parsed.searchParams.get('cursor');
+    switch (parsed.pathname) {
+      case '/api/v1/projects': return cursor
+        ? { results: [{ id: 'P2', name: 'Archived', is_archived: true }], next_cursor: null }
+        : { results: [project], next_cursor: 'p + 2' };
+      case '/api/v1/projects/P1': return project;
+      case '/api/v1/sections': return {
+        results: [{ id: 'S1', project_id: 'P1', name: 'Inbox' }], next_cursor: null,
+      };
+      case '/api/v1/tasks': return cursor
+        ? { results: [{ id: 'T2', project_id: 'P1', parent_id: 'T1', content: 'Return bottles' }], next_cursor: null }
+        : { results: [{ id: 'T1', project_id: 'P1', section_id: 'S1', content: 'Buy milk', description: 'Organic',
+          labels: ['shopping'], due: { date: '2026-12-01' } }], next_cursor: 'tasks2' };
+      default: throw new Error('Unexpected path');
+    }
+  };
+  assert.deepEqual(await client.list(credentials, request), [project]);
+  const board = parseTodoistApi(await client.fetch(credentials, 'P1', request));
+  assert.deepEqual(board.columns, [{ title: 'Inbox' }, { title: 'Inbox (2)' }]);
+  assert.deepEqual(board.tasks.map(task => task.externalId), ['T1', 'T2']);
+  assert.deepEqual(board.tasks[0], {
+    ref: 'T1', externalId: 'T1', title: 'Buy milk', description: 'Organic', column_name: 'Inbox (2)',
+    swimlane_name: 'Default', tags: ['shopping'], date_due: '2026-12-01T00:00:00.000Z',
+  });
+  assert.equal(board.tasks[1].parent_ref, 'T1');
+  assert.ok(calls.some(url => url.searchParams.get('cursor') === 'p + 2'));
+  for (const url of calls.filter(url => /\/(tasks|sections)$/.test(url.pathname))) {
+    assert.equal(url.searchParams.get('project_id'), 'P1');
+  }
+});
+
+test('Todoist rejects invalid project IDs, malformed pages and repeated pagination cursors', async () => {
+  const client = await import('../models/lib/apiImport/todoistapi.js');
+  const credentials = { token: 'token' };
+  await assert.rejects(client.fetch(credentials, '..', () => assert.fail('made a request')), /Choose a Todoist project/);
+  await assert.rejects(client.list(credentials, async () => ({})), /invalid page/);
+  await assert.rejects(client.list(credentials, async () => ({ results: [], next_cursor: 'same' })), /repeated a page cursor/);
+  await assert.rejects(client.fetch(credentials, 'P1', async url => url.endsWith('/projects/P1')
+    ? { id: 'P1' } : { results: [{ id: 'T1', project_id: 'P2' }], next_cursor: null }), /invalid item/);
+});

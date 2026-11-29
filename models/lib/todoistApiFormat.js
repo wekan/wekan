@@ -1,0 +1,64 @@
+const DEFAULT_SWIMLANE = 'Default';
+const text = value => typeof value === 'string' ? value : '';
+
+function isoDate(value) {
+  if (!text(value)) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+
+function byOrder(field) {
+  return (a, b) => {
+    const aKey = text(a.order_key);
+    const bKey = text(b.order_key);
+    if (aKey !== bKey) return aKey < bKey ? -1 : 1;
+    return (a[field] || 0) - (b[field] || 0);
+  };
+}
+
+export function parseTodoistApi(data) {
+  if (!data?.project || typeof data.project !== 'object' || Array.isArray(data.project) ||
+      !Array.isArray(data.sections) || !Array.isArray(data.tasks)) {
+    throw new Error('Todoist data must contain a project, sections and tasks');
+  }
+
+  const columns = [{ title: 'Inbox' }];
+  const names = new Set(['Inbox']);
+  const sections = new Map();
+  for (const section of data.sections.filter(s => s?.id && !s.is_deleted && !s.is_archived).sort(byOrder('section_order'))) {
+    const base = text(section.name).trim() || 'Untitled';
+    let title = base;
+    for (let n = 2; names.has(title); n += 1) title = `${base} (${n})`;
+    names.add(title);
+    sections.set(section.id, title);
+    columns.push({ title });
+  }
+
+  const tasks = [];
+  const seen = new Set();
+  for (const task of data.tasks.filter(task => !task?.is_deleted).sort(byOrder('child_order'))) {
+    if (typeof task?.id !== 'string' || !task.id || seen.has(task.id)) throw new Error('Todoist task IDs must be unique');
+    seen.add(task.id);
+    const due = isoDate(task.due?.datetime || task.due?.date);
+    const deadline = isoDate(task.deadline?.date);
+    tasks.push({
+      ref: task.id,
+      externalId: task.id,
+      title: text(task.content).trim() || 'Untitled',
+      description: text(task.description),
+      column_name: sections.get(task.section_id) || 'Inbox',
+      swimlane_name: DEFAULT_SWIMLANE,
+      tags: Array.isArray(task.labels) ? task.labels.filter(label => typeof label === 'string' && label.trim()) : [],
+      ...(task.parent_id ? { parent_ref: task.parent_id } : {}),
+      ...(deadline || due ? { date_due: deadline || due } : {}),
+      ...(deadline && due ? { date_started: due } : {}),
+    });
+  }
+
+  return {
+    board: { name: text(data.project.name).trim() || 'Todoist', description: text(data.project.description) },
+    columns,
+    swimlanes: [{ name: DEFAULT_SWIMLANE }],
+    tasks,
+  };
+}

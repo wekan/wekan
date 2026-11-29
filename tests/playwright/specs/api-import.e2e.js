@@ -1,6 +1,6 @@
 'use strict';
 // Import from a service's API (models/lib/apiImportServices.js): the import
-// page offers the fetch form for each of the six services, the JSON a fetch
+// page offers the fetch form for each API service, the JSON a fetch
 // returns imports as a board through the page, and the server methods refuse
 // what they should. The services themselves are not reached from here: the
 // live tests (releases/live-tests/<key>-import.mjs) do that with real accounts.
@@ -16,10 +16,15 @@ const FIELDS = {
   basecamp: ['account', 'token'],
   googletasks: ['token'],
   googlekeep: ['token'],
+  todoistapi: ['token'],
 };
 
 // What each fetch returns, small.
 const FETCHED = {
+  todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
+    { id: 'T1', content: 'Buy milk', section_id: 'S1' },
+    { id: 'T2', content: 'Return bottles', section_id: 'S1', parent_id: 'T1' },
+  ] },
   mstodo: { mstodo: true, lists: [{ id: 'l1', displayName: 'Errands', tasks: [
     { id: 't1', title: 'Buy milk', status: 'notStarted', importance: 'high', body: { content: 'Two litres', contentType: 'text' },
       checklistItems: [{ displayName: 'Check the fridge', isChecked: true }] },
@@ -73,6 +78,11 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Plant tulips']);
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
+      } else if (key === 'todoistapi') {
+        expect(titles).toEqual(['Buy milk', 'Return bottles']);
+        const milk = cards.find(card => card.title === 'Buy milk');
+        expect(db.findOne('lists', { _id: milk.listId }).title).toBe('Shopping');
+        expect(cards.find(card => card.title === 'Return bottles').parentId).toBe(milk._id);
       } else {
         expect(titles).toEqual(['Ideas', 'Shopping']);
         expect(db.find('checklists', { cardId: cards.find(card => card.title === 'Shopping')._id })).toHaveLength(1);

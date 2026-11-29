@@ -60,6 +60,7 @@ export const IMPORT_SOURCES = [
   { key: 'taskwarrior', name: 'Taskwarrior', ...TEXT, files: ['.json'] },
   { key: 'focalboard', name: 'Focalboard', ...TEXT, files: ['.jsonl', '.json'] },
   { key: 'todoist', name: 'Todoist', ...TEXT, files: ['.csv'] },
+  { key: 'todoistapi', name: 'Todoist (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
   { key: 'planner', name: 'Microsoft Planner', ...EXCEL },
   // Azure DevOps Boards' "Export to CSV" of a query, and Microsoft Lists'
   // "Export to CSV" of a list.
@@ -156,7 +157,10 @@ export const isGeneralized = key => (importSource(key) || {}).creator === 'gener
 export const acceptFor = key => ((importSource(key) || {}).files || []).join(',');
 // A .zip that is one export of the tool, not a container of many files.
 export const zipIsOneExport = key => Boolean((importSource(key) || {}).zipSend);
-export const instructionKey = key => `import-board-instruction-${(importSource(key) || {}).instruction || key}`;
+export const instructionKey = key => {
+  const source = importSource(key);
+  return source?.instructionKey || `import-board-instruction-${source?.instruction || key}`;
+};
 // Whether the import page offers to fetch it from the service's API.
 export const isApiImport = key => Boolean((importSource(key) || {}).api);
 // Whether a file of this name is sent as bytes for this source.

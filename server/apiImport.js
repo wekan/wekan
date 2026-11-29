@@ -17,10 +17,11 @@ import * as basecamp from '/models/lib/apiImport/basecamp';
 import * as googletasks from '/models/lib/apiImport/googletasks';
 import * as googlekeep from '/models/lib/apiImport/googlekeep';
 import * as trellolist from '/models/lib/apiImport/trellolist';
+import * as todoistapi from '/models/lib/apiImport/todoistapi';
 
 const { apiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist };
+const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

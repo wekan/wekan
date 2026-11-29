@@ -127,13 +127,15 @@ write-back is GitLab's only). What is left:
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
   Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
   ways), Gitea, Forgejo, OpenProject, Microsoft To Do, Google Tasks,
-  KanbanFlow, Planka and a Trello list (one way). Left:
+  KanbanFlow, Planka, Todoist projects and a Trello list (one way). Left:
   - Sync of a **swimlane** and of a single **card**, with Sync settings in
     their menus, as the list's.
-  - **Asana, Todoist, ClickUp, Linear, monday.com, Notion, Wrike, Taiga,
+  - **Asana, ClickUp, Linear, monday.com, Notion, Wrike, Taiga,
     Redmine** and the other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
-    `externalId`. The npm packages for them, their licenses and why none is a
+    `externalId`. Todoist API imports active tasks; completed task history,
+    comments and write-back still need support. The npm packages for the other
+    services, their licenses and why none is a
     dependency yet are in
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Write-back** where the API allows it (Microsoft To Do, Google Tasks,
