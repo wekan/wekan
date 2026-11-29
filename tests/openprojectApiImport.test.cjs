@@ -134,3 +134,15 @@ test('OpenProject schema dates and choices become native WeKan custom fields', a
   assert.deepEqual(importedCustomFieldValues(result.tasks[0], fields).map(({ value }) => value),
     [new Date('2026-11-30T00:00:00Z'), '1', ['1', '2']]);
 });
+
+test('OpenProject exports and imports typed fields, including a comma in a choice', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const item = { cardId: '1', title: 'Task',
+    customFields: { Date: new Date('2026-11-30T10:00:00Z'), Priority: 'High', Places: ['Paris, France', 'Helsinki'] },
+    customFieldTypes: { Date: 'date', Priority: 'dropdown', Places: 'dropdownMultiSelect' } };
+  const doc = JSON.parse(JSON.stringify(formatters.openproject({ items: [item] })));
+  const [task] = parseOpenProject(doc).tasks;
+  assert.deepEqual(task.custom_fields, { ...item.customFields, Date: '2026-11-30T10:00:00.000Z' });
+  assert.deepEqual(task.custom_field_types, item.customFieldTypes);
+});

@@ -349,14 +349,25 @@ export const formatters = {
         status: { href: `urn:openproject-org:api:v3:sprints:status:${OPENPROJECT_SPRINT_STATUS[sp.state] || 'in_planning'}`,
           title: OPENPROJECT_SPRINT_TITLE[sp.state] || 'In planning' } } }));
     const fieldNames = [...new Set(all.flatMap(i => Object.keys(i.customFields || {})))];
-    const fieldKey = name => `customField${fieldNames.indexOf(name) + 1}`;
+    const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
+    const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
+    const schemaTypes = new Map([['date', 'DateTime'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption']]);
     return {
       _embedded: {
-        ...(fieldNames.length ? { schemas: [Object.fromEntries(fieldNames.map(name => [fieldKey(name), { name }]))] } : {}),
+        ...(fieldNames.length ? { schemas: [Object.fromEntries(fieldNames.map(name => [fieldKeys.get(name), { name, ...(schemaTypes.has(fieldTypes.get(name)) ? { type: schemaTypes.get(fieldTypes.get(name)) } : {}) }]))] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),
         elements: items.map(i => {
           const timeEntries = openProjectTimeEntries(i);
+          const customValues = {};
+          const customLinks = {};
+          for (const [name, value] of Object.entries(i.customFields || {})) {
+            const key = fieldKeys.get(name);
+            const type = fieldTypes.get(name);
+            if (type === 'dropdown') customLinks[key] = { title: value };
+            else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = value.map(title => ({ title }));
+            else customValues[key] = value;
+          }
           return {
             id: ids.get(i.cardId),
             subject: i.title,
@@ -367,9 +378,10 @@ export const formatters = {
             ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
-            ...Object.fromEntries(Object.entries(i.customFields || {}).map(([name, value]) => [fieldKey(name), value])),
+            ...customValues,
             _links: {
               status: { title: i.listTitle },
+              ...customLinks,
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
               ...(sprintOf(planning, i) ? { sprint: { href: `/api/v3/sprints/${sprintOf(planning, i).number}`,

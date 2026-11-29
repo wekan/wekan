@@ -150,11 +150,22 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       title: cl.title,
       items: checklistItems.filter(it => it.checklistId === cl._id).map(it => ({ title: it.title, done: Boolean(it.isFinished) })),
     }));
-    const customFields = {};
+    const customFields = Object.create(null);
+    const customFieldTypes = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       const value = field.trueValue;
       if (value === undefined || value === null || value === '') continue;
-      customFields[field.definition.name] = value;
+      const { name, type, settings } = field.definition;
+      if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
+        customFieldTypes[name] = type;
+      }
+      if (format === 'openproject' && type === 'dropdownMultiSelect' && Array.isArray(field.value)) {
+        // Keep each choice intact, including names containing commas.
+        const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item.name]));
+        customFields[name] = field.value.map(id => options.get(id) ?? id);
+      } else {
+        customFields[name] = value;
+      }
     }
     return {
       ...(format === 'jira' ? { jiraEstimate: jiraEstimateExportValue(c, estimateMapping) } : {}),
@@ -211,6 +222,7 @@ async function collect(boardId, fields, format, pageCardIds, light) {
         messageId: String(c.email.messageId || '').replace(/^<|>$/g, ''), at: iso(c.email.at),
       } } : {}),
       ...(Object.keys(customFields).length ? { customFields } : {}),
+      ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
     };
   });
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
