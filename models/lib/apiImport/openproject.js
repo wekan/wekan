@@ -9,7 +9,7 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function collection(get, path, filters = []) {
+async function collection(get, path, filters = [], onPage) {
   const elements = [];
   const seen = new Set();
   let total;
@@ -22,6 +22,7 @@ async function collection(get, path, filters = []) {
       throw new Error('Invalid OpenProject collection');
     }
     total = page.total;
+    if (onPage) onPage(page);
     for (const row of rows) {
       if (!Number.isSafeInteger(row?.id) || row.id < 1 || seen.has(row.id)) {
         throw new Error('Invalid or repeated OpenProject item');
@@ -62,6 +63,12 @@ export async function list(credentials, request) {
   return projects.map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
 }
 
+function schemaPath(link) {
+  // Resolve only the documented schema path on the configured instance.
+  const href = link?.href;
+  return typeof href === 'string' && /\/api\/v3\/work_packages\/schemas\/\d+-\d+$/.exec(href)?.[0];
+}
+
 export async function fetch(credentials, id, request, fields) {
   if (typeof id !== 'string' || !/^[1-9][0-9]{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) {
     throw new Error('Choose an OpenProject project');
@@ -70,7 +77,34 @@ export async function fetch(credentials, id, request, fields) {
   const path = `/api/v3/projects/${id}`;
   const project = await get(path);
   if (String(project?.id) !== id || typeof project.name !== 'string') throw new Error('Invalid OpenProject project');
-  const workPackages = await collection(get, `${path}/work_packages`);
+  const includeCustomFields = !fields?.length || fields.includes('custom-fields');
+  const schemas = new Map();
+  const rememberSchemas = page => {
+    const embedded = page._embedded.schemas;
+    const rows = Array.isArray(embedded) ? embedded : embedded?._embedded?.elements || embedded?.elements;
+    if (!Array.isArray(rows)) return;
+    for (const schema of rows) {
+      const path = schemaPath(schema?._links?.self);
+      if (path) schemas.set(path, schema);
+    }
+  };
+  const workPackages = await collection(get, `${path}/work_packages`, [], includeCustomFields ? rememberSchemas : undefined);
+  if (includeCustomFields) {
+    for (const workPackage of workPackages) {
+      const path = schemaPath(workPackage._links?.schema);
+      if (!path || schemas.has(path)) continue;
+      if (workPackage._embedded?.schema) {
+        schemas.set(path, workPackage._embedded.schema);
+        continue;
+      }
+      try {
+        schemas.set(path, await get(path));
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+        schemas.set(path, null);
+      }
+    }
+  }
   const elements = [];
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
@@ -80,5 +114,5 @@ export async function fetch(credentials, id, request, fields) {
     { project_id: { operator: '=', values: [id] } },
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
   ]);
-  return { _links: { self: { title: project.name } }, _embedded: { elements, ...(timeEntries ? { timeEntries } : {}) } };
+  return { _links: { self: { title: project.name } }, _embedded: { elements, ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}), ...(timeEntries ? { timeEntries } : {}) } };
 }

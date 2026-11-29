@@ -69,3 +69,29 @@ test('OpenProject JSON round-trips dated worklogs and preserves adjusted card to
   assert.equal(adjusted.spent_hours, 1);
   assert.equal(adjusted.worklogs, undefined);
 });
+
+test('OpenProject uses one schema request per work package type and preserves named fields', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const credentials = { url: 'https://example.test/work', token: 'test-key' };
+  let schemaRequests = 0;
+  const request = async url => {
+    const { origin, pathname } = new URL(url);
+    assert.equal(origin, 'https://example.test');
+    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
+    if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [1, 2].map(id => ({
+      id, customField7: id * 2, _links: { schema: { href: 'https://ignored.test/api/v3/work_packages/schemas/1-2' } },
+    })) } };
+    if (pathname.endsWith('/schemas/1-2')) {
+      schemaRequests += 1;
+      return { customField7: { name: 'Effort', type: 'Integer' } };
+    }
+    if (pathname.endsWith('/time_entries')) return { total: 0, _embedded: { elements: [] } };
+    assert.fail(pathname);
+  };
+  const result = await client.fetch(credentials, '1', request, ['custom-fields']);
+  assert.deepEqual(parseOpenProject(result).tasks.map(task => task.custom_fields), [{ Effort: 2 }, { Effort: 4 }]);
+  assert.equal(schemaRequests, 1);
+  await client.fetch(credentials, '1', request, ['dates']);
+  assert.equal(schemaRequests, 1);
+});
