@@ -103,9 +103,22 @@ text, with its people, watchers, worklogs and attachments, checked against
 **OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
 **Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
 too. The Problems panel shows the latest History integrity check and opens
-Data health findings for review.
+Data health findings for review. Todoist projects can be imported, and
+their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
+
+**Todoist**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/48be13689c98ee800626861ad26f32375c548d57">Import Todoist projects and sync their active tasks</a>. Thanks to xet7.</summary>
+
+Choose a Todoist project with an API token. Import creates lists from
+sections and keeps active tasks, descriptions, labels, due dates and
+parent links. List Sync reads the selected project's active tasks into
+one WeKan list, matching cards by Todoist task ID.
+
+</details>
 
 **Admin Panel / Problems**
 

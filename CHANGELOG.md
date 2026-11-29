@@ -12,7 +12,8 @@ text, with its people, watchers, worklogs and attachments, checked against
 **OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
 **Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
 too. The Problems panel shows the latest History integrity check and opens
-Data health findings for review.
+Data health findings for review. Todoist projects can be imported, and
+their active tasks can sync into a WeKan list.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
