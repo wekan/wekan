@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Project import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3832b2bcf5ba49c7f0b9964185d95e871990a43f">Import several Jira or OpenProject projects at once</a>. Thanks to xet7.</summary>
+
+Choose projects from the API results and import them as separate WeKan
+boards using the selected import fields. The result lists each project
+individually so a failed project can be retried.
+
+</details>
+
 **Jira import**
 
 <details>
