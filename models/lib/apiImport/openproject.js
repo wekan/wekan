@@ -62,7 +62,7 @@ async function readWorkPackageDetails(get, workPackage, fields) {
   return { ...workPackage, _embedded: embedded };
 }
 
-async function readPlanning(get, workPackages, kind) {
+export async function readOpenProjectPlanning(get, workPackages, kind) {
   const records = new Map();
   const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);
   for (const item of workPackages) {
@@ -146,7 +146,7 @@ export async function fetch(credentials, id, request, fields) {
   ]);
   const planning = !fields?.length || fields.includes('scrum');
   const [versions, sprints] = planning
-    ? await Promise.all(['version', 'sprint'].map(kind => readPlanning(get, elements, kind))) : [[], []];
+    ? await Promise.all(['version', 'sprint'].map(kind => readOpenProjectPlanning(get, elements, kind))) : [[], []];
   return { _links: { self: { title: project.name } }, _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),

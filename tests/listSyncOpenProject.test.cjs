@@ -18,10 +18,10 @@ const { pathToFileURL } = require('node:url');
 
 const root = path.join(__dirname, '..');
 
-function harness(responses) {
+function harness(responses, extras = {}) {
   const calls = [];
   const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
-    ...require('../models/lib/listSyncIssueDetails.js'),
+    ...require('../models/lib/listSyncIssueDetails.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
       const response = responses.shift();
@@ -117,4 +117,31 @@ test('the coverage report reads a work package collection', () => {
   assert.equal(converted(jira({ issues: [{ key: 'A-1', fields: { description: 'h1. x' } }] })), true);
   assert.equal(converted(jira({ wekanTextFormat: 'markdown', issues: [{ key: 'A-1', fields: { description: '# x' } }] })), false);
   assert.ok(!jira({ wekanTextFormat: 'markdown', issues: [] }).rows.some(r => r.path === '/wekanTextFormat'));
+});
+
+test('OpenProject Sync carries sprint and version planning only when selected', async () => {
+  const { readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
+  const planning = require('../models/lib/listSyncPlanning.js');
+  const fields = ['sprint', 'releases'];
+  const item = wp(1, 'One');
+  item._links.sprint = { href: '/api/v3/sprints/2', title: 'Old title' };
+  item._links.version = { href: '/api/v3/versions/3' };
+  const absent = wp(2, 'No links');
+  const empty = wp(3, 'Removed links');
+  empty._links.sprint = { href: null };
+  empty._links.version = { href: null };
+  const { context, calls } = harness([
+    { body: { total: 3, _embedded: { elements: [item, absent, empty] } } },
+    { body: { id: 2, name: 'Sprint', startDate: '2026-11-30', finishDate: '2026-12-07' } },
+    { body: { id: 3, name: 'Version', endDate: '2026-12-10' } },
+  ], { readOpenProjectPlanning });
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
+  const selected = planning.syncPlanningFields({ type: 'openproject', fields });
+  const records = planning.sourcePlanning('openproject', raw, selected);
+  assert.equal(records.get('1').sprint.name, 'Sprint');
+  assert.equal(records.get('1').sprint.plannedStart.toISOString(), '2026-11-30T00:00:00.000Z');
+  assert.equal(records.get('1').releases[0].name, 'Version');
+  assert.equal(records.has('2'), false);
+  assert.deepEqual(records.get('3'), { sprint: null, releases: [] });
+  assert.equal(calls.length, 3);
 });

@@ -26,7 +26,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       storyPoints: mapped('custom_fields'),
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
-        version: link('tags'), parent: link('parent_ref') } };
+        version: planning('releases', link('tags')), sprint: planning('sprint', undefined), parent: link('parent_ref') } };
   }
   if (type === 'jira') {
     const fields = issue.fields || {};

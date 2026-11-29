@@ -29,7 +29,7 @@ const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
 // when the settings are saved, never silently ignored.
 const SOURCE_PLANNING = {
-  jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'],
+  jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
   github: ['releases'], gitea: ['releases'], forgejo: ['releases'],
 };
 const NAME_MAX = 200;
@@ -167,19 +167,57 @@ function issuesPlanning(issue, fields) {
   return result;
 }
 
+function openProjectIssuePlanning(issue, fields, records) {
+  const out = {};
+  for (const [field, kind] of [['sprint', 'sprint'], ['releases', 'version']]) {
+    if (!fields.includes(field)) continue;
+    const link = issue._links?.[kind];
+    if (link === null || link?.href === null) {
+      out[field] = kind === 'sprint' ? null : [];
+      continue;
+    }
+    const href = link?.href;
+    const id = typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
+    if (!id) continue;
+    const record = records[kind].get(id) || issue._embedded?.[kind];
+    const name = nameOf(record?.name || link.title);
+    const notes = text(record?.description?.raw ?? record?.description);
+    if (kind === 'sprint') {
+      const state = record?._links?.status?.href;
+      if (typeof state === 'string' && state.endsWith(':completed')) continue;
+      const sprint = sprintRecord(id, name, true, { goal: notes,
+        ...plannedDates(record?.startDate, record?.finishDate) });
+      if (sprint) out.sprint = sprint;
+    } else {
+      const release = releaseRecord(id, name, record?.status === 'closed', {
+        notes, ...plannedDates(record?.startDate, record?.endDate),
+      });
+      if (release) out.releases = [release];
+    }
+  }
+  return out;
+}
+
 // Every issue's planning, by the external id its task carries
 // (models/lib/externalParsers.js): Jira's key, GitLab's iid, the number
 // otherwise. `fields` are the selected planning fields.
 function sourcePlanning(type, raw, fields) {
   const result = new Map();
   if (!fields.length) return result;
-  const issues = Array.isArray(raw) ? raw : (raw && raw.issues) || [];
+  const embedded = raw?._embedded;
+  const openProject = type === 'openproject';
+  const issues = Array.isArray(raw) ? raw : (openProject ? embedded?.elements : raw?.issues) || [];
+  const records = openProject ? {
+    sprint: new Map((embedded?.sprints || []).map(record => [String(record.id), record])),
+    version: new Map((embedded?.versions || []).map(record => [String(record.id), record])),
+  } : null;
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint : null;
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;
     if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField); }
     else if (type === 'gitlab') { id = issue.iid ?? issue.id; planning = gitlabIssuePlanning(issue, fields); }
+    else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records); }
     else { if (issue.pull_request) continue; id = issue.number ?? issue.id; planning = issuesPlanning(issue, fields); }
     if (id === undefined || id === null) continue;
     if (Object.keys(planning).length) result.set(String(id), planning);

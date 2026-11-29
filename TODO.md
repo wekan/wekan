@@ -177,7 +177,8 @@ write-back is GitLab's only). What is left:
   so how an imported row behaves under undo needs a decision first - and the
   voters (a search gives only the count, which is imported); from OpenProject
   its journals (history), time entry Sync, custom field types without a WeKan equivalent, and its
-  sprints and versions in Sync (Sync offers it title and description). Each is
+  other work package fields in Sync. Linked OpenProject sprints and versions
+  are available in List Sync. Each remaining record is
   imported, shown on the card or board, exported back, and kept by Sync.
   Watchers, affected versions, worklog entries, web links, votes and the
   markup's images came in on 2026-11-28 for Jira, and OpenProject is a Sync
