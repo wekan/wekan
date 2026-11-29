@@ -108,6 +108,17 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject time entries**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3f93cc119c2e7fd23f91c24fc2eb71b3462216dc">Import individual work package time entries</a>. Thanks to xet7.</summary>
+
+OpenProject API import fetches the selected project's work package time
+entries when the account can read them. The importer records their hours,
+dates, authors and notes on the corresponding WeKan cards.
+
+</details>
+
 **Project import**
 
 <details>
