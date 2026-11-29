@@ -24,7 +24,7 @@ test('admin can view live Meteor instrumentation while a regular user cannot', a
 
 test('Problems exposes history status and aggregate CSVs to site administrators', async ({ page, adminUser, user }) => {
   await loginWithToken(page, adminUser.id, adminUser.token);
-  await navigateInApp(page, '/admin/problems/security');
+  await navigateInApp(page, '/admin/problems/security-report');
   const history = page.locator('.admin-problem-item').filter({ has: page.getByRole('heading', { name: 'History' }) });
   await expect(history.getByText('Last Run', { exact: false })).toBeVisible();
   await expect(history.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /history-integrity\.csv/);
