@@ -11,6 +11,7 @@ make changes there.
 through its API. **List Sync** can look up projects, narrow them by status,
 and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
+**Redmine** projects can be imported or synced one way into a list.
 **History** shows readable archive and restore statuses.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
