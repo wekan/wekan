@@ -96,7 +96,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.37 2026-11-30 WeKan ® release
 
 **In short:** Jira imports from **Jira Server and Data Center** as formatted
 text, with its people, watchers, worklogs and attachments, checked against

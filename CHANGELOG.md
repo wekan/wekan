@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.37 2026-11-30 WeKan ® release
 
 Jira imports from **Jira Server and Data Center** as formatted
 text, with its people, watchers, worklogs and attachments, checked against
@@ -15,7 +15,7 @@ too. The Problems panel shows the latest History integrity check and opens
 Data health findings for review. Todoist projects can be imported, and
 their active tasks can sync into a WeKan list.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.37](CHANGELOG-big.md#v1337-2026-11-30-wekan--release)
 
 # v13.36 2026-11-27 WeKan ® release
 
@@ -56,17 +56,3 @@ instead of French and invented words. Omi gets its Gitea orphan strings in every
 language, and the Azure Blob test no longer hangs.
 
 [All changes in v13.33](CHANGELOG-big.md#v1333-2026-11-26-wekan--release)
-
-# v13.32 2026-11-25 WeKan ® release
-
-Every bundle, snap and Docker image is **about 220 MiB
-smaller**: translations are one copy on the server, and neither a test build's
-files, the TypeScript compiler nor Azure's sign-in libraries ship any more.
-Languages that are a copy of another, such as en-IT, no longer fail on the
-server. Minicards are **compact again**, and their caret and menu can be
-hidden; the health checks survive odd data and a nightly **mongodump**. The
-Docker image's start no longer logs paths read
-from the environment, as **GitHub CodeQL** found, and the documentation says
-the license rule plainly: **permissive licenses, no GPL**.
-
-[All changes in v13.32](CHANGELOG-big.md#v1332-2026-11-25-wekan--release)
