@@ -5,6 +5,16 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Jira** and **OpenProject** imports can load a selected project
+through its API. **List Sync** can look up projects, narrow them by status,
+and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
+import, export and Sync carry more work-package and Scrum planning details.
+**History** shows readable archive and restore statuses.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.37 2026-11-30 WeKan ® release
 
 Jira imports from **Jira Server and Data Center** as formatted

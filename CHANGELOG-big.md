@@ -96,15 +96,13 @@ Which databases WeKan supports
 
 </details>
 
-# v13.37 2026-11-30 WeKan ® release
+# Upcoming WeKan ® release
 
-**In short:** Jira imports from **Jira Server and Data Center** as formatted
-text, with its people, watchers, worklogs and attachments, checked against
-**OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
-**Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
-too. The Problems panel shows the latest History integrity check and opens
-Data health findings for review. Todoist projects can be imported, and
-their active tasks can sync into a WeKan list.
+**In short:** **Jira** and **OpenProject** imports can load a selected project
+through its API. **List Sync** can look up projects, narrow them by status,
+and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
+import, export and Sync carry more work-package and Scrum planning details.
+**History** shows readable archive and restore statuses.
 
 This release adds the following new features:
 
@@ -344,6 +342,32 @@ and fetches all pages of work packages from the chosen project. The
 existing OpenProject importer uses that data to create a board.
 
 </details>
+
+This release fixes the following bug:
+
+**History**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8f105e9efe83ecc46c19ec60aa8d21f5bfd9866c">Show readable archive and restore statuses</a>. Thanks to xet7.</summary>
+
+History displays translated status text for archive changes. A Chromium
+regression test verifies that List Sync saves the previous title and
+description and shows their replacements and the archive status in the
+list's History.
+
+</details>
+
+# v13.37 2026-11-30 WeKan ® release
+
+**In short:** Jira imports from **Jira Server and Data Center** as formatted
+text, with its people, watchers, worklogs and attachments, checked against
+**OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
+**Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
+too. The Problems panel shows the latest History integrity check and opens
+Data health findings for review. Todoist projects can be imported, and
+their active tasks can sync into a WeKan list.
+
+This release adds the following new features:
 
 **Todoist**
 
