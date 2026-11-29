@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**List Sync project selection**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0f88e8279705bfc7299601d1f4096295294109c2">Look up Jira and OpenProject projects from Sync settings</a>. Thanks to xet7.</summary>
+
+Enter the instance address and credentials, then choose a project from
+the server's list. Changing the sign-in or the source clears old results.
+
+</details>
+
 **Jira List Sync**
 
 <details>
