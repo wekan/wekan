@@ -11,6 +11,7 @@ import { getCurrentCpu } from '/server/lib/cpuMonitor';
 import { getCurrentMemory } from '/server/lib/ramMonitor';
 import { getCurrentDisks } from '/server/lib/diskMonitor';
 import { dataHealthNow } from '/server/lib/dataHealthScan';
+import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 
 // Admin-gated methods behind the Admin Panel / Problems "Status" overview. The
 // same data is available without the Admin Panel via `snap run wekan.problems`.
@@ -55,6 +56,11 @@ Meteor.methods({
       dataHealthNow(),
     ]);
     return { overview, loginProblems, dataHealth };
+  },
+
+  async historyIntegrityStatus() {
+    await requireAdmin();
+    return (await latestHistoryIntegrityScan()) || null;
   },
 
   // Just the in-progress migrations/repairs (cheap; polled by the Status page).

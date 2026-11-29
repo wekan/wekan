@@ -67,6 +67,26 @@ template(name="officeReport")
   +tablePage(tablePageData)
 
 template(name="eventStreamReport")
+  if isSecurityReport
+    section.admin-problem-item
+      h2 {{_ 'history'}}
+      each historyIntegrityCsvLinks
+        a.button(href="{{url}}" download)
+          i.fa.fa-download
+          | {{_ labelKey}}
+      with historyIntegrityScan
+        p {{_ 'last-run'}}: {{at}}
+        dl
+          dt Checked history rows
+          dd {{checked}}
+          dt Checksum mismatches
+          dd {{checksumMismatches}}
+          dt Concurrent history forks (undo unavailable for affected changes)
+          dd {{concurrentForks}}
+          dt Other integrity findings
+          dd {{otherFailures}}
+      else
+        p {{_ 'last-run'}}: {{_ 'data-health-never-run'}}
   //- Security / Speed / Tests / CPU usage all render through the shared table
   //- page (docs/Features/Table.md). CPU usage additionally passes the live
   //- figure as the status row between the title and the controls.

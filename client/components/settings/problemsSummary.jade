@@ -1,6 +1,10 @@
 template(name="problemsSummary")
   .global-search-results-list-wrapper
     h1 {{_ 'summary'}}
+    each summaryCsvLinks
+      a.button(href="{{url}}" download)
+        i.fa.fa-download
+        | {{_ labelKey}}
 
     //- Status overview: migrations / repairs in progress + detected problems.
     //- Same data as `snap run wekan.problems`.
@@ -25,6 +29,51 @@ template(name="problemsSummary")
                 span.admin-problem-count {{problem.count}}
               br
               span.quiet {{problem.detail}}
+              if detailedHealthCheck problem.checkId
+                .admin-problem-actions
+                  button.js-health-details(type="button" data-check=problem.checkId aria-expanded="{{#if healthDetailsFor problem.checkId}}true{{else}}false{{/if}}") {{_ 'details'}}
+                with healthDetailsFor problem.checkId
+                  if loading
+                    +spinner
+                  else if error
+                    p.error(role="alert") {{error}}
+                  else
+                    unless rows.length
+                      p {{_ 'no-results'}}
+                    ul
+                      each row in rows
+                        li
+                          if healthBoardUrl row
+                            a(href="{{healthBoardUrl row}}") {{#if row.title}}{{row.title}}{{else}}{{row.boardId}}{{/if}}
+                          if row.number
+                            span  · {{_ 'card-number'}} {{row.number}}
+                            ul
+                              each card in row.cards
+                                li
+                                  if healthCardUrl row card._id
+                                    a(href="{{healthCardUrl row card._id}}") {{#if card.title}}{{card.title}}{{else}}{{card._id}}{{/if}}
+                                  else
+                                    span {{card._id}}
+                          if row.members.length
+                            form.js-health-members(data-board=row.boardId)
+                              label
+                                | {{_ 'members'}}
+                                select(name="member" required)
+                                  option(value="") {{_ 'members'}}
+                                  each row.members
+                                    option(value=id) {{label}}
+                              button(type="submit") {{_ 'board-admin'}}
+                              span.js-health-member-error.error(role="alert")
+                    if offset
+                      button.js-health-page(type="button" data-step="-10") {{_ 'previous'}}
+                    if hasNext
+                      button.js-health-page(type="button" data-step="10") {{_ 'next'}}
+              else if problem.examples.length
+                details
+                  summary {{_ 'details'}}
+                  ul
+                    each problem.examples
+                      li {{this}}
               //- Broken cards are one of the two detected problems the admin can
               //- fix from here: run the repair migration over every board.
               if isBrokenCards problem

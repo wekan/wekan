@@ -21,7 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');
 
-const { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dedupeMembers } = require('../models/lib/dataHealth.js');
+const { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dataHealthDetailPage, dedupeMembers } = require('../models/lib/dataHealth.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -92,6 +92,8 @@ function fakeDb(data, hooks = {}) {
           if (data.noAggregate) throw new Error('aggregate not supported');
           let rows = all(name);
           for (const stage of pipeline) {
+            if (stage.$skip) rows = rows.slice(stage.$skip);
+            if (stage.$limit) rows = rows.slice(0, stage.$limit);
             if (stage.$match) rows = rows.filter(d => matches(d, stage.$match));
             if (stage.$group) {
               const groups = new Map();
@@ -555,14 +557,31 @@ async function test(name, fn) { await fn(); passed += 1; console.log('  ok -', n
     assert.deepStrictEqual(dataHealthProblems(null), []);
   });
 
+  await test('details match scan groups, omit archived cards, and show active members only', async () => {
+    const data = sample();
+    data.users.find(user => user._id === 'u2').username = 'member';
+    data.boards[2].members.push({ userId: 'u3', isActive: false }, { userId: 'ghost', isActive: true });
+    data.cards.push({ _id: 'archived', boardId: 'A', cardNumber: 1, archived: true });
+    const db = fakeDb(data);
+    const [duplicate] = await dataHealthDetailPage(db, 'card-duplicate-number', 0, 1);
+    assert.strictEqual(duplicate.boardId, 'A');
+    assert.strictEqual(duplicate.number, 1);
+    assert.deepStrictEqual(duplicate.cards.map(c => c._id), ['ok', 'nolist', 'twin']);
+    assert.deepStrictEqual(await dataHealthDetailPage(db, 'card-duplicate-number', 1, 1), []);
+    const [board] = await dataHealthDetailPage(db, 'board-no-admin', 0, 1);
+    assert.strictEqual(board.boardId, 'C');
+    assert.deepStrictEqual(board.members, [{ id: 'u2', label: 'member' }]);
+    assert.deepStrictEqual(await dataHealthDetailPage(db, 'board-no-admin', 1, 1), []);
+  });
+
   await test('the server wiring: nightly, one pod at a time, admin-only methods, shown in Problems', () => {
     const server = read('server/lib/dataHealthScan.js');
     assert.match(server, /runWhenCpuLow\('data health scan'/);
     assert.match(server, /NIGHT_HOURS\.includes\(new Date\(\)\.getHours\(\)\)/);
     assert.match(server, /runningSince/);   // the claim that keeps it to one pod
     const methods = read('server/methods/dataHealth.js');
-    for (const m of ['dataHealthScanNow', 'repairDataHealth']) assert.match(methods, new RegExp(`async ${m}\\(`));
-    assert.strictEqual((methods.match(/await requireAdmin\(\);/g) || []).length, 2);
+    for (const m of ['dataHealthScanNow', 'repairDataHealth', 'dataHealthDetails', 'dataHealthPromoteBoardMember']) assert.match(methods, new RegExp(`async ${m}\\(`));
+    assert.strictEqual((methods.match(/await requireAdmin\(\);/g) || []).length, 4);
     assert.match(read('server/lib/systemStatus.js'), /dataHealthProblemsNow\(\)/);
     assert.match(read('server/imports.js'), /import '\/server\/lib\/dataHealthScan';/);
     assert.match(read('server/imports.js'), /import '\/server\/methods\/dataHealth';/);

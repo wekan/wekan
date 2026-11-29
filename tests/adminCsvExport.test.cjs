@@ -45,6 +45,20 @@ test('the columns of each dataset, in order', () => {
   assert.equal(C.dataset('__proto__'), null, 'no dataset from the prototype');
 });
 
+test('Problems CSVs contain aggregate results and keep zeroes', () => {
+  assert.equal(C.rowLine(C.dataset('history-integrity'), {
+    at: new Date('2026-11-29T00:08:00Z'), checked: 31922, checksumMismatches: 0,
+    concurrentForks: 35, failures: 35, reported: 0, detail: 'sensitive detail',
+  }), '2026-11-29T00:08:00.000Z,31922,0,35,35,0\r\n');
+  assert.equal(C.rowLine(C.dataset('problems-summary'), {
+    section: 'problems', id: 'broken-cards', count: 57, severity: 'warning', detail: 'sensitive detail',
+  }), 'problems,broken-cards,57,warning\r\n');
+  assert.equal(C.rowLine(C.dataset('problems-speed'), {
+    _id: 'warning', groups: 2, events: 10, ip: 'example',
+  }), 'warning,2,10\r\n');
+  assert.equal(C.dataset('problems-users'), null);
+});
+
 test('board-roles: one row per ACTIVE member, with the role and the username', () => {
   const board = { _id: 'b1', title: 'Plan', members: [
     { userId: 'u1', isActive: true, isAdmin: true }, { userId: 'u2', isActive: true, isCommentOnly: true },
@@ -59,7 +73,7 @@ test('board-roles: one row per ACTIVE member, with the role and the username', (
 // none of them is a secret.
 test('negative: no dataset reads or writes a password, token, two-factor secret or key', () => {
   for (const [name, spec] of Object.entries(C.DATASETS)) {
-    for (const field of Object.keys(spec.fields)) {
+    for (const field of Object.keys(spec.fields || {})) {
       assert.doesNotMatch(field, /services|password|token|secret|hash|key|passkey|sqrl|2fa|twoFactor/i, `${name}: ${field}`);
     }
     for (const [header] of spec.columns) {

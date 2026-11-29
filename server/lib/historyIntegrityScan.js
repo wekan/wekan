@@ -18,6 +18,13 @@ const BATCH = 500;
 export const HistoryIntegrityReported = new Mongo.Collection('historyIntegrityReported');
 HistoryIntegrityReported.deny({ insert: () => true, update: () => true, remove: () => true });
 
+export const HistoryIntegrityStatus = new Mongo.Collection('historyIntegrityStatus');
+HistoryIntegrityStatus.deny({ insert: () => true, update: () => true, remove: () => true });
+
+export function latestHistoryIntegrityScan() {
+  return HistoryIntegrityStatus.findOneAsync('latest');
+}
+
 async function firstReport(failure) {
   try {
     await HistoryIntegrityReported.rawCollection().insertOne({
@@ -59,6 +66,7 @@ export async function runHistoryIntegrityScan() {
   const raw = ChangeHistory.rawCollection();
   const boardIds = await raw.distinct('boardId', { integrityHash: { $nin: [null, ''] } });
   let checked = 0, failures = 0, reported = 0;
+  let checksumMismatches = 0, concurrentForks = 0;
   for (const boardId of boardIds) {
     await pauseIfBusy(PAUSE_MS);
     const verifier = historyVerifier();
@@ -74,10 +82,14 @@ export async function runHistoryIntegrityScan() {
     }
     for (const failure of verifier.finish()) {
       failures += 1;
+      if (failure.reason === 'checksum-mismatch') checksumMismatches += 1;
+      if (isConcurrentFork(failure)) concurrentForks += 1;
       if (await firstReport(failure)) { reported += 1; report(failure); }
     }
   }
-  return { checked, failures, reported };
+  const result = { at: new Date(), checked, failures, reported, checksumMismatches, concurrentForks };
+  await HistoryIntegrityStatus.upsertAsync('latest', { $set: result });
+  return result;
 }
 
 if (Meteor.isServer && process.env.WEKAN_HISTORY_INTEGRITY_SCAN !== 'false') {

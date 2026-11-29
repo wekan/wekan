@@ -42,7 +42,18 @@ function csvLine(cells) {
 const yesNo = v => (v === true ? 'yes' : 'no');
 const firstEmail = u => (Array.isArray(u.emails) && u.emails[0] && u.emails[0].address) || '';
 
+const PROBLEM_COUNT_STREAMS = ['speed', 'tests', 'cpu', 'ram', 'disk', 'database', 'integrity', 'mail', 'api'];
+const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream => [`problems-${stream}`, {
+  stream,
+  columns: [
+    ['severity', r => r._id || ''],
+    ['groups', r => r.groups],
+    ['events', r => r.events],
+  ],
+}]));
+
 const DATASETS = Object.freeze({
+  ...problemCountDatasets,
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },
@@ -110,6 +121,24 @@ const DATASETS = Object.freeze({
       ['last username', e => e.username],
       ['last IP', e => e.ip],
       ['detail', e => e.detail],
+    ],
+  },
+  'problems-summary': {
+    columns: [
+      ['section', r => r.section],
+      ['check', r => r.id],
+      ['count', r => r.count],
+      ['severity', r => r.severity],
+    ],
+  },
+  'history-integrity': {
+    columns: [
+      ['completed', r => r.at],
+      ['checked rows', r => r.checked],
+      ['checksum mismatches', r => r.checksumMismatches],
+      ['concurrent forks', r => r.concurrentForks],
+      ['total findings', r => r.failures],
+      ['newly reported', r => r.reported],
     ],
   },
   'data-access': {

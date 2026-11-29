@@ -1010,6 +1010,17 @@ Template.instrumentationReport.events({
 
 Template.eventStreamReport.onCreated(function () {
   this.stream = this.data.stream;
+  this.historyIntegrity = new ReactiveVar(null);
+  if (this.stream === 'security') {
+    const loadHistoryIntegrity = () => {
+      if (!Meteor.userId()) return;
+      Meteor.call('historyIntegrityStatus', (error, status) => {
+        if (!error) this.historyIntegrity.set(status);
+      });
+    };
+    this.autorun(loadHistoryIntegrity);
+    this.historyIntegrityTimer = Meteor.setInterval(loadHistoryIntegrity, 30000);
+  }
   this.page = new ReactiveVar(1);
   this.total = new ReactiveVar(0);
   this.rows = new ReactiveVar([]);
@@ -1055,6 +1066,7 @@ Template.eventStreamReport.onCreated(function () {
 });
 
 Template.eventStreamReport.onDestroyed(function () {
+  if (this.historyIntegrityTimer) Meteor.clearInterval(this.historyIntegrityTimer);
   if (this.cpuTimer) Meteor.clearInterval(this.cpuTimer);
 });
 
@@ -1193,6 +1205,20 @@ function diskStatus(current) {
 }
 
 Template.eventStreamReport.helpers({
+  isSecurityReport() {
+    return Template.instance().stream === 'security';
+  },
+  historyIntegrityCsvLinks() {
+    return adminCsvLinks([{ name: 'history-integrity', labelKey: 'export-csv' }]);
+  },
+  historyIntegrityScan() {
+    const status = Template.instance().historyIntegrity.get();
+    return status && {
+      ...status,
+      at: formatEventAt(status.at),
+      otherFailures: status.failures - status.checksumMismatches - status.concurrentForks,
+    };
+  },
   tablePageData() {
     const t = Template.instance();
     const rows = t.rows.get() || [];
@@ -1206,7 +1232,8 @@ Template.eventStreamReport.helpers({
       // means WITH_API is off.
       emptyKey: t.stream === 'api' ? 'api-no-calls' : 'no-new-problems',
       // WP-10: every summarised security problem, for an incident report.
-      csvLinks: t.stream === 'security' ? adminCsvLinks([{ name: 'security', labelKey: 'export-csv' }]) : [],
+      csvLinks: t.stream === 'security' ? adminCsvLinks([{ name: 'security', labelKey: 'export-csv' }])
+        : adminCsvLinks([{ name: `problems-${t.stream}`, labelKey: 'export-csv' }]),
       searchTerm: t.search.get(),
       header: buildHeader(columnsFor(t.stream)),
       rows: buildRows(rows, columnsFor(t.stream)),

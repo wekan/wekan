@@ -9,6 +9,8 @@
 import { WebApp } from 'meteor/webapp';
 import { MongoInternals } from 'meteor/mongo';
 import { recordAdminRouteAction } from '/server/lib/adminRouteAudit';
+import { getProblemsOverview } from '/server/lib/systemStatus';
+import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
@@ -41,11 +43,34 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   }
   await recordAdminRouteAction(user, 'exportAdminCsv', [match[1]], ip);
 
+  let reportRows;
+  if (match[1] === 'problems-summary') {
+    const overview = await getProblemsOverview();
+    reportRows = [
+      ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
+      ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
+    ];
+  } else if (match[1] === 'history-integrity') {
+    const result = await latestHistoryIntegrityScan();
+    reportRows = result ? [result] : [];
+  } else if (spec.stream) {
+    reportRows = await collection('eventlog').aggregate([
+      { $match: { stream: spec.stream } },
+      { $group: { _id: '$severity', groups: { $sum: 1 }, events: { $sum: { $ifNull: ['$count', 1] } } } },
+      { $sort: { _id: 1 } },
+    ]).toArray();
+  }
+
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', attachmentDisposition(filename(match[1])));
   res.setHeader('Cache-Control', 'no-store');
   // A byte-order mark, so a spreadsheet reads the file as UTF-8.
   res.write(`\uFEFF${headerLine(spec)}`);
+  if (reportRows) {
+    for (const row of reportRows) res.write(rowLine(spec, row));
+    res.end();
+    return;
+  }
   const cursor = collection(spec.collection)
     .find(spec.query || {}, { projection: spec.fields, sort: spec.sort })
     .limit(MAX_ROWS);

@@ -1,3 +1,5 @@
+import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
+import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { TAPi18n } from '/imports/i18n';
 
 // Admin Panel → Problems → Summary page: a checkbox list of problem areas
@@ -42,6 +44,15 @@ Template.problemsSummary.onCreated(function () {
   this.status = new ReactiveVar(null);
   // Data health: which check is being repaired, which waits for its
   // confirming second click, and what each repair said.
+  this.healthDetails = new ReactiveVar(null);
+  this.loadHealthDetails = (checkId, offset) => {
+    const request = { checkId, offset, loading: true };
+    this.healthDetails.set(request);
+    Meteor.call('dataHealthDetails', checkId, offset, (error, page) => {
+      if (this.healthDetails.get() !== request) return;
+      this.healthDetails.set({ checkId, offset, ...page, error: error?.reason || error?.message });
+    });
+  };
   this.dataHealthRepairing = new ReactiveVar(null);
   this.dataHealthConfirming = new ReactiveVar(null);
   this.dataHealthResults = new ReactiveVar({});
@@ -66,6 +77,23 @@ Template.problemsSummary.onDestroyed(function () {
 });
 
 Template.problemsSummary.helpers({
+  summaryCsvLinks() {
+    return adminCsvLinks([{ name: 'problems-summary', labelKey: 'export-csv' }]);
+  },
+  detailedHealthCheck(checkId) {
+    return checkId === 'board-no-admin' || checkId === 'card-duplicate-number';
+  },
+  healthDetailsFor(checkId) {
+    const state = Template.instance().healthDetails.get();
+    return state?.checkId === checkId ? state : null;
+  },
+  healthBoardUrl(row) {
+    return row.boardId ? FlowRouter.path('board', { id: row.boardId, slug: row.slug || 'board' }) : '';
+  },
+  healthCardUrl(row, cardId) {
+    return row.boardId ? FlowRouter.path('card', { boardId: row.boardId, slug: row.slug || 'board', cardId }) : '';
+  },
+
   areas() {
     return Template.instance().areas.get();
   },
@@ -146,6 +174,34 @@ Template.problemsSummary.helpers({
 });
 
 Template.problemsSummary.events({
+  'click .js-health-details'(event, template) {
+    const checkId = event.currentTarget.dataset.check;
+    if (template.healthDetails.get()?.checkId === checkId) template.healthDetails.set(null);
+    else template.loadHealthDetails(checkId, 0);
+  },
+  'click .js-health-page'(event, template) {
+    const state = template.healthDetails.get();
+    template.loadHealthDetails(state.checkId, state.offset + Number(event.currentTarget.dataset.step));
+  },
+  'submit .js-health-members'(event, template) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const memberId = form.elements.member.value;
+    const submit = form.querySelector('button[type=submit]');
+    if (!memberId || submit.disabled) return;
+    submit.disabled = true;
+    Meteor.call('dataHealthPromoteBoardMember', form.dataset.board, memberId, error => {
+      if (error) {
+        submit.disabled = false;
+        form.querySelector('.js-health-member-error').textContent = error.reason || error.message;
+        return;
+      }
+      const state = template.healthDetails.get();
+      if (state?.checkId === 'board-no-admin') template.loadHealthDetails(state.checkId, state.offset);
+      template.reload();
+    });
+  },
+
   // Run the broken-card repair migration over every board. The button stays
   // disabled while it runs; when it finishes the overview is reloaded so the
   // "Broken cards N" count reflects the repair straight away.

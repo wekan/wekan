@@ -219,6 +219,62 @@ function deadFieldValues(card, fieldBoards) {
     !(v._id && (fieldBoards.get(str(v._id)) || []).includes(str(card.boardId))));
 }
 
+const duplicateCardNumberStages = [
+  { $match: { archived: false, cardNumber: { $gt: 0 } } },
+  { $group: { _id: { b: '$boardId', n: '$cardNumber' }, c: { $sum: 1 } } },
+  { $match: { c: { $gt: 1 } } },
+];
+
+function lacksBoardAdmin(board, users) {
+  const members = Array.isArray(board.members) ? board.members : [];
+  return !board.archived && (board.type || 'board') === 'board' && members.length > 0 &&
+    !members.some(m => m && m.isAdmin === true && m.isActive === true && users.has(str(m.userId)));
+}
+
+async function dataHealthDetailPage(db, checkId, offset, limit) {
+  if (checkId === 'board-no-admin') {
+    const users = new Set((await db.collection('users').distinct('_id')).map(str));
+    const cursor = db.collection('boards').find({}, {
+      projection: { title: 1, slug: 1, archived: 1, type: 1, members: 1 },
+      sort: { _id: 1 },
+    });
+    const rows = [];
+    let seen = 0;
+    for await (const board of cursor) {
+      if (!lacksBoardAdmin(board, users) || seen++ < offset) continue;
+      rows.push({
+        boardId: board._id, title: board.title, slug: board.slug,
+        members: [...new Set(board.members
+          .filter(m => m && m.isActive === true && users.has(str(m.userId)))
+          .map(m => m.userId))],
+      });
+      if (rows.length === limit) break;
+    }
+    const members = await byIds(db, 'users', rows.flatMap(row => row.members), { username: 1 });
+    return rows.map(row => ({
+      ...row,
+      members: row.members.map(id => ({ id, label: members.get(str(id))?.username || id })),
+    }));
+  }
+
+  if (checkId !== 'card-duplicate-number') return [];
+  const cards = db.collection('cards');
+  const groups = await cards.aggregate([
+    ...duplicateCardNumberStages,
+    { $sort: { '_id.b': 1, '_id.n': 1 } },
+    { $skip: offset },
+    { $limit: limit },
+  ], { allowDiskUse: true }).toArray();
+  const boards = await byIds(db, 'boards', groups.map(g => g._id.b), { title: 1, slug: 1 });
+  return Promise.all(groups.map(async ({ _id: { b: boardId, n: number } }) => {
+    const board = boards.get(str(boardId));
+    const matches = await cards.find({ boardId, cardNumber: number, archived: false }, {
+      projection: { title: 1 }, sort: { _id: 1 },
+    }).toArray();
+    return { boardId, number, title: board?.title, slug: board?.slug, cards: matches };
+  }));
+}
+
 async function scanDataHealth(db, { pause = async () => {} } = {}) {
   const startedAt = new Date();
   const t = tally();
@@ -230,10 +286,7 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
     const members = Array.isArray(b.members) ? b.members : [];
     if (dedupeMembers(members)) t.add('board-duplicate-member', b._id);
     if (members.some(m => m && m.userId && !users.has(str(m.userId)))) t.add('board-ghost-member', b._id);
-    if (!b.archived && (b.type || 'board') === 'board' && members.length &&
-        !members.some(m => m && m.isAdmin === true && m.isActive === true && users.has(str(m.userId)))) {
-      t.add('board-no-admin', b._id);
-    }
+    if (lacksBoardAdmin(b, users)) t.add('board-no-admin', b._id);
   }
   await pause();
 
@@ -293,11 +346,7 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
   // Duplicate card numbers: grouped by the database. Skipped (count null) where
   // aggregate() is not available.
   try {
-    const groups = await db.collection('cards').aggregate([
-      { $match: { archived: false, cardNumber: { $gt: 0 } } },
-      { $group: { _id: { b: '$boardId', n: '$cardNumber' }, c: { $sum: 1 } } },
-      { $match: { c: { $gt: 1 } } },
-    ], { allowDiskUse: true }).toArray();
+    const groups = await db.collection('cards').aggregate(duplicateCardNumberStages, { allowDiskUse: true }).toArray();
     t.set('card-duplicate-number', groups.length, groups.map(g => g._id && g._id.b));
   } catch (_) {
     t.set('card-duplicate-number', null, []);
@@ -514,8 +563,9 @@ function dataHealthProblems(scan) {
       title: `Data health: ${c.title}`,
       detail: `${c.means} ${c.todo}${examples}`.trim(),
       repair: c.repair,
+      examples: r.examples || [],
     };
   });
 }
 
-module.exports = { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dedupeMembers };
+module.exports = { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dataHealthDetailPage, dedupeMembers };
