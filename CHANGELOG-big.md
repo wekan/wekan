@@ -108,6 +108,18 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**Jira import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a35afe7e21d9dc6f342cdfc2086b719421ebc63">Fetch a selected Jira Cloud or Data Center project through the API</a>. Thanks to xet7.</summary>
+
+Add Board / Import / Jira lists projects visible to the account and reads
+every issue search page of the selected project for the existing Jira
+importer. Jira Cloud uses the account email and API token. Data Center
+accepts a personal access token with the username left blank.
+
+</details>
+
 **OpenProject import**
 
 <details>
