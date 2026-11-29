@@ -935,7 +935,7 @@ const syncFieldLabel = field => ({ spentTime: 'spent-time-hours', estimate: 'scr
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'sprint', 'releases']
+    : type === 'openproject' ? ['title', 'description', 'spentTime', 'sprint', 'releases']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);

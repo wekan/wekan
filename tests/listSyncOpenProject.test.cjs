@@ -145,3 +145,14 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   assert.deepEqual(records.get('3'), { sprint: null, releases: [] });
   assert.equal(calls.length, 3);
 });
+
+test('OpenProject Sync distinguishes a zero spent total from unavailable time', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { selectSyncTextFields } = require('../models/lib/listSyncTextMerge.js');
+  const result = parseOpenProject({ _embedded: { elements: [
+    { ...wp(1, 'One'), spentTime: 'PT1H30M' },
+    { ...wp(2, 'Two'), spentTime: 'PT0H' }, wp(3, 'Three'),
+  ] } });
+  assert.deepEqual(result.tasks.map(task => task.spentTime), [1.5, 0, undefined]);
+  assert.deepEqual(selectSyncTextFields(result.tasks, ['title']).map(task => task.spentTime), [undefined, undefined, undefined]);
+});

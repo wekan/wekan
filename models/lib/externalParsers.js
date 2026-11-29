@@ -523,6 +523,8 @@ export function parseOpenProject(data) {
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;
     const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'));
     const logHours = worklogs.reduce((sum, entry) => sum + Math.round(entry.seconds / 3600 * 10000), 0) / 10000;
+    const sourceHours = isoDurationHours(wp.spentTime, 10000);
+    const spentHours = worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
     const dependencies = [];
     embeddedElements(wp, 'relations').forEach(rel => {
       const relLinks = (rel && rel._links) || {};
@@ -567,9 +569,8 @@ export function parseOpenProject(data) {
       date_due: wp.dueDate || wp.due_date || wp.date,
       date_started: wp.startDate,
       date_creation: wp.createdAt,
-      spent_hours: worklogs.length
-        ? Math.max(isoDurationHours(wp.spentTime, 10000) || 0, logHours)
-        : isoDurationHours(wp.spentTime),
+      spent_hours: spentHours,
+      ...(spentHours !== undefined ? { spentTime: spentHours } : {}),
       ...(worklogs.length ? { worklogs } : {}),
       owner_username: halTitle(links.assignee),
       assignees: [halTitle(links.responsible)].filter(Boolean),

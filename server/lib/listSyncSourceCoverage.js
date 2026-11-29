@@ -21,7 +21,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     return { id: mapped('externalId'), subject: mapped('title'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: mapped('date_due'), startDate: mapped('date_started'), createdAt: mapped('date_creation'),
-      spentTime: mapped('spent_hours', true), estimatedTime: mapped('custom_fields', true),
+      spentTime: mapped('spentTime', true), estimatedTime: mapped('custom_fields', true),
       remainingTime: mapped('custom_fields', true), percentageDone: mapped('custom_fields'),
       storyPoints: mapped('custom_fields'),
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
