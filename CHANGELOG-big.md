@@ -108,6 +108,16 @@ their active tasks can sync into a WeKan list.
 
 This release adds the following new features:
 
+**OpenProject import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6f3fbbe3004141a61fd957594b44587a0ecb64cd">Apply the import selection to embedded OpenProject data</a>. Thanks to xet7.</summary>
+
+The import's selections for comments, attachments, dates and custom
+fields also apply when those values are embedded in work packages.
+
+</details>
+
 **OpenProject custom fields**
 
 <details>
