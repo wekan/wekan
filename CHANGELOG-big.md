@@ -1208,6 +1208,14 @@ Export anonymization applies to their usernames.
 **Jira export**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebcb627b7ebb9cab5299ff8d405d74bf27af7521">Export Jira vote counts and affected versions in native fields</a>. Thanks to xet7.</summary>
+
+Jira JSON carries issue vote counts and affected version names in the
+same properties that Jira import reads.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/05c7524069d1c0f6d1da17440f785487d6452715">Include dated worklogs in Jira JSON exports</a>. Thanks to xet7.</summary>
 
 Jira JSON exports include dated worklogs alongside the card's total time.
