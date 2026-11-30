@@ -122,9 +122,12 @@ OpenProject to a WeKan list. What is left:
   operations and directions for each program. The List Sync field picker,
   schema and save method share `models/lib/apiSyncSources.js`. A catalog
   for all file operations across the menus is open. Jira and OpenProject
-  JSON exports can target the board, swimlane, list or card. Scoped
-  Jira and OpenProject JSON imports still need full field parity with board imports. API import and the List Sync
-  project picker share the service registry for API availability.
+  JSON exports can target the board, swimlane, list or card. Scoped JSON
+  imports can download attachments, merge Scrum planning and map assignees
+  and watchers to active board members. Remaining parity work includes
+  attachment references in Jira descriptions and mapped time-entry authors.
+  API import and the List Sync project picker share the service registry for
+  API availability.
   There now: Import and Export in
   the swimlane, list and card menus (files), the import page's API import
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,

@@ -128,9 +128,9 @@ async function readExportFile(file) {
 
 // A .json is small enough to travel as a document: it is parsed here and sent
 // over DDP, which is the path the per-menu import has always used.
-function importJsonDocument(doc, target, attachmentAuth, peopleOptions) {
+function importJsonDocument(doc, target, attachmentAuth, peopleOptions, fields) {
   return new Promise((resolve, reject) => {
-    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth, peopleOptions,
+    Meteor.call('importScoped', target, doc, fields, attachmentAuth, peopleOptions,
       (err, res) => (err ? reject(err) : resolve(res)));
   });
 }
@@ -511,6 +511,10 @@ Template.exportScopeBody.events({
   async 'change .js-import-file'(event, template) {
     const file = event.currentTarget.files && event.currentTarget.files[0];
     if (!file) return;
+    if (importState.get('busy')) {
+      event.currentTarget.value = '';
+      return;
+    }
     template.pendingImport = null;
     template.people.set('rows', []);
     const data = Template.currentData() || {};
@@ -528,6 +532,7 @@ Template.exportScopeBody.events({
     const tokenField = template.find('.js-scoped-import-token');
     const token = tokenField?.value;
     const peopleMode = template.find('.js-scoped-import-people-mode')?.value;
+    const fields = selectedFields();
     if (tokenField) tokenField.value = '';
     const attachmentAuth = token ? {
       url: template.find('.js-scoped-import-url')?.value.trim() || '',
@@ -546,14 +551,14 @@ Template.exportScopeBody.events({
       }
       const doc = await readExportFile(file);
       if (peopleMode === 'review') {
-        const rows = await importJsonDocument(doc, target, null, { preview: true });
+        const rows = await importJsonDocument(doc, target, null, { preview: true }, fields);
         if (rows.length) {
-          template.pendingImport = { doc, target, attachmentAuth };
+          template.pendingImport = { doc, target, attachmentAuth, fields };
           template.people.set('rows', rows);
           return;
         }
       }
-      showImportCounts(await importJsonDocument(doc, target, attachmentAuth, peopleMode === 'me'));
+      showImportCounts(await importJsonDocument(doc, target, attachmentAuth, peopleMode === 'me', fields));
     } catch (error) {
       const message = error && error.message === 'import-not-wekan-export'
         ? 'import-not-wekan-export'
@@ -578,13 +583,18 @@ Template.exportScopeBody.events({
     template.people.set('rows', []);
     importState.set('busy', true);
     try {
-      showImportCounts(await importJsonDocument(pending.doc, pending.target, pending.attachmentAuth, { mapping }));
+      showImportCounts(await importJsonDocument(pending.doc, pending.target, pending.attachmentAuth, { mapping }, pending.fields));
     } catch (error) {
       importState.set('error', 'import-scoped-failed');
       console.error('scoped import failed', error);
     } finally {
       importState.set('busy', false);
     }
+  },
+  'click .js-cancel-scoped-import-people'(event, template) {
+    event.preventDefault();
+    template.pendingImport = null;
+    template.people.set('rows', []);
   },
 });
 

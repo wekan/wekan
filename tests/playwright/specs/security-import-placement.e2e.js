@@ -294,12 +294,20 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     });
     const reviewed = { ...mapped, issues: [{ ...mapped.issues[0], key: 'J-7' }] };
     await page.locator('.js-scoped-import-people-mode').selectOption('review');
-    await page.locator('.pop-over input.js-import-file').setInputFiles({
+    const reviewUpload = {
       name: 'review.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(reviewed)),
-    });
+    };
+    const fileInput = page.locator('.pop-over input.js-import-file');
+    await fileInput.setInputFiles(reviewUpload);
     const form = page.locator('.js-scoped-import-people');
     await expect(form).toBeVisible();
     expect(card('[J-7] Mapped people')).toBeFalsy();
+    await expect(page.locator('.pop-over .export-scope-select')).toHaveCount(0);
+    await form.locator('.js-cancel-scoped-import-people').click();
+    await expect(form).toHaveCount(0);
+    expect(card('[J-7] Mapped people')).toBeFalsy();
+    await fileInput.setInputFiles(reviewUpload);
+    await expect(form).toBeVisible();
     await form.locator('select[data-source="source-assignee"]').selectOption(jira.userId);
     await form.locator('button[type="submit"]').click();
     await expect.poll(() => card('[J-7] Mapped people')?.members).toEqual([jira.userId]);

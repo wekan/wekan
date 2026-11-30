@@ -44,8 +44,9 @@ template(name="exportScopeSelect")
   applies to and whether it is a link or an action, and this lays them out.
 template(name="exportScopeBody")
   .export-board-panes
-    .export-board-pane.export-board-pane-select
-      +exportScopeSelect
+    unless importedPeople.length
+      .export-board-pane.export-board-pane-select
+        +exportScopeSelect
     .export-board-pane.export-board-pane-formats
       if isImportMode
         //- #1173: the same popup, the other direction. The checkboxes in the
@@ -82,7 +83,7 @@ template(name="exportScopeBody")
               label.js-import-file-label
                 i.fa.fa-download
                 | {{_ 'import'}} / JSON (WeKan, Jira, OpenProject), .zip
-                input.js-import-file(type="file" accept=".json,application/json,.zip,application/zip" hidden)
+                input.js-import-file(type="file" accept=".json,application/json,.zip,application/zip" disabled=importBusy hidden)
           if importedPeople.length
             form.js-scoped-import-people
               each importedPeople
@@ -93,6 +94,7 @@ template(name="exportScopeBody")
                     each importMemberChoices
                       option(value="{{userId}}") {{name}}
               button.primary(type="submit") {{_ 'import'}}
+              button.js-cancel-scoped-import-people(type="button") {{_ 'cancel'}}
           if importBusy
             p.quiet {{_ 'importing'}}
           if importError
