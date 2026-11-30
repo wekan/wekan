@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c3739f7091bcce224fa1a0e514c2c58f0d3f237c">Write supported descriptions back to Jira Data Center</a>. Thanks to xet7.</summary>
+
+Send supported Markdown edits as Jira wiki markup. Preserve the Jira
+description when its current formatting cannot be safely converted.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8b4add855f641f6cf3ee7e7c5ac3f18de368456a">Write supported descriptions back to Jira Cloud</a>. Thanks to xet7.</summary>
 
 Convert supported Markdown to ADF, including headings, code blocks and
