@@ -30,7 +30,9 @@ test('Redmine lists projects and reads all issue pages for the selected project'
     assert.equal(searchParams.get('status_id'), '*');
     assert.equal(searchParams.get('include'), includes);
     assert.equal(searchParams.get('subproject_id'), '!*');
+    const relation = { issue_id: 10, issue_to_id: 11, relation_type: 'blocks' };
     return { offset, total_count: 2, issues: [{ id: 10 + offset, project: { id: 5 },
+      ...(includes === 'relations' ? { relations: [relation] } : {}),
       subject: 'Valve', status: { name: 'Resolved' }, done_ratio: 100, spent_hours: 2,
       attachments: [{ filename: 'report.txt', content_url: 'https://redmine.example/tracker/attachments/download/3/report.txt' }] }] };
   };
@@ -53,6 +55,14 @@ test('Redmine lists projects and reads all issue pages for the selected project'
   assert.equal(selected.tasks[0].attachments, undefined);
   const synced = await fetchForSync(credentials, '5', (url, opts) => request(url, opts, null));
   assert.ok(synced.issues.every(issue => !issue.comments));
+  const withRelations = await fetchForSync(credentials, '5', (url, opts) => request(url, opts, 'relations'), ['dependencies']);
+  assert.deepEqual(parseRedmineApi(withRelations).tasks[0].dependencies, [{ ref: '11', type: 'blocks' }]);
+  assert.equal(parseRedmineApi(withRelations).tasks[1].dependencies, undefined);
+  await assert.rejects(fetchForSync(credentials, '5', async (url, opts) => {
+    const page = await request(url, opts, 'relations');
+    if (page.issues) delete page.issues[0].relations;
+    return page;
+  }, ['dependencies']), /incomplete issue relations/);
   await assert.rejects(fetchProject(credentials, '../5', request), /Invalid Redmine project/);
   await assert.rejects(list(credentials, async () => ({ offset: 0, total_count: 1, projects: [] })), /incomplete/);
   await assert.rejects(fetchProject(credentials, '5', async url => url.includes('/projects/')

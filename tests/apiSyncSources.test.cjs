@@ -123,10 +123,6 @@ test('the fetcher signs in with the stored credential and fetches the chosen ite
   assert.equal(calls.length, 1);
   const src = fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8');
   for (const type of apiSync.API_SYNC_TYPES) {
-    if (type === 'redmineapi') {
-      assert.ok(src.includes("redmineapi: apiSyncFetcher('redmineapi', () => ({ fetch: redmineapiClient.fetchForSync }))"));
-      continue;
-    }
     assert.match(src, new RegExp(`  ${type}: apiSyncFetcher\\('${type}', \\(\\) => ${type}Client\\),`), type);
   }
   assert.match(src, /import \{ apiImportRequest \} from '\/server\/lib\/apiImportRequest';/);

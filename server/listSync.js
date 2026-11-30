@@ -50,6 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
+const { DEPENDENCY_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { writeBackToGitlab } from '/server/lib/listSyncWriteBack';
@@ -384,7 +385,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // after the run succeeded: its own step, so a failure in it is recorded and
   // retried next run, and never undoes the title / description sync.
   const withSourceDetails = async (result) => {
-    if (source.type === 'linearapi' && source.fields?.includes('dependencies')) {
+    if (DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies')) {
       try {
         const dependenciesUpdated = await syncDependencies({ list, sourceKey, tasks: parsed.tasks, assertCurrent });
         return { ...result, dependenciesUpdated };

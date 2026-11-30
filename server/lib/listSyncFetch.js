@@ -452,12 +452,12 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
   // imports are not there yet when the table below is built in a test.
   return async (syncSource, credential) => {
     if (inGrain()) throw new Error('Sync from this service is not available in Sandstorm.');
-    const { apiSyncCredentials } = require('/models/lib/apiSyncSources');
+    const { apiSyncCredentials, DEPENDENCY_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
     const { cleanApiImportCredentials } = require('/models/lib/apiImportServices');
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...(type === 'linearapi' ? [syncSource.fields] : []));
+      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? [syncSource.fields] : []));
     } catch (error) {
       throw syncFetchError(error);
     }
@@ -470,7 +470,7 @@ export const LIST_SYNC_FETCHERS = {
   linearapi: apiSyncFetcher('linearapi', () => linearapiClient),
   clickupapi: apiSyncFetcher('clickupapi', () => clickupapiClient),
   asana: apiSyncFetcher('asana', () => asanaClient),
-  redmineapi: apiSyncFetcher('redmineapi', () => ({ fetch: redmineapiClient.fetchForSync })),
+  redmineapi: apiSyncFetcher('redmineapi', () => redmineapiClient),
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),

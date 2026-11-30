@@ -289,12 +289,16 @@ test('Redmine imports a selected project and syncs the same source into a list',
   const token = 'redmine-test-key';
   const relation = { id: 8, issue_id: 12, issue_to_id: 13, relation_type: 'blocks' };
   let subject = 'Check pump';
+  let relations = [relation];
+  let includeRelations;
   const server = http.createServer((req, res) => {
     if (req.headers['x-redmine-api-key'] !== token) {
       res.writeHead(401).end();
       return;
     }
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    if (pathname === '/issues.json') includeRelations = searchParams.get('include')?.split(',').includes('relations') ?? false;
+    const relationFields = includeRelations ? { relations } : {};
     const documents = {
       '/projects.json': { offset: 0, total_count: 1, projects: [project] },
       '/projects/4.json': { project },
@@ -305,9 +309,9 @@ test('Redmine imports a selected project and syncs the same source into a list',
       ] } },
       '/issues/13.json': { issue: { id: 13, project, journals: [] } },
       '/issues.json': { offset: 0, total_count: 2, issues: [
-        { id: 12, project: { id: 4 }, subject, relations: [relation],
+        { id: 12, project: { id: 4 }, subject, ...relationFields,
           attachments: [{ filename: 'outside.txt', content_url: 'https://other.example/outside.txt' }] },
-        { id: 13, project: { id: 4 }, subject: 'Open valve', relations: [relation] },
+        { id: 13, project: { id: 4 }, subject: 'Open valve', ...relationFields },
       ] },
     };
     res.writeHead(documents[pathname] ? 200 : 404, { 'Content-Type': 'application/json' });
@@ -333,10 +337,21 @@ test('Redmine imports a selected project and syncs the same source into a list',
     expect(JSON.stringify(report)).toContain('not on the configured Redmine origin');
     await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
+    expect(includeRelations).toBe(false);
     const original = db.findOne('cards', { listId, syncExternalId: '12' });
+    const target = db.findOne('cards', { listId, syncExternalId: '13' });
+    expect(original.cardDependencies || []).toEqual([]);
+    await call('setListSyncSource', listId, { type: 'redmineapi', url, projectKey: '4', fields: ['title', 'dependencies'] });
+    expect(await call('syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1 });
+    expect(includeRelations).toBe(true);
+    expect(db.findOne('cards', { _id: original._id }).cardDependencies)
+      .toMatchObject([{ cardId: target._id, type: 'blocks' }]);
+    const local = { cardId: target._id, type: 'related-to', icon: 'star', color: '#123456' };
+    db.updateOne('cards', { _id: original._id }, { $push: { cardDependencies: local } });
+    relations = [];
     subject = 'Replace pump';
-    expect(await call('syncListNow', listId)).toMatchObject({ updated: 1 });
-    expect(db.findOne('cards', { _id: original._id }).title).toBe(subject);
+    expect(await call('syncListNow', listId)).toMatchObject({ updated: 1, dependenciesUpdated: 1 });
+    expect(db.findOne('cards', { _id: original._id })).toMatchObject({ title: subject, cardDependencies: [local] });
   } finally {
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });

@@ -1,3 +1,4 @@
+const { DEPENDENCY_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
@@ -11,7 +12,7 @@ function syncCoverage(parsed, source) {
   for (const task of parsed.tasks) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || !hasValue(value)) continue;
-      const supported = SYNC_FIELDS.includes(field) || (source.type === 'linearapi' && field === 'dependencies');
+      const supported = SYNC_FIELDS.includes(field) || (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(field)) continue;
       const reason = supported ? 'excluded' : 'unmapped';
       const key = `${reason}:${field}`;

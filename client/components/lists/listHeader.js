@@ -43,7 +43,7 @@ import {
 // a source the backend would reject.
 import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 // The services WeKan imports from through their API, as Sync sources.
-import { API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { DEPENDENCY_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 import { fromNow } from '/imports/lib/dateUtils';
@@ -946,7 +946,7 @@ const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
     : type === 'openproject' ? ['title', 'description', 'spentTime', 'sprint', 'releases']
-    : type === 'linearapi' ? ['title', 'description', 'dependencies']
+    : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);

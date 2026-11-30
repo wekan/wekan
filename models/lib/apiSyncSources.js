@@ -82,4 +82,6 @@ function apiSyncItemCount(type, raw) {
   return 0;
 }
 
-module.exports = { API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi'];
+
+module.exports = { DEPENDENCY_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

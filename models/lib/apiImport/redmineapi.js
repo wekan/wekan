@@ -88,6 +88,16 @@ export async function fetch(credentials, id, request, fields) {
   return { project, issues };
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, ['title', 'description']);
+export async function fetchForSync(credentials, id, request, fields) {
+  const dependencies = fields?.includes('dependencies');
+  const data = await fetch(credentials, id, request,
+    dependencies ? ['title', 'description', 'dependencies'] : ['title', 'description']);
+  // A missing relation array must not be mistaken for an upstream deletion.
+  if (dependencies && data.issues.some(issue => !Array.isArray(issue.relations) ||
+    issue.relations.some(relation => !validId(relation?.issue_id) || !validId(relation?.issue_to_id) ||
+      ![relation.issue_id, relation.issue_to_id].some(id => String(id) === String(issue.id)) ||
+      typeof relation.relation_type !== 'string' || !relation.relation_type))) {
+    throw new Error('Redmine returned incomplete issue relations');
+  }
+  return data;
 }
