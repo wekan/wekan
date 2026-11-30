@@ -392,12 +392,52 @@ async function* customFieldRows(db) {
   }
 }
 
+function listSwimlaneProblem(swimlaneId, boardId, lanes) {
+  if (!swimlaneId) return null;
+  if (!lanes.has(swimlaneId)) return 'list-missing-swimlane';
+  return lanes.get(swimlaneId) === boardId ? null : 'list-foreign-swimlane';
+}
+
+async function* boardStructureRows(db) {
+  const boards = new Set((await db.collection('boards').distinct('_id')).map(str));
+  const lanes = new Map();
+  for await (const lane of db.collection('swimlanes').find({}, {
+    projection: { boardId: 1, sort: 1 }, sort: { _id: 1 },
+  })) {
+    const boardId = str(lane.boardId);
+    lanes.set(str(lane._id), boardId);
+    const row = { type: 'swimlane', recordId: lane._id, boardId };
+    if (!boards.has(boardId)) yield { ...row, id: 'swimlane-no-board' };
+    if (!finite(lane.sort)) yield { ...row, id: 'sort-not-a-number' };
+  }
+  for await (const list of db.collection('lists').find({}, {
+    projection: { boardId: 1, swimlaneId: 1, sort: 1 }, sort: { _id: 1 },
+  })) {
+    const boardId = str(list.boardId);
+    const swimlaneId = str(list.swimlaneId);
+    const row = { type: 'list', recordId: list._id, boardId, swimlaneId };
+    if (!finite(list.sort)) yield { ...row, id: 'sort-not-a-number' };
+    const id = boards.has(boardId) ? listSwimlaneProblem(swimlaneId, boardId, lanes) : 'list-no-board';
+    if (id) yield { ...row, id, containerBoardId: lanes.get(swimlaneId) };
+  }
+  for await (const card of db.collection('cards').find({}, {
+    projection: { boardId: 1, swimlaneId: 1, archived: 1, sort: 1 }, sort: { _id: 1 },
+  })) {
+    const boardId = str(card.boardId);
+    if (!boards.has(boardId)) continue;
+    const row = { type: 'card', recordId: card._id, boardId, swimlaneId: card.swimlaneId };
+    if (!finite(card.sort)) yield { ...row, id: 'sort-not-a-number' };
+    if (card.archived === undefined) yield { ...row, id: 'card-no-archived-flag' };
+  }
+}
+
 const detailRowSources = new Map([
   ['orphan-records', orphanRecordRows],
   ['broken-references', brokenReferenceRows],
   ['card-placement', cardPlacementRows],
   ['board-membership', boardMembershipRows],
   ['custom-fields', customFieldRows],
+  ['board-structure', boardStructureRows],
 ]);
 
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
@@ -479,9 +519,8 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
   for (const [id, boardId] of swimlanes) if (!boards.has(boardId)) t.add('swimlane-no-board', id);
   for (const [id, l] of lists) {
     if (!boards.has(l.boardId)) { t.add('list-no-board', id); continue; }
-    if (!l.swimlaneId) continue;
-    if (!swimlanes.has(l.swimlaneId)) t.add('list-missing-swimlane', id);
-    else if (swimlanes.get(l.swimlaneId) !== l.boardId) t.add('list-foreign-swimlane', id);
+    const problem = listSwimlaneProblem(l.swimlaneId, l.boardId, swimlanes);
+    if (problem) t.add(problem, id);
   }
   for (const id of badSort) t.add('sort-not-a-number', id);
   await pause();

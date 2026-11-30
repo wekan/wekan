@@ -187,6 +187,9 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.insertOne('attachments', { _id: `${missing}-live-card`, meta: { cardId: cardIds[0], boardId } });
     db.insertOne('lists', { _id: `${missing}-foreign-list`, boardId: missing });
     db.insertOne('swimlanes', { _id: `${missing}-foreign-lane`, boardId: missing });
+    db.insertOne('lists', { _id: `${missing}-bound`, boardId, swimlaneId: missing, sort: Infinity });
+    db.insertOne('lists', { _id: `${missing}-foreign-bound`, boardId, swimlaneId: `${missing}-foreign-lane` });
+    db.insertOne('cards', { _id: `${missing}-no-archive`, boardId });
     db.updateOne('cards', { _id: cardIds[0] }, { $set: { parentId: missing, listId: missing, swimlaneId: missing } });
     db.updateOne('cards', { _id: cardIds[1] }, { $set: { type: 'cardType-linkedCard', linkedId: missing,
       listId: `${missing}-foreign-list`, swimlaneId: `${missing}-foreign-lane` } });
@@ -274,6 +277,19 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(fieldCsv).not.toMatch(/PRIVATE FIELD VALUE|VALID FIELD VALUE/);
     fieldUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(fieldUrl.href)).status()).toBe(403);
+    const structureLink = page.locator('.js-data-health-structure-csv');
+    const structureUrl = new URL(await structureLink.getAttribute('href'), page.url());
+    const structure = await page.request.get(structureUrl.href);
+    expect(structure.status()).toBe(200);
+    const structureCsv = await structure.text();
+    expect(structureCsv).toContain(`swimlane-no-board,swimlane,${missing}-foreign-lane,${missing}`);
+    expect(structureCsv).toContain(`list-no-board,list,${missing}-foreign-list,${missing}`);
+    expect(structureCsv).toContain(`list-missing-swimlane,list,${missing}-bound,${boardId},${missing},`);
+    expect(structureCsv).toContain(`list-foreign-swimlane,list,${missing}-foreign-bound,${boardId},${missing}-foreign-lane,${missing}`);
+    expect(structureCsv).toContain(`sort-not-a-number,list,${missing}-bound,${boardId}`);
+    expect(structureCsv).toContain(`card-no-archived-flag,card,${missing}-no-archive,${boardId}`);
+    structureUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(structureUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
@@ -294,6 +310,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.deleteOne('checklistItems', { _id: missing });
     db.deleteMany('customFields', { _id: { $in: ['empty', 'deleted', 'mixed'].map(kind => `${missing}-field-${kind}`) } });
     db.deleteOne('lists', { _id: `${missing}-foreign-list` });
+    db.deleteMany('lists', { _id: { $in: [`${missing}-bound`, `${missing}-foreign-bound`] } });
     db.deleteOne('swimlanes', { _id: `${missing}-foreign-lane` });
     db.deleteMany('cards', { boardId });
     db.deleteOne('boards', { _id: boardId });

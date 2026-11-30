@@ -271,6 +271,13 @@ const DATASETS = Object.freeze({
       ['check id', r => r.id], ['field id', r => r.fieldId], ['board id', r => r.boardId], ['card id', r => r.cardId],
     ],
   },
+  'data-health-board-structure': {
+    dataHealthCheck: 'board-structure',
+    columns: [
+      ['check id', r => r.id], ['record type', r => r.type], ['record id', r => r.recordId],
+      ['board id', r => r.boardId], ['swimlane id', r => r.swimlaneId], ['swimlane board id', r => r.containerBoardId],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

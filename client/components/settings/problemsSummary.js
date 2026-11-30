@@ -166,6 +166,9 @@ Template.problemsSummary.helpers({
   customFieldCsvLinks() {
     return adminCsvLinks([{ name: 'data-health-custom-fields', labelKey: 'custom-fields' }]);
   },
+  boardStructureCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-board-structure', labelKey: 'lists' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;
