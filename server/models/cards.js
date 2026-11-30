@@ -1500,6 +1500,7 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(r
       boardId: paramBoardId,
       listId: paramListId,
       archived: false,
+      deletedAt: null,
     },
     { sort: ['sort'] },
   );
@@ -1514,7 +1515,7 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(r
 // (e.g. to read its listId) and then de-archive it via PUT archive=false.
 WebApp.handlers.get('/api/cards/:cardId', async function(req, res) {
   const paramCardId = req.params.cardId;
-  const card = await ReactiveCache.getCard(paramCardId);
+  const card = await ReactiveCache.getCard({ _id: paramCardId, deletedAt: null });
   if (!card) {
     sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
     return;
@@ -1541,6 +1542,7 @@ WebApp.handlers.get(
       listId: paramListId,
       boardId: paramBoardId,
       archived: false,
+      deletedAt: null,
     });
     if (!card) {
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
@@ -1841,6 +1843,7 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards_count', async func
       boardId: paramBoardId,
       listId: paramListId,
       archived: false,
+      deletedAt: null,
     });
     sendJsonResult(res, {
       code: 200,

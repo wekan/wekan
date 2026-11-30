@@ -21,3 +21,25 @@ test('a list is archived and restored by REST, and not by someone without access
   expect((await request.post(`${base}/unarchive`, { headers: headers(user.token) })).status()).toBe(200);
   expect(db.findOne('lists', { _id: listId }).archived).toBe(false);
 });
+
+test('soft-deleted lists and their cards are hidden from REST reads (#6957)', async ({ request, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const lists = `/api/boards/${board.boardId}/lists`;
+  const list = `${lists}/${card.listId}`;
+  const options = { headers: headers(user.token) };
+
+  expect((await request.get(list, options)).status()).toBe(200);
+  expect(await (await request.get(`${list}/cards`, options)).json()).toEqual(
+    expect.arrayContaining([expect.objectContaining({ _id: card._id })]),
+  );
+  expect((await request.delete(list, options)).status()).toBe(200);
+
+  expect((await request.get(list, options)).status()).toBe(404);
+  expect(await (await request.get(lists, options)).json()).not.toContainEqual(
+    expect.objectContaining({ _id: card.listId }),
+  );
+  expect(await (await request.get(`${list}/cards`, options)).json()).toEqual([]);
+  expect(await (await request.get(`${list}/cards_count`, options)).json()).toEqual({ list_cards_count: 0 });
+  expect((await request.get(`${list}/cards/${card._id}`, options)).status()).toBe(404);
+  expect((await request.get(`/api/cards/${card._id}`, options)).status()).toBe(404);
+});

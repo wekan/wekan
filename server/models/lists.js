@@ -867,7 +867,11 @@ WebApp.handlers.get('/api/boards/:boardId/lists', async function(req, res) {
     // query per list. Archived cards are included on purpose: archiving a card is
     // one of the changes the client is asking about.
     const { newestCardChangeByList } = require('/models/lib/listActivityDates');
-    const lists = await ReactiveCache.getLists({ boardId: paramBoardId, archived: false });
+    const lists = await ReactiveCache.getLists({
+      boardId: paramBoardId,
+      archived: false,
+      deletedAt: null,
+    });
     const cards = await ReactiveCache.getCards(
       { boardId: paramBoardId },
       { fields: { listId: 1, modifiedAt: 1, dateLastActivity: 1 } },
@@ -897,6 +901,7 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId', async function(req, re
       _id: paramListId,
       boardId: paramBoardId,
       archived: false,
+      deletedAt: null,
     });
     // 404, not a 200 with an empty body (#6862).
     if (!list) {
