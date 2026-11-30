@@ -34,6 +34,20 @@ function harness(responses, extras = {}) {
   return { context, calls };
 }
 
+test('Jira Cloud comment creation attaches a delivery marker before awaiting confirmation', async () => {
+  const deliveryId = '12345678-1234-4123-8123-123456789012';
+  const { context, calls } = harness([
+    { body: { id: '63', key: 'DEMO-1', fields: { project: { key: 'DEMO' }, security: null } } },
+    { body: { id: '203' } },
+  ], { require: () => require('../models/lib/jiraCommentDelivery.js') });
+  const id = await context.addJiraIssueComment({ url: 'https://demo.atlassian.net', projectKey: 'DEMO' },
+    { username: 'fixture', token: 'fixture' }, { id: '63', key: 'DEMO-1' }, 'Example', async () => true, deliveryId);
+  assert.equal(id, 'jira:203');
+  assert.equal(new URL(calls[1].url).pathname, '/rest/api/3/issue/63/comment');
+  assert.deepEqual(JSON.parse(calls[1].options.body), { body: 'Example',
+    properties: [{ key: 'wekan.comment.delivery', value: { id: deliveryId } }] });
+});
+
 const wp = (id, subject) => ({ _type: 'WorkPackage', id, subject, description: { raw: `About ${subject}` },
   _links: { status: { title: 'In progress' } } });
 const config = { url: 'https://openproject.example/', projectKey: 'demo-project' };

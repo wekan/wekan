@@ -930,6 +930,16 @@ test('Jira List Sync sends new unrestricted comments once', async ({ page, user,
     await call(page, 'syncListNow', listId);
     expect(jiraCommentPosts).toEqual(['Local *note*', 'Second note']);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unconfirmed');
+    // Simulate Jira returning a Cloud delivery property after the lost POST response.
+    const id = '12345678-1234-4123-8123-123456789012';
+    db.updateOne('card_comments', { _id: unconfirmedId }, { $set: { jiraCommentDeliveryId: id } });
+    jiraComments.push({ id: '191', body: 'Second note', properties: [{ key: 'wekan.comment.delivery', value: { id } }] });
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('card_comments', { _id: unconfirmedId })).toMatchObject({ jiraSentCommentId: 'jira:191', text: 'Second note' });
+    expect(db.find('card_comments', { cardId })).toHaveLength(2);
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentPosts).toHaveLength(2);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeUndefined();
   } finally {
     jiraComments = undefined;
     failJiraCommentPost = false;

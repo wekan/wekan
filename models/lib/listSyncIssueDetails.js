@@ -30,6 +30,7 @@
 // server/lib/listSyncIssueDetails.js.
 
 const { openProjectActivityDetailLengths } = require('./openProjectDurations');
+const { confirmedJiraDeliveries } = require('./jiraCommentDelivery');
 const ISSUE_DETAIL_SOURCES = ['github', 'gitlab', 'gitea', 'forgejo'];
 
 // Tags the parsers add that are not the issue's labels.
@@ -113,6 +114,8 @@ const MIRRORED_COMMENT_IDS = {
 function planIssueComments(task, comments = [], sourceType) {
   const byId = new Map(comments.filter(c => c && c.syncCommentId).map(c => [String(c.syncCommentId), c]));
   const sent = sourceType === 'jira' ? new Set(comments.map(comment => comment?.jiraSentCommentId).filter(Boolean)) : new Set();
+  const confirmedDeliveries = sourceType === 'jira' ? confirmedJiraDeliveries(task.comments, comments) : [];
+  confirmedDeliveries.forEach(({ remoteId }) => sent.add(remoteId));
   const insertComments = [];
   const updateComments = [];
   for (const comment of Array.isArray(task.comments) ? task.comments : []) {
@@ -132,9 +135,10 @@ function planIssueComments(task, comments = [], sourceType) {
   let removeComments = [];
   if (owned && Array.isArray(task.comments)) {
     const visibleIds = new Set(task.comments.map(comment => String(comment.externalId)));
-    removeComments = comments.filter(comment => owned.test(comment.syncCommentId) && !visibleIds.has(comment.syncCommentId));
+    removeComments = comments.filter(comment => owned.test(comment?.syncCommentId) &&
+      (!visibleIds.has(comment.syncCommentId) || sent.has(comment.syncCommentId)));
   }
-  return { insertComments, updateComments, removeComments };
+  return { insertComments, updateComments, removeComments, ...(confirmedDeliveries.length ? { confirmedDeliveries } : {}) };
 }
 
 function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls = new Set() }) {

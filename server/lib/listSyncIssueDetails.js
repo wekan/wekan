@@ -66,8 +66,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     ? await ensureLabels(list.boardId, cards.flatMap(card => namesForCard(card) || [])) : new Map();
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ boardId: list.boardId, cardId: { $in: cardIds },
-    $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }] },
-    { fields: { _id: 1, cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
+    $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }, { jiraCommentDeliveryId: { $exists: true } }] },
+    { fields: { _id: 1, cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, jiraCommentDeliveryId: 1,
+      text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
   const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
@@ -85,6 +86,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
+    for (const { comment, remoteId } of plan.confirmedDeliveries || []) {
+      await assertCurrent();
+      await CardComments.updateAsync({ _id: comment._id, boardId: list.boardId, cardId: card._id,
+        jiraCommentDeliveryId: comment.jiraCommentDeliveryId, jiraSentCommentId: { $exists: false } },
+      { $set: { jiraSentCommentId: remoteId }, $unset: { jiraCommentDeliveryId: '', jiraCommentSendStartedAt: '' } });
+    }
     const sourceNames = selectedLabels ? namesForCard(card) : undefined;
     if (sourceNames !== undefined) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);

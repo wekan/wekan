@@ -117,6 +117,28 @@ test('Jira Sync paginates public comments and checks project, issue and comment 
     : { startAt: 0, total: 1, comments: [{ id: 'bad' }] }, 2, 'DEMO', { issues }), /Invalid Jira comment ID/);
 });
 
+test('Jira Cloud confirms a pending comment only through a unique delivery marker', async () => {
+  const { readJiraSyncComments } = await import('../models/lib/apiImport/jira.js');
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const { planIssueComments } = require('../models/lib/listSyncIssueDetails.js');
+  const id = '12345678-1234-4123-8123-123456789012';
+  const publicRemote = { id: '93', body: 'The comment', properties: [{ key: 'wekan.comment.delivery', value: { id } }] };
+  const result = await readJiraSyncComments(async path => {
+    if (path.includes('/project/')) return { key: 'DEMO', projectTypeKey: 'business' };
+    assert.equal(new URL(path, 'https://example.test').searchParams.get('expand'), 'properties');
+    return { startAt: 0, total: 1, comments: [publicRemote] };
+  }, 3, 'DEMO', { issues: [{ key: 'DEMO-1', fields: { security: null } }] }, true);
+  const [task] = parseJira(result).tasks;
+  const local = { _id: 'local', jiraCommentDeliveryId: id };
+  const duplicate = { _id: 'copy', syncCommentId: 'jira:93' };
+  assert.deepEqual(planIssueComments(task, [local, duplicate], 'jira'), {
+    insertComments: [], updateComments: [], removeComments: [duplicate],
+    confirmedDeliveries: [{ comment: local, remoteId: 'jira:93' }],
+  });
+  task.comments.push({ ...task.comments[0], externalId: 'jira:94' });
+  assert.equal(planIssueComments(task, [local], 'jira').confirmedDeliveries, undefined);
+});
+
 test('Jira Sync reads only explicitly public Service Management request comments', async () => {
   const { readJiraSyncComments } = await import('../models/lib/apiImport/jira.js');
   const { parseJira } = await import('../models/lib/externalParsers.js');

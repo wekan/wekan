@@ -148,6 +148,7 @@ CardComments.attachSchema(
     'openProjectActivityDetailLengths.$': { type: SimpleSchema.Integer, min: 1 },
     todoistSendStartedAt: { type: Date, optional: true },
     jiraCommentSendStartedAt: { type: Date, optional: true },
+    jiraCommentDeliveryId: { type: String, optional: true },
     jiraSentCommentId: { type: String, optional: true },
     syncCommentId: {
       /**

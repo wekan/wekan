@@ -28,7 +28,7 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment } from '/server/lib/listSyncFetch';
 
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
 const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
@@ -561,6 +561,7 @@ async function writeJiraComments({ source, credential, assertCurrent, scope, car
     assertEquivalentDescription(comment.text, jiraTextToMarkdown(body, adfPlainText));
     const card = targets.get(comment.cardId);
     const attemptedAt = new Date();
+    const deliveryId = cloud ? randomUUID() : undefined;
     const filter = { ...unsent, _id: comment._id, cardId: card._id, text: comment.text,
       jiraCommentSendStartedAt: { $exists: false } };
     const id = await addJiraIssueComment(source, credential, byKey.get(card.syncExternalId), body, async () => {
@@ -569,12 +570,14 @@ async function writeJiraComments({ source, credential, assertCurrent, scope, car
         archived: { $ne: true } }, { fields: { _id: 1 } })) return false;
       // Jira comment creation is not idempotent. An unconfirmed request must
       // never be sent a second time automatically.
-      return !!await CardComments.updateAsync(filter, { $set: { jiraCommentSendStartedAt: attemptedAt } });
-    });
+      return !!await CardComments.updateAsync(filter, { $set: { jiraCommentSendStartedAt: attemptedAt,
+        ...(deliveryId ? { jiraCommentDeliveryId: deliveryId } : {}) } });
+    }, deliveryId);
     if (!id) continue;
     await assertCurrent();
     await CardComments.updateAsync({ _id: comment._id, cardId: card._id, boardId: scope.boardId,
-      jiraCommentSendStartedAt: attemptedAt }, { $set: { jiraSentCommentId: id }, $unset: { jiraCommentSendStartedAt: '' } });
+      jiraCommentSendStartedAt: attemptedAt }, { $set: { jiraSentCommentId: id },
+      $unset: { jiraCommentSendStartedAt: '', jiraCommentDeliveryId: '' } });
   }
   if (await CardComments.findOneAsync({ ...unsent, jiraCommentSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
     throw new Error('A Jira comment delivery is unconfirmed. Check the Jira issue before sending it again.');

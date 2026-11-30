@@ -192,7 +192,8 @@ OpenProject to a WeKan list. What is left:
     mirror unrestricted Software and Business comments and public Service
     Management request comments, and can mirror Jira issue labels. Jira
     writes back new top-level comments on unrestricted Software and Business
-    issues. Service Management comment write-back, remote comment edits and
+    issues. Jira Cloud confirms interrupted sends through comment properties.
+    Service Management comment write-back, remote comment edits and
     label write-back remain open. Mapped Jira Scrum estimates
     support write-back.
 - **Mass import from the service itself**, not only from a file: on Add Board

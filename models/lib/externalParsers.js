@@ -1,4 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
@@ -1396,12 +1397,16 @@ export function parseJira(data) {
     return {
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
       externalId: issue.key,
-      ...(Array.isArray(issue.syncComments) ? { comments: issue.syncComments.map(comment => ({
-        externalId: `jira:${comment.id}`,
-        text: jiraTextToMarkdown(comment.body, adfPlainText, { markdown }),
-        authorName: comment.author?.displayName || comment.author?.name,
-        date: comment.created,
-      })) } : {}),
+      ...(Array.isArray(issue.syncComments) ? { comments: issue.syncComments.map(comment => {
+        const deliveryId = jiraDeliveryId(comment);
+        return {
+          externalId: `jira:${comment.id}`,
+          ...(deliveryId ? { jiraDeliveryId: deliveryId } : {}),
+          text: jiraTextToMarkdown(comment.body, adfPlainText, { markdown }),
+          authorName: comment.author?.displayName || comment.author?.name,
+          date: comment.created,
+        };
+      }) } : {}),
       title: [issue.key ? `[${issue.key}]` : null, fields.summary]
         .filter(Boolean).join(' ') || 'Imported issue',
       description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown }),

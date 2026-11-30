@@ -277,7 +277,8 @@ export async function fetchJiraIssues(syncSource, credential) {
       throw new Error('Jira did not return complete issue labels');
     }
     return comments
-      ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey, result)
+      ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey,
+        result, syncSource.writeBack === true)
       : result;
   };
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments,
@@ -435,7 +436,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   return true;
 }
 
-export async function addJiraIssueComment(source, credential, issue, body, claim) {
+export async function addJiraIssueComment(source, credential, issue, body, claim, deliveryId) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
   const base = String(source.url || '').replace(/\/+$/, '');
@@ -446,7 +447,9 @@ export async function addJiraIssueComment(source, credential, issue, body, claim
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
       current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() || current.fields.security !== null) return null;
   if (!await claim()) return null;
-  const comment = await writeSyncJson(`${url}/comment`, 'POST', auth, { body });
+  const { JIRA_DELIVERY_PROPERTY } = require('/models/lib/jiraCommentDelivery');
+  const properties = version === 3 && deliveryId ? [{ key: JIRA_DELIVERY_PROPERTY, value: { id: deliveryId } }] : undefined;
+  const comment = await writeSyncJson(`${url}/comment`, 'POST', auth, { body, ...(properties ? { properties } : {}) });
   if (typeof comment?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(comment.id)) throw new Error('Jira did not confirm the comment.');
   return `jira:${comment.id}`;
 }

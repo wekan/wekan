@@ -26,12 +26,12 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
-async function issueRecords(get, path, key) {
+async function issueRecords(get, path, key, options = '') {
   const rows = [];
   const seen = new Set();
   let total;
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await get(`${path}?startAt=${rows.length}&maxResults=100`);
+    const result = await get(`${path}?startAt=${rows.length}&maxResults=100${options}`);
     if (!Array.isArray(result?.[key]) || result.startAt !== rows.length ||
         !Number.isSafeInteger(result.total) || result.total < 0 || result.total > MAX_ISSUES ||
         (total !== undefined && total !== result.total)) {
@@ -84,7 +84,7 @@ async function readJiraServiceRequestComments(get, issueKey) {
   throw new Error('Jira service request comment pagination did not finish');
 }
 
-export async function readJiraSyncComments(get, version, projectKey, result) {
+export async function readJiraSyncComments(get, version, projectKey, result, expandProperties = false) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) {
     throw new Error('Invalid Jira project key');
   }
@@ -107,7 +107,8 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
     if (!issue.fields?.security) {
       comments = project.projectTypeKey === 'service_desk'
         ? await readJiraServiceRequestComments(get, issue.key)
-        : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments')).comments;
+        : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments',
+          expandProperties && version === 3 ? '&expand=properties' : '')).comments;
     }
     if (comments === undefined) {
       issues.push({ ...issue, syncComments: undefined });
