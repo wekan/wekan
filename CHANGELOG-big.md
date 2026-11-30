@@ -115,6 +115,15 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9bf3d886162cc5b3e2878a647c11700cf1273b9d">Export Data Health findings as CSV</a>. Thanks to xet7.</summary>
+
+Download the current boards without an active administrator and the
+cards that share a number on their board. The scan counts are available
+in the Data health summary export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e8d6ccb8c7e6c8ca7dc6302dbdf334fa8b8f4d79">Export per-account API report rows as CSV</a>. Thanks to xet7.</summary>
 
 Download the API table's accounts, endpoints, call counts, observation
