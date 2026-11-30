@@ -945,7 +945,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', 'estimate']
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
@@ -1090,9 +1090,10 @@ Template.listSyncPopup.helpers({
     ];
   },
   syncEstimateEnabled() {
-    return ['jira', 'gitlab'].includes(Template.instance().selectedSyncType.get()) &&
+    return ['jira', 'gitlab', 'openproject'].includes(Template.instance().selectedSyncType.get()) &&
       Template.instance().selectedSyncFields.get().includes('estimate');
   },
+  syncEstimateOpenProject() { return Template.instance().selectedSyncType.get() === 'openproject'; },
   syncEstimateGitlab() { return Template.instance().selectedSyncType.get() === 'gitlab'; },
   syncEstimateSources() {
     const selected = Template.instance().selectedEstimateSource.get();
@@ -1102,10 +1103,12 @@ Template.listSyncPopup.helpers({
   },
   syncEstimateFields() {
     const selected = Template.instance().selectedEstimateField.get();
-    const gitlab = Template.instance().selectedSyncType.get() === 'gitlab';
+    const type = Template.instance().selectedSyncType.get();
     const fields = ReactiveCache.getCustomFields({ boardIds: Template.currentData().boardId, type: 'number' });
     // GitLab writes into any numeric field the administrator picks.
-    if (gitlab) return fields.map(field => ({ _id: field._id, selected: field._id === selected, name: field.name }));
+    if (type === 'openproject') return fields.filter(field => !field.adminOnly)
+      .map(field => ({ _id: field._id, selected: field._id === selected, name: field.name }));
+    if (type === 'gitlab') return fields.map(field => ({ _id: field._id, selected: field._id === selected, name: field.name }));
     return fields
       .filter(field => field.settings?.jiraEstimateFieldId && field.settings?.jiraEstimateUnit)
       .map(field => ({ _id: field._id, selected: field._id === selected,
@@ -1384,7 +1387,7 @@ Template.listSyncPopup.events({
       ...(['jira', 'openproject'].includes(type) ? { filterId: tpl.find('.js-list-sync-filter-id')?.value || '' } : {}),
       enabled: tpl.selectedSyncEnabled.get(),
       fields: tpl.selectedSyncFields.get(),
-      ...(['jira', 'gitlab'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')
+      ...(['jira', 'gitlab', 'openproject'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')
         ? { estimateCustomFieldId: tpl.selectedEstimateField.get(),
           ...(type === 'gitlab' ? { estimateSourceField: tpl.selectedEstimateSource.get() } : {}) } : {}),
       ...tpl.selectedSyncOperations.get(),

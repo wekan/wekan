@@ -22,6 +22,13 @@ function syncEstimateMapping(source, definition) {
     return { estimateFieldId: source.estimateSourceField, estimateUnit: unit, localFieldId: definition._id,
       provider: 'gitlab', identity: JSON.stringify([definition._id, `gitlab:${source.estimateSourceField}`, unit]) };
   }
+  if (source.type === 'openproject') {
+    if (!definition || definition.type !== 'number' || definition.adminOnly || definition._id !== source.estimateCustomFieldId) {
+      invalid('Select a board-visible numeric field for OpenProject story points.');
+    }
+    return { estimateFieldId: 'storyPoints', estimateUnit: 'points', localFieldId: definition._id,
+      provider: 'openproject', identity: JSON.stringify([definition._id, 'openproject:storyPoints', 'points']) };
+  }
   if (source.type !== 'jira' || !definition || definition.type !== 'number' ||
       definition._id !== source.estimateCustomFieldId) invalid('Select a mapped numeric Jira estimate field on this board.');
   let mapping;
@@ -44,14 +51,22 @@ function addSyncEstimates(tasks, raw, mapping) {
   if (!mapping) return tasks;
   const issues = Array.isArray(raw) ? raw : raw.issues || [];
   // GitLab's tasks are keyed by iid (models/lib/externalParsers.js parseGitlab).
-  const values = mapping.provider === 'gitlab'
-    ? new Map(issues.map(issue => [String(issue.iid ?? issue.id), gitlabEstimate(issue, mapping.estimateFieldId)]))
-    : new Map(issues.map(issue => [String(issue.key), issue.fields?.[mapping.estimateFieldId]]));
+  let values;
+  if (mapping.provider === 'openproject') {
+    values = new Map((raw._embedded?.elements || []).map(item => [String(item.id), item.storyPoints]));
+  } else if (mapping.provider === 'gitlab') {
+    values = new Map(issues.map(issue => [String(issue.iid ?? issue.id), gitlabEstimate(issue, mapping.estimateFieldId)]));
+  } else {
+    values = new Map(issues.map(issue => [String(issue.key), issue.fields?.[mapping.estimateFieldId]]));
+  }
   return tasks.map(task => {
     const estimate = values.get(String(task.externalId));
     if (estimate === undefined) return task;
+    if (mapping.provider === 'openproject' && estimate !== null && !Number.isSafeInteger(estimate)) {
+      invalid('Invalid OpenProject storyPoints: expected a nonnegative integer or null.');
+    }
     if (estimate !== null && (typeof estimate !== 'number' || !Number.isFinite(estimate) || estimate < 0 || estimate > 1e12)) {
-      invalid(`Invalid ${mapping.provider === 'gitlab' ? 'GitLab' : 'Jira'} estimate: expected a nonnegative number or null.`);
+      invalid(`Invalid ${({ gitlab: 'GitLab', openproject: 'OpenProject' })[mapping.provider] || 'Jira'} estimate: expected a nonnegative number or null.`);
     }
     return { ...task, estimate };
   });

@@ -96,3 +96,19 @@ test('GitLab: weight or time estimate into a picked numeric field', () => {
   const rows = describeSyncSourceCoverage('gitlab', [{ iid: 3, title: 'T', weight: 5 }], ['title', 'estimate'], weight).rows;
   assert.ok(!rows.some(row => row.path.endsWith('/weight')), 'the weight is mapped, not reported as unmapped');
 });
+
+test('OpenProject story points require a visible numeric field and preserve null and zero', () => {
+  const { syncEstimateMapping, addSyncEstimates } = require('../models/lib/listSyncEstimate');
+  const source = { type: 'openproject', fields: ['estimate'], estimateCustomFieldId: 'local' };
+  const definition = { _id: 'local', type: 'number' };
+  const mapping = syncEstimateMapping(source, definition);
+  assert.equal(mapping.estimateFieldId, 'storyPoints');
+  const apply = fields => addSyncEstimates([{ externalId: '14' }],
+    { _embedded: { elements: [{ id: 14, ...fields }] } }, mapping)[0];
+  assert.equal(apply({ storyPoints: 0 }).estimate, 0);
+  assert.equal(apply({ storyPoints: null }).estimate, null);
+  assert.equal(Object.hasOwn(apply({}), 'estimate'), false);
+  assert.throws(() => apply({ storyPoints: 0.5 }), /storyPoints/);
+  assert.throws(() => apply({ storyPoints: -1 }), /nonnegative/);
+  assert.throws(() => syncEstimateMapping(source, { ...definition, adminOnly: true }), /board-visible/);
+});

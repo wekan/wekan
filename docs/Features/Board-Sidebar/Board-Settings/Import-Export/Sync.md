@@ -152,6 +152,11 @@ OpenProject with the work package version. Enter values in hours using
 whole-second precision, or clear a field to clear it in OpenProject.
 Administrator-only board fields can be used for inbound estimates.
 
+For OpenProject, select **Scrum estimate** and choose a numeric board field
+visible to members, such as the imported `Story points` field. Sync reads
+points when the OpenProject project and work package type use Backlogs.
+An omitted value leaves the card's estimate in place.
+
 For OpenProject, select **Progress** to mirror percentage complete into the
 numeric board field `Progress (%)`. The field must be unique on the board
 and visible to board members. Sync keeps the current value when OpenProject
