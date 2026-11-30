@@ -330,6 +330,14 @@ Markdown when reading Jira descriptions and comments.
 **Planka List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/99245eef8e129d5685f83ea1349ddfc6061a5501">Keep due completion recoverable during Planka Sync</a>. Thanks to xet7.</summary>
+
+Durable List Sync preserves both checked and unchecked due dates and
+records changes to the completion checkbox in card History.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1fe8df03d78cf9b2d4396f57d521d821fa62b1b4">Sync the due date completion checkbox</a>. Thanks to xet7.</summary>
 
 Select Due complete to mirror the checkbox. WeKan can also write it back
