@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a270a187980d71629a0d2f5492744261983fdef7">Create missing custom fields for scoped external imports</a>. Thanks to xet7.</summary>
+
+Scoped Jira and OpenProject imports can create selected custom fields
+on the target board. Compatible fields are reused on repeat imports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/822b286e62d7f80c5e0a13acbc47a40c42a537ac">Create missing board labels in scoped imports</a>. Thanks to xet7.</summary>
 
 When labels are selected, scoped imports create the missing labels used
