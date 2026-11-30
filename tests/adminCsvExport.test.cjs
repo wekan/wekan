@@ -101,6 +101,12 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     _id: { kind: 'SlowRequest', category: 'slow-http', severity: 'low' }, groups: 1, events: 5,
     detail: 'private detail',
   }), 'SlowRequest,slow-http,low,1,5,,\r\n');
+  for (const stream of ['tests', 'cpu', 'ram', 'disk', 'database', 'integrity', 'mail']) {
+    const spec = C.dataset(`${stream}-events`);
+    assert.equal(spec.stream, stream);
+    assert.equal(spec.groupByKind, true);
+    assert.equal(C.headerLine(spec), 'kind,category,severity,groups,events,first at,last at\r\n');
+  }
   assert.equal(C.dataset('problems-users'), null);
 });
 

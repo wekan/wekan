@@ -57,6 +57,18 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
   ],
 }]));
 
+const problemKindColumns = [
+  ['kind', r => r._id.kind],
+  ['category', r => r._id.category],
+  ['severity', r => r._id.severity],
+  ['groups', r => r.groups],
+  ['events', r => r.events],
+  ['first at', r => r.firstAt],
+  ['last at', r => r.at],
+];
+const problemKindDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.filter(stream => stream !== 'api')
+  .map(stream => [`${stream}-events`, { stream, groupByKind: true, columns: problemKindColumns }]));
+
 function instrumentationCsvRows(snapshot) {
   const time = { startedAt: new Date(snapshot.startedAt), asOf: new Date(snapshot.asOf) };
   return [
@@ -80,6 +92,7 @@ function fileStatusCsvRows(report) {
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  ...problemKindDatasets,
   'file-status-audit': {
     columns: [
       ['scan id', r => r.id],
@@ -118,17 +131,6 @@ const DATASETS = Object.freeze({
       ['logins', r => r.logins],
       ['first observed at', r => r.firstAt],
       ['last observed at', r => r.lastAt],
-    ],
-  },
-  'speed-events': {
-    columns: [
-      ['kind', r => r._id.kind],
-      ['category', r => r._id.category],
-      ['severity', r => r._id.severity],
-      ['groups', r => r.groups],
-      ['events', r => r.events],
-      ['first at', r => r.firstAt],
-      ['last at', r => r.at],
     ],
   },
   'api-usage': {

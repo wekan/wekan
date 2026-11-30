@@ -268,3 +268,33 @@ test('Speed CSV groups slow requests by kind and category', async ({ page, admin
     expect((await page.request.get(url.href)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-legacy`, `${id}-current`] } }); }
 });
+
+test('Resource and email reports export event breakdowns as CSVs', async ({ page, adminUser }) => {
+  const id = db.uid('event-breakdown');
+  const at = new Date();
+  const reports = [
+    { pane: 'cpu', stream: 'cpu', kind: 'CpuHigh' },
+    { pane: 'ram', stream: 'ram', kind: 'RamHigh' },
+    { pane: 'disk', stream: 'disk', kind: 'DiskHigh' },
+    { pane: 'database', stream: 'database', kind: 'DatabaseError' },
+    { pane: 'integrity', stream: 'integrity', kind: 'FileChanged' },
+    { pane: 'tests', stream: 'tests', kind: 'TestFailed' },
+    { pane: 'mail', stream: 'mail', kind: 'MailRefused' },
+  ];
+  try {
+    for (const { stream, kind } of reports) db.insertOne('eventlog', {
+      _id: `${id}-${stream}`, stream, bleed: kind, category: 'csv-fixture', severity: 'warning',
+      firstAt: at, at, count: 3, detail: 'PRIVATE-EVENT-DETAIL',
+    });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    for (const { pane, stream, kind } of reports) {
+      await navigateInApp(page, `/admin/problems/${pane}`);
+      const link = page.locator(`a[href*="${stream}-events.csv"]`);
+      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      expect(response.ok()).toBeTruthy();
+      const body = await response.text();
+      expect(body).toContain(`${kind},csv-fixture,warning,1,3,${at.toISOString()},${at.toISOString()}`);
+      expect(body).not.toContain('PRIVATE-EVENT-DETAIL');
+    }
+  } finally { db.deleteMany('eventlog', { _id: { $in: reports.map(({ stream }) => `${id}-${stream}`) } }); }
+});

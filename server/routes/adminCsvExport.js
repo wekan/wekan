@@ -55,12 +55,12 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
-  } else if (match[1] === 'speed-events') {
+  } else if (spec.groupByKind) {
+    const kind = spec.stream === 'speed' ? { $cond: [{ $eq: ['$bleed', 'SlowBleed'] }, 'SlowRequest', '$bleed'] } : '$bleed';
     reportRows = await collection('eventlog').aggregate([
-      { $match: { stream: 'speed' } },
+      { $match: { stream: spec.stream } },
       { $group: {
-        _id: { kind: { $cond: [{ $eq: ['$bleed', 'SlowBleed'] }, 'SlowRequest', '$bleed'] },
-          category: '$category', severity: '$severity' },
+        _id: { kind, category: '$category', severity: '$severity' },
         groups: { $sum: 1 },
         events: { $sum: { $ifNull: ['$count', 1] } },
         firstAt: { $min: { $ifNull: ['$firstAt', '$at'] } },
