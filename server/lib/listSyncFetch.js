@@ -370,7 +370,7 @@ export async function gitlabWrite(syncSource, credential, method, path, body) {
   return writeSyncJson(url, method, { 'PRIVATE-TOKEN': credential.token }, body);
 }
 
-async function writeSyncJson(url, method, auth, body) {
+async function writeSyncJson(url, method, auth, body, expectNoContent = false) {
   const origin = new URL(url).origin;
   const headers = { ...auth, 'Content-Type': 'application/json', Accept: 'application/json' };
   const payload = JSON.stringify(body);
@@ -389,7 +389,27 @@ async function writeSyncJson(url, method, auth, body) {
     error.status = response.status;
     throw error;
   }
+  if (expectNoContent) {
+    if (response.status === 204) return;
+    throw new Error(`${origin} did not confirm the issue update`);
+  }
   try { return await response.json(); } catch (error) { throw new Error(`${origin} did not answer with JSON`); }
+}
+
+export async function updateJiraIssue(source, credential, issue, fields, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
+  const base = String(source.url || '').replace(/\/+$/, '');
+  const version = new URL(base).hostname.endsWith('.atlassian.net') ? 3 : 2;
+  const url = `${base}/rest/api/${version}/issue/${issue.id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const selected = Object.keys(fields);
+  const { body: current } = await fetchJson(`${url}?fields=${selected.join(',')}`, { ...auth, Accept: 'application/json' });
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
+      selected.some(field => !Object.hasOwn(current.fields || {}, field) || current.fields[field] !== issue.fields[field])) return false;
+  if (!await assertCurrent()) return false;
+  await writeSyncJson(url, 'PUT', auth, { fields }, true);
+  return true;
 }
 
 export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {

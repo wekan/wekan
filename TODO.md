@@ -170,8 +170,9 @@ OpenProject to a WeKan list. What is left:
     archive and restore actions for non-recurring tasks. List Sync reads
     and writes selected due dates with their UTC time. Other fields
     remain open.
-  - **Write-back** where the API allows it (Jira, Planka):
-    WeKan's changes written to the service, as GitLab's are.
+  - **Write-back** where the API allows it: Jira can write selected titles
+    and due dates. Jira descriptions and other fields, and Planka
+    write-back, remain open.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an
@@ -204,8 +205,8 @@ OpenProject to a WeKan list. What is left:
   card removed from the source. These changes appear newest first in the
   existing History views. Sync targets for a swimlane or an individual card
   are still pending as described above.
-- **Two-way sync** for Jira and more OpenProject fields, as GitLab's write-back
-  (`models/lib/listSyncWriteBack.js`): a card's changes written back.
+- **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
+  (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: from Jira the issue history
   (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
   so how an imported row behaves under undo needs a decision first - and the

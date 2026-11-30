@@ -99,6 +99,13 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For Jira, **WeKan → Jira** sends selected title and due date edits back
+to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.
+The card keeps its Jira issue key prefix. WeKan re-reads the fields before
+writing and skips the update if they changed. Jira's edit API can still
+accept an update over a concurrent change made between that read and the
+write.
+
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.

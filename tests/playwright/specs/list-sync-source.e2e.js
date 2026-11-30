@@ -8,6 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
+let writableJiraIssue, jiraWrites, changeJiraBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -81,6 +82,23 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date }] } }));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/901') {
+      if (req.method === 'GET') {
+        if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue));
+        return;
+      }
+      if (req.method === 'PUT') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
+          Object.assign(writableJiraIssue.fields, jiraWrites.at(-1).body.fields);
+          res.writeHead(204).end();
+        });
+        return;
+      }
+    }
     const project = url.searchParams.get('jql')?.replace('project=', '');
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
@@ -93,6 +111,7 @@ test.beforeAll(async () => {
         customfield_12345: { value: 'private-custom-value' },
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
+    if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
       issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
@@ -252,6 +271,37 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   } finally {
     jiraRelations.clear();
     jiraParent = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes titles and due dates after checking the current issue', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Original title', duedate: '2028-02-29' } };
+  jiraWrites = [];
+  changeJiraBeforeWrite = false;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+    token: 'fixture', fields: ['title', 'dueDate'], writeBack: true });
+  await openSync(page, listId);
+  await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Jira');
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title' }, $unset: { dueAt: '' } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', duedate: null } }, authorization: 'Bearer fixture' }]);
+    expect(db.findOne('cards', { _id: card._id })).toMatchObject({
+      title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '' },
+    });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Second local edit' } });
+    changeJiraBeforeWrite = true;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [expect.objectContaining({ field: 'title' })] });
+    expect(jiraWrites).toHaveLength(1);
+    expect(writableJiraIssue.fields.summary).toBe('New Jira title');
+  } finally {
+    changeJiraBeforeWrite = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

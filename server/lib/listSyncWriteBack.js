@@ -23,12 +23,12 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, updateJiraIssue } from '/server/lib/listSyncFetch';
 
 const { createHash } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
 const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
-const { parseGitlab, parseOpenProject } = require('/models/lib/externalParsers');
+const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 /**
@@ -433,7 +433,7 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
 }
 
 export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent,
-  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage }) {
+  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, fetchJiraIssues, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'startDate', 'dueDate'].includes(field));
@@ -462,6 +462,47 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
     await writeOpenProject(source, credential, byId.get(card.syncExternalId), body);
+  }
+}
+
+export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent }) {
+  if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  const fields = (source.fields || ['title']).filter(field => ['title', 'dueDate'].includes(field));
+  if (!fields.length) return;
+  const raw = await fetchJiraIssues({ ...source, fields }, credential);
+  const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
+  if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
+  const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
+  let { tasks } = parseJira(raw);
+  if (fields.includes('dueDate')) tasks = addIssueDueDates('jira', raw, tasks);
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
+    transform: null, fields: { syncExternalId: 1, title: 1, archived: 1, dueAt: 1, syncLastSource: 1 },
+  }).fetchAsync();
+  const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+    const issue = byKey.get(card.syncExternalId);
+    const prefix = `[${issue.key}] `;
+    const remoteFields = {};
+    if (body.title !== undefined && typeof issue.fields?.summary === 'string') {
+      const summary = (body.title === prefix.trim() ? '' : body.title.startsWith(prefix)
+        ? body.title.slice(prefix.length) : body.title).trim();
+      if (summary) remoteFields.summary = summary;
+    }
+    if (body.dueDate !== undefined) remoteFields.duedate = body.dueDate || null;
+    if (!Object.keys(remoteFields).length) continue;
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'title', 'archived', 'dueAt', 'syncLastSource']) };
+    await assertCurrent();
+    const updated = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+      await assertCurrent();
+      return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+    });
+    if (updated && remoteFields.summary && card.title !== prefix + remoteFields.summary) {
+      await assertCurrent();
+      await Cards.updateAsync(selector, { $set: { title: prefix + remoteFields.summary } });
+    }
   }
 }
 
