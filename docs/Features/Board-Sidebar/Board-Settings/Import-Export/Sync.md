@@ -101,7 +101,8 @@ UTC offset.
 
 For Planka, **WeKan → Planka** sends selected title and description edits
 back to the matching card. **Due Date** synchronizes the timestamp in UTC
-in both directions when write-back is enabled. Clearing the description or
+in both directions when write-back is enabled. Select **Due complete** to
+synchronize the due date checkbox independently. Clearing the description or
 due date in WeKan clears the corresponding field in Planka. WeKan checks the card's list and edited fields before sending an
 update. Planka can still accept a write over a change made between that
 check and the write.

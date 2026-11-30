@@ -29,7 +29,7 @@ function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = 
         delete baseline[field]; baseline[`${field}Mapping`] = mapping.identity;
       }
     }
-    for (const field of ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate']) {
+    for (const field of ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete']) {
       if (task[field] === undefined) continue;
       const incoming = task[field], local = card[field];
       const known = Object.prototype.hasOwnProperty.call(baseline, field);
@@ -49,6 +49,7 @@ function syncTextSelector(card, boardId, listId) {
   if (['estimate', 'originalEstimate', 'remainingEstimate'].some(field => Object.hasOwn(card, field))) fields.push('customFields');
   // A run that maps planning compares the card's Scrum planning and its
   // revision too, so a concurrent Scrum edit is a retry, not a lost edit.
+  if (Object.hasOwn(card, 'dueComplete')) fields.push('dueComplete');
   if (Object.hasOwn(card, 'dueDate')) fields.push('dueAt');
   if (Object.hasOwn(card, 'startDate')) fields.push('startAt');
   if (Object.hasOwn(card, 'scrum')) fields.push('scrum', 'scrumRevision');
@@ -59,7 +60,7 @@ function selectSyncTextFields(tasks, fields) {
   const wanted = new Set(fields === undefined ? ['title', 'description'] : fields);
   return tasks.map(task => {
     const selected = { ...task };
-    for (const field of ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate']) if (!wanted.has(field)) delete selected[field];
+    for (const field of ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete']) if (!wanted.has(field)) delete selected[field];
     return selected;
   });
 }

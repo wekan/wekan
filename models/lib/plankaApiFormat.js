@@ -66,6 +66,22 @@ export function addPlankaSyncDueDates(board, tasks) {
   return tasks.map(task => dates.has(task.externalId) ? { ...task, dueDate: dates.get(task.externalId) } : task);
 }
 
+export function plankaDueCompleteField(card) {
+  if (!card) return;
+  if (Object.hasOwn(card, 'isDueCompleted')) return 'isDueCompleted';
+  if (Object.hasOwn(card, 'isDueDateCompleted')) return 'isDueDateCompleted';
+}
+
+export function addPlankaSyncDueComplete(board, tasks) {
+  const cards = new Map(board.included.cards.map(card => [id(card.id), card]));
+  return tasks.map(task => {
+    const card = cards.get(task.externalId);
+    const field = card && plankaDueCompleteField(card);
+    const value = field && card[field];
+    return typeof value === 'boolean' || value === null ? { ...task, dueComplete: value === true } : task;
+  });
+}
+
 function readInput(input) {
   if (typeof input === 'string') {
     try { return JSON.parse(input); } catch (error) { throw new Error('Planka data is not valid JSON'); }

@@ -191,6 +191,23 @@ async function main() {
     assert.throws(() => addPlankaSyncDueDates(board, tasks), /invalid due date/i);
   });
 
+  await test('Sync reads completion from v1 and v2 cards and ignores omitted flags', async () => {
+    const { addPlankaSyncDueComplete, plankaDueCompleteField } = await import('../models/lib/plankaApiFormat.js');
+    const board = { included: { cards: [
+      { id: 'v1', isDueDateCompleted: true },
+      { id: 'v2', isDueCompleted: false },
+      { id: 'partial' },
+    ] } };
+    const tasks = board.included.cards.map(card => ({ externalId: card.id }));
+    assert.deepEqual(addPlankaSyncDueComplete(board, tasks), [
+      { externalId: 'v1', dueComplete: true },
+      { externalId: 'v2', dueComplete: false },
+      { externalId: 'partial' },
+    ]);
+    assert.equal(plankaDueCompleteField(board.included.cards[0]), 'isDueDateCompleted');
+    assert.equal(plankaDueCompleteField(board.included.cards[1]), 'isDueCompleted');
+  });
+
   await test('every mapped label color is a WeKan color name or a hex', async () => {
     for (const name of ['muddy-grey', 'berry-red', 'pink-tulip', 'pirate-gold', 'turquoise-sea']) {
       const color = plankaLabelColor(name);

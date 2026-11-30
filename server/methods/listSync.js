@@ -74,7 +74,7 @@ Meteor.methods({
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
       fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-        'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate')]),
+        'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
     }));
@@ -177,6 +177,7 @@ Meteor.methods({
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'comments' || COMMENT_SYNC_SOURCES.includes(source.type)) &&
+          (field !== 'dueComplete' || source.type === 'planka') &&
           (field !== 'dueDate' || DUE_DATE_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'startDate' || START_DATE_SYNC_SOURCES.includes(source.type))),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
@@ -266,7 +267,7 @@ Meteor.methods({
 
   async resolveListSyncConflict(listId, resolution) {
     check(listId, String);
-    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'syncExternalId', 'archive', 'creation'),
+    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete', 'syncExternalId', 'archive', 'creation'),
       choice: Match.OneOf('local', 'source', 'detach', 'replace'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     const list = await Lists.findOneAsync(listId);

@@ -41,6 +41,7 @@ export function validateListSyncTasks(tasks) {
         (date !== '' && (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(date) ||
           !Number.isFinite(Date.parse(date)))))) throw new Error(`Invalid Sync ${label} date`);
     }
+    if (task.dueComplete !== undefined && typeof task.dueComplete !== 'boolean') throw new Error('Invalid Sync due completion');
     if (task.spentTime !== undefined && (typeof task.spentTime !== 'number' || !Number.isFinite(task.spentTime) || task.spentTime < 0)) throw new Error('Invalid sync spent time');
     for (const field of ['originalEstimate', 'remainingEstimate']) {
       if (task[field] !== undefined && task[field] !== null && (typeof task[field] !== 'number' || !Number.isFinite(task[field]) || task[field] < 0 || task[field] > 1e12)) throw new Error(`Invalid sync ${field}`);
@@ -79,8 +80,10 @@ export function planListSyncReconcile({ externalTasks = [], existingCards = [] }
     if (task.description !== undefined && task.description !== card.description) {
       changes.description = task.description;
     }
+    if (task.dueComplete !== undefined && task.dueComplete !== card.dueComplete) changes.dueComplete = task.dueComplete;
     if (task.dueDate !== undefined && task.dueDate !== card.dueDate) changes.dueDate = task.dueDate;
     if (task.startDate !== undefined && task.startDate !== card.startDate) changes.startDate = task.startDate;
+    if (task.dueComplete !== undefined && typeof task.dueComplete !== 'boolean') throw new Error('Invalid Sync due completion');
     if (task.spentTime !== undefined && task.spentTime !== card.spentTime) changes.spentTime = task.spentTime;
     for (const field of ['originalEstimate', 'remainingEstimate']) if (task[field] !== undefined && task[field] !== card[field]) changes[field] = task[field];
     if (task.estimate !== undefined && task.estimate !== card.estimate) changes.estimate = task.estimate;
