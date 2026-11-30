@@ -146,7 +146,11 @@ selected field needs exactly one numeric board field named
 `Estimated time (hours)` or `Remaining time (hours)`, respectively. An
 OpenProject import creates these fields when the source has estimate values.
 An explicit empty estimate clears the mapped value. Omitted estimates leave
-it in place, and simultaneous edits are reviewed as Sync conflicts.
+it in place, and simultaneous edits are reviewed as Sync conflicts. With
+write-back enabled, local edits to the selected estimates go back to
+OpenProject with the work package version. Enter values in hours using
+whole-second precision, or clear a field to clear it in OpenProject.
+Administrator-only board fields can be used for inbound estimates.
 
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s

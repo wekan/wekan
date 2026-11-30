@@ -22,6 +22,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments } from '/models/lib/apiImport/jira';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -445,11 +446,26 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ...(fields.startDate !== undefined && dueField !== 'date' ? { startDate: fields.startDate || null } : {}),
     ...(fields.dueDate !== undefined ? { [dueField]: fields.dueDate || null } : {}),
   };
+  const estimates = [];
+  for (const field of ['originalEstimate', 'remainingEstimate']) {
+    if (!Object.hasOwn(fields, field)) continue;
+    const value = fields[field];
+    const seconds = value === null ? null : Math.round(value * 3600);
+    if (value !== null && (typeof value !== 'number' || value < 0 || value > 1e12 ||
+        !Number.isSafeInteger(seconds) || Math.abs(seconds / 3600 - value) > Number.EPSILON * Math.max(1, value))) {
+      throw new Error('OpenProject requires work estimates with whole-second precision.');
+    }
+    const { remote } = OPENPROJECT_TIME_FIELDS[field];
+    payload[remote] = seconds === null ? null : `PT${seconds}S`;
+    estimates.push([remote, value]);
+  }
   const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
     { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      ['startDate', dueField].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field])) {
+      ['startDate', dueField].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
+      estimates.some(([remote, expected]) => expected === null
+        ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');
   }
 }

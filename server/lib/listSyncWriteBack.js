@@ -1,3 +1,4 @@
+import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // #2698: List Sync writes what members changed in WeKan back to GitLab
 // (syncSource.writeBack; models/lib/listSyncWriteBack.js decides what). Run
 // by server/listSync.js before the run fetches, inside the list's Sync
@@ -434,11 +435,11 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
   }
 }
 
-export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent,
+export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {},
   readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
-  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'startDate', 'dueDate'].includes(field));
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'startDate', 'dueDate', ...Object.keys(timeMappings)].includes(field));
   if (!fields.length) return;
   // The same project and filters as inbound Sync, with only writable fields selected.
   const raw = await readOpenProject({ ...source, fields }, credential);
@@ -446,22 +447,25 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const byId = new Map(packages.map(item => [String(item.id), item]));
   if (byId.size !== packages.length) throw new Error('OpenProject returned a repeated work package ID.');
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
-  let tasks = parseOpenProject(raw).tasks;
+  const { addSyncTimeEstimates, cardSyncTimes } = require('/models/lib/listSyncTimeEstimates');
+  let tasks = addSyncTimeEstimates(parseOpenProject(raw).tasks, raw, timeMappings);
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, syncLastSource: 1 },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, syncLastSource: 1, customFields: 1 },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
-    ...card, startDate: card.startAt?.toISOString().slice(0, 10) || '', dueDate: card.dueAt?.toISOString().slice(0, 10) || '',
+    ...card, ...cardSyncTimes(card, timeMappings),
+    startDate: card.startAt?.toISOString().slice(0, 10) || '', dueDate: card.dueAt?.toISOString().slice(0, 10) || '',
   }));
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings })) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource']) };
-    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource', ...(Object.keys(timeMappings).length ? ['customFields'] : [])]) };
+    // Compare the trusted snapshot without the custom-field search filter.
+    if (!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }))) continue;
     await assertCurrent();
     await writeOpenProject(source, credential, byId.get(card.syncExternalId), body);
   }

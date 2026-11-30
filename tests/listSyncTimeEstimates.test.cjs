@@ -70,6 +70,8 @@ test('OpenProject estimates use imported numeric fields and distinguish zero, nu
   const definitions = Object.values(require('../models/lib/openProjectDurations').OPENPROJECT_TIME_FIELDS).map(({ name }, index) => ({
     _id: String(index), type: 'number', name,
   }));
+  assert.throws(() => time.syncTimeMappings({ ...source, writeBack: true },
+    [{ ...definitions[0], adminOnly: true }, definitions[1]]), /administrator-only/);
   const mappings = time.syncTimeMappings(source, definitions);
   const apply = fields => time.addSyncTimeEstimates([{ externalId: '14' }],
     { _embedded: { elements: [{ id: 14, ...fields }] } }, mappings)[0];

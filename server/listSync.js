@@ -127,6 +127,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const readTimeMappings = async () => syncTimeMappings(source,
     source.fields?.some(field => Object.hasOwn(TIME_FIELDS, field))
       ? await CustomFields.find({ boardIds: list.boardId, ...syncTimeFieldSelector(source.type) }).fetchAsync() : [], estimateMapping);
+  const assertTimeMappings = async () => {
+    if (Object.keys(timeMappings).length &&
+        JSON.stringify(timeMappingIdentities(await readTimeMappings())) !== JSON.stringify(timeMappingIdentities(timeMappings))) {
+      throw new Meteor.Error('sync-time-estimate-changed', 'Time estimate mapping changed. Save Sync settings again.');
+    }
+  };
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: source,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
@@ -156,7 +162,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo(options);
         else if (source.type === 'trellolist') await writeBackToTrello(options);
-        else if (source.type === 'openproject') await writeBackToOpenProject(options);
+        else if (source.type === 'openproject') await writeBackToOpenProject({
+          ...options, timeMappings,
+          assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); },
+        });
         else if (source.type === 'jira') await writeBackToJira(options);
         else if (source.type === 'planka') await writeBackToPlanka(options);
         else await writeBackToGitlab(options);
@@ -271,9 +280,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const assertLease = assertCurrent;
   assertCurrent = async () => {
     await assertLease();
-    if (Object.keys(timeMappings).length && JSON.stringify(timeMappingIdentities(await readTimeMappings())) !== JSON.stringify(timeMappingIdentities(timeMappings))) {
-      throw new Meteor.Error('sync-time-estimate-changed', 'Time estimate mapping changed. Save Sync settings again.');
-    }
+    await assertTimeMappings();
     if (estimateMapping) {
       const current = syncEstimateMapping(source, await CustomFields.findOneAsync({
         _id: estimateMapping.localFieldId, boardIds: list.boardId }));

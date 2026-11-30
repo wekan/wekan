@@ -113,7 +113,7 @@ function planTodoistTextWriteBack(options) {
     } }));
 }
 
-function planTaskTextWriteBack({ tasks, cards, fields }) {
+function planTaskTextWriteBack({ tasks, cards, fields, timeMappings = {} }) {
   const selected = new Set(fields || ['title', 'description']);
   const byId = new Map(tasks.map(task => [task.externalId, task]));
   const matched = cards.filter(card => byId.has(card.syncExternalId));
@@ -130,6 +130,11 @@ function planTaskTextWriteBack({ tasks, cards, fields }) {
       if (selected.has(local) && Object.hasOwn(baseline, local) && task[local] === baseline[local] &&
           typeof card[local] === (local === 'dueComplete' ? 'boolean' : 'string') && card[local] !== baseline[local] &&
           (local !== 'title' || card.title.trim())) body[local] = card[local];
+    }
+    for (const [field, mapping] of Object.entries(timeMappings)) {
+      if (selected.has(field) && Object.hasOwn(baseline, field) &&
+          baseline[`${field}Mapping`] === mapping.identity && task[field] === baseline[field] &&
+          card[field] !== undefined && card[field] !== baseline[field]) body[field] = card[field];
     }
     if (Object.keys(body).length) writes.push({ card, body });
   }

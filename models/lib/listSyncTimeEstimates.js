@@ -25,6 +25,9 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     if (!openProject && (source.type !== 'jira' || matches.length !== 1)) {
       invalid(`Sync ${field} requires exactly one imported Jira ${spec.key} time field on this board.`);
     }
+    if (openProject && source.writeBack === true && matches[0].adminOnly) {
+      invalid('OpenProject cannot write back an administrator-only time estimate field.');
+    }
     const localFieldId = matches[0]._id;
     if (typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) invalid('Sync estimate mappings must use distinct valid local fields.');
     mappings[field] = openProject

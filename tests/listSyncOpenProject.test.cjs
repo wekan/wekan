@@ -293,3 +293,18 @@ test('OpenProject milestone write-back clears its date through the milestone fie
     { dueDate: '' });
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, date: null });
 });
+
+test('OpenProject estimate write-back confirms equivalent durations and explicit nulls', async () => {
+  const durations = require('../models/lib/openProjectDurations');
+  const { context, calls } = harness([{ body: { id: 41, estimatedTime: 'PT1H30M', remainingTime: null } }], durations);
+  const workPackage = { id: 41, lockVersion: 2 };
+  await assert.rejects(context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { originalEstimate: 1.0001 }), /whole-second precision/);
+  assert.equal(calls.length, 0);
+  await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { originalEstimate: 1.5, remainingEstimate: null });
+  assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, estimatedTime: 'PT5400S', remainingTime: null });
+  const rejected = harness([{ body: { id: 41, estimatedTime: 'PT1H' } }], durations);
+  await assert.rejects(rejected.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { originalEstimate: 1.5 }), /did not confirm/);
+});
