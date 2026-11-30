@@ -29,7 +29,8 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
+import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
+import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { jiraIssueDependency } from './lib/jiraIssueDependencies';
 
@@ -63,6 +64,7 @@ export class JiraCreator {
     // Who the file's people become - chosen users, placeholders, or the
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
+    this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
     this.lists = Object.create(null);
@@ -140,6 +142,10 @@ export class JiraCreator {
       stars: 0,
       title,
     };
+    for (const userId of this.voterPlaceholderIds || []) {
+      boardToCreate.members.push({ userId, wekanId: userId, isActive: false, isAdmin: false,
+        isNoComments: false, isCommentOnly: false, swimlaneId: false });
+    }
 
     // Jira labels, priorities, components and fix versions => board labels.
     const labelNames = new Set();
@@ -258,6 +264,11 @@ export class JiraCreator {
       // Watchers who are mapped to WeKan users.
       const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
       if (watchers.length) cardToCreate.watchers = watchers;
+      if (this.includeVoters && this.membersMode !== 'me') {
+        const voters = [...new Set(extra.voters.filter(key => Object.hasOwn(this.members, key))
+          .map(key => this.members[key]))];
+        if (voters.length) cardToCreate.vote = { question: JIRA_VOTES_FIELD, positive: voters, public: true, end: this._now() };
+      }
       const time = jiraTimeTracking(fields);
       const { card: scrum } = jiraScrumMetadata(fields);
       if (Object.keys(scrum).length) {
@@ -450,6 +461,15 @@ export class JiraCreator {
         ? { sourceId: 'jira-estimate', unit: this.estimateMapping.estimateUnit, mapping: this.estimateMapping } : null });
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
+    if (Meteor.isServer && this.includeVoters && this.membersMode !== 'me') {
+      const keys = new Set(this._issues(board).flatMap(issue => this._extras(board, issue).voters));
+      if (keys.size) {
+        const people = jiraGetMembersToMap(board).filter(person => keys.has(person.id))
+          .map(person => ({ key: person.id, name: person.username }));
+        const { createImportPlaceholders } = require('/server/lib/importPlaceholderUsers');
+        this.voterPlaceholderIds = await createImportPlaceholders(people, this.members, { source: 'jira' });
+      }
+    }
     const isSandstorm =
       Meteor.settings && Meteor.settings.public && Meteor.settings.public.sandstorm;
     if (isSandstorm && currentBoardId) {

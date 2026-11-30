@@ -131,18 +131,27 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }
   }
   const watchersByCard = new Map();
+  const votersByCard = new Map();
+  const activeVoterIds = new Set();
   if (want('people') && !light && ['jira', 'openproject'].includes(format)) {
     const activeMembers = new Set((board.members || []).filter(member => member?.isActive === true)
       .map(member => member.userId));
+    const boardMemberIds = new Set((board.members || []).map(member => member.userId));
     for (const card of cards) {
       const watchers = [...new Set((Array.isArray(card.watchers) ? card.watchers : [])
         .filter(id => activeMembers.has(id)))];
       if (watchers.length) watchersByCard.set(card._id, watchers);
+      if (format === 'jira' && card.vote?.public === true && Array.isArray(card.vote.positive)) {
+        const voters = [...new Set(card.vote.positive.filter(id => boardMemberIds.has(id)))];
+        voters.filter(id => activeMembers.has(id)).forEach(id => activeVoterIds.add(id));
+        if (voters.length) votersByCard.set(card._id, voters);
+      }
     }
   }
   const userIds = new Set();
   if (want('people')) cards.forEach(c => [c.userId, ...(c.assignees || []), ...(c.members || [])].forEach(id => id && userIds.add(id)));
   for (const watchers of watchersByCard.values()) watchers.forEach(id => userIds.add(id));
+  for (const voters of votersByCard.values()) voters.forEach(id => userIds.add(id));
   comments.forEach(c => c.userId && userIds.add(c.userId));
   if (want('people')) {
     for (const entries of timeEntriesByCard.values()) {
@@ -154,7 +163,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   // and the cards' and comments' text (CrossBoardExportBleed - only the JSON
   // export anonymized).
   const anonymized = await require('./importExportSecurity').anonymizeExportIdentities({ boardId, users, cards, comments });
-  const username = id => (users.find(u => u._id === id) || {}).username;
+  const usersById = new Map(users.map(user => [user._id, user]));
+  const username = id => usersById.get(id)?.username;
+  const voterUsername = id => {
+    const voter = usersById.get(id);
+    if (activeVoterIds.has(id) || voter?.authenticationMethod === 'imported') {
+      return voter?.username;
+    }
+  };
 
   const items = cards.map(c => {
     const people = want('people') ? [...(c.assignees || []), ...(c.members || [])].map(username).filter(Boolean) : [];
@@ -206,6 +222,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         owner: people[0], assignees: people.slice(1), creator: username(c.userId), requestedBy: c.requestedBy || undefined,
       } : {}),
       ...(watchersByCard.has(c._id) ? { watchers: watchersByCard.get(c._id).map(username).filter(Boolean) } : {}),
+      ...(!anonymized && votersByCard.has(c._id) ? { voters: votersByCard.get(c._id).map(voterUsername).filter(Boolean) } : {}),
       ...(want('subtasks') && c.parentId ? { parentCardId: c.parentId } : {}),
       // Card dependencies, for formats with relations of their own (Redmine).
       ...(want('dependencies') && Array.isArray(c.cardDependencies) && c.cardDependencies.length ? {

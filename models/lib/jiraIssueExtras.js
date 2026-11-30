@@ -74,6 +74,8 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     : (Array.isArray(issue && issue.watchers && issue.watchers.watchers) ? issue.watchers.watchers
       : (fields.watches && Array.isArray(fields.watches.watchers) ? fields.watches.watchers : []));
   const watchers = [...new Set(watcherList.map(userKey).filter(Boolean))];
+  const voters = [...new Set((Array.isArray(fields.votes?.voters) ? fields.votes.voters : [])
+    .map(userKey).filter(key => typeof key === 'string' && key))];
 
   const worklog = fields.worklog && typeof fields.worklog === 'object' ? fields.worklog : null;
   const worklogs = (worklog && Array.isArray(worklog.worklogs) ? worklog.worklogs : [])
@@ -115,7 +117,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     .filter(sub => sub.title);
 
   const custom = {};
-  // Votes: the count only - a search gives no voters.
+  // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const skip = new Set(skipFields);
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
@@ -138,6 +140,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   return {
     attachments,
     watchers,
+    voters,
     worklogs,
     remoteLinks,
     tags,

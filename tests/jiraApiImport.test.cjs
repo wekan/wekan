@@ -20,10 +20,13 @@ for (const cloud of [true, false]) {
         if (pathname.includes('DEMO-2')) throw Object.assign(new Error('Forbidden'), { status: 403 });
         return { watchers: [{ accountId: 'person1', name: 'person1' }] };
       }
+      if (pathname.endsWith('/votes')) {
+        return pathname.includes('DEMO-1') ? { votes: 2, voters: [{ name: 'voter1' }] } : { votes: 2 };
+      }
       assert.equal(searchParams.get('jql'), 'project = "DEMO" ORDER BY key ASC');
       assert.equal(searchParams.get('fields'), '*all');
       const next = searchParams.has('nextPageToken') || searchParams.get('startAt') === '1';
-      const issues = [{ key: next ? 'DEMO-2' : 'DEMO-1', fields: { project, watches: { watchCount: 1 } } }];
+      const issues = [{ key: next ? 'DEMO-2' : 'DEMO-1', fields: { project, watches: { watchCount: 1 }, votes: { votes: 2 } } }];
       return cloud
         ? { issues, isLast: next, nextPageToken: 'cursor' }
         : { issues, startAt: next ? 1 : 0, total: 2 };
@@ -34,6 +37,9 @@ for (const cloud of [true, false]) {
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
     assert.deepEqual(jiraIssueExtras(result.issues[1]).watchers, []);
+    assert.deepEqual(jiraIssueExtras(result.issues[0]).voters, ['voter1']);
+    assert.deepEqual(jiraIssueExtras(result.issues[1]).voters, []);
+    assert.equal(jiraIssueExtras(result.issues[1]).custom_fields['Jira votes'], 2);
     assert.deepEqual(jiraIssueExtras(result.issues[0]).remoteLinks, [{ title: 'Build', url: 'https://ci.example.test/build' }]);
     await assert.rejects(client.fetch(credentials, 'DEMO" OR project=OTHER', () => assert.fail('Made request')), /Choose/);
   });

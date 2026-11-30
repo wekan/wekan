@@ -146,6 +146,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       const result = await readOptionalIssueDetail(get, `${issuePath}/watchers`);
       if (Array.isArray(result?.watchers)) issue.watchers = result.watchers;
     }
+    const votes = issue.fields?.votes;
+    if (includeWatchers && votes?.votes > 0 && !Array.isArray(votes.voters)) {
+      const result = await readOptionalIssueDetail(get, `${issuePath}/votes`);
+      if (Array.isArray(result?.voters)) votes.voters = result.voters;
+    }
     if (includeLinks && !Array.isArray(issue.remotelinks) && !Array.isArray(issue.remoteLinks)) {
       const result = await readOptionalIssueDetail(get, `${issuePath}/remotelink`);
       if (Array.isArray(result)) issue.remotelinks = result;

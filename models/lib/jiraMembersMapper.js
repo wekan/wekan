@@ -38,6 +38,7 @@ export function jiraGetMembersToMap(data) {
       : (issue && issue.watchers && Array.isArray(issue.watchers.watchers) ? issue.watchers.watchers
         : (fields.watches && Array.isArray(fields.watches.watchers) ? fields.watches.watchers : []));
     watchers.forEach(add);
+    if (Array.isArray(fields.votes?.voters)) fields.votes.voters.forEach(add);
     const worklogs = fields.worklog && Array.isArray(fields.worklog.worklogs) ? fields.worklog.worklogs : [];
     worklogs.forEach(worklog => add(worklog && worklog.author));
   });

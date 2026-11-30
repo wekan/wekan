@@ -202,7 +202,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     fields: {
       versions: [{ name: '2.0' }],
       fixVersions: [{ name: '2.1' }],
-      votes: { votes: 3, hasVoted: false },
+      votes: { votes: 3, hasVoted: false, voters: [server('leo'), server('leo')] },
       worklog: { startAt: 0, maxResults: 20, total: 3, worklogs: [
         { author: server('anna'), timeSpentSeconds: 5400, started: '2026-11-20T09:00:00.000+0000', comment: 'Fixed *it*' },
         { author: server('zoe'), timeSpentSeconds: 1800, started: '2026-11-21T09:00:00.000+0000' },
@@ -215,6 +215,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.deepEqual(more.watchers, ['anna', 'wendy']);
   assert.deepEqual(more.remoteLinks, [{ title: 'Build  9', url: 'https://ci.invalid/build/9' }], 'web addresses only, no brackets in the title');
   assert.equal(more.custom_fields['Jira votes'], 3);
+  assert.deepEqual(more.voters, ['leo']);
   assert.deepEqual(more.worklogs.map(w => [w.seconds, w.day, w.author, w.note]),
     [[5400, '2026-11-20', 'anna', 'Fixed **it**'], [1800, '2026-11-21', 'zoe', '']]);
   assert.deepEqual(more.unsupported, [{ path: '/issues/OPS-9/worklog', reason: '1 worklog entries are not in the export; the issue\'s total time spent is kept' }]);
@@ -236,7 +237,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.deepEqual(jiraTimeEntries([], {}, 5), [], 'negative: no worklog, no entries');
   assert.deepEqual(jiraTimeEntries([{ seconds: 3600 * 2000 }], {}, 0), [], 'negative: over the entry maximum');
   // The members to map include the watchers and the worklog authors.
-  assert.deepEqual(jiraGetMembersToMap({ issues: [rich] }).map(p => p.id), ['anna', 'wendy', 'zoe']);
+  assert.deepEqual(jiraGetMembersToMap({ issues: [rich] }).map(p => p.id), ['anna', 'wendy', 'leo', 'zoe']);
 
   // An image of the markup shows the imported file of that name.
   assert.equal(linkImportedImages('a ![cert.png](cert.png) b ![x.png](x.png)', { 'cert.png': '/cdn/storage/attachments/F1' }),

@@ -230,7 +230,8 @@ test('OpenProject work package values survive import and export', async ({ reque
 test('Jira and OpenProject export card watchers only with people selected', async ({ request, board, user, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('boards', { _id: board.boardId }, { $push: { members: { userId: user2.id, isActive: false } } });
-  db.updateOne('cards', { _id: card._id }, { $set: { watchers: [user.id, user2.id, user.id] } });
+  db.updateOne('cards', { _id: card._id }, { $set: { watchers: [user.id, user2.id, user.id],
+    vote: { question: 'Jira votes', public: true, positive: [user.id, user2.id, user.id] } } });
   const token = encodeURIComponent(user.token);
   for (const format of ['jira', 'openproject']) {
     const url = `/api/boards/${board.boardId}/export/${format}?authToken=${token}`;
@@ -245,6 +246,9 @@ test('Jira and OpenProject export card watchers only with people selected', asyn
         : exportedCard._embedded?.watchers?.elements;
       if (fields === 'description') expect(watchers).toBeUndefined();
       else expect(watchers).toEqual([format === 'jira' ? { name: user.username } : { login: user.username }]);
+      if (format === 'jira' && fields === 'people') {
+        expect(exportedCard.fields.votes).toEqual({ votes: 1, voters: [{ name: user.username }] });
+      } else if (format === 'jira') expect(exportedCard.fields.votes).toBeUndefined();
       expect(JSON.stringify(payload)).not.toContain(user2.username);
     }
   }

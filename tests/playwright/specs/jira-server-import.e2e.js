@@ -80,7 +80,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       summary: 'Patch the gateway', status: { name: 'Open' },
       description: 'h3. Why',
       versions: [{ name: '2.0' }],
-      votes: { votes: 3, hasVoted: false },
+      votes: { votes: 3, hasVoted: false, voters: [person('voter')] },
       worklog: { startAt: 0, maxResults: 20, total: 2, worklogs: [
         { author: person('anna'), timeSpentSeconds: 5400, started: '2026-11-20T09:00:00.000+0000', comment: 'Built *it*' },
         { author: person('zoe'), timeSpentSeconds: 1800, started: '2026-11-21T09:00:00.000+0000' },
@@ -88,6 +88,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     },
   }] };
   const boards = [];
+  const placeholders = [];
   try {
     await navigateInApp(page, '/import/jira');
     await page.locator('#import-textarea').fill(JSON.stringify(source));
@@ -104,6 +105,9 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(labels).toContain('affects:2.0');
     const votes = db.findOne('customFields', { boardIds: boardId, name: 'Jira votes' });
     expect(card.customFields).toContainEqual({ _id: votes._id, value: 3 });
+    placeholders.push(...(card.vote?.positive || []));
+    expect(card.vote).toMatchObject({ question: 'Jira votes', public: true, positive: [expect.any(String)] });
+    expect(new Date(card.vote.end).getTime()).toBeLessThan(Date.now());
     // The worklog: one time entry each, with its day, hours and comment; its
     // author is the user the person became, or their name begins the note.
     const entries = db.find('timeEntries', { cardId: card._id }).sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -125,11 +129,18 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
+    expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });
+    db.updateOne('cards', { _id: card._id }, { $set: { 'vote.public': false } });
+    const privateExport = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
+    expect(privateExport.status()).toBe(200);
+    expect((await privateExport.json()).issues[0].fields.votes).toEqual({ votes: 3 });
     const copy = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'jira'), exported);
     boards.push(copy);
     const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
+    placeholders.push(...(back.vote?.positive || []));
     expect(back.description).toBe('# Heading\n- item');
   } finally {
+    if (placeholders.length) db.deleteMany('users', { _id: { $in: placeholders }, authenticationMethod: 'imported' });
     for (const id of boards) {
       db.deleteMany('timeEntries', { boardId: id });
       db.deleteMany('customFields', { boardIds: id });

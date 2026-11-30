@@ -607,8 +607,12 @@ export const formatters = {
           ...(i.jiraEstimate || {}),
           labels: list(i.labels).filter(label => !versionLabel(label)),
           versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
-          ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD])
-            ? { votes: { votes: i.customFields[JIRA_VOTES_FIELD] } } : {}),
+          ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD]) || list(i.voters).length
+            ? { votes: {
+              votes: Math.max(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD])
+                ? i.customFields[JIRA_VOTES_FIELD] : 0, list(i.voters).length),
+              ...(list(i.voters).length ? { voters: i.voters.map(name => ({ name })) } : {}),
+            } } : {}),
           duedate: i.dueAt,
           ...(Object.keys(i.timetracking || {}).length ? { timetracking: i.timetracking } : {}),
           worklog: jiraWorklogs(i),
