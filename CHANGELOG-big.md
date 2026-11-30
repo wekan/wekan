@@ -408,6 +408,15 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c5bf26c274d34a057174ab2fc03bab843544cd51">Keep OpenProject field updates recoverable</a>. Thanks to xet7.</summary>
+
+Durable List Sync now handles work estimates, progress and story points,
+preserves concurrent custom field changes and records start date edits
+in card History.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9c81e92c30eaf60902f09b7be0c9cab0c8a25e9e">Write story points back to OpenProject</a>. Thanks to xet7.</summary>
 
 Write-back sends whole-number point edits and clears with the work
