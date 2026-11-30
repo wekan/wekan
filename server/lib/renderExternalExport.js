@@ -31,8 +31,8 @@ const WORKBOOKS = {
   planner: () => require('/server/lib/plannerWorkbook').writePlannerWorkbook, // models/lib/plannerFormat.js
 };
 
-async function renderExternalExport(boardId, format, fields) {
-  const built = await buildExternalExport(boardId, format, fields);
+async function renderExternalExport(boardId, format, fields, cardSelector) {
+  const built = await buildExternalExport(boardId, format, fields, cardSelector);
   if (TEXT_TYPES[format]) {
     return { contentType: `${TEXT_TYPES[format]}; charset=utf-8`, body: String(built == null ? '' : built) };
   }

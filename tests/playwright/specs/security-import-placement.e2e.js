@@ -146,7 +146,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       });
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
-    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck), ZIP (WeKan)');
+    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck, Kanboard), ZIP (WeKan)');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
@@ -318,6 +318,14 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(card('Scoped archived Deck card').archived).toBe(true);
     expect(db.findOne('boards', { _id: scope.boardId }).labels)
       .toContainEqual(expect.objectContaining({ _id: deckCard.labelIds[0], name: 'Deck label', color: '#0082c9' }));
+    const kanboard = { columns: [{ id: 1, title: 'Work' }], swimlanes: [{ id: 1, name: 'Kanboard lane' }],
+      tasks: [{ id: 1, title: 'Scoped Kanboard task', column_id: 1, swimlane_id: 1,
+        time_spent: 2, date_completed: '2028-03-06T12:00:00Z',
+        subtasks: [{ title: 'Step', status: 2 }] }] };
+    expect(await upload(kanboard)).toMatchObject({ cards: 1, checklists: 1 });
+    const kanboardCard = card('Scoped Kanboard task');
+    expect(kanboardCard).toMatchObject({ listId: target.listId, spentTime: 2, endAt: '2028-03-06T12:00:00.000Z' });
+    expect(db.findOne('checklistItems', { cardId: kanboardCard._id })).toMatchObject({ title: 'Step', isFinished: true });
     expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
       text: 'Source author: Mapped note', userId: jira.userId,
     });

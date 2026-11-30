@@ -13,7 +13,7 @@ import { sortsAfter } from '/models/lib/insertPosition';
 import { importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
 import { linkImportedImages } from '/models/lib/jiraWikiMarkup';
-import { LABEL_COLORS } from '/models/metadata/colors';
+import { CARD_COLORS, LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
@@ -338,7 +338,7 @@ class ScopedImporter {
       if (!listId || !swimlaneId) continue;
 
       const toCreate = {
-        archived: this._externalSource === 'deck' && card.archived === true,
+        archived: Boolean(this._externalSource && card.archived === true),
         boardId: board._id,
         listId,
         swimlaneId,
@@ -353,6 +353,8 @@ class ScopedImporter {
         assignees: [],
         ...this._externalScrumFields(card),
       };
+      if (toCreate.archived) toCreate.archivedAt = this._now();
+      if (this._externalSource && CARD_COLORS.includes(card.color)) toCreate.color = card.color;
       if (this.hasField('description') && card.description) {
         toCreate.description = card.description;
       }
@@ -379,7 +381,11 @@ class ScopedImporter {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
-        if (this._externalSource === 'deck' && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
+        if (this._externalSource && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
+        if (this._externalSource === 'kanboard' && ['daily', 'weekly', 'monthly'].includes(card.recurrence)) {
+          toCreate.recurrenceInterval = card.recurrence;
+          toCreate.lastRecurrenceAt = this._now();
+        }
         if (typeof card.isOvertime === 'boolean') toCreate.isOvertime = card.isOvertime;
       }
       if (this.hasField('voting') && isPlainObject(card.vote)) toCreate.vote = card.vote;

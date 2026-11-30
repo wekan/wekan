@@ -357,7 +357,7 @@ test('OpenProject public journal changes round-trip through cards', async ({ req
   }
 });
 
-test('Jira, OpenProject and Nextcloud Deck exports follow list, swimlane and card scopes', async ({ page, request, board, user }) => {
+test('External JSON exports follow list, swimlane and card scopes', async ({ page, request, board, user }) => {
   const { loginWithToken, openBoard } = require('../helpers/auth');
   const [alpha, beta, gamma] = ['Alpha Card', 'Beta Card', 'Gamma Card']
     .map(title => db.findOne('cards', { boardId: board.boardId, title }));
@@ -376,7 +376,7 @@ test('Jira, OpenProject and Nextcloud Deck exports follow list, swimlane and car
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
     });
   }, alpha);
-  for (const format of ['jira', 'openproject', 'deck']) {
+  for (const format of ['jira', 'openproject', 'deck', 'kanboard']) {
     const link = page.locator(`.pop-over a[href*="/export/${format}?"]`);
     const cardUrl = new URL(await link.getAttribute('href'), page.url());
     expect(cardUrl.searchParams.get('cardId')).toBe(alpha._id);
@@ -393,11 +393,12 @@ test('Jira, OpenProject and Nextcloud Deck exports follow list, swimlane and car
       const payload = await response.json();
       const titles = format === 'jira' ? payload.issues.map(row => row.fields.summary)
         : format === 'openproject' ? payload._embedded.elements.map(row => row.subject)
-          : payload.stacks.flatMap(stack => stack.cards.map(row => row.title));
+          : format === 'deck' ? payload.stacks.flatMap(stack => stack.cards.map(row => row.title))
+            : payload.tasks.map(row => row.title);
       expect(titles.sort()).toEqual([...expected].sort());
       if (scope) expect(JSON.stringify(payload)).not.toMatch(/"issuelinks"|"relations"/);
     }
-    for (const fields of format === 'deck' ? [] : ['dates', 'description']) {
+    for (const fields of ['jira', 'openproject'].includes(format) ? ['dates', 'description'] : []) {
       const response = await request.get(`${url}&cardId=${alpha._id}&fields=${fields}`);
       expect(response.status()).toBe(200);
       const payload = await response.json();

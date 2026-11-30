@@ -301,7 +301,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   }
 }
 
-export async function buildExternalExport(boardId, format, fields) {
+export async function buildExternalExport(boardId, format, fields, cardSelector) {
   const formatter = formatters[format];
   if (!formatter) return null;
   const { secureTransfer } = require('/server/lib/secureTransfer');
@@ -312,7 +312,13 @@ export async function buildExternalExport(boardId, format, fields) {
   // the HTML sanitizer stripped its markup (OPML's <outline text="..."> lost
   // every card), logged its own tags as unsafe markup on every export, and held
   // a whole board to the size of one string.
-  const collected = await collect(boardId, fields, format);
+  const collected = await collect(boardId, fields, format, undefined, false, cardSelector);
+  if (cardSelector && format === 'kanboard') {
+    const listIds = new Set(collected.items.map(item => item.listId));
+    const laneTitles = new Set(collected.items.map(item => item.swimlaneTitle));
+    collected.lists = collected.lists.filter(list => listIds.has(list._id));
+    collected.swimlanes = collected.swimlanes.filter(lane => laneTitles.has(lane.title));
+  }
   const formatted = formatter(collected);
   if (typeof formatted !== 'string') return secureTransfer(formatted, context);
   // A text document is made again from the board's values passed through the

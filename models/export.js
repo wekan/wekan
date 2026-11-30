@@ -384,7 +384,7 @@ if (Meteor.isServer) {
       if (await require('/server/lib/renderExternalExport').streamExternalExport(res, boardId, format, fields, cardSelector)) return;
       // The bytes for this format (server/lib/renderExternalExport.js), shared
       // with "Export all boards" (server/lib/exportAllBoards.js).
-      const rendered = await require('/server/lib/renderExternalExport').renderExternalExport(boardId, format, fields);
+      const rendered = await require('/server/lib/renderExternalExport').renderExternalExport(boardId, format, fields, cardSelector);
       if (rendered.json !== undefined) {
         sendJsonResult(res, { code: 200, data: rendered.json });
         return;

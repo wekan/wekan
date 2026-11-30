@@ -84,6 +84,8 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
     Object.hasOwn(document._embedded || {}, 'elements') || Object.hasOwn(document, 'elements') },
   { key: 'deck', label: 'Nextcloud Deck', matches: document =>
     Object.hasOwn(document.board || {}, 'stacks') || Object.hasOwn(document, 'stacks') },
+  { key: 'kanboard', label: 'Kanboard', matches: document =>
+    Array.isArray(document.tasks) && (Array.isArray(document.columns) || Array.isArray(document.swimlanes)) },
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key);
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
