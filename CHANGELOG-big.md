@@ -400,6 +400,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8dc1f7dc59d2798d12419b40aa9e60ae7f0ec587">Round-trip observed version names</a>. Thanks to xet7.</summary>
+
+Keep observed version names as card labels on import and return them in
+the OpenProject JSON observedInVersions links.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e4fc619254442011e70eb48abd0a9606040f371e">Read embedded target version details</a>. Thanks to xet7.</summary>
 
 Import and List Sync use version details embedded on a work package. The
