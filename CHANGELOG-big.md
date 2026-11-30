@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7c248c3bb7b4aad96a2d2a9412e346dc752a571f">Export Security Report counts as CSV</a>. Thanks to xet7.</summary>
+
+The Summary export groups security findings by kind, category and
+severity, without usernames, addresses or event details.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a495edf31986f73e0aa0095b33f35fa078515cef">Download performance CSVs from one page</a>. Thanks to xet7.</summary>
 
 Performance links to the Speed event breakdown and the live
