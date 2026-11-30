@@ -223,3 +223,24 @@ test('selected OpenProject milestone dates distinguish null from missing and rej
   elements[0].date = '2028-02-30';
   assert.throws(() => addIssueDueDates('openproject', { _embedded: { elements } }, tasks), /invalid due date/);
 });
+
+test('selected relations are paginated and invalid relation endpoints abort the run', async () => {
+  const { readOpenProjectSyncRelations } = await import('../models/lib/apiImport/openproject.js');
+  const relation = id => ({ id, type: 'blocks', _links: {
+    from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' },
+  } });
+  const page = (total, elements) => ({ body: { total, _embedded: { elements } } });
+  const { context, calls } = harness([
+    page(1, [wp(1, 'One')]), page(2, [relation(5)]), page(2, [relation(6)]),
+  ], { readOpenProjectSyncRelations });
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['dependencies'] }, { token: 'fixture' });
+  assert.deepEqual(raw._embedded.elements[0]._embedded.relations.map(row => row.id), [5, 6]);
+  const url = new URL(calls[2].url);
+  assert.equal(url.pathname, '/api/v3/relations');
+  assert.deepEqual(JSON.parse(url.searchParams.get('filters')), [{ from: { operator: '=', values: ['1'] } }]);
+  assert.equal(url.searchParams.get('offset'), '2');
+  const malformed = harness([page(1, [wp(2, 'Two')]), page(1, [{ ...relation(5), _links: {} }])],
+    { readOpenProjectSyncRelations });
+  await assert.rejects(malformed.context.fetchOpenProjectWorkPackages(
+    { ...config, fields: ['dependencies'] }, { token: 'fixture' }), /Invalid OpenProject work package relation/);
+});

@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectPlanning } from '/models/lib/apiImport/openproject';
+import { readOpenProjectPlanning, readOpenProjectSyncRelations } from '/models/lib/apiImport/openproject';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -429,12 +429,13 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
       const fields = syncSource.fields || [];
-      const [sprints, versions] = await Promise.all([
+      const [sprints, versions, workPackages] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
+        fields.includes('dependencies') ? readOpenProjectSyncRelations(get, elements) : elements,
       ]);
       return { _type: 'WorkPackageCollection', total, count: total, _embedded: {
-        elements, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
+        elements: workPackages, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }
     if (!rows.length) throw new Error('Incomplete OpenProject pagination');

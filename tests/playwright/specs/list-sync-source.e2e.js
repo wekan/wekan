@@ -7,14 +7,26 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses, dueDates;
+let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
+  openProjectRelations = [];
   emptyProjects = new Set(['EMPTY']);
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/v3/projects/relations/work_packages') {
+      const elements = [1, 2].map(id => ({ id, subject: `Work package ${id}` }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/relations') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: openProjectRelations.length, _embedded: { elements: openProjectRelations } }));
+      return;
+    }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
       const date = dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {};
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -148,6 +160,35 @@ for (const type of ['jira', 'openproject']) {
     }
   });
 }
+
+test('OpenProject List Sync mirrors dependencies and preserves local ones', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const findCard = id => db.findOne('cards', { listId, syncExternalId: id });
+  const config = { type: 'openproject', url: base, projectKey: 'relations', token: 'fixture',
+    fields: ['title', 'dependencies'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-field="dependencies"] .materialCheckBox')).toHaveClass(/is-checked/);
+  try {
+    openProjectRelations = [{ id: 5, type: 'blocks',
+      _links: { from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' } } }];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1 });
+    const source = findCard('1');
+    const target = findCard('2');
+    expect(source.cardDependencies).toMatchObject([{ cardId: target._id, type: 'blocks' }]);
+    expect(target.cardDependencies || []).toEqual([]);
+    const localEdge = { cardId: target._id, type: 'related-to', color: '#eb144c', icon: 'link' };
+    db.updateOne('cards', { _id: source._id }, { $push: { cardDependencies: localEdge } });
+    openProjectRelations = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1 });
+    expect(findCard('1').cardDependencies).toEqual([localEdge]);
+  } finally {
+    openProjectRelations = [];
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 for (const disposition of ['moved', 'detached']) test(`Sync popup creates a durable replacement while keeping ${disposition} local work intact`, async ({ page, user, board }) => {
   const lists = db.find('lists', { boardId: board.boardId });

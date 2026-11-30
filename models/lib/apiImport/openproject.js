@@ -62,6 +62,35 @@ async function readWorkPackageDetails(get, workPackage, fields) {
   return { ...workPackage, _embedded: embedded };
 }
 
+export async function readOpenProjectSyncRelations(get, workPackages) {
+  const relationsById = new Map();
+  for (const workPackage of workPackages) {
+    const id = String(workPackage?.id);
+    if (!/^[1-9]\d*$/.test(id) || relationsById.has(id)) throw new Error('Invalid OpenProject work package ID');
+    relationsById.set(id, []);
+  }
+  const ids = [...relationsById.keys()];
+  const workPackageId = link => typeof link?.href === 'string'
+    && /\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(link.href)?.[1];
+  for (let index = 0; index < ids.length; index += PAGE_SIZE) {
+    // The work-package-specific GET redirects here on newer OpenProject versions.
+    const values = ids.slice(index, index + PAGE_SIZE);
+    const batch = new Set(values);
+    const relations = await collection(get, '/api/v3/relations', [{ from: { operator: '=', values } }]);
+    for (const relation of relations) {
+      const from = workPackageId(relation._links?.from);
+      const to = workPackageId(relation._links?.to);
+      if (!batch.has(from) || !to || typeof relation.type !== 'string') {
+        throw new Error('Invalid OpenProject work package relation');
+      }
+      relationsById.get(from).push(relation);
+    }
+  }
+  return workPackages.map(workPackage => ({ ...workPackage,
+    _embedded: { ...workPackage._embedded, relations: relationsById.get(String(workPackage.id)) },
+  }));
+}
+
 export async function readOpenProjectPlanning(get, workPackages, kind) {
   const records = new Map();
   const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);
