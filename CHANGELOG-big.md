@@ -408,6 +408,15 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b63c9fd20845e4935b824834e9a757379b407907">Sync estimated and remaining work hours</a>. Thanks to xet7.</summary>
+
+Map OpenProject work estimates to the numeric hour fields created by
+import. Preview shows estimate changes, and simultaneous edits can be
+reviewed as Sync conflicts.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/94138336d03c938c53836a938d04d86f41fc386e">Keep syncing when a work package has more than 500 time entries</a>. Thanks to xet7.</summary>
 
 Time by day shows the 500 newest completed time entries and the total
