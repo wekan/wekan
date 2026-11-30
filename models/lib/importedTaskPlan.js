@@ -25,6 +25,7 @@
 //            Google Takeout Mail): the card is then mail in Board View / Email
 // Every one of them is optional; a task without them imports as before.
 
+import { openProjectActivityDetailLengths } from './openProjectDurations.js';
 import { RECURRENCES } from './recurrenceMap.js';
 import { importedReactions } from './importedReactions.js';
 
@@ -118,12 +119,12 @@ export function importedComment(comment, members = {}) {
   const userId = (author && members[author]) || null;
   // Reactions of a chat message (models/lib/importedReactions.js).
   const { reactions, unknown, unmapped } = importedReactions(comment.reactions, members);
+  const detailLengths = openProjectActivityDetailLengths(comment.openProjectActivityDetails);
   return {
     text: userId || !shown ? body : `${shown}: ${body}`,
     userId,
     createdAt: importedDate(comment.date),
-    ...(Array.isArray(comment.openProjectActivityDetails) && comment.openProjectActivityDetails.every(detail => typeof detail === 'string')
-      ? { openProjectActivityDetailLengths: comment.openProjectActivityDetails.map(detail => detail.length) } : {}),
+    ...(detailLengths.length ? { openProjectActivityDetailLengths: detailLengths } : {}),
     ...(reactions.length ? { reactions } : {}),
     ...(unknown ? { reactionsUnknown: unknown } : {}),
     ...(unmapped ? { reactionsUnmapped: unmapped } : {}),

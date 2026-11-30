@@ -800,7 +800,7 @@ test('Jira List Sync mirrors public Service Management comments', async ({ page,
   }
 });
 
-test('OpenProject List Sync mirrors public comments by activity ID', async ({ page, user, board }) => {
+test('OpenProject List Sync mirrors public comments and journal changes by activity ID', async ({ page, request, user, board }) => {
   const localCommentId = db.uid('local-note');
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const config = { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture', fields: ['title', 'comments'] };
@@ -815,33 +815,43 @@ test('OpenProject List Sync mirrors public comments by activity ID', async ({ pa
       { id: 92, internal: true, comment: { raw: 'Internal note' } },
       { id: 93, details: [{ raw: 'Status changed' }] },
     ];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 2 } });
     const [report] = await call(page, 'listSyncRunReports', listId);
     const path = '/_embedded/elements/*/_embedded/activities';
     expect(report.coverage.source.rows).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path, reason: 'converted', count: 1 }),
-      expect.objectContaining({ path, reason: 'excluded-item', count: 2 }),
+      expect.objectContaining({ path, reason: 'converted', count: 2 }),
+      expect.objectContaining({ path, reason: 'excluded-item', count: 1 }),
     ]));
     expect(JSON.stringify(report)).not.toContain('Public note');
     const cardId = db.findOne('cards', { listId, syncExternalId: '1' })._id;
     const comments = () => db.find('card_comments', { cardId });
-    expect(comments()).toHaveLength(1);
-    const original = comments()[0];
+    expect(comments()).toHaveLength(2);
+    const original = comments().find(comment => comment.syncCommentId === '91');
     expect(original).toMatchObject({ syncCommentId: '91', text: 'Public note' });
+    expect(comments().find(comment => comment.syncCommentId === '93')).toMatchObject({
+      text: '**OpenProject activity**\n\nStatus changed', openProjectActivityDetailLengths: [14],
+    });
+    const exported = await request.get(`/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(exported.status()).toBe(200);
+    const { _embedded: { elements } } = await exported.json();
+    expect(elements.flatMap(item => item._embedded?.activities || [])).toContainEqual(expect.objectContaining({
+      _type: 'Activity', details: [{ format: 'custom', raw: 'Status changed' }],
+    }));
     openProjectActivities[0].comment.raw = 'Edited note';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
-    expect(comments()).toHaveLength(1);
-    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
+    expect(comments()).toHaveLength(2);
+    expect(comments().find(comment => comment.syncCommentId === '91')).toMatchObject({ _id: original._id, text: 'Edited note' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
     const activities = openProjectActivities;
     openProjectActivities = null;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('HTTP 403') });
-    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
+    expect(comments().find(comment => comment.syncCommentId === '91')).toMatchObject({ _id: original._id, text: 'Edited note' });
     db.insertOne('card_comments', { _id: localCommentId, cardId, boardId: board.boardId, text: 'Local note' });
     openProjectActivities = activities;
     openProjectActivities[0].internal = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
-    expect(comments().map(comment => comment.text)).toEqual(['Local note']);
+    expect(comments().map(comment => comment.text)).toEqual(expect.arrayContaining(['Local note', '**OpenProject activity**\n\nStatus changed']));
+    expect(comments()).toHaveLength(2);
   } finally {
     db.deleteOne('card_comments', { _id: localCommentId });
     openProjectActivities = undefined;

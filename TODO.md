@@ -223,7 +223,7 @@ OpenProject to a WeKan list. What is left:
   voters (a search gives only the count, which is imported); from OpenProject
   journal history as structured activity records and time entry write-back.
   Imported public journal details appear as source-labelled card notes.
-  Older imports and List Sync notes still export as plain comments.
+  Older imports without detail boundaries still export as plain comments.
   List Sync can
   mirror visible time entries for the selected work packages on cards in a
   read-only section separate from WeKan billing, with a count when older entries

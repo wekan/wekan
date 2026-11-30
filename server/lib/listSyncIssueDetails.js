@@ -66,7 +66,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     ? await ensureLabels(list.boardId, cards.flatMap(namesForCard)) : new Map();
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
-    { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync() : [];
+    { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
   const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
@@ -112,6 +112,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       await CardComments.insertAsync({
         boardId: list.boardId, cardId: card._id, text: comment.text, userId: actorId, syncCommentId: comment.syncCommentId,
         createdAt,
+        ...(comment.openProjectActivityDetailLengths?.length ? {
+          openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths,
+        } : {}),
       });
       counts.comments += 1;
     }
@@ -124,7 +127,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         const previous = cardComments.find(row => row._id === comment._id);
         counts.comments += await CardComments.direct.updateAsync({
           _id: previous._id, boardId: list.boardId, cardId: card._id, syncCommentId: previous.syncCommentId, text: previous.text,
-        }, { $set: { text: comment.text } });
+          ...(source.type === 'openproject' ? {
+            openProjectActivityDetailLengths: previous.openProjectActivityDetailLengths ?? { $exists: false },
+          } : {}),
+        }, { $set: { text: comment.text, ...(comment.openProjectActivityDetailLengths ? {
+          openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths,
+        } : {}) } });
         continue;
       }
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });

@@ -124,4 +124,16 @@ test('a synced issue is not closed from WeKan (the sync would see it gone)', () 
   assert.strictEqual(vcs.issueState({ syncIssueState: 'open' }, 'Closed'), 'open');
 });
 
+test('OpenProject repairs missing detail boundaries and clears them when the source removes details', () => {
+  const stored = { _id: 'note', syncCommentId: '4', text: 'Same note' };
+  const task = { comments: [{ externalId: 4, text: 'Same note', openProjectActivityDetails: ['change'] }] };
+  assert.deepStrictEqual(d.planIssueComments(task, [stored], 'openproject').updateComments,
+    [{ _id: 'note', text: 'Same note', openProjectActivityDetailLengths: [6] }]);
+  const updated = { ...stored, openProjectActivityDetailLengths: [6] };
+  assert.deepStrictEqual(d.planIssueComments(task, [updated], 'openproject').updateComments, []);
+  const plain = { comments: [{ externalId: 4, text: 'Same note' }] };
+  assert.deepStrictEqual(d.planIssueComments(plain, [updated], 'openproject').updateComments,
+    [{ _id: 'note', text: 'Same note', openProjectActivityDetailLengths: [] }]);
+});
+
 console.log(`# ${passed} passed`);

@@ -98,7 +98,7 @@ test('OpenProject counts mirrored and skipped detail rows without their values',
   const timeEntries = openProjectTimeEntriesByPackage(raw.timeEntries, tasks);
   const result = report('openproject', raw, ['comments', 'timeEntries'], null, {}, { tasks, timeEntries });
   for (const [path, converted, excluded] of [
-    ['/timeEntries', 1, 1], ['/_embedded/elements/*/_embedded/activities', 1, 2],
+    ['/timeEntries', 1, 1], ['/_embedded/elements/*/_embedded/activities', 2, 1],
   ]) {
     assert.equal(row(result, path, 'converted').count, converted);
     assert.equal(row(result, path, 'excluded-item').count, excluded);

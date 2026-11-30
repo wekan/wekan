@@ -23,6 +23,11 @@ const OPENPROJECT_ROLLUP_FIELDS = [
 
 const OPENPROJECT_ACTIVITY_HEADING = '**OpenProject activity**';
 
+function openProjectActivityDetailLengths(details) {
+  return Array.isArray(details) && details.every(detail => typeof detail === 'string' && detail.length > 0)
+    ? details.map(detail => detail.length) : [];
+}
+
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
 
 const OPENPROJECT_SCHEDULE_FLAGS = {
@@ -49,4 +54,4 @@ function validOpenProjectWorkValue(value, duration) {
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };

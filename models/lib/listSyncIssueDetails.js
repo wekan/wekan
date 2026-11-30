@@ -29,6 +29,7 @@
 // Pure, no Meteor: tests/listSyncIssueDetails.test.cjs. The server side is
 // server/lib/listSyncIssueDetails.js.
 
+const { openProjectActivityDetailLengths } = require('./openProjectDurations');
 const ISSUE_DETAIL_SOURCES = ['github', 'gitlab', 'gitea', 'forgejo'];
 
 // Tags the parsers add that are not the issue's labels.
@@ -114,8 +115,12 @@ function planIssueComments(task, comments = [], sourceType) {
     const text = commentText(comment);
     if (!text) continue;
     const existing = byId.get(String(comment.externalId));
-    if (!existing) insertComments.push({ syncCommentId: String(comment.externalId), text, date: comment.date });
-    else if (existing.text !== text) updateComments.push({ _id: existing._id, text });
+    const detailLengths = sourceType === 'openproject' ? openProjectActivityDetailLengths(comment.openProjectActivityDetails) : [];
+    const detailsChanged = sourceType === 'openproject' &&
+      JSON.stringify(existing?.openProjectActivityDetailLengths || []) !== JSON.stringify(detailLengths);
+    const details = detailLengths.length || detailsChanged ? { openProjectActivityDetailLengths: detailLengths } : {};
+    if (!existing) insertComments.push({ syncCommentId: String(comment.externalId), text, date: comment.date, ...details });
+    else if (existing.text !== text || detailsChanged) updateComments.push({ _id: existing._id, text, ...details });
   }
 
   const owned = MIRRORED_COMMENT_IDS[sourceType];
