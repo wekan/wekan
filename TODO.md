@@ -141,7 +141,8 @@ write-back is GitLab's only). What is left:
   - Linear teams can be imported through GraphQL and synced into a list.
     Project import includes threaded issue comments, downloadable files and
     external attachment links, plus issue relations as card dependencies.
-    Relation Sync and other issue details remain.
+    Import also preserves estimate, priority, project, cycle and milestone
+    fields. Relation Sync and native Scrum planning remain.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
     downloadable task attachments.

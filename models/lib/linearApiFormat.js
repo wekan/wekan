@@ -57,6 +57,18 @@ function issueDependencies(issues, unsupported) {
   return dependencies;
 }
 
+function issueCustomFields(issue) {
+  const { estimate, priorityLabel, cycle } = issue;
+  return Object.fromEntries([
+    ['Estimate', Number.isFinite(estimate) ? estimate : undefined],
+    ['Priority', priorityLabel === 'No priority' ? undefined : priorityLabel],
+    ['Project', issue.project?.name],
+    ['Cycle', cycle?.name || (Number.isFinite(cycle?.number) ? `Cycle ${cycle.number}` : undefined)],
+    ['Project Milestone', issue.projectMilestone?.name],
+    ['Canceled', issue.canceledAt ? true : undefined],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== ''));
+}
+
 export function parseLinearApi({ team, issues }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -93,8 +105,10 @@ export function parseLinearApi({ team, issues }, fields) {
           })),
       } : {}),
       ...(include('people') && issue.assignee?.name ? { owner_username: issue.assignee.name } : {}),
+      ...(include('people') && issue.creator?.name ? { requested_by: issue.creator.name } : {}),
+      ...(include('custom-fields') ? { custom_fields: issueCustomFields(issue) } : {}),
       ...(include('dates') ? {
-        date_creation: issue.createdAt, date_started: issue.startedAt, date_end: issue.completedAt, date_due: issue.dueDate,
+        date_creation: issue.createdAt, date_started: issue.startedAt, date_end: issue.completedAt || issue.canceledAt, date_due: issue.dueDate,
       } : {}),
     };
   });

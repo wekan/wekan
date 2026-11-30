@@ -30,7 +30,7 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   linearapi: { team: { name: 'Pumps' }, issues: [
-    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, relations: [
+    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, estimate: 0, priorityLabel: 'Urgent', relations: [
       { id: 'block', type: 'blocks', issue: { id: 'pump' }, relatedIssue: { id: 'seal' } },
     ], attachments: [
       { id: 'pr', url: 'https://other.example/pull/42' },
@@ -128,6 +128,9 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
         const seal = cards.find(card => card.title === 'Inspect seal');
         expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[seal._id, 'blocks']]);
+        const estimate = db.findOne('customFields', { boardIds: boardId, name: 'Estimate' });
+        expect(estimate.type).toBe('number');
+        expect(pump.customFields).toContainEqual({ _id: estimate._id, value: 0 });
         expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
         expect(pump.description).toContain('https://other.example/pull/42');
         const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);

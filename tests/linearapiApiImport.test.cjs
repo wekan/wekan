@@ -131,3 +131,27 @@ test('Linear reads relation pages and preserves direction without duplicating in
   await fetchForSync(credentials, id, request);
   assert.equal(calls.length, count);
 });
+
+test('Linear API import preserves issue planning metadata and cancellation', async () => {
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const canceledAt = '2026-11-01T12:00:00Z';
+  const document = { team: { name: 'Pumps' }, issues: [
+    { id: 'pump', title: 'Check pump', estimate: 0, priorityLabel: 'Urgent', canceledAt,
+      project: { name: 'Pumps' }, cycle: { number: 12 }, projectMilestone: { name: 'Pilot' }, creator: { name: 'Pat' } },
+    { id: 'valve', title: 'Open valve', estimate: null, priorityLabel: 'No priority' },
+  ] };
+  const { tasks } = parseLinearApi(document);
+  assert.deepEqual(tasks[0].custom_fields, {
+    Estimate: 0, Priority: 'Urgent', Project: 'Pumps', Cycle: 'Cycle 12', 'Project Milestone': 'Pilot', Canceled: true,
+  });
+  assert.deepEqual(tasks[1].custom_fields, {});
+  assert.equal(tasks[0].date_end, canceledAt);
+  assert.equal(tasks[0].requested_by, 'Pat');
+  const { fields } = planImportedCustomFields(tasks);
+  assert.equal(fields.find(field => field.name === 'Estimate').type, 'number');
+  assert.equal(fields.find(field => field.name === 'Canceled').type, 'checkbox');
+  const selected = parseLinearApi(document, ['description']).tasks[0];
+  assert.equal(selected.custom_fields, undefined);
+  assert.equal(selected.date_end, undefined);
+});
