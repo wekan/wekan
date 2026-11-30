@@ -295,3 +295,15 @@ a.show-mapping {
 .import-source-list .import-source-group:first-child {
   margin-top: 0;
 }
+
+.api-import-fetch input.js-api-import-remember-sync[type="checkbox"] {
+  display: inline-block;
+  visibility: visible;
+  position: static;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin-inline-end: 6px;
+  appearance: auto;
+}
