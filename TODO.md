@@ -151,7 +151,8 @@ OpenProject to a WeKan list. What is left:
     dependencies and parent-child links between cards synced into the same list.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
-    downloadable task attachments. List Sync can mirror nested subtasks.
+    downloadable task attachments. List Sync can mirror nested subtasks and
+    start and due dates.
   - Asana project tasks can be imported through the API and synced into a
     list. Project import includes task comments, attachments and nested
     subtasks. List Sync can opt into the nested subtask hierarchy.

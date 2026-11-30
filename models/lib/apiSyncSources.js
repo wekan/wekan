@@ -32,8 +32,9 @@ const API_SYNC_SOURCES = {
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks'];
-const START_DATE_SYNC_SOURCES = ['openproject', 'redmineapi', 'trellolist'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist'];
+const CALENDAR_START_DATE_SOURCES = ['openproject', 'redmineapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist', 'clickupapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
@@ -94,4 +95,4 @@ const SUBTASK_SYNC_SOURCES = ['asana', 'openproject', 'jira', 'clickupapi', 'lin
 
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 
-module.exports = { COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+module.exports = { COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

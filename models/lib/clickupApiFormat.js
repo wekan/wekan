@@ -4,6 +4,23 @@ function timestamp(value) {
   return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
 }
 
+export function addClickUpSyncDates(data, tasks, fields = []) {
+  if (!fields.includes('startDate') && !fields.includes('dueDate')) return tasks;
+  const byId = new Map(data.tasks.map(task => [task.id, task]));
+  return tasks.map(task => {
+    const dates = {};
+    for (const [field, remote] of [['startDate', 'start_date'], ['dueDate', 'due_date']]) {
+      if (!fields.includes(field)) continue;
+      const raw = byId.get(task.externalId)?.[remote];
+      if (raw === undefined) continue;
+      const date = raw === null ? '' : (typeof raw === 'string' || typeof raw === 'number') && timestamp(raw);
+      if (raw !== null && !date) throw new Error(`ClickUp returned an invalid ${field === 'startDate' ? 'start' : 'due'} date.`);
+      dates[field] = date;
+    }
+    return { ...task, ...dates };
+  });
+}
+
 function customFieldValue(field) {
   const { value, type } = field;
   if (type === 'date') return { value: timestamp(value), hint: 'date' };

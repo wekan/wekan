@@ -123,3 +123,16 @@ test('ClickUp reads attachment metadata for the selected task only when requeste
   await fetchForSync(credentials, '5', request);
   assert.equal(calls.filter(path => path === '/api/v2/task/pump').length, 1);
 });
+
+test('ClickUp Sync dates distinguish omitted, cleared and invalid timestamps', async () => {
+  const { addClickUpSyncDates } = await import('../models/lib/clickupApiFormat.js');
+  const tasks = [{ externalId: 'a' }];
+  const fields = ['startDate', 'dueDate'];
+  const raw = { tasks: [{ id: 'a', start_date: null, due_date: String(Date.parse('2028-03-01T14:25:00Z')) }] };
+  assert.deepEqual(addClickUpSyncDates(raw, tasks, fields),
+    [{ externalId: 'a', startDate: '', dueDate: '2028-03-01T14:25:00.000Z' }]);
+  delete raw.tasks[0].start_date;
+  raw.tasks[0].due_date = [];
+  assert.deepEqual(addClickUpSyncDates(raw, tasks, ['startDate']), tasks);
+  assert.throws(() => addClickUpSyncDates(raw, tasks, fields), /invalid due date/);
+});

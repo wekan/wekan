@@ -20,11 +20,14 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const asana = type === 'asana';
     const linear = type === 'linearapi';
+    const clickup = type === 'clickupapi';
     const task = (id, name) => asana ? { gid: id, name } : linear ? { id, title: name } : { id, name };
     const parent = id => asana ? { gid: id } : linear ? { id } : id;
     const pump = task('21', 'Pump');
     const valve = { ...task('22', 'Valve'), parent: parent('21') };
     const seal = task('23', 'Seal');
+    const start = new Date('2028-02-29T14:15:00Z'), due = new Date('2028-03-15T17:45:00Z');
+    if (clickup) Object.assign(valve, { start_date: String(start.getTime()), due_date: due.getTime() });
     if (linear) pump.relations = [{ id: 'edge', type: 'blocks', issue: { id: pump.id }, relatedIssue: { id: seal.id } }];
     let tasks = [pump, valve, seal];
     const fetchers = { [type]: async () => asana
@@ -40,7 +43,7 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type, projectKey: linear ? '12ab0000-1234-1234-1234-123456789abc' : '20',
-        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies'] : [])],
+        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies'] : []), ...(clickup ? ['startDate', 'dueDate'] : [])],
       }]));
 
       const first = await run();
@@ -53,6 +56,16 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
       if (linear) {
         assert.equal(first.dependenciesUpdated, 1);
         assert.deepEqual(pumpCard.cardDependencies.map(({ cardId, type }) => [cardId, type]), [[sealCard._id, 'blocks']]);
+      }
+      if (clickup) {
+        assert.deepEqual(valveCard.startAt, start);
+        assert.deepEqual(valveCard.dueAt, due);
+        valve.start_date = null;
+        delete valve.due_date;
+        assert.equal((await run()).updated, 1);
+        const current = await card('22');
+        assert.equal(current.startAt ?? null, null);
+        assert.deepEqual(current.dueAt, due);
       }
       assert.equal((await run()).subtasksUpdated, 0);
 

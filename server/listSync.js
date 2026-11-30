@@ -50,7 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
@@ -180,6 +180,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addJiraSyncDependencies } = require('/models/lib/jiraIssueDependencies');
       parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
     }
+    if (source.type === 'clickupapi') {
+      const { addClickUpSyncDates } = require('/models/lib/clickupApiFormat');
+      parsed.tasks = addClickUpSyncDates(raw, parsed.tasks, source.fields);
+    }
     if (source.type === 'trellolist') {
       const { addTrelloSyncDates } = require('/models/lib/trelloListApiFormat');
       parsed.tasks = addTrelloSyncDates(raw, parsed.tasks, source.fields);
@@ -188,7 +192,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
     }
-    if (['openproject', 'redmineapi'].includes(source.type) && source.fields?.includes('startDate')) {
+    if (CALENDAR_START_DATE_SOURCES.includes(source.type) && source.fields?.includes('startDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks, 'startDate');
     }
@@ -290,7 +294,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     } : {}),
     ...(START_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('startDate') ? {
       startAt: c.startAt,
-      startDate: c.startAt instanceof Date ? c.startAt.toISOString().slice(0, source.type === 'trellolist' ? undefined : 10) : '',
+      startDate: c.startAt instanceof Date ? c.startAt.toISOString().slice(0, CALENDAR_START_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',
     } : {}),
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.

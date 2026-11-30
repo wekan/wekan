@@ -122,7 +122,7 @@ for (const [service, type, projectKey, field] of [
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
-      type, projectKey, token: 'fixture', fields: ['title', field, ...(type === 'linearapi' ? ['subtasks'] : []), ...(type === 'trellolist' ? ['startDate'] : [])],
+      type, projectKey, token: 'fixture', fields: ['title', field, ...(type === 'linearapi' ? ['subtasks'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'clickupapi' ? ['startDate', 'dueDate'] : [])],
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'googletasks' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'mstodo' ? { writeBack: true, writeBackState: true } : {}),
@@ -130,7 +130,7 @@ for (const [service, type, projectKey, field] of [
     }), { listId: list._id, type, projectKey, field });
     try {
       const saved = db.findOne('lists', { _id: list._id });
-      expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks'] : []), ...(type === 'trellolist' ? ['startDate'] : [])]);
+      expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'clickupapi' ? ['startDate', 'dueDate'] : [])]);
       if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
       await page.evaluate(current => {
         Popup.close();
@@ -139,6 +139,11 @@ for (const [service, type, projectKey, field] of [
       }, saved);
       await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"] .materialCheckBox`))
         .toHaveClass(/is-checked/);
+      if (type === 'clickupapi') {
+        for (const date of ['startDate', 'dueDate']) {
+          await expect(page.locator(`[data-field="${date}"] .materialCheckBox`)).toHaveClass(/is-checked/);
+        }
+      }
       if (type === 'linearapi') {
         await expect(page.locator('[data-field="subtasks"] .materialCheckBox')).toHaveClass(/is-checked/);
       }
