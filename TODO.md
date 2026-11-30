@@ -216,7 +216,8 @@ OpenProject to a WeKan list. What is left:
   (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
   so how an imported row behaves under undo needs a decision first - and the
   voters (a search gives only the count, which is imported); from OpenProject
-  its non-comment journal history, time entry Sync, custom field types without a WeKan equivalent, and its
+  its non-comment journal history, time entry Sync (API import reports
+  unsupported time entries), custom field types without a WeKan equivalent, and its
   other work package fields in Sync. Linked OpenProject sprints and versions
   and total spent time are available in List Sync. Jira and OpenProject Sync
   can also mirror selected due dates. OpenProject can mirror start dates,

@@ -453,15 +453,26 @@ const OPENPROJECT_RELATIONS = {
   blocks: 'blocks', blocked: 'is-blocked-by', duplicates: 'duplicates', duplicated: 'is-duplicated-by',
 };
 
-function openProjectWorklogs(rows) {
-  return rows.flatMap(row => {
+function openProjectWorklogs(rows, path, unsupported, warnings) {
+  return rows.flatMap((row, index) => {
+    const at = `${path}/${index}`;
     const hours = isoDurationHours(row?.hours, 3600);
     const seconds = Math.round(hours * 3600);
-    if (!Number.isSafeInteger(seconds) || seconds <= 0 || hours > timeEntryLimits.MAX_HOURS || row.ongoing === true) return [];
+    if (row?.ongoing === true) {
+      unsupported.push({ path: at, reason: 'An ongoing OpenProject time entry was skipped.' });
+      return [];
+    }
+    if (!Number.isSafeInteger(seconds) || seconds <= 0 || hours > timeEntryLimits.MAX_HOURS) {
+      unsupported.push({ path: at, reason: 'An OpenProject time entry with an invalid or unsupported duration was skipped.' });
+      return [];
+    }
     const date = typeof row.spentOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.spentOn)
       ? new Date(`${row.spentOn}T00:00:00Z`) : null;
     const day = date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === row.spentOn
       ? row.spentOn : undefined;
+    if (row.spentOn != null && day === undefined) {
+      warnings.push({ path: `${at}/spentOn`, reason: 'An invalid OpenProject time entry date was omitted.' });
+    }
     const author = halTitle(row._links?.user);
     return [{ seconds, day, author, note: typeof row.comment === 'string' ? row.comment : row.comment?.raw }];
   });
@@ -485,6 +496,7 @@ export function parseOpenProject(data) {
     });
   });
   const unsupported = [];
+  const warnings = [];
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
@@ -524,7 +536,8 @@ export function parseOpenProject(data) {
     }
 
     const id = wp.id !== undefined && wp.id !== null ? String(wp.id) : undefined;
-    const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'));
+    const worklogs = openProjectWorklogs(projectTime.get(id) || embeddedElements(wp, 'timeEntries'),
+      `${at}/timeEntries`, unsupported, warnings);
     const logHours = worklogs.reduce((sum, entry) => sum + Math.round(entry.seconds / 3600 * 10000), 0) / 10000;
     const sourceHours = isoDurationHours(wp.spentTime, 10000);
     const spentHours = worklogs.length ? Math.max(sourceHours || 0, logHours) : sourceHours;
@@ -597,7 +610,7 @@ export function parseOpenProject(data) {
     columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks,
-    warnings: [],
+    warnings,
     unsupported,
     // Applied by the creator only when Scrum is part of the import selection.
     ...(scrum.transfer ? { scrumTransfer: scrum.transfer } : {}),

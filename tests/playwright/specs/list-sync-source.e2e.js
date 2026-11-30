@@ -63,6 +63,16 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
+    if (url.pathname === '/api/v3/time_entries') {
+      const entity = { href: '/api/v3/work_packages/1' };
+      const elements = [
+        { id: 1, hours: 'PT1H30M', spentOn: '2028-02-29', comment: { raw: 'Imported hours' }, _links: { entity } },
+        { id: 2, hours: 'PT1H', ongoing: true, _links: { entity } },
+      ];
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
     if (url.pathname === '/api/v3/relations') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: openProjectRelations.length, _embedded: { elements: openProjectRelations } }));
@@ -493,11 +503,15 @@ test('OpenProject List Sync mirrors dependencies and subtasks and preserves loca
     openProjectRelations = [{ id: 5, type: 'blocks',
       _links: { from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' } } }];
     expect(await call(page, 'apiImportProjects', 'openproject', { url: base, token: 'fixture' },
-      ['927'], ['dependencies'], 'me')).toEqual([{ id: '927', ok: true }]);
+      ['927'], ['dependencies', 'dates'], 'me')).toEqual([{ id: '927', ok: true }]);
     importedBoardId = db.findOne('boards', { title: 'OpenProject relation import' })._id;
     const importedSource = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 1' });
     const importedTarget = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 2' });
     expect(importedSource.cardDependencies).toMatchObject([{ cardId: importedTarget._id, type: 'blocks' }]);
+    expect(db.find('timeEntries', { cardId: importedSource._id })).toMatchObject([
+      { hours: 1.5, date: '2028-02-29', note: 'Imported hours' },
+    ]);
+    expect(db.findOne('recoveryEvents', { boardIds: importedBoardId }).detail).toContain('ongoing OpenProject time entry was skipped');
     openProjectParent = '/api/v3/work_packages/1';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     const source = findCard('1');
@@ -516,7 +530,11 @@ test('OpenProject List Sync mirrors dependencies and subtasks and preserves loca
     expect(findCard('2').parentIds).toEqual([]);
     expect(findCard('1').cardDependencies).toEqual([localEdge]);
   } finally {
-    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    if (importedBoardId) {
+      db.deleteMany('timeEntries', { boardId: importedBoardId });
+      db.deleteMany('recoveryEvents', { boardIds: importedBoardId });
+      db.cleanup({ boardIds: [importedBoardId] });
+    }
     openProjectRelations = [];
     openProjectParent = undefined;
     db.deleteMany('listSyncCredentials', { listId });

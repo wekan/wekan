@@ -17,8 +17,13 @@ test('OpenProject lists projects and imports all pages of the selected project',
     const page = Number(searchParams.get('offset'));
     if (pathname.endsWith('/time_entries')) {
       assert.deepEqual(JSON.parse(searchParams.get('filters'))[0], { project_id: { operator: '=', values: ['1'] } });
-      return { total: 1, _embedded: { elements: [{ id: 1, hours: 'PT1H30M', spentOn: '2026-11-30',
-        comment: { raw: 'Work' }, _links: { entity: { href: '/api/v3/work_packages/1' }, user: { title: 'Alice' } } }] } };
+      const entity = { href: '/api/v3/work_packages/1' };
+      const entries = [
+        { id: 1, hours: 'PT1H30M', spentOn: '2026-11-30', comment: { raw: 'Work' }, _links: { entity, user: { title: 'Alice' } } },
+        { id: 2, hours: 'PT1H', ongoing: true, _links: { entity } },
+        { id: 3, hours: 'PT0S', _links: { entity } },
+      ];
+      return { total: entries.length, _embedded: { elements: entries } };
     }
     assert.equal(searchParams.get('filters'), '[]');
     if (pathname.endsWith('/activities') || pathname.endsWith('/attachments')) {
@@ -40,6 +45,10 @@ test('OpenProject lists projects and imports all pages of the selected project',
   assert.equal(board.tasks[0].spent_hours, 1.5);
   assert.deepEqual(board.tasks[0].worklogs, [{ seconds: 5400, day: '2026-11-30', note: 'Work', author: 'Alice' }]);
   assert.equal(board.tasks[1].worklogs, undefined);
+  assert.deepEqual(board.unsupported.map(row => row.reason), [
+    'An ongoing OpenProject time entry was skipped.',
+    'An OpenProject time entry with an invalid or unsupported duration was skipped.',
+  ]);
   assert.deepEqual(board.tasks[0].comments.map(comment => comment.text), ['Looks good']);
   assert.deepEqual(board.tasks[0].attachments, [{ name: 'plan.pdf', path: '/api/v3/attachments/1/content' }]);
   const filtered = parseOpenProject(await client.fetch(credentials, '1', request, ['dates']));
@@ -191,6 +200,17 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   assert.deepEqual(partial.tasks[0].dependencies, []);
   assert.deepEqual(partial.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
   assert.deepEqual(partial.tasks[0].watchers, ['Alice']);
+});
+
+test('OpenProject keeps time with an invalid calendar date as undated', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const board = parseOpenProject({ _embedded: { elements: [{
+    id: 1, subject: 'Older time', _embedded: { timeEntries: [{ hours: 'PT2H', spentOn: '2028-02-30' }] },
+  }] } });
+  assert.equal(board.tasks[0].worklogs[0].seconds, 7200);
+  assert.equal(board.tasks[0].worklogs[0].day, undefined);
+  assert.equal(board.warnings[0].reason, 'An invalid OpenProject time entry date was omitted.');
+  assert.deepEqual(board.unsupported, []);
 });
 
 test('OpenProject API import resolves shared sprint and version links using the configured instance', async () => {
