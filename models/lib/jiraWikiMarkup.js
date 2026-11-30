@@ -179,7 +179,8 @@ function adfListToMarkdown(node, readText) {
     const body = children.map((child, childIndex) => {
       const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
       if (nested && Array.isArray(child.content)) return (childIndex ? '\n' : '') + adfListToMarkdown(child, readText);
-      return (childIndex ? '\n\n' : '') + readText(adfWithMarkdown(child, readText));
+      const text = readText(adfWithMarkdown(child, readText));
+      return (childIndex ? '\n\n' : '') + (child?.type === 'codeBlock' ? text.replace(/^\n+|\n+$/g, '') : text);
     }).join('');
     const [first = '', ...rest] = body.split('\n');
     const indent = ' '.repeat(marker.length);

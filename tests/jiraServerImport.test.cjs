@@ -126,6 +126,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const parsedList = jiraWikiToMarkdown(wikiList);
   assert.equal(jiraDataCenterDescription(parsedList, wikiList, jiraWikiToMarkdown), wikiList);
   assert.throws(() => jiraDataCenterDescription(listEdit, null, jiraWikiToMarkdown), /does not support/);
+  const richList = '- Build\n\n  Check the logs.\n\n  ```js\n  const ready = true;\n  ```\n- Verify';
+  const listAdf = jiraCloudDescription(richList, null);
+  assert.deepEqual(listAdf.content[0].content[0].content.map(block => block.type), ['paragraph', 'paragraph', 'codeBlock']);
+  assertEquivalentDescription(richList, jiraTextToMarkdown(listAdf, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(richList, listAdf), listAdf);
+  assert.throws(() => jiraDataCenterDescription(richList, null, jiraWikiToMarkdown), /does not support/);
 
   const quotation = '> Build **first**.\n>\n> Then review.';
   const cloudQuote = jiraCloudDescription(quotation, null);

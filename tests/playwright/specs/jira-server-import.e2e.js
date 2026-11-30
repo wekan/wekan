@@ -14,6 +14,30 @@ const CardPage = require('../pages/CardPage');
 
 const person = name => ({ name, key: `JIRAUSER${name.length}0`, displayName: `${name[0].toUpperCase()}${name.slice(1)} Example`, emailAddress: `${name}@jira.invalid` });
 
+test('Jira Cloud imports additional list paragraphs and code inside one list item', async ({ loggedInPage: page }) => {
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
+    type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
+      paragraph('Build'), paragraph('Check the logs.'),
+      { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
+    ] }] }],
+  } } }] };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
+  expect(boardId).toBeTruthy();
+  try {
+    const board = db.findOne('boards', { _id: boardId });
+    const card = db.findOne('cards', { boardId });
+    await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
+    const cp = new CardPage(page);
+    await cp.waitForOpen();
+    const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
+    await expect(item).toContainText('Build');
+    await expect(item).toContainText('Check the logs.');
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('a Jira Server export: wiki markup becomes formatted text and every person is offered for mapping', async ({ loggedInPage: page }) => {
   const name = `Jira Server ${db.uniqueSuffix()}`;
   const source = { startAt: 0, maxResults: 50, total: 2, board: { name }, issues: [

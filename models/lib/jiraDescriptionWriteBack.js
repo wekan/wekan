@@ -5,6 +5,7 @@ const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
+const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 
 function unsupported() {
@@ -58,7 +59,7 @@ function assertEditableBlock(block) {
     for (const item of block.content) {
       if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
           item.content?.[0]?.type !== 'paragraph' || !Array.isArray(item.content) ||
-          item.content.slice(1).some(child => !['bulletList', 'orderedList'].includes(child?.type))) unsupported();
+          item.content.slice(1).some(child => !listItemBlocks.includes(child?.type))) unsupported();
       for (const child of item.content) assertEditableBlock(child);
     }
   } else {
@@ -175,7 +176,7 @@ function markdownToAdf(markdown) {
           index++;
           const children = readBlocks('list_item_close');
           if (children[0]?.type !== 'paragraph' ||
-              children.slice(1).some(child => !['orderedList', 'bulletList'].includes(child.type))) unsupported();
+              children.slice(1).some(child => !listItemBlocks.includes(child.type))) unsupported();
           items.push({ type: 'listItem', content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();
@@ -222,6 +223,7 @@ function wikiList(block, parents = '') {
   const prefix = parents + (block.type === 'orderedList' ? '#' : '*');
   return block.content.flatMap(item => {
     const [paragraph, ...children] = item.content;
+    if (children.some(child => !['bulletList', 'orderedList'].includes(child.type))) unsupported();
     const text = wikiInline(paragraph.content);
     if (text.includes('\n')) unsupported();
     return [`${prefix} ${text}`, ...children.map(child => wikiList(child, prefix))];
