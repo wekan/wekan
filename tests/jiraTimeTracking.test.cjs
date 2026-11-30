@@ -57,3 +57,21 @@ test('the shared Jira parser exposes spent hours without fabricating absent tota
  assert.equal(parseJira({issues:[{key:'T-1',fields:{timetracking:{timeSpentSeconds:0}}}]}).tasks[0].spentTime,0);
  assert.equal(parseJira({issues:[{key:'T-1',fields:{}}]}).tasks[0].spentTime,undefined);
 });
+
+test('Jira export omits undated entries and preserves net time after negative adjustments', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const issueFields = (seconds, timeEntries) => formatters.jira({
+    board: { title: 'Tracked' },
+    items: [{ cardId: 'card', timetracking: { timeSpentSeconds: seconds }, timeEntries }],
+  }).issues[0].fields;
+  const entries = [{ date: '2028-02-29', hours: 1 }, { date: null, hours: 1 },
+    { date: '2028-02-30', hours: 1 }];
+  const fields = issueFields(7200, entries);
+  assert.equal(fields.worklog.total, 1);
+  assert.deepEqual(fields.worklog.worklogs, [
+    { started: '2028-02-29T00:00:00.000+0000', timeSpentSeconds: 3600 },
+  ]);
+  const adjusted = issueFields(1800, entries);
+  assert.equal(adjusted.worklog, undefined);
+  assert.equal(adjusted.timetracking.timeSpentSeconds, 1800);
+});

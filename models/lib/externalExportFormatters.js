@@ -10,6 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
+import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
@@ -106,6 +107,22 @@ function openProjectTimeEntries(item) {
     ...(entry.note ? { comment: { raw: entry.note } } : {}),
     ...(entry.author ? { _links: { user: { title: entry.author } } } : {}),
   }));
+}
+
+function jiraWorklogs(item) {
+  const rows = list(item.timeEntries)
+    .filter(entry => entry && isCalendarDate(entry.date) && Number.isFinite(entry.hours) && entry.hours > 0 && entry.hours <= 1000)
+    .map(entry => ({
+      started: `${entry.date}T00:00:00.000+0000`,
+      timeSpentSeconds: Math.round(entry.hours * 3600),
+      ...(entry.author ? { author: { name: entry.author } } : {}),
+      ...(entry.note ? { comment: entry.note } : {}),
+    }))
+    .filter(row => row.timeSpentSeconds > 0);
+  const totalSeconds = item.timetracking?.timeSpentSeconds;
+  // Jira has no negative worklogs. Keep any net adjustment in time tracking.
+  if (!rows.length || rows.reduce((sum, row) => sum + row.timeSpentSeconds, 0) > (totalSeconds ?? 0)) return undefined;
+  return { startAt: 0, total: rows.length, maxResults: rows.length, worklogs: rows };
 }
 
 const day = value => (value ? new Date(value).toISOString().slice(0, 10) : undefined);
@@ -504,6 +521,7 @@ export const formatters = {
           labels: i.labels,
           duedate: i.dueAt,
           ...(Object.keys(i.timetracking || {}).length ? { timetracking: i.timetracking } : {}),
+          worklog: jiraWorklogs(i),
           ...(has(i.createdAt) ? { created: i.createdAt } : {}),
           ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),
           ...(has(i.requestedBy || i.creator) ? { reporter: { displayName: i.requestedBy || i.creator } } : {}),

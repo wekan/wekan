@@ -21,6 +21,8 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   const remaining=fields.find(field=>field.name==='Jira remaining estimate (hours)');
   const cards=db.find('cards',{boardId});const tracked=cards.find(card=>card.title.includes('TIME-1'));
   expect(tracked.spentTime).toBe(.5);
+  db.insertOne('timeEntries', { _id: db.uid('jira-worklog'), boardId, cardId: tracked._id,
+    date: '2028-02-29', hours: .5, userId: user.id, note: 'Verification', source: 'manual' });
   expect(tracked.customFields).toEqual([{_id:original._id,value:2},{_id:remaining._id,value:0}]);
   expect(cards.find(card=>card.title.includes('TIME-2')).customFields).toEqual([]);
   await expect(page.locator('.minicard-title').filter({hasText:'Tracked issue'})).toBeVisible();
@@ -42,14 +44,26 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   const jira=await jiraResponse.json();
   const issue=jira.issues.find(issue=>issue.fields.summary.includes('TIME-1'));
   expect(issue.fields.timetracking).toEqual({originalEstimateSeconds:7200,remainingEstimateSeconds:0,timeSpentSeconds:1800});
+  expect(issue.fields.worklog).toEqual({ startAt: 0, total: 1, maxResults: 1, worklogs: [{
+    started: '2028-02-29T00:00:00.000+0000', timeSpentSeconds: 1800,
+    author: { name: user.username }, comment: 'Verification',
+  }] });
   for(const [fields,expected] of [['dates',{timeSpentSeconds:1800}],['custom-fields',{originalEstimateSeconds:7200,remainingEstimateSeconds:0}],['description',undefined]]){
     const response=await request.get(`${jiraUrl}&fields=${fields}`);expect(response.status()).toBe(200);
     const body=await response.json();
-    expect(body.issues.find(issue=>issue.fields.summary.includes('TIME-1')).fields.timetracking).toEqual(expected);
+    const { timetracking, worklog } = body.issues.find(issue=>issue.fields.summary.includes('TIME-1')).fields;
+    expect(timetracking).toEqual(expected);
+    if (fields === 'dates') expect(worklog.worklogs).toEqual([{
+      started: '2028-02-29T00:00:00.000+0000', timeSpentSeconds: 1800,
+    }]);
+    else expect(worklog).toBeUndefined();
   }
   roundTrip=await page.evaluate(input=>Meteor.callAsync('importBoard',input,{},'jira'),jira);
   const restored=db.find('cards',{boardId:roundTrip}).find(card=>card.title.includes('TIME-1'));
   expect(restored.spentTime).toBe(.5);
+  expect(db.find('timeEntries', { boardId: roundTrip, cardId: restored._id })).toEqual([
+    expect.objectContaining({ date: '2028-02-29', hours: .5, note: expect.stringContaining('Verification') }),
+  ]);
   expect(restored.customFields.map(field=>field.value)).toEqual([2,0]);
   await page.evaluate(({boardId,id})=>Meteor.callAsync('scrum.configure',boardId,{estimateSource:'customField',estimateCustomFieldId:id,estimateUnit:'hours'},0),{boardId,id:original._id});
   expect(db.findOne('boards',{_id:boardId}).scrum.estimateCustomFieldId).toBe(original._id);
@@ -73,7 +87,7 @@ test('Jira time import reuses spent hours and hidden numeric estimates, retainin
   const invalid={...source,board:{name:`Invalid ${source.board.name}`},issues:[{key:'BAD-1',fields:{summary:'Invalid',timespent:-1}}]};
   const error=await page.evaluate(async input=>{try{await Meteor.callAsync('importBoard',input,{},'jira');return null;}catch(error){return error.error;}},invalid);
   expect(error).toBe('invalid-jira-time');expect(db.find('boards',{title:invalid.board.name})).toHaveLength(0);
- }finally{for(const id of [boardId,roundTrip,...nativeCopies].filter(Boolean)){db.deleteMany('customFields',{boardIds:id});db.cleanup({boardIds:[id]});}}
+ }finally{for(const id of [boardId,roundTrip,...nativeCopies].filter(Boolean)){db.deleteMany('customFields',{boardIds:id});db.deleteMany('timeEntries',{boardId:id});db.cleanup({boardIds:[id]});}}
 });
 
 test('Jira import section controls exclude estimates and spent time independently',async({loggedInPage:page})=>{
