@@ -41,7 +41,7 @@ function redoTarget(row) {
 // ordinary History is never blocked or queued behind a Sync batch.
 // The card fields a planned History row may record: Sync's own, and the ones
 // durable rule card actions change (server/lib/syncRuleCardCommand.js).
-const SYNC_FIELDS = ['title', 'description', 'spentTime', 'customFields', 'archived'];
+const SYNC_FIELDS = ['title', 'description', 'spentTime', 'customFields', 'archived', 'dueAt'];
 const RULE_CARD_FIELDS = ['labelIds', 'color', 'dueComplete', 'startAt', 'endAt', 'dueAt', 'receivedAt', 'members', 'assignees'];
 // ...and the checklist item field durable rule checklist actions change
 // (server/lib/syncRuleChecklistCommand.js), recorded on the item.

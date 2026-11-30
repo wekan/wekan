@@ -1,5 +1,5 @@
 const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
-const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate'];
+const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
 
@@ -13,8 +13,8 @@ function syncCoverage(parsed, source) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
-      const part = parent ? 'subtasks' : field;
-      const supported = SYNC_FIELDS.includes(field) || parent ||
+      const part = parent ? 'subtasks' : source.type === 'googletasks' && field === 'date_due' ? 'dueDate' : field;
+      const supported = SYNC_FIELDS.includes(part) || parent ||
         (source.type === 'todoistapi' && field === 'comments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;

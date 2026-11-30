@@ -12,7 +12,7 @@
 // closed (close) - only a comment could be sent a second time.
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
-import { parseGoogleTasksApi, linkLines } from '/models/lib/googletasksApiFormat';
+import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -194,10 +194,18 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
   }
   const { tasks } = parseGoogleTasksApi(raw);
+  const syncDue = source.fields?.includes('dueDate');
+  if (syncDue) {
+    for (const { task } of targets.values()) {
+      if (!task.deleted && dueDate(task.due) === undefined) throw new Error('Google Tasks returned an invalid due date');
+    }
+    for (const task of tasks) task.dueDate = task.date_due?.slice(0, 10) || '';
+  }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
-  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
+  const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
-      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1 } }).fetchAsync();
+      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
+    .map(card => syncDue ? { ...card, dueDate: card.dueAt?.toISOString().slice(0, 10) || '' } : card);
 
   let writes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
@@ -213,10 +221,11 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       else if (notes === links) payload.notes = '';
       else if (notes.endsWith(`\n${links}`)) payload.notes = notes.slice(0, -(links.length + 1));
     }
+    if (body.dueDate !== undefined) payload.due = body.dueDate ? `${body.dueDate}T00:00:00Z` : null;
     if (!Object.keys(payload).length) continue;
 
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource', ...(syncDue ? ['dueAt'] : [])]) };
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
@@ -227,6 +236,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     const baseline = { ...card.syncLastSource };
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.notes !== undefined && parsed.description === card.description) baseline.description = parsed.description;
+    if (payload.due !== undefined && (parsed.date_due?.slice(0, 10) || '') === card.dueDate) baseline.dueDate = card.dueDate;
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
   }

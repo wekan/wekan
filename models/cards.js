@@ -417,6 +417,7 @@ Cards.attachSchema(
     // so restoring the card reopens it (server/lib/listSyncWriteBack.js).
     syncArchivedFromSourceAt: { type: Date, optional: true },
     syncClosedByWeKan: { type: Boolean, optional: true },
+    'syncLastSource.dueDate': { type: String, optional: true },
     'syncLastSource.title': { type: String, optional: true },
     'syncLastSource.description': { type: String, optional: true },
     'syncLastSource.estimate': { type: Number, optional: true, min: 0, max: 1e12 },

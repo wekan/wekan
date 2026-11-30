@@ -935,7 +935,7 @@ function clearProjectLookup(tpl) {
   tpl.syncFinding.set(false);
 }
 
-const syncFieldLabel = field => ({ comments: 'comments', subtasks: 'subtasks', dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
+const syncFieldLabel = field => ({ dueDate: 'due-date', comments: 'comments', subtasks: 'subtasks', dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
   originalEstimate: 'sync-original-time', remainingEstimate: 'sync-remaining-time',
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
@@ -949,6 +949,7 @@ const syncFieldChoices = type => (type === 'jira'
     : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
     : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
     : type === 'todoistapi' ? ['title', 'description', 'comments']
+    : type === 'googletasks' ? ['title', 'description', 'dueDate']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);
@@ -1068,7 +1069,7 @@ Template.listSyncPopup.helpers({
       ...(WRITE_BACK_SOURCES.includes(type) ? [{
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
-          : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
+          : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})` : '',
       }] : []),
       ...(['todoistapi', 'googletasks'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,

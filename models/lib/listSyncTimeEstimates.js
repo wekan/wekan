@@ -60,6 +60,10 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
     const current = { customFields: result.customFields || card?.customFields || [] };
     result = { ...rest, ...estimateChanges({ estimate: value }, current, timeMappings[field]) };
   }
+  if (Object.hasOwn(result, 'dueDate')) {
+    const { dueDate, ...rest } = result;
+    return { ...rest, dueAt: dueDate ? new Date(`${dueDate}T00:00:00Z`) : null };
+  }
   return result;
 }
 module.exports = { TIME_FIELDS, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges };

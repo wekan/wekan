@@ -19,7 +19,7 @@ describe('List Sync Google Tasks write-back', function () {
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const link = 'Source: https://example.invalid/pump';
-    const task = { id: 'T1', title: 'Pump', notes: 'Old notes', status: 'needsAction', etag: '"version-1"',
+    const task = { id: 'T1', title: 'Pump', notes: 'Old notes', due: '2026-12-10T00:00:00Z', status: 'needsAction', etag: '"version-1"',
       links: [{ description: 'Source', link: 'https://example.invalid/pump' }] };
     const writes = [];
     const request = async (url, options) => {
@@ -43,21 +43,29 @@ describe('List Sync Google Tasks write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'googletasks', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true, writeBackState: true,
+        type: 'googletasks', projectKey: 'L1', token: 'fixture', fields: ['title', 'description', 'dueDate'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 1);
       const local = await card('T1');
-      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description: link } });
+      assert.equal(local.dueAt.toISOString(), '2026-12-10T00:00:00.000Z');
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description: link, dueAt: new Date('2026-12-12T15:30:00Z') } });
       const updated = await run();
       assert.equal(updated.error, undefined, JSON.stringify(updated));
-      assert.deepEqual(writes, [{ title: 'New pump', notes: '' }]);
-      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description: link });
+      assert.deepEqual(writes, [{ title: 'New pump', notes: '', due: '2026-12-12T00:00:00Z' }]);
+      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description: link, dueDate: '2026-12-12' });
       assert.equal((await run()).error, undefined);
       assert.equal(writes.length, 1);
       task.title = 'Google edit';
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');
       assert.equal(writes.length, 1);
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: task.title } });
+      task.due = null;
+      const cleared = await run();
+      assert.equal(cleared.error, undefined, JSON.stringify(cleared));
+      assert.equal((await card('T1')).dueAt ?? null, null);
+      assert.equal((await card('T1')).syncLastSource.dueDate, '');
 
       await Cards.rawCollection().updateOne({ _id: local._id }, {
         $set: { title: task.title, archived: true, archivedAt: new Date() },

@@ -146,3 +146,16 @@ test('a stored Todoist archive records that it came from source disappearance', 
   assert.equal(step.after.syncArchivedFromSourceAt, now);
   assert.doesNotThrow(() => validateStep(step));
 });
+
+test('a journaled Google Tasks change can clear a due date and keep the empty baseline', () => {
+  const before = card('a', { syncSourceType: 'googletasks', dueAt: new Date('2026-12-10T00:00:00Z'),
+    syncLastSource: { dueDate: '2026-12-10' } });
+  const now = new Date('2026-11-30T10:00:00Z');
+  const [step] = buildListSyncSteps({
+    creations: [], updates: [{ cardId: 'a', changes: { dueDate: '', syncLastSource: { dueDate: '' } } }],
+    archives: [], fetched: [before], current: new Map([['a', before]]), now,
+  });
+  assert.equal(step.after.dueAt, null);
+  assert.deepEqual(step.after.syncLastSource, { dueDate: '' });
+  assert.doesNotThrow(() => validateStep(step));
+});

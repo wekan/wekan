@@ -17,7 +17,8 @@ function isoDate(value) {
 }
 
 // Google's `due` is a date at midnight UTC; the time part is not used.
-function dueDate(value) {
+export function dueDate(value) {
+  if (value != null && typeof value !== 'string') return undefined;
   const iso = isoDate(value);
   return iso ? `${iso.slice(0, 10)}T00:00:00.000Z` : iso;
 }
