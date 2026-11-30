@@ -448,6 +448,14 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e205a75ad221f8b6bf36c1e32cf82e6484ea4ece">Write synced task titles and descriptions back</a>. Thanks to xet7.</summary>
+
+Enable WeKan → Todoist to send local edits to selected text fields on
+active tasks. Sync keeps edits on both sides as conflicts to review.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7081fcea5af18e6c3dad5fe6be5a589035fc99c2">Sync project comments onto a stable discussion card</a>. Thanks to xet7.</summary>
 
 List Sync can bring the Todoist project discussion to a project-named
@@ -8393,31 +8401,6 @@ authentication, and `__min__` kept exactly. fy and fy-NL had Dutch two-factor
 strings, now Frisian (`tests/frisianTwoFactorLanguage.test.cjs`); Tigre spells
 storage መክዘን, not Tigrinya's መኽዘን. The commit lists the languages written
 with low confidence, for a speaker to correct on Transifex.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.75 2026-10-30 WeKan ® release
-
-**In short:** Changing a password signs the account out in every other browser,
-and now a test proves it in two real browsers.
-
-This release adds the following security regression test:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/dc9a7bb1ac">A changed password signs the account out in every other browser</a>. Thanks to xet7.</summary>
-
-A report described a session that stayed signed in on a second browser after
-the password was changed on the first. WeKan does not do that: Member Settings
-/ Change Password is Meteor's changePassword, which removes every login token
-but the changing session's, the admin's Set password and a password reset
-remove them all, and a session whose token is gone is closed.
-`password-change-other-sessions.e2e.js` runs the report in two browsers - the
-other one is signed out within seconds, stays signed out after a reload, and
-only the new password works - three times in Chromium and in WebKit.
-`tests/passwordChangeSessions.test.cjs` pins those paths and fails on a password
-change that keeps the other sessions.
 
 </details>
 
