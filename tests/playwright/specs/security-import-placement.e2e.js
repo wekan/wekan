@@ -91,7 +91,7 @@ test('scoped import remaps selected card links only to cards in the same file', 
   expect(withoutParent.parentId).toBeFalsy();
 });
 
-test('scoped Jira and OpenProject JSON import places cards and their relations beside the target', async ({ loggedInPage: page, board }) => {
+test('scoped Jira and OpenProject JSON import places cards and their relations beside the target', async ({ loggedInPage: page, board, user2 }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const scope = { boardId: board.boardId, cardId: target._id };
   const label = db.uid('review');
@@ -144,6 +144,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
       });
     }, target);
+    await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
@@ -274,6 +275,34 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(mappedCard.members).toEqual([jira.userId]);
     expect(mappedCard.watchers).toEqual([jira.userId]);
     expect(db.findOne('card_comments', { cardId: mappedCard._id })).toMatchObject({ text: 'Mapped note', userId: jira.userId });
+    const preview = await page.evaluate(({ scope, mapped }) =>
+      Meteor.callAsync('importScoped', scope, mapped, null, null, { preview: true }), { scope, mapped });
+    expect(preview.map(item => item.key)).toEqual(['source-assignee', 'source-watcher']);
+    db.updateOne('boards', { _id: scope.boardId }, { $push: { members: {
+      userId: user2.id, isActive: true, isAdmin: false,
+    } } });
+    const assignment = { ...mapped, issues: [{ ...mapped.issues[0], key: 'J-6' }] };
+    expect(await page.evaluate(({ scope, assignment, userId }) =>
+      Meteor.callAsync('importScoped', scope, assignment, null, null, { mapping: [
+        { source: 'source-assignee', userId }, { source: 'source-watcher', userId: 'out-of-board' },
+      ] }), { scope, assignment, userId: user2.id })).toMatchObject({ cards: 1, warnings: 1 });
+    const assignedCard = card('[J-6] Mapped people');
+    expect(assignedCard.members).toEqual([user2.id]);
+    expect(assignedCard.watchers).toEqual([]);
+    expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
+      text: 'Source author: Mapped note', userId: jira.userId,
+    });
+    const reviewed = { ...mapped, issues: [{ ...mapped.issues[0], key: 'J-7' }] };
+    await page.locator('.js-scoped-import-people-mode').selectOption('review');
+    await page.locator('.pop-over input.js-import-file').setInputFiles({
+      name: 'review.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(reviewed)),
+    });
+    const form = page.locator('.js-scoped-import-people');
+    await expect(form).toBeVisible();
+    expect(card('[J-7] Mapped people')).toBeFalsy();
+    await form.locator('select[data-source="source-assignee"]').selectOption(jira.userId);
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => card('[J-7] Mapped people')?.members).toEqual([jira.userId]);
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { boardIds: board.boardId });

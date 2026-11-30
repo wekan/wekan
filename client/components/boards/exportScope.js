@@ -128,9 +128,9 @@ async function readExportFile(file) {
 
 // A .json is small enough to travel as a document: it is parsed here and sent
 // over DDP, which is the path the per-menu import has always used.
-function importJsonDocument(doc, target, attachmentAuth, mapPeopleToImporter) {
+function importJsonDocument(doc, target, attachmentAuth, peopleOptions) {
   return new Promise((resolve, reject) => {
-    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth, mapPeopleToImporter,
+    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth, peopleOptions,
       (err, res) => (err ? reject(err) : resolve(res)));
   });
 }
@@ -432,6 +432,20 @@ const scopeHelpers = {
 // One helper object, registered on both halves: the checkbox list is its own
 // template so the layout can put it in a pane, and it asks the same questions.
 Template.exportScopeBody.helpers(scopeHelpers);
+Template.exportScopeBody.onCreated(function () { this.people = new ReactiveDict(); });
+Template.exportScopeBody.helpers({
+  canMapImportedPeople() {
+    return Boolean(ReactiveCache.getBoard(Session.get('currentBoard'))?.hasAdmin(Meteor.userId()));
+  },
+  importedPeople() { return Template.instance().people.get('rows'); },
+  importMemberChoices() {
+    const board = ReactiveCache.getBoard(Session.get('currentBoard'));
+    return (board?.members || []).filter(member => member.isActive).map(({ userId }) => {
+      const user = ReactiveCache.getUser(userId);
+      return { userId, name: user?.profile?.fullname || user?.username || userId };
+    });
+  },
+});
 Template.exportScopeSelect.helpers(scopeHelpers);
 
 // THE TOGGLES, BOUND ON THE DOCUMENT - and deliberately not as a template event
@@ -486,10 +500,19 @@ Meteor.startup(() => {
   }, true);
 });
 
+function showImportCounts(counts) {
+  importState.set('done', Object.entries(counts || {})
+    .filter(([, n]) => n > 0)
+    .map(([what, n]) => `${n} ${what}`)
+    .join(', ') || '0');
+}
+
 Template.exportScopeBody.events({
   async 'change .js-import-file'(event, template) {
     const file = event.currentTarget.files && event.currentTarget.files[0];
     if (!file) return;
+    template.pendingImport = null;
+    template.people.set('rows', []);
     const data = Template.currentData() || {};
     const target = {
       boardId: Session.get('currentBoard'),
@@ -504,7 +527,7 @@ Template.exportScopeBody.events({
     importState.set('busy', true);
     const tokenField = template.find('.js-scoped-import-token');
     const token = tokenField?.value;
-    const mapPeopleToImporter = template.find('.js-scoped-import-map-me')?.checked === true;
+    const peopleMode = template.find('.js-scoped-import-people-mode')?.value;
     if (tokenField) tokenField.value = '';
     const attachmentAuth = token ? {
       url: template.find('.js-scoped-import-url')?.value.trim() || '',
@@ -512,18 +535,25 @@ Template.exportScopeBody.events({
       token,
     } : null;
     try {
-      const counts = String(file.name || '').toLowerCase().endsWith('.zip')
+      if (String(file.name || '').toLowerCase().endsWith('.zip')) {
         // A .zip goes to the server AS A FILE. Unpacking it here and sending
         // base64 over DDP is what made a large archive expensive: 2 GB of
         // attachments became 2.7 GB in one message. The route streams it to
         // disk, reads the archive's directory, and pipes one attachment at a
         // time into storage.
-        ? await uploadZipImport(file, target)
-        : await importJsonDocument(await readExportFile(file), target, attachmentAuth, mapPeopleToImporter);
-      importState.set('done', Object.entries(counts || {})
-        .filter(([, n]) => n > 0)
-        .map(([what, n]) => `${n} ${what}`)
-        .join(', ') || '0');
+        showImportCounts(await uploadZipImport(file, target));
+        return;
+      }
+      const doc = await readExportFile(file);
+      if (peopleMode === 'review') {
+        const rows = await importJsonDocument(doc, target, null, { preview: true });
+        if (rows.length) {
+          template.pendingImport = { doc, target, attachmentAuth };
+          template.people.set('rows', rows);
+          return;
+        }
+      }
+      showImportCounts(await importJsonDocument(doc, target, attachmentAuth, peopleMode === 'me'));
     } catch (error) {
       const message = error && error.message === 'import-not-wekan-export'
         ? 'import-not-wekan-export'
@@ -535,6 +565,25 @@ Template.exportScopeBody.events({
     } finally {
       importState.set('busy', false);
       event.currentTarget.value = '';
+    }
+  },
+  async 'submit .js-scoped-import-people'(event, template) {
+    event.preventDefault();
+    const pending = template.pendingImport;
+    if (!pending || importState.get('busy')) return;
+    const mapping = [...event.currentTarget.querySelectorAll('select[data-source]')]
+      .filter(select => select.value)
+      .map(select => ({ source: select.dataset.source, userId: select.value }));
+    template.pendingImport = null;
+    template.people.set('rows', []);
+    importState.set('busy', true);
+    try {
+      showImportCounts(await importJsonDocument(pending.doc, pending.target, pending.attachmentAuth, { mapping }));
+    } catch (error) {
+      importState.set('error', 'import-scoped-failed');
+      console.error('scoped import failed', error);
+    } finally {
+      importState.set('busy', false);
     }
   },
 });

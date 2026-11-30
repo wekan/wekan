@@ -6,7 +6,7 @@ import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.
 import { jiraScrumPlanning } from './jiraScrumPlanning.js';
 import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
-import { membersMappingFor } from './importMembersMode.js';
+import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
@@ -62,7 +62,8 @@ function openProjectTasks(document) {
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
-  includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId } = {}) {
+  includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
+  previewPeople = false } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
@@ -71,6 +72,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
   const openProject = jira ? null : openProjectTasks(document);
   const tasks = jira ? jiraTasks(document, includeScrum, planning) : openProject.tasks;
+  if (previewPeople) return { people: includePeople ? importedPeople(tasks.map(task => ({ ...task, comments: [] }))) : [] };
   const transfer = includeScrum && (jira ? planning?.transfer : openProject.scrumTransfer);
   const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
@@ -103,15 +105,17 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const checklists = [];
   const checklistItems = [];
   const memberId = includePeople ? mappedUserId : undefined;
-  const members = memberId ? membersMappingFor({ membersMode: 'me' }, () => memberId) : undefined;
+  const members = memberId ? membersMappingFor({ membersMode: 'me' }, () => memberId) : {};
+  const mapping = new Map((includePeople ? peopleMapping || [] : []).map(row => [row.source, row.userId]));
   for (const [index, task] of tasks.entries()) {
-    const hasAssignees = Boolean(task.owner_username || task.assignees?.length);
-    const hasWatchers = Boolean(task.watchers?.length);
-    if (includePeople && !memberId) {
-      if (hasAssignees) unsupported.push({
+    const assignees = [task.owner_username, ...(task.assignees || [])].filter(Boolean);
+    const watchers = task.watchers || [];
+    const resolve = source => memberId || mapping.get(String(source).trim());
+    if (includePeople) {
+      if (assignees.some(source => !resolve(source))) unsupported.push({
         path: `/tasks/${index}/assignees`, reason: 'Assignees require a mapping to members of the destination board.',
       });
-      if (hasWatchers) unsupported.push({
+      if (watchers.some(source => !resolve(source))) unsupported.push({
         path: `/tasks/${index}/watchers`, reason: 'Watchers require a mapping to members of the destination board.',
       });
     }
@@ -141,8 +145,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
-      ...(memberId && hasAssignees ? { members: [memberId] } : {}),
-      ...(memberId && hasWatchers ? { watchers: [memberId] } : {}),
+      members: [...new Set(assignees.map(resolve).filter(Boolean))],
+      watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
       scrum: task.scrum,
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });

@@ -59,8 +59,12 @@ template(name="exportScopeBody")
         if canImport
           p.quiet {{_ 'import-here-instruction'}}
           label
-            input.js-scoped-import-map-me(type="checkbox")
-            | Jira / OpenProject — {{_ 'import-members-mode-me'}}
+            | Jira / OpenProject — {{_ 'import-members-mode-heading'}}
+            select.js-scoped-import-people-mode
+              option(value="") —
+              option(value="me") {{_ 'import-members-mode-me'}}
+              if canMapImportedPeople
+                option(value="review") {{_ 'import-members-mode-map'}}
           details
             summary {{_ 'import-attachment-auth'}}
             p.quiet {{_ 'import-attachment-auth-hint'}}
@@ -79,6 +83,16 @@ template(name="exportScopeBody")
                 i.fa.fa-download
                 | {{_ 'import'}} / JSON (WeKan, Jira, OpenProject), .zip
                 input.js-import-file(type="file" accept=".json,application/json,.zip,application/zip" hidden)
+          if importedPeople.length
+            form.js-scoped-import-people
+              each importedPeople
+                label
+                  | {{name}}
+                  select(data-source="{{key}}")
+                    option(value="") —
+                    each importMemberChoices
+                      option(value="{{userId}}") {{name}}
+              button.primary(type="submit") {{_ 'import'}}
           if importBusy
             p.quiet {{_ 'importing'}}
           if importError

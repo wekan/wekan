@@ -359,9 +359,10 @@ class ScopedImporter {
         if (card.requestedBy) toCreate.requestedBy = card.requestedBy;
         if (card.assignedBy) toCreate.assignedBy = card.assignedBy;
         const boardMemberIds = new Set((board.members || []).map(member => member.userId));
-        if (this._externalSource && board.isActiveMember(this._userId)) {
-          if (card.members?.includes(this._userId)) toCreate.members = [this._userId];
-          if (card.watchers?.includes(this._userId)) toCreate.watchers = [this._userId];
+        if (this._externalSource) {
+          const canMap = id => (id === this._userId || board.hasAdmin(this._userId)) && board.isActiveMember(id);
+          toCreate.members = (card.members || []).filter(canMap);
+          toCreate.watchers = (card.watchers || []).filter(canMap);
         }
         toCreate.requesters = (card.requesters || []).filter(userId => boardMemberIds.has(userId));
         toCreate.assigners = (card.assigners || []).filter(userId => boardMemberIds.has(userId));

@@ -793,7 +793,7 @@ Meteor.methods({
   // used - a swimlane below that swimlane, a list after that list, a card below
   // that card. The document is the same one the export writes, and `fields` is
   // the same selection popup; on this side it means what to BRING IN.
-  async importScoped(target, doc, fields, attachmentAuth, mapPeopleToImporter) {
+  async importScoped(target, doc, fields, attachmentAuth, peopleOptions) {
     check(target, Object);
     check(target.boardId, String);
     check(target.swimlaneId, Match.Maybe(String));
@@ -803,7 +803,10 @@ Meteor.methods({
     check(fields, Match.Maybe([String]));
     const { isAttachmentAuthShape } = require('./lib/importAttachmentAuth');
     check(attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
-    check(mapPeopleToImporter, Match.Maybe(Boolean));
+    check(peopleOptions, Match.Maybe(Match.OneOf(Boolean, {
+      preview: Match.Optional(Boolean),
+      mapping: Match.Optional([{ source: String, userId: String }]),
+    })));
     // Keep the scoped sibling explicit too. Board helpers are authorization
     // checks for an authenticated user; they are not an authentication guard.
     if (!this.userId) {
@@ -816,6 +819,9 @@ Meteor.methods({
     const board = await ReactiveCache.getBoard(target.boardId);
     if (!board) throw new Meteor.Error('board-not-found', 'Board not found');
     requireBoardMutation(userId, board, 'importScoped', Meteor);
+    if (peopleOptions && typeof peopleOptions === 'object' && !board.hasAdmin(userId)) {
+      throw new Meteor.Error('error-notAuthorized');
+    }
     if (doc._format && doc._format !== 'wekan-board-1.0.0') {
       throw new Meteor.Error('invalid-format', `Unknown export format: ${doc._format}`);
     }
@@ -832,11 +838,14 @@ Meteor.methods({
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),
         includePeople: selected('people'),
-        mappedUserId: mapPeopleToImporter && board.isActiveMember(userId) ? userId : undefined,
+        mappedUserId: peopleOptions === true && board.isActiveMember(userId) ? userId : undefined,
+        peopleMapping: peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId)),
+        previewPeople: peopleOptions?.preview === true,
         includeLists: !target.cardId,
       });
     }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
+    if (peopleOptions?.preview) return scopedDoc !== safeDoc ? scopedDoc.people || [] : [];
     const importer = new ScopedImporter(target, scopedDoc, {
       externalSource: scopedDoc !== safeDoc ? scopedDoc.externalSource : null,
       attachmentAuth,
