@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3a3ed2603ebf7e856b966f53866dd6bb207e7c72">Preserve OpenProject work package modification dates in imports</a>. Thanks to xet7.</summary>
+
+Board and scoped OpenProject imports retain the work package's modification
+timestamp, including for cards linked to other imported cards or releases.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b31dc0cd52e86557fddff2472131455327160570">Keep source card timestamps through Scrum import</a>. Thanks to xet7.</summary>
 
 The Scrum import stage preserves the modification dates of newly imported
