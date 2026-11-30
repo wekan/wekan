@@ -1361,6 +1361,12 @@ export function parseJira(data) {
     return {
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
       externalId: issue.key,
+      ...(Array.isArray(issue.syncComments) ? { comments: issue.syncComments.map(comment => ({
+        externalId: `jira:${comment.id}`,
+        text: jiraTextToMarkdown(comment.body, adfPlainText, { markdown }),
+        authorName: comment.author?.displayName || comment.author?.name,
+        date: comment.created,
+      })) } : {}),
       title: [issue.key ? `[${issue.key}]` : null, fields.summary]
         .filter(Boolean).join(' ') || 'Imported issue',
       description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown }),

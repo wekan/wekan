@@ -122,6 +122,12 @@ Both formats support basic tables with a header row and one paragraph per
 cell. Cloud also supports ordered lists that start above one. Sync reports a write-back error when conversion would
 lose formatting from an existing Jira description or a WeKan edit.
 
+For Jira Software and Business projects, select **Comments** to mirror
+unrestricted issue comments. Edits replace the corresponding card comment,
+and a successful refresh removes synced comments that are no longer visible.
+Comments added in WeKan stay on the card. Jira Service Management projects
+and issues with an issue security level are excluded from comment sync.
+
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.

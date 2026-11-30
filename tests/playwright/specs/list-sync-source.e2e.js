@@ -8,7 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
-let writableJiraIssue, jiraWrites, changeJiraBeforeWrite;
+let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -162,10 +162,24 @@ test.beforeAll(async () => {
         return;
       }
     }
+    if (url.pathname === '/rest/api/2/project/COMMENTS') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'COMMENTS', projectTypeKey: 'software' }));
+      return;
+    }
+    if (url.pathname === '/rest/api/2/issue/COMMENTS-1/comment') {
+      if (jiraComments === null) {
+        res.writeHead(403).end();
+        return;
+      }
+      const startAt = Number(url.searchParams.get('startAt'));
+      const comments = jiraComments.slice(startAt, startAt + 1);
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt, total: jiraComments.length, comments }));
+      return;
+    }
     const project = url.searchParams.get('jql')?.replace('project=', '');
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
-    const issues = emptyProjects.has(project) ? [] : [{ key: 'SAME-1', fields: {
+    const issues = emptyProjects.has(project) ? [] : [{ key: project === 'COMMENTS' ? 'COMMENTS-1' : 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'DATES' && dueDates.has('jira') ? { duedate: dueDates.get('jira') } : {}),
@@ -534,6 +548,44 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     await expect(entry).toHaveCount(0);
   } finally {
     openProjectTimeMode = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync mirrors unrestricted comments and preserves local comments', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const localCommentId = db.uid('jira-local-note');
+  const config = { type: 'jira', url: base, projectKey: 'COMMENTS', token: 'fixture', fields: ['title', 'comments'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-field="comments"] .materialCheckBox')).toHaveClass(/is-checked/);
+  try {
+    jiraComments = [
+      { id: '101', body: 'Public note', author: { displayName: 'Alice' } },
+      { id: '102', body: 'Restricted note', visibility: { type: 'role', value: 'Developers' } },
+    ];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    const cardId = db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })._id;
+    const comments = () => db.find('card_comments', { cardId });
+    expect(comments()).toHaveLength(1);
+    const original = comments()[0];
+    expect(original).toMatchObject({ syncCommentId: 'jira:101', text: 'Alice: Public note' });
+    jiraComments[0].body = 'Edited note';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Alice: Edited note' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
+    jiraComments = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('HTTP 403') });
+    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Alice: Edited note' });
+    db.insertOne('card_comments', { _id: localCommentId, cardId, boardId: board.boardId, text: 'Local note' });
+    jiraComments = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(comments().map(comment => comment.text)).toEqual(['Local note']);
+  } finally {
+    db.deleteOne('card_comments', { _id: localCommentId });
+    jiraComments = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

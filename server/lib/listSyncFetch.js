@@ -22,6 +22,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { readJiraSyncComments } from '/models/lib/apiImport/jira';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -220,6 +221,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.releases) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
+  if (planning.comments) fields.push('security');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
@@ -264,13 +266,18 @@ export async function fetchJiraIssues(syncSource, credential) {
   // syncApiRoot): the bridge proxy owns Authorization, so none is sent.
   const headers = inGrain() ? { Accept: 'application/json' } : { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
   const fields = Array.isArray(syncSource.fields) ? syncSource.fields : [];
-  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'),
+  const comments = fields.includes('comments');
+  const cloud = isJiraCloud(base);
+  const complete = result => comments
+    ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey, result)
+    : result;
+  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments,
     subtasks: fields.includes('subtasks'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
-  if (isJiraCloud(base)) {
-    return fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning);
+  if (cloud) {
+    return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
   }
-  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : [])];
+  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -285,7 +292,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
     if (issues.length === total) {
-      return { ...body, startAt: 0, issues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) };
+      return complete({ ...body, startAt: 0, issues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) });
     }
   }
   throw new Error('Sync pagination did not finish');

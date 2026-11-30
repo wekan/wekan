@@ -47,8 +47,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
-  const mirrorsComments = commentsOnly && ['redmineapi', 'openproject'].includes(source.type);
-  const ownedCommentId = source.type === 'redmineapi' ? /^redmine:[1-9]\d*$/ : /^[1-9]\d*$/;
+  const mirrorsComments = commentsOnly && ['redmineapi', 'openproject', 'jira'].includes(source.type);
+  const ownedCommentId = {
+    jira: /^jira:[1-9]\d*$/,
+    redmineapi: /^redmine:[1-9]\d*$/,
+  }[source.type] || /^[1-9]\d*$/;
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,

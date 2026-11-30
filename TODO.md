@@ -177,7 +177,9 @@ OpenProject to a WeKan list. What is left:
     Both support nested lists, block quotes, horizontal rules and basic tables with links. More description formatting and other fields
     for both remain open.
     Jira Cloud descriptions and comments keep common inline formatting
-    and preserve headings and code blocks when read into WeKan.
+    and preserve headings and code blocks when read into WeKan. List Sync can
+    mirror unrestricted comments from Jira Software and Business projects.
+    Jira Service Management comments and Jira comment write-back remain open.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

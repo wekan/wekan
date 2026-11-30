@@ -49,6 +49,35 @@ async function issueRecords(get, path, key) {
   throw new Error('Jira issue detail pagination did not finish');
 }
 
+export async function readJiraSyncComments(get, version, projectKey, result) {
+  if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) {
+    throw new Error('Invalid Jira project key');
+  }
+  if (!result.issues.length) return result;
+  const base = `/rest/api/${version}`;
+  const project = await get(`${base}/project/${projectKey}`);
+  if (typeof project?.key !== 'string' || project.key.toUpperCase() !== projectKey.toUpperCase() ||
+      !['software', 'business'].includes(project.projectTypeKey)) {
+    throw new Error('Jira comment sync requires a Software or Business project');
+  }
+  const issues = [];
+  let count = 0;
+  const prefix = project.key.toUpperCase() + '-';
+  for (const issue of result.issues) {
+    if (typeof issue?.key !== 'string' || !issue.key.toUpperCase().startsWith(prefix) ||
+        !/^[1-9]\d*$/.test(issue.key.slice(prefix.length))) {
+      throw new Error('Unexpected Jira comment source issue');
+    }
+    const comments = issue.fields?.security ? [] :
+      (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments')).comments;
+    count += comments.length;
+    if (count > MAX_ISSUES) throw new Error('Jira comment sync limit exceeded');
+    if (comments.some(comment => !/^[1-9]\d*$/.test(comment.id))) throw new Error('Invalid Jira comment ID');
+    issues.push({ ...issue, syncComments: comments.filter(comment => !comment.visibility && comment.jsdPublic !== false) });
+  }
+  return { ...result, issues };
+}
+
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields) {
   const includeComments = !fields?.length || fields.includes('comments');
   const base = `/rest/api/${cloud ? 3 : 2}/issue`;

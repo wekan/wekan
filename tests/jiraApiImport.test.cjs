@@ -60,3 +60,39 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
   await client.fetch(credentials, 'DEMO', request, ['dates']);
   assert.deepEqual(calls, ['worklogs', 'worklogs']);
 });
+
+test('Jira Sync paginates public comments and checks project, issue and comment scope', async () => {
+  const { readJiraSyncComments } = await import('../models/lib/apiImport/jira.js');
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const issues = [
+    { key: 'DEMO-1', fields: { security: null } },
+    { key: 'DEMO-2', fields: { security: { id: '1000' } } },
+  ];
+  const calls = [];
+  const get = async path => {
+    calls.push(path);
+    if (path === '/rest/api/3/project/DEMO') return { key: 'DEMO', projectTypeKey: 'software' };
+    const { pathname, searchParams } = new URL(path, 'https://example.test');
+    assert.equal(pathname, '/rest/api/3/issue/DEMO-1/comment');
+    const startAt = Number(searchParams.get('startAt'));
+    const comments = startAt === 0 ? [{ id: '101', body: { type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Public note' }] },
+    ] }, author: { displayName: 'Alice' }, created: '2026-11-30T00:00:00Z' }] : [
+      { id: '102', body: 'Private', visibility: { type: 'role' } },
+      { id: '103', body: 'Internal', jsdPublic: false },
+    ];
+    return { startAt, total: 3, comments };
+  };
+  const synced = parseJira(await readJiraSyncComments(get, 3, 'DEMO', { issues }));
+  assert.equal(calls.length, 3);
+  assert.deepEqual(synced.tasks[0].comments, [{
+    externalId: 'jira:101', text: 'Public note', authorName: 'Alice', date: '2026-11-30T00:00:00Z',
+  }]);
+  assert.deepEqual(synced.tasks[1].comments, []);
+  await assert.rejects(readJiraSyncComments(async () => ({ key: 'DEMO', projectTypeKey: 'service_desk' }),
+    3, 'DEMO', { issues }), /Software or Business/);
+  await assert.rejects(readJiraSyncComments(get, 3, 'DEMO', { issues: [{ key: 'OTHER-1' }] }), /Unexpected/);
+  await assert.rejects(readJiraSyncComments(async path => path.includes('/project/')
+    ? { key: 'DEMO', projectTypeKey: 'business' }
+    : { startAt: 0, total: 1, comments: [{ id: 'bad' }] }, 2, 'DEMO', { issues }), /Invalid Jira comment ID/);
+});
