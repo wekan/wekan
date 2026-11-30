@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-  'sprint', 'releases', 'dueDate', 'dependencies']);
+  'sprint', 'releases', 'dueDate', 'dependencies', 'subtasks']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -28,7 +28,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       _embedded: { relations: mapped('dependencies', true) },
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
-        version: planning('releases', link('tags')), sprint: planning('sprint', undefined), parent: link('parent_ref') } };
+        version: planning('releases', link('tags')), sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }
   if (type === 'jira') {
     const fields = issue.fields || {};

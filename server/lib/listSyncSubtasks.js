@@ -1,7 +1,7 @@
 import Cards from '/models/cards';
 const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCycle } = require('/models/lib/cardParents');
 
-export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent }) {
+export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, preserveMissing = false }) {
   const taskById = new Map(tasks.map(task => [String(task.externalId), task]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
   const fields = { parentId: 1, parentIds: 1 };
@@ -31,7 +31,9 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent }) {
   // Remove obsolete Sync edges before adding replacements, so a hierarchy
   // that changed direction upstream can also change direction locally.
   for (const card of cards) {
-    const wanted = ids.get(taskById.get(card.syncExternalId).parent_ref);
+    const parent = taskById.get(card.syncExternalId).parent_ref;
+    if (preserveMissing && parent === undefined) continue;
+    const wanted = ids.get(parent);
     if (card.syncParentId && card.syncParentId !== wanted) {
       await write(card, cardParentIds(card).filter(id => id !== card.syncParentId), '');
     }
@@ -43,7 +45,7 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent }) {
     const ancestors = await collectAllAncestorIds([wanted], frontier =>
       Cards.find({ _id: { $in: frontier } }, { transform: null, fields }).fetchAsync());
     if (wouldCreateParentCycle(card._id, wanted, ancestors)) {
-      throw new Error('An Asana subtask conflicts with the WeKan card hierarchy');
+      throw new Error('A source subtask conflicts with the WeKan card hierarchy');
     }
     await write(card, [...parents, wanted], wanted);
   }

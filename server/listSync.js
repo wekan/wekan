@@ -442,17 +442,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const withSourceDetails = async (result) => {
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
-    if (dependencies || subtasks) {
+    const steps = [];
+    if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
+    if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
+    for (const [field, run, error] of steps) {
       try {
-        const options = { list, sourceKey, tasks: parsed.tasks, assertCurrent };
-        return dependencies
-          ? { ...result, dependenciesUpdated: await syncDependencies(options) }
-          : { ...result, subtasksUpdated: await syncSubtasks(options) };
+        const changed = await run({ list, sourceKey, tasks: parsed.tasks, assertCurrent, preserveMissing: source.type === 'openproject' });
+        result = { ...result, [field]: changed };
       } catch (e) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
-        const error = dependencies ? 'Dependencies did not finish; the next Sync tries again.'
-          : 'Subtasks did not finish; review the card hierarchy before retrying Sync.';
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });

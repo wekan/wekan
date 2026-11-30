@@ -109,6 +109,10 @@ and work package relations between cards in the synced list. When a source
 relation is removed, WeKan removes the dependency it added and keeps local
 dependencies.
 
+For OpenProject, select **Subtasks** to mirror parent-child links within the
+synced list. An explicitly empty parent removes the link made by Sync. A
+parent field omitted from the response leaves the current link in place.
+
 For Trello, **WeKan → Trello** sends edits to selected card titles and
 descriptions. Use a Trello API key and a token with read and write
 access. The separate archive and restore option updates the state of

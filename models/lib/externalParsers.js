@@ -563,7 +563,7 @@ export function parseOpenProject(data) {
       // The work package's id: what List Sync matches a card by.
       ...(id !== undefined ? { externalId: id } : {}),
       ref: id,
-      parent_ref: halId(links.parent),
+      parent_ref: links.parent?.href === null ? null : halId(links.parent),
       dependencies,
       title: wp.subject || wp.name || 'Imported work package',
       description: (wp.description && (wp.description.raw || wp.description.html)) || '',

@@ -7,7 +7,7 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations;
+let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -24,7 +24,8 @@ test.beforeAll(async () => {
     }
     if (['/api/v3/projects/relations/work_packages', '/api/v3/projects/927/work_packages'].includes(url.pathname)) {
       const elements = [1, 2].map(id => ({ id, subject: `Work package ${id}`,
-        _links: { relations: { href: `/api/v3/work_packages/${id}/relations` } } }));
+        _links: { relations: { href: `/api/v3/work_packages/${id}/relations` },
+          ...(id === 2 && openProjectParent !== undefined ? { parent: { href: openProjectParent } } : {}) } }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
@@ -202,16 +203,17 @@ test('Jira List Sync mirrors dependencies once and preserves them when links are
   }
 });
 
-test('OpenProject List Sync mirrors dependencies and preserves local ones', async ({ page, user, board }) => {
+test('OpenProject List Sync mirrors dependencies and subtasks and preserves local links', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const findCard = id => db.findOne('cards', { listId, syncExternalId: id });
   const config = { type: 'openproject', url: base, projectKey: 'relations', token: 'fixture',
-    fields: ['title', 'dependencies'] };
+    fields: ['title', 'dependencies', 'subtasks'] };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, config);
   await openSync(page, listId);
   await expect(page.locator('[data-field="dependencies"] .materialCheckBox')).toHaveClass(/is-checked/);
+  await expect(page.locator('[data-field="subtasks"] .materialCheckBox')).toHaveClass(/is-checked/);
   let importedBoardId;
   try {
     openProjectRelations = [{ id: 5, type: 'blocks',
@@ -222,19 +224,27 @@ test('OpenProject List Sync mirrors dependencies and preserves local ones', asyn
     const importedSource = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 1' });
     const importedTarget = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 2' });
     expect(importedSource.cardDependencies).toMatchObject([{ cardId: importedTarget._id, type: 'blocks' }]);
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1 });
+    openProjectParent = '/api/v3/work_packages/1';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     const source = findCard('1');
     const target = findCard('2');
     expect(source.cardDependencies).toMatchObject([{ cardId: target._id, type: 'blocks' }]);
     expect(target.cardDependencies || []).toEqual([]);
+    expect(target.parentIds).toEqual([source._id]);
     const localEdge = { cardId: target._id, type: 'related-to', color: '#eb144c', icon: 'link' };
     db.updateOne('cards', { _id: source._id }, { $push: { cardDependencies: localEdge } });
     openProjectRelations = [];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1 });
+    openProjectParent = undefined;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 0 });
+    expect(findCard('2').parentIds).toEqual([source._id]);
+    openProjectParent = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 0, subtasksUpdated: 1 });
+    expect(findCard('2').parentIds).toEqual([]);
     expect(findCard('1').cardDependencies).toEqual([localEdge]);
   } finally {
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     openProjectRelations = [];
+    openProjectParent = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
