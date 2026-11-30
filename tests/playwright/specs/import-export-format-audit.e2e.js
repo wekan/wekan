@@ -189,7 +189,7 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
-test('openproject: parent hierarchy and relations link the imported cards', async ({ loggedInPage: page }) => {
+test('openproject: parent hierarchy and relations link the imported cards', async ({ loggedInPage: page, user }) => {
   const wp = (id, subject, extra = {}) => ({ id, subject, _links: { status: { title: 'Open' }, ...extra.links }, ...extra.body });
   const doc = { _embedded: { elements: [
     wp(10, 'Epic parent', { body: { description: { raw: 'Parent notes' }, dueDate: '2026-10-10',
@@ -197,7 +197,7 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
         _links: { user: { title: 'op-user' } } }] } } }),
     wp(11, 'Child item', {
       links: { parent: { href: '/api/v3/work_packages/10' } },
-      body: { _embedded: { relations: { elements: [
+      body: { updatedAt: '2026-10-09T13:00:00Z', _embedded: { relations: { elements: [
         { type: 'blocks', _links: { from: { href: '/api/v3/work_packages/11' }, to: { href: '/api/v3/work_packages/12' } } },
       ] } } },
     }),
@@ -213,6 +213,7 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
     const card = title => db.findOne('cards', { boardId, title });
     const [parent, child, blocked] = ['Epic parent', 'Child item', 'Blocked item'].map(card);
     expect(child.parentId).toBe(parent._id);
+    expect(child.modifiedAt).toBe('2026-10-09T13:00:00.000Z');
     expect(blocked.parentId || '').toBe('');
     expect(parent.parentId || '').toBe('');
     expect(child.cardDependencies.map(d => [d.cardId, d.type])).toEqual([[blocked._id, 'blocks']]);
@@ -224,7 +225,8 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
     const anchor = page.locator('.js-pop-over a[href*="/export/openproject?"]');
     await expect(anchor).toBeVisible();
     const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,dates,comments,people,subtasks`);
+    const requestExport = fields => page.request.get(`${href}?fields=${fields}&authToken=${encodeURIComponent(user.token)}`);
+    const response = await requestExport('description,dates,comments,people,subtasks');
     expect(response.status()).toBe(200);
     const { _embedded: { elements } } = await response.json();
     const exported = elements.find(item => item.subject === 'Epic parent');
@@ -237,7 +239,7 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
       _type: 'Activity::Comment', comment: { raw: 'Parent comment' }, _links: { user: { title: author.username } },
     });
     expect(exportedChild._links).toMatchObject({ status: { title: 'Open' }, parent: { href: `/api/v3/work_packages/${exported.id}` } });
-    const filtered = await page.request.get(`${href}?fields=description`);
+    const filtered = await requestExport('description');
     expect(filtered.status()).toBe(200);
     const selected = (await filtered.json())._embedded.elements;
     expect(selected.find(item => item.subject === 'Epic parent')._embedded).toBeUndefined();

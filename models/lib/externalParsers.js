@@ -640,6 +640,7 @@ export function parseOpenProject(data) {
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       date_started: wp.startDate,
       date_creation: wp.createdAt,
+      date_modified: wp.updatedAt,
       spent_hours: spentHours,
       ...(spentHours !== undefined ? { spentTime: spentHours } : {}),
       ...(worklogs.length ? { worklogs } : {}),

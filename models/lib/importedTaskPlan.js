@@ -193,6 +193,7 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
     startAt: task.date_started,
     endAt: task.date_end,
     createdAt: task.date_creation,
+    modifiedAt: task.date_modified,
     receivedAt: task.date_received,
   };
   for (const [field, value] of Object.entries(dates)) {

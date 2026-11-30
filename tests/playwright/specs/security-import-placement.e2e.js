@@ -122,6 +122,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       ] },
       { _embedded: { elements: [
         { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', storyPoints: 5,
+          updatedAt: '2028-03-03T14:00:00Z',
           _links: { customField1: { title: 'Public' }, version: { href: '/api/v3/versions/31', title: 'OP Release' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
             activities: [{ details: [{ raw: 'Imported change' }] }],
@@ -201,6 +202,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
     const opRelease = db.findOne('scrumReleases', { boardId: scope.boardId, name: 'OP Release' });
     expect(card(pairs[1][0]).scrum.releaseId).toBe(opRelease._id);
+    expect(card(pairs[1][0]).modifiedAt).toBe('2028-03-03T14:00:00.000Z');
     const mode = db.findOne('customFields', { boardIds: board.boardId, name: 'OpenProject manual scheduling' });
     expect(mode.type).toBe('checkbox');
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: mode._id, value: false });

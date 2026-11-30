@@ -13,6 +13,7 @@ import {
   planImportedLabels,
   planImportedLinks,
   planImportedTask,
+  importedDate,
 } from '/models/lib/importedTaskPlan';
 import { normalizeDependency } from '/models/metadata/dependencies';
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
@@ -262,7 +263,7 @@ export class KanboardCreator {
       const values = importedCustomFieldValues(task, this.customFieldPlan)
         .map(({ name, value }) => ({ _id: fieldIds[name], value }));
       if (values.length) cardToCreate.customFields = values;
-      const cardId = await writeImportedEntity(Cards, cardToCreate);
+      const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       cardIds[index] = cardId;
       if (Meteor.isServer && task.worklogs?.length) {
         const TimeEntries = require('/models/timeEntries').default;
@@ -344,12 +345,13 @@ export class KanboardCreator {
     const { parents, dependencies, unsupported } = planImportedLinks(tasks);
     this.losses.push(...unsupported);
     for (const { index, parent } of parents) {
-      await Cards.direct.updateAsync(cardIds[index], { $set: { parentId: cardIds[parent] } });
+      await Cards.direct.updateAsync(cardIds[index], { $set: { parentId: cardIds[parent] } },
+        { getAutoValues: !importedDate(tasks[index].date_modified) });
     }
     for (const { index, deps } of dependencies) {
       await Cards.direct.updateAsync(cardIds[index], { $set: {
         cardDependencies: deps.map(dep => normalizeDependency({ cardId: cardIds[dep.target], type: dep.type })),
-      } });
+      } }, { getAutoValues: !importedDate(tasks[index].date_modified) });
     }
   }
 
