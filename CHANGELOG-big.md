@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e8d6ccb8c7e6c8ca7dc6302dbdf334fa8b8f4d79">Export per-account API report rows as CSV</a>. Thanks to xet7.</summary>
+
+Download the API table's accounts, endpoints, call counts, observation
+periods and addresses. The endpoint totals remain a separate export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7c248c3bb7b4aad96a2d2a9412e346dc752a571f">Export Security Report counts as CSV</a>. Thanks to xet7.</summary>
 
 The Summary export groups security findings by kind, category and
