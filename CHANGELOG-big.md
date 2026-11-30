@@ -114,6 +114,17 @@ This release adds the following new features:
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/31e933a00fd90d37dd41923fb14859ae97e62e6c">Write selected work package dates back</a>. Thanks to xet7.</summary>
+
+Enable write-back with Start Date or Due Date selected to send local
+calendar date changes and removals. A milestone uses its milestone date.
+OpenProject checks the work package version for each update.
+
+</details>
+
+**OpenProject List Sync**
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bee9cda5a45b950d968f7adb1d48cf149acea746">Write selected titles and descriptions back</a>. Thanks to xet7.</summary>
 
 Enable WeKan → OpenProject to send local text edits to the matched work
