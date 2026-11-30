@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f93738ce99a100ae6cf34f48af20788fdf1342fb">Allow cancelling scoped import member review</a>. Thanks to xet7.</summary>
+
+Cancel the member review and choose the document again before importing.
+Confirmation uses the field selection from the preview.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8e7c80b419a020cef7724a6b8b825f309e2a9759">Map scoped Jira and OpenProject people to board members</a>. Thanks to xet7.</summary>
 
 Board administrators can review the assignees and watchers in a Jira or
