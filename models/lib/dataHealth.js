@@ -233,6 +233,18 @@ function lacksBoardAdmin(board, users) {
 
 const liveCardAttachments = { 'meta.cardId': { $exists: true, $nin: [null, ''] }, deletedAt: null };
 
+async function* healthChunks(cursor) {
+  let chunk = [];
+  for await (const row of cursor) {
+    chunk.push(row);
+    if (chunk.length >= CHUNK) {
+      yield chunk;
+      chunk = [];
+    }
+  }
+  if (chunk.length) yield chunk;
+}
+
 async function* orphanRecordRows(db) {
   for (const [collection, id] of [
     ['checklists', 'checklist-card-gone'], ['card_comments', 'comment-card-gone'],
@@ -244,28 +256,56 @@ async function* orphanRecordRows(db) {
       sort: { _id: 1 },
     });
     const parents = row => attachment ? row.meta || {} : row;
-    async function* missing(chunk) {
+    for await (const chunk of healthChunks(records)) {
       const owners = await byIds(db, 'cards', chunk.map(row => parents(row).cardId), { _id: 1 });
       for (const row of chunk) {
         const { cardId, boardId } = parents(row);
         if (cardId && !owners.has(str(cardId))) yield { id, recordId: row._id, cardId, boardId };
       }
     }
-    let chunk = [];
-    for await (const row of records) {
-      chunk.push(row);
-      if (chunk.length >= CHUNK) {
-        yield* missing(chunk);
-        chunk = [];
+  }
+}
+
+async function* brokenReferenceRows(db) {
+  const boards = new Set((await db.collection('boards').distinct('_id')).map(str));
+  const cards = db.collection('cards').find({ $or: [
+    { parentId: { $exists: true, $nin: [null, ''] } },
+    { type: { $in: ['cardType-linkedCard', 'cardType-linkedBoard'] }, linkedId: { $exists: true, $nin: [null, ''] } },
+  ] }, { projection: { boardId: 1, type: 1, parentId: 1, linkedId: 1 }, sort: { _id: 1 } });
+  for await (const chunk of healthChunks(cards)) {
+    const owners = await byIds(db, 'cards', chunk.flatMap(row => [row.parentId,
+      row.type === 'cardType-linkedCard' ? row.linkedId : null]), { _id: 1 });
+    for (const row of chunk) {
+      if (!boards.has(str(row.boardId))) continue;
+      const base = { recordId: row._id, cardId: row._id, boardId: row.boardId };
+      if (row.parentId && !owners.has(str(row.parentId))) {
+        yield { ...base, id: 'card-parent-gone', targetId: row.parentId, targetType: 'card' };
+      }
+      const targetType = row.type === 'cardType-linkedCard' ? 'card' : row.type === 'cardType-linkedBoard' ? 'board' : '';
+      if (targetType && row.linkedId && !(targetType === 'card' ? owners : boards).has(str(row.linkedId))) {
+        yield { ...base, id: 'card-link-gone', targetId: row.linkedId, targetType };
       }
     }
-    if (chunk.length) yield* missing(chunk);
+  }
+  const items = db.collection('checklistItems').find({}, {
+    projection: { checklistId: 1, cardId: 1, boardId: 1 }, sort: { _id: 1 },
+  });
+  for await (const chunk of healthChunks(items)) {
+    const checklists = await byIds(db, 'checklists', chunk.map(row => row.checklistId), { cardId: 1 });
+    for (const row of chunk) {
+      const owner = checklists.get(str(row.checklistId));
+      if (owner && str(row.cardId) !== str(owner.cardId)) yield {
+        id: 'checklist-item-other-card', recordId: row._id, cardId: row.cardId, boardId: row.boardId,
+        targetId: row.checklistId, targetType: 'checklist', expectedCardId: owner.cardId,
+      };
+    }
   }
 }
 
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
-  if (checkId === 'orphan-records') {
-    for await (const row of orphanRecordRows(db)) {
+  if (checkId === 'orphan-records' || checkId === 'broken-references') {
+    const rows = checkId === 'orphan-records' ? orphanRecordRows(db) : brokenReferenceRows(db);
+    for await (const row of rows) {
       if (offset-- > 0) continue;
       yield row;
       if (--limit === 0) return;

@@ -242,6 +242,14 @@ const DATASETS = Object.freeze({
       ['board id', r => r.boardId],
     ],
   },
+  'data-health-broken-references': {
+    dataHealthCheck: 'broken-references',
+    columns: [
+      ['check id', r => r.id], ['record id', r => r.recordId], ['card id', r => r.cardId],
+      ['board id', r => r.boardId], ['target type', r => r.targetType], ['target id', r => r.targetId],
+      ['expected card id', r => r.expectedCardId],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

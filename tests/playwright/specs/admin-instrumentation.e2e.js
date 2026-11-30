@@ -183,6 +183,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.insertOne('attachments', { _id: missing, meta: { cardId: missing, boardId }, name: 'PRIVATE FILE' });
     db.insertOne('attachments', { _id: `${missing}-deleted`, meta: { cardId: missing, boardId }, deletedAt: at });
     db.insertOne('attachments', { _id: `${missing}-live-card`, meta: { cardId: cardIds[0], boardId } });
+    db.updateOne('cards', { _id: cardIds[0] }, { $set: { parentId: missing } });
+    db.updateOne('cards', { _id: cardIds[1] }, { $set: { type: 'cardType-linkedCard', linkedId: missing } });
+    db.insertOne('cards', { _id: `${missing}-link`, boardId, type: 'cardType-linkedBoard', linkedId: missing, archived: true });
+    db.insertOne('checklistItems', { _id: missing, boardId, cardId: cardIds[0], checklistId: missing, title: 'PRIVATE ITEM' });
     if (previous) db.updateOne('dataHealth', { _id: 'scan' }, { $set: fixture });
     else db.insertOne('dataHealth', { _id: 'scan', ...fixture });
     await loginWithToken(page, adminUser.id, adminUser.token);
@@ -211,6 +215,18 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(orphanCsv).not.toContain(`${missing}-live-card`);
     orphansUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(orphansUrl.href)).status()).toBe(403);
+    const referenceLink = page.locator('.js-data-health-reference-csv');
+    const referenceUrl = new URL(await referenceLink.getAttribute('href'), page.url());
+    const references = await page.request.get(referenceUrl.href);
+    expect(references.status()).toBe(200);
+    const referenceCsv = await references.text();
+    expect(referenceCsv).toContain(`card-parent-gone,${cardIds[0]},${cardIds[0]},${boardId},card,${missing}`);
+    expect(referenceCsv).toContain(`card-link-gone,${cardIds[1]},${cardIds[1]},${boardId},card,${missing}`);
+    expect(referenceCsv).toContain(`card-link-gone,${missing}-link,${missing}-link,${boardId},board,${missing}`);
+    expect(referenceCsv).toContain(`checklist-item-other-card,${missing},${cardIds[0]},${boardId},checklist,${missing},${missing}`);
+    expect(referenceCsv).not.toContain('PRIVATE ITEM');
+    referenceUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(referenceUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
@@ -228,6 +244,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.deleteMany('attachments', { 'meta.boardId': boardId });
     db.deleteOne('card_comments', { _id: missing });
     db.deleteOne('checklists', { _id: missing });
+    db.deleteOne('checklistItems', { _id: missing });
     db.deleteMany('cards', { boardId });
     db.deleteOne('boards', { _id: boardId });
     if (!previous) db.deleteOne('dataHealth', { _id: 'scan' });

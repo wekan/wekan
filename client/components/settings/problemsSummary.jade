@@ -135,6 +135,8 @@ template(name="problemsSummary")
       a.js-data-health-csv(href=url) {{_ labelKey}}
     each orphanRecordCsvLinks
       a.js-data-health-orphan-csv(href=url download) {{_ labelKey}} (CSV)
+    each brokenReferenceCsvLinks
+      a.js-data-health-reference-csv(href=url download) {{_ labelKey}} (CSV)
     .admin-problem-actions
       button.js-data-health-scan.primary(disabled="{{#if dataHealthScanning}}disabled{{/if}}")
         if dataHealthScanning

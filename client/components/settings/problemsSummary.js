@@ -154,6 +154,9 @@ Template.problemsSummary.helpers({
   orphanRecordCsvLinks() {
     return adminCsvLinks([{ name: 'data-health-orphan-records', labelKey: 'details' }]);
   },
+  brokenReferenceCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-broken-references', labelKey: 'links-heading' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;
