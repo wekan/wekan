@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b3fde5c6a4be9c1d13775588245349eb858b43d6">Export Impersonation and Webhooks as CSV</a>. Thanks to xet7.</summary>
+
+Download impersonation event metadata and webhook settings, keeping
+emergency access notes, destination URLs and credentials out of the files.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7d0520c163bca88c2a79970eb6991bfa435d0b80">Export Cards, Files and Rules reports as CSV</a>. Thanks to xet7.</summary>
 
 Download card placement and membership, attachment metadata, and rule
