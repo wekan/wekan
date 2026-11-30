@@ -102,19 +102,22 @@ Which databases WeKan supports
 through its API. **List Sync** can look up projects, narrow them by status,
 and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
-**Redmine** projects can be imported with issue relations, public comments
-and attachments, or synced one way into a list.
-**Asana** project tasks can be imported with comments, attachments and
-nested subtasks, or synced into a list.
-**ClickUp** lists can be imported with custom fields, threaded comments and
-downloadable attachments, or synced into a list.
-**Linear** team issues can be imported with threaded comments or synced
-into a list.
+**Redmine**, **Asana**, **ClickUp** and **Linear** now support API imports
+with comments and files, and one-way List Sync.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
 
 **Linear**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/18032c1721438eb4932b62791c9680bdccf9c03c">Import hosted files and preserve external attachment links</a>. Thanks to xet7.</summary>
+
+Team imports read attachment pages and find Linear uploads in issue
+descriptions and imported comments. The API key goes only to Linear's
+file storage. External attachment links are kept in the card description.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/74ff428a2ee1b1ea53fd97d612960851756ce573">Import threaded issue comments through GraphQL</a>. Thanks to xet7.</summary>
