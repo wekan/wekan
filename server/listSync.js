@@ -50,7 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
@@ -458,14 +458,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return { ...result, error };
       }
     }
-    const todoistComments = source.type === 'todoistapi' && source.fields?.includes('comments');
-    if (!source.issueDetails && !todoistComments) return result;
+    const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
+    if (!source.issueDetails && !selectedComments) return result;
     try {
       await assertCurrent();
       const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent });
       return { ...result, details };
     } catch (e) {
-      if (todoistComments) {
+      if (selectedComments) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
         const error = 'Task comments did not finish; the next Sync tries again.';

@@ -46,6 +46,7 @@ async function optionalCollection(get, path, filters) {
 }
 
 async function readWorkPackageDetails(get, workPackage, fields) {
+  if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
   for (const [field, key] of [
@@ -60,6 +61,15 @@ async function readWorkPackageDetails(get, workPackage, fields) {
     if (rows) embedded[key] = rows;
   }
   return { ...workPackage, _embedded: embedded };
+}
+
+export async function readOpenProjectWorkPackageDetails(get, workPackages, fields) {
+  const elements = [];
+  for (let at = 0; at < workPackages.length; at += 4) {
+    elements.push(...await Promise.all(workPackages.slice(at, at + 4)
+      .map(workPackage => readWorkPackageDetails(get, workPackage, fields))));
+  }
+  return elements;
 }
 
 export async function readOpenProjectRelations(get, workPackages, { optional = false } = {}) {
@@ -177,11 +187,8 @@ export async function fetch(credentials, id, request, fields) {
   }) : [];
   const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true });
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
-  const elements = [];
-  for (let at = 0; at < workPackages.length; at += 4) {
-    elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, withRelations.get(workPackage.id) || workPackage, fields))));
-  }
+  const elements = await readOpenProjectWorkPackageDetails(get,
+    workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
   const timeEntries = (!fields?.length || fields.includes('dates')) && await optionalCollection(get, '/api/v3/time_entries', [
     { project_id: { operator: '=', values: [id] } },
     { entity_type: { operator: '=', values: ['WorkPackage'] } },

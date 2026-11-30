@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectPlanning, readOpenProjectRelations } from '/models/lib/apiImport/openproject';
+import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -439,8 +439,10 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
         fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
       ]);
+      const withComments = fields.includes('comments')
+        ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments']) : workPackages;
       return { _type: 'WorkPackageCollection', total, count: total, _embedded: {
-        elements: workPackages, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
+        elements: withComments, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }
     if (!rows.length) throw new Error('Incomplete OpenProject pagination');

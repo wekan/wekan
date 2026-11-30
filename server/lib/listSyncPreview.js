@@ -1,4 +1,4 @@
-const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
+const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
@@ -15,7 +15,7 @@ function syncCoverage(parsed, source) {
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const part = parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate' : field;
       const supported = SYNC_FIELDS.includes(part) || parent ||
-        (source.type === 'todoistapi' && field === 'comments') ||
+        (COMMENT_SYNC_SOURCES.includes(source.type) && field === 'comments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;
       const reason = supported ? 'excluded' : 'unmapped';

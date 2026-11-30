@@ -99,6 +99,9 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For OpenProject, select **Comments** to mirror public work package comments.
+Edits update the matching card comment. Internal notes stay in OpenProject.
+
 For Jira and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores
 these dates at midnight UTC. An explicitly cleared date clears the card's

@@ -10,6 +10,7 @@
 // repeated run writes nothing that is already there.
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
+const { COMMENT_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import Cards from '/models/cards';
 import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
@@ -44,7 +45,7 @@ async function ensureLabels(boardId, names) {
  */
 export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
-  const commentsOnly = source?.type === 'todoistapi' && source.fields?.includes('comments');
+  const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
@@ -58,7 +59,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cardIds = cards.map(c => c._id);
   const comments = await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync();
-  const pendingCards = commentsOnly ? new Set((await CardComments.find({
+  const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();

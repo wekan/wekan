@@ -7,7 +7,7 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent;
+let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -33,6 +33,12 @@ test.beforeAll(async () => {
     if (url.pathname === '/api/v3/relations') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: openProjectRelations.length, _embedded: { elements: openProjectRelations } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/work_packages/1/activities') {
+      const elements = openProjectActivities || [];
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
@@ -208,6 +214,37 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   } finally {
     jiraRelations.clear();
     jiraParent = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors public comments by activity ID', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const config = { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture', fields: ['title', 'comments'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-field="comments"] .materialCheckBox')).toHaveClass(/is-checked/);
+  try {
+    openProjectActivities = [
+      { id: 91, internal: false, comment: { raw: 'Public note' }, createdAt: '2026-11-01T12:00:00Z' },
+      { id: 92, internal: true, comment: { raw: 'Internal note' } },
+      { id: 93, details: [{ raw: 'Status changed' }] },
+    ];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    const cardId = db.findOne('cards', { listId, syncExternalId: '1' })._id;
+    const comments = () => db.find('card_comments', { cardId });
+    expect(comments()).toHaveLength(1);
+    const original = comments()[0];
+    expect(original).toMatchObject({ syncCommentId: '91', text: 'Public note' });
+    openProjectActivities[0].comment.raw = 'Edited note';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(comments()).toHaveLength(1);
+    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
+  } finally {
+    openProjectActivities = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

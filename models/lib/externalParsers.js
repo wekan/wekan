@@ -583,8 +583,10 @@ export function parseOpenProject(data) {
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(watchers.length ? { watchers } : {}),
       comments: embeddedElements(wp, 'activities')
-        .filter(a => a && a.comment && typeof a.comment.raw === 'string' && a.comment.raw.trim())
-        .map(a => ({ text: a.comment.raw, author: halTitle(a._links && a._links.user), date: a.createdAt })),
+        .filter(a => a && (a.internal === undefined || a.internal === false) &&
+          typeof a.comment?.raw === 'string' && a.comment.raw.trim())
+        .map(a => ({ text: a.comment.raw, author: halTitle(a._links && a._links.user), date: a.createdAt,
+          ...(Number.isSafeInteger(a.id) && a.id > 0 ? { externalId: a.id } : {}) })),
     };
   });
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
