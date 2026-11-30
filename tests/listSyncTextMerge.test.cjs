@@ -66,3 +66,16 @@ test('spent time is opt-in, preserves zero, merges source-only updates and detec
  assert.equal(planSyncTextMerge(selected,[{...current,spentTime:3}]).conflicts[0].field,'spentTime');
  assert.equal(syncTextSelector(current,'board','list').spentTime,2);
 });
+
+test('OpenProject start dates preserve local edits and compare the stored date before writing', () => {
+  const baseline = '2028-02-29';
+  const localDate = '2028-03-02';
+  const local = { ...card, startDate: localDate, startAt: new Date(localDate),
+    syncLastSource: { ...card.syncLastSource, startDate: baseline } };
+  const unchanged = planSyncTextMerge([{ ...task, startDate: baseline }], [local]);
+  assert.equal(unchanged.tasks[0].startDate, localDate);
+  assert.deepEqual(unchanged.conflicts, []);
+  const changed = planSyncTextMerge([{ ...task, startDate: '2028-03-03' }], [local]);
+  assert.equal(changed.conflicts[0].field, 'startDate');
+  assert.deepEqual(syncTextSelector(local, 'board', 'list').startAt, { $eq: local.startAt });
+});

@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-  'sprint', 'releases', 'dueDate', 'dependencies', 'subtasks']);
+  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -21,7 +21,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     return { id: mapped('externalId'), subject: mapped('title'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
-      date: mapped('dueDate', true), startDate: mapped('date_started'), createdAt: mapped('date_creation'),
+      date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
       spentTime: mapped('spentTime', true), estimatedTime: mapped('custom_fields', true),
       remainingTime: mapped('custom_fields', true), percentageDone: mapped('custom_fields'),
       storyPoints: mapped('custom_fields'),

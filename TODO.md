@@ -210,7 +210,8 @@ OpenProject to a WeKan list. What is left:
   its non-comment journal history, time entry Sync, custom field types without a WeKan equivalent, and its
   other work package fields in Sync. Linked OpenProject sprints and versions
   and total spent time are available in List Sync. Jira and OpenProject Sync
-  can also mirror selected due dates, and both can mirror dependencies
+  can also mirror selected due dates. OpenProject can mirror start dates,
+  and both can mirror dependencies
   within the synced list. Both can also mirror parent-child hierarchy.
   Each remaining record is
   imported, shown on the card or board, exported back, and kept by Sync.

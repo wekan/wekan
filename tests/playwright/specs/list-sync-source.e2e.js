@@ -46,7 +46,10 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
-      const date = dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {};
+      const date = {
+        ...(dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {}),
+        ...(dueDates.has('startDate') ? { startDate: dueDates.get('startDate') } : {}),
+      };
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date }] } }));
       return;
@@ -149,35 +152,39 @@ const openSync = (page, listId) => page.evaluate(list => {
     target: document.body, preventDefault() {}, stopPropagation() {} });
 }, db.findOne('lists', { _id: listId }));
 
-for (const type of ['jira', 'openproject']) {
-  test(`${type} List Sync mirrors selected calendar due dates`, async ({ page, user, board }) => {
+for (const [type, field, storedField, label, fixtureKey] of [
+  ['jira', 'dueDate', 'dueAt', 'due', 'jira'],
+  ['openproject', 'dueDate', 'dueAt', 'due', 'openproject'],
+  ['openproject', 'startDate', 'startAt', 'start', 'startDate'],
+]) {
+  test(`${type} List Sync mirrors selected calendar ${label} dates`, async ({ page, user, board }) => {
     const listId = db.find('lists', { boardId: board.boardId })[0]._id;
     const config = { type, url: base, projectKey: type === 'jira' ? 'DATES' : 'dates', token: 'fixture',
-      fields: ['title', 'dueDate'] };
+      fields: ['title', field] };
     const card = () => db.findOne('cards', { listId, syncExternalId: type === 'jira' ? 'SAME-1' : '1' });
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, config);
     await openSync(page, listId);
-    await expect(page.locator('[data-field="dueDate"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await expect(page.locator(`[data-field="${field}"] .materialCheckBox`)).toHaveClass(/is-checked/);
     try {
-      dueDates.set(type, '2028-02-29');
+      dueDates.set(fixtureKey, '2028-02-29');
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
-      expect(new Date(card().dueAt).toISOString()).toBe('2028-02-29T00:00:00.000Z');
-      dueDates.set(type, '2028-03-01');
+      expect(new Date(card()[storedField]).toISOString()).toBe('2028-02-29T00:00:00.000Z');
+      dueDates.set(fixtureKey, '2028-03-01');
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
-      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
-      dueDates.delete(type);
+      expect(new Date(card()[storedField]).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.delete(fixtureKey);
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 0 });
-      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
-      dueDates.set(type, '2028-02-30');
-      expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('invalid due date') });
-      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
-      dueDates.set(type, null);
+      expect(new Date(card()[storedField]).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.set(fixtureKey, '2028-02-30');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining(`invalid ${label} date`) });
+      expect(new Date(card()[storedField]).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.set(fixtureKey, null);
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
-      expect(card().dueAt ?? null).toBeNull();
+      expect(card()[storedField] ?? null).toBeNull();
     } finally {
-      dueDates.delete(type);
+      dueDates.delete(fixtureKey);
       db.deleteMany('listSyncCredentials', { listId });
     }
   });

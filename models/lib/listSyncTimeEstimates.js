@@ -60,9 +60,10 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
     const current = { customFields: result.customFields || card?.customFields || [] };
     result = { ...rest, ...estimateChanges({ estimate: value }, current, timeMappings[field]) };
   }
-  if (Object.hasOwn(result, 'dueDate')) {
-    const { dueDate, ...rest } = result;
-    return { ...rest, dueAt: dueDate ? new Date(dueDate.length === 10 ? `${dueDate}T00:00:00Z` : dueDate) : null };
+  for (const [field, stored] of [['dueDate', 'dueAt'], ['startDate', 'startAt']]) {
+    if (!Object.hasOwn(result, field)) continue;
+    const { [field]: date, ...rest } = result;
+    result = { ...rest, [stored]: date ? new Date(date.length === 10 ? `${date}T00:00:00Z` : date) : null };
   }
   return result;
 }

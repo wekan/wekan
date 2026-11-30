@@ -80,7 +80,7 @@ function validateStep(step) {
   // `scrum` and `scrumRevision` only with a planning mapping
   // (models/lib/listSyncPlanning.js validatePlanningChange).
   const allowed = new Set(['_id','boardId','listId','swimlaneId','title','description','spentTime','archived',
-    'archivedAt','dueAt','syncArchivedFromSourceAt','dateLastActivity','sort','customFields','syncExternalId','syncSourceType','syncSourceKey','syncLastSource',
+    'archivedAt','dueAt','startAt','syncArchivedFromSourceAt','dateLastActivity','sort','customFields','syncExternalId','syncSourceType','syncSourceKey','syncLastSource',
     'scrum','scrumRevision']);
   for (const snapshot of [step.before, step.after]) {
     if (!snapshot) continue;
@@ -93,13 +93,13 @@ function validateStep(step) {
       if (snapshot[key] !== undefined && snapshot[key] !== null && (typeof snapshot[key] !== 'number' || !Number.isFinite(snapshot[key]))) fail('invalid-sync-operation-number');
     }
     if (snapshot.archived !== undefined && snapshot.archived !== null && typeof snapshot.archived !== 'boolean') fail('invalid-sync-operation-archive');
-    for (const key of ['archivedAt','dueAt','syncArchivedFromSourceAt','dateLastActivity']) {
+    for (const key of ['archivedAt','dueAt','startAt','syncArchivedFromSourceAt','dateLastActivity']) {
       if (snapshot[key] !== undefined && snapshot[key] !== null && (!(snapshot[key] instanceof Date) || !Number.isFinite(snapshot[key].getTime()))) fail('invalid-sync-operation-date');
     }
     if (Object.hasOwn(snapshot, 'customFields')) validateCustomFields(snapshot.customFields);
     if (Object.hasOwn(snapshot, 'scrum') && !validStepScrum(snapshot.scrum)) fail('invalid-sync-operation-planning');
     if (Object.hasOwn(snapshot, 'scrumRevision') && (!Number.isSafeInteger(snapshot.scrumRevision) || snapshot.scrumRevision < 0)) fail('invalid-sync-operation-planning');
-    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','spentTime','dueDate','sprint','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
+    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','spentTime','dueDate','startDate','sprint','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
   }
   for (const snapshot of [step.before, step.after]) {
     const ids = new Set();

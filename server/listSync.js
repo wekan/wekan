@@ -184,6 +184,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
     }
+    if (source.type === 'openproject' && source.fields?.includes('startDate')) {
+      const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
+      parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks, 'startDate');
+    }
     if (source.type === 'googletasks' && source.fields?.includes('dueDate')) {
       const { dueDate } = require('/models/lib/googletasksApiFormat');
       if (raw.lists.some(list => list.tasks.some(task => !task.deleted && dueDate(task.due) === undefined))) {
@@ -279,6 +283,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(DUE_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
       dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, CALENDAR_DUE_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',
+    } : {}),
+    ...(source.type === 'openproject' && source.fields?.includes('startDate') ? {
+      startAt: c.startAt,
+      startDate: c.startAt instanceof Date ? c.startAt.toISOString().slice(0, 10) : '',
     } : {}),
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.
@@ -499,7 +507,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     title: task.title || (task.externalId === discussionId ? parsed.board.name : 'Imported item'),
     description: task.description || '',
     ...(task.spentTime !== undefined ? { spentTime: task.spentTime } : {}),
-    ...syncValueChanges(Object.fromEntries(['estimate', 'dueDate', ...Object.keys(TIME_FIELDS)].filter(field => task[field] !== undefined).map(field => [field, task[field]])), null, estimateMapping, timeMappings),
+    ...syncValueChanges(Object.fromEntries(['estimate', 'dueDate', 'startDate', ...Object.keys(TIME_FIELDS)].filter(field => task[field] !== undefined).map(field => [field, task[field]])), null, estimateMapping, timeMappings),
     listId: list._id,
     swimlaneId,
     boardId: list.boardId,
@@ -511,6 +519,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncLastSource: {
       ...syncTimeBaseline(task, timeMappings),
       ...(task.dueDate !== undefined ? { dueDate: task.dueDate } : {}),
+      ...(task.startDate !== undefined ? { startDate: task.startDate } : {}),
       ...(task.title !== undefined ? { title: task.title } : {}),
       ...(task.description !== undefined ? { description: task.description } : {}),
       ...(task.spentTime !== undefined ? { spentTime: task.spentTime } : {}),

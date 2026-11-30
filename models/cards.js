@@ -418,6 +418,7 @@ Cards.attachSchema(
     syncMsTodoPreviousStatus: { type: String, optional: true, allowedValues: ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'] },
     syncArchivedFromSourceAt: { type: Date, optional: true },
     syncClosedByWeKan: { type: Boolean, optional: true },
+    'syncLastSource.startDate': { type: String, optional: true },
     'syncLastSource.dueDate': { type: String, optional: true },
     'syncLastSource.title': { type: String, optional: true },
     'syncLastSource.description': { type: String, optional: true },
