@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/535ce44ebb84063a3c6c989abce77205209e102a">Preserve comment activity and source dates in scoped imports</a>. Thanks to xet7.</summary>
+
+Scoped imports preserve card and comment creation dates, retain comment
+replies and generate comment activities. Checklist items carry their
+destination board and retain due dates when dates are selected.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3dfc6e265485553a2f838b320365499e8a25356a">Merge Jira and OpenProject Scrum planning in scoped imports</a>. Thanks to xet7.</summary>
 
 With Scrum selected, board administrators can import Jira and OpenProject
