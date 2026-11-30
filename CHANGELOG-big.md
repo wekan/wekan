@@ -114,6 +114,15 @@ This release adds the following new features:
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6d00304cd4874a5711de7d8cdeafaae02bc44540">Sync due dates in both directions</a>. Thanks to xet7.</summary>
+
+Select Due Date to sync the UTC calendar day, including date removals.
+With write-back enabled, local changes go to Google Tasks. Changes to
+the same date field on both sides are available for conflict review.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/03c2a732804ab13f2eb665a23b8af5ea33731243">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
 
 The separate archive and restore option completes tasks when a member
