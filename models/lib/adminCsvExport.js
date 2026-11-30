@@ -90,6 +90,8 @@ function fileStatusCsvRows(report) {
   ];
 }
 
+const { addressValue, locationText } = require('./addressReportColumns');
+
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
   ...problemKindDatasets,
@@ -131,6 +133,24 @@ const DATASETS = Object.freeze({
       ['logins', r => r.logins],
       ['first observed at', r => r.firstAt],
       ['last observed at', r => r.lastAt],
+    ],
+  },
+  'api-usage-details': {
+    collection: 'eventlog',
+    query: { stream: 'api', api: { $type: 'string', $ne: '' } },
+    fields: { username: 1, api: 1, count: 1, firstAt: 1, at: 1, ip: 1, ipv4: 1, ipv6: 1,
+      location: 1, locationLabel: 1, ipv4Location: 1, ipv6Location: 1, city: 1 },
+    sort: { count: -1, at: -1, _id: 1 },
+    columns: [
+      ['username', r => r.username],
+      ['endpoint', r => r.api],
+      ['calls', r => r.count || 0],
+      ['first called at', r => r.firstAt],
+      ['last called at', r => r.at],
+      ['IPv4', r => addressValue(r, 'ipv4')],
+      ['IPv4 location', r => locationText(r, 'ipv4')],
+      ['IPv6', r => addressValue(r, 'ipv6')],
+      ['IPv6 location', r => locationText(r, 'ipv6')],
     ],
   },
   'api-usage': {

@@ -249,7 +249,7 @@ test('API usage exports counts grouped by endpoint as CSV', async ({ page, admin
   const at = new Date();
   try {
     db.insertOne('eventlog', { _id: `${id}-a`, stream: 'api', api: endpoint, username: 'PRIVATE-API-USER',
-      count: 5, firstAt, at: firstAt });
+      count: 5, firstAt, at: firstAt, ip: '203.0.113.201', detail: 'PRIVATE-API-DETAIL' });
     db.insertOne('eventlog', { _id: `${id}-b`, stream: 'api', api: endpoint, username: 'PRIVATE-API-USER-TWO',
       count: 7, firstAt: at, at });
     await loginWithToken(page, adminUser.id, adminUser.token);
@@ -263,6 +263,16 @@ test('API usage exports counts grouped by endpoint as CSV', async ({ page, admin
     expect(body).not.toContain('PRIVATE-API-USER');
     url.searchParams.set('authToken', user.token);
     expect((await page.request.get(url.href)).status()).toBe(403);
+    const detailLink = page.locator('a[data-dataset="api-usage-details"]');
+    await expect(detailLink).toBeVisible();
+    const detailUrl = new URL(await detailLink.getAttribute('href'), page.url());
+    const details = await page.request.get(detailUrl.href);
+    expect(details.ok()).toBeTruthy();
+    const detailCsv = await details.text();
+    expect(detailCsv).toContain(`PRIVATE-API-USER,${endpoint},5,${firstAt.toISOString()},${firstAt.toISOString()},203.0.113.201`);
+    expect(detailCsv).not.toContain('PRIVATE-API-DETAIL');
+    detailUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(detailUrl.href)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-a`, `${id}-b`] } }); }
 });
 

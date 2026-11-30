@@ -1243,8 +1243,10 @@ Template.eventStreamReport.helpers({
         { name: 'security', labelKey: 'export-csv' },
         { name: 'security-events', labelKey: 'summary' },
       ])
-        : adminCsvLinks([{ name: t.stream === 'api' ? 'api-usage' : `${t.stream}-events`,
-          labelKey: 'export-csv' }]),
+        : t.stream === 'api' ? adminCsvLinks([
+          { name: 'api-usage-details', labelKey: 'export-csv' },
+          { name: 'api-usage', labelKey: 'summary' },
+        ]) : adminCsvLinks([{ name: `${t.stream}-events`, labelKey: 'export-csv' }]),
       searchTerm: t.search.get(),
       header: buildHeader(columnsFor(t.stream)),
       rows: buildRows(rows, columnsFor(t.stream)),
