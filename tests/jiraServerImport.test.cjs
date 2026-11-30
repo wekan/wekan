@@ -88,6 +88,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   ] }] };
   assert.equal(jiraTextToMarkdown(richAdf, adfPlainText),
     ' **Bold** ***both*** ~~gone~~ ``a`b`` [docs \\[link\\]](<https://example.org/(guide)>) unsafe');
+  const blocksAdf = { type: 'doc', content: [
+    { type: 'heading', attrs: { level: 2 }, content: [marked('Build notes', { type: 'strong' })] },
+    { type: 'codeBlock', attrs: { language: 'js' }, content: [marked('\nconst fence = "```";\n', { type: 'strong' })] },
+    { type: 'paragraph', content: [marked('Done.')] },
+  ] };
+  assert.equal(jiraTextToMarkdown(blocksAdf, adfPlainText),
+    '## **Build notes**\n\n\n````js\n\nconst fence = "```";\n````\n\nDone.');
   assert.equal(jiraTextToMarkdown('*bold*', adfPlainText), '**bold**');
 
   // --- A Jira Server v2 issue --------------------------------------------------

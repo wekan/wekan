@@ -19,11 +19,12 @@
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
 const PLACEHOLDER = '\u0000';
 
-function fence(body, lang) {
-  const text = body.replace(/^\n+|\n+$/g, '');
-  const longest = Math.max(2, ...(text.match(/`+/g) || []).map(run => run.length));
+function fence(body, lang, { preserveBlankLines = false } = {}) {
+  const text = preserveBlankLines ? body : body.replace(/^\n+|\n+$/g, '');
+  const longest = (text.match(/`+/g) || []).reduce((length, run) => Math.max(length, run.length), 2);
   const ticks = '`'.repeat(longest + 1);
-  return `${ticks}${lang || ''}\n${text}\n${ticks}`;
+  const newline = preserveBlankLines && (!text || text.endsWith('\n')) ? '' : '\n';
+  return `${ticks}${lang || ''}\n${text}${newline}${ticks}`;
 }
 
 function inlineCode(body) {
@@ -161,15 +162,27 @@ function adfMarkedText(text, marks) {
   return text.slice(0, start) + result + text.slice(start + body.length);
 }
 
-// ADF stores inline effects separately from the text. Leave raw code blocks
-// to the plain reader and apply marks only to ordinary text nodes.
-function adfWithMarkdownMarks(node) {
-  if (!node || typeof node !== 'object' || node.type === 'codeBlock') return node;
+// Convert Markdown-capable nodes before the plain reader joins the document.
+function adfWithMarkdown(node, readText) {
+  if (!node || typeof node !== 'object') return node;
+  if (node.type === 'codeBlock') {
+    const language = node.attrs?.language;
+    const safeLanguage = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? language : '';
+    const code = (Array.isArray(node.content) ? node.content : []).map(child =>
+      child?.type === 'text' && typeof child.text === 'string' ? child.text : child?.type === 'hardBreak' ? '\n' : '').join('');
+    return { type: 'text', text: '\n' + fence(code, safeLanguage, { preserveBlankLines: true }) + '\n\n' };
+  }
   if (node.type === 'text' && typeof node.text === 'string' && Array.isArray(node.marks)) {
     return { ...node, text: adfMarkedText(node.text, node.marks) };
   }
   if (!Array.isArray(node.content)) return node;
-  return { ...node, content: node.content.map(adfWithMarkdownMarks) };
+  const content = node.content.map(child => adfWithMarkdown(child, readText));
+  const level = node.attrs?.level;
+  if (node.type === 'heading' && Number.isInteger(level) && level >= 1 && level <= 6) {
+    const text = readText({ ...node, content }).replace(/\r?\n/g, ' ').trim();
+    return { type: 'text', text: `\n${'#'.repeat(level)} ${text}\n\n` };
+  }
+  return { ...node, content };
 }
 
 // A Jira description or comment body, whichever form it came in: ADF from
@@ -179,7 +192,7 @@ function adfWithMarkdownMarks(node) {
 // round trip would read `# Heading` as a numbered list.
 export function jiraTextToMarkdown(value, adfPlainText, { markdown = false } = {}) {
   if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value);
-  return adfPlainText(adfWithMarkdownMarks(value));
+  return adfPlainText(adfWithMarkdown(value, adfPlainText)).replace(/^\n+/, '');
 }
 
 // Whether a Jira document is WeKan's own export, whose text is Markdown.

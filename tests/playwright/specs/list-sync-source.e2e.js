@@ -146,8 +146,10 @@ test.beforeAll(async () => {
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
-      issues[0].fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+      issues[0].fields.description = { type: 'doc', version: 1, content: [{ type: 'heading', attrs: { level: 2 }, content: [
         { type: 'text', text: 'A formatted description', marks: [{ type: 'strong' }] },
+      ] }, { type: 'codeBlock', attrs: { language: 'js' }, content: [
+        { type: 'text', text: 'const answer = 42;' },
       ] }] };
       issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
     }
@@ -288,7 +290,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     jiraParent = { key: 'SAME-1' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
-    expect(findCard('SAME-1').description).toBe('**A formatted description**');
+    expect(findCard('SAME-1').description).toBe('## **A formatted description**\n\n\n```js\nconst answer = 42;\n```');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
     expect(findCard('SAME-2').cardDependencies || []).toEqual([]);
