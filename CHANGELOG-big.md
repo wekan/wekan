@@ -461,6 +461,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/aa7f53f8e52fc4e920c15a071af9a2929f1b8ee0">Import Jira issue watchers and remote links from the API</a>. Thanks to xet7.</summary>
+
+Project imports fetch watchers with People selected and append remote links
+to card descriptions with Description selected. Jira permissions determine
+which details are available.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/478efbf327d09d4bd7f2214bbaebb0786f96758c">Preserve links in Jira wiki table cells</a>. Thanks to xet7.</summary>
 
 Keep link labels and destinations together when reading and writing
