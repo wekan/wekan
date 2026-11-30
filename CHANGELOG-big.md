@@ -534,7 +534,17 @@ existing OpenProject importer uses that data to create a board.
 
 </details>
 
-This release fixes the following bug:
+This release fixes the following bugs:
+
+**Asana**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2de30727111de3fe5a38795e0d8e1e748f47671b">Reject invalid subtask hierarchies during API import</a>. Thanks to xet7.</summary>
+
+The import stops if Asana returns conflicting parents for a task or a
+chain of subtasks that leads back to itself.
+
+</details>
 
 **History**
 
