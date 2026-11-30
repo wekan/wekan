@@ -114,6 +114,15 @@ This release adds the following new features:
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/03c2a732804ab13f2eb665a23b8af5ea33731243">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
+
+The separate archive and restore option completes tasks when a member
+archives their card and reopens tasks previously completed by WeKan.
+Archives applied by List Sync stay local.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/32892640b4bf78d601c1fb5b3c91da34f6b986db">Write synced task titles and notes back</a>. Thanks to xet7.</summary>
 
 WeKan → Google Tasks sends edits to selected text fields on active
