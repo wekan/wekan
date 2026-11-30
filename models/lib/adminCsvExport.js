@@ -95,6 +95,29 @@ const { addressValue, locationText } = require('./addressReportColumns');
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
   ...problemKindDatasets,
+  'cpu-current': {
+    columns: [
+      ['exported at', r => r.exportedAt], ['CPU percent', r => r.percent], ['cores', r => r.cores],
+      ['load 1 minute', r => r.loadAverage?.[0]], ['load 5 minutes', r => r.loadAverage?.[1]],
+      ['load 15 minutes', r => r.loadAverage?.[2]], ['high', r => yesNo(r.high)],
+      ['minimum percent', r => r.statistics?.minimum], ['average percent', r => r.statistics?.average],
+      ['maximum percent', r => r.statistics?.maximum], ['samples', r => r.statistics?.samples],
+    ],
+  },
+  'ram-current': {
+    columns: [
+      ['exported at', r => r.exportedAt], ['RAM percent', r => r.ramPct], ['RAM used bytes', r => r.ramUsed],
+      ['RAM total bytes', r => r.ramTotal], ['swap percent', r => r.swapPct], ['swap used bytes', r => r.swapUsed],
+      ['swap total bytes', r => r.swapTotal], ['high', r => yesNo(r.high)],
+    ],
+  },
+  'disk-current': {
+    columns: [
+      ['exported at', r => r.exportedAt], ['path', r => r.path], ['roles', r => r.roles?.join(' ')],
+      ['used percent', r => r.usedPct], ['available bytes', r => r.available], ['total bytes', r => r.total],
+      ['high', r => yesNo(r.high)],
+    ],
+  },
   'file-status-audit': {
     columns: [
       ['scan id', r => r.id],

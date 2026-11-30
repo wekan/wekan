@@ -349,7 +349,7 @@ test('Speed CSV groups slow requests by kind and category', async ({ page, admin
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-legacy`, `${id}-current`] } }); }
 });
 
-test('Resource and email reports export event breakdowns as CSVs', async ({ page, adminUser }) => {
+test('Resource and email reports export event breakdowns as CSVs', async ({ page, adminUser, user }) => {
   const id = db.uid('event-breakdown');
   const at = new Date();
   const reports = [
@@ -375,6 +375,19 @@ test('Resource and email reports export event breakdowns as CSVs', async ({ page
       const body = await response.text();
       expect(body).toContain(`${kind},csv-fixture,warning,1,3,${at.toISOString()},${at.toISOString()}`);
       expect(body).not.toContain('PRIVATE-EVENT-DETAIL');
+      if (['cpu', 'ram', 'disk'].includes(stream)) {
+        const snapshotLink = page.locator(`a[data-dataset="${stream}-current"]`);
+        await expect(snapshotLink).toBeVisible();
+        const url = new URL(await snapshotLink.getAttribute('href'), page.url());
+        const snapshot = await page.request.get(url.href);
+        expect(snapshot.status()).toBe(200);
+        const [header, firstRow] = (await snapshot.text()).trim().split('\r\n');
+        expect(header).toContain({ cpu: 'exported at,CPU percent,cores', ram: 'exported at,RAM percent,RAM used bytes',
+          disk: 'exported at,path,roles,used percent' }[stream]);
+        if (stream !== 'disk' || firstRow) expect(firstRow).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+        url.searchParams.set('authToken', user.token);
+        expect((await page.request.get(url.href)).status()).toBe(403);
+      }
     }
   } finally { db.deleteMany('eventlog', { _id: { $in: reports.map(({ stream }) => `${id}-${stream}`) } }); }
 });

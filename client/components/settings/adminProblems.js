@@ -1246,7 +1246,10 @@ Template.eventStreamReport.helpers({
         : t.stream === 'api' ? adminCsvLinks([
           { name: 'api-usage-details', labelKey: 'export-csv' },
           { name: 'api-usage', labelKey: 'summary' },
-        ]) : adminCsvLinks([{ name: `${t.stream}-events`, labelKey: 'export-csv' }]),
+        ]) : adminCsvLinks([
+          { name: `${t.stream}-events`, labelKey: 'export-csv' },
+          ...(['cpu', 'ram', 'disk'].includes(t.stream) ? [{ name: `${t.stream}-current`, labelKey: 'current' }] : []),
+        ]),
       searchTerm: t.search.get(),
       header: buildHeader(columnsFor(t.stream)),
       rows: buildRows(rows, columnsFor(t.stream)),

@@ -18,6 +18,9 @@ import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
 import { inspectListSyncOperation } from '/server/lib/listSyncApplication';
 import { readComplianceChecks } from '/server/methods/complianceChecks';
+import { getCurrentCpu } from '/server/lib/cpuMonitor';
+import { getCurrentDisks } from '/server/lib/diskMonitor';
+import { getCurrentMemory } from '/server/lib/ramMonitor';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
@@ -59,7 +62,14 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   await recordAdminRouteAction(user, 'exportAdminCsv', [match[1]], ip);
 
   let reportRows;
-  if (match[1] === 'compliance') {
+  if (match[1] === 'cpu-current') {
+    reportRows = [{ ...getCurrentCpu(), exportedAt: new Date() }];
+  } else if (match[1] === 'ram-current') {
+    reportRows = [{ ...getCurrentMemory(), exportedAt: new Date() }];
+  } else if (match[1] === 'disk-current') {
+    const exportedAt = new Date();
+    reportRows = getCurrentDisks().disks.map(disk => ({ ...disk, exportedAt }));
+  } else if (match[1] === 'compliance') {
     reportRows = await readComplianceChecks();
   } else if (match[1] === 'problems-summary') {
     const overview = await getProblemsOverview();
