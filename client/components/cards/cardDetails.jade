@@ -630,6 +630,10 @@ template(name="cardFieldSectionTime")
           h3.card-details-item-title OpenProject · {{_ 'time-entries'}}
           if openProjectTimeEntriesOmitted
             p.openproject-time-entry-count {{_ 'showing'}} {{visibleOpenProjectTimeEntries.length}} {{_ 'of'}} {{openProjectTimeEntryTotal}}
+          if canExportOpenProjectTimeEntries
+            button.js-export-openproject-time-entries(type="button" disabled=timeEntriesExportBusy) {{_ 'export-csv'}}
+            if timeEntriesExportFailed
+              p.error(role="alert") {{_ 'error'}}
           ul.time-entry-list
             each entry in visibleOpenProjectTimeEntries
               li

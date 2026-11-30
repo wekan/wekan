@@ -482,6 +482,20 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
 // is not one that went away), 100 a page; `offset` is the page number. The
 // API key is Basic apikey:KEY. The pages come back as one collection, the
 // shape parseOpenProject reads for import.
+export async function fetchOpenProjectCardTimeEntries(source, credential, externalId) {
+  const base = source.url.replace(/\/+$/, '');
+  const project = String(source.projectKey || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(project) || !/^[1-9]\d*$/.test(externalId)) {
+    throw new Error('Invalid OpenProject project or work package ID');
+  }
+  const headers = inGrain() ? { Accept: 'application/hal+json' } : {
+    Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}`, Accept: 'application/hal+json',
+  };
+  const get = async path => (await fetchJson(base + path, headers)).body;
+  const projectId = /^\d+$/.test(project) ? project : (await get(`/api/v3/projects/${encodeURIComponent(project)}`))?.id;
+  return readOpenProjectTimeEntries(get, projectId, [externalId]);
+}
+
 export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
   const project = String(syncSource.projectKey || '').trim();

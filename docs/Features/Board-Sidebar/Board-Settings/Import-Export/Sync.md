@@ -172,7 +172,9 @@ visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows
 are separate from WeKan’s time entries and billing. A failed fetch keeps
 the previous rows. If a work package has more than 500 completed entries,
-Sync shows 500 by the latest work dates, with the total count. Notes show
+Sync shows 500 by the latest work dates, with the total count. Members who
+can edit the card can select **Export CSV** to fetch all completed entries
+for that work package, up to the 20,000-entry source limit. Notes show
 up to 500 characters.
 The card displays the rows while the matching source and Time by day are
 enabled on its list. Preview marks cards whose time entries would change

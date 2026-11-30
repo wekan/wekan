@@ -17,12 +17,12 @@ const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
-import { assertSyncUrlAllowed } from '/server/lib/listSyncFetch';
+import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries } from '/server/lib/listSyncFetch';
 const { reportScope } = require('/server/lib/syncRunReport');
 const { syncRunReportPage } = require('/server/lib/syncRunReportPage');
 import { ReactiveCache } from '/imports/reactiveCache';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
-import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
+import { SYNC_CAPABLE_SOURCES, openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
@@ -33,7 +33,9 @@ const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 // Powerbox grant, and this marker only says so; it is never sent anywhere.
 const SANDSTORM_GRANT_HOLDS_SIGN_IN = 'sandstorm-powerbox-grant';
 const { readSyncCredential, commitSyncConfiguration } = require('/server/lib/listSyncConfiguration');
-const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
+const { csvLine } = require('/models/lib/adminCsvExport');
+const { listCan } = require('/models/lib/listPermissions');
+const { assignedOnlyAllowsCard, assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 
 async function assertWriteAccess(userId, boardId) {
   if (!userId) {
@@ -258,6 +260,43 @@ Meteor.methods({
     return reports;
   },
 
+  async exportOpenProjectCardTimeEntries(cardId) {
+    check(cardId, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const access = async () => {
+      const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null, syncSourceType: 'openproject' });
+      if (!card) throw new Meteor.Error('not-authorized');
+      const board = await assertWriteAccess(this.userId, card.boardId);
+      const list = await Lists.findOneAsync({ _id: card.listId, boardId: card.boardId, archived: { $ne: true } });
+      const source = list?.syncSource;
+      if (!list || !listCan(board, list, this.userId, 'write') || !assignedOnlyAllowsCard(board, this.userId, card) ||
+          source?.type !== 'openproject' || source.enabled === false || !source.fields?.includes('timeEntries') ||
+          !list.syncRevision || syncSourceKey(source) !== card.syncSourceKey) {
+        throw new Meteor.Error('not-authorized');
+      }
+      return { card, list, source };
+    };
+    const { card, list, source } = await access();
+    const credential = await readSyncCredential(ListSyncCredentials, list);
+    if (credential?.sourceKey !== card.syncSourceKey) throw new Meteor.Error('not-authorized');
+    let rows;
+    try {
+      rows = await fetchOpenProjectCardTimeEntries(source, credential, card.syncExternalId);
+    } catch {
+      throw new Meteor.Error('sync-time-entries-unavailable');
+    }
+    const current = await access();
+    if (current.card.syncSourceKey !== card.syncSourceKey || current.card.syncExternalId !== card.syncExternalId ||
+        current.list._id !== list._id || current.list.syncRevision !== list.syncRevision ||
+        current.list.syncCredentialIncarnation !== list.syncCredentialIncarnation) {
+      throw new Meteor.Error('sync-source-changed');
+    }
+    const entries = openProjectTimeEntriesByPackage(rows, [{ externalId: card.syncExternalId }], Infinity)
+      .get(String(card.syncExternalId)).entries;
+    return csvLine(['ID', 'Date', 'Hours', 'Author', 'Note']) +
+      entries.map(entry => csvLine([entry.id, entry.date, entry.hours, entry.author, entry.note])).join('');
+  },
+
   async previewListSync(listId) {
     check(listId, String);
     const list = await Lists.findOneAsync(listId);
@@ -284,3 +323,6 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncRunReports',
 
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'exportOpenProjectCardTimeEntries',
+  connectionId: () => true }, 3, 10000);

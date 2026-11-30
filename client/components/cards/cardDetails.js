@@ -752,12 +752,47 @@ function visibleOpenProjectTimeEntries(card) {
   }
 }
 
+Template.cardFieldSectionTime.onCreated(function () {
+  this.timeEntriesExport = new ReactiveVar(null);
+});
 Template.cardFieldSectionTime.helpers({
+  canExportOpenProjectTimeEntries() {
+    return this.openProjectTimeEntriesOmitted > 0 && !this.archived && Utils.canModifyCard(this);
+  },
+  timeEntriesExportBusy() {
+    return Template.instance().timeEntriesExport.get() === 'loading';
+  },
+  timeEntriesExportFailed() {
+    return Template.instance().timeEntriesExport.get() === 'error';
+  },
   visibleOpenProjectTimeEntries() {
     return visibleOpenProjectTimeEntries(this);
   },
   openProjectTimeEntryTotal() {
     return this.openProjectTimeEntries.length + this.openProjectTimeEntriesOmitted;
+  },
+});
+
+Template.cardFieldSectionTime.events({
+  async 'click .js-export-openproject-time-entries'(event, instance) {
+    event.preventDefault();
+    if (instance.timeEntriesExport.get() === 'loading') return;
+    instance.timeEntriesExport.set('loading');
+    try {
+      const csv = await Meteor.callAsync('exportOpenProjectCardTimeEntries', this._id);
+      if (instance.view.isDestroyed) return;
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'openproject-time-entries.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      instance.timeEntriesExport.set(null);
+    } catch {
+      if (!instance.view.isDestroyed) instance.timeEntriesExport.set('error');
+    }
   },
 });
 

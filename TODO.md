@@ -223,8 +223,9 @@ OpenProject to a WeKan list. What is left:
   its non-comment journal history and time entry write-back. List Sync can
   mirror visible time entries for the selected work packages on cards in a
   read-only section separate from WeKan billing, with a count when older entries
-  exceed the display limit. Viewing older entries, other work package fields
-  in Sync and custom field types without a WeKan equivalent remain open. Linked OpenProject sprints and
+  exceed the display limit. Older entries can be downloaded as CSV. Inline
+  browsing, other work package fields in Sync and custom field types without
+  a WeKan equivalent remain open. Linked OpenProject sprints and
   versions, total spent time, estimated work, remaining work, progress and story points are available
   in List Sync. The work estimates and story points can also be written back to OpenProject. Jira and OpenProject Sync
   can also mirror selected due dates. OpenProject can mirror start dates,

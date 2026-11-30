@@ -86,6 +86,7 @@ test.beforeAll(async () => {
       if (openProjectTimeMode === 'overflow') {
         elements.push(...Array.from({ length: 501 }, (_, index) => ({
           id: index + 3, hours: 'PT1H', spentOn: '2028-02-28', _links: { entity },
+          ...(index === 0 ? { comment: { raw: '=1+1' } } : {}),
         })));
       }
       const start = (Number(url.searchParams.get('offset')) - 1) * 100;
@@ -581,6 +582,15 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(crowdedCard.openProjectTimeEntriesOmitted).toBe(2);
     await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 500 of 502');
     await expect(entry.locator('li').first()).toContainText('Imported hours');
+    const exportButton = entry.locator('.js-export-openproject-time-entries');
+    const pendingDownload = page.waitForEvent('download');
+    await exportButton.click();
+    const download = await pendingDownload;
+    expect(download.suggestedFilename()).toBe('openproject-time-entries.csv');
+    const csv = await require('node:fs/promises').readFile(await download.path(), 'utf8');
+    expect(csv.trimEnd().split('\r\n')).toHaveLength(503);
+    expect(csv).toContain("3,2028-02-28,1,,'=1+1");
+    expect(csv).toContain('Imported hours');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
     openProjectTimeMode = 'forbidden';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });
@@ -599,6 +609,11 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     await expect(entry).toContainText('Imported hours');
     await call(page, 'setListSyncSource', listId, { ...config, projectKey: 'unrelated' });
     await expect(entry).toHaveCount(0);
+    const denied = await page.evaluate(async cardId => {
+      try { await Meteor.callAsync('exportOpenProjectCardTimeEntries', cardId); }
+      catch (error) { return error.error; }
+    }, card._id);
+    expect(denied).toBe('not-authorized');
   } finally {
     openProjectTimeMode = undefined;
     db.deleteMany('listSyncCredentials', { listId });

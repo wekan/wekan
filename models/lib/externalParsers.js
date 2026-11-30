@@ -472,7 +472,7 @@ function openProjectWorklogs(rows, path, unsupported, warnings, includeId = fals
   });
 }
 
-export function openProjectTimeEntriesByPackage(rows, tasks) {
+export function openProjectTimeEntriesByPackage(rows, tasks, limit = 500) {
   const packages = new Map(tasks.map(task => [String(task.externalId), []]));
   for (const row of rows) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
@@ -490,7 +490,7 @@ export function openProjectTimeEntriesByPackage(rows, tasks) {
     if (logs.length > 500) {
       logs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || Number(b.id) - Number(a.id));
     }
-    packages.set(key, { entries: logs.slice(0, 500), omitted: Math.max(0, logs.length - 500) });
+    packages.set(key, { entries: logs.slice(0, limit), omitted: Math.max(0, logs.length - limit) });
   }
   return packages;
 }
