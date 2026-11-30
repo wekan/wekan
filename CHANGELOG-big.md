@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d4f2be0753342abfb6b42adf1ff01e5a769da3c">Export event breakdowns from seven problem reports</a>. Thanks to xet7.</summary>
+
+CPU, RAM, disk, database, integrity, test and mail CSVs include counts
+and observation periods grouped by event kind, category and severity.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4768f38574d46891dd5559153737fd1389dcde65">Group Speed CSV events by kind and category</a>. Thanks to xet7.</summary>
 
 Download counts and observation periods for each kind, category and
@@ -8589,26 +8597,6 @@ gets past that, and still stops later on "Cannot find module
 failed right after every release, before anything new was written. With none
 it checks that the newest release comes first and that nothing links an
 Upcoming that does not exist.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.77 2026-10-31 WeKan ® release
-
-**In short:** Two **node test guards** follow the movable popups and the date
-picker of v12.76.
-
-This release has the following developer-tooling fix:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/ff2c0ed7f6">The date-popup guards follow movable popups and the date picker's empty cells</a>. Thanks to xet7.</summary>
-
-`calendarPopupResize.test.cjs` asserted that a popup without a date editor does
-not drag, and `calendarTodayMarker.test.cjs` picked a month's days with
-`filter(Boolean)`. Both described v12.76 before it changed on purpose: every
-popup drags by its title bar, or by its handle alone with drag handles on, and
-an empty picker cell is an object with its own `_id`. Both are pinned instead.
 
 </details>
 
