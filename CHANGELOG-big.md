@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Asana List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b7505eba1d2fbb6a98cb1e8cbf2e2365302fbf09">Mirror task start and due dates</a>. Thanks to xet7.</summary>
+
+Select Start Date and Due Date independently. Sync preserves UTC times
+and stores date-only values at midnight UTC. A partial response leaves
+existing dates in place.
+
+</details>
+
 **Linear List Sync**
 
 <details>
