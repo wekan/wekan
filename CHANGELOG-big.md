@@ -1198,6 +1198,15 @@ option names containing commas.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1f011bd7f1653a67565ebdb929de7832899fbaf8">Preserve OpenProject descendant totals in JSON round trips</a>. Thanks to xet7.</summary>
+
+Import total estimated work, total remaining work and total progress into
+numeric card fields. OpenProject JSON export writes them as the matching
+work package properties.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b8a9150aba9d406d0d694256a7fd4fd0b9463be6">Import OpenProject dates and choices as native custom fields</a>. Thanks to xet7.</summary>
 
 Fields declared as dates, single choices and multiple choices use the
