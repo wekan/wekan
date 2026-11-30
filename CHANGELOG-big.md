@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Redmine List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/591459ba2d998079d1718195ce1a957f6b412105">Mirror public journal comments</a>. Thanks to xet7.</summary>
+
+Select Comments to mirror public notes and their edits by journal ID.
+The synced copy is removed when its note leaves the public journal.
+WeKan comments remain.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
