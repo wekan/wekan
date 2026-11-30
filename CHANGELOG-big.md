@@ -356,6 +356,14 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/49a3f3638c532485759ac0d8758a43a4f458aa48">Keep syncing when a Jira service request is unavailable</a>. Thanks to xet7.</summary>
+
+If the customer request API returns 404 on the first comment page, keep
+the card's existing comment copies and continue with the other issues.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e71f48a279586b565ea8319787a5945df413dfc4">Mirror public Jira Service Management request comments</a>. Thanks to xet7.</summary>
 
 The Comments field mirrors public replies from Jira customer requests.
