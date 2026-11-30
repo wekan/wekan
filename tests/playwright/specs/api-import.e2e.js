@@ -30,7 +30,10 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   linearapi: { team: { name: 'Pumps' }, issues: [
-    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' } },
+    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, comments: [
+      { id: 'reply', parentId: 'root', body: 'Thanks', createdAt: '2026-11-01T13:00:00Z' },
+      { id: 'root', body: 'Ready', createdAt: '2026-11-01T12:00:00Z' },
+    ] },
     { id: 'valve', parent: { id: 'pump' }, title: 'Open valve', state: { name: 'Inspection' } },
   ] },
   clickupapi: { list: { name: 'Pumps' }, tasks: [
@@ -118,6 +121,9 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         const pump = cards.find(card => card.title === 'Check pump');
         expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
         expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
+        const comments = db.find('card_comments', { cardId: pump._id });
+        const parent = comments.find(comment => comment.text === 'Ready');
+        expect(comments.find(comment => comment.text === 'Thanks')).toMatchObject({ parentId: parent._id });
       } else if (key === 'clickupapi') {
         expect(titles).toEqual(['Check pump', 'Open valve']);
         const pump = cards.find(card => card.title === 'Check pump');

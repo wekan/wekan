@@ -18,6 +18,16 @@ const ISSUES = `query TeamIssues($teamId: String!, $after: String) {
   }
 }`;
 
+const COMMENTS = `query IssueComments($issueId: String!, $after: String) {
+  issue(id: $issueId) {
+    id
+    comments(first: 50, after: $after) {
+      nodes { id body createdAt parentId user { name } }
+      ${PAGE_INFO}
+    }
+  }
+}`;
+
 async function requestPages({ token }, request, query, variables, select) {
   const results = [];
   const ids = new Set();
@@ -52,7 +62,19 @@ export async function list(credentials, request) {
   return teams.map(team => ({ id: team.id, name: team.key ? `${team.name} (${team.key})` : team.name }));
 }
 
-export async function fetch(credentials, id, request) {
+async function readComments(credentials, request, issues) {
+  const concurrency = 6;
+  for (let offset = 0; offset < issues.length; offset += concurrency) {
+    await Promise.all(issues.slice(offset, offset + concurrency).map(async issue => {
+      issue.comments = await requestPages(credentials, request, COMMENTS, { issueId: issue.id }, data => {
+        if (data.issue?.id !== issue.id) throw new Error('Linear did not return the selected issue');
+        return data.issue.comments;
+      });
+    }));
+  }
+}
+
+export async function fetch(credentials, id, request, fields) {
   if (typeof id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
     throw new Error('Invalid Linear team ID');
   }
@@ -63,5 +85,10 @@ export async function fetch(credentials, id, request) {
     return data.team.issues;
   });
   if (issues.some(issue => typeof issue.title !== 'string' || !issue.title.trim())) throw new Error('Linear returned an unnamed issue');
+  if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues);
   return { team, issues };
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, ['title', 'description']);
 }

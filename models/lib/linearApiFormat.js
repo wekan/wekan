@@ -19,6 +19,13 @@ export function parseLinearApi({ team, issues }, fields) {
       ...(include('labels') && Array.isArray(issue.labels?.nodes) ? {
         tags: issue.labels.nodes.map(label => label?.name).filter(Boolean),
       } : {}),
+      ...(include('comments') && Array.isArray(issue.comments) ? {
+        comments: issue.comments.filter(comment => typeof comment?.body === 'string' && comment.body.trim())
+          .map(comment => ({
+            ref: comment.id, text: comment.body, date: comment.createdAt, author: comment.user?.name,
+            ...(comment.parentId ? { reply_to: comment.parentId } : {}),
+          })),
+      } : {}),
       ...(include('people') && issue.assignee?.name ? { owner_username: issue.assignee.name } : {}),
       ...(include('dates') ? {
         date_creation: issue.createdAt, date_started: issue.startedAt, date_end: issue.completedAt, date_due: issue.dueDate,
