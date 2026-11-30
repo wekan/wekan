@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/59f97c3e17f298782bf4638996b92920ec4da02a">Map people to the importer in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
+
+In scoped Jira and OpenProject JSON imports, active board members can opt
+to map imported assignees, watchers and comment authors to themselves.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6d236fcce20ee5e372cc690422003506334476a9">Honor people selection in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
 
 Scoped imports keep comment author names only with People selected and
