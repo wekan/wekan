@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**ClickUp List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e670ccb462dcc519c7c0806872c7f9d5ab64d19">Mirror task hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror parent links between cards in the synced list.
+Sync preserves local parents and only clears its link when ClickUp
+returns an empty parent.
+
+</details>
+
 **Jira List Sync**
 
 <details>
