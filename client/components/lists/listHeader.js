@@ -976,7 +976,7 @@ Template.listSyncPopup.onCreated(function () {
     archiveCards: list?.syncSource?.archiveCards !== false,
     issueDetails: list?.syncSource?.issueDetails === true,
     writeBack: list?.syncSource?.writeBack === true,
-    writeBackState: !!list?.syncSource?.todoistStateSince,
+    writeBackState: !!(list?.syncSource?.todoistStateSince || list?.syncSource?.googleTasksStateSince),
   });
   tpl.hasCredential = new ReactiveVar(false);
   // What a service has to sync (apiImportList), for the project picker.
@@ -1070,9 +1070,9 @@ Template.listSyncPopup.helpers({
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
           : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
       }] : []),
-      ...(type === 'todoistapi' && selected.writeBack ? [{
+      ...(['todoistapi', 'googletasks'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,
-        text: `WeKan → Todoist (${TAPi18n.__('archive-card')}, ${TAPi18n.__('restore')})`,
+        text: `WeKan → ${type === 'todoistapi' ? 'Todoist' : 'Google Tasks'} (${TAPi18n.__('archive-card')}, ${TAPi18n.__('restore')})`,
       }] : []),
     ];
   },

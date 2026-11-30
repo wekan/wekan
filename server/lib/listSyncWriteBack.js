@@ -196,8 +196,10 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   const { tasks } = parseGoogleTasksApi(raw);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
-    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
+      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1 } }).fetchAsync();
 
+  let writes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
     const { listId, task } = targets.get(card.syncExternalId);
     if (task.status === 'completed' || task.deleted) continue;
@@ -219,12 +221,38 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
     const answer = await patchGoogleTask(credential, listId, task, request, payload);
+    writes += 1;
+    targets.set(task.id, { listId, task: answer });
     const [parsed] = parseGoogleTasksApi({ googletasks: true, lists: [{ id: listId, tasks: [answer] }] }).tasks;
     const baseline = { ...card.syncLastSource };
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.notes !== undefined && parsed.description === card.description) baseline.description = parsed.description;
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
+  const stateSince = source.googleTasksStateSince;
+  for (const card of stateSince ? cards : []) {
+    if (writes >= MAX_WRITES_PER_RUN) break;
+    const { listId, task } = targets.get(card.syncExternalId);
+    if (task.deleted || !['completed', 'needsAction'].includes(task.status)) continue;
+    const close = card.archived === true && task.status === 'needsAction' && card.archivedAt >= stateSince &&
+      card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
+    const reopen = card.archived !== true && card.syncClosedByWeKan === true;
+    if (!close && !reopen) continue;
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'archived', 'archivedAt', 'syncClosedByWeKan', 'syncArchivedFromSourceAt']) };
+    await assertCurrent();
+    const stillCurrent = close && !card.syncClosedByWeKan
+      ? await Cards.updateAsync(selector, { $set: { syncClosedByWeKan: true } })
+      : await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+    if (!stillCurrent) continue;
+    if (close || task.status === 'completed') {
+      await assertCurrent();
+      await patchGoogleTask(credential, listId, task, request, { status: close ? 'completed' : 'needsAction' });
+      writes += 1;
+    }
+    await assertCurrent();
+    if (reopen) await Cards.updateAsync(selector, { $unset: { syncClosedByWeKan: '' } });
   }
 }
 

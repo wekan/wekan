@@ -87,6 +87,7 @@ export async function patchTask(credentials, listId, task, request, body) {
     { method: 'PATCH', headers: auth, body });
   if (result?.id !== task.id || result.deleted === true ||
       (body.title !== undefined && typeof result.title !== 'string') ||
+      (body.status !== undefined && result.status !== body.status) ||
       (body.notes !== undefined && result.notes !== undefined && typeof result.notes !== 'string')) {
     throw new Error('Google Tasks did not return the updated task');
   }

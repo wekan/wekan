@@ -19,13 +19,13 @@ describe('List Sync Google Tasks write-back', function () {
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const link = 'Source: https://example.invalid/pump';
-    const task = { id: 'T1', title: 'Pump', notes: 'Old notes', etag: '"version-1"',
+    const task = { id: 'T1', title: 'Pump', notes: 'Old notes', status: 'needsAction', etag: '"version-1"',
       links: [{ description: 'Source', link: 'https://example.invalid/pump' }] };
     const writes = [];
     const request = async (url, options) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/users/@me/lists/L1')) return { id: 'L1', title: 'Pumps' };
-      if (pathname.endsWith('/lists/L1/tasks')) return { items: [{ ...task }] };
+      if (pathname.endsWith('/lists/L1/tasks')) return { items: task.deleted ? [] : [{ ...task }] };
       assert.equal(pathname, '/tasks/v1/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
@@ -33,7 +33,7 @@ describe('List Sync Google Tasks write-back', function () {
       Object.assign(task, options.body);
       return { ...task };
     };
-    const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: [{ ...task }] }] }) };
+    const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: task.deleted ? [] : [{ ...task }] }] }) };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
@@ -43,7 +43,7 @@ describe('List Sync Google Tasks write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'googletasks', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true,
+        type: 'googletasks', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 1);
       const local = await card('T1');
@@ -58,6 +58,25 @@ describe('List Sync Google Tasks write-back', function () {
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');
       assert.equal(writes.length, 1);
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { title: task.title, archived: true, archivedAt: new Date() },
+      });
+      await run();
+      assert.deepEqual(writes[1], { status: 'completed' });
+      assert.equal((await card('T1')).syncClosedByWeKan, true);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      await run();
+      assert.deepEqual(writes[2], { status: 'needsAction' });
+      assert.equal((await card('T1')).syncClosedByWeKan, undefined);
+
+      task.deleted = true;
+      assert.equal((await run()).archived, 1);
+      const archived = await card('T1');
+      assert.equal(archived.syncArchivedFromSourceAt.getTime(), archived.archivedAt.getTime());
+      task.deleted = false;
+      await run();
+      assert.equal(writes.length, 3);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });

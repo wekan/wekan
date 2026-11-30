@@ -80,6 +80,9 @@ and description changes on active tasks. Use an OAuth token with the
 `https://www.googleapis.com/auth/tasks` scope. A card's description
 mirrors task notes and can include links that Google manages separately.
 Keep those source links in the description when editing the notes.
+The separate archive and restore option completes tasks when a member
+archives the card and reopens a task that WeKan completed. An archive
+applied by List Sync stays local.
 
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
