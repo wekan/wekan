@@ -364,6 +364,14 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/05fcb4ba49f1c9d1715d82895a311906f57161e1">Correct Jira label and comment coverage</a>. Thanks to xet7.</summary>
+
+Sync reports distinguish selected labels and converted comments from
+fields the run skipped. The report keeps label names and comment text private.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/106105876f702164762d70417a9d3a62aa91e223">Preview Jira label changes</a>. Thanks to xet7.</summary>
 
 Preview marks cards whose Jira labels would change without showing the
