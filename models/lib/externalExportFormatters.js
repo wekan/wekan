@@ -418,6 +418,12 @@ export const formatters = {
     const relations = openProjectRelations(all, ids);
     const planning = planningIndex(collected);
     const ranks = positions(all);
+    if (collected.scoped) {
+      const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
+      const releaseIds = new Set(all.map(item => item.scrum?.firstReleaseId).filter(Boolean));
+      for (const id of planning.sprints.keys()) if (!sprintIds.has(id)) planning.sprints.delete(id);
+      for (const id of planning.releases.keys()) if (!releaseIds.has(id)) planning.releases.delete(id);
+    }
     const versions = [...planning.releases.values()].map(r => ({ _type: 'Version', id: r.number, name: r.name,
       ...(has(r.notes) ? { description: { raw: r.notes } } : {}),
       ...(r.plannedStart ? { startDate: day(r.plannedStart) } : {}), ...(r.plannedEnd ? { endDate: day(r.plannedEnd) } : {}),

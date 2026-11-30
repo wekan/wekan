@@ -356,3 +356,43 @@ test('OpenProject public journal changes round-trip through cards', async ({ req
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira and OpenProject exports follow list, swimlane and card scopes', async ({ page, request, board, user }) => {
+  const { loginWithToken, openBoard } = require('../helpers/auth');
+  const [alpha, beta, gamma] = ['Alpha Card', 'Beta Card', 'Gamma Card']
+    .map(title => db.findOne('cards', { boardId: board.boardId, title }));
+  const lane = db.uid('export-lane');
+  db.insertOne('swimlanes', { _id: lane, boardId: board.boardId, title: 'Other lane', archived: false, sort: 2 });
+  db.updateOne('cards', { _id: beta._id }, { $set: { swimlaneId: lane } });
+  db.updateOne('cards', { _id: alpha._id }, { $set: { cardDependencies: [{ cardId: beta._id, type: 'blocks' }] } });
+
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await page.evaluate(card => {
+    Popup.open('exportCard', { dataContext: card })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, alpha);
+  for (const format of ['jira', 'openproject']) {
+    const link = page.locator(`.pop-over a[href*="/export/${format}?"]`);
+    const cardUrl = new URL(await link.getAttribute('href'), page.url());
+    expect(cardUrl.searchParams.get('cardId')).toBe(alpha._id);
+    const url = `/api/boards/${board.boardId}/export/${format}?authToken=${encodeURIComponent(user.token)}`;
+    for (const [scope, expected] of [
+      ['', [alpha.title, beta.title, gamma.title]],
+      [`&listId=${beta.listId}`, [beta.title]],
+      [`&swimlaneId=${lane}`, [beta.title]],
+      [`&cardId=${alpha._id}`, [alpha.title]],
+      ['&cardId=missing-card', []],
+    ]) {
+      const response = await request.get(url + scope);
+      expect(response.status()).toBe(200);
+      const payload = await response.json();
+      const titles = format === 'jira' ? payload.issues.map(row => row.fields.summary)
+        : payload._embedded.elements.map(row => row.subject);
+      expect(titles.sort()).toEqual([...expected].sort());
+      if (scope) expect(JSON.stringify(payload)).not.toMatch(/"issuelinks"|"relations"/);
+    }
+    expect((await request.get(`${url}&cardId=bad%20id`)).status()).toBe(400);
+  }
+});

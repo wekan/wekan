@@ -88,5 +88,5 @@ test('a large board is exported a page at a time: the pages together are the who
   assert.match(render, /if \(text && !res\.write\(text\)\) await new Promise\(resolve => res\.once\('drain', resolve\)\);/,
     'it waits for the socket, so pages do not pile up in memory');
   assert.match(read('models/lib/externalExporters.js'), /export async function\* externalExportPages\(boardId, format, fields, pageSize = 500, options = \{\}\)/);
-  assert.match(read('models/export.js'), /streamExternalExport\(res, boardId, format, fields\)\) return;/);
+  assert.match(read('models/export.js'), /streamExternalExport\(res, boardId, format, fields, cardSelector\)\) return;/);
 });

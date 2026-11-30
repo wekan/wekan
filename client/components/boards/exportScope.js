@@ -1,3 +1,4 @@
+import { SCOPED_EXTERNAL_EXPORT_FORMATS } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -84,6 +85,8 @@ function exportUrl(path, extra = {}) {
   const boardId = Session.get('currentBoard');
   const data = Template.currentData() || {};
   const route = routeFor(path);
+  const format = path.split('/').at(-1);
+  const externalCardScope = data.cardId && SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) ? { cardId: data.cardId } : {};
   const params = { boardId };
   if (route.includes(':listId')) params.listId = data.listId;
   if (route.includes(':cardId')) params.cardId = data.cardId;
@@ -91,6 +94,7 @@ function exportUrl(path, extra = {}) {
     authToken: Accounts._storedLoginToken(),
     fields: selectedFields().join(','),
     ...currentScope(),
+    ...externalCardScope,
     ...exportLocaleParams(),
     ...extra,
   });
@@ -164,7 +168,8 @@ async function uploadZipImport(file, target) {
 //
 // `scopes: ['board']` marks a format that only makes sense for a whole board -
 // the HTML archive, the dependency graph, the CSV columns, and the exports
-// written for another tool. Everything else is offered wherever the popup is,
+// written for another tool unless it has a scoped export. Everything else is
+// offered wherever the popup is,
 // because `exportUrl` already carries the scope: a swimlane, a list and a card
 // each differ from a board by a query parameter, not by a route.
 //
@@ -336,6 +341,7 @@ function isBoardScope() {
 }
 
 function entryApplies(entry) {
+  if (SCOPED_EXTERNAL_EXPORT_FORMATS.includes(entry.key)) return !Template.currentData()?.checklistId;
   return !entry.scopes || entry.scopes.includes('board') === isBoardScope();
 }
 

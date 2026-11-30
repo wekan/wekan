@@ -68,7 +68,7 @@ async function moveCompletionRules(boardId) {
 // the same name is a SyntaxError the server died of on 2026-11-20.)
 // light: the board's references for a paged export (models/lib/exportPaging.js
 // `all`) - no description and no comment text, each comment only counted.
-async function collect(boardId, fields, format, pageCardIds, light) {
+async function collect(boardId, fields, format, pageCardIds, light, cardSelector) {
   const board = await ReactiveCache.getBoard(boardId);
   // The formats whose own exports carry the archived cards and lists too
   // (Trello's closed ones); every other format, the open ones. Never a
@@ -76,7 +76,8 @@ async function collect(boardId, fields, format, pageCardIds, light) {
   const open = ARCHIVED_FORMATS.has(format) ? notDeleted({}) : { archived: false };
   const lists = await ReactiveCache.getLists({ boardId, ...open }, { sort: { sort: 1 } });
   const swimlanes = await ReactiveCache.getSwimlanes({ boardId, archived: false }, { sort: { sort: 1 } });
-  const cards = await ReactiveCache.getCards({ boardId, ...open, ...(Array.isArray(pageCardIds) ? { _id: { $in: pageCardIds } } : {}) },
+  const cardsQuery = { boardId, ...open, ...(Array.isArray(pageCardIds) ? { _id: { $in: pageCardIds } } : {}) };
+  const cards = await ReactiveCache.getCards(cardSelector ? { $and: [cardsQuery, cardSelector] } : cardsQuery,
     { sort: { sort: 1 } });
   const listById = {};
   const listRecords = new Map(lists.map(list => [list._id, list]));
@@ -267,7 +268,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   const safeParts = collected => ({ board: safeTitle(collected.board), lists: (collected.lists || []).map(safeTitle),
     swimlanes: (collected.swimlanes || []).map(safeTitle) });
   if (options.paged) {
-    const light = await collect(boardId, fields, format, null, true);
+    const light = await collect(boardId, fields, format, null, true, options.cardSelector);
     all = secureTransfer(light.items, context);
     const paging = require('./exportPaging');
     // `order`: a format's own order of the cards (Teamwork's task tree).
@@ -290,11 +291,11 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   for (let n = 0; n < pages; n += 1) {
     const pageIds = ids.slice(n * pageSize, (n + 1) * pageSize);
     // eslint-disable-next-line no-await-in-loop
-    const collected = await collect(boardId, fields, format, pageIds);
+    const collected = await collect(boardId, fields, format, pageIds, false, options.cardSelector);
     // A page is in the order of its ids (the board's order, or list by list).
     const rank = new Map(pageIds.map((id, i) => [id, i]));
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
-    yield { ...collected, ...safeParts(collected), items,
+    yield { ...collected, ...safeParts(collected), items, scoped: Boolean(options.cardSelector),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

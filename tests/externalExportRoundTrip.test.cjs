@@ -137,7 +137,7 @@ async function main() {
   // (server/lib/renderExternalExport.js), which calls the collector.
   // The fields are checked before either path: the streamed one (.mbox, .enex)
   // and the shared renderer.
-  assert.match(route, /await require\('\/server\/lib\/adminOnlyCustomFields'\)\.assertFieldExport\(boardId, user\?\._id\);[\s\S]{0,240}streamExternalExport\(res, boardId, format, fields\)[\s\S]{0,300}renderExternalExport\(boardId, format,/);
+  assert.match(route, /await require\('\/server\/lib\/adminOnlyCustomFields'\)\.assertFieldExport\(boardId, user\?\._id\);[\s\S]{0,1050}streamExternalExport\(res, boardId, format, fields, cardSelector\)[\s\S]{0,300}renderExternalExport\(boardId, format,/);
   assert.match(read('server/lib/renderExternalExport.js'), /const built = await buildExternalExport\(boardId, format, fields\);/);
   console.log('  ok - extras are selected by the export selection; Kanboard uses the shared route');
 }

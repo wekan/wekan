@@ -77,6 +77,7 @@ function parseExportFields(value, allowed) {
 // WHICH cards an export is about: the whole board, or one swimlane, list, card
 // or checklist. Four ids, read the same way by every export route (JSON, .zip,
 // PDF, Excel) so a menu that sends `listId` means the same thing to all of them.
+const SCOPED_EXTERNAL_EXPORT_FORMATS = ['jira', 'openproject'];
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
 
 // A Mongo id is [A-Za-z0-9] and short; anything else is not one, and a query
@@ -141,6 +142,7 @@ export {
   CSV_COLUMN_PARTS,
   csvColumnMask,
   applyMask,
+  SCOPED_EXTERNAL_EXPORT_FORMATS,
   EXPORT_SCOPE_KEYS,
   parseExportScope,
   CARD_EXPORT_FIELDS,

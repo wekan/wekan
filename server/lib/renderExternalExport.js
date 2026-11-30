@@ -245,7 +245,7 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
   return true;
 }
 
-async function streamJsonExport(res, boardId, format, fields) {
+async function streamJsonExport(res, boardId, format, fields, cardSelector) {
   if (JSON_PAGED[format].paths) {
     // A formatter that writes its JSON as text (Super Productivity) is read as JSON.
     const transform = JSON_PAGED[format].text ? doc => JSON.parse(doc) : undefined;
@@ -289,7 +289,7 @@ async function streamJsonExport(res, boardId, format, fields) {
       count = 0;
     }
   };
-  for await (const collected of externalExportPages(boardId, format, fields, 500, { paged: true, ...(byList ? { byList } : {}) })) {
+  for await (const collected of externalExportPages(boardId, format, fields, 500, { paged: true, ...(byList ? { byList } : {}), cardSelector })) {
     const doc = formatted(collected);
     if (nested) {
       const lists = path.reduce((node, key) => (node ? node[key] : undefined), doc) || [];
@@ -495,11 +495,11 @@ async function streamTrelloZip(res, boardId, fields) {
 
 // Writes the export to `res` page by page, or answers false when the format
 // is not one that streams.
-async function streamExternalExport(res, boardId, format, fields) {
+async function streamExternalExport(res, boardId, format, fields, cardSelector) {
   if (format === 'trellozip') return streamTrelloZip(res, boardId, fields);
   if (format === 'vikunja') return streamVikunjaZip(res, boardId, fields);
   if (STREAMED_WORKBOOKS[format]) return streamWorkbookExport(res, boardId, format, fields);
-  if (JSON_PAGED[format]) return streamJsonExport(res, boardId, format, fields);
+  if (JSON_PAGED[format]) return streamJsonExport(res, boardId, format, fields, cardSelector);
   if (!STREAMED[format] && !PAGED[format]) return false;
   const { externalExportPages, formatters } = require('/models/lib/externalExporters');
   const parts = STREAMED[format] ? STREAMED[format]() : { head: '', page: collected => formatters[format](collected), tail: '' };

@@ -121,7 +121,8 @@ OpenProject to a WeKan list. What is left:
   do, and in which direction, is one table, so a menu offers only supported
   operations and directions for each program. The List Sync field picker,
   schema and save method share `models/lib/apiSyncSources.js`. A catalog
-  for file operations across the menus is open. API import and the List Sync
+  for all file operations across the menus is open. Jira and OpenProject
+  JSON exports can target the board, swimlane, list or card. API import and the List Sync
   project picker share the service registry for API availability.
   There now: Import and Export in
   the swimlane, list and card menus (files), the import page's API import
