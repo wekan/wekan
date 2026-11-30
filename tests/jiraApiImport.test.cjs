@@ -122,6 +122,16 @@ test('Jira Sync reads only explicitly public Service Management request comments
   assert.deepEqual(result.tasks[0].comments, [{
     externalId: 'jira:103', text: 'Customer reply', authorName: undefined, date: '2026-11-30T00:00:00Z',
   }]);
+  const missing = Object.assign(new Error('Not found'), { status: 404 });
+  const mixed = await readJiraSyncComments(async path => {
+    if (path.includes('/request/DESK-2/')) throw missing;
+    return get(path);
+  }, 3, 'DESK', { issues: [...scope.issues, { key: 'DESK-2', fields: {} }] });
+  assert.equal(parseJira(mixed).tasks[1].comments, undefined);
+  await assert.rejects(readJiraSyncComments(async path => {
+    if (path.includes('start=2')) throw missing;
+    return get(path);
+  }, 3, 'DESK', scope), error => error === missing);
   await assert.rejects(readJiraSyncComments(async path => path.includes('/project/') ? getProject :
     { start: 0, isLastPage: false, values: [] }, 2, 'DESK', scope), /Incomplete/);
 });

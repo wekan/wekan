@@ -127,7 +127,9 @@ unrestricted issue comments. Edits replace the corresponding card comment,
 and a successful refresh removes synced comments that are no longer visible.
 Comments added in WeKan stay on the card. For Jira Service Management,
 **Comments** mirrors public customer request comments through the request
-API. Issues with an issue security level are excluded from comment sync.
+API. If the request API returns 404 for an issue, its previous comment
+copies stay in place and other issues continue syncing. Issues with an issue
+security level are excluded from comment sync.
 
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version

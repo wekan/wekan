@@ -8,7 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
-let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments;
+let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -180,14 +180,20 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'DESK', projectTypeKey: 'service_desk' }));
       return;
     }
-    if (url.pathname === '/rest/servicedeskapi/request/DESK-1/comment') {
+    if (/^\/rest\/servicedeskapi\/request\/DESK-[12]\/comment$/.test(url.pathname)) {
+      const second = url.pathname.includes('DESK-2');
+      if (second && secondJiraServiceRequestMissing) {
+        res.writeHead(404).end();
+        return;
+      }
+      const rows = second ? [{ id: '204', body: 'Second request reply', public: true }] : jiraServiceComments;
       if (url.searchParams.get('public') !== 'true' || url.searchParams.get('internal') !== 'false') {
         res.writeHead(400).end();
         return;
       }
       const start = Number(url.searchParams.get('start'));
-      const values = jiraServiceComments.slice(start, start + 1);
-      const isLastPage = start + values.length === jiraServiceComments.length;
+      const values = rows.slice(start, start + 1);
+      const isLastPage = start + values.length === rows.length;
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ start, values, isLastPage }));
       return;
     }
@@ -203,6 +209,7 @@ test.beforeAll(async () => {
         customfield_12345: { value: 'private-custom-value' },
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
+    if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
@@ -617,19 +624,24 @@ test('Jira List Sync mirrors public Service Management comments', async ({ page,
       { id: '203', body: 'Customer reply', public: true, author: { displayName: 'Alice' },
         created: { iso8601: '2026-11-30T00:00:00Z' } },
     ];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, details: { comments: 2 } });
     const cardId = db.findOne('cards', { listId, syncExternalId: 'DESK-1' })._id;
     const comments = () => db.find('card_comments', { cardId });
     expect(comments()).toHaveLength(1);
     expect(comments()[0]).toMatchObject({ syncCommentId: 'jira:203', text: 'Alice: Customer reply' });
     await page.locator('.minicard-title').filter({ hasText: 'DESK-1' }).click();
     await expect(page.getByText('Alice: Customer reply', { exact: true })).toBeVisible();
+    const secondCardId = db.findOne('cards', { listId, syncExternalId: 'DESK-2' })._id;
+    expect(db.find('card_comments', { cardId: secondCardId })).toHaveLength(1);
     jiraServiceComments[1].public = false;
+    secondJiraServiceRequestMissing = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(comments()).toEqual([]);
+    expect(db.find('card_comments', { cardId: secondCardId })).toHaveLength(1);
     await expect(page.getByText('Alice: Customer reply', { exact: true })).toHaveCount(0);
   } finally {
     jiraServiceComments = undefined;
+    secondJiraServiceRequestMissing = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

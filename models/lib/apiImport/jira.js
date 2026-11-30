@@ -55,7 +55,14 @@ async function readJiraServiceRequestComments(get, issueKey) {
   const seen = new Set();
   let start = 0;
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await get(`${path}?start=${start}&limit=100&public=true&internal=false`);
+    let result;
+    try {
+      result = await get(`${path}?start=${start}&limit=100&public=true&internal=false`);
+    } catch (error) {
+      // Jira project search also returns issues without a customer request.
+      if (start === 0 && error.status === 404) return undefined;
+      throw error;
+    }
     const rows = result?.values;
     if (!Array.isArray(rows) || result.start !== start || typeof result.isLastPage !== 'boolean' ||
         start + rows.length > MAX_ISSUES) {
@@ -101,6 +108,10 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
       comments = project.projectTypeKey === 'service_desk'
         ? await readJiraServiceRequestComments(get, issue.key)
         : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments')).comments;
+    }
+    if (comments === undefined) {
+      issues.push({ ...issue, syncComments: undefined });
+      continue;
     }
     count += comments.length;
     if (count > MAX_ISSUES) throw new Error('Jira comment sync limit exceeded');
