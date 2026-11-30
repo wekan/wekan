@@ -144,6 +144,34 @@ export function jiraWikiToMarkdown(value) {
     .replace(/^\n+|\n+$/g, '');
 }
 
+function adfMarkedText(text, marks) {
+  const types = new Set(marks.map(mark => mark?.type));
+  const body = text.trim();
+  if (!body) return text;
+  const href = marks.find(mark => mark?.type === 'link')?.attrs?.href;
+  const safeLink = typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) &&
+    !/[\s<>\\\x00-\x1f\x7f]/.test(href);
+  if (!safeLink && !['code', 'strong', 'em', 'strike'].some(type => types.has(type))) return text;
+  let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
+  if (types.has('em')) result = `*${result}*`;
+  if (types.has('strong')) result = `**${result}**`;
+  if (types.has('strike')) result = `~~${result}~~`;
+  if (safeLink) result = `[${result}](<${href}>)`;
+  const start = text.indexOf(body);
+  return text.slice(0, start) + result + text.slice(start + body.length);
+}
+
+// ADF stores inline effects separately from the text. Leave raw code blocks
+// to the plain reader and apply marks only to ordinary text nodes.
+function adfWithMarkdownMarks(node) {
+  if (!node || typeof node !== 'object' || node.type === 'codeBlock') return node;
+  if (node.type === 'text' && typeof node.text === 'string' && Array.isArray(node.marks)) {
+    return { ...node, text: adfMarkedText(node.text, node.marks) };
+  }
+  if (!Array.isArray(node.content)) return node;
+  return { ...node, content: node.content.map(adfWithMarkdownMarks) };
+}
+
 // A Jira description or comment body, whichever form it came in: ADF from
 // Cloud's API v3, wiki markup from Server, Data Center and API v2. WeKan's own
 // Jira export writes Markdown and says so (`wekanTextFormat: 'markdown'`, see
@@ -151,7 +179,7 @@ export function jiraWikiToMarkdown(value) {
 // round trip would read `# Heading` as a numbered list.
 export function jiraTextToMarkdown(value, adfPlainText, { markdown = false } = {}) {
   if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value);
-  return adfPlainText(value);
+  return adfPlainText(adfWithMarkdownMarks(value));
 }
 
 // Whether a Jira document is WeKan's own export, whose text is Markdown.

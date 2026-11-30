@@ -76,9 +76,18 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md(null), '');
   assert.equal(md(undefined), '');
 
-  // Cloud's ADF still goes through adfPlainText, unchanged.
+  // Unmarked cloud text keeps its existing representation.
   const adf = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '*not bold* # here' }] }] };
   assert.equal(jiraTextToMarkdown(adf, adfPlainText), '*not bold* # here');
+  const marked = (text, ...marks) => ({ type: 'text', text, marks });
+  const richAdf = { type: 'doc', content: [{ type: 'paragraph', content: [
+    marked(' Bold ', { type: 'strong' }), marked('both', { type: 'em' }, { type: 'strong' }),
+    marked(' gone', { type: 'strike' }), marked(' a`b', { type: 'code' }),
+    marked(' docs [link]', { type: 'link', attrs: { href: 'https://example.org/(guide)' } }),
+    marked(' unsafe', { type: 'link', attrs: { href: 'javascript:void(0)' } }),
+  ] }] };
+  assert.equal(jiraTextToMarkdown(richAdf, adfPlainText),
+    ' **Bold** ***both*** ~~gone~~ ``a`b`` [docs \\[link\\]](<https://example.org/(guide)>) unsafe');
   assert.equal(jiraTextToMarkdown('*bold*', adfPlainText), '**bold**');
 
   // --- A Jira Server v2 issue --------------------------------------------------

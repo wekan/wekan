@@ -146,6 +146,9 @@ test.beforeAll(async () => {
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
+      issues[0].fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+        { type: 'text', text: 'A formatted description', marks: [{ type: 'strong' }] },
+      ] }] };
       issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
     }
     if (project === 'SCOPED') issues.push({ key: 'SAME-2', fields: {
@@ -271,7 +274,7 @@ for (const [type, field, storedField, label, fixtureKey] of [
 test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const findCard = id => db.findOne('cards', { listId, syncExternalId: id });
-  const config = { type: 'jira', url: base, projectKey: 'LINKS', token: 'fixture', fields: ['title', 'dependencies', 'subtasks'] };
+  const config = { type: 'jira', url: base, projectKey: 'LINKS', token: 'fixture', fields: ['title', 'description', 'dependencies', 'subtasks'] };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, config);
@@ -285,6 +288,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     jiraParent = { key: 'SAME-1' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1, subtasksUpdated: 1 });
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
+    expect(findCard('SAME-1').description).toBe('**A formatted description**');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
     expect(findCard('SAME-2').cardDependencies || []).toEqual([]);
