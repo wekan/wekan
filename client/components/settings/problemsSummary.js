@@ -157,6 +157,9 @@ Template.problemsSummary.helpers({
   brokenReferenceCsvLinks() {
     return adminCsvLinks([{ name: 'data-health-broken-references', labelKey: 'links-heading' }]);
   },
+  cardPlacementCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-card-placement', labelKey: 'broken-cards' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;

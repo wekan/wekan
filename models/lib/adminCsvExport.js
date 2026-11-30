@@ -250,6 +250,14 @@ const DATASETS = Object.freeze({
       ['expected card id', r => r.expectedCardId],
     ],
   },
+  'data-health-card-placement': {
+    dataHealthCheck: 'card-placement',
+    columns: [
+      ['check id', r => r.id], ['card id', r => r.cardId], ['board id', r => r.boardId],
+      ['list id', r => r.listId], ['swimlane id', r => r.swimlaneId],
+      ['container board id', r => r.containerBoardId],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

@@ -302,9 +302,45 @@ async function* brokenReferenceRows(db) {
   }
 }
 
+function placementProblem(id, parentBoardId, boardId, kind) {
+  if (!id) return null;
+  if (parentBoardId === undefined) return `card-missing-${kind}`;
+  return str(parentBoardId) === boardId ? null : `card-foreign-${kind}`;
+}
+
+async function* cardPlacementRows(db) {
+  const boards = new Set((await db.collection('boards').distinct('_id')).map(str));
+  const cards = db.collection('cards').find({}, {
+    projection: { boardId: 1, listId: 1, swimlaneId: 1, archived: 1 }, sort: { _id: 1 },
+  });
+  for await (const chunk of healthChunks(cards)) {
+    const [lists, lanes] = await Promise.all([
+      byIds(db, 'lists', chunk.map(card => card.listId), { boardId: 1 }),
+      byIds(db, 'swimlanes', chunk.filter(card => card.archived === false).map(card => card.swimlaneId), { boardId: 1 }),
+    ]);
+    for (const card of chunk) {
+      const boardId = str(card.boardId);
+      const base = { cardId: card._id, boardId: card.boardId, listId: card.listId, swimlaneId: card.swimlaneId };
+      if (!boards.has(boardId)) {
+        if (boardId) yield { ...base, id: 'card-no-board' };
+        continue;
+      }
+      const list = lists.get(str(card.listId));
+      const listProblem = placementProblem(str(card.listId), list && str(list.boardId), boardId, 'list');
+      if (listProblem) yield { ...base, id: listProblem, containerBoardId: list?.boardId };
+      if (card.archived === false) {
+        const lane = lanes.get(str(card.swimlaneId));
+        const laneProblem = placementProblem(str(card.swimlaneId), lane && str(lane.boardId), boardId, 'swimlane');
+        if (laneProblem) yield { ...base, id: laneProblem, containerBoardId: lane?.boardId };
+      }
+    }
+  }
+}
+
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
-  if (checkId === 'orphan-records' || checkId === 'broken-references') {
-    const rows = checkId === 'orphan-records' ? orphanRecordRows(db) : brokenReferenceRows(db);
+  if (['orphan-records', 'broken-references', 'card-placement'].includes(checkId)) {
+    const rows = checkId === 'orphan-records' ? orphanRecordRows(db)
+      : checkId === 'broken-references' ? brokenReferenceRows(db) : cardPlacementRows(db);
     for await (const row of rows) {
       if (offset-- > 0) continue;
       yield row;
@@ -407,17 +443,14 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
     const boardId = str(c.boardId);
     if (!boards.has(boardId)) { if (boardId) t.add('card-no-board', c._id); continue; }
     const listId = str(c.listId);
-    if (listId) {
-      const l = lists.get(listId);
-      if (!l) t.add('card-missing-list', c._id);
-      else if (l.boardId !== boardId) t.add('card-foreign-list', c._id);
-    }
+    const listProblem = placementProblem(listId, lists.get(listId)?.boardId, boardId, 'list');
+    if (listProblem) t.add(listProblem, c._id);
     // Open cards only: an archived card is shown in no swimlane anyway, and
     // swimlane-structure (the repair) moves only open ones.
     const swimlaneId = str(c.swimlaneId);
     if (swimlaneId && c.archived === false) {
-      if (!swimlanes.has(swimlaneId)) t.add('card-missing-swimlane', c._id);
-      else if (swimlanes.get(swimlaneId) !== boardId) t.add('card-foreign-swimlane', c._id);
+      const laneProblem = placementProblem(swimlaneId, swimlanes.get(swimlaneId), boardId, 'swimlane');
+      if (laneProblem) t.add(laneProblem, c._id);
     }
     if (!finite(c.sort)) t.add('sort-not-a-number', c._id);
     if (c.archived === undefined) t.add('card-no-archived-flag', c._id);

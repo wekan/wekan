@@ -183,8 +183,11 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.insertOne('attachments', { _id: missing, meta: { cardId: missing, boardId }, name: 'PRIVATE FILE' });
     db.insertOne('attachments', { _id: `${missing}-deleted`, meta: { cardId: missing, boardId }, deletedAt: at });
     db.insertOne('attachments', { _id: `${missing}-live-card`, meta: { cardId: cardIds[0], boardId } });
-    db.updateOne('cards', { _id: cardIds[0] }, { $set: { parentId: missing } });
-    db.updateOne('cards', { _id: cardIds[1] }, { $set: { type: 'cardType-linkedCard', linkedId: missing } });
+    db.insertOne('lists', { _id: `${missing}-foreign-list`, boardId: missing });
+    db.insertOne('swimlanes', { _id: `${missing}-foreign-lane`, boardId: missing });
+    db.updateOne('cards', { _id: cardIds[0] }, { $set: { parentId: missing, listId: missing, swimlaneId: missing } });
+    db.updateOne('cards', { _id: cardIds[1] }, { $set: { type: 'cardType-linkedCard', linkedId: missing,
+      listId: `${missing}-foreign-list`, swimlaneId: `${missing}-foreign-lane` } });
     db.insertOne('cards', { _id: `${missing}-link`, boardId, type: 'cardType-linkedBoard', linkedId: missing, archived: true });
     db.insertOne('checklistItems', { _id: missing, boardId, cardId: cardIds[0], checklistId: missing, title: 'PRIVATE ITEM' });
     if (previous) db.updateOne('dataHealth', { _id: 'scan' }, { $set: fixture });
@@ -227,6 +230,18 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(referenceCsv).not.toContain('PRIVATE ITEM');
     referenceUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(referenceUrl.href)).status()).toBe(403);
+    const placementLink = page.locator('.js-data-health-placement-csv');
+    const placementUrl = new URL(await placementLink.getAttribute('href'), page.url());
+    const placement = await page.request.get(placementUrl.href);
+    expect(placement.status()).toBe(200);
+    const placementCsv = await placement.text();
+    for (const kind of ['list', 'swimlane']) {
+      expect(placementCsv).toContain(`card-missing-${kind},${cardIds[0]},${boardId},${missing},${missing},`);
+      expect(placementCsv).toContain(`card-foreign-${kind},${cardIds[1]},${boardId},${missing}-foreign-list,${missing}-foreign-lane,${missing}`);
+    }
+    expect(placementCsv).not.toContain('=CSV card');
+    placementUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(placementUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
@@ -245,6 +260,8 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.deleteOne('card_comments', { _id: missing });
     db.deleteOne('checklists', { _id: missing });
     db.deleteOne('checklistItems', { _id: missing });
+    db.deleteOne('lists', { _id: `${missing}-foreign-list` });
+    db.deleteOne('swimlanes', { _id: `${missing}-foreign-lane` });
     db.deleteMany('cards', { boardId });
     db.deleteOne('boards', { _id: boardId });
     if (!previous) db.deleteOne('dataHealth', { _id: 'scan' });
