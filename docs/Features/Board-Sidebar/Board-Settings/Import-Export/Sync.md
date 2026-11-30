@@ -117,7 +117,8 @@ write.
 Selecting **Description** sends supported Markdown back as ADF on
 Jira Cloud and as wiki markup on Data Center. The Data Center description
 field needs Jira’s wiki renderer to display formatting. WeKan supports
-paragraphs, headings, code blocks and common inline formatting. Sync reports a write-back error when conversion would
+paragraphs, headings, code blocks, nested lists and common inline formatting.
+Cloud also supports ordered lists that start above one. Sync reports a write-back error when conversion would
 lose formatting from an existing Jira description or a WeKan edit.
 
 For OpenProject, **WeKan → OpenProject** sends selected title, description,

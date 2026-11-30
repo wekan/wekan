@@ -369,9 +369,9 @@ test('Jira List Sync writes titles, descriptions and due dates after checking th
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '## Notes\n\nEdited **description**' }, $unset: { dueAt: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '## Notes\n\n1. Edited **description**\n   - Nested item\n2. Verify' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
-    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\nEdited *description*', duedate: null } }, authorization: 'Bearer fixture' }]);
+    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\n# Edited *description*\n#* Nested item\n# Verify', duedate: null } }, authorization: 'Bearer fixture' }]);
     expect(db.findOne('cards', { _id: card._id })).toMatchObject({
       title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '' },
     });

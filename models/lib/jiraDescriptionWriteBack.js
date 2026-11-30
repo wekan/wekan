@@ -19,7 +19,21 @@ function supportedLink(href) {
 function assertEditableAdf(value) {
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
-  for (const block of value.content) {
+  for (const block of value.content) assertEditableBlock(block);
+}
+
+function assertEditableBlock(block) {
+  if (['bulletList', 'orderedList'].includes(block?.type)) {
+    if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
+        Object.keys(block.attrs || {}).some(attr => block.type !== 'orderedList' || attr !== 'order') ||
+        (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 1))) unsupported();
+    for (const item of block.content) {
+      if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
+          item.content?.[0]?.type !== 'paragraph' || !Array.isArray(item.content) ||
+          item.content.slice(1).some(child => !['bulletList', 'orderedList'].includes(child?.type))) unsupported();
+      for (const child of item.content) assertEditableBlock(child);
+    }
+  } else {
     if (!['paragraph', 'heading', 'codeBlock'].includes(block?.type) ||
         (block.content !== undefined && !Array.isArray(block.content))) unsupported();
     if (block.marks?.length || Object.keys(block.attrs || {}).some(attr =>
@@ -65,30 +79,50 @@ function inlineContent(tokens) {
 function markdownToAdf(markdown) {
   if (!markdown.trim()) return null;
   const tokens = parser.parse(markdown, {});
-  const content = [];
-  for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (token.type === 'paragraph_open' || token.type === 'heading_open') {
-      const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
-      const inline = tokens[index + 1];
-      if (inline?.type !== 'inline' || tokens[index + 2]?.type !== type + '_close') unsupported();
-      content.push({
-        type,
-        ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
-        content: inlineContent(inline.children),
-      });
-      index += 2;
-    } else if (token.type === 'fence' || token.type === 'code_block') {
-      const language = token.info?.trim();
-      if (language && !safeLanguage.test(language)) unsupported();
-      content.push({
-        type: 'codeBlock',
-        ...(language ? { attrs: { language } } : {}),
-        ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
-      });
-    } else unsupported();
+  let index = 0;
+  function readBlocks(endType) {
+    const content = [];
+    while (index < tokens.length && tokens[index].type !== endType) {
+      const token = tokens[index++];
+      if (token.type === 'paragraph_open' || token.type === 'heading_open') {
+        const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
+        const inline = tokens[index++];
+        if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
+        content.push({
+          type,
+          ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
+          content: inlineContent(inline.children),
+        });
+      } else if (token.type === 'fence' || token.type === 'code_block') {
+        const language = token.info?.trim();
+        if (language && !safeLanguage.test(language)) unsupported();
+        content.push({
+          type: 'codeBlock',
+          ...(language ? { attrs: { language } } : {}),
+          ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
+        });
+      } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
+        const ordered = token.type === 'ordered_list_open';
+        const close = ordered ? 'ordered_list_close' : 'bullet_list_close';
+        const order = Number(token.attrGet('start') ?? 1);
+        if (!Number.isSafeInteger(order) || order < 1) unsupported();
+        const items = [];
+        while (tokens[index]?.type === 'list_item_open') {
+          index++;
+          const children = readBlocks('list_item_close');
+          if (children[0]?.type !== 'paragraph' ||
+              children.slice(1).some(child => !['orderedList', 'bulletList'].includes(child.type))) unsupported();
+          items.push({ type: 'listItem', content: children });
+        }
+        if (tokens[index++]?.type !== close) unsupported();
+        content.push({ type: ordered ? 'orderedList' : 'bulletList',
+          ...(ordered ? { attrs: { order } } : {}), content: items });
+      } else unsupported();
+    }
+    if (endType && tokens[index++]?.type !== endType) unsupported();
+    return content;
   }
-  return { type: 'doc', version: 1, content };
+  return { type: 'doc', version: 1, content: readBlocks() };
 }
 
 function jiraCloudDescription(markdown, previous) {
@@ -118,10 +152,22 @@ function wikiInline(nodes) {
   }).join('');
 }
 
+function wikiList(block, parents = '') {
+  if (block.type === 'orderedList' && block.attrs.order !== 1) unsupported();
+  const prefix = parents + (block.type === 'orderedList' ? '#' : '*');
+  return block.content.flatMap(item => {
+    const [paragraph, ...children] = item.content;
+    const text = wikiInline(paragraph.content);
+    if (text.includes('\n')) unsupported();
+    return [`${prefix} ${text}`, ...children.map(child => wikiList(child, prefix))];
+  }).join('\n');
+}
+
 function markdownToWiki(markdown) {
   const adf = markdownToAdf(markdown);
   if (!adf) return null;
   return adf.content.map(block => {
+    if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
     if (block.type === 'codeBlock') {
       const text = block.content?.[0]?.text || '';
       if (text.includes('{code}')) unsupported();

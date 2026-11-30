@@ -162,6 +162,24 @@ function adfMarkedText(text, marks) {
   return text.slice(0, start) + result + text.slice(start + body.length);
 }
 
+function adfListToMarkdown(node, readText) {
+  const start = node.attrs?.order;
+  const ordered = node.type === 'orderedList';
+  const order = Number.isSafeInteger(start) && start > 0 ? start : 1;
+  return node.content.map((item, index) => {
+    const marker = ordered ? `${order + index}. ` : '- ';
+    const children = Array.isArray(item?.content) ? item.content : [];
+    const body = children.map((child, childIndex) => {
+      const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
+      if (nested && Array.isArray(child.content)) return (childIndex ? '\n' : '') + adfListToMarkdown(child, readText);
+      return (childIndex ? '\n\n' : '') + readText(adfWithMarkdown(child, readText));
+    }).join('');
+    const [first = '', ...rest] = body.split('\n');
+    const indent = ' '.repeat(marker.length);
+    return [marker + first, ...rest.map(line => line ? indent + line : '')].join('\n');
+  }).join('\n');
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText) {
   if (!node || typeof node !== 'object') return node;
@@ -176,6 +194,10 @@ function adfWithMarkdown(node, readText) {
     return { ...node, text: adfMarkedText(node.text, node.marks) };
   }
   if (!Array.isArray(node.content)) return node;
+  if (node.type === 'bulletList' || node.type === 'orderedList') {
+    const list = adfListToMarkdown(node, readText);
+    return { type: 'text', text: `\n${list}\n\n` };
+  }
   const content = node.content.map(child => adfWithMarkdown(child, readText));
   if (node.type === 'doc') {
     return { ...node, content: content.flatMap(child => child?.type === 'paragraph'

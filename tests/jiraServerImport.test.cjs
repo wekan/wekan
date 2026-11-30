@@ -106,7 +106,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assertEquivalentDescription(cloudEdit, jiraTextToMarkdown(outgoing, adfPlainText));
   assert.equal(jiraCloudDescription('', outgoing), null);
   assert.throws(() => jiraCloudDescription('New text', { version: 1, type: 'doc', content: [{ type: 'mediaSingle' }] }), /does not support/);
-  assert.throws(() => jiraCloudDescription('- Item', null), /does not support/);
+  assert.throws(() => jiraCloudDescription('> Quoted', null), /does not support/);
   assert.throws(() => assertEquivalentDescription('\\*literal\\*', '*literal*'), /does not support/);
 
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
@@ -115,6 +115,17 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assertEquivalentDescription(dataCenterEdit, jiraWikiToMarkdown(wiki));
   assert.equal(jiraDataCenterDescription('', wiki, jiraWikiToMarkdown), null);
   assert.throws(() => jiraDataCenterDescription('Replacement', '{include:source}', jiraWikiToMarkdown), /does not support/);
+
+  const listEdit = '3. **Prepare**\n   - Build\n   - Test\n4. Publish';
+  const cloudList = jiraCloudDescription(listEdit, null);
+  assert.equal(cloudList.content[0].attrs.order, 3);
+  assert.equal(cloudList.content[0].content[0].content[1].type, 'bulletList');
+  assertEquivalentDescription(listEdit, jiraTextToMarkdown(cloudList, adfPlainText));
+  assert.equal(jiraCloudDescription('', cloudList), null);
+  const wikiList = '# *Prepare*\n#* Build\n#* Test\n# Publish';
+  const parsedList = jiraWikiToMarkdown(wikiList);
+  assert.equal(jiraDataCenterDescription(parsedList, wikiList, jiraWikiToMarkdown), wikiList);
+  assert.throws(() => jiraDataCenterDescription(listEdit, null, jiraWikiToMarkdown), /does not support/);
 
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });
