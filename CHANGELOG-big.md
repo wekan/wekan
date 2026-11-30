@@ -311,6 +311,16 @@ from an entry with an invalid calendar date and report the missing date.
 
 </details>
 
+**List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/abfc5569741dc776fac21cc98cc2bc5fbaca0cf8">Share List Sync field capabilities between settings and storage</a>. Thanks to xet7.</summary>
+
+The field picker, save method and schema use the same list of supported
+fields. Settings retain only the fields supported by the selected service.
+
+</details>
+
 **Jira import and Sync**
 
 <details>
