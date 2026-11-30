@@ -147,7 +147,6 @@ textarea.js-edit-checklist-item {
   margin-bottom: 2px;
   display: block;
   overflow-wrap: anywhere;
-  max-width: 420px;
 }
 .checklist-item span.fa.checklistitem-handle {
   padding-top: 2px;
