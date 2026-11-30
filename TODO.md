@@ -124,8 +124,8 @@ OpenProject to a WeKan list. What is left:
   for all file operations across the menus is open. Jira and OpenProject
   JSON exports can target the board, swimlane, list or card. Scoped JSON
   imports can download attachments, merge Scrum planning and map assignees
-  and watchers to active board members. Remaining parity work includes
-  attachment references in Jira descriptions and mapped time-entry authors.
+  and watchers to active board members. Mapped time-entry authors still need
+  to be carried over by scoped imports.
   API import and the List Sync project picker share the service registry for
   API availability.
   There now: Import and Export in

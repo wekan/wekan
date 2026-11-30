@@ -12,6 +12,7 @@ import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
+import { linkImportedImages } from '/models/lib/jiraWikiMarkup';
 import { LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -495,6 +496,7 @@ class ScopedImporter {
 
     // Default export, like models/wekanCreator.js imports it.
     const Attachments = require('/models/attachments').default;
+    const jiraImages = this._externalSource === 'jira' && this.hasField('description') ? new Map() : null;
     for (const attachment of rows) {
       const cardId = this._cardIdMap[attachment.cardId];
       if (!cardId) continue;
@@ -551,7 +553,7 @@ class ScopedImporter {
         }
         if (!buffer || !buffer.length) continue;
 
-        await Attachments.writeAsync(
+        const written = await Attachments.writeAsync(
           buffer,
           {
             fileName: attachment.name || 'attachment',
@@ -570,6 +572,12 @@ class ScopedImporter {
           true,
         );
         this._counts.attachments += 1;
+        if (jiraImages && written?._id && attachment.name) {
+          const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
+          if (!jiraImages.has(cardId)) jiraImages.set(cardId, Object.create(null));
+          const urls = jiraImages.get(cardId);
+          if (!Object.hasOwn(urls, attachment.name)) urls[attachment.name] = generateUniversalAttachmentUrl(written._id);
+        }
       } catch (error) {
         // One unreadable attachment is not a reason to lose the rest.
         if (!this._externalSource) {
@@ -578,6 +586,17 @@ class ScopedImporter {
         } else {
           this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
         }
+      }
+    }
+    if (jiraImages?.size) {
+      for (const card of this._rows('cards')) {
+        const cardId = this._cardIdMap[card._id];
+        const urls = jiraImages.get(cardId);
+        if (!urls) continue;
+        const description = linkImportedImages(card.description, urls);
+        if (description === card.description) continue;
+        await Cards.direct.updateAsync({ _id: cardId, boardId: this._target.boardId, description: card.description },
+          { $set: { description } }, { getAutoValues: false });
       }
     }
   }

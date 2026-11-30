@@ -109,12 +109,13 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
           fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z', updated: '2028-03-01T14:00:00Z',
+            description: 'Screenshot: !jira-note.png!',
             timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
         ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [
           { body: 'Imported comment', author: { displayName: 'Jira Writer' }, created: '2028-02-28T13:00:00Z' },
         ] },
-          attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
+          attachment: [{ filename: 'jira-note.png', content: 'https://example.invalid/jira-note.png' }],
           reporter: { accountId: 'jira-requester' },
           assignee: { accountId: 'jira-assignee' },
           issuetype: { name: 'Bug' },
@@ -190,6 +191,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jira.spentTime).toBe(2);
     expect(jira.scrum).toEqual({ issueType: 'Bug' });
     expect(jira.description).toContain('[Reference](https://example.invalid/reference)');
+    expect(jira.description).toContain('![jira-note.png](jira-note.png)');
     for (const [name, value] of [['Jira original estimate (hours)', 3], ['Jira remaining estimate (hours)', 0]]) {
       const field = db.findOne('customFields', { boardIds: board.boardId, name });
       expect(field.type).toBe('number');
