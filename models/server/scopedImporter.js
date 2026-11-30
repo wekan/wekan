@@ -50,8 +50,7 @@ class ScopedImporter {
     this._target = target || {};
     this._doc = doc || {};
     this._userId = options.userId;
-    this._createExternalFields = options.createExternalFields === true;
-    this._attachmentSource = options.attachmentSource || null;
+    this._externalSource = options.externalSource || null;
     this._attachmentAuth = options.attachmentAuth || null;
     this._fields = options.fields && options.fields.length > 0
       ? new Set(options.fields)
@@ -78,6 +77,11 @@ class ScopedImporter {
   }
 
   hasField(key) { return this._fields === null || this._fields.has(key); }
+
+  _externalScrumFields(record) {
+    if (!this._externalSource || !Object.keys(record.scrum || {}).length) return {};
+    return { scrum: record.scrum, scrumRevision: 1 };
+  }
 
   _now() { return new Date(); }
 
@@ -206,6 +210,7 @@ class ScopedImporter {
         ...(list.color ? { color: list.color } : {}),
         ...(typeof list.width === 'number' ? { width: list.width } : {}),
         ...(typeof list.collapsed === 'boolean' ? { collapsed: list.collapsed } : {}),
+        ...this._externalScrumFields(list),
       });
       this._listIdMap[list._id] = newId;
       this._counts.lists += 1;
@@ -281,6 +286,7 @@ class ScopedImporter {
           ? [...new Set(card.labelIds.map(id => labelBySource.get(id)).filter(Boolean))] : [],
         members: [],
         assignees: [],
+        ...this._externalScrumFields(card),
       };
       if (this.hasField('description') && card.description) {
         toCreate.description = card.description;
@@ -451,9 +457,9 @@ class ScopedImporter {
 
         let buffer = null;
         let type = attachment.type;
-        if (this._attachmentSource) {
+        if (this._externalSource) {
           const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
-          const result = await downloadImportAttachment(this._attachmentSource, attachment, this._attachmentAuth);
+          const result = await downloadImportAttachment(this._externalSource, attachment, this._attachmentAuth);
           if (result.lost || !result.buffer?.length) {
             this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
             continue;
@@ -494,7 +500,7 @@ class ScopedImporter {
         this._counts.attachments += 1;
       } catch (error) {
         // One unreadable attachment is not a reason to lose the rest.
-        if (!this._attachmentSource) {
+        if (!this._externalSource) {
           console.warn('scoped import: could not import attachment',
             attachment.name, error && error.message);
         } else {
@@ -519,7 +525,7 @@ class ScopedImporter {
       if (typeof source?.name !== 'string' || !usedIds.has(source._id)) continue;
       let destination = existing.find(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
-      if (!destination && this._createExternalFields && !existing.some(field => field.name === source.name)) {
+      if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {
         destination = await this._createExternalField(board._id, source);
         if (destination) existing.push(destination);
       }

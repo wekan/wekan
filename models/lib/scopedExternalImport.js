@@ -2,10 +2,11 @@ import { parseJira, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
+import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields } from './importedTaskPlan.js';
 
-function jiraTasks(document) {
+function jiraTasks(document, includeScrum) {
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
@@ -20,6 +21,7 @@ function jiraTasks(document) {
       .map(field => [field.name, time[field.key]]);
     return {
       ...task,
+      ...(includeScrum ? { scrum: jiraScrumMetadata(issue.fields).card } : {}),
       description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
       comments: extra.comments,
       attachments: extra.attachments,
@@ -43,13 +45,14 @@ function openProjectTasks(document) {
 
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
-export function scopedExternalDocument(document) {
+export function scopedExternalDocument(document, { includeScrum = true, includeLists = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
     throw new Error('Unknown scoped import document');
   }
-  const tasks = jira ? jiraTasks(document) : openProjectTasks(document);
+  const tasks = jira ? jiraTasks(document, includeScrum) : openProjectTasks(document);
+  const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
   for (const [index, task] of tasks.entries()) {
     const key = String(task.ref ?? task.externalId ?? '');
@@ -67,7 +70,13 @@ export function scopedExternalDocument(document) {
   const checklistItems = [];
   for (const [index, task] of tasks.entries()) {
     const title = task.column_name;
-    if (!lists.has(title)) lists.set(title, { _id: `list-${lists.size + 1}`, title, swimlaneId: 'lane-1' });
+    if (!lists.has(title)) {
+      const category = categories.get(title);
+      lists.set(title, {
+        _id: `list-${lists.size + 1}`, title, swimlaneId: 'lane-1',
+        ...(category ? { scrum: { category } } : {}),
+      });
+    }
     const cardId = `card-${index + 1}`;
     const labelIds = [];
     for (const tag of Array.isArray(task.tags) ? task.tags : []) {
@@ -85,6 +94,7 @@ export function scopedExternalDocument(document) {
         .filter(dep => dep.cardId),
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
+      scrum: task.scrum,
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {

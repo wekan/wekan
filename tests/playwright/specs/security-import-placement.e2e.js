@@ -109,6 +109,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
         ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [{ body: 'Imported comment' }] },
           attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
+          issuetype: { name: 'Bug' },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
           issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
@@ -152,6 +153,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const jira = card(pairs[0][0]);
     const time = id => db.find('timeEntries', { boardId: board.boardId, cardId: id });
     expect(jira.spentTime).toBe(2);
+    expect(jira.scrum).toEqual({ issueType: 'Bug' });
     expect(jira.description).toContain('[Reference](https://example.invalid/reference)');
     for (const [name, value] of [['Jira original estimate (hours)', 3], ['Jira remaining estimate (hours)', 0]]) {
       const field = db.findOne('customFields', { boardIds: board.boardId, name });
@@ -180,6 +182,20 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
     expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1 });
+    const planning = { issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' },
+      status: { name: 'Jira In Progress', statusCategory: { key: 'indeterminate' } } } }] };
+    const listScope = { boardId: scope.boardId, listId: target.listId };
+    const importPlanning = fields => page.evaluate(({ listScope, planning, fields }) =>
+      Meteor.callAsync('importScoped', listScope, planning, fields), { listScope, planning, fields });
+    expect(await importPlanning(['scrum'])).toMatchObject({ lists: 1, cards: 1 });
+    const planned = card('[J-4] Planning import');
+    expect(planned.scrum).toEqual({ issueType: 'Story' });
+    expect(db.findOne('lists', { _id: planned.listId }).scrum).toEqual({ category: 'doing' });
+    expect(await importPlanning(['description'])).toMatchObject({ lists: 1, cards: 1 });
+    const withoutPlanning = db.find('cards', { boardId: scope.boardId, title: planned.title })
+      .find(item => item._id !== planned._id);
+    expect(withoutPlanning.scrum?.issueType).toBeUndefined();
+    expect(db.findOne('lists', { _id: withoutPlanning.listId }).scrum?.category).toBeUndefined();
     expect(db.find('customFields', { boardIds: board.boardId, name: 'Risk score' })).toHaveLength(1);
     expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
   } finally {

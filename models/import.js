@@ -824,11 +824,15 @@ Meteor.methods({
     const safeDoc = sanitizeImported(doc, 'scoped', this);
     const { scopedExternalDocument } = require('./lib/scopedExternalImport');
     let scopedDoc;
-    try { scopedDoc = scopedExternalDocument(safeDoc); }
+    try {
+      scopedDoc = scopedExternalDocument(safeDoc, {
+        includeScrum: !fields?.length || fields.includes('scrum'),
+        includeLists: !target.cardId,
+      });
+    }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     const importer = new ScopedImporter(target, scopedDoc, {
-      createExternalFields: scopedDoc !== safeDoc,
-      attachmentSource: scopedDoc !== safeDoc ? scopedDoc.externalSource : null,
+      externalSource: scopedDoc !== safeDoc ? scopedDoc.externalSource : null,
       attachmentAuth,
       userId,
       fields,
