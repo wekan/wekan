@@ -115,6 +115,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
           { body: 'Imported comment', author: { displayName: 'Jira Writer' }, created: '2028-02-28T13:00:00Z' },
         ] },
           attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
+          reporter: { accountId: 'jira-requester' },
+          assignee: { accountId: 'jira-assignee' },
           issuetype: { name: 'Bug' },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
           issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } },
@@ -156,6 +158,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     await expect.poll(() => recovery('jira')?.detail).toContain('more result pages exist');
     expect(recovery('jira').detail).not.toContain('private-page-cursor');
     expect(recovery('jira').detail).toContain('/tasks/0/dependencies linked item is not part of this import');
+    expect(recovery('jira').detail).toContain('/tasks/0/assignees Assignees require a mapping');
+    expect(recovery('jira').detail).not.toContain('jira-assignee');
     expect(recovery('openproject').detail).toContain('/attachments 1 file(s) could not be imported.');
     expect(recovery('openproject').detail).toContain('/tasks/0/parent_ref parent is not part of this import');
     const error = await page.evaluate(async target => {
@@ -173,6 +177,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const jira = card(pairs[0][0]);
     expect(jira.createdAt).toBe('2028-02-28T12:00:00.000Z');
     expect(jira.modifiedAt).toBe('2028-03-01T14:00:00.000Z');
+    expect(jira.requestedBy).toBe('jira-requester');
     const jiraComment = db.findOne('card_comments', { cardId: jira._id });
     expect(jiraComment).toMatchObject({
       text: 'Jira Writer: Imported comment', createdAt: '2028-02-28T13:00:00.000Z', userId: jira.userId,
@@ -215,9 +220,10 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jiraItem.title).toContain('Checklist step');
     expect(jiraItem.boardId).toBe(scope.boardId);
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
-    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 3 });
+    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 4 });
     const planning = { names: { customfield_20: 'Sprint' },
       issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' }, updated: '2028-03-02T14:00:00Z',
+        comment: { comments: [{ body: 'Planning note', author: { displayName: 'Source author' } }] },
         customfield_20: [{ id: 42, name: 'Jira Sprint', state: 'future' }],
         fixVersions: [{ id: 43, name: 'Jira Release' }],
         status: { name: 'Jira In Progress', statusCategory: { key: 'indeterminate' } } } }] };
@@ -231,10 +237,11 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(planned.scrum).toMatchObject({ issueType: 'Story', sprintId: sprint._id, releaseId: release._id });
     expect(planned.modifiedAt).toBe('2028-03-02T14:00:00.000Z');
     expect(db.findOne('lists', { _id: planned.listId }).scrum).toEqual({ category: 'doing' });
-    expect(await importPlanning(['description'])).toMatchObject({ lists: 1, cards: 1 });
+    expect(await importPlanning(['description', 'comments'])).toMatchObject({ lists: 1, cards: 1, comments: 1 });
     const withoutPlanning = db.find('cards', { boardId: scope.boardId, title: planned.title })
       .find(item => item._id !== planned._id);
     expect(withoutPlanning.scrum?.issueType).toBeUndefined();
+    expect(db.findOne('card_comments', { cardId: withoutPlanning._id }).text).toBe('Planning note');
     expect(withoutPlanning.modifiedAt).not.toBe(planned.modifiedAt);
     expect(db.findOne('lists', { _id: withoutPlanning.listId }).scrum?.category).toBeUndefined();
     expect(await importPlanning(['scrum'])).toMatchObject({ scrumSprints: 1, scrumReleases: 1 });

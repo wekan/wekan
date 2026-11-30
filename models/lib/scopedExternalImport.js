@@ -30,6 +30,8 @@ function jiraTasks(document, includeScrum, planning) {
       description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
       comments: extra.comments,
       attachments: extra.attachments,
+      watchers: extra.watchers,
+      requested_by: task.requested_by || issue.fields.reporter?.accountId,
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
       worklogs: extra.worklogs,
@@ -59,7 +61,7 @@ function openProjectTasks(document) {
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
-  includeSubtasks = true, includeDependencies = true } = {}) {
+  includeSubtasks = true, includeDependencies = true, includePeople = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
@@ -100,6 +102,14 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const checklists = [];
   const checklistItems = [];
   for (const [index, task] of tasks.entries()) {
+    if (includePeople) {
+      if (task.owner_username || task.assignees?.length) unsupported.push({
+        path: `/tasks/${index}/assignees`, reason: 'Assignees require a mapping to members of the destination board.',
+      });
+      if (task.watchers?.length) unsupported.push({
+        path: `/tasks/${index}/watchers`, reason: 'Watchers require a mapping to members of the destination board.',
+      });
+    }
     const title = task.column_name;
     if (!lists.has(title)) {
       const category = categories.get(title);
@@ -130,7 +140,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {
-      const note = importedComment(comment);
+      const note = importedComment(includePeople ? comment : { ...comment, author: undefined, authorName: undefined });
       if (note) comments.push({ ...note, cardId });
     }
     for (const checklist of importedChecklists(task.checklists)) {

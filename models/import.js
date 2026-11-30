@@ -830,6 +830,7 @@ Meteor.methods({
         includeScrum: selected('scrum'),
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),
+        includePeople: selected('people'),
         includeLists: !target.cardId,
       });
     }
