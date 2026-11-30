@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Redmine List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/393a726b457e7ee6eb7a70dcb7da8ce8fbd957f0">Mirror issue start and due dates</a>. Thanks to xet7.</summary>
+
+Select Start Date and Due Date independently. An empty source value clears
+the card date, and a missing field preserves it.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
