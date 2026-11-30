@@ -135,6 +135,11 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const wikiQuote = '{quote}\nBuild *first*.\n\nThen review.\n{quote}';
   assert.equal(jiraDataCenterDescription(quotation, wikiQuote, jiraWikiToMarkdown), wikiQuote);
   assertEquivalentDescription(quotation, jiraWikiToMarkdown(wikiQuote));
+  const richQuote = '> Steps\n>\n> 1. Build\n>    - Verify\n>\n> ```js\n> const ready = true;\n> ```';
+  const richWiki = '{quote}\nSteps\n\n# Build\n#* Verify\n\n{code:js}\nconst ready = true;\n{code}\n{quote}';
+  assertEquivalentDescription(richQuote, jiraWikiToMarkdown(richWiki));
+  assert.equal(jiraDataCenterDescription(richQuote, richWiki, jiraWikiToMarkdown), richWiki);
+  assert.throws(() => jiraDataCenterDescription('Replace', '{quote}\n{include:original}\n{quote}', jiraWikiToMarkdown), /does not support/);
 
   const separated = 'Before\n\n---\n\nAfter';
   const cloudRule = jiraCloudDescription(separated, null);

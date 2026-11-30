@@ -97,10 +97,18 @@ export function jiraWikiToMarkdown(value) {
   });
   text = text.replace(/\{noformat(?::[^}]*)?\}([\s\S]*?)\{noformat\}/g, (all, body) => `\n${keep(fence(body, ''))}\n`);
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
-  // {quote} ... {quote} becomes a block quote; {panel}, {color} blocks keep
-  // their text.
-  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) =>
-    `\n${body.replace(/^\n+|\n+$/g, '').split('\n').map(line => `> ${line}`.trimEnd()).join('\n')}\n`);
+  const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
+  // Convert the quote's blocks before adding Markdown quote prefixes. Code
+  // placeholders must be expanded inside the quote so each line is prefixed.
+  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
+    const quote = restore(wikiBlocks(body, keep)).replace(/^\n+|\n+$/g, '')
+      .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
+    return `\n${keep(quote)}\n`;
+  });
+  return restore(wikiBlocks(text, keep)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+}
+
+function wikiBlocks(text, keep) {
   text = text.replace(/\{panel(?::[^}]*)?\}/g, '\n');
 
   const out = [];
@@ -141,10 +149,7 @@ export function jiraWikiToMarkdown(value) {
     }
   }
   flushTable();
-  return out.join('\n')
-    .replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)])
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/^\n+|\n+$/g, '');
+  return out.join('\n');
 }
 
 function adfMarkedText(text, marks) {

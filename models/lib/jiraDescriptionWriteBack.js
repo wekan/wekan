@@ -240,25 +240,27 @@ function wikiTable(table) {
 function markdownToWiki(markdown) {
   const adf = markdownToAdf(markdown);
   if (!adf) return null;
-  return adf.content.map(block => {
-    if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
-    if (block.type === 'rule') return '----';
-    if (block.type === 'table') return wikiTable(block);
-    if (block.type === 'blockquote') {
-      if (block.content.some(child => child.type !== 'paragraph')) unsupported();
-      const quote = block.content.map(child => wikiInline(child.content)).join('\n\n');
-      if (quote.includes('{quote}')) unsupported();
-      return quote.includes('\n') ? `{quote}\n${quote}\n{quote}` : `bq. ${quote}`;
-    }
-    if (block.type === 'codeBlock') {
-      const text = block.content?.[0]?.text || '';
-      if (text.includes('{code}')) unsupported();
-      const language = block.attrs?.language;
-      return `{code${language ? ':' + language : ''}}\n${text}{code}`;
-    }
-    const text = wikiInline(block.content);
-    return block.type === 'heading' ? `h${block.attrs.level}. ${text}` : text;
-  }).join('\n\n');
+  return adf.content.map(wikiBlock).join('\n\n');
+}
+
+function wikiBlock(block) {
+  if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
+  if (block.type === 'rule') return '----';
+  if (block.type === 'table') return wikiTable(block);
+  if (block.type === 'blockquote') {
+    const quote = block.content.map(wikiBlock).join('\n\n');
+    if (quote.includes('{quote}')) unsupported();
+    return block.content[0].type !== 'paragraph' || quote.includes('\n')
+      ? `{quote}\n${quote}\n{quote}` : `bq. ${quote}`;
+  }
+  if (block.type === 'codeBlock') {
+    const text = block.content?.[0]?.text || '';
+    if (text.includes('{code}')) unsupported();
+    const language = block.attrs?.language;
+    return `{code${language ? ':' + language : ''}}\n${text}{code}`;
+  }
+  const text = wikiInline(block.content);
+  return block.type === 'heading' ? `h${block.attrs.level}. ${text}` : text;
 }
 
 function jiraDataCenterDescription(markdown, previous, readWiki) {

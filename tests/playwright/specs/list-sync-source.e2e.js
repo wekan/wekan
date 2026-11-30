@@ -453,9 +453,9 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', customFields: [{ _id: fieldId, value: 0 }], description: '## Notes\n\n1. Edited **description**\n   - Nested item\n2. Verify\n\n---\n\n> Bring **notes**.\n\n| Item | State |\n| --- | --- |\n| Build | [Guide](https://example.org/guide) |' }, $unset: { dueAt: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', customFields: [{ _id: fieldId, value: 0 }], description: '## Notes\n\n1. Edited **description**\n   - Nested item\n2. Verify\n\n---\n\n> Bring **notes**.\n>\n> - Check the build\n>\n> ```js\n> const ready = true;\n> ```\n\n| Item | State |\n| --- | --- |\n| Build | [Guide](https://example.org/guide) |' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
-    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\n# Edited *description*\n#* Nested item\n# Verify\n\n----\n\nbq. Bring *notes*.\n\n||Item||State||\n|Build|[Guide|https://example.org/guide]|', duedate: null, customfield_100: 0 } }, authorization: 'Bearer fixture' }]);
+    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\n# Edited *description*\n#* Nested item\n# Verify\n\n----\n\n{quote}\nBring *notes*.\n\n* Check the build\n\n{code:js}\nconst ready = true;\n{code}\n{quote}\n\n||Item||State||\n|Build|[Guide|https://example.org/guide]|', duedate: null, customfield_100: 0 } }, authorization: 'Bearer fixture' }]);
     expect(db.findOne('cards', { _id: card._id })).toMatchObject({
       title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '', estimate: 0 },
     });
