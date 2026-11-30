@@ -91,7 +91,7 @@ function apiSyncItemCount(type, raw) {
 const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira'];
 
 const COMMENT_SYNC_SOURCES = ['todoistapi', 'openproject', 'redmineapi'];
-const SUBTASK_SYNC_SOURCES = ['asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi'];
+const SUBTASK_SYNC_SOURCES = ['asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi'];
 
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 

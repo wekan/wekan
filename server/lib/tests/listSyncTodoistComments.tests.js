@@ -19,11 +19,12 @@ describe('List Sync Todoist comments', function () {
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
+    const child = { id: 'T2', content: 'Valve', parent_id: 'T1' };
     const comment = { id: 'C1', content: 'First version' };
     let projectComments = [{ id: 'PNote', content: 'Project kickoff' }];
     const fetchers = { todoistapi: async source => ({ project: { id: 'P1', name: 'Pumps' }, sections: [],
       ...(source.fields?.includes('comments') ? { projectComments } : {}),
-      tasks: [{ id: 'T1', content: 'Pump', comments: [comment] }] }) };
+      tasks: [{ id: 'T1', content: 'Pump', comments: [comment] }, child] }) };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
@@ -35,7 +36,7 @@ describe('List Sync Todoist comments', function () {
       const configure = fields => as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields,
       }]));
-      await configure(['comments']);
+      await configure(['comments', 'subtasks']);
 
       const first = await run();
       assert.equal(first.error, undefined, JSON.stringify(first));
@@ -45,6 +46,14 @@ describe('List Sync Todoist comments', function () {
       const projectNote = await CardComments.rawCollection().findOne({ cardId: discussion._id, syncCommentId: 'PNote' });
       assert.equal(projectNote.text, 'Project kickoff');
       const pump = await card('T1');
+      assert.equal(first.subtasksUpdated, 1);
+      assert.deepEqual((await card('T2')).parentIds, [pump._id]);
+      delete child.parent_id;
+      assert.equal((await run()).subtasksUpdated, 0);
+      assert.deepEqual((await card('T2')).parentIds, [pump._id]);
+      child.parent_id = null;
+      assert.equal((await run()).subtasksUpdated, 1);
+      assert.deepEqual((await card('T2')).parentIds, []);
       const filter = { cardId: pump._id };
       const original = await CardComments.rawCollection().findOne({ ...filter, syncCommentId: 'C1' });
       assert.equal(original.text, 'First version');

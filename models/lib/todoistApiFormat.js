@@ -67,7 +67,8 @@ export function parseTodoistApi(data, fields, { forSync = false, includeEmptyDis
       swimlane_name: DEFAULT_SWIMLANE,
       tags: Array.isArray(task.labels) ? task.labels.filter(label => typeof label === 'string' && label.trim()) : [],
       ...(comments.length ? { comments } : {}),
-      ...(task.parent_id ? { parent_ref: task.parent_id } : {}),
+      ...(task.parent_id === null || (typeof task.parent_id === 'string' && task.parent_id)
+        ? { parent_ref: task.parent_id } : {}),
       ...(includeDates && (deadline || due) ? { date_due: deadline || due } : {}),
       ...(includeDates && deadline && due ? { date_started: due } : {}),
       ...(task.checked === true ? { archived: true, due_complete: true } : {}),
