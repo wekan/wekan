@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b2466b993c84c6425efe599ece5d5ee9aa6f7698">Preserve block quotations in Jira descriptions</a>. Thanks to xet7.</summary>
+
+Read block quotations from Jira Cloud and write supported Markdown
+quotations to Jira Cloud or Data Center.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a0239f1c491ca990998ca8dbf6f0e6d0038055e3">Preserve nested lists in Jira descriptions</a>. Thanks to xet7.</summary>
 
 Write nested bullet and numbered lists to Jira Cloud or Data Center.
