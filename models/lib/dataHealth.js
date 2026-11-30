@@ -337,11 +337,41 @@ async function* cardPlacementRows(db) {
   }
 }
 
+async function* boardMembershipRows(db) {
+  const users = new Set((await db.collection('users').distinct('_id')).map(str));
+  const boards = db.collection('boards').find({}, { projection: { members: 1 }, sort: { _id: 1 } });
+  for await (const board of boards) {
+    const entries = new Map();
+    for (const member of asArray(board.members)) {
+      if (!member?.userId) continue;
+      const userId = member.userId;
+      if (!entries.has(userId)) entries.set(userId, { count: 0, active: 0, activeAdmins: 0 });
+      const totals = entries.get(userId);
+      totals.count++;
+      if (member.isActive === true) {
+        totals.active++;
+        if (member.isAdmin === true) totals.activeAdmins++;
+      }
+    }
+    for (const [userId, totals] of entries) {
+      const row = { boardId: board._id, userId, ...totals };
+      if (totals.count > 1) yield { ...row, id: 'board-duplicate-member' };
+      if (!users.has(str(userId))) yield { ...row, id: 'board-ghost-member' };
+    }
+  }
+}
+
+const detailRowSources = new Map([
+  ['orphan-records', orphanRecordRows],
+  ['broken-references', brokenReferenceRows],
+  ['card-placement', cardPlacementRows],
+  ['board-membership', boardMembershipRows],
+]);
+
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
-  if (['orphan-records', 'broken-references', 'card-placement'].includes(checkId)) {
-    const rows = checkId === 'orphan-records' ? orphanRecordRows(db)
-      : checkId === 'broken-references' ? brokenReferenceRows(db) : cardPlacementRows(db);
-    for await (const row of rows) {
+  const readRows = detailRowSources.get(checkId);
+  if (readRows) {
+    for await (const row of readRows(db)) {
       if (offset-- > 0) continue;
       yield row;
       if (--limit === 0) return;

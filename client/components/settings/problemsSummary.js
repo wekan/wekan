@@ -160,6 +160,9 @@ Template.problemsSummary.helpers({
   cardPlacementCsvLinks() {
     return adminCsvLinks([{ name: 'data-health-card-placement', labelKey: 'broken-cards' }]);
   },
+  boardMembershipCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-board-membership', labelKey: 'members' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;

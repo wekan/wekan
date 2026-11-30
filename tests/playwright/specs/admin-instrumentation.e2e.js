@@ -174,7 +174,9 @@ test('Data health CSV exports scan counts and live findings separately', async (
   ] };
   try {
     db.insertOne('boards', { _id: boardId, title: 'CSV board', type: 'board',
-      members: [{ userId: user.id, isActive: true, isAdmin: false }] });
+      members: [{ userId: user.id, isActive: true, isAdmin: false },
+        { userId: user.id, isActive: false, isAdmin: true },
+        { userId: missing, isActive: true, isAdmin: true }] });
     for (const id of cardIds) db.insertOne('cards', {
       _id: id, boardId, archived: false, cardNumber: 17, title: '=CSV card',
     });
@@ -242,6 +244,16 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(placementCsv).not.toContain('=CSV card');
     placementUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(placementUrl.href)).status()).toBe(403);
+    const membershipLink = page.locator('.js-data-health-membership-csv');
+    const membershipUrl = new URL(await membershipLink.getAttribute('href'), page.url());
+    const membership = await page.request.get(membershipUrl.href);
+    expect(membership.status()).toBe(200);
+    const membershipCsv = await membership.text();
+    expect(membershipCsv).toContain(`board-duplicate-member,${boardId},${user.id},2,1,0`);
+    expect(membershipCsv).toContain(`board-ghost-member,${boardId},${missing},1,1,1`);
+    expect(membershipCsv).not.toContain(user.email);
+    membershipUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(membershipUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],

@@ -258,6 +258,13 @@ const DATASETS = Object.freeze({
       ['container board id', r => r.containerBoardId],
     ],
   },
+  'data-health-board-membership': {
+    dataHealthCheck: 'board-membership',
+    columns: [
+      ['check id', r => r.id], ['board id', r => r.boardId], ['user id', r => r.userId],
+      ['membership entries', r => r.count], ['active entries', r => r.active], ['active admin entries', r => r.activeAdmins],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,
