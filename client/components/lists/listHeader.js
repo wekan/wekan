@@ -956,6 +956,7 @@ Template.listSyncPopup.onCreated(function () {
       if (error || !source || tpl.view.isDestroyed || tpl.selectedSyncType.get()) return;
       tpl.importSyncSource.set(source);
       tpl.selectedSyncType.set(source.type);
+      if (source.hasCredential) tpl.hasCredential.set(true);
     });
   }
   tpl.selectedSyncEnabled = new ReactiveVar(
@@ -1238,7 +1239,10 @@ Template.listSyncPopup.events({
     tpl.syncFinding.set(true);
     tpl.syncFindMessage.set('');
     try {
-      const items = await Meteor.callAsync('apiImportList', type, credentials);
+      const saved = tpl.importSyncSource.get();
+      const reuse = !token && !username && saved?.hasCredential && saved.type === type && saved.url === url;
+      const items = reuse ? await Meteor.callAsync('listSyncImportProjects', Template.currentData()._id, type, url)
+        : await Meteor.callAsync('apiImportList', type, credentials);
       if (tpl.view.isDestroyed || tpl.projectLookup !== request) return;
       tpl.syncFoundItems.set(items || []);
       if (!items || !items.length) tpl.syncFindMessage.set(TAPi18n.__('api-import-nothing'));
@@ -1373,6 +1377,7 @@ Template.listSyncPopup.events({
     const url = tpl.$('.js-list-sync-url').val() || '';
     const token = tpl.$('.js-list-sync-token').val() || '';
     const username = tpl.$('.js-list-sync-username').val() || '';
+    const imported = tpl.importSyncSource.get();
     const config = {
       type,
       url,
@@ -1389,6 +1394,8 @@ Template.listSyncPopup.events({
       // Switching source requires entering a credential for the new source.
       token: token || null,
       username,
+      ...(!token && !username && imported?.hasCredential && imported.type === type && imported.url === url
+        ? { reuseImportCredential: true } : {}),
     };
     Meteor.call('setListSyncSource', list._id, config, (err) => {
       tpl.$('.js-list-sync-token').val('');

@@ -96,9 +96,11 @@ Meteor.methods({
     check(data.csvMapping, Match.Maybe(Match.Where(isCsvMappingShape)));
     // The sign-in for the attachment files of a Jira, Deck, OpenProject, Asana
     // or GitLab import (models/lib/importAttachmentAuth.js): used for this
-    // import's downloads only, never stored or logged.
+    // import's downloads. API imports can opt in to retaining the sign-in for
+    // List Sync setup. Credentials are never logged.
     check(data.attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
     check(data.apiImportProject, Match.Optional(String));
+    check(data.rememberSyncCredential, Match.Optional(Boolean));
     // An upload streamed to the local disk (server/routes/importUpload.js):
     // the file is read from there instead of `board`.
     check(data.uploadId, Match.Maybe(Match.Where(id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id))));
@@ -783,11 +785,16 @@ Meteor.methods({
       const replaceId = await replaceableBoardId(this.userId, currentBoard);
       const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
         execute: () => creator.create(importedBoard, replaceId) });
-      return await withDeadline(
+      const boardId = await withDeadline(
         tracked.promise,
         importDeadlineFor(importDeadlineMs(), importedBoard),
         () => { tracked.abort(); return new Meteor.Error('import-timeout', 'Import took too long and was aborted'); },
       );
+      if (boardId && data.rememberSyncCredential && creator.importSyncSource) {
+        const { rememberImportSyncCredential } = require('/server/lib/importSyncCredentials');
+        await rememberImportSyncCredential(boardId, this.userId, creator.importSyncSource, data.attachmentAuth);
+      }
+      return boardId;
     }
     return await creator.create(importedBoard, await replaceableBoardId(this.userId, currentBoard));
   },

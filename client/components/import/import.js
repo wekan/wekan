@@ -34,6 +34,7 @@ const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/imp
 function takeAttachmentAuth(tpl, importTpl) {
   importTpl.attachmentAuth = null;
   importTpl.apiImportProject = null;
+  importTpl.rememberSyncCredential = false;
   const fetched = tpl.fetchedAttachmentAuth;
   tpl.fetchedAttachmentAuth = null;
   if (!attachmentAuthFields(Session.get('importSource'))) return;
@@ -47,6 +48,7 @@ function takeAttachmentAuth(tpl, importTpl) {
       fetched.text === field('.js-import-json')?.value) {
     importTpl.attachmentAuth = fetched.credentials;
     importTpl.apiImportProject = fetched.projectId;
+    importTpl.rememberSyncCredential = fetched.rememberSyncCredential;
   }
 }
 
@@ -54,9 +56,12 @@ function takeAttachmentAuth(tpl, importTpl) {
 function attachmentAuthData(importTpl) {
   const auth = importTpl.attachmentAuth;
   const project = importTpl.apiImportProject;
+  const remember = importTpl.rememberSyncCredential;
   importTpl.attachmentAuth = null;
   importTpl.apiImportProject = null;
-  return auth ? { attachmentAuth: auth, ...(project ? { apiImportProject: project } : {}) } : {};
+  importTpl.rememberSyncCredential = false;
+  return auth ? { attachmentAuth: auth, ...(project ? { apiImportProject: project } : {}),
+    ...(remember ? { rememberSyncCredential: true } : {}) } : {};
 }
 
 // The file streamed to the server for this import (postImportUpload), by its
@@ -1536,6 +1541,7 @@ Template.apiImportFetch.onCreated(function () {
 Template.apiImportFetch.helpers({
   fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
   batch() { return apiImportService(Template.currentData().service)?.batch; },
+  rememberSyncAvailable() { return ['jira', 'openproject'].includes(Template.currentData().service); },
   items() { return Template.instance().items.get(); },
   busy() { return Template.instance().busy.get(); },
   message() { return Template.instance().message.get(); },
@@ -1584,7 +1590,8 @@ Template.apiImportFetch.events({
     tpl.$('.js-api-import-field[type="password"]').val('');
     try {
       const result = await Meteor.applyAsync('apiImportProjects',
-        [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true)],
+        [service, credentials, selected.map(option => option.value), selectedFields(), chosenMembersMode(true),
+          !!tpl.find('.js-api-import-remember-sync')?.checked],
         { noRetry: true });
       const names = new Map(selected.map(option => [option.value, option.text]));
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
@@ -1609,6 +1616,7 @@ Template.apiImportFetch.events({
     const service = Template.currentData().service;
     const credentials = apiImportCredentials(tpl);
     const parent = findParentTemplateInstance(tpl, 'importTextarea');
+    const rememberSyncCredential = !!tpl.find('.js-api-import-remember-sync')?.checked;
     if (parent) parent.fetchedAttachmentAuth = null;
     Meteor.call('apiImportFetch', service, credentials, id, selectedFields(), (error, data) => {
       if (error) return apiImportFailed(tpl, error);
@@ -1622,7 +1630,7 @@ Template.apiImportFetch.events({
         if (apiImportService(service)?.batch && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
-          parent.fetchedAttachmentAuth = { text, credentials, projectId: id };
+          parent.fetchedAttachmentAuth = { text, credentials, projectId: id, rememberSyncCredential };
         }
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));

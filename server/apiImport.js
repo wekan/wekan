@@ -1,8 +1,8 @@
 // Import from a service's API (models/lib/apiImportServices.js): the import
 // page asks what can be imported, then fetches the chosen one; the JSON it
 // gets back is imported like a pasted export, through importBoard. The
-// credentials come with each call, are used for that call's requests only,
-// and are never stored or logged.
+// credentials come with each call and are never logged. Project imports can
+// opt in to retaining them on the server for List Sync setup.
 import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
@@ -57,12 +57,13 @@ Meteor.methods({
     } catch (error) { throw failure(error); }
   },
 
-  async apiImportProjects(service, credentials, ids, fields, membersMode) {
+  async apiImportProjects(service, credentials, ids, fields, membersMode, rememberSyncCredential) {
     check(service, String);
     check(credentials, Match.Any);
     check(ids, [String]);
     check(fields, Match.Optional([String]));
     check(membersMode, Match.OneOf('me', 'placeholder'));
+    check(rememberSyncCredential, Match.Optional(Boolean));
     const clean = await prepare(this.userId, service, credentials);
     if (!boardApiImportService(service)?.batch) throw new Meteor.Error('api-import-unknown-service');
     if (!ids.length || ids.length > 1000 || ids.some(id => !id || id.length > MAX_ID_LENGTH)) {
@@ -74,7 +75,8 @@ Meteor.methods({
       try {
         const document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
-          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id }, service, null);
+          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
+            ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, service, null);
         result.push({ id, ok: Boolean(boardId) });
       } catch (error) {
         // Return only an error code; request details can contain private data.

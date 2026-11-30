@@ -337,6 +337,9 @@ test('Jira and OpenProject batch selection reports each project and keeps failed
     await page.locator('#api-import-token').fill('test-token');
     await page.locator('.js-api-import-list').click();
     await page.locator('.js-api-import-select-all').click();
+    const remember = page.locator('.js-api-import-remember-sync');
+    await expect(remember).not.toBeChecked();
+    if (service === 'jira') await remember.check();
     await page.locator('.js-api-import-projects').click();
     const results = page.locator('.js-import-many-results');
     await expect(results.locator('.is-imported')).toContainText('First project');
@@ -346,6 +349,7 @@ test('Jira and OpenProject batch selection reports each project and keeps failed
     const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));
     expect(args[0]).toBe(service);
     expect(args[2]).toEqual(['A', 'B']);
+    expect(args[5]).toBe(service === 'jira');
     expect(options.noRetry).toBe(true);
   }
 });

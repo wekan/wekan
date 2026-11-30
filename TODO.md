@@ -209,13 +209,6 @@ OpenProject to a WeKan list. What is left:
   journals remain.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
-- **Sync settings from the import's sign-in**: when the address and API key
-  were given at Add Board / Import / Jira or / OpenProject, the board's List
-  menu / Sync Settings offers that source and its projects without asking for
-  them again. API imports now prefill the service, server URL and imported
-  project. Reusing the sign-in for project lookup and saving Sync remains.
-  The key stays server-only and write-only, as in
-  `ListSyncCredentials` now.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board
   column, a JQL filter or a saved query) shown in a WeKan list. Jira and OpenProject List Sync can
   filter by status ID or use a saved search ID. Still to add: a Swimlane (an epic, a component, a version or a sprint), a single Card (one

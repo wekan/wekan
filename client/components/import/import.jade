@@ -358,7 +358,8 @@ template(name="importMapMembersAddPopup")
 
 template(name="apiImportFetch")
   .api-import-fetch
-    p.quiet {{_ 'api-import-desc'}}
+    unless rememberSyncAvailable
+      p.quiet {{_ 'api-import-desc'}}
     each fields
       p
         label(for="api-import-{{name}}") {{_ label}}
@@ -374,6 +375,11 @@ template(name="apiImportFetch")
         select.js-api-import-item(id="api-import-item" multiple=batch disabled=busy)
           each items
             option(value=id) {{name}}
+      if rememberSyncAvailable
+        p
+          label
+            input.js-api-import-remember-sync(type="checkbox" disabled=busy)
+            | {{_ 'list-sync-menu'}} — {{_ 'save'}} {{_ 'list-sync-credential'}} (24 {{_ 'hours'}})
       p
         button.primary.js-api-import-fetch(type="button" disabled=busy) {{_ 'api-import-fetch'}}
       if batch

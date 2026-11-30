@@ -21,6 +21,14 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (['/rest/api/2/project', '/api/v3/projects'].includes(url.pathname) && req.headers.authorization?.includes('import-only-fixture')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([{ key: 'DEMO', name: 'Imported demo' }]));
+      return;
+    }
+    if (url.pathname === '/api/v3/projects' && req.headers.authorization === `Basic ${Buffer.from('apikey:import-only-fixture').toString('base64')}`) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 10, name: 'Imported demo' }] } }));
+      return;
+    }
     if (url.pathname === '/planka/api/access-tokens') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: 'session-token' }));
       return;
@@ -719,7 +727,7 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
   const boardIds = [];
   try {
     for (const [type, projectKey, document] of cases) {
-      const boardId = await call(page, 'importBoard', document, { apiImportProject: projectKey, membersMode: 'me',
+      const boardId = await call(page, 'importBoard', document, { apiImportProject: projectKey, membersMode: 'me', rememberSyncCredential: true,
         attachmentAuth: { url: base, token: 'import-only-fixture' } }, type);
       expect(boardId).toBeTruthy();
       boardIds.push(boardId);
@@ -734,9 +742,19 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
       await expect(page.locator('.js-list-sync-url')).toHaveValue(base);
       await expect(page.locator('.js-list-sync-project-key')).toHaveValue(projectKey);
       await expect(page.locator('.js-list-sync-token')).toHaveValue('');
+      await page.locator('.js-list-sync-find').click();
+      await expect(page.locator('.js-list-sync-found option').filter({ hasText: 'Imported demo' })).toHaveCount(1);
+      await page.locator('.js-list-sync-save').click();
+      await expect.poll(() => db.findOne('lists', { _id: list._id })?.syncSource?.projectKey).toBe(projectKey);
+      expect(await call(page, 'hasListSyncCredential', list._id)).toBe(true);
+      expect(JSON.stringify(db.findOne('lists', { _id: list._id }))).not.toContain('import-only-fixture');
+      db.deleteMany('listSyncCredentials', { listId: list._id });
     }
   } finally {
-    if (boardIds.length) db.cleanup({ boardIds });
+    if (boardIds.length) {
+      db.deleteMany('importSyncCredentials', { _id: { $in: boardIds } });
+      db.cleanup({ boardIds });
+    }
   }
 });
 

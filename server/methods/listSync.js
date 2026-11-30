@@ -17,6 +17,7 @@ const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
+import { readImportSyncCredential } from '/server/lib/importSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries } from '/server/lib/listSyncFetch';
 const { reportScope } = require('/server/lib/syncRunReport');
@@ -112,6 +113,7 @@ Meteor.methods({
       fields: Match.Optional([Match.OneOf(...LIST_SYNC_FIELDS)]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
+      reuseImportCredential: Match.Optional(Boolean),
     }));
 
     const list = await Lists.findOneAsync(listId);
@@ -172,6 +174,12 @@ Meteor.methods({
       } else if (source && previousCredential && oldKey === sourceKey &&
         (!previousCredential.sourceKey || previousCredential.sourceKey === sourceKey)) {
         credential = { ...previousCredential, sourceKey };
+      } else if (source && config.reuseImportCredential) {
+        const board = await assertWriteAccess(this.userId, list.boardId);
+        if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+        const saved = await readImportSyncCredential(list.boardId, this.userId, source);
+        if (!saved) throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
+        credential = { token: saved.token, username: saved.username, sourceKey };
       } else if (source && source.type === 'jira' && Meteor.settings?.public?.sandstorm) {
         // In a grain Jira's sign-in is kept in the Powerbox grant, not here
         // (imports/sandstorm/egress.mjs syncApiRoot); the fetcher sends none.
@@ -247,7 +255,26 @@ Meteor.methods({
     if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
     if (list.syncSource?.type || !board.importSyncSource) return null;
     const { type, url, projectKey } = board.importSyncSource;
-    return { type, url, projectKey };
+    const hasCredential = !!await readImportSyncCredential(board._id, this.userId, { type, url });
+    return { type, url, projectKey, hasCredential };
+  },
+
+  async listSyncImportProjects(listId, type, url) {
+    check(listId, String);
+    check(type, Match.OneOf('jira', 'openproject'));
+    check(url, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const list = await Lists.findOneAsync(listId);
+    if (!list) throw new Meteor.Error('list-not-found');
+    const board = await assertWriteAccess(this.userId, list.boardId);
+    if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+    let source;
+    try { source = normalizeSyncSource({ type, url, projectKey: 'unused' }); }
+    catch (_) { throw new Meteor.Error('invalid-sync-source'); }
+    const saved = await readImportSyncCredential(board._id, this.userId, source);
+    if (!saved) throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
+    return Meteor.callAsync('apiImportList', type, { url: source.url, token: saved.token,
+      ...(saved.username ? { username: saved.username } : {}) });
   },
 
   // Manual "sync now" - runs the same reconcile the periodic cron job runs,
@@ -337,6 +364,9 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncRunReports',
 
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'listSyncImportProjects',
+  connectionId: () => true }, 10, 60000);
 
 DDPRateLimiter.addRule({ type: 'method', name: name => ['exportOpenProjectCardTimeEntries', 'browseOpenProjectCardTimeEntries'].includes(name),
   connectionId: () => true }, 3, 10000);
