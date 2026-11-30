@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/478efbf327d09d4bd7f2214bbaebb0786f96758c">Preserve links in Jira wiki table cells</a>. Thanks to xet7.</summary>
+
+Keep link labels and destinations together when reading and writing
+Data Center tables.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/11b2826e0e23e5feb3f3281f0b042322786bec5c">Preserve basic tables in Jira descriptions</a>. Thanks to xet7.</summary>
 
 Sync tables with a header row and one paragraph per cell. Keep the source
