@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/129d1a9ae0098a7fb53af5eb5130ae1b00884919">Export recovery events as CSV</a>. Thanks to xet7.</summary>
+
+Download event types, timestamps, sources and completion or deletion
+flags from the Recovery table.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b38178fad9cb6944db06014e76ab407cbb722361">Export Sync run diagnostics as CSV</a>. Thanks to xet7.</summary>
 
 Download retained run statuses, timestamps and counters, including the
