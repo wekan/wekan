@@ -271,6 +271,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2f3daa07c9816cf11838585197fc38b3481b4522">Preserve OpenProject journal details in JSON exports</a>. Thanks to xet7.</summary>
+
+New imports retain journal detail boundaries so JSON export can restore
+separate activity details. Changes to the note that remove that structure
+are exported as ordinary comment text.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/162aa3c2458ca294327204cdb90ed34ffd580e44">Import public OpenProject journal details on cards</a>. Thanks to xet7.</summary>
 
 Public journal change descriptions appear as labelled card notes. They
