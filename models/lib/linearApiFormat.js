@@ -25,11 +25,44 @@ function issueFiles(issue, includeComments, index, unsupported) {
   return { attachments: [...byUrl.values()].slice(0, MAX_ATTACHMENTS_PER_ISSUE), links: [...new Set(links)] };
 }
 
+const RELATION_TYPES = new Map([
+  ['blocks', 'blocks'], ['duplicate', 'duplicates'], ['related', 'related-to'], ['similar', 'related-to'],
+]);
+
+function issueDependencies(issues, unsupported) {
+  const ids = new Set(issues.map(issue => issue.id));
+  const seen = new Set();
+  const dependencies = new Map();
+  for (const [index, issue] of issues.entries()) {
+    const outgoing = Array.isArray(issue.relations) ? issue.relations : [];
+    const incoming = Array.isArray(issue.inverseRelations) ? issue.inverseRelations : [];
+    for (const relation of [...outgoing, ...incoming]) {
+      const from = relation?.issue?.id;
+      const to = relation?.relatedIssue?.id;
+      if (!relation?.id || seen.has(relation.id) || (issue.id !== from && issue.id !== to)) continue;
+      seen.add(relation.id);
+      const path = `/issues/${index}/relations`;
+      const type = RELATION_TYPES.get(relation.type);
+      if (!ids.has(from) || !ids.has(to) || from === to || !type) {
+        unsupported.push({ path, reason: 'Linear relation has an unavailable endpoint or unsupported type' });
+        continue;
+      }
+      if (relation.type === 'similar') {
+        unsupported.push({ path, reason: 'Linear similar relation imported as related-to' });
+      }
+      if (!dependencies.has(from)) dependencies.set(from, []);
+      dependencies.get(from).push({ ref: to, type });
+    }
+  }
+  return dependencies;
+}
+
 export function parseLinearApi({ team, issues }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
   const columns = new Set();
   const unsupported = [];
+  const dependencies = include('dependencies') ? issueDependencies(issues, unsupported) : new Map();
   const tasks = issues.map((issue, index) => {
     const column = issue.state?.name || 'Issues';
     columns.add(column);
@@ -45,6 +78,7 @@ export function parseLinearApi({ team, issues }, fields) {
       column_name: column,
       description: [include('description') ? issue.description : '', ...links].filter(Boolean).join('\n\n'),
       ...(attachments.length ? { attachments } : {}),
+      ...(dependencies.has(issue.id) ? { dependencies: dependencies.get(issue.id) } : {}),
       ...(include('subtasks') && issue.parent?.id ? { parent_ref: issue.parent.id } : {}),
       ...(include('labels') && Array.isArray(issue.labels?.nodes) ? {
         tags: issue.labels.nodes.map(label => label?.name).filter(Boolean),

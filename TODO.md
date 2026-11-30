@@ -140,7 +140,8 @@ write-back is GitLab's only). What is left:
     [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - Linear teams can be imported through GraphQL and synced into a list.
     Project import includes threaded issue comments, downloadable files and
-    external attachment links. Other issue details remain.
+    external attachment links, plus issue relations as card dependencies.
+    Relation Sync and other issue details remain.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
     downloadable task attachments.

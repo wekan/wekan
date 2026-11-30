@@ -35,6 +35,22 @@ const ATTACHMENTS = `query IssueAttachments($issueId: String!, $after: String) {
   }
 }`;
 
+const relationQuery = field => `query IssueRelations($issueId: String!, $after: String) {
+  issue(id: $issueId) {
+    id
+    ${field}(first: 50, after: $after) {
+      nodes { id type issue { id } relatedIssue { id } }
+      ${PAGE_INFO}
+    }
+  }
+}`;
+const ISSUE_DETAILS = [
+  ['comments', COMMENTS, 'comments'],
+  ['attachments', ATTACHMENTS, 'attachments'],
+  ['relations', relationQuery('relations'), 'dependencies'],
+  ['inverseRelations', relationQuery('inverseRelations'), 'dependencies'],
+];
+
 async function requestPages({ token }, request, query, variables, select) {
   const results = [];
   const ids = new Set();
@@ -94,8 +110,7 @@ export async function fetch(credentials, id, request, fields) {
     return data.team.issues;
   });
   if (issues.some(issue => typeof issue.title !== 'string' || !issue.title.trim())) throw new Error('Linear returned an unnamed issue');
-  const details = [['comments', COMMENTS], ['attachments', ATTACHMENTS]]
-    .filter(([key]) => !fields?.length || fields.includes(key));
+  const details = ISSUE_DETAILS.filter(([, , part]) => !fields?.length || fields.includes(part));
   if (details.length) await readIssueDetails(credentials, request, issues, details);
   return { team, issues };
 }

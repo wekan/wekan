@@ -97,3 +97,37 @@ test('Linear reads attachment pages and separates hosted files from integration 
   await fetchForSync(credentials, id, request);
   assert.deepEqual(pages, [null, 'next']);
 });
+
+test('Linear reads relation pages and preserves direction without duplicating inverse records', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/linearapi.js');
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const id = '12ab0000-1234-1234-1234-123456789abc';
+  const block = { id: 'block', type: 'blocks', issue: { id: 'pump' }, relatedIssue: { id: 'valve' } };
+  const outside = { id: 'outside', type: 'related', issue: { id: 'other-team' }, relatedIssue: { id: 'valve' } };
+  const calls = [];
+  const request = async (_url, { body }) => {
+    if (!body.query.includes('query IssueRelations')) {
+      return { data: { team: { id, name: 'Pumps', issues: {
+        nodes: [{ id: 'pump', title: 'Check pump' }, { id: 'valve', title: 'Open valve' }],
+        pageInfo: { hasNextPage: false },
+      } } } };
+    }
+    const { issueId, after } = body.variables;
+    const key = body.query.includes('inverseRelations(') ? 'inverseRelations' : 'relations';
+    calls.push([issueId, key, after]);
+    const more = issueId === 'valve' && key === 'inverseRelations' && !after;
+    const nodes = issueId === 'pump' && key === 'relations' ? [block] : more ? [block] : after ? [outside] : [];
+    return { data: { issue: { id: issueId, [key]: {
+      nodes, pageInfo: { hasNextPage: more, endCursor: 'next' },
+    } } } };
+  };
+  const credentials = { token: 'fixture' };
+  const result = parseLinearApi(await fetch(credentials, id, request, ['dependencies']), ['dependencies']);
+  assert.deepEqual(result.tasks[0].dependencies, [{ ref: 'valve', type: 'blocks' }]);
+  assert.equal(result.tasks[1].dependencies, undefined);
+  assert.equal(result.unsupported.length, 1);
+  assert.ok(calls.some(call => call[0] === 'valve' && call[1] === 'inverseRelations' && call[2] === 'next'));
+  const count = calls.length;
+  await fetchForSync(credentials, id, request);
+  assert.equal(calls.length, count);
+});
