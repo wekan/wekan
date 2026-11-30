@@ -26,6 +26,7 @@ const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
 const { dataHealthDetailRows } = require('/models/lib/dataHealth');
 const { activityNotificationReport } = require('/server/lib/activityNotificationReport');
 const { emailOutboxCsvRows } = require('/server/lib/emailOutboxReport');
+const { interruptedRunCsvRows } = require('/server/lib/importRuns');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -168,6 +169,13 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     const report = { jobs: collection('notificationEmailJobs'), controls: collection('notificationEmailControls'),
       users: collection('users') };
     for await (const row of emailOutboxCsvRows(report, MAX_ROWS)) {
+      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+    }
+    res.end();
+    return;
+  }
+  if (match[1] === 'interrupted-imports') {
+    for await (const row of interruptedRunCsvRows({ db: getRawDb(), limit: MAX_ROWS })) {
       if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
     }
     res.end();

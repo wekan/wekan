@@ -529,6 +529,8 @@ template(name="interruptedImports")
   section.interrupted-imports
     h2 {{_ 'interrupted-import-heading'}}
     p.quiet {{_ 'interrupted-import-description'}}
+    each csvLinks
+      a.js-interrupted-import-csv(href=url download) {{_ labelKey}}
     if error
       p.error(role="alert") {{error}}
     if rows.length

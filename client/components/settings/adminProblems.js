@@ -2089,6 +2089,7 @@ Template.interruptedImports.onCreated(function () {
   this.load();
 });
 Template.interruptedImports.helpers({
+  csvLinks() { return adminCsvLinks([{ name: 'interrupted-imports', labelKey: 'export-csv' }]); },
   error() { return Template.instance().error.get(); },
   busy() { return Template.instance().busy.get(); },
   truncated() { return Template.instance().result.get().truncated; },

@@ -80,17 +80,29 @@ test(`administrator discards an interrupted import in Recovery, once, and nothin
 
 }
 
-test('administrator keeps an interrupted import as it is', async ({ page, adminUser }) => {
+test('administrator keeps an interrupted import as it is', async ({ page, adminUser, user }) => {
   const seeded = seedInterrupted(adminUser.id);
   try {
     await loginWithToken(page, adminUser.id, adminUser.token);
     await navigateInApp(page, '/admin/problems/recovery');
     const row = page.locator(`.interrupted-imports tr[data-run="${seeded.runId}"]`);
     await expect(row.locator('.js-interrupted-import-keep')).toBeEnabled();
+    const csvLink = page.locator('.js-interrupted-import-csv');
+    await expect(csvLink).toBeVisible();
+    const url = await csvLink.getAttribute('href');
+    const response = await page.request.get(url);
+    expect(response.status()).toBe(200);
+    const csv = await response.text();
+    expect(csv).toContain('run id,board id,board title,board exists,source,state');
+    expect(csv).toContain(`${seeded.runId},${seeded.boardId},`);
+    expect(csv).toContain('yes,trello,interrupted,running,createCards,');
+    expect(csv).not.toContain('Imported one');
+    expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
     page.once('dialog', dialog => dialog.accept());
     await row.locator('.js-interrupted-import-keep').click();
     await expect(row).toHaveCount(0);
     expect(db.findOne('importRuns', { _id: seeded.runId })).toMatchObject({ state: 'kept', decision: 'keep' });
+    expect(await (await page.request.get(url)).text()).not.toContain(seeded.runId);
     expect(db.countDocuments('cards', { boardId: seeded.boardId })).toBe(3);
     expect(db.countDocuments('recoveryEvents', { type: 'import-kept', detail: { $regex: seeded.runId } })).toBe(1);
     // A kept import is not discarded afterwards.

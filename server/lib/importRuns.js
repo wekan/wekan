@@ -146,12 +146,23 @@ function describeRun(run, { board, counts, scrum }) {
 
 // Problems -> Recovery: every run waiting for a decision, or whose discard
 // stopped halfway, with what its board holds now.
+function interruptedRunsCursor(db) {
+  return db.collection('importRuns').find({ state: { $in: ['interrupted', 'discarding'] } })
+    .sort({ interruptedAt: 1, _id: 1 });
+}
+
 async function listInterruptedRuns({ db, limit = LIST_LIMIT }) {
-  const rows = await db.collection('importRuns').find({ state: { $in: ['interrupted', 'discarding'] } })
-    .sort({ interruptedAt: 1, _id: 1 }).limit(limit + 1).toArray();
+  const rows = await interruptedRunsCursor(db).limit(limit + 1).toArray();
   const result = [];
   for (const run of rows.slice(0, limit)) result.push(describeRun(run, await describeBoard({ db, boardId: run.boardId })));
   return { rows: result, truncated: rows.length > limit };
+}
+
+async function* interruptedRunCsvRows({ db, limit }) {
+  const cursor = interruptedRunsCursor(db).limit(limit);
+  for await (const run of cursor) {
+    yield describeRun(run, await describeBoard({ db, boardId: run.boardId }));
+  }
 }
 
 // A Scrum stage still being written, or claimed by the offline recovery
@@ -325,6 +336,6 @@ function describeInterruption(run, { counts, scrum, board } = {}) {
   return parts.join(' ');
 }
 
-module.exports = { startRun, touchRun, finishRun, failRun, scanRuns, listInterruptedRuns, describeBoard,
+module.exports = { startRun, touchRun, finishRun, failRun, scanRuns, listInterruptedRuns, interruptedRunCsvRows, describeBoard,
   describeInterruption, discardRun, keepRun, sweepBoard, trackImport, instrumentCreator, newBoardId, BOARD_OWNED, DEFAULT_STALE_MS, HEARTBEAT_MS,
   RETENTION_MS, RUN_ID };
