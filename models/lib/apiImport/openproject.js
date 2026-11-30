@@ -45,7 +45,7 @@ async function optionalCollection(get, path, filters) {
   }
 }
 
-async function readWorkPackageDetails(get, workPackage, fields) {
+async function readWorkPackageDetails(get, workPackage, fields, requireComplete) {
   if (!/^[1-9]\d*$/.test(String(workPackage.id))) throw new Error('Invalid OpenProject work package ID');
   const path = `/api/v3/work_packages/${workPackage.id}`;
   const embedded = { ...workPackage._embedded };
@@ -56,18 +56,19 @@ async function readWorkPackageDetails(get, workPackage, fields) {
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
     if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
-    if (Array.isArray(initial) || (Array.isArray(initial?.elements) && initial.total === initial.elements.length)) continue;
-    const rows = await optionalCollection(get, `${path}/${key}`);
+    if (!requireComplete && (Array.isArray(initial) ||
+        (Array.isArray(initial?.elements) && initial.total === initial.elements.length))) continue;
+    const rows = await (requireComplete ? collection : optionalCollection)(get, `${path}/${key}`);
     if (rows) embedded[key] = rows;
   }
   return { ...workPackage, _embedded: embedded };
 }
 
-export async function readOpenProjectWorkPackageDetails(get, workPackages, fields) {
+export async function readOpenProjectWorkPackageDetails(get, workPackages, fields, { requireComplete = false } = {}) {
   const elements = [];
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, workPackage, fields))));
+      .map(workPackage => readWorkPackageDetails(get, workPackage, fields, requireComplete))));
   }
   return elements;
 }

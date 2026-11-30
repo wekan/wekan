@@ -96,8 +96,8 @@ test('apply: after a successful run only, never fatal, through hooked collection
   assert.strictEqual((sync.match(/return withSourceDetails\(\{/g) || []).length, 2, 'both success paths');
   assert.match(sync, /if \(!source\.issueDetails && !selectedComments\) return result;/);
   assert.doesNotMatch(apply, /Cards\.direct\./, 'card changes still use the history hooks');
-  assert.match(apply, /if \(redmineComments\)[\s\S]*?CardComments\.direct\.updateAsync/);
-  assert.match(apply, /startsWith\('redmine:'\)[\s\S]*?CardComments\.direct\.removeAsync/);
+  assert.match(apply, /if \(mirrorsComments\)[\s\S]*?CardComments\.direct\.updateAsync/);
+  assert.match(apply, /ownedCommentId\.test[\s\S]*?CardComments\.direct\.removeAsync/);
   assert.match(apply, /fetchImportedAttachment\(file\.url\)/);
   assert.match(apply, /Attachments\.writeAsync\(downloaded\.buffer, \{[\s\S]*?syncUrl: file\.url[\s\S]*?\}, true\)/);
 });

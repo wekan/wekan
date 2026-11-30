@@ -47,7 +47,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
-  const redmineComments = commentsOnly && source.type === 'redmineapi';
+  const mirrorsComments = commentsOnly && ['redmineapi', 'openproject'].includes(source.type);
+  const ownedCommentId = source.type === 'redmineapi' ? /^redmine:[1-9]\d*$/ : /^[1-9]\d*$/;
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
@@ -98,8 +99,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     for (const comment of plan.updateComments) {
       if (commentsOnly) await assertCurrent();
       // eslint-disable-next-line no-await-in-loop
-      if (redmineComments) {
-        // The run owns only its Redmine-synced copies, even when a different
+      if (mirrorsComments) {
+        // The run owns only its synced copies, even when a different
         // board member started the run. Keep edits fenced to the snapshot.
         const previous = cardComments.find(row => row._id === comment._id);
         counts.comments += await CardComments.direct.updateAsync({
@@ -110,10 +111,10 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });
       counts.comments += 1;
     }
-    if (redmineComments && Array.isArray(task.comments)) {
+    if (mirrorsComments && Array.isArray(task.comments)) {
       const visibleIds = new Set(task.comments.map(comment => String(comment.externalId)));
       for (const comment of cardComments) {
-        if (!comment.syncCommentId?.startsWith('redmine:') || visibleIds.has(comment.syncCommentId)) continue;
+        if (!ownedCommentId.test(comment.syncCommentId) || visibleIds.has(comment.syncCommentId)) continue;
         await assertCurrent();
         counts.comments += await CardComments.direct.removeAsync({
           _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,

@@ -100,7 +100,9 @@ Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
 For OpenProject, select **Comments** to mirror public work package comments.
-Edits update the matching card comment. Internal notes stay in OpenProject.
+Edits update the matching card comment. A successful activity fetch removes
+synced copies that are no longer public. If the fetch fails, WeKan keeps the
+last synced copies.
 Redmine also supports **Comments**. It mirrors public journal notes and
 removes synced copies that disappear from the public journal.
 

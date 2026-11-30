@@ -36,6 +36,10 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/work_packages/1/activities') {
+      if (openProjectActivities === null) {
+        res.writeHead(403).end();
+        return;
+      }
       const elements = openProjectActivities || [];
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
@@ -243,6 +247,15 @@ test('OpenProject List Sync mirrors public comments by activity ID', async ({ pa
     expect(comments()).toHaveLength(1);
     expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
+    const activities = openProjectActivities;
+    openProjectActivities = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('HTTP 403') });
+    expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
+    db.insertOne('card_comments', { _id: 'openproject-local-note', cardId, boardId: board.boardId, text: 'Local note' });
+    openProjectActivities = activities;
+    openProjectActivities[0].internal = true;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(comments().map(comment => comment.text)).toEqual(['Local note']);
   } finally {
     openProjectActivities = undefined;
     db.deleteMany('listSyncCredentials', { listId });
