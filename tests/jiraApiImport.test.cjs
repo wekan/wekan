@@ -89,10 +89,39 @@ test('Jira Sync paginates public comments and checks project, issue and comment 
     externalId: 'jira:101', text: 'Public note', authorName: 'Alice', date: '2026-11-30T00:00:00Z',
   }]);
   assert.deepEqual(synced.tasks[1].comments, []);
-  await assert.rejects(readJiraSyncComments(async () => ({ key: 'DEMO', projectTypeKey: 'service_desk' }),
-    3, 'DEMO', { issues }), /Software or Business/);
+  await assert.rejects(readJiraSyncComments(async () => ({ key: 'DEMO', projectTypeKey: 'unknown' }),
+    3, 'DEMO', { issues }), /Software, Business or Service Management/);
   await assert.rejects(readJiraSyncComments(get, 3, 'DEMO', { issues: [{ key: 'OTHER-1' }] }), /Unexpected/);
   await assert.rejects(readJiraSyncComments(async path => path.includes('/project/')
     ? { key: 'DEMO', projectTypeKey: 'business' }
     : { startAt: 0, total: 1, comments: [{ id: 'bad' }] }, 2, 'DEMO', { issues }), /Invalid Jira comment ID/);
+});
+
+test('Jira Sync reads only explicitly public Service Management request comments', async () => {
+  const { readJiraSyncComments } = await import('../models/lib/apiImport/jira.js');
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const scope = { issues: [{ key: 'DESK-1', fields: { security: null } }] };
+  const getProject = { key: 'DESK', projectTypeKey: 'service_desk' };
+  const get = async path => {
+    if (path === '/rest/api/3/project/DESK') return getProject;
+    const { pathname, searchParams } = new URL(path, 'https://example.test');
+    assert.equal(pathname, '/rest/servicedeskapi/request/DESK-1/comment');
+    assert.equal(searchParams.get('public'), 'true');
+    assert.equal(searchParams.get('internal'), 'false');
+    const start = Number(searchParams.get('start'));
+    if (start === 0) return {
+      start, isLastPage: false,
+      values: [{ id: '101', public: false, body: 'Internal' }, { id: '102', body: 'Unknown' }],
+      _links: { next: 'https://example.test/private' },
+    };
+    assert.equal(start, 2);
+    return { start, isLastPage: true, values: [{ id: '103', public: true, body: 'Customer reply',
+      created: { iso8601: '2026-11-30T00:00:00Z' } }] };
+  };
+  const result = parseJira(await readJiraSyncComments(get, 3, 'DESK', scope));
+  assert.deepEqual(result.tasks[0].comments, [{
+    externalId: 'jira:103', text: 'Customer reply', authorName: undefined, date: '2026-11-30T00:00:00Z',
+  }]);
+  await assert.rejects(readJiraSyncComments(async path => path.includes('/project/') ? getProject :
+    { start: 0, isLastPage: false, values: [] }, 2, 'DESK', scope), /Incomplete/);
 });

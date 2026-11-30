@@ -8,7 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
-let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments;
+let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -176,10 +176,25 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt, total: jiraComments.length, comments }));
       return;
     }
+    if (url.pathname === '/rest/api/2/project/DESK') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'DESK', projectTypeKey: 'service_desk' }));
+      return;
+    }
+    if (url.pathname === '/rest/servicedeskapi/request/DESK-1/comment') {
+      if (url.searchParams.get('public') !== 'true' || url.searchParams.get('internal') !== 'false') {
+        res.writeHead(400).end();
+        return;
+      }
+      const start = Number(url.searchParams.get('start'));
+      const values = jiraServiceComments.slice(start, start + 1);
+      const isLastPage = start + values.length === jiraServiceComments.length;
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ start, values, isLastPage }));
+      return;
+    }
     const project = url.searchParams.get('jql')?.replace('project=', '');
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
-    const issues = emptyProjects.has(project) ? [] : [{ key: project === 'COMMENTS' ? 'COMMENTS-1' : 'SAME-1', fields: {
+    const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'DATES' && dueDates.has('jira') ? { duedate: dueDates.get('jira') } : {}),
@@ -586,6 +601,35 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
   } finally {
     db.deleteOne('card_comments', { _id: localCommentId });
     jiraComments = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync mirrors public Service Management comments', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const config = { type: 'jira', url: base, projectKey: 'DESK', token: 'fixture', fields: ['title', 'comments'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  try {
+    jiraServiceComments = [
+      { id: '202', body: 'Internal agent note', public: false },
+      { id: '203', body: 'Customer reply', public: true, author: { displayName: 'Alice' },
+        created: { iso8601: '2026-11-30T00:00:00Z' } },
+    ];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    const cardId = db.findOne('cards', { listId, syncExternalId: 'DESK-1' })._id;
+    const comments = () => db.find('card_comments', { cardId });
+    expect(comments()).toHaveLength(1);
+    expect(comments()[0]).toMatchObject({ syncCommentId: 'jira:203', text: 'Alice: Customer reply' });
+    await page.locator('.minicard-title').filter({ hasText: 'DESK-1' }).click();
+    await expect(page.getByText('Alice: Customer reply', { exact: true })).toBeVisible();
+    jiraServiceComments[1].public = false;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(comments()).toEqual([]);
+    await expect(page.getByText('Alice: Customer reply', { exact: true })).toHaveCount(0);
+  } finally {
+    jiraServiceComments = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

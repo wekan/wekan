@@ -49,6 +49,34 @@ async function issueRecords(get, path, key) {
   throw new Error('Jira issue detail pagination did not finish');
 }
 
+async function readJiraServiceRequestComments(get, issueKey) {
+  const path = `/rest/servicedeskapi/request/${issueKey}/comment`;
+  const comments = [];
+  const seen = new Set();
+  let start = 0;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result = await get(`${path}?start=${start}&limit=100&public=true&internal=false`);
+    const rows = result?.values;
+    if (!Array.isArray(rows) || result.start !== start || typeof result.isLastPage !== 'boolean' ||
+        start + rows.length > MAX_ISSUES) {
+      throw new Error('Invalid Jira service request comments page');
+    }
+    for (const row of rows) {
+      if (typeof row?.id !== 'string' || !/^[1-9]\d*$/.test(row.id) || seen.has(row.id)) {
+        throw new Error('Invalid or repeated Jira service request comment');
+      }
+      seen.add(row.id);
+      // Agents can read internal comments. Require an explicit public flag
+      // even when the server accepts the request's visibility filters.
+      if (row.public === true) comments.push({ ...row, created: row.created?.iso8601 });
+    }
+    if (result.isLastPage) return comments;
+    if (!rows.length) throw new Error('Incomplete Jira service request comments');
+    start += rows.length;
+  }
+  throw new Error('Jira service request comment pagination did not finish');
+}
+
 export async function readJiraSyncComments(get, version, projectKey, result) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) {
     throw new Error('Invalid Jira project key');
@@ -57,8 +85,8 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
   const base = `/rest/api/${version}`;
   const project = await get(`${base}/project/${projectKey}`);
   if (typeof project?.key !== 'string' || project.key.toUpperCase() !== projectKey.toUpperCase() ||
-      !['software', 'business'].includes(project.projectTypeKey)) {
-    throw new Error('Jira comment sync requires a Software or Business project');
+      !['software', 'business', 'service_desk'].includes(project.projectTypeKey)) {
+    throw new Error('Jira comment sync requires a Software, Business or Service Management project');
   }
   const issues = [];
   let count = 0;
@@ -68,8 +96,12 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
         !/^[1-9]\d*$/.test(issue.key.slice(prefix.length))) {
       throw new Error('Unexpected Jira comment source issue');
     }
-    const comments = issue.fields?.security ? [] :
-      (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments')).comments;
+    let comments = [];
+    if (!issue.fields?.security) {
+      comments = project.projectTypeKey === 'service_desk'
+        ? await readJiraServiceRequestComments(get, issue.key)
+        : (await issueRecords(get, `${base}/issue/${issue.key}/comment`, 'comments')).comments;
+    }
     count += comments.length;
     if (count > MAX_ISSUES) throw new Error('Jira comment sync limit exceeded');
     if (comments.some(comment => !/^[1-9]\d*$/.test(comment.id))) throw new Error('Invalid Jira comment ID');

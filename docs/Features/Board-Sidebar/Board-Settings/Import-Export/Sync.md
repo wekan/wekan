@@ -125,8 +125,9 @@ lose formatting from an existing Jira description or a WeKan edit.
 For Jira Software and Business projects, select **Comments** to mirror
 unrestricted issue comments. Edits replace the corresponding card comment,
 and a successful refresh removes synced comments that are no longer visible.
-Comments added in WeKan stay on the card. Jira Service Management projects
-and issues with an issue security level are excluded from comment sync.
+Comments added in WeKan stay on the card. For Jira Service Management,
+**Comments** mirrors public customer request comments through the request
+API. Issues with an issue security level are excluded from comment sync.
 
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
