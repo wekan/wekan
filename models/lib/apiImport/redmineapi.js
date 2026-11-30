@@ -53,7 +53,7 @@ function journalComment(journal) {
   return text ? { text, author: journal.user?.name, date: journal.created_on } : null;
 }
 
-async function readComments(credentials, request, issues, projectId) {
+async function readComments(credentials, request, issues, projectId, forSync) {
   const concurrency = 6;
   for (let offset = 0; offset < issues.length; offset += concurrency) {
     await Promise.all(issues.slice(offset, offset + concurrency).map(async issue => {
@@ -62,12 +62,24 @@ async function readComments(credentials, request, issues, projectId) {
           !Array.isArray(detail.journals)) {
         throw new Error('Redmine did not return the selected issue journals');
       }
-      issue.comments = detail.journals.map(journalComment).filter(Boolean);
+      if (!forSync) {
+        issue.comments = detail.journals.map(journalComment).filter(Boolean);
+        return;
+      }
+      const ids = new Set();
+      issue.comments = detail.journals.flatMap(journal => {
+        const text = typeof journal?.notes === 'string' ? journal.notes.trim() : '';
+        if (journal?.private_notes !== false || !text) return [];
+        const id = String(journal.id ?? '');
+        if (!validId(id) || ids.has(id)) throw new Error('Invalid or repeated Redmine journal ID');
+        ids.add(id);
+        return [{ externalId: `redmine:${id}`, text, author: journal.user?.name, date: journal.created_on }];
+      });
     }));
   }
 }
 
-export async function fetch(credentials, id, request, fields) {
+export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!validId(id)) throw new Error('Invalid Redmine project ID');
   const { project } = await get(credentials, request, `projects/${id}`) || {};
   if (String(project?.id) !== String(id) || typeof project.name !== 'string') {
@@ -84,14 +96,15 @@ export async function fetch(credentials, id, request, fields) {
   if (issues.some(issue => String(issue.project?.id) !== String(id) || typeof issue.subject !== 'string' || !issue.subject.trim())) {
     throw new Error('Redmine returned an invalid issue or an issue outside the selected project');
   }
-  if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id);
+  if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues, id, forSync);
   return { project, issues };
 }
 
 export async function fetchForSync(credentials, id, request, fields) {
   const dependencies = fields?.includes('dependencies');
   const data = await fetch(credentials, id, request,
-    dependencies ? ['title', 'description', 'dependencies'] : ['title', 'description']);
+    ['title', 'description', ...(dependencies ? ['dependencies'] : []),
+      ...(fields?.includes('comments') ? ['comments'] : [])], { forSync: true });
   // A missing relation array must not be mistaken for an upstream deletion.
   if (dependencies && data.issues.some(issue => !Array.isArray(issue.relations) ||
     issue.relations.some(relation => !validId(relation?.issue_id) || !validId(relation?.issue_to_id) ||

@@ -101,6 +101,8 @@ UTC offset.
 
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. Internal notes stay in OpenProject.
+Redmine also supports **Comments**. It mirrors public journal notes and
+removes synced copies that disappear from the public journal.
 
 For Jira and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores

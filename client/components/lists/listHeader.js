@@ -43,7 +43,7 @@ import {
 // a source the backend would reject.
 import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 // The services WeKan imports from through their API, as Sync sources.
-import { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 import { fromNow } from '/imports/lib/dateUtils';
@@ -949,7 +949,8 @@ const syncFieldChoices = type => (type === 'jira'
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
-        ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : [])]
+        ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
+        ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : [])]
     : type === 'todoistapi' ? ['title', 'description', 'comments']
     : ['googletasks', 'mstodo'].includes(type) ? ['title', 'description', 'dueDate']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js

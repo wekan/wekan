@@ -47,6 +47,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
+  const redmineComments = commentsOnly && source.type === 'redmineapi';
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
@@ -70,9 +71,10 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   for (const card of cards) {
     if (pendingCards.has(card._id)) continue;
     const task = byExternalId.get(String(card.syncExternalId));
+    const cardComments = comments.filter(comment => comment.cardId === card._id);
     const plan = planIssueDetails({
       card, task, labelIdByName,
-      comments: comments.filter(c => c.cardId === card._id),
+      comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     });
     if (!commentsOnly && Object.keys(plan.set).length) {
@@ -96,8 +98,27 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     for (const comment of plan.updateComments) {
       if (commentsOnly) await assertCurrent();
       // eslint-disable-next-line no-await-in-loop
+      if (redmineComments) {
+        // The run owns only its Redmine-synced copies, even when a different
+        // board member started the run. Keep edits fenced to the snapshot.
+        const previous = cardComments.find(row => row._id === comment._id);
+        counts.comments += await CardComments.direct.updateAsync({
+          _id: previous._id, boardId: list.boardId, cardId: card._id, syncCommentId: previous.syncCommentId, text: previous.text,
+        }, { $set: { text: comment.text } });
+        continue;
+      }
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });
       counts.comments += 1;
+    }
+    if (redmineComments && Array.isArray(task.comments)) {
+      const visibleIds = new Set(task.comments.map(comment => String(comment.externalId)));
+      for (const comment of cardComments) {
+        if (!comment.syncCommentId?.startsWith('redmine:') || visibleIds.has(comment.syncCommentId)) continue;
+        await assertCurrent();
+        counts.comments += await CardComments.direct.removeAsync({
+          _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
+        });
+      }
     }
     for (const file of commentsOnly ? [] : plan.files) {
       if (downloads >= MAX_DOWNLOADS_PER_RUN) break;

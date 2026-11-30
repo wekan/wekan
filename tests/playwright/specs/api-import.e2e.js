@@ -346,6 +346,8 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let relations = [relation];
   let includeRelations;
   let parent = { id: 12 };
+  let note = 'Pump inspected';
+  let privateNote = false;
   const server = http.createServer((req, res) => {
     if (req.headers['x-redmine-api-key'] !== token) {
       res.writeHead(401).end();
@@ -358,7 +360,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
       '/projects.json': { offset: 0, total_count: 1, projects: [project] },
       '/projects/4.json': { project },
       '/issues/12.json': { issue: { id: 12, project, journals: [
-        { notes: 'Pump inspected', private_notes: false, created_on: '2026-10-01T12:00:00Z',
+        { id: 29, notes: note, private_notes: privateNote, created_on: '2026-10-01T12:00:00Z',
           details: [{ property: 'attr', name: 'subject', old_value: 'Inspect pump', new_value: 'Check pump' }] },
         { notes: 'Private note', private_notes: true },
       ] } },
@@ -397,8 +399,19 @@ test('Redmine imports a selected project and syncs the same source into a list',
     const target = db.findOne('cards', { listId, syncExternalId: '13' });
     expect(original.cardDependencies || []).toEqual([]);
     expect(target.parentIds || []).toEqual([]);
-    await call('setListSyncSource', listId, { type: 'redmineapi', url, projectKey: '4', fields: ['title', 'dependencies', 'subtasks'] });
-    expect(await call('syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 1 });
+    await call('setListSyncSource', listId, { type: 'redmineapi', url, projectKey: '4', fields: ['title', 'dependencies', 'subtasks', 'comments'] });
+    expect(await call('syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 1, details: { comments: 1 } });
+    const sourceComments = () => db.find('card_comments', { cardId: original._id });
+    expect(sourceComments()).toHaveLength(1);
+    const syncedComment = sourceComments()[0];
+    expect(syncedComment).toMatchObject({ text: 'Pump inspected', syncCommentId: 'redmine:29' });
+    db.insertOne('card_comments', { _id: 'redmine-local-note', cardId: original._id, boardId: board.boardId, text: 'Local note' });
+    note = 'Updated upstream';
+    expect(await call('syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(db.findOne('card_comments', { _id: syncedComment._id }).text).toBe(note);
+    privateNote = true;
+    expect(await call('syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(sourceComments().map(comment => comment.text)).toEqual(['Local note']);
     expect(db.findOne('cards', { _id: target._id }).parentIds).toEqual([original._id]);
     expect(includeRelations).toBe(true);
     expect(db.findOne('cards', { _id: original._id }).cardDependencies)
