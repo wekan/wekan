@@ -7,10 +7,14 @@ import CardComments from '/models/cardComments';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
+import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedDate, planImportedLinks } from '/models/lib/importedTaskPlan';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
+const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
+const { sumHours } = require('/models/lib/timeEntries');
+const { isCalendarDate } = require('/models/lib/listSyncIssueDueDates');
 const { importPlacementError } = require('/models/lib/importPlacement');
 
 // Import a WeKan export INTO an existing board, beside the thing whose menu it
@@ -310,7 +314,12 @@ class ScopedImporter {
         if (mapped.length) toCreate.customFields = mapped;
       }
 
+      const entries = this._worklogEntries(card, toCreate.spentTime);
+      if (entries.length) toCreate.spentTime = Math.max(toCreate.spentTime || 0, sumHours(entries));
       const newCardId = await Cards.direct.insertAsync(toCreate);
+      for (const entry of entries) {
+        await TimeEntries.insertAsync({ ...entry, boardId: board._id, cardId: newCardId });
+      }
       importedCardIds[index] = newCardId;
       this._cardIdMap[card._id] = newCardId;
       this._cardListId[newCardId] = listId;
@@ -322,6 +331,22 @@ class ScopedImporter {
     await this._importChecklists();
     await this._importComments();
     await this._importAttachments();
+  }
+
+  _worklogEntries(card, spentTime) {
+    if (!this.hasField('dates') || !Array.isArray(card.worklogs)) return [];
+    const people = this.hasField('people');
+    const notes = this.hasField('comments');
+    const logs = card.worklogs.filter(Boolean).map(log => {
+      const authorName = log.authorName || log.author;
+      return {
+        seconds: log.seconds,
+        day: isCalendarDate(log.day) ? log.day : null,
+        ...(people && typeof authorName === 'string' ? { authorName } : {}),
+        ...(notes && typeof log.note === 'string' ? { note: log.note } : {}),
+      };
+    });
+    return jiraTimeEntries(logs, {}, spentTime).filter(entry => entry.hours <= 10000);
   }
 
   async _importCardLinks(cards, importedCardIds) {

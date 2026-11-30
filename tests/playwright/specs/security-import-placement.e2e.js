@@ -104,15 +104,18 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
   try {
     const sources = [
       { names: { customfield_11: 'Points' }, issues: [
-        { key: 'J-1', fields: { summary: 'Jira parent', labels: ['Review', 'Unmatched'], customfield_11: 7, comment: { comments: [{ body: 'Imported comment' }] },
+        { key: 'J-1', fields: { summary: 'Jira parent', timespent: 7200, worklog: { worklogs: [
+          { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
+        ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, comment: { comments: [{ body: 'Imported comment' }] },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
           issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
       ] },
       { _embedded: { elements: [
-        { id: 1, subject: 'OpenProject parent', _links: { customField1: { title: 'Public' } },
+        { id: 1, subject: 'OpenProject parent', spentTime: 'PT2H', _links: { customField1: { title: 'Public' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
-            activities: [{ details: [{ raw: 'Imported change' }] }] } },
+            activities: [{ details: [{ raw: 'Imported change' }] }],
+            timeEntries: [{ hours: 'PT2H', spentOn: '2028-03-02', comment: { raw: 'OpenProject work' } }] } },
         { id: 2, subject: 'OpenProject child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
       ] } },
     ];
@@ -144,6 +147,15 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       expect(card(childTitle)).toMatchObject({ parentId: parent._id, listId: target.listId, swimlaneId: target.swimlaneId });
     }
     const jira = card(pairs[0][0]);
+    const time = id => db.find('timeEntries', { boardId: board.boardId, cardId: id });
+    expect(jira.spentTime).toBe(2);
+    expect(time(jira._id)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ hours: 1, date: '2028-02-29', note: 'Jira work' }),
+      expect.objectContaining({ hours: 1, source: 'legacy' }),
+    ]));
+    expect(time(card(pairs[1][0])._id)).toEqual([expect.objectContaining({
+      hours: 2, date: '2028-03-02', note: 'OpenProject work',
+    })]);
     expect(jira.labelIds).toEqual([label]);
     expect(jira.customFields).toContainEqual({ _id: points, value: 7 });
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
@@ -151,6 +163,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
   } finally {
+    db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { _id: { $in: [points, choice] } });
   }
 });

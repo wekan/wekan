@@ -18,6 +18,7 @@ function jiraTasks(document) {
       comments: extra.comments,
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: extra.custom_fields,
+      worklogs: extra.worklogs,
       checklists: extra.checklists,
       date_creation: issue.fields.created,
       dependencies: (Array.isArray(issue.fields.issuelinks) ? issue.fields.issuelinks : [])
@@ -75,7 +76,7 @@ export function scopedExternalDocument(document) {
       cardDependencies: (task.dependencies || []).map(dep => ({ cardId: references.get(String(dep.ref)), type: dep.type }))
         .filter(dep => dep.cardId),
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
-      spentTime: task.spentTime, requestedBy: task.requested_by,
+      spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
     });
     for (const comment of task.comments || []) {
       const note = importedComment(comment);
