@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8b4add855f641f6cf3ee7e7c5ac3f18de368456a">Write supported descriptions back to Jira Cloud</a>. Thanks to xet7.</summary>
+
+Convert supported Markdown to ADF, including headings, code blocks and
+common inline formatting. Report conversions that would lose formatting.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/071d26587511a6cd909f36ee445e7a37da795c5b">Preserve headings and code blocks from Jira Cloud</a>. Thanks to xet7.</summary>
 
 Convert ADF headings and code blocks to Markdown when reading Jira
