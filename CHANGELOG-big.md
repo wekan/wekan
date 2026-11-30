@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/442e6841ce770dc19735811583d78c873cb6e4fe">Share scoped Jira and OpenProject file format catalog</a>. Thanks to xet7.</summary>
+
+Scoped import and export share the list of supported external JSON
+formats. The file chooser identifies ZIP imports as WeKan archives.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7dd303c6d002e3a8c7a5081fd1da7fabf996a606">Map time entry authors in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
 
 With People and Dates selected, scoped imports can map time entry authors
