@@ -242,6 +242,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/188b6cbabf99962825a3654310c009876c119946">Mirror visible time entries on synced cards</a>. Thanks to xet7.</summary>
+
+Select Time by day to display completed OpenProject entries in the card's
+Time section. Local time entries and billing are separate.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/31e933a00fd90d37dd41923fb14859ae97e62e6c">Write selected work package dates back</a>. Thanks to xet7.</summary>
 
 Enable write-back with Start Date or Due Date selected to send local
