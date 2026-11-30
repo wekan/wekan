@@ -356,6 +356,14 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/106105876f702164762d70417a9d3a62aa91e223">Preview Jira label changes</a>. Thanks to xet7.</summary>
+
+Preview marks cards whose Jira labels would change without showing the
+label names or changing the board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/299a3090a25d66af693aead3d3ae69de8291e202">Mirror Jira issue labels</a>. Thanks to xet7.</summary>
 
 Select Labels to apply the source issue's labels to the synced card.
