@@ -705,6 +705,16 @@ existing OpenProject importer uses that data to create a board.
 
 This release fixes the following bugs:
 
+**OpenProject import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ac577d43e26bf57736be853d15b03976dfb25da8">Fetch work package relations without redirects</a>. Thanks to xet7.</summary>
+
+Fetch missing relations through the paginated API endpoint and preserve
+relations already included with the work packages.
+
+</details>
+
 **Release tools**
 
 <details>
