@@ -706,6 +706,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4b180a37d8397ee16a36b4c3c487304478aa4feb">Mirror observed versions as labels</a>. Thanks to xet7.</summary>
+
+Select Labels to mirror observed version names. An empty version list removes
+the labels added by Sync. A missing or incomplete list leaves them intact.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/947220845ac056b6338a3e466839ae39d8a8c2a1">Apply the global export setting to time entry CSV</a>. Thanks to xet7.</summary>
 
 Disabling export hides the CSV button and blocks CSV requests. Editors
