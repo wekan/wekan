@@ -134,6 +134,7 @@ security level are excluded from comment sync.
 For Jira, select **Labels** to mirror issue labels onto WeKan cards. Sync
 creates missing board labels and only removes labels it applied. A label
 already on the card stays locally owned, even if Jira uses the same name.
+Preview marks cards whose labels would change without showing label names.
 
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version

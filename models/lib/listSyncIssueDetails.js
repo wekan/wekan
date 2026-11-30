@@ -50,6 +50,14 @@ function issueLabelNames(task) {
     .filter(name => name && !NOT_LABELS.test(name) && !seen.has(name) && seen.add(name));
 }
 
+function jiraIssueLabelNames(task) {
+  return task.tags.map(name => name.trim());
+}
+
+function boardLabelIdsByName(labels) {
+  return new Map((labels || []).filter(label => label?.name).map(label => [label.name, label._id]));
+}
+
 /** A stable colour for a label sync has to create, the same every run. */
 function labelColor(name) {
   let hash = 0;
@@ -158,6 +166,8 @@ module.exports = {
   ISSUE_DETAIL_SOURCES,
   MAX_DOWNLOADS_PER_RUN,
   issueLabelNames,
+  jiraIssueLabelNames,
+  boardLabelIdsByName,
   labelColor,
   issueStateOf,
   commentText,

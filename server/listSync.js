@@ -48,7 +48,7 @@ import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, r
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
 const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
-const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries } = require('/server/lib/listSyncPreview');
+const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
@@ -283,6 +283,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   };
   await assertCurrent();
   const externalTasks = selectSyncTextFields(parsed.tasks, source.fields);
+  const selectedJiraLabels = source.type === 'jira' && source.fields?.includes('labels');
 
   // A response fetched for a previous configuration must not start a new
   // reconcile after a source switch or disconnect. Card writes below still
@@ -324,6 +325,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // Compared and written only when the run maps planning.
     ...(planningFields.length ? { scrum: c.scrum, scrumRevision: c.scrumRevision } : {}),
     ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
+    ...(dryRun && selectedJiraLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
   }));
 
@@ -413,12 +415,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     planningCreate = create.filter(row => named.has(row.document._id));
   }
   if (dryRun) {
+    const jiraLabels = selectedJiraLabels ? previewJiraLabels(parsed.tasks,
+      (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, jiraLabels,
       coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -519,7 +523,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
-    const selectedLabels = source.type === 'jira' && source.fields?.includes('labels');
+    const selectedLabels = selectedJiraLabels;
     if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();

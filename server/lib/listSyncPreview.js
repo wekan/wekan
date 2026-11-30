@@ -1,4 +1,18 @@
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
+const { boardLabelIdsByName, jiraIssueLabelNames, planIssueLabels } = require('../../models/lib/listSyncIssueDetails');
+
+function previewJiraLabels(tasks, boardLabels) {
+  const byIssue = new Map(tasks.map(task => [String(task.externalId), jiraIssueLabelNames(task)]));
+  const byName = boardLabelIdsByName(boardLabels);
+  // Give not-yet-created labels distinct IDs for this comparison only.
+  for (const names of byIssue.values()) {
+    for (const name of names) {
+      if (!byName.has(name)) byName.set(name, Symbol());
+    }
+  }
+  return { byIssue, byName };
+}
+
 function sameOpenProjectTimeEntries(card, { entries, omitted }) {
   return (card.openProjectTimeEntriesOmitted || 0) === omitted &&
     JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries);
@@ -55,7 +69,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, jiraLabels }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -70,6 +84,13 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
       updates.set(card._id, [...(updates.get(card._id) || []), 'timeEntries']);
     }
   }
+  if (jiraLabels) {
+    for (const card of cards) {
+      const names = jiraLabels.byIssue.get(String(card.syncExternalId));
+      if (!names || !planIssueLabels(card, names, jiraLabels.byName, true).labelIds) continue;
+      updates.set(card._id, [...(updates.get(card._id) || []), 'labels']);
+    }
+  }
   summary.updated = updates.size;
   summary.archived = plan.toArchive.length;
   const append = item => { summary.total++; if (summary.items.length < 100) summary.items.push(item); };
@@ -77,6 +98,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     title: (task.title || 'Imported item').slice(0, 500), fields: [
       ...SYNC_FIELDS.filter(field => task[field] !== undefined),
       ...(openProjectEntries?.get(String(task.externalId))?.entries.length ? ['timeEntries'] : []),
+      ...(jiraLabels?.byIssue.get(String(task.externalId))?.length ? ['labels'] : []),
     ] });
   for (const [cardId, fields] of updates) {
     const card = byId.get(cardId);
@@ -91,4 +113,4 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   summary.truncated = summary.total > summary.items.length;
   return summary;
 }
-module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries };
+module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels };

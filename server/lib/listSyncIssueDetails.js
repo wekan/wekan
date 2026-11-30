@@ -16,14 +16,14 @@ import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
 const {
-  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, labelColor, planIssueDetails, planIssueLabels,
+  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, jiraIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
 // board lacks.
 async function ensureLabels(boardId, names) {
   let board = await Boards.findOneAsync(boardId);
-  const byName = new Map(((board && board.labels) || []).filter(l => l && l.name).map(l => [l.name, l._id]));
+  const byName = boardLabelIdsByName(board?.labels);
   const missing = [...new Set(names)].filter(name => !byName.has(name));
   if (missing.length && board) {
     for (const name of missing) {
@@ -64,7 +64,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   if (jiraLabels) await assertCurrent();
   const namesForCard = card => {
     const task = byExternalId.get(String(card.syncExternalId));
-    return jiraLabels ? task.tags.map(name => name.trim()) : issueLabelNames(task);
+    return jiraLabels ? jiraIssueLabelNames(task) : issueLabelNames(task);
   };
   const labelIdByName = fullDetails || jiraLabels
     ? await ensureLabels(list.boardId, cards.flatMap(namesForCard)) : new Map();

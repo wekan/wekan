@@ -587,18 +587,35 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
   await expect(page.locator('[data-field="labels"] .materialCheckBox')).toHaveClass(/is-checked/);
   const card = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
   try {
+    jiraLabels = ['only-in-preview'];
+    const creation = await call(page, 'previewListSync', listId);
+    expect(creation.preview.items).toContainEqual(expect.objectContaining({
+      action: 'create', externalId: 'SAME-1', fields: expect.arrayContaining(['labels']),
+    }));
+    expect(JSON.stringify(creation)).not.toContain('only-in-preview');
+    expect(card()).toBeFalsy();
+    expect(db.findOne('boards', { _id: board.boardId }).labels.some(label => label.name === 'only-in-preview')).toBe(false);
     jiraLabels = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 0 } });
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
     jiraLabels = ['local-shared', 'type:remote'];
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'update', externalId: 'SAME-1', fields: ['labels'],
+    }));
+    expect(card().labelIds).toEqual([local._id]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'type:remote');
     expect(card()).toMatchObject({ labelIds: [local._id, remote._id], syncLabelIds: [remote._id] });
+    expect((await call(page, 'previewListSync', listId)).preview.items).toEqual([]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
     jiraLabels = undefined;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('complete issue labels') });
     expect(card().labelIds).toEqual([local._id, remote._id]);
     jiraLabels = [];
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'update', externalId: 'SAME-1', fields: ['labels'],
+    }));
+    expect(card().labelIds).toEqual([local._id, remote._id]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
   } finally {
