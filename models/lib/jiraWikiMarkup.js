@@ -75,7 +75,9 @@ function inline(line, keep) {
 
 function tableRow(line, keep) {
   const header = /^\s*\|\|/.test(line);
-  const cells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '').split(/\|\|?/)
+  const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
+    .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#)[^\[\]|\n]+\]/gi, link => inline(link, keep));
+  const cells = protectedCells.split(/\|\|?/)
     .map(cell => inline(cell.trim(), keep).replace(/\\/g, '\\\\').replace(/\|/g, '\\|'));
   return { header, cells };
 }

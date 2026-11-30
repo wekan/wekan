@@ -194,10 +194,11 @@ function jiraCloudDescription(markdown, previous) {
   return markdownToAdf(markdown);
 }
 
-function wikiInline(nodes) {
+function wikiInline(nodes, { table = false } = {}) {
   return nodes.map(node => {
     if (node.type === 'hardBreak') return '\n';
     let text = node.text;
+    if (table && text.includes('|')) unsupported();
     if (!node.marks?.some(mark => mark.type === 'code') && /[{}\[\]\\]/.test(text)) unsupported();
     let link;
     for (const mark of node.marks || []) {
@@ -230,8 +231,8 @@ function wikiList(block, parents = '') {
 function wikiTable(table) {
   return table.content.map((row, index) => {
     const delimiter = index === 0 ? '||' : '|';
-    const cells = row.content.map(cell => wikiInline(cell.content[0].content || []));
-    if (cells.some(text => /[|\n]/.test(text))) unsupported();
+    const cells = row.content.map(cell => wikiInline(cell.content[0].content || [], { table: true }));
+    if (cells.some(text => text.includes('\n'))) unsupported();
     return delimiter + cells.map(text => text || ' ').join(delimiter) + delimiter;
   }).join('\n');
 }

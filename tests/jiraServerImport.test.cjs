@@ -145,13 +145,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraDataCenterDescription(separated, wikiRule, jiraWikiToMarkdown), wikiRule);
   assertEquivalentDescription(separated, jiraWikiToMarkdown(wikiRule));
 
-  const descriptionTable = '| Item | State |\n| --- | --- |\n| **Build** | Ready |\n| Review | |';
+  const descriptionTable = '| Item | State |\n| --- | --- |\n| **Build** | [Guide](https://example.org/guide) |\n| Review | |';
   const cloudTable = jiraCloudDescription(descriptionTable, null);
   assert.equal(cloudTable.content[0].content[0].content[0].type, 'tableHeader');
   assert.equal(cloudTable.content[0].content[1].content[0].type, 'tableCell');
   assertEquivalentDescription(descriptionTable, jiraTextToMarkdown(cloudTable, adfPlainText));
   assert.equal(jiraCloudDescription('', cloudTable), null);
-  const wikiTable = '||Item||State||\n|*Build*|Ready|\n|Review| |';
+  const wikiTable = '||Item||State||\n|*Build*|[Guide|https://example.org/guide]|\n|Review| |';
   assert.equal(jiraDataCenterDescription(descriptionTable, wikiTable, jiraWikiToMarkdown), wikiTable);
   assertEquivalentDescription(descriptionTable, jiraWikiToMarkdown(wikiTable));
   const mergedTable = structuredClone(cloudTable);
