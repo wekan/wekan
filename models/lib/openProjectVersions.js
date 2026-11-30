@@ -1,3 +1,5 @@
+const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
+
 // An empty targetVersions array explicitly removes all assignments. A missing
 // or malformed field is different from an empty array during List Sync.
 function openProjectVersionLinks(workPackage) {
@@ -19,4 +21,4 @@ function openProjectEmbeddedVersions(workPackage) {
   return legacy && !versions.some(version => String(version?.id) === String(legacy.id)) ? [...versions, legacy] : versions;
 }
 
-module.exports = { openProjectVersionLinks, openProjectEmbeddedVersions };
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions };

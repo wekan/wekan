@@ -205,7 +205,9 @@ OpenProject to a WeKan list. What is left:
   custom field names, work package relations, watchers and linked Scrum
   sprints and versions. OpenProject's multiple target versions are preserved
   by Scrum import, JSON export and List Sync. Import and Sync also read
-  version details embedded on individual work packages.
+  version details embedded on individual work packages. Observed versions
+  round-trip by name as card labels. Mirroring observed versions in List Sync
+  remains open.
   Jira also fetches truncated comment and worklog lists, watchers and remote
   issue links. Other Jira records beyond issue search results and OpenProject
   journals remain.

@@ -11,6 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -108,6 +109,13 @@ function openProjectTimeEntries(item) {
     ...(entry.note ? { comment: { raw: entry.note } } : {}),
     ...(entry.author ? { _links: { user: { title: entry.author } } } : {}),
   }));
+}
+
+function openProjectObservedVersions(item) {
+  const titles = new Set(list(item.labels)
+    .filter(label => typeof label === 'string' && label.startsWith(OPENPROJECT_OBSERVED_VERSION_PREFIX))
+    .map(label => label.slice(OPENPROJECT_OBSERVED_VERSION_PREFIX.length).trim()).filter(Boolean));
+  return titles.size ? { observedInVersions: [...titles].map(title => ({ title })) } : {};
 }
 
 function jiraWorklogs(item) {
@@ -508,6 +516,7 @@ export const formatters = {
             _links: {
               status: { title: i.listTitle },
               ...customLinks,
+              ...openProjectObservedVersions(i),
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
               ...(itemReleaseIds(i).length ? { targetVersions: itemReleaseIds(i)
