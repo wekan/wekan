@@ -1,5 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -564,6 +564,11 @@ export function parseOpenProject(data) {
         delete customTypes[name];
       }
     }
+    const milestone = Object.hasOwn(wp, 'date');
+    if (milestone) {
+      custom[OPENPROJECT_MILESTONE_FIELD] = true;
+      delete customTypes[OPENPROJECT_MILESTONE_FIELD];
+    }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
     if (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0) {
       custom[STORY_POINTS_FIELD] = wp.storyPoints;
@@ -616,7 +621,7 @@ export function parseOpenProject(data) {
       description: wp.description?.raw ?? wp.description?.html ?? '',
       column_name: halTitle(links.status) || wp.status || 'Imported',
       swimlane_name: 'Default',
-      date_due: wp.dueDate || wp.due_date || wp.date,
+      date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       date_started: wp.startDate,
       date_creation: wp.createdAt,
       spent_hours: spentHours,

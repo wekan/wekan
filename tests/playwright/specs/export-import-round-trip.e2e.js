@@ -283,3 +283,36 @@ test('OpenProject relations survive export and import with their types and direc
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('OpenProject milestone dates survive import and JSON export', async ({ request, user }) => {
+  const source = { _embedded: { elements: [
+    { id: 1, subject: 'Scheduled milestone', date: '2028-02-29' },
+    { id: 2, subject: 'Unscheduled milestone', date: null },
+    { id: 3, subject: 'Ordinary work', dueDate: '2028-03-01' },
+  ] } };
+  const imported = await request.post('/api/boards/import/openproject', {
+    headers: headers(user.token), data: { board: source, membersMode: 'me' },
+  });
+  expect(imported.status()).toBe(200);
+  const { _id: boardId } = await imported.json();
+  expect(boardId).toBeTruthy();
+  try {
+    const marker = db.findOne('customFields', { boardIds: boardId, name: 'OpenProject milestone' });
+    expect(marker.type).toBe('checkbox');
+    const scheduled = db.findOne('cards', { boardId, title: 'Scheduled milestone' });
+    expect(scheduled.dueAt).toBe('2028-02-29T00:00:00.000Z');
+    expect(scheduled.customFields).toContainEqual({ _id: marker._id, value: true });
+    const response = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const { _embedded: { elements } } = await response.json();
+    const rows = Object.fromEntries(elements.map(row => [row.subject, row]));
+    expect(rows['Scheduled milestone'].date).toBe('2028-02-29');
+    expect(rows['Scheduled milestone'].dueDate).toBeUndefined();
+    expect(rows['Unscheduled milestone'].date).toBeNull();
+    expect(rows['Ordinary work'].date).toBeUndefined();
+    expect(rows['Ordinary work'].dueDate).toBe('2028-03-01T00:00:00.000Z');
+  } finally {
+    db.deleteMany('customFields', { boardIds: boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

@@ -12,7 +12,7 @@
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -410,8 +410,9 @@ export const formatters = {
       if (!remote || item.customFieldTypes?.[name] !== 'date' || !Number.isFinite(new Date(value).getTime())) return null;
       return remote;
     };
+    const isMilestoneMarker = (name, value) => name === OPENPROJECT_MILESTONE_FIELD && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !workFieldOf(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
       .map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
@@ -427,6 +428,7 @@ export const formatters = {
           const customLinks = {};
           const workPackageFields = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
+            if (isMilestoneMarker(name, value)) continue;
             const workField = workFieldOf(i, name, value);
             if (workField) {
               workPackageFields[workField.remote] = workField.duration ? `PT${Math.round(value * 3600)}S` : value;
@@ -452,7 +454,8 @@ export const formatters = {
             id: ids.get(i.cardId),
             subject: i.title,
             description: { raw: i.description },
-            dueDate: i.dueAt,
+            ...(i.customFields?.[OPENPROJECT_MILESTONE_FIELD] === true
+              ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
             ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
