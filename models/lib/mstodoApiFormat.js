@@ -1,3 +1,5 @@
+import { windowsTimeZones } from './windowsTimeZones.js';
+
 // Microsoft To Do, as models/lib/apiImport/mstodo.js fetches it from
 // Microsoft Graph, read into WeKan's normalized board. Plain JavaScript
 // without Meteor, so tests/mstodoApiImport.test.cjs runs it in Node.
@@ -72,27 +74,57 @@ export function mstodoBodyText(body) {
     .trim();
 }
 
-// A Graph dateTimeTimeZone ({ dateTime: '2026-10-14T00:00:00.0000000',
-// timeZone: 'UTC' }) or an ISO string, as an ISO string; null for none,
-// undefined when it is not a date. Graph answers in UTC unless asked
-// otherwise; a dateTime without an offset is read as UTC.
+const zoneFormats = new Map();
+function zoneFormat(timeZone) {
+  if (zoneFormats.has(timeZone)) return zoneFormats.get(timeZone);
+  const format = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' });
+  if (zoneFormats.size < 256) zoneFormats.set(timeZone, format);
+  return format;
+}
+
+// Resolve an unqualified wall-clock time using all offsets around the day.
+// A skipped spring-forward time has no match, while a fall-back time has two.
+function zonedDate(raw, timeZone) {
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(?:\.(\d+))?)?$/.exec(raw);
+  if (!match) return undefined;
+  const wall = `${match[1]}:${match[2] || '00'}.${(match[3] || '').padEnd(3, '0').slice(0, 3)}Z`;
+  const local = new Date(wall);
+  if (!Number.isFinite(local.getTime()) || local.toISOString() !== wall) return undefined;
+  const assumed = local.getTime();
+  const day = 86400000;
+  try {
+    const format = zoneFormat(timeZone);
+    const offset = instant => {
+      const name = format.formatToParts(instant).find(part => part.type === 'timeZoneName')?.value;
+      if (name === 'GMT') return 0;
+      const value = /^GMT([+-])(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(name);
+      if (!value) return NaN;
+      return (value[1] === '+' ? 1 : -1) * (+value[2] * 3600 + +value[3] * 60 + +(value[4] || 0)) * 1000;
+    };
+    const offsets = new Set([assumed - 2 * day, assumed, assumed + 2 * day].map(offset));
+    const candidates = [...offsets].map(value => assumed - value)
+      .filter(instant => Number.isFinite(instant) && instant + offset(instant) === assumed);
+    return candidates.length === 1 ? new Date(candidates[0]).toISOString() : undefined;
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
+  }
+}
+
+// A Graph dateTimeTimeZone or ISO string, as UTC; null for none and
+// undefined for an invalid or ambiguous source value.
 export function mstodoDate(value) {
   if (value === undefined || value === null || value === '') return null;
-  let raw = value;
-  if (isObject(value)) raw = value.dateTime;
+  let raw = isObject(value) ? value.dateTime : value;
   if (typeof raw !== 'string' || !raw.trim()) return undefined;
   raw = raw.trim();
+  const zone = isObject(value) && text(value.timeZone).trim();
+  if (zone && !/^(?:UTC|Etc\/UTC|GMT)$/i.test(zone) && !/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw)) {
+    return zonedDate(raw, windowsTimeZones.get(zone.toLowerCase()) || zone);
+  }
   if (/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)) raw += 'Z';
   const date = new Date(raw);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
-// Graph normally returns UTC. An offset disambiguates non-UTC values;
-// reject an unqualified wall-clock time in an unknown zone during Sync.
-export function mstodoSyncDueDate(value) {
-  if (isObject(value) && value.timeZone && !/^(?:UTC|Etc\/UTC|GMT)$/i.test(value.timeZone) &&
-      !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value.dateTime)) return undefined;
-  return mstodoDate(value);
 }
 
 function readInput(input) {

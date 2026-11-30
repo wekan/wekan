@@ -183,9 +183,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       parsed.tasks = parsed.tasks.map(task => ({ ...task, dueDate: task.date_due?.slice(0, 10) || '' }));
     }
     if (source.type === 'mstodo' && source.fields?.includes('dueDate')) {
-      const { mstodoSyncDueDate } = require('/models/lib/mstodoApiFormat');
-      if (raw.lists.some(list => list.tasks.some(task => mstodoSyncDueDate(task.dueDateTime) === undefined))) {
-        throw new Error('Microsoft To Do returned an invalid due date or a date without a UTC offset.');
+      const { mstodoDate } = require('/models/lib/mstodoApiFormat');
+      if (raw.lists.some(list => list.tasks.some(task => mstodoDate(task.dueDateTime) === undefined))) {
+        throw new Error('Microsoft To Do returned an invalid or ambiguous due date.');
       }
       parsed.tasks = parsed.tasks.map(task => ({ ...task, dueDate: task.date_due || '' }));
     }

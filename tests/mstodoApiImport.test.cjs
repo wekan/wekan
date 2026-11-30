@@ -75,7 +75,7 @@ function fakeGraph(routes) {
 
 async function main() {
   const client = await import('../models/lib/apiImport/mstodo.js');
-  const { parseMicrosoftTodoApi, mstodoBodyText, mstodoDate, mstodoSyncDueDate, MAX_MSTODO_CARDS } = await import('../models/lib/mstodoApiFormat.js');
+  const { parseMicrosoftTodoApi, mstodoBodyText, mstodoDate, MAX_MSTODO_CARDS } = await import('../models/lib/mstodoApiFormat.js');
   const { API_IMPORT_SERVICES, cleanApiImportCredentials } = require('../models/lib/apiImportServices.js');
   let passed = 0;
   const test = async (name, fn) => { await fn(); passed += 1; console.log('  ok -', name); };
@@ -229,9 +229,17 @@ async function main() {
     assert.equal(mstodoDate({ dateTime: '2026-01-02T03:04:05.0000000', timeZone: 'UTC' }), '2026-01-02T03:04:05.000Z');
     assert.equal(mstodoDate('2026-01-02T03:04:05+02:00'), '2026-01-02T01:04:05.000Z');
     assert.equal(mstodoDate(null), null);
-    assert.equal(mstodoSyncDueDate({ dateTime: '2026-01-02T03:04:05-08:00', timeZone: 'Pacific Standard Time' }),
+    assert.equal(mstodoDate({ dateTime: '2026-01-02T03:04:05-08:00', timeZone: 'Pacific Standard Time' }),
       '2026-01-02T11:04:05.000Z');
-    assert.equal(mstodoSyncDueDate({ dateTime: '2026-01-02T03:04:05', timeZone: 'Pacific Standard Time' }), undefined);
+    assert.equal(mstodoDate({ dateTime: '2026-01-02T03:04:05', timeZone: 'Pacific Standard Time' }),
+      '2026-01-02T11:04:05.000Z');
+    assert.equal(mstodoDate({ dateTime: '2026-07-02T03:04:05', timeZone: 'Pacific Standard Time' }),
+      '2026-07-02T10:04:05.000Z');
+    assert.equal(mstodoDate({ dateTime: '2026-01-02T03:04:05', timeZone: 'Asia/Kathmandu' }),
+      '2026-01-01T21:19:05.000Z');
+    assert.equal(mstodoDate({ dateTime: '2026-11-01T01:30:00', timeZone: 'Pacific Standard Time' }), undefined);
+    assert.equal(mstodoDate({ dateTime: '2026-03-08T02:30:00', timeZone: 'Pacific Standard Time' }), undefined);
+    assert.equal(mstodoDate({ dateTime: '2026-07-02T03:04:05', timeZone: 'Unknown Time' }), undefined);
     assert.equal(mstodoDate({ dateTime: 'x' }), undefined);
     assert.equal(mstodoDate({}), undefined);
   });

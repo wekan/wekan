@@ -14,7 +14,7 @@ import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComme
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
-import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoSyncDueDate } from '/models/lib/mstodoApiFormat';
+import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate } from '/models/lib/mstodoApiFormat';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -283,7 +283,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   const syncDue = source.fields?.includes('dueDate');
   if (syncDue) {
     for (const { task } of targets.values()) {
-      if (mstodoSyncDueDate(task.dueDateTime) === undefined) throw new Error('Microsoft To Do returned an invalid due date or a date without a UTC offset.');
+      if (mstodoDate(task.dueDateTime) === undefined) throw new Error('Microsoft To Do returned an invalid or ambiguous due date.');
     }
     for (const task of tasks) task.dueDate = task.date_due || '';
   }
@@ -324,7 +324,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.body !== undefined && parsed.description === card.description) baseline.description = parsed.description;
     if (Object.hasOwn(payload, 'dueDateTime')) {
-      const updatedDue = mstodoSyncDueDate(updated.dueDateTime);
+      const updatedDue = mstodoDate(updated.dueDateTime);
       if (updatedDue !== undefined && (updatedDue || '') === card.dueDate) baseline.dueDate = card.dueDate;
     }
     await assertCurrent();

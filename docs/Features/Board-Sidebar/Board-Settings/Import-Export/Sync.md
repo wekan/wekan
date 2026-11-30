@@ -94,8 +94,10 @@ of the description so WeKan can distinguish them from the task body.
 The separate archive and restore option completes non-recurring tasks
 when their cards are archived in WeKan. Restoring a card returns a task
 that WeKan completed to its previous status. Select **Due date** to
-synchronize the timestamp in UTC, including changes and removals. A
-non-UTC source timestamp must include an explicit UTC offset.
+synchronize the timestamp in UTC, including changes and removals.
+WeKan resolves IANA zones and the world-default CLDR mappings for
+Windows zones. An ambiguous or nonexistent local time needs an explicit
+UTC offset.
 
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside

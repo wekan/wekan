@@ -67,8 +67,11 @@ describe('List Sync Microsoft To Do write-back', function () {
 
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: task.title } });
       task.dueDateTime = { dateTime: '2026-12-11T16:45:00', timeZone: 'Pacific Standard Time' };
-      assert.match((await run()).error, /without a UTC offset/);
-      assert.equal((await card('T1')).dueAt.toISOString(), '2026-12-11T16:45:00.000Z');
+      assert.equal((await run()).error, undefined);
+      assert.equal((await card('T1')).dueAt.toISOString(), '2026-12-12T00:45:00.000Z');
+      task.dueDateTime = { dateTime: '2026-11-01T01:30:00', timeZone: 'Pacific Standard Time' };
+      assert.match((await run()).error, /invalid or ambiguous due date/);
+      assert.equal((await card('T1')).dueAt.toISOString(), '2026-12-12T00:45:00.000Z');
       task.dueDateTime = null;
       const removed = await run();
       assert.equal(removed.error, undefined, JSON.stringify(removed));
