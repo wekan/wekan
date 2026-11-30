@@ -253,6 +253,14 @@ IDs across pages.
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b2ccffd8013dd100dede82829c9f0e17025c3532">Export legacy rule email recovery summaries to CSV</a>. Thanks to xet7.</summary>
+
+The legacy rule email report offers a CSV with command, board and card
+IDs, the reason it needs review and whether it can be rebound.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ced0d6f4e061367c5f6ccaf91b0f9d1bbbf8a3e2">Export List Sync rule email attempts to CSV</a>. Thanks to xet7.</summary>
 
 The rule email recovery report offers a CSV with sending attempt IDs,
