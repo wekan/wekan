@@ -112,6 +112,8 @@ dependencies.
 For Jira, OpenProject, ClickUp and Linear, select **Subtasks** to mirror parent-child links within the
 synced list. An explicitly empty parent removes the link made by Sync. A
 parent field omitted from the response leaves the current link in place.
+Redmine also supports **Subtasks** and omits the parent field for issues
+without a parent, which clears the link made by Sync.
 
 For Trello, **WeKan → Trello** sends edits to selected card titles and
 descriptions. Use a Trello API key and a token with read and write

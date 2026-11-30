@@ -52,6 +52,8 @@ export function parseRedmineApi({ project, issues }, fields) {
         .map(field => [field.name, Array.isArray(field.value) ? field.value.join(', ') : field.value]),
     ].filter(([, value]) => typeof value === 'number' || (typeof value === 'string' && value.length))) : {};
     const id = String(issue.id);
+    const parentId = String(issue.parent?.id ?? '');
+    const parentRef = issue.parent == null ? null : /^[1-9]\d*$/.test(parentId) ? parentId : undefined;
     return {
       ref: id,
       externalId: id,
@@ -59,7 +61,7 @@ export function parseRedmineApi({ project, issues }, fields) {
       description: (include('description') && issue.description) || '',
       column_name: status,
       tags: include('labels') && issue.tracker?.name ? [issue.tracker.name] : [],
-      ...(include('subtasks') && issue.parent?.id ? { parent_ref: String(issue.parent.id) } : {}),
+      ...(include('subtasks') && parentRef !== undefined ? { parent_ref: parentRef } : {}),
       ...(include('people') && issue.assigned_to?.name ? { owner_username: issue.assigned_to.name } : {}),
       ...(include('people') && issue.author?.name ? { requested_by: issue.author.name } : {}),
       ...(include('dates') && issue.created_on ? { date_creation: issue.created_on } : {}),
