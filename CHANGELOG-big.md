@@ -1198,6 +1198,14 @@ option names containing commas.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2832b976cc061b731450c66355d18d874f5e7db3">Preserve OpenProject descendant dates in JSON round trips</a>. Thanks to xet7.</summary>
+
+OpenProject's computed start and due dates are imported as date fields
+alongside the card's own dates and restored as derived dates in JSON exports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2df92cc777259be4f5c2c3b06eff16664659b042">Mirror OpenProject descendant totals in List Sync</a>. Thanks to xet7.</summary>
 
 List Sync can mirror total estimated work, total remaining work and total
