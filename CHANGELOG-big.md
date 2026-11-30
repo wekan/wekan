@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6f2d48b63818e4dacde5eb304a731601cab11574">Preserve Jira estimates and external links in scoped imports</a>. Thanks to xet7.</summary>
+
+Jira JSON imported from a card, list or swimlane menu preserves original
+and remaining time estimates in numeric custom fields. Remote issue links
+are appended to the card description.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/990467e3fe2bd4994d930af5466b9fd29b66840b">Import Jira and OpenProject attachments into existing board scopes</a>. Thanks to xet7.</summary>
 
 The card, list and swimlane import menus accept optional Jira and
