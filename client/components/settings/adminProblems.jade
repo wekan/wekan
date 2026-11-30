@@ -492,6 +492,8 @@ template(name="listSyncStuckOperations")
   section.list-sync-stuck-operations
     h2 {{_ 'stuck-sync-operation-heading'}}
     p.quiet {{_ 'stuck-sync-operation-description'}}
+    each csvLinks
+      a.js-stuck-list-sync-csv(href=url download) {{_ labelKey}}
     if error
       p.error(role="alert") {{error}}
     if rows.length

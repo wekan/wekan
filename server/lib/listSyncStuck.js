@@ -60,25 +60,36 @@ async function markStuckOperation({ operations, listId, operationId, reason, now
 // What Problems -> Recovery shows: every operation marked stuck, with its
 // CURRENT replayability (`inspect` returns a stuck reason, or null when the
 // operation could be replayed now). No card values, sources or credentials.
+function stuckOperationsCursor(operations) {
+  return operations.find({ stuck: { $exists: true } },
+    { projection: { _id: 1, operationId: 1, intentId: 1, scope: 1, state: 1, checkpoint: 1, total: 1, stuck: 1,
+      startedAt: 1, touchedAt: 1 } }).sort({ 'stuck.at': 1, _id: 1 });
+}
+
+async function describeStuckOperation(row, discards, inspect) {
+  // A read that failed leaves replayability unknown.
+  let current = null, unknown = false;
+  try { current = await inspect(row); } catch (_) { unknown = true; }
+  const decided = discards ? !!await discards.findOne({ _id: row.operationId }, { projection: { _id: 1 } }) : false;
+  return { listId: row._id, operationId: row.operationId, boardId: row.scope?.boardId || '',
+    state: row.state, applied: Number.isSafeInteger(row.checkpoint) ? row.checkpoint : 0,
+    total: Number.isSafeInteger(row.total) ? row.total : 0,
+    reason: current || row.stuck?.reason || null, stuckAt: row.stuck?.at || null,
+    replayable: unknown ? null : !current, discarding: decided };
+}
+
 async function listStuckOperations({ operations, discards, inspect, limit = LIST_LIMIT }) {
   if (typeof inspect !== 'function') fail('invalid');
-  const marked = await operations.find({ stuck: { $exists: true } },
-    { projection: { _id: 1, operationId: 1, intentId: 1, scope: 1, state: 1, checkpoint: 1, total: 1, stuck: 1,
-      startedAt: 1, touchedAt: 1 } }).sort({ 'stuck.at': 1, _id: 1 }).limit(limit + 1).toArray();
+  const marked = await stuckOperationsCursor(operations).limit(limit + 1).toArray();
   const rows = [];
-  for (const row of marked.slice(0, limit)) {
-    // A read that failed says nothing about replayability: shown as unknown,
-    // and the discard (which checks again) stays refused until it is known.
-    let current = null, unknown = false;
-    try { current = await inspect(row); } catch (_) { unknown = true; }
-    const decided = discards ? !!await discards.findOne({ _id: row.operationId }, { projection: { _id: 1 } }) : false;
-    rows.push({ listId: row._id, operationId: row.operationId, boardId: row.scope?.boardId || '',
-      state: row.state, applied: Number.isSafeInteger(row.checkpoint) ? row.checkpoint : 0,
-      total: Number.isSafeInteger(row.total) ? row.total : 0,
-      reason: current || row.stuck?.reason || null, stuckAt: row.stuck?.at || null,
-      replayable: unknown ? null : !current, discarding: decided });
-  }
+  for (const row of marked.slice(0, limit)) rows.push(await describeStuckOperation(row, discards, inspect));
   return { rows, truncated: marked.length > limit };
+}
+
+async function* stuckOperationsCsvRows({ operations, discards, inspect, limit }) {
+  for await (const row of stuckOperationsCursor(operations).limit(limit)) {
+    yield describeStuckOperation(row, discards, inspect);
+  }
 }
 
 // A delete acknowledgement alone does not establish removal: read it back,
@@ -157,5 +168,5 @@ async function discardStuckOperation({ operations, steps, discards, listId, oper
     applied: decided.applied, total: decided.total };
 }
 
-module.exports = { stuckReason, markStuckOperation, listStuckOperations, completeDecidedDiscard,
+module.exports = { stuckReason, markStuckOperation, listStuckOperations, stuckOperationsCsvRows, completeDecidedDiscard,
   discardStuckOperation, STUCK_REASONS, STUCK_CODES };

@@ -2032,6 +2032,7 @@ Template.listSyncStuckOperations.onCreated(function () {
   this.load();
 });
 Template.listSyncStuckOperations.helpers({
+  csvLinks() { return adminCsvLinks([{ name: 'stuck-list-sync', labelKey: 'export-csv' }]); },
   error() { return Template.instance().error.get(); },
   busy() { return Template.instance().busy.get(); },
   truncated() { return Template.instance().result.get().truncated; },

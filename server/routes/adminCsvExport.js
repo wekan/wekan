@@ -16,6 +16,7 @@ import { getProblemsOverview } from '/server/lib/systemStatus';
 import { getRawDb } from '/server/lib/mongoStartup';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
+import { inspectListSyncOperation } from '/server/lib/listSyncApplication';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
@@ -27,6 +28,7 @@ const { dataHealthDetailRows } = require('/models/lib/dataHealth');
 const { activityNotificationReport } = require('/server/lib/activityNotificationReport');
 const { emailOutboxCsvRows } = require('/server/lib/emailOutboxReport');
 const { interruptedRunCsvRows } = require('/server/lib/importRuns');
+const { stuckOperationsCsvRows } = require('/server/lib/listSyncStuck');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -176,6 +178,15 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   }
   if (match[1] === 'interrupted-imports') {
     for await (const row of interruptedRunCsvRows({ db: getRawDb(), limit: MAX_ROWS })) {
+      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+    }
+    res.end();
+    return;
+  }
+  if (match[1] === 'stuck-list-sync') {
+    const report = { operations: collection('listSyncOperations'), discards: collection('listSyncOperationDiscards'),
+      inspect: inspectListSyncOperation, limit: MAX_ROWS };
+    for await (const row of stuckOperationsCsvRows(report)) {
       if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
     }
     res.end();

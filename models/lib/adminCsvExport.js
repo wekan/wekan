@@ -396,6 +396,20 @@ const DATASETS = Object.freeze({
       ['Scrum steps', r => r.scrum?.total],
     ],
   },
+  'stuck-list-sync': {
+    columns: [
+      ['operation id', r => r.operationId],
+      ['board id', r => r.boardId],
+      ['list id', r => r.listId],
+      ['state', r => r.state],
+      ['applied steps', r => r.applied],
+      ['total steps', r => r.total],
+      ['reason', r => r.reason],
+      ['stuck at', r => r.stuckAt],
+      ['replayable', r => r.replayable == null ? '' : yesNo(r.replayable)],
+      ['discarding', r => yesNo(r.discarding)],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },
