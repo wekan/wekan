@@ -97,6 +97,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
   const label = db.uid('review');
   const points = db.uid('points');
   const choice = db.uid('choice');
+  const boardScrum = { enabled: true, estimateUnit: 'hours' };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: boardScrum } });
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { _id: label, name: 'Review', color: 'blue' } } });
   db.insertOne('customFields', { _id: points, name: 'Points', boardIds: [board.boardId], type: 'number' });
   db.insertOne('customFields', { _id: choice, name: 'Classification', boardIds: [board.boardId], type: 'dropdown',
@@ -115,7 +117,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
       ] },
       { _embedded: { elements: [
-        { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', _links: { customField1: { title: 'Public' } },
+        { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', storyPoints: 5,
+          _links: { customField1: { title: 'Public' }, version: { href: '/api/v3/versions/31', title: 'OP Release' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
             activities: [{ details: [{ raw: 'Imported change' }] }],
             attachments: [{ fileName: 'OpenProject note.txt', _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }],
@@ -137,7 +140,9 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     });
     await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[J-2] Jira child' })?.parentId)
       .toBeTruthy();
-    expect(await upload(sources[1])).toMatchObject({ cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1 });
+    expect(await upload(sources[1])).toMatchObject({
+      cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1, scrumReleases: 1,
+    });
     const error = await page.evaluate(async target => {
       try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
       catch (error) { return error.error; }
@@ -175,6 +180,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(risk.type).toBe('number');
     expect(jira.customFields).toContainEqual({ _id: risk._id, value: 4 });
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
+    const opRelease = db.findOne('scrumReleases', { boardId: scope.boardId, name: 'OP Release' });
+    expect(card(pairs[1][0]).scrum.releaseId).toBe(opRelease._id);
     const mode = db.findOne('customFields', { boardIds: board.boardId, name: 'OpenProject manual scheduling' });
     expect(mode.type).toBe('checkbox');
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: mode._id, value: false });
@@ -182,24 +189,35 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
     expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1 });
-    const planning = { issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' },
-      status: { name: 'Jira In Progress', statusCategory: { key: 'indeterminate' } } } }] };
+    const planning = { names: { customfield_20: 'Sprint' },
+      issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' },
+        customfield_20: [{ id: 42, name: 'Jira Sprint', state: 'future' }],
+        fixVersions: [{ id: 43, name: 'Jira Release' }],
+        status: { name: 'Jira In Progress', statusCategory: { key: 'indeterminate' } } } }] };
     const listScope = { boardId: scope.boardId, listId: target.listId };
     const importPlanning = fields => page.evaluate(({ listScope, planning, fields }) =>
       Meteor.callAsync('importScoped', listScope, planning, fields), { listScope, planning, fields });
-    expect(await importPlanning(['scrum'])).toMatchObject({ lists: 1, cards: 1 });
+    expect(await importPlanning(['scrum'])).toMatchObject({ lists: 1, cards: 1, scrumSprints: 1, scrumReleases: 1 });
     const planned = card('[J-4] Planning import');
-    expect(planned.scrum).toEqual({ issueType: 'Story' });
+    const sprint = db.findOne('scrumSprints', { boardId: scope.boardId, name: 'Jira Sprint' });
+    const release = db.findOne('scrumReleases', { boardId: scope.boardId, name: 'Jira Release' });
+    expect(planned.scrum).toMatchObject({ issueType: 'Story', sprintId: sprint._id, releaseId: release._id });
     expect(db.findOne('lists', { _id: planned.listId }).scrum).toEqual({ category: 'doing' });
     expect(await importPlanning(['description'])).toMatchObject({ lists: 1, cards: 1 });
     const withoutPlanning = db.find('cards', { boardId: scope.boardId, title: planned.title })
       .find(item => item._id !== planned._id);
     expect(withoutPlanning.scrum?.issueType).toBeUndefined();
     expect(db.findOne('lists', { _id: withoutPlanning.listId }).scrum?.category).toBeUndefined();
+    expect(await importPlanning(['scrum'])).toMatchObject({ scrumSprints: 1, scrumReleases: 1 });
+    expect(db.find('scrumSprints', { boardId: scope.boardId, name: sprint.name })).toHaveLength(1);
+    expect(db.find('scrumReleases', { boardId: scope.boardId, name: release.name })).toHaveLength(1);
+    expect(db.findOne('boards', { _id: scope.boardId }).scrum).toEqual(boardScrum);
     expect(db.find('customFields', { boardIds: board.boardId, name: 'Risk score' })).toHaveLength(1);
     expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { boardIds: board.boardId });
+    db.deleteMany('scrumSprints', { boardId: board.boardId });
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
   }
 });

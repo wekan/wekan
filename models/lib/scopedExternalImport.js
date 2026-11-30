@@ -3,10 +3,13 @@ import { jiraDescriptionWithLinks, jiraIssueExtras } from './jiraIssueExtras.js'
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
+import { jiraScrumPlanning } from './jiraScrumPlanning.js';
+import { taskCardId } from './externalScrumPlanning.js';
+import { normalizeScrumTransfer } from './scrumTransfer.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields } from './importedTaskPlan.js';
 
-function jiraTasks(document, includeScrum) {
+function jiraTasks(document, includeScrum, planning) {
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
@@ -14,7 +17,8 @@ function jiraTasks(document, includeScrum) {
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document) });
+    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document),
+      skipFields: planning?.skipFields });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
       .filter(field => time[field.key] !== undefined)
@@ -28,6 +32,8 @@ function jiraTasks(document, includeScrum) {
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
       worklogs: extra.worklogs,
+      parent_ref: task.parent_ref || (planning && Object.hasOwn(planning.epicParents, issue.key)
+        ? planning.epicParents[issue.key] : undefined),
       checklists: extra.checklists,
       date_creation: issue.fields.created,
       dependencies: (Array.isArray(issue.fields.issuelinks) ? issue.fields.issuelinks : [])
@@ -40,7 +46,7 @@ function openProjectTasks(document) {
   const rows = document._embedded?.elements ?? document.elements;
   if (!Array.isArray(rows) || !rows.every(row => row && (Number.isSafeInteger(row.id) || typeof row.id === 'string') &&
       typeof row.subject === 'string')) throw new Error('Invalid OpenProject work package collection');
-  return parseOpenProject(document).tasks;
+  return parseOpenProject(document);
 }
 
 // The scoped importer creates new IDs and applies the selected fields. These
@@ -51,12 +57,15 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
     throw new Error('Unknown scoped import document');
   }
-  const tasks = jira ? jiraTasks(document, includeScrum) : openProjectTasks(document);
+  const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
+  const openProject = jira ? null : openProjectTasks(document);
+  const tasks = jira ? jiraTasks(document, includeScrum, planning) : openProject.tasks;
+  const transfer = includeScrum && (jira ? planning?.transfer : openProject.scrumTransfer);
   const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
   for (const [index, task] of tasks.entries()) {
     const key = String(task.ref ?? task.externalId ?? '');
-    if (key && !references.has(key)) references.set(key, `card-${index + 1}`);
+    if (key && !references.has(key)) references.set(key, jira ? `card-${index + 1}` : taskCardId(index));
   }
   const lists = new Map();
   const labels = new Map();
@@ -77,7 +86,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
         ...(category ? { scrum: { category } } : {}),
       });
     }
-    const cardId = `card-${index + 1}`;
+    const cardId = jira ? `card-${index + 1}` : taskCardId(index);
     const labelIds = [];
     for (const tag of Array.isArray(task.tags) ? task.tags : []) {
       const value = typeof tag === 'string' ? tag : tag?.name;
@@ -108,5 +117,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   return { externalSource: jira ? 'jira' : 'openproject', cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
+    ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : openProject.scrumLosses || []).length } : {}),
+    ...(transfer ? { scrumTransfer: normalizeScrumTransfer(transfer), scrumCardRefs: jira ? references : null } : {}),
     swimlanes: cards.length ? [{ _id: 'lane-1', title: 'Default' }] : [] };
 }

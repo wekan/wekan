@@ -102,7 +102,49 @@ class ScopedImporter {
     else if (this._target.swimlaneId) await this._importSwimlanes(board);
     else await this._importSwimlanes(board);
 
+    if (this._externalSource && this._doc.scrumTransfer) await this._importExternalPlanning(board);
+    else if (this._externalSource && this._doc.scrumPlanningLossCount) this._counts.scrumSkipped = this._doc.scrumPlanningLossCount;
     return this._counts;
+  }
+
+  async _importExternalPlanning(board) {
+    const { scrumTransfer, scrumCardRefs, scrumPlanningLossCount } = this._doc;
+    if (!board.hasAdmin(this._userId)) {
+      this._counts.scrumSkipped = 1;
+      return;
+    }
+    const newCardId = sourceId => this._cardIdMap[scrumCardRefs ? scrumCardRefs.get(sourceId) : sourceId];
+    const listsByTitle = new Map(this._rows('lists').map(list => [list.title, this._listIdMap[list._id]]));
+    const historicalLists = new Map();
+    const mapSnapshot = snapshot => {
+      const cards = snapshot.cards.flatMap(row => {
+        const cardId = newCardId(row.cardId);
+        if (!cardId) return [];
+        // Jira snapshots carry historical status names. Use an exact inserted
+        // list when available, otherwise let the merge resolve a unique title.
+        if (!historicalLists.has(row.listId)) historicalLists.set(row.listId, `status-${historicalLists.size + 1}`);
+        return [{ ...row, cardId, listId: listsByTitle.get(row.listId) || historicalLists.get(row.listId) }];
+      });
+      return { ...snapshot, cards, partial: Boolean(snapshot.partial || cards.length !== snapshot.cards.length),
+        missingEstimates: cards.filter(row => row.estimate === null).length,
+        totalEstimate: cards.reduce((sum, row) => sum + (row.estimate ?? 0), 0) };
+    };
+    const sprints = scrumTransfer.sprints.map(sprint => ({
+      ...sprint,
+      ...(sprint.startSnapshot ? { startSnapshot: mapSnapshot(sprint.startSnapshot) } : {}),
+      ...(sprint.closeSnapshot ? { closeSnapshot: mapSnapshot(sprint.closeSnapshot) } : {}),
+    }));
+    const cards = scrumTransfer.cards.flatMap(row => {
+      const id = newCardId(row._id);
+      return id ? [{ ...row, _id: id }] : [];
+    });
+    const result = await Meteor.callAsync('scrum.importIntoBoard', board._id, {
+      scrumTransfer: { ...scrumTransfer, sprints, cards },
+      lists: [...historicalLists].map(([title, _id]) => ({ _id, title })),
+    });
+    this._counts.scrumSprints = result.sprints.created.length + result.sprints.matched.length;
+    this._counts.scrumReleases = result.releases.created.length + result.releases.matched.length;
+    this._counts.scrumSkipped = scrumPlanningLossCount + result.losses.length;
   }
 
   // ImportPlacementBleed: the list, swimlane and card the import is placed
