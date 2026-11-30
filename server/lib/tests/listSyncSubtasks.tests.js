@@ -10,7 +10,7 @@ import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
 
-describe('List Sync Asana subtasks', function () {
+for (const type of ['asana', 'clickupapi']) describe(`List Sync ${type} subtasks`, function () {
   this.timeout(60000);
 
   it('mirrors parent changes, preserves local parents and defers an archive', async function () {
@@ -18,21 +18,26 @@ describe('List Sync Asana subtasks', function () {
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
-    const pump = { gid: '21', name: 'Pump' };
-    const valve = { gid: '22', name: 'Valve', parent: { gid: '21' } };
-    const seal = { gid: '23', name: 'Seal' };
+    const asana = type === 'asana';
+    const task = (id, name) => asana ? { gid: id, name } : { id, name };
+    const parent = id => asana ? { gid: id } : id;
+    const pump = task('21', 'Pump');
+    const valve = { ...task('22', 'Valve'), parent: parent('21') };
+    const seal = task('23', 'Seal');
     let tasks = [pump, valve, seal];
-    const fetchers = { asana: async () => ({ project: { name: 'Pumps' }, data: tasks }) };
+    const fetchers = { [type]: async () => asana
+      ? { project: { name: 'Pumps' }, data: tasks }
+      : { list: { id: '20', name: 'Pumps' }, tasks } };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
-      await Meteor.users.rawCollection().insertOne({ _id: actor, username: `asana-${actor}`, profile: {} });
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: `${type}-${actor}`, profile: {} });
       await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
         members: [{ userId: actor, isAdmin: true, isActive: true }] });
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'asana', projectKey: '20',
+        type, projectKey: '20',
         token: 'fixture', fields: ['title', 'subtasks'],
       }]));
 
@@ -45,17 +50,28 @@ describe('List Sync Asana subtasks', function () {
       assert.deepEqual(valveCard.parentIds, [pumpCard._id]);
       assert.equal((await run()).subtasksUpdated, 0);
 
+      if (!asana) {
+        delete valve.parent;
+        assert.equal((await run()).subtasksUpdated, 0);
+        assert.deepEqual((await card('22')).parentIds, [pumpCard._id]);
+        valve.parent = null;
+        assert.equal((await run()).subtasksUpdated, 1);
+        assert.deepEqual((await card('22')).parentIds, []);
+        valve.parent = parent('21');
+        assert.equal((await run()).subtasksUpdated, 1);
+      }
+
       // A change between two parents must also work with no local parent to retain.
-      valve.parent = { gid: '23' };
+      valve.parent = parent('23');
       assert.equal((await run()).subtasksUpdated, 1);
       assert.deepEqual((await card('22')).parentIds, [sealCard._id]);
-      valve.parent = { gid: '21' };
+      valve.parent = parent('21');
       assert.equal((await run()).subtasksUpdated, 1);
 
       const local = Random.id();
       await Cards.rawCollection().insertOne({ _id: local, title: 'Local parent', boardId, listId, swimlaneId });
       await Cards.rawCollection().updateOne({ _id: valveCard._id }, { $push: { parentIds: local } });
-      valve.parent = { gid: '23' };
+      valve.parent = parent('23');
       tasks = [valve, seal];
       const moved = await run();
       assert.equal(moved.subtasksUpdated, 1, JSON.stringify(moved));

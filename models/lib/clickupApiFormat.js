@@ -90,7 +90,8 @@ export function parseClickUpApi({ list, tasks }, fields) {
       title: task.name,
       column_name: column,
       description: include('description') ? (task.markdown_description || task.description || '') : '',
-      ...(include('subtasks') && typeof task.parent === 'string' ? { parent_ref: task.parent } : {}),
+      ...(include('subtasks') && (task.parent === null || (typeof task.parent === 'string' && task.parent))
+        ? { parent_ref: task.parent } : {}),
       ...(include('labels') && Array.isArray(task.tags) ? { tags: task.tags.map(tag => tag?.name).filter(Boolean) } : {}),
       ...(include('people') && Array.isArray(task.assignees) ? {
         owner_username: task.assignees[0]?.email || task.assignees[0]?.username,

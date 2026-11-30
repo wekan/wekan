@@ -111,6 +111,7 @@ test('the import page offers the fetch form for every API service, secrets as pa
 for (const [service, type, projectKey, field] of [
   ['Linear', 'linearapi', '12ab0000-1234-1234-1234-123456789abc', 'dependencies'],
   ['Asana', 'asana', '20', 'subtasks'],
+  ['ClickUp', 'clickupapi', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
   ['Microsoft To Do', 'mstodo', 'L1', 'dueDate'],
