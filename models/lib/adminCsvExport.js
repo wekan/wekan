@@ -23,6 +23,7 @@
 // Pure: no Meteor.
 
 const { brokenCardsSelector } = require('./brokenCardsRepair');
+const { effectiveStatus } = require('./backupRuns');
 const { cleanFileName } = require('../../imports/lib/fileNameDisplay');
 const { ruleActionIds, ruleTriggerIds } = require('./ruleParts');
 
@@ -117,6 +118,22 @@ const DATASETS = Object.freeze({
       ['logins', r => r.logins],
       ['first observed at', r => r.firstAt],
       ['last observed at', r => r.lastAt],
+    ],
+  },
+  'backup-runs': {
+    collection: 'backupRuns',
+    fields: { startedAt: 1, finishedAt: 1, trigger: 1, orgId: 1, storage: 1, status: 1, size: 1, durationMs: 1 },
+    sort: { startedAt: -1, _id: 1 },
+    columns: [
+      ['run id', r => r._id],
+      ['started at', r => r.startedAt],
+      ['finished at', r => r.finishedAt],
+      ['trigger', r => r.trigger],
+      ['organization id', r => r.orgId],
+      ['storage', r => r.storage],
+      ['status', r => effectiveStatus(r)],
+      ['size in bytes', r => r.size],
+      ['duration ms', r => r.durationMs],
     ],
   },
   'login-refusals': {

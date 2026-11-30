@@ -201,3 +201,23 @@ test('Sign-in refusals CSV summarizes counts without account names or addresses'
     expect((await page.request.get(url.href)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-first`, `${id}-second`] } }); }
 });
+
+test('Backup history exports run metadata as CSV', async ({ page, adminUser, user }) => {
+  const id = db.uid('csv-backup');
+  const startedAt = new Date(Date.now() - 25 * 3600000);
+  db.insertOne('backupRuns', { _id: id, startedAt, status: 'running', trigger: 'scheduled', storage: 'filesystem',
+    host: 'PRIVATE-BACKUP-HOST', file: 'PRIVATE-BACKUP-PATH', error: 'PRIVATE-BACKUP-ERROR' });
+  try {
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/backup');
+    const link = page.locator('.js-backup-runs-csv');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const body = await response.text();
+    expect(body).toContain(`${id},${startedAt.toISOString()},,scheduled,,filesystem,failed,,`);
+    expect(body).not.toContain('PRIVATE-BACKUP');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally { db.deleteOne('backupRuns', { _id: id }); }
+});

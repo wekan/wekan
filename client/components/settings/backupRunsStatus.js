@@ -4,6 +4,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { Session } from 'meteor/session';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { TAPi18n } from '/imports/i18n';
+import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { ReactiveCache } from '/imports/reactiveCache';
 
 // Admin Panel backup status and history (backupRunsStatus.jade): the recorded runs
@@ -48,6 +49,7 @@ Template.backupRunsStatus.onCreated(function () {
 });
 
 Template.backupRunsStatus.helpers({
+  backupCsvLinks() { return adminCsvLinks([{ name: 'backup-runs', labelKey: 'export-csv' }]); },
   backupHealth() {
     const h = Template.instance().history.get();
     return h && h.health;
