@@ -177,6 +177,10 @@ function adfWithMarkdown(node, readText) {
   }
   if (!Array.isArray(node.content)) return node;
   const content = node.content.map(child => adfWithMarkdown(child, readText));
+  if (node.type === 'doc') {
+    return { ...node, content: content.flatMap(child => child?.type === 'paragraph'
+      ? [child, { type: 'text', text: '\n' }] : [child]) };
+  }
   const level = node.attrs?.level;
   if (node.type === 'heading' && Number.isInteger(level) && level >= 1 && level <= 6) {
     const text = readText({ ...node, content }).replace(/\r?\n/g, ' ').trim();

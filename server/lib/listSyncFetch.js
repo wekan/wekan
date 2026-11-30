@@ -241,7 +241,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
 // attachment sign-in decides the same, models/lib/importAttachmentAuth.js).
 export function jiraAuthorization(base, credential) {
   const username = String((credential && credential.username) || '').trim();
-  if (!username && !new URL(base).hostname.endsWith('.atlassian.net')) return `Bearer ${credential.token}`;
+  if (!username && !isJiraCloud(base)) return `Bearer ${credential.token}`;
   return `Basic ${Buffer.from(`${username}:${credential.token}`).toString('base64')}`;
 }
 
@@ -267,7 +267,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'),
     subtasks: fields.includes('subtasks'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
-  if (new URL(base).hostname.endsWith('.atlassian.net')) {
+  if (isJiraCloud(base)) {
     return fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning);
   }
   const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : [])];
@@ -396,17 +396,22 @@ async function writeSyncJson(url, method, auth, body, expectNoContent = false) {
   try { return await response.json(); } catch (error) { throw new Error(`${origin} did not answer with JSON`); }
 }
 
+export function isJiraCloud(url) {
+  return new URL(url).hostname.endsWith('.atlassian.net');
+}
+
 export async function updateJiraIssue(source, credential, issue, fields, assertCurrent) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
   const base = String(source.url || '').replace(/\/+$/, '');
-  const version = new URL(base).hostname.endsWith('.atlassian.net') ? 3 : 2;
+  const version = isJiraCloud(base) ? 3 : 2;
   const url = `${base}/rest/api/${version}/issue/${issue.id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
+  const { isDeepStrictEqual } = require('node:util');
   const selected = Object.keys(fields);
   const { body: current } = await fetchJson(`${url}?fields=${selected.join(',')}`, { ...auth, Accept: 'application/json' });
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      selected.some(field => !Object.hasOwn(current.fields || {}, field) || current.fields[field] !== issue.fields[field])) return false;
+      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return false;
   if (!await assertCurrent()) return false;
   await writeSyncJson(url, 'PUT', auth, { fields }, true);
   return true;

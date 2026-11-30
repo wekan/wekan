@@ -97,6 +97,18 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     '## **Build notes**\n\n\n````js\n\nconst fence = "```";\n````\n\nDone.');
   assert.equal(jiraTextToMarkdown('*bold*', adfPlainText), '**bold**');
 
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const cloudEdit = '## **Build notes**\n\nStart with *review*, ~~old~~ and [docs](https://example.org/guide).\n\nThen merge.\n\n```js\nconst ready = true;\n```';
+  const outgoing = jiraCloudDescription(cloudEdit, { ...blocksAdf, version: 1 });
+  assert.equal(outgoing.content[0].attrs.level, 2);
+  assert.deepEqual(outgoing.content[0].content[0].marks, [{ type: 'strong' }]);
+  assert.equal(outgoing.content[3].attrs.language, 'js');
+  assertEquivalentDescription(cloudEdit, jiraTextToMarkdown(outgoing, adfPlainText));
+  assert.equal(jiraCloudDescription('', outgoing), null);
+  assert.throws(() => jiraCloudDescription('New text', { version: 1, type: 'doc', content: [{ type: 'mediaSingle' }] }), /does not support/);
+  assert.throws(() => jiraCloudDescription('- Item', null), /does not support/);
+  assert.throws(() => assertEquivalentDescription('\\*literal\\*', '*literal*'), /does not support/);
+
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });
   const issue = {

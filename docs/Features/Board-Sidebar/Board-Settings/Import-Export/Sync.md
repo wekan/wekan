@@ -114,6 +114,11 @@ writing and skips the update if they changed. Jira's edit API can still
 accept an update over a concurrent change made between that read and the
 write.
 
+With Jira Cloud, selecting **Description** also sends supported Markdown
+back as ADF. WeKan supports paragraphs, headings, code blocks and common
+inline formatting. Sync reports a write-back error when conversion would
+lose formatting from an existing Jira description or a WeKan edit.
+
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.
