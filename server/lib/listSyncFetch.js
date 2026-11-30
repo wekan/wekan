@@ -457,7 +457,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request());
+      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...(type === 'linearapi' ? [syncSource.fields] : []));
     } catch (error) {
       throw syncFetchError(error);
     }

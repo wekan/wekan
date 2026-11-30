@@ -54,7 +54,7 @@ test('OpenProject: every page and status, with the API key as Basic apikey', asy
   assert.equal(calls[0].options.headers.Authorization, `Basic ${Buffer.from('apikey:KEY').toString('base64')}`);
   assert.equal(calls[0].options.maxRedirects, 0, 'through the SSRF guard, no redirect');
   assert.match(fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8'),
-    /LIST_SYNC_FETCHERS = \{[^}]*openproject: fetchOpenProjectWorkPackages,/, 'the sync job finds the fetcher');
+    /LIST_SYNC_FETCHERS = \{[\s\S]*?\n  openproject: fetchOpenProjectWorkPackages,/, 'the sync job finds the fetcher');
 });
 
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {

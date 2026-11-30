@@ -93,7 +93,7 @@ test('fetch: comments only when asked, Gitea without pull requests, rate limit w
 });
 
 test('apply: after a successful run only, never fatal, through hooked collections', () => {
-  assert.strictEqual((sync.match(/return withIssueDetails\(\{/g) || []).length, 2, 'both success paths');
+  assert.strictEqual((sync.match(/return withSourceDetails\(\{/g) || []).length, 2, 'both success paths');
   assert.match(sync, /if \(!source\.issueDetails\) return result;/);
   assert.doesNotMatch(apply, /\.direct\./, 'history and undo see every write');
   assert.match(apply, /fetchImportedAttachment\(file\.url\)/);

@@ -8,7 +8,7 @@ const http = require('node:http');
 const { listenReachable } = require('../helpers/reachable-server.cjs');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { navigateInApp } = require('../helpers/auth');
+const { navigateInApp, loginWithToken, openBoard } = require('../helpers/auth');
 const { waitForImportedBoard } = require('../helpers/import');
 
 const FIELDS = {
@@ -103,6 +103,29 @@ test('the import page offers the fetch form for every API service, secrets as pa
   // Negative: a file source has no fetch form.
   await navigateInApp(page, '/import/kanri');
   await expect(page.locator('.api-import-fetch')).toHaveCount(0);
+});
+
+test('Linear List Sync offers a saved dependency field', async ({ page, user, board }) => {
+  const list = db.find('lists', { boardId: board.boardId })[0];
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await page.evaluate(listId => Meteor.callAsync('setListSyncSource', listId, {
+    type: 'linearapi', projectKey: '12ab0000-1234-1234-1234-123456789abc',
+    token: 'linear-fixture', fields: ['title', 'dependencies'],
+  }), list._id);
+  try {
+    const saved = db.findOne('lists', { _id: list._id });
+    expect(saved.syncSource.fields).toEqual(['title', 'dependencies']);
+    await page.evaluate(current => {
+      Popup.close();
+      Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, saved);
+    await expect(page.locator('.js-toggle-sync-field[data-field="dependencies"] .materialCheckBox'))
+      .toHaveClass(/is-checked/);
+  } finally {
+    db.deleteMany('listSyncCredentials', { listId: list._id });
+  }
 });
 
 for (const [key, fetched] of Object.entries(FETCHED)) {

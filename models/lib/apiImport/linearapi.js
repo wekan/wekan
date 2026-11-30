@@ -118,6 +118,7 @@ export async function fetch(credentials, id, request, fields) {
   return { team, issues };
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, ['title', 'description']);
+export function fetchForSync(credentials, id, request, fields) {
+  return fetch(credentials, id, request, fields?.includes('dependencies')
+    ? ['title', 'description', 'dependencies'] : ['title', 'description']);
 }

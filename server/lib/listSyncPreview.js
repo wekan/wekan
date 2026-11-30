@@ -11,8 +11,9 @@ function syncCoverage(parsed, source) {
   for (const task of parsed.tasks) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || !hasValue(value)) continue;
-      if (SYNC_FIELDS.includes(field) && selected.has(field)) continue;
-      const reason = SYNC_FIELDS.includes(field) ? 'excluded' : 'unmapped';
+      const supported = SYNC_FIELDS.includes(field) || (source.type === 'linearapi' && field === 'dependencies');
+      if (supported && selected.has(field)) continue;
+      const reason = supported ? 'excluded' : 'unmapped';
       const key = `${reason}:${field}`;
       const row = counts.get(key) || { field: field.slice(0, 200), reason, count: 0 };
       row.count++;

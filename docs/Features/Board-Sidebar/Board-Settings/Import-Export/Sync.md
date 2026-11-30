@@ -48,6 +48,11 @@ every 15 minutes, fetches each synced list's current items
 - an external item that disappeared is **archived**, never deleted - "old
   entries are at list history", per the request this implements.
 
+For Linear, select **Dependencies** in the list's Sync settings to mirror
+blocking, duplicate and related issue links. Both issues need a synced card
+in that list. If a link disappears in Linear, Sync removes it when Sync
+created it. Links added or restyled in WeKan are retained.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds

@@ -132,6 +132,9 @@ test('Linear reads relation pages and preserves direction without duplicating in
   const count = calls.length;
   await fetchForSync(credentials, id, request);
   assert.equal(calls.length, count);
+  const synced = await fetchForSync(credentials, id, request, ['dependencies']);
+  assert.equal(calls.length, count * 2);
+  assert.deepEqual(parseLinearApi(synced).tasks[0].dependencies, [{ ref: 'valve', type: 'blocks' }]);
 });
 
 test('Linear API import preserves issue planning metadata and cancellation', async () => {

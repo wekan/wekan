@@ -50,6 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
+import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { writeBackToGitlab } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -382,7 +383,21 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // "Comments, labels, state and files" (server/lib/listSyncIssueDetails.js),
   // after the run succeeded: its own step, so a failure in it is recorded and
   // retried next run, and never undoes the title / description sync.
-  const withIssueDetails = async (result) => {
+  const withSourceDetails = async (result) => {
+    if (source.type === 'linearapi' && source.fields?.includes('dependencies')) {
+      try {
+        const dependenciesUpdated = await syncDependencies({ list, sourceKey, tasks: parsed.tasks, assertCurrent });
+        return { ...result, dependenciesUpdated };
+      } catch (e) {
+        if (e instanceof Meteor.Error) throw e;
+        await assertCurrent();
+        const error = 'Dependencies did not finish; the next Sync tries again.';
+        const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
+        delete statusSelector.syncSource;
+        await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });
+        return { ...result, error };
+      }
+    }
     if (!source.issueDetails) return result;
     try {
       await assertCurrent();
@@ -472,7 +487,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     await Lists.updateAsync(listSelector, {
       $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '' },
     });
-    return withIssueDetails({ created: plan.toCreate.length, updated: plan.toUpdate.length, archived: plan.toArchive.length, durable: true,
+    return withSourceDetails({ created: plan.toCreate.length, updated: plan.toUpdate.length, archived: plan.toArchive.length, durable: true,
       ...(planningSkipped ? { planningSkipped } : {}) });
   }
 
@@ -542,7 +557,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '' },
   });
 
-  return withIssueDetails({
+  return withSourceDetails({
     created: plan.toCreate.length,
     updated: plan.toUpdate.length,
     archived: plan.toArchive.length,

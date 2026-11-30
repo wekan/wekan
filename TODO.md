@@ -145,7 +145,8 @@ write-back is GitLab's only). What is left:
     fields. Scrum import maps upcoming cycles to sprints and project
     milestones to releases for imported issues. Active cycles import as
     planned, and ended cycles are reported because native sprint history
-    needs commitment and close snapshots. Relation Sync remains.
+    needs commitment and close snapshots. List Sync can also mirror
+    dependencies between cards synced into the same list.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
     downloadable task attachments.
