@@ -1195,6 +1195,16 @@ option names containing commas.
 
 </details>
 
+**Jira and OpenProject export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/788f86702130eadc9a0b3e7e37df247b4852665a">Include card watchers in Jira and OpenProject JSON exports</a>. Thanks to xet7.</summary>
+
+The People selection includes active board members who watch the card.
+Export anonymization applies to their usernames.
+
+</details>
+
 **Jira export**
 
 <details>
