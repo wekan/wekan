@@ -23,6 +23,8 @@
 // Pure: no Meteor.
 
 const { brokenCardsSelector } = require('./brokenCardsRepair');
+const { cleanFileName } = require('../../imports/lib/fileNameDisplay');
+const { ruleActionIds, ruleTriggerIds } = require('./ruleParts');
 
 const MAX_ROWS = 200000;
 
@@ -56,6 +58,45 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  cards: {
+    collection: 'cards',
+    fields: { title: 1, boardId: 1, listId: 1, swimlaneId: 1, members: 1, assignees: 1 },
+    sort: { boardId: 1, createdAt: -1, _id: 1 },
+    columns: [
+      ['card id', r => r._id],
+      ['title', r => r.title],
+      ['board id', r => r.boardId],
+      ['list id', r => r.listId],
+      ['swimlane id', r => r.swimlaneId],
+      ['member ids', r => Array.isArray(r.members) ? r.members.join(' ') : ''],
+      ['assignee ids', r => Array.isArray(r.assignees) ? r.assignees.join(' ') : ''],
+    ],
+  },
+  files: {
+    collection: 'attachments',
+    fields: { name: 1, size: 1, type: 1, 'meta.boardId': 1, 'meta.cardId': 1 },
+    sort: { name: 1, _id: 1 },
+    columns: [
+      ['attachment id', r => r._id],
+      ['filename', r => cleanFileName(r.name)],
+      ['size in bytes', r => r.size],
+      ['MIME type', r => r.type],
+      ['board id', r => r.meta?.boardId],
+      ['card id', r => r.meta?.cardId],
+    ],
+  },
+  rules: {
+    collection: 'rules',
+    fields: { title: 1, boardId: 1, triggerId: 1, actionId: 1, extraTriggerIds: 1, extraActionIds: 1 },
+    sort: { boardId: 1, _id: 1 },
+    columns: [
+      ['rule id', r => r._id],
+      ['title', r => r.title],
+      ['board id', r => r.boardId],
+      ['trigger ids', r => ruleTriggerIds(r).join(' ')],
+      ['action ids', r => ruleActionIds(r).join(' ')],
+    ],
+  },
   'broken-cards': {
     collection: 'cards',
     query: brokenCardsSelector(),

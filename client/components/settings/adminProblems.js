@@ -862,12 +862,16 @@ function reportTablePageData(tmpl) {
     totalPages: info.totalPages,
     hasPrev: info.hasPrev,
     hasNext: info.hasNext,
-    // WP-10: every board, and who has which role on which board.
     csvLinks: reportId === 'report-boards' ? adminCsvLinks([
       { name: 'boards', labelKey: 'export-csv' },
       { name: 'board-roles', labelKey: 'export-csv-board-roles' },
-    ]) : reportId === 'report-recovery' ? adminCsvLinks([{ name: 'recovery-events', labelKey: 'export-csv' }])
-      : reportId === 'report-broken' ? adminCsvLinks([{ name: 'broken-cards', labelKey: 'export-csv' }]) : [],
+    ]) : adminCsvLinks(({
+      'report-recovery': ['recovery-events'],
+      'report-broken': ['broken-cards'],
+      'report-cards': ['cards'],
+      'report-files': ['files'],
+      'report-rules': ['rules'],
+    }[reportId] || []).map(name => ({ name, labelKey: 'export-csv' }))),
   };
 }
 // Broken cards has no template of its own any more: it is a column spec in

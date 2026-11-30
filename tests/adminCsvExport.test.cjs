@@ -70,6 +70,12 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
   assert.deepEqual(broken.query, require('../models/lib/brokenCardsRepair').brokenCardsSelector());
   assert.equal(C.rowLine(broken, { _id: 'card', title: 'Missing board', type: 'cardType-card',
     listId: 'list', description: 'private card body' }), 'card,Missing board,,list,,cardType-card,\r\n');
+  assert.equal(C.rowLine(C.dataset('cards'), { _id: 'card', title: 'Card', members: ['one', 'two'] }),
+    'card,Card,,,,one two,\r\n');
+  assert.equal(C.rowLine(C.dataset('files'), { _id: 'file', name: 'hello%20world.txt', size: 0, meta: { cardId: 'card' } }),
+    'file,hello world.txt,0,,,card\r\n');
+  assert.equal(C.rowLine(C.dataset('rules'), { _id: 'rule', title: 'Rule', boardId: 'board', actionId: 'act', extraActionIds: ['act2'] }),
+    'rule,Rule,board,,act act2\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

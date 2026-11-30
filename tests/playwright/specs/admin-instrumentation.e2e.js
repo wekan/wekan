@@ -74,3 +74,30 @@ test('Broken Cards exports the report selection as CSV', async ({ page, adminUse
     db.deleteMany('cards', { _id: { $in: [broken, healthy] } });
   }
 });
+
+test('Cards, Files and Rules reports export metadata CSVs', async ({ page, adminUser }) => {
+  const id = `problems-export-${Date.now()}`;
+  const cases = [
+    { report: 'cards', collection: 'cards', document: { title: 'CSV card', boardId: 'board', members: ['member'], description: 'PRIVATE-BODY' },
+      expected: `${id},CSV card,board,,,member,` },
+    { report: 'files', collection: 'attachments', document: { name: 'CSV%20file.txt', size: 12, type: 'text/plain', meta: { cardId: 'card' }, path: 'PRIVATE-PATH' },
+      expected: `${id},CSV file.txt,12,text/plain,,card` },
+    { report: 'rules', collection: 'rules', document: { title: 'CSV rule', boardId: 'board', actionId: 'action', triggerId: 'trigger', extraActionIds: ['other'] },
+      expected: `${id},CSV rule,board,trigger,action other` },
+  ];
+  try {
+    for (const { collection, document } of cases) db.insertOne(collection, { _id: id, ...document });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    for (const { report, expected } of cases) {
+      await navigateInApp(page, `/admin/problems/${report}`);
+      const link = page.locator(`a[href*="export/${report}.csv"]`);
+      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      expect(response.ok()).toBeTruthy();
+      const body = await response.text();
+      expect(body.split('\r\n')).toContain(expected);
+      expect(body).not.toContain('PRIVATE-');
+    }
+  } finally {
+    for (const { collection } of cases) db.deleteMany(collection, { _id: id });
+  }
+});
