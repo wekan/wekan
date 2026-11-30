@@ -1235,6 +1235,15 @@ The People and Comments selections control worklog authors and notes.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c0fd2ca6507ecb519a283646f19791df1d66fcb8">Preserve OpenProject milestone dates in JSON exports</a>. Thanks to xet7.</summary>
+
+Import marks OpenProject milestones on the card. When custom fields are
+included, JSON export writes the card's due date into the milestone date
+property and preserves milestones that have no date.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/34bee6213f7b8612cedc062f025b09a6e78eb5b8">Preserve OpenProject work package scheduling flags</a>. Thanks to xet7.</summary>
 
 OpenProject import and JSON export preserve the manual scheduling and
