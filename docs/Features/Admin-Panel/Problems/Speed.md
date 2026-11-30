@@ -21,6 +21,9 @@ pages or REST API calls are slow and how often. Address:
 
 ## How to use it
 
+**Export CSV** groups recorded speed events by kind, category and severity.
+Each row includes the event count and the first and last observations.
+
 **Read the slow requests**
 
 1. Log in as a site administrator.

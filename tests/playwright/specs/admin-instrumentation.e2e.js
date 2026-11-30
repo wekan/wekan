@@ -41,7 +41,7 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
   await expect(history.getByText('Last Run', { exact: false })).toBeVisible();
   await expect(history.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /history-integrity\.csv/);
   await navigateInApp(page, '/admin/problems/speed');
-  await expect(page.locator('.js-table-page-csv')).toHaveAttribute('href', /problems-speed\.csv/);
+  await expect(page.locator('.js-table-page-csv')).toHaveAttribute('href', /speed-events\.csv/);
   await navigateInApp(page, '/admin/problems/summary');
   await expect(page.locator('a[href*="problems-summary.csv"]')).toBeVisible();
 
@@ -244,4 +244,27 @@ test('API usage exports counts grouped by endpoint as CSV', async ({ page, admin
     url.searchParams.set('authToken', user.token);
     expect((await page.request.get(url.href)).status()).toBe(403);
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-a`, `${id}-b`] } }); }
+});
+
+test('Speed CSV groups slow requests by kind and category', async ({ page, adminUser, user }) => {
+  const id = db.uid('speed-csv');
+  const at = new Date();
+  const category = 'test-csv-speed';
+  try {
+    for (const [suffix, bleed, count] of [['legacy', 'SlowBleed', 5], ['current', 'SlowRequest', 7]]) {
+      db.insertOne('eventlog', { _id: `${id}-${suffix}`, stream: 'speed', bleed, category,
+        severity: 'low', firstAt: at, at, count, source: 'http', detail: 'PRIVATE-SPEED-DETAIL' });
+    }
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/speed');
+    const link = page.locator('a[href*="speed-events.csv"]');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const body = await response.text();
+    expect(body).toContain(`SlowRequest,${category},low,2,12,${at.toISOString()},${at.toISOString()}`);
+    expect(body).not.toContain('PRIVATE-SPEED-DETAIL');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-legacy`, `${id}-current`] } }); }
 });

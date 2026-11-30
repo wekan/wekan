@@ -55,6 +55,20 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
+  } else if (match[1] === 'speed-events') {
+    reportRows = await collection('eventlog').aggregate([
+      { $match: { stream: 'speed' } },
+      { $group: {
+        _id: { kind: { $cond: [{ $eq: ['$bleed', 'SlowBleed'] }, 'SlowRequest', '$bleed'] },
+          category: '$category', severity: '$severity' },
+        groups: { $sum: 1 },
+        events: { $sum: { $ifNull: ['$count', 1] } },
+        firstAt: { $min: { $ifNull: ['$firstAt', '$at'] } },
+        at: { $max: '$at' },
+      } },
+      { $sort: { events: -1, '_id.kind': 1, '_id.category': 1, '_id.severity': 1 } },
+      { $limit: MAX_ROWS },
+    ]).toArray();
   } else if (match[1] === 'api-usage') {
     reportRows = await collection('eventlog').aggregate([
       { $match: { stream: 'api', api: { $type: 'string', $ne: '' } } },
