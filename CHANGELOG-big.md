@@ -440,6 +440,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/947220845ac056b6338a3e466839ae39d8a8c2a1">Apply the global export setting to time entry CSV</a>. Thanks to xet7.</summary>
+
+Disabling export hides the CSV button and blocks CSV requests. Editors
+can still browse the time entries on the card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/08b81dc57191e75edb966577452fb2572c9bbdeb">Browse older OpenProject time entries on the card</a>. Thanks to xet7.</summary>
 
 View All opens the entries beyond the card's display limit and lets
