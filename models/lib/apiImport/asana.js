@@ -52,8 +52,8 @@ async function readSubtasks(credentials, request, tasks, optFields) {
     const children = await pages(credentials, request, `tasks/${parent.gid}/subtasks`, { opt_fields: optFields });
     for (const child of children) {
       const existing = byId.get(child.gid);
-      const declaredParent = existing?.parent?.gid || child.parent?.gid;
-      if (child.gid === parent.gid || (declaredParent && declaredParent !== parent.gid)) {
+      if (child.gid === parent.gid ||
+          [existing?.parent?.gid, child.parent?.gid].some(id => id && id !== parent.gid)) {
         throw new Error('Asana returned an inconsistent subtask hierarchy');
       }
       if (existing) {
@@ -65,6 +65,19 @@ async function readSubtasks(credentials, request, tasks, optFields) {
       byId.set(child.gid, child);
       tasks.push(child);
     }
+  }
+  // Each task has at most one parent. Traverse each chain only once, and
+  // stop at a parent outside this project, which is not part of this import.
+  const checked = new Set();
+  for (const task of tasks) {
+    const chain = new Set();
+    let current = task;
+    while (current && !checked.has(current.gid)) {
+      if (chain.has(current.gid)) throw new Error('Asana returned a cyclic subtask hierarchy');
+      chain.add(current.gid);
+      current = byId.get(current.parent?.gid);
+    }
+    for (const id of chain) checked.add(id);
   }
 }
 

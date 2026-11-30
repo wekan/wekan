@@ -94,4 +94,23 @@ test('Asana traverses nested subtasks and keeps project-listed children only onc
     return result;
   };
   await assert.rejects(fetch({ token: 'test' }, '20', inconsistent, ['subtasks']), /inconsistent subtask hierarchy/);
+  const conflictingDuplicate = async url => {
+    const result = await request(url);
+    if (new URL(url).pathname.endsWith('/tasks/21/subtasks')) {
+      result.data[0].parent = { gid: '99' };
+    }
+    return result;
+  };
+  await assert.rejects(fetch({ token: 'test' }, '20', conflictingDuplicate, ['subtasks']), /inconsistent subtask hierarchy/);
+
+  const cyclic = async url => {
+    const { pathname } = new URL(url);
+    if (pathname.endsWith('/tasks/23/subtasks')) {
+      return { data: [{ gid: '21', name: 'Pump' }], next_page: null };
+    }
+    const result = await request(url);
+    if (pathname.endsWith('/tasks/22/subtasks')) result.data[0].num_subtasks = 1;
+    return result;
+  };
+  await assert.rejects(fetch({ token: 'test' }, '20', cyclic, ['subtasks']), /cyclic subtask hierarchy/);
 });
