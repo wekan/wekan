@@ -432,6 +432,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/08b81dc57191e75edb966577452fb2572c9bbdeb">Browse older OpenProject time entries on the card</a>. Thanks to xet7.</summary>
+
+View All opens the entries beyond the card's display limit and lets
+editors browse the work package's completed entries in pages of 50.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/0d0401655fe285c0ec996aed39c386631a5b4e15">Export OpenProject card time entries to CSV</a>. Thanks to xet7.</summary>
 
 When the card display limit is reached, editors can download completed
