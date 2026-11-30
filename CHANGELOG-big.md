@@ -253,6 +253,14 @@ IDs across pages.
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1a6f506b062942c149a1d9ff61f8ebf86bd6ed1">Export email delivery recovery summaries to CSV</a>. Thanks to xet7.</summary>
+
+The email delivery recovery report offers a recipient-level CSV with
+queue counts, retry status and timestamps, including paused empty queues.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/66fb03a6f8e3507258bc6ef4a97391f13a1e2b8b">Export activity notification recovery summaries to CSV</a>. Thanks to xet7.</summary>
 
 The activity notification report offers a CSV of recovery status, dates
