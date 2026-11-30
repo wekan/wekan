@@ -246,3 +246,37 @@ test('Jira and OpenProject export card watchers only with people selected', asyn
     }
   }
 });
+
+test('OpenProject relations survive export and import with their types and direction', async ({ request, board, user }) => {
+  const [alpha, beta, gamma] = ['Alpha Card', 'Beta Card', 'Gamma Card']
+    .map(title => db.findOne('cards', { boardId: board.boardId, title }));
+  db.updateOne('cards', { _id: alpha._id }, { $set: { cardDependencies: [
+    { cardId: beta._id, type: 'blocks' }, { cardId: gamma._id, type: 'is-duplicated-by' },
+  ] } });
+  db.updateOne('cards', { _id: beta._id }, { $set: { cardDependencies: [
+    { cardId: alpha._id, type: 'is-blocked-by' }, { cardId: gamma._id, type: 'related-to' },
+  ] } });
+  const url = `/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
+  const response = await request.get(url);
+  expect(response.status()).toBe(200);
+  const payload = await response.json();
+  const relations = payload._embedded.elements.flatMap(item => item._embedded?.relations || []);
+  expect(relations).toHaveLength(3);
+  expect(relations.map(row => row.type)).toEqual(expect.arrayContaining(['duplicated', 'relates']));
+  expect(relations.filter(row => ['blocks', 'blocked'].includes(row.type))).toHaveLength(1);
+  const result = await request.post('/api/boards/import/openproject', {
+    headers: headers(user.token), data: { board: payload, membersMode: 'me' },
+  });
+  expect(result.status()).toBe(200);
+  const { _id: boardId } = await result.json();
+  expect(boardId).toBeTruthy();
+  try {
+    const [a, b, c] = [alpha, beta, gamma].map(card => db.findOne('cards', { boardId, title: card.title }));
+    expect(a.cardDependencies).toContainEqual(expect.objectContaining({ cardId: c._id, type: 'is-duplicated-by' }));
+    expect(a.cardDependencies.some(dep => dep.cardId === b._id && dep.type === 'blocks')
+      || b.cardDependencies.some(dep => dep.cardId === a._id && dep.type === 'is-blocked-by')).toBe(true);
+    expect(b.cardDependencies).toContainEqual(expect.objectContaining({ cardId: c._id, type: 'related-to' }));
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

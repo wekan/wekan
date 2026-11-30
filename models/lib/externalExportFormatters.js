@@ -126,6 +126,36 @@ function jiraWorklogs(item) {
   return { startAt: 0, total: rows.length, maxResults: rows.length, worklogs: rows };
 }
 
+function openProjectRelations(items, ids) {
+  const rows = new Map();
+  const seen = new Set();
+  const types = new Map([
+    ['blocks', 'blocks'], ['is-blocked-by', 'blocked'], ['duplicates', 'duplicates'],
+    ['is-duplicated-by', 'duplicated'], ['related-to', 'relates'],
+  ]);
+  for (const item of items) {
+    const from = ids.get(item.cardId);
+    for (const dependency of list(item.dependencies)) {
+      const to = ids.get(dependency?.cardId);
+      const type = types.get(dependency?.type);
+      if (!type || !to || from === to) continue;
+      let identity = [type, from, to];
+      if (type === 'blocked') identity = ['blocks', to, from];
+      if (type === 'duplicated') identity = ['duplicates', to, from];
+      if (type === 'relates') identity = [type, Math.min(from, to), Math.max(from, to)];
+      const key = JSON.stringify(identity);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!rows.has(item.cardId)) rows.set(item.cardId, []);
+      rows.get(item.cardId).push({
+        _type: 'Relation', type,
+        _links: { from: { href: `/api/v3/work_packages/${from}` }, to: { href: `/api/v3/work_packages/${to}` } },
+      });
+    }
+  }
+  return rows;
+}
+
 const day = value => (value ? new Date(value).toISOString().slice(0, 10) : undefined);
 function planningIndex({ scrumSprints, scrumReleases }) {
   const numbered = rows => new Map(list(rows).filter(row => row && row.state !== 'cancelled')
@@ -354,7 +384,7 @@ export const formatters = {
   openproject: collected => {
     const { items, all } = pagingOf(collected);
     const ids = numericIds(all);
-    const blockers = blockersOf(all);
+    const relations = openProjectRelations(all, ids);
     const planning = planningIndex(collected);
     const ranks = positions(all);
     const versions = [...planning.releases.values()].map(r => ({ _type: 'Version', id: r.number, name: r.name,
@@ -435,16 +465,14 @@ export const formatters = {
               ...(has(i.creator) ? { author: { title: i.creator } } : {}),
               ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
             },
-            // Comments as activities, and what the work package waits for as
-            // "blocked" relations from it, which the OpenProject import reads.
-            ...(timeEntries.length || list(i.watchers).length || list(i.comments).length || blockers.has(i.cardId) ? { _embedded: {
+            // Comments and relations use the work package API shapes.
+            ...(timeEntries.length || list(i.watchers).length || list(i.comments).length || relations.has(i.cardId) ? { _embedded: {
               ...(timeEntries.length ? { timeEntries } : {}),
               ...(list(i.watchers).length ? { watchers: { elements: i.watchers.map(login => ({ login })) } } : {}),
               ...(list(i.comments).length ? { activities: i.comments.map(c => ({
                 _type: 'Activity::Comment', comment: { raw: c.text }, createdAt: c.date,
                 _links: { user: { title: c.author } } })) } : {}),
-              ...(blockers.has(i.cardId) ? { relations: blockers.get(i.cardId).map(on => ({ _type: 'Relation', type: 'blocked',
-                _links: { from: { href: `/api/v3/work_packages/${ids.get(i.cardId)}` }, to: { href: `/api/v3/work_packages/${ids.get(on)}` } } })) } : {}),
+              ...(relations.has(i.cardId) ? { relations: relations.get(i.cardId) } : {}),
             } } : {}),
           };
         }),
