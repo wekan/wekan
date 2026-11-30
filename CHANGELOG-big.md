@@ -253,6 +253,14 @@ IDs across pages.
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6d285445a8910046ff05faa70a572671b73259bb">Export interrupted import recovery summaries to CSV</a>. Thanks to xet7.</summary>
+
+The interrupted imports report offers a CSV with import stages, dates,
+board object counts and Scrum recovery progress.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a1a6f506b062942c149a1d9ff61f8ebf86bd6ed1">Export email delivery recovery summaries to CSV</a>. Thanks to xet7.</summary>
 
 The email delivery recovery report offers a recipient-level CSV with
