@@ -23,6 +23,11 @@ out everybody behind it.
 
 ## How to use it
 
+**Export CSV** downloads one row per stored office address, with its
+location, recorded account count, login counts and first and last
+observations. The file contains address totals. The on-screen report
+groups people and their addresses.
+
 1. Sign in as a site administrator and open **Admin Panel → Problems →
    Offices** (`/admin/problems/office`).
 2. Read one person at a time, with a row per address: IPv4, IPv6, first and

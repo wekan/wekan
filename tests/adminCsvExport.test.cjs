@@ -80,6 +80,10 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     reason: 'emergency', note: 'private note' }), 'event,,admin,user,,,emergency\r\n');
   assert.equal(C.rowLine(C.dataset('webhooks'), { _id: 'hook', boardId: '_global', activities: ['createCard'],
     url: 'private URL', token: 'private token' }), 'hook,,_global,,outgoing-webhooks,yes,createCard,\r\n');
+  assert.equal(C.rowLine(C.dataset('offices'), {
+    address: '2001:db8::1', ipv6: '2001:db8::1', locationLabel: 'Test City', location: { country: 'FI' },
+    count: 3, users: { entries: { recorded: { value: 'private username' } }, overflow: 2 },
+  }), '2001:db8::1,,2001:db8::1,Test City,FI,1,2,3,,\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

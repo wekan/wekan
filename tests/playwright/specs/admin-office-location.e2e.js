@@ -3,7 +3,7 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { loginWithToken, navigateInApp } = require('../helpers/auth');
 
-test('Offices shows recorded flag and city and wraps a long IPv6 address', async ({ page, adminUser }) => {
+test('Offices shows recorded flag and city and wraps a long IPv6 address', async ({ page, adminUser, user }) => {
   const address = '2001:db8:1234:5678:abcd:ef01:2345:6789';
   const location = { country: 'FI', city: 'Helsinki' };
   const key = db.uid('login');
@@ -13,7 +13,8 @@ test('Offices shows recorded flag and city and wraps a long IPv6 address', async
       firstAt: at, at, location },
   } });
   db.insertOne('loginAddresses', { _id: db.uid('office'), address, ipv6: address,
-    location, count: 2, firstAt: at, at, users: { entries: {} } });
+    location, locationLabel: 'Helsinki', count: 2, firstAt: at, at,
+    users: { entries: { sample: { value: 'PRIVATE-OFFICE-USER' } } } });
   try {
     await loginWithToken(page, adminUser.id, adminUser.token);
     await navigateInApp(page, '/admin/problems/office');
@@ -23,6 +24,15 @@ test('Offices shows recorded flag and city and wraps a long IPv6 address', async
     const row = page.locator('.table-page-table tbody tr').filter({ hasText: address });
     await expect(row).toContainText('🇫🇮');
     await expect(row).toContainText('Helsinki');
+    const link = page.locator('a[href*="offices.csv"]');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const csv = await page.request.get(url.href);
+    expect(csv.ok()).toBeTruthy();
+    const body = await csv.text();
+    expect(body).toContain(`${address},,${address},Helsinki,FI,1,0,2,`);
+    expect(body).not.toContain('PRIVATE-OFFICE-USER');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
     const headers = await page.locator('.table-page-table thead th').allTextContents();
     expect(headers.slice(1, 5).map(text => text.trim())).toEqual([
       // 'location' + " (IPv6)": translated in every language, not English text.

@@ -1447,6 +1447,7 @@ Template.officeReport.helpers({
     const rows = t.rows.get() || [];
     const info = pageInfo(t.total.get(), t.page.get(), OFFICES_PER_PAGE);
     return {
+      csvLinks: adminCsvLinks([{ name: 'offices', labelKey: 'export-csv' }]),
       // No title: the pane heading is the open menu entry's own label, once, for
       // every Admin Panel pane (docs/Features/All-Boards/Left-Menu.md).
       descKey: 'office-report-desc',
