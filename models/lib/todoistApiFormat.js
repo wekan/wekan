@@ -16,7 +16,17 @@ function byOrder(field) {
   };
 }
 
-export function parseTodoistApi(data) {
+function importComments(comments) {
+  return (Array.isArray(comments) ? comments : [])
+    .filter(comment => !comment?.is_deleted && text(comment?.content).trim())
+    .map(comment => ({
+      text: comment.content,
+      date: isoDate(comment.posted_at),
+      author: text(comment.posted_uid),
+    }));
+}
+
+export function parseTodoistApi(data, fields) {
   if (!data?.project || typeof data.project !== 'object' || Array.isArray(data.project) ||
       !Array.isArray(data.sections) || !Array.isArray(data.tasks)) {
     throw new Error('Todoist data must contain a project, sections and tasks');
@@ -34,6 +44,7 @@ export function parseTodoistApi(data) {
     columns.push({ title });
   }
 
+  const includeComments = !fields?.length || fields.includes('comments');
   const tasks = [];
   const seen = new Set();
   for (const task of data.tasks.filter(task => !task?.is_deleted).sort(byOrder('child_order'))) {
@@ -41,13 +52,7 @@ export function parseTodoistApi(data) {
     seen.add(task.id);
     const due = isoDate(task.due?.datetime || task.due?.date);
     const deadline = isoDate(task.deadline?.date);
-    const comments = (Array.isArray(task.comments) ? task.comments : [])
-      .filter(comment => !comment?.is_deleted && text(comment?.content).trim())
-      .map(comment => ({
-        text: comment.content,
-        date: isoDate(comment.posted_at),
-        author: text(comment.posted_uid),
-      }));
+    const comments = includeComments ? importComments(task.comments) : [];
     tasks.push({
       ref: task.id,
       externalId: task.id,
@@ -63,8 +68,13 @@ export function parseTodoistApi(data) {
     });
   }
 
+  const name = text(data.project.name).trim() || 'Todoist';
+  const projectComments = includeComments ? importComments(data.projectComments) : [];
+  if (projectComments.length) {
+    tasks.push({ title: name, column_name: 'Inbox', swimlane_name: DEFAULT_SWIMLANE, comments: projectComments });
+  }
   return {
-    board: { name: text(data.project.name).trim() || 'Todoist', description: text(data.project.description) },
+    board: { name, description: text(data.project.description) },
     columns,
     swimlanes: [{ name: DEFAULT_SWIMLANE }],
     tasks,

@@ -23,8 +23,11 @@ async function readPages(credentials, request, collection, projectId, taskId) {
       throw new Error('Todoist returned an invalid page');
     }
     for (const row of response.results) {
-      if (typeof row?.id !== 'string' || !row.id || (projectId && row.project_id !== projectId) ||
-          (taskId && (row.task_id || row.item_id) !== taskId)) {
+      const commentTaskId = row?.task_id || row?.item_id;
+      if (typeof row?.id !== 'string' || !row.id ||
+          (projectId && (collection !== 'comments' || row.project_id != null) && row.project_id !== projectId) ||
+          (taskId && commentTaskId !== taskId) ||
+          (collection === 'comments' && projectId && commentTaskId != null)) {
         throw new Error('Todoist returned an invalid item');
       }
       rows.set(row.id, row);
@@ -55,9 +58,11 @@ export async function fetch(credentials, id, request, fields) {
     readPages(credentials, request, 'sections', id),
     readPages(credentials, request, 'tasks', id),
   ]);
+  let projectComments;
   if (fields?.includes('comments')) {
+    projectComments = await readPages(credentials, request, 'comments', id);
     const commentedTasks = tasks.filter(task => task.note_count > 0 && !task.is_deleted);
-    let commentCount = 0;
+    let commentCount = projectComments.length;
     for (let index = 0; index < commentedTasks.length; index += 4) {
       await Promise.all(commentedTasks.slice(index, index + 4).map(async task => {
         const comments = await readPages(credentials, request, 'comments', undefined, task.id);
@@ -67,5 +72,5 @@ export async function fetch(credentials, id, request, fields) {
       }));
     }
   }
-  return { project, sections, tasks };
+  return { project, sections, tasks, ...(projectComments ? { projectComments } : {}) };
 }

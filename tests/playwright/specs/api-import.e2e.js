@@ -69,7 +69,9 @@ const FETCHED = {
     { id: 12, subject: 'Inspect pump', status: { name: 'Open' } },
     { id: 13, subject: 'Replace valve', status: { name: 'Resolved' }, parent: { id: 12 } },
   ] },
-  todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
+  todoistapi: { project: { id: 'P1', name: 'Errands' },
+    projectComments: [{ id: 'N1', content: 'Project kickoff', posted_at: '2026-11-30T10:00:00Z' }],
+    sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
     { id: 'T1', content: 'Buy milk', section_id: 'S1' },
     { id: 'T2', content: 'Return bottles', section_id: 'S1', parent_id: 'T1' },
   ] },
@@ -209,7 +211,11 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(child.parentId).toBe(parent._id);
         expect(db.findOne('lists', { _id: child.listId }).title).toBe('Resolved');
       } else if (key === 'todoistapi') {
-        expect(titles).toEqual(['Buy milk', 'Return bottles']);
+        expect(titles).toEqual(['Buy milk', 'Errands', 'Return bottles']);
+        const discussion = cards.find(card => card.title === 'Errands');
+        expect(db.find('card_comments', { cardId: discussion._id }).map(comment => comment.text))
+          .toEqual(['Project kickoff']);
+        expect(db.findOne('lists', { _id: discussion.listId }).title).toBe('Inbox');
         const milk = cards.find(card => card.title === 'Buy milk');
         expect(db.findOne('lists', { _id: milk.listId }).title).toBe('Shopping');
         expect(cards.find(card => card.title === 'Return bottles').parentId).toBe(milk._id);

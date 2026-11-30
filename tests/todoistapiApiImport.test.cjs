@@ -30,6 +30,12 @@ test('Todoist reads project pages, sections and active tasks through the injecte
         : { results: [{ id: 'T1', project_id: 'P1', section_id: 'S1', content: 'Buy milk', description: 'Organic',
           note_count: 2, labels: ['shopping'], due: { date: '2026-12-01' } }], next_cursor: 'tasks2' };
       case '/api/v1/comments': {
+        if (parsed.searchParams.get('project_id')) {
+          assert.equal(parsed.searchParams.get('project_id'), 'P1');
+          assert.equal(parsed.searchParams.has('task_id'), false);
+          return { results: [{ id: cursor ? 'PNote2' : 'PNote1', content: cursor ? 'Next steps' : 'Project kickoff',
+            posted_at: '2026-11-30T10:00:00Z', posted_uid: 'U1' }], next_cursor: cursor ? null : 'project-comments' };
+        }
         assert.equal(parsed.searchParams.get('task_id'), 'T1');
         return { results: [{ id: cursor ? 'C2' : 'C1', item_id: 'T1', content: cursor ? 'Second note' : 'First note',
           posted_at: '2026-11-30T10:00:00Z', posted_uid: 'U1' }], next_cursor: cursor ? null : 'more-comments' };
@@ -47,10 +53,25 @@ test('Todoist reads project pages, sections and active tasks through the injecte
   });
   assert.equal(board.tasks[1].parent_ref, 'T1');
   assert.ok(!calls.some(url => url.pathname.endsWith('/comments')));
-  const withComments = parseTodoistApi(await client.fetch(credentials, 'P1', request, ['comments']));
+  const document = await client.fetch(credentials, 'P1', request, ['comments']);
+  const withComments = parseTodoistApi(document, ['comments']);
   assert.deepEqual(withComments.tasks[0].comments.map(comment => comment.text), ['First note', 'Second note']);
   assert.equal(withComments.tasks[0].comments[0].date, '2026-11-30T10:00:00.000Z');
   assert.equal(withComments.tasks[1].comments, undefined);
+  const projectCard = withComments.tasks[2];
+  assert.equal(projectCard.title, project.name);
+  assert.deepEqual(projectCard.comments.map(comment => comment.text), ['Project kickoff', 'Next steps']);
+  assert.equal(projectCard.externalId, undefined);
+  assert.equal(parseTodoistApi(document, ['description']).tasks.length, 2);
+  const wrongProject = async (url, options) => {
+    const page = await request(url, options);
+    const parsed = new URL(url);
+    if (parsed.pathname.endsWith('/comments') && parsed.searchParams.has('project_id')) {
+      page.results[0].project_id = 'Other';
+    }
+    return page;
+  };
+  await assert.rejects(client.fetch(credentials, 'P1', wrongProject, ['comments']), /invalid item/);
   assert.ok(calls.some(url => url.searchParams.get('cursor') === 'p + 2'));
   for (const url of calls.filter(url => /\/(tasks|sections)$/.test(url.pathname))) {
     assert.equal(url.searchParams.get('project_id'), 'P1');
