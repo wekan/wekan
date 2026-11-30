@@ -1198,6 +1198,15 @@ option names containing commas.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/50cd31ba4b0d6c04abd5c82547856f92ff536b79">Export OpenProject work estimates and progress in native fields</a>. Thanks to xet7.</summary>
+
+OpenProject JSON exports use the native estimated work, remaining work
+and progress properties. Work estimates retain whole-second precision
+through import and export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/23ec68d77abed7d409786fc0c113cb5510299718">Mirror OpenProject descendant dates in List Sync</a>. Thanks to xet7.</summary>
 
 List Sync mirrors the calculated start and due dates into their own date
