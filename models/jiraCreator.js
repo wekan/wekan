@@ -29,7 +29,7 @@ import {
   importedCustomFieldValues,
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
-import { jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
+import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { jiraIssueDependency } from './lib/jiraIssueDependencies';
 
@@ -254,10 +254,7 @@ export class JiraCreator {
         labelIds: [],
       };
       // The issue's web links (GET /issue/<key>/remotelink), under its text.
-      if (extra.remoteLinks.length) {
-        const links = extra.remoteLinks.map(link => `- [${link.title}](${link.url})`).join('\n');
-        cardToCreate.description = [cardToCreate.description, `**Links**\n\n${links}`].filter(Boolean).join('\n\n');
-      }
+      cardToCreate.description = jiraDescriptionWithLinks(cardToCreate.description, extra.remoteLinks);
       // Watchers who are mapped to WeKan users.
       const watchers = [...new Set(extra.watchers.map(key => this.members[key]).filter(Boolean))];
       if (watchers.length) cardToCreate.watchers = watchers;

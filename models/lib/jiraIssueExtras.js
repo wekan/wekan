@@ -149,6 +149,12 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   };
 }
 
+export function jiraDescriptionWithLinks(description, remoteLinks) {
+  if (!remoteLinks.length) return description;
+  const links = remoteLinks.map(link => `- [${link.title}](${link.url})`).join('\n');
+  return [description, `**Links**\n\n${links}`].filter(Boolean).join('\n\n');
+}
+
 // A search response is one page. Enhanced search (/search/jql) ends with
 // isLast; the classic one reports startAt/total. Say when pages are missing.
 export function jiraPageWarnings(data) {

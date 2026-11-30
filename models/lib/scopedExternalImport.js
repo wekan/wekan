@@ -1,6 +1,7 @@
 import { parseJira, parseOpenProject } from './externalParsers.js';
-import { jiraIssueExtras } from './jiraIssueExtras.js';
+import { jiraDescriptionWithLinks, jiraIssueExtras } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
+import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields } from './importedTaskPlan.js';
 
@@ -13,12 +14,17 @@ function jiraTasks(document) {
   return tasks.map((task, index) => {
     const issue = issues[index];
     const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document) });
+    const time = jiraTimeTracking(issue.fields);
+    const estimates = JIRA_ESTIMATE_FIELDS
+      .filter(field => time[field.key] !== undefined)
+      .map(field => [field.name, time[field.key]]);
     return {
       ...task,
+      description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
       comments: extra.comments,
       attachments: extra.attachments,
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
-      custom_fields: extra.custom_fields,
+      custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
       worklogs: extra.worklogs,
       checklists: extra.checklists,
       date_creation: issue.fields.created,

@@ -104,7 +104,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
   try {
     const sources = [
       { names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
-        { key: 'J-1', fields: { summary: 'Jira parent', timespent: 7200, worklog: { worklogs: [
+        { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
+          fields: { summary: 'Jira parent', timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
         ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [{ body: 'Imported comment' }] },
           attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
@@ -151,6 +152,12 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const jira = card(pairs[0][0]);
     const time = id => db.find('timeEntries', { boardId: board.boardId, cardId: id });
     expect(jira.spentTime).toBe(2);
+    expect(jira.description).toContain('[Reference](https://example.invalid/reference)');
+    for (const [name, value] of [['Jira original estimate (hours)', 3], ['Jira remaining estimate (hours)', 0]]) {
+      const field = db.findOne('customFields', { boardIds: board.boardId, name });
+      expect(field.type).toBe('number');
+      expect(jira.customFields).toContainEqual({ _id: field._id, value });
+    }
     expect(time(jira._id)).toEqual(expect.arrayContaining([
       expect.objectContaining({ hours: 1, date: '2028-02-29', note: 'Jira work' }),
       expect.objectContaining({ hours: 1, source: 'legacy' }),
