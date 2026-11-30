@@ -154,16 +154,19 @@ function wikiBlocks(text, keep) {
 
 function adfMarkedText(text, marks) {
   const types = new Set(marks.map(mark => mark?.type));
+  const script = marks.find(mark => mark?.type === 'subsup')?.attrs?.type;
+  const scriptTag = ['sub', 'sup'].includes(script) ? script : null;
   const body = text.trim();
   if (!body) return text;
   const href = marks.find(mark => mark?.type === 'link')?.attrs?.href;
   const safeLink = typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) &&
     !/[\s<>\\\x00-\x1f\x7f]/.test(href);
-  if (!safeLink && !['code', 'strong', 'em', 'strike'].some(type => types.has(type))) return text;
+  if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike'].some(type => types.has(type))) return text;
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
   if (types.has('em')) result = `*${result}*`;
   if (types.has('strong')) result = `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
+  if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
   if (safeLink) result = `[${result}](<${href}>)`;
   const start = text.indexOf(body);
   return text.slice(0, start) + result + text.slice(start + body.length);

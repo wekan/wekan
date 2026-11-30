@@ -108,6 +108,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.throws(() => jiraCloudDescription('New text', { version: 1, type: 'doc', content: [{ type: 'mediaSingle' }] }), /does not support/);
   assert.throws(() => jiraCloudDescription('> > Nested quote', null), /does not support/);
   assert.throws(() => assertEquivalentDescription('\\*literal\\*', '*literal*'), /does not support/);
+  const indices = 'H<sub>2</sub>O and x<sup>2</sup>.';
+  const adfIndices = jiraCloudDescription(indices, null);
+  const scriptMarks = adfIndices.content[0].content.flatMap(node => node.marks || []);
+  assert.deepEqual(scriptMarks, ['sub', 'sup'].map(type => ({ type: 'subsup', attrs: { type } })));
+  assertEquivalentDescription(indices, jiraTextToMarkdown(adfIndices, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(indices, adfIndices), adfIndices);
+  assert.equal(jiraDataCenterDescription(indices, 'H~2~O and x^2^.', jiraWikiToMarkdown), 'H~2~O and x^2^.');
+  for (const invalid of ['H<sub id="x">2</sub>', 'x<sup>2</sub>', 'x<sup>2', 'x<sup><sub>2</sub></sup>']) {
+    assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
+  }
 
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
   const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);

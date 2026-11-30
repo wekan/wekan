@@ -73,7 +73,8 @@ function assertEditableBlock(block) {
       if (!['text', 'hardBreak'].includes(node?.type)) unsupported();
       if (node.marks !== undefined && !Array.isArray(node.marks)) unsupported();
       for (const mark of node.marks || []) {
-        if (!['strong', 'em', 'strike', 'link', 'code'].includes(mark?.type) ||
+        if (!['strong', 'em', 'strike', 'link', 'code', 'subsup'].includes(mark?.type) ||
+            (mark.type === 'subsup' && (!['sub', 'sup'].includes(mark.attrs?.type) || Object.keys(mark.attrs).length !== 1)) ||
             (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => attr !== 'href')))) unsupported();
       }
     }
@@ -85,23 +86,35 @@ function inlineContent(tokens) {
   const content = [];
   for (const token of tokens) {
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
-    if (type && token.nesting === 1) {
+    const script = token.type === 'html_inline' && /^<(\/?)(su[bp])>$/i.exec(token.content);
+    if (script) {
+      const scriptType = script[2].toLowerCase();
+      if (script[1]) {
+        const mark = active.pop();
+        if (mark?.type !== 'subsup' || mark.attrs.type !== scriptType) unsupported();
+      } else {
+        if (active.some(mark => mark.type === 'subsup')) unsupported();
+        active.push({ type: 'subsup', attrs: { type: scriptType } });
+      }
+    } else if (type && token.nesting === 1) {
       if (type === 'link') {
         const href = token.attrGet('href');
         if (!supportedLink(href) || token.attrGet('title')) unsupported();
         active.push({ type, attrs: { href } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
-      active.pop();
+      if (active.pop()?.type !== type) unsupported();
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
       if (token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
+      if (active.some(mark => mark.type === 'subsup')) unsupported();
       content.push({ type: 'hardBreak' });
     } else unsupported();
   }
+  if (active.length) unsupported();
   return content;
 }
 
@@ -204,7 +217,11 @@ function wikiInline(nodes, { table = false } = {}) {
     let link;
     for (const mark of node.marks || []) {
       if (mark.type === 'link') link = mark.attrs.href;
-      else if (mark.type === 'code') {
+      else if (mark.type === 'subsup') {
+        if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
+        const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
+        text = `${delimiter}${text}${delimiter}`;
+      } else if (mark.type === 'code') {
         if (text.includes('}}') || text.includes('\n')) unsupported();
         text = `{{${text}}}`;
       } else {

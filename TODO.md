@@ -184,7 +184,7 @@ OpenProject to a WeKan list. What is left:
     completion flags.
     Jira Cloud and Data Center can write back supported Markdown descriptions.
     Both support nested lists, block quotes with lists and code blocks,
-    horizontal rules and basic tables with links. Jira Cloud also supports
+    horizontal rules, superscripts, subscripts and basic tables with links. Jira Cloud also supports
     additional paragraphs and fenced code within list items. More formatting and other fields
     for both remain open.
     Jira Cloud descriptions and comments keep common inline formatting
