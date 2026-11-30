@@ -602,6 +602,20 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(csv.trimEnd().split('\r\n')).toHaveLength(503);
     expect(csv).toContain("3,2028-02-28,1,,'=1+1");
     expect(csv).toContain('Imported hours');
+    const settings = db.findOne('settings', {});
+    db.updateOne('settings', { _id: settings._id }, { $set: { disableAllExport: true } });
+    try {
+      await expect(exportButton).toHaveCount(0);
+      const blocked = await page.evaluate(async cardId => {
+        try { await Meteor.callAsync('exportOpenProjectCardTimeEntries', cardId); }
+        catch (error) { return error.error; }
+      }, card._id);
+      expect(blocked).toBe('export-disabled');
+      await expect(entry.locator('.js-browse-openproject-time-entries')).toBeVisible();
+    } finally {
+      db.updateOne('settings', { _id: settings._id }, settings.disableAllExport === undefined
+        ? { $unset: { disableAllExport: '' } } : { $set: { disableAllExport: settings.disableAllExport } });
+    }
     await entry.locator('.js-browse-openproject-time-entries').click();
     await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 501–502 of 502');
     await expect(entry.locator('li')).toHaveCount(2);

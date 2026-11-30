@@ -11,6 +11,7 @@ import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import Lists from '/models/lists';
 import Cards from '/models/cards';
+import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import CustomFields from '/models/customFields';
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
@@ -301,7 +302,9 @@ Meteor.methods({
 
   async exportOpenProjectCardTimeEntries(cardId) {
     check(cardId, String);
+    await assertExportEnabled('export:openproject-time-entries');
     const entries = await readOpenProjectCardEntries(this.userId, cardId);
+    await assertExportEnabled('export:openproject-time-entries');
     return csvLine(['ID', 'Date', 'Hours', 'Author', 'Note']) +
       entries.map(entry => csvLine([entry.id, entry.date, entry.hours, entry.author, entry.note])).join('');
   },

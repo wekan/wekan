@@ -639,7 +639,8 @@ template(name="cardFieldSectionTime")
               p.openproject-time-entry-count {{_ 'showing'}} {{visibleOpenProjectTimeEntries.length}} {{_ 'of'}} {{openProjectTimeEntryTotal}}
             if canExportOpenProjectTimeEntries
               button.js-browse-openproject-time-entries(type="button" disabled=openProjectBrowseLoading) {{_ 'view-all'}}
-              button.js-export-openproject-time-entries(type="button" disabled=timeEntriesExportBusy) {{_ 'export-csv'}}
+              unless exportDisabled
+                button.js-export-openproject-time-entries(type="button" disabled=timeEntriesExportBusy) {{_ 'export-csv'}}
               if openProjectBrowseLoading
                 p(role="status") {{_ 'loading'}}
               if openProjectBrowseError
