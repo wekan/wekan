@@ -46,13 +46,41 @@ async function optionalCollection(get, path, filters) {
   }
 }
 
-export function readOpenProjectTimeEntries(get, projectId) {
+function workPackageId(link) {
+  return typeof link?.href === 'string'
+    && /\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(link.href)?.[1];
+}
+
+export async function readOpenProjectTimeEntries(get, projectId, workPackageIds) {
   const id = String(projectId);
   if (!/^[1-9]\d*$/.test(id)) throw new Error('Invalid OpenProject time entry project ID');
-  return collection(get, '/api/v3/time_entries', [
+  const projectFilters = [
     { project_id: { operator: '=', values: [id] } },
     { entity_type: { operator: '=', values: ['WorkPackage'] } },
-  ], undefined, [['id', 'asc']]);
+  ];
+  const read = filters => collection(get, '/api/v3/time_entries', filters, undefined, [['id', 'asc']]);
+  if (workPackageIds === undefined) return read(projectFilters);
+
+  const ids = [...new Set(workPackageIds.map(String))];
+  if (ids.some(value => !/^[1-9]\d*$/.test(value))) {
+    throw new Error('Invalid OpenProject work package ID');
+  }
+  const entries = new Map();
+  for (let index = 0; index < ids.length; index += PAGE_SIZE) {
+    const values = ids.slice(index, index + PAGE_SIZE);
+    const batch = new Set(values);
+    const rows = await read([...projectFilters, { entity_id: { operator: '=', values } }]);
+    for (const row of rows) {
+      const links = row._links;
+      if (!batch.has(workPackageId(links?.entity?.href ? links.entity : links?.workPackage))
+          || entries.has(row.id)) {
+        throw new Error('Unexpected or repeated OpenProject time entry');
+      }
+      entries.set(row.id, row);
+    }
+    if (entries.size > PAGE_SIZE * MAX_PAGES) throw new Error('Too many OpenProject time entries');
+  }
+  return [...entries.values()];
 }
 
 async function readWorkPackageDetails(get, workPackage, fields, requireComplete) {
@@ -91,8 +119,6 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
     relationsById.set(id, []);
   }
   const ids = [...relationsById.keys()];
-  const workPackageId = link => typeof link?.href === 'string'
-    && /\/api\/v3\/work_packages\/([1-9]\d*)\/?$/.exec(link.href)?.[1];
   for (let index = 0; index < ids.length; index += PAGE_SIZE) {
     // The work-package-specific GET redirects here on newer OpenProject versions.
     const values = ids.slice(index, index + PAGE_SIZE);

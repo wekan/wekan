@@ -57,6 +57,36 @@ test('OpenProject lists projects and imports all pages of the selected project',
   assert.equal(filtered.tasks[0].attachments, undefined);
 });
 
+test('OpenProject scopes time entries to work package batches and checks the response', async () => {
+  const { readOpenProjectTimeEntries } = await import('../models/lib/apiImport/openproject.js');
+  const ids = Array.from({ length: 101 }, (_, index) => index + 1);
+  const batches = [];
+  const response = (id, workPackage) => ({
+    total: 1,
+    _embedded: { elements: [{ id, _links: { workPackage: { href: `/api/v3/work_packages/${workPackage}` } } }] },
+  });
+  const all = await readOpenProjectTimeEntries(async path => {
+    const { pathname, searchParams } = new URL(path, 'https://example.test');
+    assert.equal(pathname, '/api/v3/time_entries');
+    assert.deepEqual(JSON.parse(searchParams.get('sortBy')), [['id', 'asc']]);
+    const filters = JSON.parse(searchParams.get('filters'));
+    const values = filters[2].entity_id.values;
+    assert.deepEqual(filters, [
+      { project_id: { operator: '=', values: ['7'] } },
+      { entity_type: { operator: '=', values: ['WorkPackage'] } },
+      { entity_id: { operator: '=', values } },
+    ]);
+    batches.push(values);
+    return response(Number(values[0]), values[0]);
+  }, 7, [...ids, 1]);
+  assert.deepEqual(batches, [ids.slice(0, 100).map(String), ['101']]);
+  assert.deepEqual(all.map(row => row.id), [1, 101]);
+  const noRequest = () => assert.fail('Unexpected request');
+  assert.deepEqual(await readOpenProjectTimeEntries(noRequest, 7, []), []);
+  await assert.rejects(readOpenProjectTimeEntries(noRequest, 7, [undefined]), /Invalid OpenProject work package ID/);
+  await assert.rejects(readOpenProjectTimeEntries(async () => response(1, 2), 7, [1]), /Unexpected/);
+});
+
 test('OpenProject reports unavailable time entries and keeps importing work packages', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

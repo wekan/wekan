@@ -57,7 +57,9 @@ test.beforeAll(async () => {
       return;
     }
     if (['/api/v3/projects/relations/work_packages', '/api/v3/projects/927/work_packages'].includes(url.pathname)) {
-      const elements = [1, 2].map(id => ({ id, subject: `Work package ${id}`,
+      const filters = JSON.parse(url.searchParams.get('filters') || '[]');
+      const ids = filters.some(filter => filter.status_id?.values.includes('7')) ? [1] : [1, 2];
+      const elements = ids.map(id => ({ id, subject: `Work package ${id}`,
         _links: { relations: { href: `/api/v3/work_packages/${id}/relations` },
           ...(id === 2 && openProjectParent !== undefined ? { parent: { href: openProjectParent } } : {}) } }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -69,7 +71,10 @@ test.beforeAll(async () => {
         res.writeHead(403).end();
         return;
       }
-      if (url.searchParams.get('sortBy') !== '[["id","asc"]]') {
+      const filters = JSON.parse(url.searchParams.get('filters') || '[]');
+      const entityIds = filters.find(filter => filter.entity_id)?.entity_id?.values;
+      if (url.searchParams.get('sortBy') !== '[["id","asc"]]' ||
+          (openProjectTimeMode !== undefined && JSON.stringify(entityIds) !== '["1"]')) {
         res.writeHead(400).end();
         return;
       }
@@ -456,10 +461,10 @@ test('OpenProject List Sync writes selected text and dates back using the work p
 
 test('OpenProject List Sync mirrors visible time entries on the card', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
-  openProjectTimeMode = undefined;
+  openProjectTimeMode = 'scoped';
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
-  const config = { type: 'openproject', url: base, projectKey: '927',
+  const config = { type: 'openproject', url: base, projectKey: '927', statusId: '7',
     token: 'fixture', fields: ['title', 'timeEntries'] };
   await call(page, 'setListSyncSource', listId, config);
   try {
@@ -471,7 +476,7 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     }));
     expect(JSON.stringify(before)).not.toContain('Imported hours');
     expect(db.findOne('cards', { listId, syncExternalId: '1' })).toBeFalsy();
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, timeEntriesUpdated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, timeEntriesUpdated: 1 });
     expect((await call(page, 'listSyncRunReports', listId))[0]).toMatchObject({ timeEntriesUpdated: 1 });
     await page.locator('.js-list-sync-reports').click();
     await page.locator('.list-sync-run-reports details summary').first().click();
@@ -504,7 +509,7 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries).toEqual(card.openProjectTimeEntries);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries || []).toEqual([]);
-    openProjectTimeMode = undefined;
+    openProjectTimeMode = 'scoped';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
     await expect(entry).toContainText('Imported hours');
     await call(page, 'setListSyncSource', listId, { ...config, projectKey: 'unrelated' });

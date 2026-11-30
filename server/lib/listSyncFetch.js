@@ -491,7 +491,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
         fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
-        needsTimeEntries ? readOpenProjectTimeEntries(get, projectId) : undefined,
+        needsTimeEntries ? readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id)) : undefined,
       ]);
       const withComments = fields.includes('comments')
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
