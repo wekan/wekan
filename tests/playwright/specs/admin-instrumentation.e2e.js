@@ -220,7 +220,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(body).not.toContain('PRIVATE-SAMPLE-ID');
     url.searchParams.set('authToken', user.token);
     expect((await page.request.get(url.href)).status()).toBe(403);
-    const orphansLink = page.locator('.js-data-health-orphan-csv');
+    const findings = page.locator('.js-data-health-finding-csv');
+    await findings.locator('summary').click();
+    const findingLink = name => findings.locator(`a[data-dataset="data-health-${name}"]`);
+    const orphansLink = findingLink('orphan-records');
     await expect(orphansLink).toBeVisible();
     const orphansUrl = new URL(await orphansLink.getAttribute('href'), page.url());
     const orphans = await page.request.get(orphansUrl.href);
@@ -235,7 +238,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(orphanCsv).not.toContain(`${missing}-live-card`);
     orphansUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(orphansUrl.href)).status()).toBe(403);
-    const referenceLink = page.locator('.js-data-health-reference-csv');
+    const referenceLink = findingLink('broken-references');
     const referenceUrl = new URL(await referenceLink.getAttribute('href'), page.url());
     const references = await page.request.get(referenceUrl.href);
     expect(references.status()).toBe(200);
@@ -248,7 +251,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(referenceCsv).toContain(`checklist-item-orphan,${missing}-orphan,${cardIds[0]},${boardId},checklist,${missing}-gone,`);
     referenceUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(referenceUrl.href)).status()).toBe(403);
-    const placementLink = page.locator('.js-data-health-placement-csv');
+    const placementLink = findingLink('card-placement');
     const placementUrl = new URL(await placementLink.getAttribute('href'), page.url());
     const placement = await page.request.get(placementUrl.href);
     expect(placement.status()).toBe(200);
@@ -260,7 +263,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(placementCsv).not.toContain('=CSV card');
     placementUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(placementUrl.href)).status()).toBe(403);
-    const membershipLink = page.locator('.js-data-health-membership-csv');
+    const membershipLink = findingLink('board-membership');
     const membershipUrl = new URL(await membershipLink.getAttribute('href'), page.url());
     const membership = await page.request.get(membershipUrl.href);
     expect(membership.status()).toBe(200);
@@ -270,7 +273,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(membershipCsv).not.toContain(user.email);
     membershipUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(membershipUrl.href)).status()).toBe(403);
-    const fieldLink = page.locator('.js-data-health-field-csv');
+    const fieldLink = findingLink('custom-fields');
     const fieldUrl = new URL(await fieldLink.getAttribute('href'), page.url());
     const fields = await page.request.get(fieldUrl.href);
     expect(fields.status()).toBe(200);
@@ -283,7 +286,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(fieldCsv).not.toMatch(/PRIVATE FIELD VALUE|VALID FIELD VALUE/);
     fieldUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(fieldUrl.href)).status()).toBe(403);
-    const structureLink = page.locator('.js-data-health-structure-csv');
+    const structureLink = findingLink('board-structure');
     const structureUrl = new URL(await structureLink.getAttribute('href'), page.url());
     const structure = await page.request.get(structureUrl.href);
     expect(structure.status()).toBe(200);
@@ -296,7 +299,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(structureCsv).toContain(`card-no-archived-flag,card,${missing}-no-archive,${boardId}`);
     structureUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(structureUrl.href)).status()).toBe(403);
-    const emailLink = page.locator('.js-data-health-email-csv');
+    const emailLink = findingLink('duplicate-email');
     const emailUrl = new URL(await emailLink.getAttribute('href'), page.url());
     const emails = await page.request.get(emailUrl.href);
     expect(emails.status()).toBe(200);

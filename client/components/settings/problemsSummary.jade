@@ -133,20 +133,12 @@ template(name="problemsSummary")
     p.quiet {{_ 'last-run'}}: {{dataHealthStatus}}
     each dataHealthCsvLinks
       a.js-data-health-csv(href=url) {{_ labelKey}}
-    each orphanRecordCsvLinks
-      a.js-data-health-orphan-csv(href=url download) {{_ labelKey}} (CSV)
-    each brokenReferenceCsvLinks
-      a.js-data-health-reference-csv(href=url download) {{_ labelKey}} (CSV)
-    each cardPlacementCsvLinks
-      a.js-data-health-placement-csv(href=url download) {{_ labelKey}} (CSV)
-    each boardMembershipCsvLinks
-      a.js-data-health-membership-csv(href=url download) {{_ labelKey}} (CSV)
-    each customFieldCsvLinks
-      a.js-data-health-field-csv(href=url download) {{_ labelKey}} (CSV)
-    each boardStructureCsvLinks
-      a.js-data-health-structure-csv(href=url download) {{_ labelKey}} (CSV)
-    each duplicateEmailCsvLinks
-      a.js-data-health-email-csv(href=url download) {{_ labelKey}} (CSV)
+    details.js-data-health-finding-csv
+      summary {{_ 'details'}} (CSV)
+      ul
+        each dataHealthFindingCsvLinks
+          li
+            a(href=url data-dataset=name download) {{_ labelKey}}
     .admin-problem-actions
       button.js-data-health-scan.primary(disabled="{{#if dataHealthScanning}}disabled{{/if}}")
         if dataHealthScanning

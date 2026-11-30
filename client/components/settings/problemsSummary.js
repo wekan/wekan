@@ -151,26 +151,16 @@ Template.problemsSummary.helpers({
     return adminCsvLinks([{ name: `data-health-${checkId}`, labelKey: 'export-csv' }]);
   },
   dataHealthCsvLinks() { return adminCsvLinks([{ name: 'data-health', labelKey: 'export-csv' }]); },
-  orphanRecordCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-orphan-records', labelKey: 'details' }]);
-  },
-  brokenReferenceCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-broken-references', labelKey: 'links-heading' }]);
-  },
-  cardPlacementCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-card-placement', labelKey: 'broken-cards' }]);
-  },
-  boardMembershipCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-board-membership', labelKey: 'members' }]);
-  },
-  customFieldCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-custom-fields', labelKey: 'custom-fields' }]);
-  },
-  boardStructureCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-board-structure', labelKey: 'lists' }]);
-  },
-  duplicateEmailCsvLinks() {
-    return adminCsvLinks([{ name: 'data-health-duplicate-email', labelKey: 'people' }]);
+  dataHealthFindingCsvLinks() {
+    return adminCsvLinks([
+      { name: 'data-health-orphan-records', labelKey: 'details' },
+      { name: 'data-health-broken-references', labelKey: 'links-heading' },
+      { name: 'data-health-card-placement', labelKey: 'broken-cards' },
+      { name: 'data-health-board-membership', labelKey: 'members' },
+      { name: 'data-health-custom-fields', labelKey: 'custom-fields' },
+      { name: 'data-health-board-structure', labelKey: 'lists' },
+      { name: 'data-health-duplicate-email', labelKey: 'people' },
+    ]);
   },
   dataHealthStatus() {
     const s = Template.instance().status.get();
