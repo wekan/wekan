@@ -362,8 +362,10 @@ class ScopedImporter {
         toCreate.assigners = (card.assigners || []).filter(userId => boardMemberIds.has(userId));
       }
       const sourceCreatedAt = this.hasField('dates') ? importedDate(card.createdAt) : null;
+      const sourceModifiedAt = this.hasField('dates') ? importedDate(card.modifiedAt) : null;
       if (this.hasField('dates')) {
         toCreate.createdAt = sourceCreatedAt || toCreate.createdAt;
+        if (sourceModifiedAt) toCreate.modifiedAt = sourceModifiedAt;
         for (const key of ['receivedAt', 'startAt', 'dueAt', 'endAt']) {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
@@ -387,8 +389,8 @@ class ScopedImporter {
 
       const entries = this._worklogEntries(card, toCreate.spentTime);
       if (entries.length) toCreate.spentTime = Math.max(toCreate.spentTime || 0, sumHours(entries));
-      const newCardId = sourceCreatedAt
-        ? await writeImportedEntity(Cards, toCreate)
+      const newCardId = sourceCreatedAt || sourceModifiedAt
+        ? await writeImportedEntity(Cards, toCreate, { preserveModifiedAt: true })
         : await Cards.direct.insertAsync(toCreate);
       for (const entry of entries) {
         await TimeEntries.insertAsync({ ...entry, boardId: board._id, cardId: newCardId });
@@ -462,12 +464,12 @@ class ScopedImporter {
     } : null));
     for (const { index, parent } of links.parents) {
       await Cards.direct.updateAsync({ _id: importedCardIds[index], boardId: this._target.boardId },
-        { $set: { parentId: importedCardIds[parent] } });
+        { $set: { parentId: importedCardIds[parent] } }, { getAutoValues: false });
     }
     for (const { index, deps } of links.dependencies) {
       const edges = deps.map(dep => normalizeDependency({ cardId: importedCardIds[dep.target], type: dep.type }));
       await Cards.direct.updateAsync({ _id: importedCardIds[index], boardId: this._target.boardId },
-        { $set: { cardDependencies: edges } });
+        { $set: { cardDependencies: edges } }, { getAutoValues: false });
     }
   }
 

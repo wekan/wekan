@@ -300,7 +300,7 @@ export class JiraCreator {
           cardToCreate.members = [this.members[key]];
         }
       }
-      const cardId = await writeImportedEntity(Cards, cardToCreate);
+      const cardId = await writeImportedEntity(Cards, cardToCreate, { preserveModifiedAt: true });
       if (issue.key) this.cardsByKey[issue.key] = cardId;
       await insertImportedChecklists(importedChecklists(extra.checklists), { boardId, cardId, now: this._now() });
       const comments = extra.comments.map(c => importedComment(c, this.members)).filter(Boolean);
@@ -311,7 +311,9 @@ export class JiraCreator {
       const { generateUniversalAttachmentUrl } = require('/models/lib/universalUrlGenerator');
       const urls = Object.fromEntries(Object.entries(files).map(([name, id]) => [name, generateUniversalAttachmentUrl(id)]));
       const description = linkImportedImages(cardToCreate.description, urls);
-      if (description !== cardToCreate.description) await Cards.direct.updateAsync(cardId, { $set: { description } });
+      if (description !== cardToCreate.description) {
+        await Cards.direct.updateAsync(cardId, { $set: { description } }, { getAutoValues: false });
+      }
     }
     // Sub-tasks and child issues imported together keep their parent; a
     // legacy Epic Link names the card's epic the same way.
@@ -320,7 +322,7 @@ export class JiraCreator {
       const parentId = parentKey && this.cardsByKey[parentKey];
       const cardId = this.cardsByKey[issues[index].key];
       if (parentId && cardId && parentId !== cardId) {
-        await Cards.direct.updateAsync(cardId, { $set: { parentId } });
+        await Cards.direct.updateAsync(cardId, { $set: { parentId } }, { getAutoValues: false });
       }
     }
   }
@@ -347,7 +349,7 @@ export class JiraCreator {
       if (deps.length) {
         await Cards.direct.updateAsync(fromId, {
           $set: { cardDependencies: deps },
-        });
+        }, { getAutoValues: false });
       }
     }
   }

@@ -41,6 +41,7 @@ function jiraTasks(document, includeScrum, planning) {
         ? planning.epicParents[issue.key] : undefined),
       checklists: extra.checklists,
       date_creation: issue.fields.created,
+      date_modified: issue.fields.updated,
       dependencies: (Array.isArray(issue.fields.issuelinks) ? issue.fields.issuelinks : [])
         .map(jiraIssueDependency).filter(Boolean),
     };
@@ -112,6 +113,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       cardDependencies: (task.dependencies || []).map(dep => ({ cardId: references.get(String(dep.ref)), type: dep.type }))
         .filter(dep => dep.cardId),
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
+      modifiedAt: importedDate(task.date_modified),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
       scrum: task.scrum,
     });

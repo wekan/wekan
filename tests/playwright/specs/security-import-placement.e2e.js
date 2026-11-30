@@ -108,7 +108,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       { isLast: false, nextPageToken: 'private-page-cursor',
         names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
-          fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z',
+          fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z', updated: '2028-03-01T14:00:00Z',
             timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
         ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [
@@ -167,6 +167,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     }
     const jira = card(pairs[0][0]);
     expect(jira.createdAt).toBe('2028-02-28T12:00:00.000Z');
+    expect(jira.modifiedAt).toBe('2028-03-01T14:00:00.000Z');
     const jiraComment = db.findOne('card_comments', { cardId: jira._id });
     expect(jiraComment).toMatchObject({
       text: 'Jira Writer: Imported comment', createdAt: '2028-02-28T13:00:00.000Z', userId: jira.userId,

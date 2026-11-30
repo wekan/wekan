@@ -77,6 +77,19 @@ async function test(name, fn) {
     await pipeline.writeImportedEntity({ direct: { insertAsync: async () => 'id' } }, { createdAt: new Date() });
   });
 
+  await test('writer preserves a source modification timestamp when requested', async () => {
+    const modifiedAt = new Date('2020-02-03T04:05:06Z');
+    const writes = [];
+    const collection = {
+      direct: { insertAsync: async doc => { doc.modifiedAt = new Date(); return 'new-id'; } },
+      rawCollection: () => ({ updateOne: async (filter, update) => writes.push([filter, update]) }),
+    };
+    await pipeline.writeImportedEntity(collection, { modifiedAt });
+    assert.deepStrictEqual(writes, []);
+    await pipeline.writeImportedEntity(collection, { modifiedAt }, { preserveModifiedAt: true });
+    assert.deepStrictEqual(writes, [[{ _id: 'new-id' }, { $set: { modifiedAt } }]]);
+  });
+
   await test('every creator inserts dated documents through the restoring writer', async () => {
     // Each `createdAt:` that is not simply the import time is a source date,
     // and the next insert after it must be one that keeps it: the restoring

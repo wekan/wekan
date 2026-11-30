@@ -3,13 +3,17 @@
 export async function writeImportedEntity(collection, document, options = {}) {
   // Every WeKan schema's createdAt autoValue replaces the value on insert, so
   // a creation date carried by the source (#1992) was silently reset to the
-  // import time. Write it back past the schema; nothing else is touched. Read
-  // it BEFORE inserting: collection2 cleans the document object in place.
-  const createdAt = document && document.createdAt;
+  // import time. An importer can also preserve an explicit modification
+  // date. Capture both before collection2 cleans the document in place.
+  const dates = {};
+  const timestampFields = options.preserveModifiedAt ? ['createdAt', 'modifiedAt'] : ['createdAt'];
+  for (const field of timestampFields) {
+    const value = document?.[field];
+    if (value instanceof Date && Number.isFinite(value.getTime())) dates[field] = value;
+  }
   const id = await collection.direct.insertAsync(document);
-  if (createdAt instanceof Date && !Number.isNaN(createdAt.getTime())
-    && typeof collection.rawCollection === 'function') {
-    await collection.rawCollection().updateOne({ _id: id }, { $set: { createdAt } });
+  if (Object.keys(dates).length && typeof collection.rawCollection === 'function') {
+    await collection.rawCollection().updateOne({ _id: id }, { $set: dates });
   }
   if (options.touch) {
     await collection.direct.updateAsync(id, { $set: options.touch });
