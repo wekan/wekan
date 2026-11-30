@@ -233,6 +233,7 @@
       "https://kanbanflow\\.com/.*"
     ],
     "models/lib/importAttachmentAuth.js": [
+      "https://uploads\\.linear\\.app",
       "https://app\\.asana\\.com(/.*)?",
       "https://files\\.slack\\.com(/.*)?"
     ],

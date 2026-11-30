@@ -1,3 +1,30 @@
+import attachmentAuth from './importAttachmentAuth.js';
+import issueAttachments from './issueAttachments.js';
+
+const { isLinearUpload } = attachmentAuth;
+const { linkedFiles, MAX_ATTACHMENTS_PER_ISSUE } = issueAttachments;
+
+function issueFiles(issue, includeComments, index, unsupported) {
+  const files = linkedFiles(issue.description, issue, isLinearUpload);
+  if (includeComments && Array.isArray(issue.comments)) {
+    for (const comment of issue.comments) files.push(...linkedFiles(comment?.body, issue, isLinearUpload));
+  }
+  const links = [];
+  for (const attachment of Array.isArray(issue.attachments) ? issue.attachments : []) {
+    if (typeof attachment?.url !== 'string') continue;
+    if (isLinearUpload(attachment.url)) {
+      files.push({ name: attachment.title || 'attachment', url: attachment.url });
+    } else if (/^https?:\/\/[^\s<>]+$/i.test(attachment.url)) {
+      links.push(attachment.url);
+    }
+  }
+  const byUrl = new Map(files.map(file => [file.url, file]));
+  if (byUrl.size > MAX_ATTACHMENTS_PER_ISSUE) {
+    unsupported.push({ path: `/issues/${index}/attachments`, reason: 'Linear attachment import limit exceeded' });
+  }
+  return { attachments: [...byUrl.values()].slice(0, MAX_ATTACHMENTS_PER_ISSUE), links: [...new Set(links)] };
+}
+
 export function parseLinearApi({ team, issues }, fields) {
   const selected = new Set(fields);
   const include = part => selected.size === 0 || selected.has(part);
@@ -9,12 +36,15 @@ export function parseLinearApi({ team, issues }, fields) {
     if (include('labels') && issue.labels?.pageInfo?.hasNextPage) {
       unsupported.push({ path: `/issues/${index}/labels`, reason: 'Only the first 50 Linear labels were imported for this issue' });
     }
+    const { attachments, links } = include('attachments')
+      ? issueFiles(issue, include('comments'), index, unsupported) : { attachments: [], links: [] };
     return {
       ref: issue.id,
       externalId: issue.id,
       title: issue.title,
       column_name: column,
-      description: include('description') ? issue.description || '' : '',
+      description: [include('description') ? issue.description : '', ...links].filter(Boolean).join('\n\n'),
+      ...(attachments.length ? { attachments } : {}),
       ...(include('subtasks') && issue.parent?.id ? { parent_ref: issue.parent.id } : {}),
       ...(include('labels') && Array.isArray(issue.labels?.nodes) ? {
         tags: issue.labels.nodes.map(label => label?.name).filter(Boolean),

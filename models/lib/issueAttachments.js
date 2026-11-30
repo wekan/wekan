@@ -49,7 +49,7 @@ function gitlabProjectUrl(issue) {
   return at > 0 && /^https?:\/\//i.test(web) ? web.slice(0, at) : null;
 }
 
-function linkedFiles(text, issue) {
+function linkedFiles(text, issue, accept) {
   const found = [];
   const body = String(text || '');
   const project = gitlabProjectUrl(issue);
@@ -61,7 +61,7 @@ function linkedFiles(text, issue) {
     if (project && /^\/uploads\/[0-9a-f]{32}\/[^\s]+$/i.test(url)) url = `${project}${url}`;
     if (!/^https?:\/\//i.test(url)) continue;
     const isGitlab = project && url.startsWith(`${project}/uploads/`);
-    if (!GITHUB_FILE.test(url) && !GITEA_FILE.test(url) && !isGitlab) continue;
+    if (accept ? !accept(url) : (!GITHUB_FILE.test(url) && !GITEA_FILE.test(url) && !isGitlab)) continue;
     found.push({ name: nameFromUrl(url, label), url });
   }
   return found;
@@ -100,4 +100,4 @@ function issueAttachments(issue) {
   }).slice(0, MAX_ATTACHMENTS_PER_ISSUE);
 }
 
-module.exports = { issueAttachments, MAX_ATTACHMENTS_PER_ISSUE };
+module.exports = { issueAttachments, linkedFiles, MAX_ATTACHMENTS_PER_ISSUE };

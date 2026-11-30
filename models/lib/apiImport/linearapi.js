@@ -28,6 +28,13 @@ const COMMENTS = `query IssueComments($issueId: String!, $after: String) {
   }
 }`;
 
+const ATTACHMENTS = `query IssueAttachments($issueId: String!, $after: String) {
+  issue(id: $issueId) {
+    id
+    attachments(first: 50, after: $after) { nodes { id title url } ${PAGE_INFO} }
+  }
+}`;
+
 async function requestPages({ token }, request, query, variables, select) {
   const results = [];
   const ids = new Set();
@@ -62,14 +69,16 @@ export async function list(credentials, request) {
   return teams.map(team => ({ id: team.id, name: team.key ? `${team.name} (${team.key})` : team.name }));
 }
 
-async function readComments(credentials, request, issues) {
+async function readIssueDetails(credentials, request, issues, fields) {
   const concurrency = 6;
   for (let offset = 0; offset < issues.length; offset += concurrency) {
     await Promise.all(issues.slice(offset, offset + concurrency).map(async issue => {
-      issue.comments = await requestPages(credentials, request, COMMENTS, { issueId: issue.id }, data => {
-        if (data.issue?.id !== issue.id) throw new Error('Linear did not return the selected issue');
-        return data.issue.comments;
-      });
+      for (const [key, query] of fields) {
+        issue[key] = await requestPages(credentials, request, query, { issueId: issue.id }, data => {
+          if (data.issue?.id !== issue.id) throw new Error('Linear did not return the selected issue');
+          return data.issue[key];
+        });
+      }
     }));
   }
 }
@@ -85,7 +94,9 @@ export async function fetch(credentials, id, request, fields) {
     return data.team.issues;
   });
   if (issues.some(issue => typeof issue.title !== 'string' || !issue.title.trim())) throw new Error('Linear returned an unnamed issue');
-  if (!fields?.length || fields.includes('comments')) await readComments(credentials, request, issues);
+  const details = [['comments', COMMENTS], ['attachments', ATTACHMENTS]]
+    .filter(([key]) => !fields?.length || fields.includes(key));
+  if (details.length) await readIssueDetails(credentials, request, issues, details);
   return { team, issues };
 }
 

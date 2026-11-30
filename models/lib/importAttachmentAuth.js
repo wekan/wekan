@@ -46,6 +46,7 @@ const SOURCES = {
   openproject: { url: true, username: false },
   asana: { url: false, username: false, origin: 'https://app.asana.com' },
   gitlab: { url: true, username: false },
+  linearapi: { url: false, username: false, origin: 'https://uploads.linear.app' },
   redmineapi: { url: true, username: false },
   slack: { url: false, username: false, origin: 'https://files.slack.com' },
 };
@@ -97,6 +98,7 @@ function attachmentSignIn(source, auth) {
     openproject: () => ({ Authorization: basic('apikey', token) }),
     asana: () => ({ Authorization: `Bearer ${token}` }),
     gitlab: () => ({ Authorization: `Bearer ${token}` }),
+    linearapi: () => ({ Authorization: token }),
     redmineapi: () => ({ 'X-Redmine-API-Key': token }),
     slack: () => ({ Authorization: `Bearer ${token}` }),
   }[source]();
@@ -128,10 +130,19 @@ function gitlabApiUpload(url, signIn) {
 //   { lost: reason }               it cannot be fetched; the import says why
 // `attachment` is { name, url } (absolute), { name, path } (relative to the
 // instance), or { name, asanaGid, url? }.
+function isLinearUpload(url) {
+  return originOf(url) === SOURCES.linearapi.origin;
+}
+
 function attachmentRequest(source, attachment, auth) {
   const signIn = attachmentSignIn(source, auth);
   const att = attachment || {};
   const withHeaders = url => (signIn && originOf(url) === signIn.origin ? { ...signIn.headers } : {});
+  if (source === 'linearapi') {
+    if (!isLinearUpload(att.url)) return { lost: 'not downloaded: not a Linear upload' };
+    if (!signIn) return { lost: 'not downloaded: give a Linear API key' };
+    return { url: att.url, headers: withHeaders(att.url) };
+  }
   if (source === 'redmineapi') {
     if (!signIn) return { lost: 'not downloaded: give the Redmine address and API key' };
     if (originOf(att.url) !== signIn.origin) return { lost: 'not downloaded: not on the configured Redmine origin' };
@@ -184,5 +195,6 @@ module.exports = {
   attachmentAuthFields: source => (SOURCES[source] ? { url: !!SOURCES[source].url, username: !!SOURCES[source].username } : null),
   isAttachmentAuthShape,
   attachmentSignIn,
+  isLinearUpload,
   attachmentRequest,
 };

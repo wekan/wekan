@@ -68,3 +68,32 @@ test('Linear reads all issue comment pages and preserves replies', async () => {
   await fetch(credentials, id, request, ['description']);
   assert.equal(requests.length, 2);
 });
+
+test('Linear reads attachment pages and separates hosted files from integration links', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/linearapi.js');
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const id = '12ab0000-1234-1234-1234-123456789abc';
+  const url = 'https://uploads.linear.app/team/file/report.txt';
+  const linked = 'https://other.example/pull/42';
+  const pages = [];
+  const request = async (_api, { body }) => {
+    if (!body.query.includes('query IssueAttachments')) {
+      return { data: { team: { id, name: 'Pumps', issues: {
+        nodes: [{ id: 'pump', title: 'Check pump', description: `[Report](${url})` }], pageInfo: { hasNextPage: false },
+      } } } };
+    }
+    pages.push(body.variables.after);
+    const more = !body.variables.after;
+    return { data: { issue: { id: 'pump', attachments: {
+      nodes: more ? [{ id: 'file', title: 'Report.txt', url }] : [{ id: 'pr', title: 'Pull request', url: linked }],
+      pageInfo: { hasNextPage: more, endCursor: 'next' },
+    } } } };
+  };
+  const credentials = { token: 'fixture' };
+  const parsed = parseLinearApi(await fetch(credentials, id, request, ['attachments']), ['attachments']);
+  assert.deepEqual(parsed.tasks[0].attachments, [{ name: 'Report.txt', url }]);
+  assert.equal(parsed.tasks[0].description, linked);
+  assert.deepEqual(pages, [null, 'next']);
+  await fetchForSync(credentials, id, request);
+  assert.deepEqual(pages, [null, 'next']);
+});
