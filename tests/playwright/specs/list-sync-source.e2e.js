@@ -465,6 +465,12 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
   try {
     await openSync(page, listId);
     await expect(page.locator('[data-field="timeEntries"] .materialCheckBox')).toHaveClass(/is-checked/);
+    const before = await call(page, 'previewListSync', listId);
+    expect(before.preview.items).toContainEqual(expect.objectContaining({
+      action: 'create', externalId: '1', fields: expect.arrayContaining(['timeEntries']),
+    }));
+    expect(JSON.stringify(before)).not.toContain('Imported hours');
+    expect(db.findOne('cards', { listId, syncExternalId: '1' })).toBeFalsy();
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, timeEntriesUpdated: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '1' });
     expect(card.openProjectTimeEntries).toEqual([{ id: '1', hours: 1.5, date: '2028-02-29', note: 'Imported hours' }]);
@@ -487,6 +493,11 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries).toEqual(card.openProjectTimeEntries);
     openProjectTimeMode = 'empty';
+    const pending = await call(page, 'previewListSync', listId);
+    expect(pending.preview).toMatchObject({ updated: 1, items: [
+      expect.objectContaining({ action: 'update', externalId: '1', fields: ['timeEntries'] }),
+    ] });
+    expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries).toEqual(card.openProjectTimeEntries);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries || []).toEqual([]);
     openProjectTimeMode = undefined;

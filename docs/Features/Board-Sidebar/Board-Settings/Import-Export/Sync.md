@@ -132,7 +132,8 @@ hours, author and note. These read-only rows are separate from WeKan’s time
 entries and billing. A failed fetch keeps the previous rows. Sync accepts
 up to 500 entries per work package and shows up to 500 characters per note.
 The card displays the rows while the matching source and Time by day are
-enabled on its list.
+enabled on its list. Preview marks cards whose time entries would change
+without showing author names or notes.
 
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. A successful activity fetch removes

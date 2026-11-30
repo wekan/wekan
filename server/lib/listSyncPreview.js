@@ -49,21 +49,34 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
   summary.created = plan.toCreate.length;
-  summary.updated = plan.toUpdate.length;
+  const updates = new Map(plan.toUpdate.map(({ cardId, changes }) => [
+    cardId, Object.keys(changes).filter(field => field !== 'scrumRevision'),
+  ]));
+  if (openProjectEntries) {
+    for (const card of cards) {
+      const entries = openProjectEntries.get(String(card.syncExternalId));
+      if (!entries || JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries)) continue;
+      updates.set(card._id, [...(updates.get(card._id) || []), 'timeEntries']);
+    }
+  }
+  summary.updated = updates.size;
   summary.archived = plan.toArchive.length;
   const append = item => { summary.total++; if (summary.items.length < 100) summary.items.push(item); };
   for (const task of plan.toCreate) append({ action: 'create', externalId: String(task.externalId),
-    title: (task.title || 'Imported item').slice(0, 500), fields: SYNC_FIELDS.filter(field => task[field] !== undefined) });
-  for (const update of plan.toUpdate) {
-    const card = byId.get(update.cardId);
+    title: (task.title || 'Imported item').slice(0, 500), fields: [
+      ...SYNC_FIELDS.filter(field => task[field] !== undefined),
+      ...(openProjectEntries?.get(String(task.externalId))?.length ? ['timeEntries'] : []),
+    ] });
+  for (const [cardId, fields] of updates) {
+    const card = byId.get(cardId);
     // A planning change is one item, `scrum`; its revision is bookkeeping.
     append({ action: 'update', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500),
-      fields: Object.keys(update.changes).filter(field => field !== 'scrumRevision') });
+      fields });
   }
   for (const cardId of plan.toArchive) {
     const card = byId.get(cardId);
