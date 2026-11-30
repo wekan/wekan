@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3f54b7ae4b8b9f0670a77005300771a2a3eba479">Export Backup run history as CSV</a>. Thanks to xet7.</summary>
+
+Download run times, scope, storage type, status, size and duration.
+Interrupted runs use the status shown in the panel.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/010e1d89073f9fa491c59927a0a5fc3028952a15">Export sign-in refusal counts as CSV</a>. Thanks to xet7.</summary>
 
 Download counts and observation periods grouped by refusal reason.
