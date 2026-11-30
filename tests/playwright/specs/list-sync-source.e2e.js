@@ -669,6 +669,12 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
       { id: '101', body: 'Public note', author: { displayName: 'Alice' } },
       { id: '102', body: 'Restricted note', visibility: { type: 'role', value: 'Developers' } },
     ];
+    const pending = await call(page, 'previewListSync', listId);
+    expect(pending.preview.items).toContainEqual(expect.objectContaining({
+      action: 'create', externalId: 'COMMENTS-1', fields: expect.arrayContaining(['comments']),
+    }));
+    expect(JSON.stringify(pending)).not.toMatch(/Public note|Alice/);
+    expect(db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })).toBeFalsy();
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
     const [report] = await call(page, 'listSyncRunReports', listId);
     expect(report.coverage.source.rows).toContainEqual(expect.objectContaining({
@@ -680,7 +686,15 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
     expect(comments()).toHaveLength(1);
     const original = comments()[0];
     expect(original).toMatchObject({ syncCommentId: 'jira:101', text: 'Alice: Public note' });
+    const previewChange = async () => {
+      const result = await call(page, 'previewListSync', listId);
+      expect(result.preview.items).toContainEqual(expect.objectContaining({
+        action: 'update', externalId: 'COMMENTS-1', fields: ['comments'],
+      }));
+    };
     jiraComments[0].body = 'Edited note';
+    await previewChange();
+    expect(comments()[0].text).toBe('Alice: Public note');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Alice: Edited note' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
@@ -689,6 +703,8 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
     expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Alice: Edited note' });
     db.insertOne('card_comments', { _id: localCommentId, cardId, boardId: board.boardId, text: 'Local note' });
     jiraComments = [];
+    await previewChange();
+    expect(comments()).toHaveLength(2);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(comments().map(comment => comment.text)).toEqual(['Local note']);
   } finally {

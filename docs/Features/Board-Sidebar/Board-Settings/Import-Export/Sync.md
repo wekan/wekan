@@ -131,6 +131,9 @@ API. If the request API returns 404 for an issue, its previous comment
 copies stay in place and other issues continue syncing. Issues with an issue
 security level are excluded from comment sync.
 
+Preview marks cards whose selected Jira or OpenProject comments would
+change. Comment text and author names stay out of the preview.
+
 For Jira, select **Labels** to mirror issue labels onto WeKan cards. Sync
 creates missing board labels and only removes labels it applied. A label
 already on the card stays locally owned, even if Jira uses the same name.

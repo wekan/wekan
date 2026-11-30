@@ -99,11 +99,13 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
   return set;
 }
 
-function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls = new Set() }) {
-  const set = planIssueLabels(card, issueLabelNames(task), labelIdByName);
-  const state = issueStateOf(task);
-  if (card.syncIssueState !== state) set.syncIssueState = state;
+const MIRRORED_COMMENT_IDS = {
+  jira: /^jira:[1-9]\d*$/,
+  redmineapi: /^redmine:[1-9]\d*$/,
+  openproject: /^[1-9]\d*$/,
+};
 
+function planIssueComments(task, comments = [], sourceType) {
   const byId = new Map(comments.filter(c => c && c.syncCommentId).map(c => [String(c.syncCommentId), c]));
   const insertComments = [];
   const updateComments = [];
@@ -115,6 +117,22 @@ function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls =
     if (!existing) insertComments.push({ syncCommentId: String(comment.externalId), text, date: comment.date });
     else if (existing.text !== text) updateComments.push({ _id: existing._id, text });
   }
+
+  const owned = MIRRORED_COMMENT_IDS[sourceType];
+  let removeComments = [];
+  if (owned && Array.isArray(task.comments)) {
+    const visibleIds = new Set(task.comments.map(comment => String(comment.externalId)));
+    removeComments = comments.filter(comment => owned.test(comment.syncCommentId) && !visibleIds.has(comment.syncCommentId));
+  }
+  return { insertComments, updateComments, removeComments };
+}
+
+function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls = new Set() }) {
+  const set = planIssueLabels(card, issueLabelNames(task), labelIdByName);
+  const state = issueStateOf(task);
+  if (card.syncIssueState !== state) set.syncIssueState = state;
+
+  const { insertComments, updateComments } = planIssueComments(task, comments);
 
   const files = (Array.isArray(task.attachments) ? task.attachments : [])
     .filter(f => f && typeof f.url === 'string' && !fileUrls.has(f.url));
@@ -172,6 +190,8 @@ module.exports = {
   issueStateOf,
   commentText,
   planIssueDetails,
+  planIssueComments,
+  MIRRORED_COMMENT_IDS,
   planIssueLabels,
   attachRepositoryComments,
   rateLimitWait,

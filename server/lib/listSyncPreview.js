@@ -1,5 +1,5 @@
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
-const { boardLabelIdsByName, jiraIssueLabelNames, planIssueLabels } = require('../../models/lib/listSyncIssueDetails');
+const { boardLabelIdsByName, jiraIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
 
 function previewJiraLabels(tasks, boardLabels) {
   const byIssue = new Map(tasks.map(task => [String(task.externalId), jiraIssueLabelNames(task)]));
@@ -11,6 +11,25 @@ function previewJiraLabels(tasks, boardLabels) {
     }
   }
   return { byIssue, byName };
+}
+
+function previewMirroredComments(tasks, cards, comments, sourceType) {
+  const byIssue = new Map(tasks.map(task => [String(task.externalId), task]));
+  const byCard = new Map();
+  for (const comment of comments) {
+    const rows = byCard.get(comment.cardId) || [];
+    rows.push(comment);
+    byCard.set(comment.cardId, rows);
+  }
+  const edited = new Set();
+  for (const card of cards) {
+    const task = byIssue.get(String(card.syncExternalId));
+    if (!task) continue;
+    const { insertComments, updateComments, removeComments } = planIssueComments(task, byCard.get(card._id), sourceType);
+    if (insertComments.length || updateComments.length || removeComments.length) edited.add(card._id);
+  }
+  const added = new Set(tasks.filter(task => planIssueComments(task).insertComments.length).map(task => String(task.externalId)));
+  return { edited, added };
 }
 
 function sameOpenProjectTimeEntries(card, { entries, omitted }) {
@@ -69,7 +88,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, jiraLabels }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, jiraLabels, mirroredComments }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -91,6 +110,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
       updates.set(card._id, [...(updates.get(card._id) || []), 'labels']);
     }
   }
+  for (const cardId of mirroredComments?.edited || []) {
+    updates.set(cardId, [...(updates.get(cardId) || []), 'comments']);
+  }
   summary.updated = updates.size;
   summary.archived = plan.toArchive.length;
   const append = item => { summary.total++; if (summary.items.length < 100) summary.items.push(item); };
@@ -99,6 +121,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
       ...SYNC_FIELDS.filter(field => task[field] !== undefined),
       ...(openProjectEntries?.get(String(task.externalId))?.entries.length ? ['timeEntries'] : []),
       ...(jiraLabels?.byIssue.get(String(task.externalId))?.length ? ['labels'] : []),
+      ...(mirroredComments?.added.has(String(task.externalId)) ? ['comments'] : []),
     ] });
   for (const [cardId, fields] of updates) {
     const card = byId.get(cardId);
@@ -113,4 +136,4 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   summary.truncated = summary.total > summary.items.length;
   return summary;
 }
-module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels };
+module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels, previewMirroredComments };

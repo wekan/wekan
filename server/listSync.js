@@ -25,6 +25,7 @@ const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
 import Lists from '/models/lists';
 import Cards from '/models/cards';
+import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
@@ -48,7 +49,8 @@ import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, r
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
 const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
-const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels } = require('/server/lib/listSyncPreview');
+const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
+const { MIRRORED_COMMENT_IDS } = require('/models/lib/listSyncIssueDetails');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
@@ -433,12 +435,17 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   if (dryRun) {
     const jiraLabels = selectedJiraLabels ? previewJiraLabels(parsed.tasks,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
+    const mirroredComments = plan && source.fields?.includes('comments') && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type)
+      ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({
+        boardId: list.boardId, cardId: { $in: existingCards.map(card => card._id) }, syncCommentId: { $exists: true },
+      }, { fields: { cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync(), source.type)
+      : undefined;
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, jiraLabels,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, jiraLabels, mirroredComments,
       coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };

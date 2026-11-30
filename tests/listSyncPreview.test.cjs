@@ -32,3 +32,17 @@ test('preview rows and coverage are bounded, with exact totals and no fake plan 
   const blocked=describeSyncPreview({plan,cards:[],coverage,blocked:true});
   assert.equal(blocked.created,undefined);assert.deepEqual(blocked.items,[]);
 });
+
+test('comment preview skips incomplete Jira requests and local WeKan comments', () => {
+  const { previewMirroredComments } = require('../server/lib/listSyncPreview');
+  const cards = [{ _id: 'a', syncExternalId: 'J-1' }, { _id: 'b', syncExternalId: 'J-2' }];
+  const saved = [
+    { _id: 'remote', cardId: 'a', text: 'Previous', syncCommentId: 'jira:1' },
+    { _id: 'local', cardId: 'b', text: 'Local' },
+  ];
+  const preview = tasks => previewMirroredComments(tasks, cards, saved, 'jira');
+  const result = preview([{ externalId: 'J-1' }, { externalId: 'J-2', comments: [] }]);
+  assert.equal(result.edited.size, 0);
+  assert.equal(result.added.size, 0);
+  assert.deepEqual([...preview([{ externalId: 'J-1', comments: [] }]).edited], ['a']);
+});

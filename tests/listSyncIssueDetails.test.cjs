@@ -106,7 +106,7 @@ test('apply: after a successful run only, never fatal, through hooked collection
   assert.match(sync, /if \(!source\.issueDetails && !selectedComments && !selectedLabels\) return result;/);
   assert.doesNotMatch(apply, /Cards\.direct\./, 'card changes still use the history hooks');
   assert.match(apply, /if \(mirrorsComments\)[\s\S]*?CardComments\.direct\.updateAsync/);
-  assert.match(apply, /ownedCommentId\.test[\s\S]*?CardComments\.direct\.removeAsync/);
+  assert.match(apply, /plan\.removeComments[\s\S]*?CardComments\.direct\.removeAsync/);
   assert.match(apply, /fetchImportedAttachment\(file\.url\)/);
   assert.match(apply, /Attachments\.writeAsync\(downloaded\.buffer, \{[\s\S]*?syncUrl: file\.url[\s\S]*?\}, true\)/);
 });

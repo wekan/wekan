@@ -16,7 +16,7 @@ import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
 const {
-  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, jiraIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels,
+  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, jiraIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
@@ -49,11 +49,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   const jiraLabels = source?.type === 'jira' && source.fields?.includes('labels');
   if (!commentsOnly && !fullDetails && !jiraLabels) return counts;
-  const mirrorsComments = commentsOnly && ['redmineapi', 'openproject', 'jira'].includes(source.type);
-  const ownedCommentId = {
-    jira: /^jira:[1-9]\d*$/,
-    redmineapi: /^redmine:[1-9]\d*$/,
-  }[source.type] || /^[1-9]\d*$/;
+  const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
@@ -83,11 +79,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     if (pendingCards.has(card._id)) continue;
     const task = byExternalId.get(String(card.syncExternalId));
     const cardComments = comments.filter(comment => comment.cardId === card._id);
-    const plan = planIssueDetails({
+    const plan = fullDetails ? planIssueDetails({
       card, task, labelIdByName,
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
-    });
+    }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
     if (jiraLabels) {
       const changes = planIssueLabels(card, namesForCard(card), labelIdByName, true);
       if (Object.keys(changes).length) {
@@ -134,15 +130,11 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });
       counts.comments += 1;
     }
-    if (mirrorsComments && Array.isArray(task.comments)) {
-      const visibleIds = new Set(task.comments.map(comment => String(comment.externalId)));
-      for (const comment of cardComments) {
-        if (!ownedCommentId.test(comment.syncCommentId) || visibleIds.has(comment.syncCommentId)) continue;
-        await assertCurrent();
-        counts.comments += await CardComments.direct.removeAsync({
-          _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
-        });
-      }
+    for (const comment of plan.removeComments || []) {
+      await assertCurrent();
+      counts.comments += await CardComments.direct.removeAsync({
+        _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
+      });
     }
     for (const file of fullDetails ? plan.files : []) {
       if (downloads >= MAX_DOWNLOADS_PER_RUN) break;
