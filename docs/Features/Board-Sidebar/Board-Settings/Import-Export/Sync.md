@@ -104,9 +104,10 @@ package's calendar date, including OpenProject milestone dates. WeKan stores
 these dates at midnight UTC. An explicitly cleared date clears the card's
 due date. An omitted date keeps the card's current value.
 
-For OpenProject, select **Dependencies** to mirror work package relations
-between cards in the synced list. When a source relation is removed,
-WeKan removes the dependency it added and keeps local dependencies.
+For Jira and OpenProject, select **Dependencies** to mirror issue links
+and work package relations between cards in the synced list. When a source
+relation is removed, WeKan removes the dependency it added and keeps local
+dependencies.
 
 For Trello, **WeKan → Trello** sends edits to selected card titles and
 descriptions. Use a Trello API key and a token with read and write

@@ -7,11 +7,12 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations;
+let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
   openProjectRelations = [];
+  jiraRelations = new Map();
   emptyProjects = new Set(['EMPTY']);
   heldResponses = [];
   server = http.createServer((req, res) => {
@@ -51,6 +52,10 @@ test.beforeAll(async () => {
         customfield_12345: { value: 'private-custom-value' },
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
+    if (project === 'LINKS') {
+      issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
+      issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2') } });
+    }
     if (project === 'SCOPED') issues.push({ key: 'SAME-2', fields: {
       summary: 'Hidden source title', description: 'Hidden source description', status: { name: 'Open' },
     } });
@@ -166,6 +171,36 @@ for (const type of ['jira', 'openproject']) {
     }
   });
 }
+
+test('Jira List Sync mirrors dependencies once and preserves them when links are unavailable', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const findCard = id => db.findOne('cards', { listId, syncExternalId: id });
+  const config = { type: 'jira', url: base, projectKey: 'LINKS', token: 'fixture', fields: ['title', 'dependencies'] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-field="dependencies"] .materialCheckBox')).toHaveClass(/is-checked/);
+  const relation = { id: '200', type: { name: 'Blocks' } };
+  try {
+    jiraRelations.set('SAME-1', [{ ...relation, outwardIssue: { key: 'SAME-2' } }]);
+    jiraRelations.set('SAME-2', [{ ...relation, inwardIssue: { key: 'SAME-1' } }]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1 });
+    const original = findCard('SAME-1').cardDependencies;
+    expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
+    expect(findCard('SAME-2').cardDependencies || []).toEqual([]);
+    jiraRelations.delete('SAME-1');
+    jiraRelations.set('SAME-2', []);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('did not return issue links') });
+    expect(findCard('SAME-1').cardDependencies).toEqual(original);
+    jiraRelations.set('SAME-1', []);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1 });
+    expect(findCard('SAME-1').cardDependencies).toEqual([]);
+  } finally {
+    jiraRelations.clear();
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 test('OpenProject List Sync mirrors dependencies and preserves local ones', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;

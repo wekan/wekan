@@ -30,10 +30,8 @@ import {
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
 import { jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
-import {
-  DEFAULT_DEPENDENCY_TYPE,
-  normalizeDependency,
-} from '/models/metadata/dependencies';
+import { normalizeDependency } from '/models/metadata/dependencies';
+import { jiraIssueDependency } from './lib/jiraIssueDependencies';
 
 // Creates a WeKan board from a Jira export.
 //
@@ -341,19 +339,9 @@ export class JiraCreator {
       const links = (issue.fields || {}).issuelinks || [];
       const deps = [];
       for (const link of links) {
-        const typeName = ((link.type && link.type.name) || '').toLowerCase();
-        let targetKey = null;
-        let depType = DEFAULT_DEPENDENCY_TYPE;
-        if (link.outwardIssue) {
-          targetKey = link.outwardIssue.key;
-          if (typeName.includes('block')) depType = 'blocks';
-          else if (typeName === 'duplicate' || typeName === 'duplicates') depType = 'duplicates';
-        } else if (link.inwardIssue) {
-          targetKey = link.inwardIssue.key;
-          if (typeName.includes('block')) depType = 'is-blocked-by';
-          else if (typeName === 'duplicate' || typeName === 'duplicates') depType = 'is-duplicated-by';
-        }
-        if (!targetKey) continue;
+        const dependency = jiraIssueDependency(link);
+        if (!dependency) continue;
+        const { ref: targetKey, type: depType } = dependency;
         const toId = this.cardsByKey[targetKey];
         if (!toId || toId === fromId) continue;
         if (deps.find(d => d.cardId === toId)) continue;

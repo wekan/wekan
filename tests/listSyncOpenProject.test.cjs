@@ -244,3 +244,17 @@ test('selected relations are paginated and invalid relation endpoints abort the 
   await assert.rejects(malformed.context.fetchOpenProjectWorkPackages(
     { ...config, fields: ['dependencies'] }, { token: 'fixture' }), /Invalid OpenProject work package relation/);
 });
+
+test('Jira Cloud and Data Center request issue links when dependencies are selected', async () => {
+  for (const url of ['https://fixture.atlassian.net', 'https://jira.example.test']) {
+    const { context, calls } = harness([{ body: { issues: [], isLast: true, startAt: 0, total: 0 } }]);
+    await context.fetchJiraIssues({ url, projectKey: 'DEMO', fields: ['dependencies'] }, { token: 'fixture' });
+    assert.ok(new URL(calls[0].url).searchParams.get('fields').split(',').includes('issuelinks'));
+  }
+  const { addJiraSyncDependencies } = require('../models/lib/jiraIssueDependencies');
+  const link = { id: '1', type: { name: 'Duplicate' }, inwardIssue: { key: 'B' } };
+  const tasks = [{ externalId: 'A' }];
+  assert.deepEqual(addJiraSyncDependencies([{ key: 'A', fields: { issuelinks: [link] } }], tasks),
+    [{ externalId: 'A', dependencies: [{ ref: 'B', type: 'is-duplicated-by' }] }]);
+  assert.throws(() => addJiraSyncDependencies([{ key: 'A', fields: { issuelinks: [{}] } }], tasks), /invalid issue link/);
+});

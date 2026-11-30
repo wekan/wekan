@@ -85,7 +85,7 @@ function apiSyncItemCount(type, raw) {
   return 0;
 }
 
-const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject'];
+const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira'];
 
 const SUBTASK_SYNC_SOURCES = ['asana'];
 

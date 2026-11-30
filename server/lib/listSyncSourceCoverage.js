@@ -39,7 +39,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     }
     return { key: mapped('externalId'), fields: {
       ...(estimateMapping ? { [estimateMapping.estimateFieldId]: mapped('estimate') } : {}),
-      summary: mapped('title'),
+      summary: mapped('title'), issuelinks: mapped('dependencies', true),
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
       // converted; only WeKan's own Markdown export is read as it is.
       description: mapped('description', typeof fields.description === 'object' || !markdown),

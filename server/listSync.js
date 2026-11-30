@@ -176,6 +176,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true }) : parser(raw);
+    if (source.type === 'jira' && source.fields?.includes('dependencies')) {
+      const { addJiraSyncDependencies } = require('/models/lib/jiraIssueDependencies');
+      parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
+    }
     if (['jira', 'openproject'].includes(source.type) && source.fields?.includes('dueDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
