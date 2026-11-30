@@ -1,4 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { openProjectVersionLinks } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -624,7 +625,7 @@ export function parseOpenProject(data) {
       halTitle(links.type),
       links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
       halTitle(links.category),
-      links.version && halTitle(links.version) && `version:${halTitle(links.version)}`,
+      ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
     ].filter(Boolean);
     return {
       ...(files.length ? { attachments: files } : {}),

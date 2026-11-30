@@ -1,4 +1,6 @@
 'use strict';
+const { openProjectVersionLinks } = require('./openProjectVersions');
+const { cardReleaseIds, withCardReleaseIds, MAX_CARD_RELEASES } = require('./scrum');
 // Scrum planning data from importers other than Jira
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
 // "External adapters must report unavailable historical data rather than
@@ -9,7 +11,7 @@
 //   * GitLab (Issues API v4): an issue's `iteration` becomes a sprint (start
 //     and due dates; state 1/"upcoming", 2/"current", 3/"closed") and its
 //     `milestone` a release (start and due dates; state "active"/"closed").
-//   * OpenProject (API v3): a work package's `version` link becomes a release
+//   * OpenProject (API v3): a work package's target versions become releases
 //     (startDate/endDate, status open/locked/closed), its `sprint` link a
 //     sprint (startDate/finishDate, status URN in_planning/active/completed),
 //     `position` the backlog rank and `storyPoints` the estimate. The full
@@ -149,7 +151,7 @@ function createPlanner(system) {
       events: [], cards: cardRows, lists: [], swimlanes: [] }, losses };
   }
 
-  return { sprints, releases, lost, dates, record, assign, ranks, finish };
+  return { sprints, releases, cards, lost, dates, record, assign, ranks, finish };
 }
 
 // --- GitLab -----------------------------------------------------------------
@@ -266,14 +268,17 @@ function openProjectScrumPlanning(data, elements) {
     if (!wp || typeof wp !== 'object') return;
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
-    for (const kind of ['version', 'sprint']) {
-      const link = links[kind];
+    const versions = openProjectVersionLinks(wp) || [];
+    const versionPath = `${at}/_links/${Array.isArray(links.targetVersions) ? 'targetVersions' : 'version'}`;
+    const assignments = [...versions.map(link => ['version', link]), ['sprint', links.sprint]];
+    for (const [kind, link] of assignments) {
       if (!link || typeof link !== 'object' || (!link.href && !link.title)) continue;
       const id = hrefId(link);
       const resource = id ? resources[kind].get(id) : undefined;
       const name = text((resource && resource.name) || link.title, 200);
       if (!name) {
-        p.lost(`${at}/_links/${kind}`, `a ${kind} that is neither embedded nor titled is not imported; the work package stays in the backlog`);
+        p.lost(kind === 'version' ? versionPath : `${at}/_links/sprint`,
+          `a ${kind} that is neither embedded nor titled is not imported; the work package stays in the backlog`);
         continue;
       }
       const key = id || `title:${name}`;
@@ -296,7 +301,15 @@ function openProjectScrumPlanning(data, elements) {
           }
           return { name, notes, state, ...p.dates(path, label, resource.startDate, resource.endDate) };
         });
-        p.assign(index, 'releaseId', releaseId, `${at}/_links/version`, `version ${shown(name)}`);
+        const scrum = p.cards.get(index);
+        const assigned = cardReleaseIds(scrum);
+        if (!releaseId || assigned.includes(releaseId)) continue;
+        if (assigned.length >= MAX_CARD_RELEASES) {
+          p.lost(versionPath, `${label} exceeds the card's release limit`);
+          continue;
+        }
+        p.cards.set(index, assigned.length ? withCardReleaseIds(scrum, [...assigned, releaseId])
+          : { ...scrum, releaseId });
       } else {
         const sprintId = p.record(p.sprints, 'sprint', key, 'sprint', () => {
           if (!resource) {

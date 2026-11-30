@@ -197,7 +197,8 @@ const GITLAB_ITERATION_STATE = { planned: 1, active: 2, closed: 3 };
 const OPENPROJECT_SPRINT_STATUS = { planned: 'in_planning', active: 'active', closed: 'completed' };
 const OPENPROJECT_SPRINT_TITLE = { planned: 'In planning', active: 'Active', closed: 'Completed' };
 const sprintOf = (planning, item) => (item.scrum && planning.sprints.get(item.scrum.sprintId)) || null;
-const releaseOf = (planning, item) => (item.scrum && planning.releases.get(item.scrum.firstReleaseId)) || null;
+const itemReleaseIds = item => item.scrum?.releaseIds ?? (item.scrum?.firstReleaseId ? [item.scrum.firstReleaseId] : []);
+const releaseOf = (planning, item) => planning.releases.get(itemReleaseIds(item)[0]) || null;
 // Backlog rank as OpenProject's integer position: 1..n in rank order.
 function positions(items) {
   const ranked = items.filter(i => i.scrum && typeof i.scrum.backlogRank === 'number')
@@ -423,7 +424,7 @@ export const formatters = {
     const ranks = positions(all);
     if (collected.scoped) {
       const sprintIds = new Set(all.map(item => item.scrum?.sprintId).filter(Boolean));
-      const releaseIds = new Set(all.map(item => item.scrum?.firstReleaseId).filter(Boolean));
+      const releaseIds = new Set(all.flatMap(itemReleaseIds));
       for (const id of planning.sprints.keys()) if (!sprintIds.has(id)) planning.sprints.delete(id);
       for (const id of planning.releases.keys()) if (!releaseIds.has(id)) planning.releases.delete(id);
     }
@@ -509,6 +510,9 @@ export const formatters = {
               ...customLinks,
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
+              ...(itemReleaseIds(i).length ? { targetVersions: itemReleaseIds(i)
+                .map(id => planning.releases.get(id)).filter(Boolean)
+                .map(release => ({ href: `/api/v3/versions/${release.number}`, title: release.name })) } : {}),
               ...(sprintOf(planning, i) ? { sprint: { href: `/api/v3/sprints/${sprintOf(planning, i).number}`,
                 title: sprintOf(planning, i).name } } : {}),
               ...(has(i.owner) ? { assignee: { title: i.owner } } : {}),

@@ -202,7 +202,8 @@ OpenProject to a WeKan list. What is left:
   project. Both also support selecting multiple projects to import, one board
   per project. OpenProject also fetches comments, attachment metadata, time entries,
   custom field names, work package relations, watchers and linked Scrum
-  sprints and versions.
+  sprints and versions. OpenProject's multiple target versions are preserved
+  by Scrum import, JSON export and List Sync.
   Jira also fetches truncated comment and worklog lists, watchers and remote
   issue links. Other Jira records beyond issue search results and OpenProject
   journals remain.

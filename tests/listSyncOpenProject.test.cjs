@@ -129,25 +129,31 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   const fields = ['sprint', 'releases'];
   const item = wp(1, 'One');
   item._links.sprint = { href: '/api/v3/sprints/2', title: 'Old title' };
-  item._links.version = { href: '/api/v3/versions/3' };
+  item._links.version = { href: '/api/v3/versions/99' };
+  item._links.targetVersions = [{ href: '/api/v3/versions/3' }, { href: '/api/v3/versions/4' }];
   const absent = wp(2, 'No links');
   const empty = wp(3, 'Removed links');
   empty._links.sprint = { href: null };
-  empty._links.version = { href: null };
+  empty._links.version = { href: '/api/v3/versions/99' };
+  empty._links.targetVersions = [];
+  const incomplete = wp(4, 'Incomplete links');
+  incomplete._links.targetVersions = [{ href: '/api/v3/versions/3' }, { href: null }];
   const { context, calls } = harness([
-    { body: { total: 3, _embedded: { elements: [item, absent, empty] } } },
+    { body: { total: 4, _embedded: { elements: [item, absent, empty, incomplete] } } },
     { body: { id: 2, name: 'Sprint', startDate: '2026-11-30', finishDate: '2026-12-07' } },
     { body: { id: 3, name: 'Version', endDate: '2026-12-10' } },
+    { body: { id: 4, name: 'Another version' } },
   ], { readOpenProjectPlanning });
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
   const selected = planning.syncPlanningFields({ type: 'openproject', fields });
   const records = planning.sourcePlanning('openproject', raw, selected);
   assert.equal(records.get('1').sprint.name, 'Sprint');
   assert.equal(records.get('1').sprint.plannedStart.toISOString(), '2026-11-30T00:00:00.000Z');
-  assert.equal(records.get('1').releases[0].name, 'Version');
+  assert.deepEqual(records.get('1').releases.map(release => release.name), ['Version', 'Another version']);
   assert.equal(records.has('2'), false);
   assert.deepEqual(records.get('3'), { sprint: null, releases: [] });
-  assert.equal(calls.length, 3);
+  assert.equal(records.has('4'), false);
+  assert.equal(calls.length, 4);
 });
 
 test('OpenProject Sync distinguishes a zero spent total from unavailable time', async () => {

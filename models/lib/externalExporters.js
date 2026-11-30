@@ -184,8 +184,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(format === 'jira' ? { timetracking: jiraTimeTrackingExport(c, timeFields, wanted) } : {}),
       ...(format === 'jira' ? { jiraScrum: jiraScrumMetadataExport(c, listRecords.get(c.listId), wanted, releases) } : {}),
       ...(planning && c.scrum ? { scrum: { sprintId: c.scrum.sprintId || undefined,
-        // One release in these formats: the card's first (models/lib/scrum.js).
-        firstReleaseId: require('./scrum').cardReleaseIds(c.scrum)[0] || undefined, backlogRank: c.scrum.backlogRank ?? undefined } } : {}),
+        releaseIds: require('./scrum').cardReleaseIds(c.scrum), backlogRank: c.scrum.backlogRank ?? undefined } } : {}),
       cardId: c._id,
       ...(c.archived ? { archived: true } : {}),
       ...(attachments.length ? { attachments: attachments.filter(att => att.meta && att.meta.cardId === c._id)

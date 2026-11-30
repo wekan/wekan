@@ -24,6 +24,7 @@
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraPlanningFields } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
+const { openProjectVersionLinks } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
@@ -164,35 +165,47 @@ function issuesPlanning(issue, fields) {
   return result;
 }
 
+function openProjectReleases(issue, records) {
+  const links = openProjectVersionLinks(issue);
+  if (!links) return undefined;
+  const releases = new Map();
+  for (const link of links) {
+    const id = typeof link?.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
+    if (!id) return undefined;
+    const embedded = issue._embedded?.version;
+    const record = records.get(id) || (String(embedded?.id) === id ? embedded : undefined);
+    const release = releaseRecord(id, nameOf(record?.name || link.title), record?.status === 'closed', {
+      notes: text(record?.description?.raw ?? record?.description),
+      ...plannedDates(record?.startDate, record?.endDate),
+    });
+    // A partial list must not clear existing assignments in WeKan.
+    if (!release) return undefined;
+    releases.set(id, release);
+    if (releases.size > MAX_CARD_RELEASES) return undefined;
+  }
+  return [...releases.values()];
+}
+
 function openProjectIssuePlanning(issue, fields, records) {
   const out = {};
-  for (const [field, kind] of [['sprint', 'sprint'], ['releases', 'version']]) {
-    if (!fields.includes(field)) continue;
-    const link = issue._links?.[kind];
-    if (link === null || link?.href === null) {
-      out[field] = kind === 'sprint' ? null : [];
-      continue;
-    }
-    const href = link?.href;
-    const id = typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
-    if (!id) continue;
-    const record = records[kind].get(id) || issue._embedded?.[kind];
-    const name = nameOf(record?.name || link.title);
-    const notes = text(record?.description?.raw ?? record?.description);
-    if (kind === 'sprint') {
-      const state = record?._links?.status?.href;
-      if (typeof state === 'string' && state.endsWith(':completed')) continue;
-      const sprint = sprintRecord(id, name, true, { goal: notes,
-        ...plannedDates(record?.startDate, record?.finishDate) });
-      if (sprint) out.sprint = sprint;
-    } else {
-      const release = releaseRecord(id, name, record?.status === 'closed', {
-        notes, ...plannedDates(record?.startDate, record?.endDate),
-      });
-      if (release) out.releases = [release];
-    }
+  if (fields.includes('releases')) {
+    const releases = openProjectReleases(issue, records.version);
+    if (releases) out.releases = releases;
   }
-  return out;
+  if (!fields.includes('sprint')) return out;
+  const link = issue._links?.sprint;
+  if (link === null || link?.href === null) return { ...out, sprint: null };
+  const href = link?.href;
+  const id = typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
+  if (!id) return out;
+  const record = records.sprint.get(id) || issue._embedded?.sprint;
+  const state = record?._links?.status?.href;
+  if (typeof state === 'string' && state.endsWith(':completed')) return out;
+  const sprint = sprintRecord(id, nameOf(record?.name || link.title), true, {
+    goal: text(record?.description?.raw ?? record?.description),
+    ...plannedDates(record?.startDate, record?.finishDate),
+  });
+  return sprint ? { ...out, sprint } : out;
 }
 
 // Every issue's planning, by the external id its task carries
