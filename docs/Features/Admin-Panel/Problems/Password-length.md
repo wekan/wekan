@@ -21,6 +21,11 @@ only.
 
 ## How to use it
 
+**Export CSV** downloads account and login counts grouped by short or
+fixed status, plus the first and last observations for each group. User
+identities, addresses and individual password lengths remain outside
+the file.
+
 **Set the minimum**
 
 1. Sign in as a site administrator and open **Admin Panel → Problems →

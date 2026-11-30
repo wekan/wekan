@@ -2,6 +2,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { Template } from 'meteor/templating';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { buildFilters, buildHeader, buildRows, pageInfo } from '/models/lib/tablePage';
+import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { errorMessage } from '/client/lib/errorMessage';
 
 // Admin Panel / Problems / Password length: the two settings and the table of
@@ -98,6 +99,7 @@ Template.passwordLengthReport.helpers({
         id: 'password-length-status', labelKey: 'status', current: t.filter.get(), options: FILTER_OPTIONS,
       }]),
       header: buildHeader(COLUMNS),
+      csvLinks: adminCsvLinks([{ name: 'password-length', labelKey: 'export-csv' }]),
       rows: buildRows(rows, COLUMNS),
       rowCount: rows.length,
       totalCount: t.total.get(),

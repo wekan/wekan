@@ -207,3 +207,29 @@ test('the table: one row per account, the filter, and a changed password moves i
     db.deleteMany('shortPasswordLogins', { userId: user.id });
   }
 });
+
+test('Password length exports an admin-only CSV summary', async ({ page, adminUser, user }) => {
+  const id = db.uid('password-report');
+  const now = new Date();
+  try {
+    db.insertOne('shortPasswordLogins', { _id: id, userId: 'PRIVATE-PASSWORD-USER',
+      username: 'PRIVATE-PASSWORD-NAME', count: 7, firstAt: now, at: now });
+    db.insertOne('shortPasswordLogins', { _id: `${id}-fixed`, userId: 'PRIVATE-PASSWORD-FIXED',
+      count: 4, firstAt: now, at: now, fixedAt: now });
+    await openPage(page, adminUser);
+    const csvLink = page.locator('a[href*="export/password-length.csv"]');
+    const url = new URL(await csvLink.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const body = await response.text();
+    expect(body).toContain('status,accounts,logins,first observed at,last observed at');
+    const shortRow = body.split('\r\n').find(line => line.startsWith('short,'));
+    expect(Number(shortRow.split(',')[1])).toBeGreaterThanOrEqual(1);
+    expect(Number(shortRow.split(',')[2])).toBeGreaterThanOrEqual(7);
+    const fixedRow = body.split('\r\n').find(line => line.startsWith('fixed,'));
+    expect(Number(fixedRow.split(',')[2])).toBeGreaterThanOrEqual(4);
+    expect(body).not.toContain('PRIVATE-PASSWORD');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally { db.deleteMany('shortPasswordLogins', { _id: { $in: [id, `${id}-fixed`] } }); }
+});

@@ -110,6 +110,15 @@ const DATASETS = Object.freeze({
       ['connections active', r => r.active],
     ],
   },
+  'password-length': {
+    columns: [
+      ['status', r => r._id],
+      ['accounts', r => r.accounts],
+      ['logins', r => r.logins],
+      ['first observed at', r => r.firstAt],
+      ['last observed at', r => r.lastAt],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

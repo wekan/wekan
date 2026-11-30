@@ -84,6 +84,8 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     address: '2001:db8::1', ipv6: '2001:db8::1', locationLabel: 'Test City', location: { country: 'FI' },
     count: 3, users: { entries: { recorded: { value: 'private username' } }, overflow: 2 },
   }), '2001:db8::1,,2001:db8::1,Test City,FI,1,2,3,,\r\n');
+  assert.equal(C.rowLine(C.dataset('password-length'), { _id: 'short', accounts: 2, logins: 3,
+    username: 'private username', ipv4: '192.0.2.1' }), 'short,2,3,,\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

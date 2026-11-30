@@ -53,6 +53,18 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
+  } else if (match[1] === 'password-length') {
+    reportRows = await collection('shortPasswordLogins').aggregate([
+      { $match: { $or: [{ fixedAt: null }, { fixedAt: { $type: 'date' } }] } },
+      { $group: {
+        _id: { $cond: [{ $eq: [{ $ifNull: ['$fixedAt', null] }, null] }, 'short', 'fixed'] },
+        accounts: { $sum: 1 },
+        logins: { $sum: { $ifNull: ['$count', 0] } },
+        firstAt: { $min: '$firstAt' },
+        lastAt: { $max: '$at' },
+      } },
+      { $sort: { _id: 1 } },
+    ]).toArray();
   } else if (match[1] === 'file-status-audit') {
     reportRows = fileStatusCsvRows(latestFileStatusAudit());
   } else if (match[1] === 'instrumentation') {
