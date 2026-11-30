@@ -114,3 +114,36 @@ test('Jira import section controls exclude estimates and spent time independentl
   }
  }finally{for(const id of ids){db.deleteMany('customFields',{boardIds:id});db.cleanup({boardIds:[id]});}}
 });
+
+
+test('Jira keeps votes and affected versions in their original JSON fields', async ({ loggedInPage: page, request, user }) => {
+  const ids = [];
+  try {
+    const input = { issues: [{ key: 'META-1', fields: {
+      summary: 'Issue with metadata', status: { name: 'Open' },
+      labels: ['review'], versions: [{ name: '2.4' }], votes: { votes: 3 },
+    } }] };
+    const id = await page.evaluate(doc => Meteor.callAsync('importBoard', doc, {}, 'jira'), input);
+    ids.push(id);
+    const url = `/api/boards/${id}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const response = await request.get(url);
+    expect(response.status()).toBe(200);
+    const payload = await response.json();
+    expect(payload.issues[0].fields).toMatchObject({
+      labels: ['review'], versions: [{ name: '2.4' }], votes: { votes: 3 },
+    });
+    expect(Object.values(payload.names || {})).not.toContain('Jira votes');
+    const selected = await request.get(`${url}&fields=description`);
+    expect((await selected.json()).issues[0].fields.votes).toBeUndefined();
+    const restored = await page.evaluate(doc => Meteor.callAsync('importBoard', doc, {}, 'jira'), payload);
+    ids.push(restored);
+    const voteField = db.findOne('customFields', { boardIds: restored, name: 'Jira votes' });
+    const card = db.findOne('cards', { boardId: restored });
+    expect(card.customFields).toContainEqual({ _id: voteField._id, value: 3 });
+    expect(db.findOne('boards', { _id: restored }).labels.filter(label => card.labelIds.includes(label._id))
+      .map(label => label.name)).toEqual(expect.arrayContaining(['review', 'affects:2.4']));
+  } finally {
+    db.deleteMany('customFields', { boardIds: { $in: ids } });
+    db.cleanup({ boardIds: ids });
+  }
+});

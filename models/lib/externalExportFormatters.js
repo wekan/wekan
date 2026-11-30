@@ -10,6 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
+import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -498,7 +499,10 @@ export const formatters = {
     const { board, jiraEstimateMapping } = collected;
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
-    const fieldNames = [...new Set(all.flatMap(i => Object.keys(i.customFields || {})))];
+    const isVoteCount = (name, value) => name === JIRA_VOTES_FIELD && Number.isSafeInteger(value) && value > 0;
+    const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) => !isVoteCount(name, value));
+    const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
+    const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const fieldKey = name => `customfield_${90000 + fieldNames.indexOf(name) + 1}`;
     return {
       board: { name: board.title },
@@ -520,7 +524,10 @@ export const formatters = {
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
           ...(i.jiraEstimate || {}),
-          labels: i.labels,
+          labels: list(i.labels).filter(label => !versionLabel(label)),
+          versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),
+          ...(isVoteCount(JIRA_VOTES_FIELD, i.customFields?.[JIRA_VOTES_FIELD])
+            ? { votes: { votes: i.customFields[JIRA_VOTES_FIELD] } } : {}),
           duedate: i.dueAt,
           ...(Object.keys(i.timetracking || {}).length ? { timetracking: i.timetracking } : {}),
           worklog: jiraWorklogs(i),
@@ -542,7 +549,7 @@ export const formatters = {
             fields: { summary: x.title, status: { statusCategory: { key: x.done ? 'done' : 'new' } } } })) } : {}),
           ...(list(i.comments).length ? { comment: { comments: i.comments.map(c => ({
             body: c.text, author: { name: c.author }, created: c.date })) } } : {}),
-          ...Object.fromEntries(Object.entries(i.customFields || {}).map(([name, value]) => [fieldKey(name), value])),
+          ...Object.fromEntries(customFieldsOf(i).map(([name, value]) => [fieldKey(name), value])),
         },
       })),
     };

@@ -43,6 +43,9 @@ function jiraName(value) {
   return undefined;
 }
 
+export const JIRA_VOTES_FIELD = 'Jira votes';
+export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
+
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {
   const text = value => jiraTextToMarkdown(value, adfPlainText, { markdown });
   const fields = (issue && issue.fields) || {};
@@ -53,7 +56,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   (Array.isArray(fields.components) ? fields.components : []).forEach(c => { const n = jiraName(c); if (n) tags.push(String(n)); });
   (Array.isArray(fields.fixVersions) ? fields.fixVersions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`version:${n}`); });
   // Affected versions, as OpenProject's "observed in" versions.
-  (Array.isArray(fields.versions) ? fields.versions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`affects:${n}`); });
+  (Array.isArray(fields.versions) ? fields.versions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`${JIRA_AFFECTED_VERSION_PREFIX}${n}`); });
 
   const comments = ((fields.comment && Array.isArray(fields.comment.comments)) ? fields.comment.comments : [])
     .filter(Boolean)
@@ -113,7 +116,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
 
   const custom = {};
   // Votes: the count only - a search gives no voters.
-  if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom['Jira votes'] = fields.votes.votes;
+  if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const skip = new Set(skipFields);
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
     const value = jiraName(fields[key]);
