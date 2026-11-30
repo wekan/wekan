@@ -1241,6 +1241,16 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3dfc6e265485553a2f838b320365499e8a25356a">Merge Jira and OpenProject Scrum planning in scoped imports</a>. Thanks to xet7.</summary>
+
+With Scrum selected, board administrators can import Jira and OpenProject
+sprints and releases from the card, list and swimlane menus. New cards link
+to the imported planning records. Repeat imports match existing planning
+records, and the destination Scrum settings are preserved.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ed4a5c82fda326b67dc975b73f6bebe6bd824ade">Preserve Jira issue types and list categories in scoped imports</a>. Thanks to xet7.</summary>
 
 With Scrum selected, scoped Jira JSON imports keep the issue type on new
