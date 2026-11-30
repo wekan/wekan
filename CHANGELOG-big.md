@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2c55a4fe161332b8d31b89c8d9698e03f5c90f46">Mirror issue links as card dependencies</a>. Thanks to xet7.</summary>
+
+Select Dependencies to mirror issue links within the synced list.
+The two ends of a Jira link become one dependency, and an incomplete
+response preserves existing dependencies.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
