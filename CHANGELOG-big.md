@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Linear List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1a935dcc79ac3087af2e5ed863e5b975189de940">Mirror issue due dates</a>. Thanks to xet7.</summary>
+
+Select Due Date to mirror the calendar date on a synced card. A null
+source date clears the card date, and a missing field preserves it.
+
+</details>
+
 **ClickUp List Sync**
 
 <details>
