@@ -338,6 +338,7 @@ test('Jira and OpenProject batch selection reports each project and keeps failed
 });
 
 test('Redmine imports a selected project and syncs the same source into a list', async ({ boardPage: page, board }) => {
+  const localCommentId = db.uid('local-note');
   const listId = board.listIds[0];
   const project = { id: 4, name: 'Redmine Pump Station' };
   const token = 'redmine-test-key';
@@ -346,6 +347,8 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let relations = [relation];
   let includeRelations;
   let parent = { id: 12 };
+  let start = '2028-02-29';
+  let due = '2028-03-15';
   let note = 'Pump inspected';
   let privateNote = false;
   const server = http.createServer((req, res) => {
@@ -366,7 +369,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
       ] } },
       '/issues/13.json': { issue: { id: 13, project, journals: [] } },
       '/issues.json': { offset: 0, total_count: 2, issues: [
-        { id: 12, project: { id: 4 }, subject, ...relationFields,
+        { id: 12, project: { id: 4 }, subject, start_date: start, due_date: due, ...relationFields,
           attachments: [{ filename: 'outside.txt', content_url: 'https://other.example/outside.txt' }] },
         { id: 13, project: { id: 4 }, subject: 'Open valve', parent, ...relationFields },
       ] },
@@ -392,20 +395,33 @@ test('Redmine imports a selected project and syncs the same source into a list',
     expect(db.find('card_comments', { boardId: importedBoardId }).map(comment => comment.text)).toEqual(['Pump inspected\n\nRedmine journal\n\n    "attr" "subject": "Inspect pump" → "Check pump"']);
     const report = await call('importReportForBoard', importedBoardId);
     expect(JSON.stringify(report)).toContain('not on the configured Redmine origin');
-    await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4' });
+    await call('setListSyncSource', listId, { type: 'redmineapi', url, token, projectKey: '4', fields: ['title', 'startDate', 'dueDate'] });
+    await page.evaluate(current => {
+      Popup.close();
+      Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, db.findOne('lists', { _id: listId }));
+    for (const field of ['startDate', 'dueDate']) {
+      await expect(page.locator(`[data-field="${field}"] .materialCheckBox`)).toHaveClass(/is-checked/);
+    }
     expect(await call('syncListNow', listId)).toMatchObject({ created: 2 });
     expect(includeRelations).toBe(false);
     const original = db.findOne('cards', { listId, syncExternalId: '12' });
     const target = db.findOne('cards', { listId, syncExternalId: '13' });
     expect(original.cardDependencies || []).toEqual([]);
     expect(target.parentIds || []).toEqual([]);
-    await call('setListSyncSource', listId, { type: 'redmineapi', url, projectKey: '4', fields: ['title', 'dependencies', 'subtasks', 'comments'] });
+    expect(new Date(original.startAt).toISOString()).toBe('2028-02-29T00:00:00.000Z');
+    expect(new Date(original.dueAt).toISOString()).toBe('2028-03-15T00:00:00.000Z');
+    await call('setListSyncSource', listId, { type: 'redmineapi', url, projectKey: '4', fields: ['title', 'dependencies', 'subtasks', 'comments', 'startDate', 'dueDate'] });
     expect(await call('syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 1, details: { comments: 1 } });
+    const syncedCard = () => db.findOne('cards', { _id: original._id });
+    expect(new Date(syncedCard().startAt).toISOString()).toBe('2028-02-29T00:00:00.000Z');
+    expect(new Date(syncedCard().dueAt).toISOString()).toBe('2028-03-15T00:00:00.000Z');
     const sourceComments = () => db.find('card_comments', { cardId: original._id });
     expect(sourceComments()).toHaveLength(1);
     const syncedComment = sourceComments()[0];
     expect(syncedComment).toMatchObject({ text: 'Pump inspected', syncCommentId: 'redmine:29' });
-    db.insertOne('card_comments', { _id: 'redmine-local-note', cardId: original._id, boardId: board.boardId, text: 'Local note' });
+    db.insertOne('card_comments', { _id: localCommentId, cardId: original._id, boardId: board.boardId, text: 'Local note' });
     note = 'Updated upstream';
     expect(await call('syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(db.findOne('card_comments', { _id: syncedComment._id }).text).toBe(note);
@@ -420,11 +436,16 @@ test('Redmine imports a selected project and syncs the same source into a list',
     db.updateOne('cards', { _id: original._id }, { $push: { cardDependencies: local } });
     relations = [];
     parent = undefined;
+    start = null;
+    due = undefined;
     subject = 'Replace pump';
     expect(await call('syncListNow', listId)).toMatchObject({ updated: 1, dependenciesUpdated: 1, subtasksUpdated: 1 });
     expect(db.findOne('cards', { _id: target._id }).parentIds).toEqual([]);
+    expect(syncedCard().startAt ?? null).toBeNull();
+    expect(new Date(syncedCard().dueAt).toISOString()).toBe('2028-03-15T00:00:00.000Z');
     expect(db.findOne('cards', { _id: original._id })).toMatchObject({ title: subject, cardDependencies: [local] });
   } finally {
+    db.deleteOne('card_comments', { _id: localCommentId });
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
     await new Promise(resolve => server.close(resolve));

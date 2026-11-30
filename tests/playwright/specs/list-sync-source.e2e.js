@@ -230,6 +230,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
 });
 
 test('OpenProject List Sync mirrors public comments by activity ID', async ({ page, user, board }) => {
+  const localCommentId = db.uid('local-note');
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const config = { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture', fields: ['title', 'comments'] };
   await loginWithToken(page, user.id, user.token);
@@ -258,12 +259,13 @@ test('OpenProject List Sync mirrors public comments by activity ID', async ({ pa
     openProjectActivities = null;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('HTTP 403') });
     expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Edited note' });
-    db.insertOne('card_comments', { _id: 'openproject-local-note', cardId, boardId: board.boardId, text: 'Local note' });
+    db.insertOne('card_comments', { _id: localCommentId, cardId, boardId: board.boardId, text: 'Local note' });
     openProjectActivities = activities;
     openProjectActivities[0].internal = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(comments().map(comment => comment.text)).toEqual(['Local note']);
   } finally {
+    db.deleteOne('card_comments', { _id: localCommentId });
     openProjectActivities = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }

@@ -158,8 +158,8 @@ OpenProject to a WeKan list. What is left:
   - Redmine projects can be imported through their API and synced one way
     into a list. Project import includes issue relations and public journal
     comments, field changes shown in those comments, and attachments.
-    List Sync can mirror public comments, issue hierarchy and relations between cards
-    synced into the same list.
+    List Sync can mirror public comments, start and due dates, issue hierarchy
+    and relations between cards synced into the same list.
   - Google Tasks writes back task titles, notes and opted-in archive and
     restore actions. List Sync reads and writes selected due dates. Other
     fields are still open.

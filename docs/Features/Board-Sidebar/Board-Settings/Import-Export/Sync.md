@@ -111,7 +111,7 @@ package's calendar date, including OpenProject milestone dates. WeKan stores
 these dates at midnight UTC. An explicitly cleared date clears the card's
 due date. An omitted date keeps the card's current value.
 For OpenProject, **Start Date** follows the same rules for the work package's
-scheduled start.
+scheduled start. Redmine supports both calendar date fields.
 
 For Jira and OpenProject, select **Dependencies** to mirror issue links
 and work package relations between cards in the synced list. When a source
