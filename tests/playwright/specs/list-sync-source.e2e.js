@@ -63,6 +63,9 @@ test.beforeAll(async () => {
         if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
         if (body.subject !== undefined) writablePackage.subject = body.subject;
         if (body.description !== undefined) writablePackage.description = body.description;
+        for (const field of ['startDate', 'dueDate']) {
+          if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
+        }
         writablePackage.lockVersion++;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(writablePackage));
@@ -253,13 +256,13 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   }
 });
 
-test('OpenProject List Sync writes selected text back using the work package version', async ({ page, user, board }) => {
+test('OpenProject List Sync writes selected text and dates back using the work package version', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
-  writablePackage = { id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7 };
+  writablePackage = { id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
   openProjectWrites = [];
   raceOpenProject = false;
   const config = { type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
-    fields: ['title', 'description'], writeBack: true };
+    fields: ['title', 'description', 'startDate', 'dueDate'], writeBack: true };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, config);
@@ -268,13 +271,13 @@ test('OpenProject List Sync writes selected text back using the work package ver
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z') }, $unset: { startAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(openProjectWrites).toEqual([{
-      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' } },
+      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' },
       authorization: `Basic ${Buffer.from('apikey:fixture').toString('base64')}`,
     }]);
-    expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' } });
+    expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title' } });

@@ -399,14 +399,18 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     throw new Error('Invalid OpenProject work package identity or version.');
   }
   const base = source.url.replace(/\/+$/, '');
+  const dueField = Object.hasOwn(workPackage, 'date') ? 'date' : 'dueDate';
   const payload = { lockVersion,
     ...(fields.title !== undefined ? { subject: fields.title } : {}),
     ...(fields.description !== undefined ? { description: { raw: fields.description } } : {}),
+    ...(fields.startDate !== undefined && dueField !== 'date' ? { startDate: fields.startDate || null } : {}),
+    ...(fields.dueDate !== undefined ? { [dueField]: fields.dueDate || null } : {}),
   };
   const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
     { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
-      (payload.description && updated.description?.raw !== payload.description.raw)) {
+      (payload.description && updated.description?.raw !== payload.description.raw) ||
+      ['startDate', dueField].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field])) {
     throw new Error('OpenProject did not confirm the work package update.');
   }
 }

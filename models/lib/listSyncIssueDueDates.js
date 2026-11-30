@@ -15,7 +15,10 @@ function addIssueDueDates(type, raw, tasks, syncField = 'dueDate') {
     let field = syncField;
     if (jira) field = 'duedate';
     else if (redmine) field = syncField === 'startDate' ? 'start_date' : 'due_date';
-    else if (type === 'openproject' && syncField === 'dueDate' && Object.hasOwn(issue, 'date')) field = 'date';
+    else if (type === 'openproject' && Object.hasOwn(issue, 'date')) {
+      if (syncField === 'startDate') continue;
+      field = 'date';
+    }
     const date = fields?.[field];
     if (date === undefined) continue;
     if (date !== null && !isCalendarDate(date)) {

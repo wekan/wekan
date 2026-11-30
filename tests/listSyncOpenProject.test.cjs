@@ -286,3 +286,10 @@ test('OpenProject write-back requires a version and sends the selected fields to
   assert.equal(calls[0].options.maxRedirects, 0);
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 0, subject: 'Renamed' });
 });
+
+test('OpenProject milestone write-back clears its date through the milestone field', async () => {
+  const { context, calls } = harness([{ body: { id: 41, date: null } }]);
+  await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },
+    { dueDate: '' });
+  assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, date: null });
+});
