@@ -819,8 +819,12 @@ Meteor.methods({
 
     if (!Meteor.isServer) return null;
     const { ScopedImporter } = require('./server/scopedImporter');
-    const safeDoc = sanitizeImported(doc, 'wekan-scoped', this);
-    const importer = new ScopedImporter(target, safeDoc, {
+    const safeDoc = sanitizeImported(doc, 'scoped', this);
+    const { scopedExternalDocument } = require('./lib/scopedExternalImport');
+    let scopedDoc;
+    try { scopedDoc = scopedExternalDocument(safeDoc); }
+    catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
+    const importer = new ScopedImporter(target, scopedDoc, {
       userId,
       fields,
       source: 'method:importScoped',

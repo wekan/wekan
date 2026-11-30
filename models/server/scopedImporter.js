@@ -8,7 +8,7 @@ import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
 import { sortsAfter } from '/models/lib/insertPosition';
-import { planImportedLinks } from '/models/lib/importedTaskPlan';
+import { importedDate, planImportedLinks } from '/models/lib/importedTaskPlan';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
 const { importPlacementError } = require('/models/lib/importPlacement');
@@ -282,6 +282,7 @@ class ScopedImporter {
         toCreate.assigners = (card.assigners || []).filter(userId => boardMemberIds.has(userId));
       }
       if (this.hasField('dates')) {
+        toCreate.createdAt = importedDate(card.createdAt) || toCreate.createdAt;
         for (const key of ['receivedAt', 'startAt', 'dueAt', 'endAt']) {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
@@ -490,7 +491,10 @@ class ScopedImporter {
         // exist on this server, and a comment attributed to nobody is worse
         // than one attributed to whoever brought it in.
         userId: this._userId,
-        createdAt: this._now(),
+        createdAt: importedDate(comment.createdAt) || this._now(),
+        ...(Array.isArray(comment.openProjectActivityDetailLengths) &&
+            comment.openProjectActivityDetailLengths.every(length => Number.isSafeInteger(length) && length > 0)
+          ? { openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths } : {}),
         modifiedAt: this._now(),
       });
       this._counts.comments += 1;
