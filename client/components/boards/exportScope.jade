@@ -58,6 +58,18 @@ template(name="exportScopeBody")
           it another way.
         if canImport
           p.quiet {{_ 'import-here-instruction'}}
+          details
+            summary {{_ 'import-attachment-auth'}}
+            p.quiet {{_ 'import-attachment-auth-hint'}}
+            label
+              | {{_ 'import-attachment-auth-url'}}
+              input.js-scoped-import-url(type="url")
+            label
+              | {{_ 'api-import-username'}}
+              input.js-scoped-import-username(type="text")
+            label
+              | {{_ 'import-attachment-auth-token'}}
+              input.js-scoped-import-token(type="password" autocomplete="off")
           ul.pop-over-list
             li
               label.js-import-file-label

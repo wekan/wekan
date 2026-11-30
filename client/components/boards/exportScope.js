@@ -128,9 +128,9 @@ async function readExportFile(file) {
 
 // A .json is small enough to travel as a document: it is parsed here and sent
 // over DDP, which is the path the per-menu import has always used.
-function importJsonDocument(doc, target) {
+function importJsonDocument(doc, target, attachmentAuth) {
   return new Promise((resolve, reject) => {
-    Meteor.call('importScoped', target, doc, selectedFields(),
+    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth,
       (err, res) => (err ? reject(err) : resolve(res)));
   });
 }
@@ -487,7 +487,7 @@ Meteor.startup(() => {
 });
 
 Template.exportScopeBody.events({
-  async 'change .js-import-file'(event) {
+  async 'change .js-import-file'(event, template) {
     const file = event.currentTarget.files && event.currentTarget.files[0];
     if (!file) return;
     const data = Template.currentData() || {};
@@ -502,6 +502,14 @@ Template.exportScopeBody.events({
     importState.set('error', '');
     importState.set('done', '');
     importState.set('busy', true);
+    const tokenField = template.find('.js-scoped-import-token');
+    const token = tokenField?.value;
+    if (tokenField) tokenField.value = '';
+    const attachmentAuth = token ? {
+      url: template.find('.js-scoped-import-url')?.value.trim() || '',
+      username: template.find('.js-scoped-import-username')?.value.trim() || '',
+      token,
+    } : null;
     try {
       const counts = String(file.name || '').toLowerCase().endsWith('.zip')
         // A .zip goes to the server AS A FILE. Unpacking it here and sending
@@ -510,7 +518,7 @@ Template.exportScopeBody.events({
         // disk, reads the archive's directory, and pipes one attachment at a
         // time into storage.
         ? await uploadZipImport(file, target)
-        : await importJsonDocument(await readExportFile(file), target);
+        : await importJsonDocument(await readExportFile(file), target, attachmentAuth);
       importState.set('done', Object.entries(counts || {})
         .filter(([, n]) => n > 0)
         .map(([what, n]) => `${n} ${what}`)

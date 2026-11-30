@@ -16,6 +16,7 @@ function jiraTasks(document) {
     return {
       ...task,
       comments: extra.comments,
+      attachments: extra.attachments,
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: extra.custom_fields,
       worklogs: extra.worklogs,
@@ -55,6 +56,7 @@ export function scopedExternalDocument(document) {
   const fieldIds = new Map(customFields.map(field => [field.name, field._id]));
   const cards = [];
   const comments = [];
+  const attachments = [];
   const checklists = [];
   const checklistItems = [];
   for (const [index, task] of tasks.entries()) {
@@ -78,6 +80,7 @@ export function scopedExternalDocument(document) {
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
     });
+    for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {
       const note = importedComment(comment);
       if (note) comments.push({ ...note, cardId });
@@ -88,6 +91,6 @@ export function scopedExternalDocument(document) {
       checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
     }
   }
-  return { cards, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
+  return { externalSource: jira ? 'jira' : 'openproject', cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
     swimlanes: cards.length ? [{ _id: 'lane-1', title: 'Default' }] : [] };
 }

@@ -51,6 +51,8 @@ class ScopedImporter {
     this._doc = doc || {};
     this._userId = options.userId;
     this._createExternalFields = options.createExternalFields === true;
+    this._attachmentSource = options.attachmentSource || null;
+    this._attachmentAuth = options.attachmentAuth || null;
     this._fields = options.fields && options.fields.length > 0
       ? new Set(options.fields)
       : null;
@@ -448,7 +450,17 @@ class ScopedImporter {
         }
 
         let buffer = null;
-        if (attachment.file) {
+        let type = attachment.type;
+        if (this._attachmentSource) {
+          const { downloadImportAttachment } = require('/models/lib/importAttachmentDownload');
+          const result = await downloadImportAttachment(this._attachmentSource, attachment, this._attachmentAuth);
+          if (result.lost || !result.buffer?.length) {
+            this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
+            continue;
+          }
+          buffer = result.buffer;
+          type = result.type || type;
+        } else if (attachment.file) {
           buffer = Buffer.from(attachment.file, 'base64');
         } else if (attachment.url) {
           // FollowBleed (GHSA-j9p2-jm73-p549): a validated public URL can 302
@@ -465,7 +477,7 @@ class ScopedImporter {
           buffer,
           {
             fileName: attachment.name || 'attachment',
-            type: attachment.type || 'application/octet-stream',
+            type: type || 'application/octet-stream',
             userId: this._userId,
             meta: {
               boardId: this._target.boardId,
@@ -482,8 +494,12 @@ class ScopedImporter {
         this._counts.attachments += 1;
       } catch (error) {
         // One unreadable attachment is not a reason to lose the rest.
-        console.warn('scoped import: could not import attachment',
-          attachment.name, error && error.message);
+        if (!this._attachmentSource) {
+          console.warn('scoped import: could not import attachment',
+            attachment.name, error && error.message);
+        } else {
+          this._counts.attachmentsSkipped = (this._counts.attachmentsSkipped || 0) + 1;
+        }
       }
     }
   }

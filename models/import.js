@@ -793,7 +793,7 @@ Meteor.methods({
   // used - a swimlane below that swimlane, a list after that list, a card below
   // that card. The document is the same one the export writes, and `fields` is
   // the same selection popup; on this side it means what to BRING IN.
-  async importScoped(target, doc, fields) {
+  async importScoped(target, doc, fields, attachmentAuth) {
     check(target, Object);
     check(target.boardId, String);
     check(target.swimlaneId, Match.Maybe(String));
@@ -801,6 +801,8 @@ Meteor.methods({
     check(target.cardId, Match.Maybe(String));
     check(doc, Object);
     check(fields, Match.Maybe([String]));
+    const { isAttachmentAuthShape } = require('./lib/importAttachmentAuth');
+    check(attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
     // Keep the scoped sibling explicit too. Board helpers are authorization
     // checks for an authenticated user; they are not an authentication guard.
     if (!this.userId) {
@@ -826,6 +828,8 @@ Meteor.methods({
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     const importer = new ScopedImporter(target, scopedDoc, {
       createExternalFields: scopedDoc !== safeDoc,
+      attachmentSource: scopedDoc !== safeDoc ? scopedDoc.externalSource : null,
+      attachmentAuth,
       userId,
       fields,
       source: 'method:importScoped',

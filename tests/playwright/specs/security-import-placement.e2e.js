@@ -107,6 +107,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         { key: 'J-1', fields: { summary: 'Jira parent', timespent: 7200, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
         ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [{ body: 'Imported comment' }] },
+          attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
           issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
@@ -115,6 +116,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', _links: { customField1: { title: 'Public' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
             activities: [{ details: [{ raw: 'Imported change' }] }],
+            attachments: [{ fileName: 'OpenProject note.txt', _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }],
             timeEntries: [{ hours: 'PT2H', spentOn: '2028-03-02', comment: { raw: 'OpenProject work' } }] } },
         { id: 2, subject: 'OpenProject child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
       ] } },
@@ -133,7 +135,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     });
     await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[J-2] Jira child' })?.parentId)
       .toBeTruthy();
-    expect(await upload(sources[1])).toMatchObject({ cards: 2, comments: 1 });
+    expect(await upload(sources[1])).toMatchObject({ cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1 });
     const error = await page.evaluate(async target => {
       try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
       catch (error) { return error.error; }
@@ -170,7 +172,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
-    expect(await upload(sources[0])).toMatchObject({ cards: 2 });
+    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1 });
     expect(db.find('customFields', { boardIds: board.boardId, name: 'Risk score' })).toHaveLength(1);
     expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
   } finally {
