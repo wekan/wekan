@@ -48,7 +48,7 @@ import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, r
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
 const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
-const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
+const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
@@ -323,7 +323,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.
     ...(planningFields.length ? { scrum: c.scrum, scrumRevision: c.scrumRevision } : {}),
-    ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries } : {}),
+    ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
     archived: c.archived,
   }));
 
@@ -489,14 +489,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         let updated = 0;
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncSourceType: 'openproject' };
         const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...openProjectEntries.keys()] } }, {
-          fields: { syncExternalId: 1, openProjectTimeEntries: 1 },
+          fields: { syncExternalId: 1, openProjectTimeEntries: 1, openProjectTimeEntriesOmitted: 1 },
         }).fetchAsync();
         for (const card of cards) {
           const entries = openProjectEntries.get(card.syncExternalId);
-          if (JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries)) continue;
+          if (!entries || sameOpenProjectTimeEntries(card, entries)) continue;
           await assertCurrent();
           const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
-            { $set: { openProjectTimeEntries: entries } }, SYNC_TEXT_WRITE_OPTIONS);
+            { $set: { openProjectTimeEntries: entries.entries, openProjectTimeEntriesOmitted: entries.omitted } }, SYNC_TEXT_WRITE_OPTIONS);
           if (!modified) throw new Error('The synced card moved.');
           updated++;
         }

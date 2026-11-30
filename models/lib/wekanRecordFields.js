@@ -43,6 +43,7 @@ export const RECORDS = {
     copied: [],
     notCopied: {
       syncCommentId: SYNC,
+      todoistSendStartedAt: SYNC,
       webhookResponsePending: 'a webhook answer of the exporting WeKan', webhookResponseRevision: 'a webhook answer of the exporting WeKan',
     },
   },

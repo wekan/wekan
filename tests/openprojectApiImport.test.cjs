@@ -87,6 +87,23 @@ test('OpenProject scopes time entries to work package batches and checks the res
   await assert.rejects(readOpenProjectTimeEntries(async () => response(1, 2), 7, [1]), /Unexpected/);
 });
 
+test('OpenProject Sync keeps the newest 500 valid entries without failing other cards', async () => {
+  const { openProjectTimeEntriesByPackage } = await import('../models/lib/externalParsers.js');
+  const make = (id, spentOn, workPackage = 1) => ({
+    id, spentOn, hours: 'PT1H', _links: { entity: { href: `/api/v3/work_packages/${workPackage}` } },
+  });
+  const entries = Array.from({ length: 501 }, (_, index) => make(index + 1, '2026-11-19'));
+  entries.push(make(502, '2026-11-20'), { ...make(503, '2026-11-21'), ongoing: true },
+    make(504, '2026-11-19', 2));
+  const result = openProjectTimeEntriesByPackage(entries, [{ externalId: '1' }, { externalId: '2' }]);
+  const first = result.get('1');
+  assert.equal(first.omitted, 2);
+  assert.equal(first.entries.length, 500);
+  assert.deepEqual(first.entries.slice(0, 2).map(row => row.id), ['502', '501']);
+  assert.equal(first.entries.at(-1).id, '3');
+  assert.deepEqual(result.get('2'), { omitted: 0, entries: [{ id: '504', hours: 1, date: '2026-11-19' }] });
+});
+
 test('OpenProject reports unavailable time entries and keeps importing work packages', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

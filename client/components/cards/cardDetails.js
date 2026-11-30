@@ -756,6 +756,9 @@ Template.cardFieldSectionTime.helpers({
   visibleOpenProjectTimeEntries() {
     return visibleOpenProjectTimeEntries(this);
   },
+  openProjectTimeEntryTotal() {
+    return this.openProjectTimeEntries.length + this.openProjectTimeEntriesOmitted;
+  },
 });
 
 Template.registerHelper('cardListTitle', function cardListTitle() {

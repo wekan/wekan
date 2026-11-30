@@ -1,4 +1,9 @@
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
+function sameOpenProjectTimeEntries(card, { entries, omitted }) {
+  return (card.openProjectTimeEntriesOmitted || 0) === omitted &&
+    JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries);
+}
+
 const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
@@ -60,7 +65,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   if (openProjectEntries) {
     for (const card of cards) {
       const entries = openProjectEntries.get(String(card.syncExternalId));
-      if (!entries || JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries)) continue;
+      if (!entries || sameOpenProjectTimeEntries(card, entries)) continue;
       updates.set(card._id, [...(updates.get(card._id) || []), 'timeEntries']);
     }
   }
@@ -70,7 +75,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const task of plan.toCreate) append({ action: 'create', externalId: String(task.externalId),
     title: (task.title || 'Imported item').slice(0, 500), fields: [
       ...SYNC_FIELDS.filter(field => task[field] !== undefined),
-      ...(openProjectEntries?.get(String(task.externalId))?.length ? ['timeEntries'] : []),
+      ...(openProjectEntries?.get(String(task.externalId))?.entries.length ? ['timeEntries'] : []),
     ] });
   for (const [cardId, fields] of updates) {
     const card = byId.get(cardId);
@@ -85,4 +90,4 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   summary.truncated = summary.total > summary.items.length;
   return summary;
 }
-module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview };
+module.exports = { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries };

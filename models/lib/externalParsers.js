@@ -486,7 +486,6 @@ export function openProjectTimeEntriesByPackage(rows, tasks) {
     if (packages.has(key)) packages.get(key).push(row);
   }
   for (const [key, entries] of packages) {
-    if (entries.length > 500) throw new Error('OpenProject returned too many time entries for one work package.');
     const logs = openProjectWorklogs(entries, '', [], [], true).map(log => ({
       id: log.id,
       hours: Math.round(log.seconds / 3600 * 10000) / 10000,
@@ -494,7 +493,10 @@ export function openProjectTimeEntriesByPackage(rows, tasks) {
       ...(typeof log.author === 'string' && log.author.trim() ? { author: log.author.trim().slice(0, 200) } : {}),
       ...(typeof log.note === 'string' && log.note.trim() ? { note: log.note.trim().slice(0, 500) } : {}),
     }));
-    packages.set(key, logs);
+    if (logs.length > 500) {
+      logs.sort((a, b) => (b.date || '').localeCompare(a.date || '') || Number(b.id) - Number(a.id));
+    }
+    packages.set(key, { entries: logs.slice(0, 500), omitted: Math.max(0, logs.length - 500) });
   }
   return packages;
 }

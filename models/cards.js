@@ -413,6 +413,7 @@ Cards.attachSchema(
     'syncLabelIds.$': { type: String },
     syncIssueState: { type: String, optional: true, allowedValues: ['open', 'closed'] },
     syncLastSource: { type: Object, optional: true },
+    openProjectTimeEntriesOmitted: { type: SimpleSchema.Integer, optional: true, min: 0 },
     openProjectTimeEntries: { type: Array, optional: true, maxCount: 500 },
     'openProjectTimeEntries.$': { type: Object },
     'openProjectTimeEntries.$.id': { type: String },
@@ -1309,6 +1310,7 @@ Cards.helpers({
     delete cardData.syncSourceKey;
     delete cardData.syncLastSource;
     delete cardData.openProjectTimeEntries;
+    delete cardData.openProjectTimeEntriesOmitted;
     delete cardData.syncDependencyKeys;
     delete cardData.syncParentId;
     delete cardData.syncClosedByWeKan;
@@ -4391,12 +4393,12 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.openProjectTimeEntries !== undefined; },
+    insert(userId, doc) { return doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields) {
       return fields.some(field => field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision'
         // The flow fields' who and when are the server's (server/lib/cardFlowMethod.js).
         || field === 'flow' || field.startsWith('flow.')
-        || field === 'openProjectTimeEntries' || field.startsWith('openProjectTimeEntries.'));
+        || field === 'openProjectTimeEntriesOmitted' || field === 'openProjectTimeEntries' || field.startsWith('openProjectTimeEntries.'));
     },
   });
 }

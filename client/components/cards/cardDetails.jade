@@ -628,6 +628,8 @@ template(name="cardFieldSectionTime")
       if visibleOpenProjectTimeEntries.length
         .card-details-item.openproject-time-entries
           h3.card-details-item-title OpenProject · {{_ 'time-entries'}}
+          if openProjectTimeEntriesOmitted
+            p.openproject-time-entry-count {{_ 'showing'}} {{visibleOpenProjectTimeEntries.length}} {{_ 'of'}} {{openProjectTimeEntryTotal}}
           ul.time-entry-list
             each entry in visibleOpenProjectTimeEntries
               li
