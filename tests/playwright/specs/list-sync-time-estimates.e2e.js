@@ -106,6 +106,7 @@ test('OpenProject syncs estimated and remaining work in hours', async ({ page, u
   for (const [index, name] of ['Estimated time (hours)', 'Remaining time (hours)'].entries()) {
     db.insertOne('customFields', { _id: ids[index], boardIds: [board.boardId], type: 'number', name });
   }
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
@@ -123,16 +124,16 @@ test('OpenProject syncs estimated and remaining work in hours', async ({ page, u
     openProjectFields = { estimatedTime: 'PT2H30M', remainingTime: 'PT0S' };
     expect((await call(page, 'previewListSync', listId)).preview.items[0].fields)
       .toEqual(expect.arrayContaining(['originalEstimate', 'remainingEstimate']));
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0 }]);
     openProjectFields = { remainingTime: 'PT45M' };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0.75 }]);
     openProjectFields = { estimatedTime: null, remainingTime: 'PTNotValid' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('ISO 8601') });
     expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0.75 }]);
     openProjectFields = { estimatedTime: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields).toEqual([{ _id: ids[1], value: 0.75 }]);
   } finally {
     openProjectFields = undefined;
@@ -144,6 +145,7 @@ test('OpenProject syncs estimated and remaining work in hours', async ({ page, u
 test('OpenProject syncs percentage progress into a numeric board field', async ({ page, user, board }) => {
   const listId = board.listIds[0], id = `${listId}-progress`;
   db.insertOne('customFields', { _id: id, boardIds: [board.boardId], type: 'number', name: 'Progress (%)' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
@@ -159,16 +161,16 @@ test('OpenProject syncs percentage progress into a numeric board field', async (
     const card = () => db.findOne('cards', { listId, syncExternalId: '14' });
     openProjectFields = { percentageDone: 0 };
     expect((await call(page, 'previewListSync', listId)).preview.items[0].fields).toContain('progress');
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     expect(card().customFields).toContainEqual({ _id: id, value: 0 });
     openProjectFields = { percentageDone: 75 };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields).toContainEqual({ _id: id, value: 75 });
     openProjectFields = {};
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 0 });
     expect(card().customFields).toContainEqual({ _id: id, value: 75 });
     openProjectFields = { percentageDone: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields || []).toEqual([]);
   } finally {
     openProjectFields = undefined;
@@ -180,6 +182,7 @@ test('OpenProject syncs percentage progress into a numeric board field', async (
 test('OpenProject syncs story points into a chosen board field', async ({ page, user, board }) => {
   const listId = board.listIds[0], id = `${listId}-points`;
   db.insertOne('customFields', { _id: id, boardIds: [board.boardId], type: 'number', name: 'Story points' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
@@ -196,16 +199,16 @@ test('OpenProject syncs story points into a chosen board field', async ({ page, 
     const card = () => db.findOne('cards', { listId, syncExternalId: '14' });
     openProjectFields = { storyPoints: 0 };
     expect((await call(page, 'previewListSync', listId)).preview.items[0].fields).toContain('estimate');
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     expect(card().customFields).toContainEqual({ _id: id, value: 0 });
     openProjectFields = { storyPoints: 8 };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields).toContainEqual({ _id: id, value: 8 });
     openProjectFields = {};
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 0 });
     expect(card().customFields).toContainEqual({ _id: id, value: 8 });
     openProjectFields = { storyPoints: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(card().customFields || []).toEqual([]);
   } finally {
     openProjectFields = undefined;

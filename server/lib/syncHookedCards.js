@@ -7,9 +7,9 @@ const copy=value=>EJSON.parse(EJSON.stringify(value),{relaxed:true});
 const fail=()=>{throw new Error('sync-hooked-card-adapter-invalid');};
 // Bind to one already validated unit. withActor must run through the server's
 // Meteor invocation context so schema defaults and business hooks see its actor.
-function createSyncHookedCards({ cards, step, userId, withActor }) {
+function createSyncHookedCards({ cards, step, userId, withActor, withSnapshot = run => run() }) {
   const mutation=prepareSyncOperationMutation(step);
-  if(typeof userId!=='string'||!userId||typeof withActor!=='function'||
+  if(typeof userId!=='string'||!userId||typeof withActor!=='function'||typeof withSnapshot!=='function'||
       !['findOneAsync','insertAsync','updateAsync'].every(key=>typeof cards?.[key]==='function'))fail();
   // SimpleSchema owns this timestamp and changes it on every write. A plan
   // must compare Sync-owned fields, not assert a precomputed autoValue result.
@@ -22,7 +22,7 @@ function createSyncHookedCards({ cards, step, userId, withActor }) {
     findOne:async selector=>{
       const allowed=[mutation.afterSelector,{_id:scope.cardId},...(mutation.beforeSelector?[mutation.beforeSelector]:[])];
       if(!allowed.some(expected=>canonical(expected)===canonical(selector)))fail();
-      return cards.findOneAsync(copy(selector),{transform:null});
+      return withSnapshot(() => cards.findOneAsync(copy(selector),{transform:null}));
     },
     insertOne:async document=>{
       if(mutation.kind!=='create'||canonical(document)!==canonical(mutation.document))fail();
@@ -31,7 +31,7 @@ function createSyncHookedCards({ cards, step, userId, withActor }) {
     },
     updateOne:async(selector,modifier)=>{
       if(mutation.kind==='create'||canonical(selector)!==canonical(mutation.beforeSelector)||canonical(modifier)!==canonical(mutation.modifier))fail();
-      const matchedCount=await write(()=>cards.updateAsync(copy(selector),copy(modifier),options));
+      const matchedCount=await write(()=>withSnapshot(() => cards.updateAsync(copy(selector),copy(modifier),options)));
       return {matchedCount};
     },
   };

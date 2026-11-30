@@ -210,7 +210,8 @@ OpenProject to a WeKan list. What is left:
   custom fields, people), each with Sync Settings in its own menu.
 - **History of a sync**: List Sync records the previous and new values when
   it replaces a card's title or description, and records when it archives a
-  card removed from the source. These changes appear newest first in the
+  card removed from the source. Durable Sync also records changes to start
+  and due dates. These changes appear newest first in the
   existing History views. Sync targets for a swimlane or an individual card
   are still pending as described above.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back

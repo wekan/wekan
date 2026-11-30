@@ -157,6 +157,7 @@ function buildListSyncSteps({ creations, updates, archives, fetched, current, es
     // A local edit since the run fetched must stop it, as the direct path's
     // conditional update would.
     for (const field of COMPARED_FIELDS) if (Object.hasOwn(seen, field) && !same(stored[field], seen[field])) throw changed();
+    if (withCustomFields && !same(stored.customFields, seen.customFields)) throw changed();
     return snapshot(stored, withCustomFields, Object.hasOwn(seen, 'scrum'));
   };
   const steps = [];

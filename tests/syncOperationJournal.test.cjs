@@ -118,3 +118,27 @@ test('effect planning requires both a builder and validator before storage acces
     await assert.rejects(runSyncOperation({ scope, ...options }), /effects-adapter-required/);
   }
 });
+
+test('durable OpenProject plans validate points, work estimates and progress mappings', () => {
+  const s = step();
+  s.after.syncSourceType = 'openproject';
+  s.after.customFields = [{ _id: 'points', value: 3 }, { _id: 'hours', value: 1.5 }, { _id: 'progress', value: 50 }];
+  s.after.syncLastSource = {
+    estimate: 3, estimateMapping: JSON.stringify(['points', 'openproject:storyPoints', 'points']),
+    originalEstimate: 1.5, originalEstimateMapping: JSON.stringify(['hours', 'estimatedTime', 'hours']),
+    remainingEstimate: null, remainingEstimateMapping: JSON.stringify(['remaining', 'remainingTime', 'hours']),
+    progress: 50, progressMapping: JSON.stringify(['progress', 'percentageDone', 'percent']),
+  };
+  assert.doesNotThrow(() => validateStep(s));
+  for (const mutate of [
+    after => { after.syncSourceType = 'jira'; },
+    after => { after.syncLastSource.progress = 101; },
+    after => { after.syncLastSource.estimate = 0.5; },
+    after => { after.syncLastSource.progressMapping = JSON.stringify(['progress', 'percentageDone', 'hours']); },
+    after => { after.syncLastSource.remainingEstimateMapping = JSON.stringify(['hours', 'remainingTime', 'hours']); },
+  ]) {
+    const bad = structuredClone(s);
+    mutate(bad.after);
+    assert.throws(() => validateStep(bad), /invalid-sync-operation-estimate/);
+  }
+});

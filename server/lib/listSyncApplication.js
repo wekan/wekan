@@ -1,3 +1,4 @@
+import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // Durable list Sync: the write phase of manual and scheduled Sync through the
 // write-ahead journal (server/lib/syncOperationJournal.js), with every card's
 // History, activities, rules, notifications and webhooks applied from a saved
@@ -97,7 +98,9 @@ function applier({ actorId, trigger }) {
     const effectId = syncOperationEffectId(context.operationId, context.index);
     return applySyncEffectsStep({ step, effects: context.effects, operationId: context.operationId,
       index: context.index, userId: actorId, assertCurrent: context.assertCurrent, readPolicy,
-      cards: createSyncHookedCards({ cards: Cards, step, userId: actorId, withActor }),
+      cards: createSyncHookedCards({ cards: Cards, step, userId: actorId, withActor,
+        // These selectors come from the validated journal, not a user search.
+        withSnapshot: run => fieldReadContext.exit(run) }),
       history: ChangeHistory,
       activities: context.effects.activities
         ? createSyncHookedActivities({ activities: Activities, plan: context.effects, step, effectId, userId: actorId, withActor })

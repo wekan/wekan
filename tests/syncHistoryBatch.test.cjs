@@ -218,3 +218,13 @@ test('operation History planning keeps identities across no-ops and consumes red
   assert.throws(() => planner(foreign, { operationId, index: 2 }), /plan-invalid/);
   assert.deepEqual(planner(unchanged, { operationId, index: 2 }).rows, []);
 });
+
+test('durable Sync writes start date changes to date history', () => {
+  const startAt = new Date('2026-12-01T00:00:00Z');
+  const change = { ...step, before: { ...step.before, startAt: null }, after: { ...step.before, startAt } };
+  const plan = prepareSyncFieldHistory({ ...options, step: change });
+  assert.equal(plan.rows.length, 1);
+  assert.equal(plan.rows[0].group, 'dates');
+  assert.equal(plan.rows[0].newContent.field, 'startAt');
+  assert.deepEqual(valueFromContent(plan.rows[0].newContent), startAt);
+});

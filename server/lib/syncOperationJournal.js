@@ -2,6 +2,7 @@
 const { randomUUID, createHash } = require('node:crypto');
 const { EJSON, calculateObjectSize } = require('bson');
 const { normalizeJiraEstimateMapping } = require('../../models/lib/jiraEstimateMapping');
+const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD } = require('../../models/lib/openProjectDurations');
 const { GITLAB_ESTIMATES } = require('../../models/lib/listSyncEstimate');
 const { validStepScrum, validPlanningBaseline, validatePlanningChange } = require('../../models/lib/listSyncPlanning');
 
@@ -17,8 +18,13 @@ function identity(scope) {
     revision: scope.revision, sourceKey: scope.sourceKey };
 }
 const plain = value => value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-const estimateFields = ['estimate', 'originalEstimate', 'remainingEstimate'];
-function estimateIdentity(value, field = 'estimate') {
+const estimateFields = ['estimate', 'originalEstimate', 'remainingEstimate', 'progress'];
+const OPENPROJECT_ESTIMATES = {
+  estimate: ['openproject:storyPoints', 'points'],
+  progress: [OPENPROJECT_PROGRESS_FIELD.remote, 'percent'],
+  ...Object.fromEntries(Object.entries(OPENPROJECT_TIME_FIELDS).map(([key, spec]) => [key, [spec.remote, 'hours']])),
+};
+function estimateIdentity(value, field = 'estimate', sourceType) {
   if (typeof value !== 'string') fail('invalid-sync-operation-estimate-mapping');
   try {
     const parts = JSON.parse(value);
@@ -28,6 +34,12 @@ function estimateIdentity(value, field = 'estimate') {
     // Jira field.
     const gitlab = field === 'estimate' && typeof parts[1] === 'string' && parts[1].startsWith('gitlab:')
       && Object.hasOwn(GITLAB_ESTIMATES, parts[1].slice('gitlab:'.length)) ? parts[1].slice('gitlab:'.length) : null;
+    const openProject = sourceType === 'openproject' ? OPENPROJECT_ESTIMATES[field] : undefined;
+    if (openProject) {
+      if (JSON.stringify([parts[0], ...openProject]) !== value) throw new Error();
+      return parts[0];
+    }
+    if (field === 'progress') throw new Error();
     const mapping = gitlab ? { estimateFieldId: `gitlab:${gitlab}`, estimateUnit: GITLAB_ESTIMATES[gitlab] }
       : field === 'estimate'
         ? normalizeJiraEstimateMapping({ estimateFieldId: parts[1], estimateUnit: parts[2] })
@@ -57,7 +69,7 @@ function validateCustomFields(fields) {
 function validateEstimateChange(step) {
   if (![step.before, step.after].some(snapshot => snapshot && Object.hasOwn(snapshot, 'customFields'))) return;
   const ids = estimateFields.filter(field => Object.hasOwn(step.after.syncLastSource || {}, `${field}Mapping`))
-    .map(field => estimateIdentity(step.after.syncLastSource[`${field}Mapping`], field));
+    .map(field => estimateIdentity(step.after.syncLastSource[`${field}Mapping`], field, step.after.syncSourceType));
   if (!ids.length) fail('invalid-sync-operation-estimate-mapping');
   const unrelated = snapshot => (snapshot?.customFields || []).filter(field => !ids.includes(field._id));
   if (digest(unrelated(step.before)) !== digest(unrelated(step.after))) fail('sync-operation-unmapped-field-change');
@@ -107,12 +119,16 @@ function validateStep(step) {
       if (key === 'sprint' || key === 'releases') {
         if (!validPlanningBaseline(key, value)) fail('invalid-sync-operation-baseline-value');
       } else if (estimateFields.some(field => key === `${field}Mapping`)) {
-        const id = estimateIdentity(value, key.slice(0, -'Mapping'.length));
+        const id = estimateIdentity(value, key.slice(0, -'Mapping'.length), snapshot.syncSourceType);
         if (ids.has(id)) fail('invalid-sync-operation-estimate-mapping');
         ids.add(id);
       } else if (estimateFields.includes(key)) {
         if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e12)) fail('invalid-sync-operation-estimate');
-        estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key);
+        if (value !== null && ((key === 'progress' && (!Number.isInteger(value) || value > 100)) ||
+            (key === 'estimate' && snapshot.syncSourceType === 'openproject' && !Number.isSafeInteger(value)))) {
+          fail('invalid-sync-operation-estimate');
+        }
+        estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key, snapshot.syncSourceType);
       } else if (key === 'spentTime' ? typeof value !== 'number' || !Number.isFinite(value) : typeof value !== 'string') fail('invalid-sync-operation-baseline-value');
     }
   }

@@ -161,3 +161,13 @@ test('a journaled Google Tasks change can clear a due date and keep the empty ba
   assert.deepEqual(step.after.syncLastSource, { dueDate: '' });
   assert.doesNotThrow(() => validateStep(step));
 });
+
+test('a concurrent custom-field edit prevents saving a stale mapped update', () => {
+  const fetched = card('a', { customFields: [{ _id: 'hours', value: 2 }, { _id: 'local', value: 'before' }] });
+  const stored = { ...fetched, customFields: [{ _id: 'hours', value: 2 }, { _id: 'local', value: 'edited' }] };
+  assert.throws(() => buildListSyncSteps({
+    creations: [], updates: [{ cardId: 'a', changes: { originalEstimate: 3 } }], archives: [],
+    fetched: [fetched], current: new Map([['a', stored]]),
+    timeMappings: { originalEstimate: { localFieldId: 'hours' } }, now: new Date(),
+  }), { code: 'sync-card-changed' });
+});
