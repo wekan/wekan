@@ -28,10 +28,16 @@ const OPENPROJECT_DERIVED_DATES = {
 
 const OPENPROJECT_ROLLUP_NAMES = Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(field => [field.remote, field.name]));
 
-function validOpenProjectRollup(value, duration) {
+const OPENPROJECT_WORK_FIELDS = [
+  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true })),
+  { ...OPENPROJECT_PROGRESS_FIELD, duration: false },
+  ...OPENPROJECT_ROLLUP_FIELDS,
+];
+
+function validOpenProjectWorkValue(value, duration) {
   return Number.isFinite(value) && value >= 0 &&
     (duration ? Number.isSafeInteger(Math.round(value * 3600)) : Number.isInteger(value) && value <= 100);
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectRollup };
+  OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };

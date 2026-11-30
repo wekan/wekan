@@ -182,9 +182,9 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
 
-test('OpenProject descendant totals survive import and export', async ({ request, user }) => {
+test('OpenProject work package values survive import and export', async ({ request, user }) => {
   const source = {
-    id: 24, subject: 'OpenProject totals', estimatedTime: 'PT1H', percentageDone: 25,
+    id: 24, subject: 'OpenProject totals', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
@@ -202,7 +202,7 @@ test('OpenProject descendant totals survive import and export', async ({ request
       fields.find(field => field._id === _id).name, value,
     ]));
     expect(values).toMatchObject({
-      'Estimated time (hours)': 1, 'Progress (%)': 25,
+      'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
     });
     expect(card.startAt).toBe('2028-02-20T00:00:00.000Z');
@@ -214,6 +214,7 @@ test('OpenProject descendant totals survive import and export', async ({ request
     const { _embedded: { elements } } = await exported.json();
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
+      estimatedTime: 'PT3601S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     });

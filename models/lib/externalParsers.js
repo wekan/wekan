@@ -1,5 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectRollup } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -545,14 +545,9 @@ export function parseOpenProject(data) {
       addField(key, fieldTypes.get(key) === 'dropdownMultiSelect' && Array.isArray(link)
         ? link.map(halTitle).filter(Boolean) : halTitle(link));
     });
-    const estimated = isoDurationHours(wp.estimatedTime);
-    if (estimated !== undefined) custom[OPENPROJECT_TIME_FIELDS.originalEstimate.name] = estimated;
-    const remaining = isoDurationHours(wp.remainingTime);
-    if (remaining !== undefined) custom[OPENPROJECT_TIME_FIELDS.remainingEstimate.name] = remaining;
-    if (typeof wp.percentageDone === 'number') custom[OPENPROJECT_PROGRESS_FIELD.name] = wp.percentageDone;
-    for (const { remote, name, duration } of OPENPROJECT_ROLLUP_FIELDS) {
+    for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {
       const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];
-      if (validOpenProjectRollup(value, duration)) {
+      if (validOpenProjectWorkValue(value, duration)) {
         custom[name] = value;
         delete customTypes[name];
       }

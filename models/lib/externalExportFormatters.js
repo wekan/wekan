@@ -10,7 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
-import { OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, validOpenProjectRollup } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -349,10 +349,10 @@ export const formatters = {
       _links: { self: { href: `/api/v3/sprints/${sp.number}`, title: sp.name },
         status: { href: `urn:openproject-org:api:v3:sprints:status:${OPENPROJECT_SPRINT_STATUS[sp.state] || 'in_planning'}`,
           title: OPENPROJECT_SPRINT_TITLE[sp.state] || 'In planning' } } }));
-    const rollupsByName = new Map(OPENPROJECT_ROLLUP_FIELDS.map(field => [field.name, field]));
-    const rollupOf = (item, name, value) => {
-      const field = rollupsByName.get(name);
-      return field && !item.customFieldTypes?.[name] && validOpenProjectRollup(value, field.duration) ? field : null;
+    const workFieldsByName = new Map(OPENPROJECT_WORK_FIELDS.map(field => [field.name, field]));
+    const workFieldOf = (item, name, value) => {
+      const field = workFieldsByName.get(name);
+      return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration) ? field : null;
     };
     const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
     const derivedDateOf = (item, name, value) => {
@@ -361,7 +361,7 @@ export const formatters = {
       return remote;
     };
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !rollupOf(item, name, value) && !derivedDateOf(item, name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !derivedDateOf(item, name, value))
       .map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
@@ -375,16 +375,16 @@ export const formatters = {
           const timeEntries = openProjectTimeEntries(i);
           const customValues = {};
           const customLinks = {};
-          const rollups = {};
+          const workPackageFields = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
-            const rollup = rollupOf(i, name, value);
-            if (rollup) {
-              rollups[rollup.remote] = rollup.duration ? `PT${Math.round(value * 3600)}S` : value;
+            const workField = workFieldOf(i, name, value);
+            if (workField) {
+              workPackageFields[workField.remote] = workField.duration ? `PT${Math.round(value * 3600)}S` : value;
               continue;
             }
             const derivedDate = derivedDateOf(i, name, value);
             if (derivedDate) {
-              rollups[derivedDate] = day(value);
+              workPackageFields[derivedDate] = day(value);
               continue;
             }
             const key = fieldKeys.get(name);
@@ -403,7 +403,7 @@ export const formatters = {
             ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
-            ...rollups,
+            ...workPackageFields,
             ...customValues,
             _links: {
               status: { title: i.listTitle },
