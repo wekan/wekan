@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/11b2826e0e23e5feb3f3281f0b042322786bec5c">Preserve basic tables in Jira descriptions</a>. Thanks to xet7.</summary>
+
+Sync tables with a header row and one paragraph per cell. Keep the source
+description if its table layout or formatting cannot be written back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e61cdd326bfc0d1701f6f673b0455fb1d3c1b924">Preserve horizontal rules in Jira descriptions</a>. Thanks to xet7.</summary>
 
 Read Jira Cloud rules as Markdown and write Markdown rules back to Jira
