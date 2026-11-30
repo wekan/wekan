@@ -136,9 +136,32 @@ async function main() {
     await assert.rejects(client.fetch({ token: TOKEN }, 'all', huge), /more than 20000/);
   });
 
+  await test('invalid pages abort before reconciliation and valid empty pages are retained', async () => {
+    const credentials = { token: TOKEN };
+    const response = answer => url => url.includes('/users/@me/lists/L1')
+      ? { id: 'L1', title: 'List' } : answer;
+    for (const page of [{}, [], { items: null }, { items: [], nextPageToken: 123 }, { kind: 'tasks#taskLists', items: [] }]) {
+      await assert.rejects(client.fetch(credentials, 'L1', response(page)), /invalid collection page/);
+    }
+    assert.deepEqual((await client.fetch(credentials, 'L1', response({ kind: 'tasks#tasks' }))).lists[0].tasks, []);
+    await assert.rejects(client.fetch(credentials, 'L1', response({ items: [{ id: 'one' }, { id: 'one' }] })),
+      /repeated item ID/);
+    await assert.rejects(client.fetch(credentials, 'L1', async () => ({ id: 'L2', title: 'Wrong list' })),
+      /selected list/);
+  });
+
+  await test('the default-list alias uses the returned canonical list ID for its tasks', async () => {
+    const fetched = await client.fetch({ token: TOKEN }, '@default', async url => {
+      if (url.includes('/users/@me/lists/')) return { id: 'L1', title: 'Default' };
+      assert.match(url, /\/lists\/L1\/tasks\?/);
+      return { kind: 'tasks#tasks' };
+    });
+    assert.deepEqual(fetched.lists, [{ id: 'L1', title: 'Default', tasks: [] }]);
+  });
+
   await test('a list id is encoded into the path', async () => {
     const urls = [];
-    await client.fetch({ token: TOKEN }, 'a/b?c', async url => { urls.push(url); return url.includes('/tasks?') ? { items: [] } : { title: 'X' }; });
+    await client.fetch({ token: TOKEN }, 'a/b?c', async url => { urls.push(url); return url.includes('/tasks?') ? { items: [] } : { id: 'a/b?c', title: 'X' }; });
     assert.equal(urls[0], 'https://tasks.googleapis.com/tasks/v1/users/@me/lists/a%2Fb%3Fc');
     assert.match(urls[1], /\/lists\/a%2Fb%3Fc\/tasks\?/);
   });

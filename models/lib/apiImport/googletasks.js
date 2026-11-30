@@ -17,16 +17,28 @@ function headers(credentials) {
 
 // Every item of a paged Google API collection, following nextPageToken. A
 // page token seen before, too many pages or too many items stop it.
-async function paged(url, credentials, request, limit) {
+async function paged(url, credentials, request, limit, kind) {
   const items = [];
   const seen = new Set();
+  const ids = new Set();
   let pageToken = '';
   for (let page = 0; ; page += 1) {
     if (page >= MAX_PAGES) throw new Error('Google Tasks returned too many pages');
     const answer = await request(pageToken ? `${url}&pageToken=${encodeURIComponent(pageToken)}` : url,
       { method: 'GET', headers: headers(credentials) });
-    if (!answer || typeof answer !== 'object') throw new Error('Google Tasks returned an unexpected answer');
-    if (Array.isArray(answer.items)) items.push(...answer.items);
+    if (!answer || typeof answer !== 'object' || Array.isArray(answer) ||
+        (answer.kind !== undefined && answer.kind !== kind) ||
+        (answer.items === undefined ? answer.kind !== kind : !Array.isArray(answer.items)) ||
+        (answer.nextPageToken !== undefined && typeof answer.nextPageToken !== 'string')) {
+      throw new Error('Google Tasks returned an invalid collection page');
+    }
+    for (const item of answer.items || []) {
+      if (typeof item?.id !== 'string' || !item.id.trim() || ids.has(item.id)) {
+        throw new Error('Google Tasks returned a missing or repeated item ID');
+      }
+      ids.add(item.id);
+      items.push(item);
+    }
     if (items.length > limit) throw new Error(`Google Tasks has more than ${limit} items to import`);
     const next = typeof answer.nextPageToken === 'string' ? answer.nextPageToken : '';
     if (!next) return items;
@@ -37,7 +49,7 @@ async function paged(url, credentials, request, limit) {
 }
 
 const listsOf = (credentials, request) =>
-  paged(`${API}/users/@me/lists?maxResults=100`, credentials, request, MAX_LISTS);
+  paged(`${API}/users/@me/lists?maxResults=100`, credentials, request, MAX_LISTS, 'tasks#taskLists');
 
 export async function list(credentials, request) {
   const lists = await listsOf(credentials, request);
@@ -53,13 +65,15 @@ export async function fetch(credentials, id, request) {
     lists = (await listsOf(credentials, request)).filter(item => item && typeof item.id === 'string' && item.id);
   } else {
     const one = await request(`${API}/users/@me/lists/${encodeURIComponent(id)}`, { method: 'GET', headers: headers(credentials) });
-    lists = [{ id, title: one && typeof one.title === 'string' ? one.title : id }];
+    if (typeof one?.id !== 'string' || !one.id.trim() || (id !== '@default' && one.id !== id) ||
+        typeof one.title !== 'string') throw new Error('Google Tasks did not return the selected list');
+    lists = [one];
   }
   let count = 0;
   const out = [];
   for (const taskList of lists) {
     const tasks = await paged(`${API}/lists/${encodeURIComponent(taskList.id)}/tasks?maxResults=100&showCompleted=true&showHidden=true`,
-      credentials, request, MAX_TASKS - count);
+      credentials, request, MAX_TASKS - count, 'tasks#tasks');
     count += tasks.length;
     out.push({ id: taskList.id, title: typeof taskList.title === 'string' ? taskList.title : '', tasks });
   }
