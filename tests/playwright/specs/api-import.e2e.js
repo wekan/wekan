@@ -38,8 +38,8 @@ const FETCHED = {
     ], comments: [
       { id: 'reply', parentId: 'root', body: 'Thanks', createdAt: '2026-11-01T13:00:00Z' },
       { id: 'root', body: 'Ready', createdAt: '2026-11-01T12:00:00Z' },
-      { id: 'seal', title: 'Inspect seal', state: { name: 'Inspection' } },
-  ] },
+    ] },
+    { id: 'seal', title: 'Inspect seal', state: { name: 'Inspection' } },
     { id: 'valve', parent: { id: 'pump' }, title: 'Open valve', state: { name: 'Inspection' } },
   ] },
   clickupapi: { list: { name: 'Pumps' }, tasks: [
