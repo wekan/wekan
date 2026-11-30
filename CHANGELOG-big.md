@@ -408,6 +408,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9c81e92c30eaf60902f09b7be0c9cab0c8a25e9e">Write story points back to OpenProject</a>. Thanks to xet7.</summary>
+
+Write-back sends whole-number point edits and clears with the work
+package version. Concurrent edits appear as Sync conflicts.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/66e10e5b7606f4df2cb83df1f5c1b5c2308f2d97">Sync OpenProject story points</a>. Thanks to xet7.</summary>
 
 Select Scrum estimate and a numeric board field to mirror work package
