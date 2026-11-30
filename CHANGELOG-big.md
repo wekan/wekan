@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/85ce4cd688b9da0327cbb0e54a8610211ff5459d">Preserve Jira card modification dates during imports</a>. Thanks to xet7.</summary>
+
+Jira imports retain issue modification dates when writing the cards and
+their links. Scoped imports honor the Dates selection.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d22276e3c7173abf783ce8031edde3b6a8c5266b">Report scoped Jira and OpenProject import warnings</a>. Thanks to xet7.</summary>
 
 Scoped Jira and OpenProject imports show a warning count and record details
