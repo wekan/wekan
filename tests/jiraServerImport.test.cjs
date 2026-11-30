@@ -106,7 +106,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assertEquivalentDescription(cloudEdit, jiraTextToMarkdown(outgoing, adfPlainText));
   assert.equal(jiraCloudDescription('', outgoing), null);
   assert.throws(() => jiraCloudDescription('New text', { version: 1, type: 'doc', content: [{ type: 'mediaSingle' }] }), /does not support/);
-  assert.throws(() => jiraCloudDescription('> Quoted', null), /does not support/);
+  assert.throws(() => jiraCloudDescription('> > Nested quote', null), /does not support/);
   assert.throws(() => assertEquivalentDescription('\\*literal\\*', '*literal*'), /does not support/);
 
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
@@ -126,6 +126,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const parsedList = jiraWikiToMarkdown(wikiList);
   assert.equal(jiraDataCenterDescription(parsedList, wikiList, jiraWikiToMarkdown), wikiList);
   assert.throws(() => jiraDataCenterDescription(listEdit, null, jiraWikiToMarkdown), /does not support/);
+
+  const quotation = '> Build **first**.\n>\n> Then review.';
+  const cloudQuote = jiraCloudDescription(quotation, null);
+  assert.equal(cloudQuote.content[0].type, 'blockquote');
+  assertEquivalentDescription(quotation, jiraTextToMarkdown(cloudQuote, adfPlainText));
+  assert.equal(jiraCloudDescription('', cloudQuote), null);
+  const wikiQuote = '{quote}\nBuild *first*.\n\nThen review.\n{quote}';
+  assert.equal(jiraDataCenterDescription(quotation, wikiQuote, jiraWikiToMarkdown), wikiQuote);
+  assertEquivalentDescription(quotation, jiraWikiToMarkdown(wikiQuote));
 
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });

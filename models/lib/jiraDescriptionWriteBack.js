@@ -4,6 +4,7 @@ const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
+const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 
 function unsupported() {
@@ -23,7 +24,11 @@ function assertEditableAdf(value) {
 }
 
 function assertEditableBlock(block) {
-  if (['bulletList', 'orderedList'].includes(block?.type)) {
+  if (block?.type === 'blockquote') {
+    if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
+        block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
+    for (const child of block.content) assertEditableBlock(child);
+  } else if (['bulletList', 'orderedList'].includes(block?.type)) {
     if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
         Object.keys(block.attrs || {}).some(attr => block.type !== 'orderedList' || attr !== 'order') ||
         (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 1))) unsupported();
@@ -101,6 +106,10 @@ function markdownToAdf(markdown) {
           ...(language ? { attrs: { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
+      } else if (token.type === 'blockquote_open') {
+        const children = readBlocks('blockquote_close');
+        if (!children.length || children.some(child => !quoteBlocks.includes(child.type))) unsupported();
+        content.push({ type: 'blockquote', content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
         const close = ordered ? 'ordered_list_close' : 'bullet_list_close';
@@ -168,6 +177,12 @@ function markdownToWiki(markdown) {
   if (!adf) return null;
   return adf.content.map(block => {
     if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
+    if (block.type === 'blockquote') {
+      if (block.content.some(child => child.type !== 'paragraph')) unsupported();
+      const quote = block.content.map(child => wikiInline(child.content)).join('\n\n');
+      if (quote.includes('{quote}')) unsupported();
+      return quote.includes('\n') ? `{quote}\n${quote}\n{quote}` : `bq. ${quote}`;
+    }
     if (block.type === 'codeBlock') {
       const text = block.content?.[0]?.text || '';
       if (text.includes('{code}')) unsupported();

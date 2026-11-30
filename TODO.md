@@ -174,7 +174,7 @@ OpenProject to a WeKan list. What is left:
     and due dates. Planka can write selected titles, descriptions, due dates and their
     completion flags.
     Jira Cloud and Data Center can write back supported Markdown descriptions.
-    Both support nested lists. More description formatting and other fields
+    Both support nested lists and block quotes. More description formatting and other fields
     for both remain open.
     Jira Cloud descriptions and comments keep common inline formatting
     and preserve headings and code blocks when read into WeKan.

@@ -199,6 +199,11 @@ function adfWithMarkdown(node, readText) {
     return { type: 'text', text: `\n${list}\n\n` };
   }
   const content = node.content.map(child => adfWithMarkdown(child, readText));
+  if (node.type === 'blockquote') {
+    const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');
+    const quote = body.split('\n').map(line => line ? '> ' + line : '>').join('\n');
+    return { type: 'text', text: `\n${quote}\n\n` };
+  }
   if (node.type === 'doc') {
     return { ...node, content: content.flatMap(child => child?.type === 'paragraph'
       ? [child, { type: 'text', text: '\n' }] : [child]) };
