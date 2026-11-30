@@ -115,6 +115,15 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/992f1a0f1e4e85c183d88d3b73011a313ff6abda">Cover remaining Data Health findings in detail CSVs</a>. Thanks to xet7.</summary>
+
+Data Health detail CSVs also include records assigned to the wrong board,
+items whose checklist is missing, and accounts that share an address.
+The account CSV contains user IDs only.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/34b82299bd9d435f5fc87d0f048bb180d8ac5e95">Export Data Health board structure findings to CSV</a>. Thanks to xet7.</summary>
 
 Data Health offers a CSV of orphaned lists and swimlanes, invalid list
