@@ -120,8 +120,9 @@ OpenProject to a WeKan list. What is left:
   typing its API key, token or password in the popup. What each program can
   do, and in which direction, is one table, so a menu offers only supported
   operations and directions for each program. The List Sync field picker,
-  schema and save method share `models/lib/apiSyncSources.js`. A catalog
-  for all file operations across the menus is open. Jira and OpenProject
+  schema and save method share `models/lib/apiSyncSources.js`. The scoped
+  external JSON menus and routes share a format list. A catalog for the
+  remaining file operations across the menus is open. Jira and OpenProject
   JSON exports can target the board, swimlane, list or card. Scoped JSON
   imports can download attachments, merge Scrum planning and map assignees,
   watchers and time-entry authors to active board members.

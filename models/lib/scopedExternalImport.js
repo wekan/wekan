@@ -6,6 +6,7 @@ import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.
 import { jiraScrumPlanning } from './jiraScrumPlanning.js';
 import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
+import { SCOPED_EXTERNAL_JSON_FORMATS } from './exportFields.js';
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
@@ -65,10 +66,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
   previewPeople = false, includeDates = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
-  const jira = Object.hasOwn(document, 'issues');
-  if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
-    throw new Error('Unknown scoped import document');
-  }
+  const source = SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
+  if (!source) throw new Error('Unknown scoped import document');
+  const jira = source.key === 'jira';
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
   const openProject = jira ? null : openProjectTasks(document);
   const tasks = jira ? jiraTasks(document, includeScrum, planning) : openProject.tasks;
@@ -162,7 +162,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
     }
   }
-  return { externalSource: jira ? 'jira' : 'openproject', cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
+  return { externalSource: source.key, cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
     importWarnings: warnings, importUnsupported: unsupported,
     ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : openProject.scrumLosses || []).length } : {}),
     ...(transfer ? { scrumTransfer: normalizeScrumTransfer(transfer), scrumCardRefs: jira ? references : null } : {}),

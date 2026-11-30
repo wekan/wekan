@@ -1,4 +1,4 @@
-import { SCOPED_EXTERNAL_EXPORT_FORMATS } from '/models/lib/exportFields';
+import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -315,8 +315,7 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'quire', icon: 'fa-sitemap', label: 'Quire', path: 'export/quire', ext: 'csv', scopes: BOARD_ONLY },
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv', scopes: BOARD_ONLY },
       ...[
-        ['trello', 'Trello'], ['jira', 'Jira'], ['deck', 'NextCloud Deck'],
-        ['openproject', 'OpenProject'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
+        ['trello', 'Trello'], ['deck', 'NextCloud Deck'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
         ['gitea', 'Gitea'], ['forgejo', 'Forgejo'], ['asana', 'Asana'],
         ['zenkit', 'Zenkit'], ['taiga', 'Taiga'],
       ].map(([format, label]) => ({
@@ -326,6 +325,9 @@ const EXPORT_FORMAT_GROUPS = [
         path: `export/${format}`,
         ext: 'json',
         scopes: BOARD_ONLY,
+      })),
+      ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ key, label }) => ({
+        key, label, icon: 'fa-upload', path: `export/${key}`, ext: 'json',
       })),
     ],
   },
@@ -411,6 +413,7 @@ const scopeHelpers = {
   importBusy() { return importState.get('busy'); },
   importError() { return importState.get('error'); },
   importDone() { return importState.get('done'); },
+  scopedJsonFormatNames() { return SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label).join(', '); },
   exportFields() {
     return BOARD_EXPORT_FIELDS.map(({ field, label }) => ({
       field,
