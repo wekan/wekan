@@ -273,3 +273,16 @@ test('Jira Cloud and Data Center request parent links only for selected subtasks
     ({ key: `DEMO-${i + 2}`, fields: parent === undefined ? {} : { parent } })) }).tasks;
   assert.deepEqual(tasks.map(task => task.parent_ref), [undefined, null, 'DEMO-1', undefined]);
 });
+
+test('OpenProject write-back requires a version and sends the selected fields to a fixed path', async () => {
+  const { context, calls } = harness([{ body: { id: 41, subject: 'Renamed' } }]);
+  await assert.rejects(context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41 },
+    { title: 'Renamed' }), /identity or version/);
+  assert.equal(calls.length, 0);
+  await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 0 },
+    { title: 'Renamed' });
+  assert.equal(calls[0].url, 'https://openproject.example/api/v3/work_packages/41');
+  assert.equal(calls[0].options.method, 'PATCH');
+  assert.equal(calls[0].options.maxRedirects, 0);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 0, subject: 'Renamed' });
+});

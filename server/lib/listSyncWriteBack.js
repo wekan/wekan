@@ -23,12 +23,12 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { fetchGitlabIssues, gitlabWrite } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage } from '/server/lib/listSyncFetch';
 
 const { createHash } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
 const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
-const { parseGitlab } = require('/models/lib/externalParsers');
+const { parseGitlab, parseOpenProject } = require('/models/lib/externalParsers');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 /**
@@ -429,6 +429,32 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
         ...(reopen ? { $unset: { syncClosedByWeKan: '' } } : {}),
       }, { removeEmptyStrings: false, trimStrings: false });
     }
+  }
+}
+
+export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent,
+  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage }) {
+  if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
+  const fields = (source.fields || ['title', 'description']).filter(field => field === 'title' || field === 'description');
+  if (!fields.length) return;
+  // The same project and filters as inbound Sync, with only text selected.
+  const raw = await readOpenProject({ ...source, fields }, credential);
+  const packages = raw._embedded.elements;
+  const byId = new Map(packages.map(item => [String(item.id), item]));
+  if (byId.size !== packages.length) throw new Error('OpenProject returned a repeated work package ID.');
+  const tasks = parseOpenProject(raw).tasks;
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 },
+  }).fetchAsync();
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields })) {
+    await assertCurrent();
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+    await assertCurrent();
+    await writeOpenProject(source, credential, byId.get(card.syncExternalId), body);
   }
 }
 

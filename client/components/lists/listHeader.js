@@ -1076,7 +1076,8 @@ Template.listSyncPopup.helpers({
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
           : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
           : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
-          : type === 'trellolist' ? `WeKan → Trello (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
+          : type === 'trellolist' ? `WeKan → Trello (${TAPi18n.__('title')}, ${TAPi18n.__('description')})`
+          : type === 'openproject' ? `WeKan → OpenProject (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
       }] : []),
       ...(['todoistapi', 'googletasks', 'mstodo', 'trellolist'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,

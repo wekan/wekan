@@ -99,6 +99,10 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For OpenProject, **WeKan → OpenProject** sends selected title and description
+edits back to the work package. OpenProject checks the work package version
+before accepting an edit, and concurrent changes appear as Sync conflicts.
+
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. A successful activity fetch removes
 synced copies that are no longer public. If the fetch fails, WeKan keeps the

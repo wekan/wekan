@@ -566,7 +566,7 @@ export function parseOpenProject(data) {
       parent_ref: links.parent?.href === null ? null : halId(links.parent),
       dependencies,
       title: wp.subject || wp.name || 'Imported work package',
-      description: (wp.description && (wp.description.raw || wp.description.html)) || '',
+      description: wp.description?.raw ?? wp.description?.html ?? '',
       column_name: halTitle(links.status) || wp.status || 'Imported',
       swimlane_name: 'Default',
       date_due: wp.dueDate || wp.due_date || wp.date,

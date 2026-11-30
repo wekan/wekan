@@ -367,8 +367,12 @@ export async function gitlabWrite(syncSource, credential, method, path, body) {
   if (!['PUT', 'POST'].includes(method) || !/^issues\/[1-9][0-9]{0,15}(?:\/notes)?$/.test(path)) throw new Error('Invalid write-back request');
   const base = String(syncSource.url || 'https://gitlab.com').replace(/\/+$/, '');
   const url = `${base}/api/v4/projects/${encodeURIComponent(syncSource.projectKey)}/${path}`;
+  return writeSyncJson(url, method, { 'PRIVATE-TOKEN': credential.token }, body);
+}
+
+async function writeSyncJson(url, method, auth, body) {
   const origin = new URL(url).origin;
-  const headers = { 'PRIVATE-TOKEN': credential.token, 'Content-Type': 'application/json', Accept: 'application/json' };
+  const headers = { ...auth, 'Content-Type': 'application/json', Accept: 'application/json' };
   const payload = JSON.stringify(body);
   let response;
   try {
@@ -386,6 +390,25 @@ export async function gitlabWrite(syncSource, credential, method, path, body) {
     throw error;
   }
   try { return await response.json(); } catch (error) { throw new Error(`${origin} did not answer with JSON`); }
+}
+
+export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {
+  if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
+  const { id, lockVersion } = workPackage;
+  if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(lockVersion) || lockVersion < 0) {
+    throw new Error('Invalid OpenProject work package identity or version.');
+  }
+  const base = source.url.replace(/\/+$/, '');
+  const payload = { lockVersion,
+    ...(fields.title !== undefined ? { subject: fields.title } : {}),
+    ...(fields.description !== undefined ? { description: { raw: fields.description } } : {}),
+  };
+  const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
+    { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
+  if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
+      (payload.description && updated.description?.raw !== payload.description.raw)) {
+    throw new Error('OpenProject did not confirm the work package update.');
+  }
 }
 
 // OpenProject: GET /api/v3/projects/<id or identifier>/work_packages, every

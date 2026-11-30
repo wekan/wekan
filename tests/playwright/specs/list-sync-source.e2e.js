@@ -7,7 +7,7 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities;
+let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -43,6 +43,30 @@ test.beforeAll(async () => {
       const elements = openProjectActivities || [];
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/projects/writeback/work_packages') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [writablePackage] } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/work_packages/41' && req.method === 'PATCH') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        openProjectWrites.push({ body, authorization: req.headers.authorization });
+        if (raceOpenProject) {
+          writablePackage.subject = 'Concurrent remote title';
+          writablePackage.lockVersion++;
+        }
+        if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
+        if (body.subject !== undefined) writablePackage.subject = body.subject;
+        if (body.description !== undefined) writablePackage.description = body.description;
+        writablePackage.lockVersion++;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(writablePackage));
+      });
       return;
     }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
@@ -225,6 +249,44 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   } finally {
     jiraRelations.clear();
     jiraParent = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync writes selected text back using the work package version', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  writablePackage = { id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7 };
+  openProjectWrites = [];
+  raceOpenProject = false;
+  const config = { type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
+    fields: ['title', 'description'], writeBack: true };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → OpenProject');
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '41' });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '' } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(openProjectWrites).toEqual([{
+      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' } },
+      authorization: `Basic ${Buffer.from('apikey:fixture').toString('base64')}`,
+    }]);
+    expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(1);
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title' } });
+    raceOpenProject = true;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [{ field: 'title' }] });
+    expect(openProjectWrites[1].body.lockVersion).toBe(8);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
+    expect(writablePackage.subject).toBe('Concurrent remote title');
+    expect(db.findOne('cards', { _id: card._id }).title).toBe('Local title');
+  } finally {
+    writablePackage = undefined;
+    raceOpenProject = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
