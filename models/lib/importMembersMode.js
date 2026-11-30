@@ -47,7 +47,7 @@ export function membersMappingFor(data, importerId) {
 // Every person a generalized-import document names (models/kanboardCreator.js
 // shape): owners, assignees, watchers and comment authors, as the keys the
 // task plan maps them by (models/lib/importedTaskPlan.js), with a display name.
-export function importedPeople(tasks) {
+export function importedPeople(tasks, { includeWorklogs = false } = {}) {
   const people = new Map();
   const add = (key, name) => {
     const id = typeof key === 'string' || typeof key === 'number' ? String(key).trim() : '';
@@ -66,6 +66,9 @@ export function importedPeople(tasks) {
     (Array.isArray(task.assignees) ? task.assignees : []).forEach(key => add(key));
     (Array.isArray(task.watchers) ? task.watchers : []).forEach(key => add(key));
     (Array.isArray(task.comments) ? task.comments : []).forEach(comment => comment && add(comment.author, comment.authorName));
+    if (includeWorklogs && Array.isArray(task.worklogs)) {
+      task.worklogs.forEach(log => log && add(log.author, log.authorName));
+    }
   }
   return [...people.values()];
 }

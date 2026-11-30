@@ -53,6 +53,8 @@ class ScopedImporter {
     this._userId = options.userId;
     this._externalSource = options.externalSource || null;
     this._attachmentAuth = options.attachmentAuth || null;
+    this._mappedUserId = options.mappedUserId;
+    this._peopleMapping = new Map((options.peopleMapping || []).map(row => [row.source, row.userId]));
     this._fields = options.fields && options.fields.length > 0
       ? new Set(options.fields)
       : null;
@@ -394,7 +396,7 @@ class ScopedImporter {
         if (mapped.length) toCreate.customFields = mapped;
       }
 
-      const entries = this._worklogEntries(card, toCreate.spentTime);
+      const entries = this._worklogEntries(board, card, toCreate.spentTime);
       if (entries.length) toCreate.spentTime = Math.max(toCreate.spentTime || 0, sumHours(entries));
       const newCardId = sourceCreatedAt || sourceModifiedAt
         ? await writeImportedEntity(Cards, toCreate, { preserveModifiedAt: true })
@@ -443,20 +445,27 @@ class ScopedImporter {
     return map;
   }
 
-  _worklogEntries(card, spentTime) {
+  _worklogEntries(board, card, spentTime) {
     if (!this.hasField('dates') || !Array.isArray(card.worklogs)) return [];
     const people = this.hasField('people');
     const notes = this.hasField('comments');
+    const members = Object.create(null);
     const logs = card.worklogs.filter(Boolean).map(log => {
       const authorName = log.authorName || log.author;
+      const author = people && this._externalSource && typeof log.author === 'string' ? log.author.trim() : '';
+      if (author) {
+        const id = this._mappedUserId || this._peopleMapping.get(author);
+        if (id && (id === this._userId || board.hasAdmin(this._userId)) && board.isActiveMember(id)) members[author] = id;
+      }
       return {
         seconds: log.seconds,
         day: isCalendarDate(log.day) ? log.day : null,
+        ...(author ? { author } : {}),
         ...(people && typeof authorName === 'string' ? { authorName } : {}),
         ...(notes && typeof log.note === 'string' ? { note: log.note } : {}),
       };
     });
-    return jiraTimeEntries(logs, {}, spentTime).filter(entry => entry.hours <= 10000);
+    return jiraTimeEntries(logs, members, spentTime).filter(entry => entry.hours <= 10000);
   }
 
   async _importCardLinks(cards, importedCardIds) {

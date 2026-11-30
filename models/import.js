@@ -830,6 +830,8 @@ Meteor.methods({
     const { ScopedImporter } = require('./server/scopedImporter');
     const safeDoc = sanitizeImported(doc, 'scoped', this);
     const { scopedExternalDocument } = require('./lib/scopedExternalImport');
+    const mappedUserId = peopleOptions === true && board.isActiveMember(userId) ? userId : undefined;
+    const peopleMapping = peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId));
     let scopedDoc;
     try {
       const selected = field => !fields?.length || fields.includes(field);
@@ -838,8 +840,9 @@ Meteor.methods({
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),
         includePeople: selected('people'),
-        mappedUserId: peopleOptions === true && board.isActiveMember(userId) ? userId : undefined,
-        peopleMapping: peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId)),
+        includeDates: selected('dates'),
+        mappedUserId,
+        peopleMapping,
         previewPeople: peopleOptions?.preview === true,
         includeLists: !target.cardId,
       });
@@ -849,6 +852,8 @@ Meteor.methods({
     const importer = new ScopedImporter(target, scopedDoc, {
       externalSource: scopedDoc !== safeDoc ? scopedDoc.externalSource : null,
       attachmentAuth,
+      mappedUserId,
+      peopleMapping,
       userId,
       fields,
       source: 'method:importScoped',

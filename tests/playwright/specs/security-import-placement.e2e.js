@@ -270,27 +270,42 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       summary: 'Mapped people', assignee: { accountId: 'source-assignee' },
       watches: { watchers: [{ accountId: 'source-watcher' }] },
       comment: { comments: [{ body: 'Mapped note', author: { accountId: 'source-author', displayName: 'Source author' } }] },
+      worklog: { worklogs: [{ timeSpentSeconds: 1800, started: '2028-03-05T10:00:00Z',
+        author: { accountId: 'source-logger', displayName: 'Source logger' }, comment: 'Mapped time' }] },
     } }] };
     expect(await page.evaluate(({ scope, mapped }) => Meteor.callAsync('importScoped', scope, mapped, null, null, true),
       { scope, mapped })).toMatchObject({ cards: 1, comments: 1 });
     const mappedCard = card('[J-5] Mapped people');
     expect(mappedCard.members).toEqual([jira.userId]);
     expect(mappedCard.watchers).toEqual([jira.userId]);
+    expect(time(mappedCard._id)).toContainEqual(expect.objectContaining({ hours: 0.5, userId: jira.userId, note: 'Mapped time' }));
     expect(db.findOne('card_comments', { cardId: mappedCard._id })).toMatchObject({ text: 'Mapped note', userId: jira.userId });
     const preview = await page.evaluate(({ scope, mapped }) =>
       Meteor.callAsync('importScoped', scope, mapped, null, null, { preview: true }), { scope, mapped });
-    expect(preview.map(item => item.key)).toEqual(['source-assignee', 'source-watcher']);
+    expect(preview.map(item => item.key)).toEqual(['source-assignee', 'source-watcher', 'source-logger']);
+    const withoutDates = await page.evaluate(({ scope, mapped }) =>
+      Meteor.callAsync('importScoped', scope, mapped, ['people'], null, { preview: true }), { scope, mapped });
+    expect(withoutDates.map(item => item.key)).toEqual(['source-assignee', 'source-watcher']);
     db.updateOne('boards', { _id: scope.boardId }, { $push: { members: {
       userId: user2.id, isActive: true, isAdmin: false,
     } } });
     const assignment = { ...mapped, issues: [{ ...mapped.issues[0], key: 'J-6' }] };
     expect(await page.evaluate(({ scope, assignment, userId }) =>
       Meteor.callAsync('importScoped', scope, assignment, null, null, { mapping: [
-        { source: 'source-assignee', userId }, { source: 'source-watcher', userId: 'out-of-board' },
+        { source: 'source-assignee', userId }, { source: 'source-logger', userId },
+        { source: 'source-watcher', userId: 'out-of-board' },
       ] }), { scope, assignment, userId: user2.id })).toMatchObject({ cards: 1, warnings: 1 });
     const assignedCard = card('[J-6] Mapped people');
     expect(assignedCard.members).toEqual([user2.id]);
     expect(assignedCard.watchers).toEqual([]);
+    expect(time(assignedCard._id)).toContainEqual(expect.objectContaining({ hours: 0.5, userId: user2.id, note: 'Mapped time' }));
+    const opTime = { _embedded: { elements: [{ id: 6, subject: 'OpenProject mapped time', _embedded: {
+      timeEntries: [{ hours: 'PT1H', spentOn: '2028-03-05', _links: { user: { title: 'OP logger' } } }],
+    } }] } };
+    expect(await page.evaluate(({ scope, opTime, userId }) => Meteor.callAsync('importScoped', scope, opTime,
+      ['people', 'dates'], null, { mapping: [{ source: 'OP logger', userId }] }),
+    { scope, opTime, userId: user2.id })).toMatchObject({ cards: 1 });
+    expect(time(card('OpenProject mapped time')._id)).toContainEqual(expect.objectContaining({ hours: 1, userId: user2.id }));
     expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
       text: 'Source author: Mapped note', userId: jira.userId,
     });

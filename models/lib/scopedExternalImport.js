@@ -63,7 +63,7 @@ function openProjectTasks(document) {
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false } = {}) {
+  previewPeople = false, includeDates = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
@@ -72,7 +72,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
   const openProject = jira ? null : openProjectTasks(document);
   const tasks = jira ? jiraTasks(document, includeScrum, planning) : openProject.tasks;
-  if (previewPeople) return { people: includePeople ? importedPeople(tasks.map(task => ({ ...task, comments: [] }))) : [] };
+  if (previewPeople) return { people: includePeople
+    ? importedPeople(tasks.map(task => ({ ...task, comments: [] })), { includeWorklogs: includeDates })
+    : [] };
   const transfer = includeScrum && (jira ? planning?.transfer : openProject.scrumTransfer);
   const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
