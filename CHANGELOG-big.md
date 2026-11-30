@@ -114,6 +114,15 @@ This release adds the following new features:
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5f7ae807cda5ac8fcfe11215236b25c174ff084c">Sync due dates in both directions</a>. Thanks to xet7.</summary>
+
+Select Due Date to sync dates and times in UTC, including removals.
+With write-back enabled, local changes go to Microsoft To Do. A time
+outside UTC must include an explicit offset.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/90facfe4d3f17c511d9cbe49aa80f2fcb44f54fe">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
 
 The separate archive and restore option completes non-recurring tasks
