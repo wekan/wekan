@@ -1198,6 +1198,14 @@ option names containing commas.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/23ec68d77abed7d409786fc0c113cb5510299718">Mirror OpenProject descendant dates in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync mirrors the calculated start and due dates into their own date
+fields. Missing values preserve the current dates, and null clears them.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2832b976cc061b731450c66355d18d874f5e7db3">Preserve OpenProject descendant dates in JSON round trips</a>. Thanks to xet7.</summary>
 
 OpenProject's computed start and due dates are imported as date fields
