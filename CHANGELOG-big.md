@@ -400,6 +400,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e4fc619254442011e70eb48abd0a9606040f371e">Read embedded target version details</a>. Thanks to xet7.</summary>
+
+Import and List Sync use version details embedded on a work package. The
+Sync source report recognizes targetVersions and identifies the legacy
+version link as a fallback when both fields are present.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4e4a884d8544bf83be3031b2f7cf60f938258b0f">Preserve multiple target versions</a>. Thanks to xet7.</summary>
 
 Import and List Sync carry every target version as a card release, and
