@@ -448,6 +448,16 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b4041574e4e63c9efcc60d1887fbf51f9fa0d158">Import completed tasks and their completion dates</a>. Thanks to xet7.</summary>
+
+The API importer pages through completion history from project creation.
+It imports the latest completion of each task as an archived card and
+keeps reopened and active recurring tasks active. Without a project
+creation date it fetches 84 days and reports that limit.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5ceea21788a8f44f5367880c13e987b09e0157a1">Import project comments onto a discussion card</a>. Thanks to xet7.</summary>
 
 When Comments is selected, the API importer reads the project discussion
