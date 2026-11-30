@@ -569,6 +569,8 @@ template(name="listSyncPopup")
       if listSyncWriteBackError
         if isCurrentSyncType 'todoistapi'
           p.list-sync-error Todoist: {{ listSyncWriteBackError }}
+        else if isCurrentSyncType 'googletasks'
+          p.list-sync-error Google Tasks: {{ listSyncWriteBackError }}
         else
           p.list-sync-error {{_ 'sync-write-back-error'}}: {{ listSyncWriteBackError }}
       p

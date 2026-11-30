@@ -75,6 +75,12 @@ The separate **WeKan → Todoist (Archive card, Restore)** option sends
 new local archive and restore actions. Completing a recurring task or a
 task with active subtasks must be done in Todoist.
 
+For Google Tasks, **WeKan → Google Tasks** writes back selected title
+and description changes on active tasks. Use an OAuth token with the
+`https://www.googleapis.com/auth/tasks` scope. A card's description
+mirrors task notes and can include links that Google manages separately.
+Keep those source links in the description when editing the notes.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds

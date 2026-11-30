@@ -11,6 +11,8 @@
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
+import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
+import { parseGoogleTasksApi, linkLines } from '/models/lib/googletasksApiFormat';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -20,7 +22,7 @@ import { fetchGitlabIssues, gitlabWrite } from '/server/lib/listSyncFetch';
 
 const { createHash } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
-const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
+const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab } = require('/models/lib/externalParsers');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
@@ -178,6 +180,52 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     }, { $set: { syncCommentId }, $unset: { todoistSendStartedAt: '' } });
   }
   if (expired) throw new Error('A Todoist comment delivery is unconfirmed and its retry period has expired.');
+}
+
+export async function writeBackToGoogleTasks({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+  if (source.type !== 'googletasks' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Google Tasks Sync is not available in Sandstorm.');
+  const raw = await fetchGoogleTasks(credential, source.projectKey, request);
+  const targets = new Map();
+  for (const taskList of raw.lists) {
+    for (const task of taskList.tasks) {
+      if (targets.has(task.id)) throw new Error('Google Tasks returned a repeated task ID across lists');
+      targets.set(task.id, { listId: taskList.id, task });
+    }
+  }
+  const { tasks } = parseGoogleTasksApi(raw);
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
+    const { listId, task } = targets.get(card.syncExternalId);
+    if (task.status === 'completed' || task.deleted) continue;
+    const payload = {};
+    if (body.title !== undefined) payload.title = body.title;
+    if (body.description !== undefined && !task.assignmentInfo) {
+      const links = linkLines(task.links).join('\n');
+      const notes = card.description;
+      // The parser adds source links to the display, but Google owns them.
+      if (!links) payload.notes = notes;
+      else if (notes === links) payload.notes = '';
+      else if (notes.endsWith(`\n${links}`)) payload.notes = notes.slice(0, -(links.length + 1));
+    }
+    if (!Object.keys(payload).length) continue;
+
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+    await assertCurrent();
+    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+    await assertCurrent();
+    const answer = await patchGoogleTask(credential, listId, task, request, payload);
+    const [parsed] = parseGoogleTasksApi({ googletasks: true, lists: [{ id: listId, tasks: [answer] }] }).tasks;
+    const baseline = { ...card.syncLastSource };
+    if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
+    if (payload.notes !== undefined && parsed.description === card.description) baseline.description = parsed.description;
+    await assertCurrent();
+    await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
 }
 
 export default writeBackToGitlab;

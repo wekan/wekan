@@ -79,3 +79,16 @@ export async function fetch(credentials, id, request) {
   }
   return { googletasks: true, lists: out };
 }
+
+export async function patchTask(credentials, listId, task, request, body) {
+  const auth = headers(credentials);
+  if (task.etag) auth['If-Match'] = task.etag;
+  const result = await request(`${API}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(task.id)}`,
+    { method: 'PATCH', headers: auth, body });
+  if (result?.id !== task.id || result.deleted === true ||
+      (body.title !== undefined && typeof result.title !== 'string') ||
+      (body.notes !== undefined && result.notes !== undefined && typeof result.notes !== 'string')) {
+    throw new Error('Google Tasks did not return the updated task');
+  }
+  return result;
+}

@@ -112,6 +112,7 @@ for (const [service, type, projectKey, field] of [
   ['Linear', 'linearapi', '12ab0000-1234-1234-1234-123456789abc', 'dependencies'],
   ['Asana', 'asana', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
+  ['Google Tasks', 'googletasks', 'L1', 'description'],
 ]) {
   test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
     const list = db.find('lists', { boardId: board.boardId })[0];
@@ -120,11 +121,12 @@ for (const [service, type, projectKey, field] of [
     await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
       type, projectKey, token: 'fixture', fields: ['title', field],
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
+      ...(type === 'googletasks' ? { writeBack: true } : {}),
     }), { listId: list._id, type, projectKey, field });
     try {
       const saved = db.findOne('lists', { _id: list._id });
       expect(saved.syncSource.fields).toEqual(['title', field]);
-      if (type === 'todoistapi') expect(saved.syncSource.writeBack).toBe(true);
+      if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
       await page.evaluate(current => {
         Popup.close();
         Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
@@ -132,6 +134,11 @@ for (const [service, type, projectKey, field] of [
       }, saved);
       await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"] .materialCheckBox`))
         .toHaveClass(/is-checked/);
+      if (type === 'googletasks') {
+        const writeBack = page.locator('.js-toggle-sync-operation[data-operation="writeBack"]');
+        await expect(writeBack).toContainText('WeKan → Google Tasks');
+        await expect(writeBack.locator('.materialCheckBox')).toHaveClass(/is-checked/);
+      }
       if (type === 'todoistapi') {
         const writeBack = page.locator('.js-toggle-sync-operation[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Todoist');

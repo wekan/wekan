@@ -25,7 +25,7 @@ function dueDate(value) {
 // Position strings are zero-padded, so they sort as text.
 const byPosition = (a, b) => (text(a.position) < text(b.position) ? -1 : text(a.position) > text(b.position) ? 1 : 0);
 
-function linkLines(links) {
+export function linkLines(links) {
   return (Array.isArray(links) ? links : [])
     .filter(link => isObject(link) && text(link.link).trim())
     .map(link => {

@@ -153,6 +153,7 @@ import './listSyncDependencies.tests';
 import './listSyncSubtasks.tests';
 import './listSyncTodoistComments.tests';
 import './listSyncTodoistWriteBack.tests';
+import './listSyncGoogleTasksWriteBack.tests';
 import './notificationDelivery.tests';
 import './customFieldLinks.tests';
 import './passkeys.tests';
