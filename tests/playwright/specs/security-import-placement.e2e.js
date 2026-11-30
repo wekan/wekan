@@ -103,16 +103,16 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     settings: { dropdownItems: [{ _id: 'local-choice', name: 'Public' }] } });
   try {
     const sources = [
-      { names: { customfield_11: 'Points' }, issues: [
+      { names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', fields: { summary: 'Jira parent', timespent: 7200, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
-        ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, comment: { comments: [{ body: 'Imported comment' }] },
+        ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [{ body: 'Imported comment' }] },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
           issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
       ] },
       { _embedded: { elements: [
-        { id: 1, subject: 'OpenProject parent', spentTime: 'PT2H', _links: { customField1: { title: 'Public' } },
+        { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', _links: { customField1: { title: 'Public' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
             activities: [{ details: [{ raw: 'Imported change' }] }],
             timeEntries: [{ hours: 'PT2H', spentOn: '2028-03-02', comment: { raw: 'OpenProject work' } }] } },
@@ -160,14 +160,21 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jira.labelIds).toEqual(expect.arrayContaining([label, unmatched._id]));
     expect(jira.labelIds).toHaveLength(2);
     expect(jira.customFields).toContainEqual({ _id: points, value: 7 });
+    const risk = db.findOne('customFields', { boardIds: board.boardId, name: 'Risk score' });
+    expect(risk.type).toBe('number');
+    expect(jira.customFields).toContainEqual({ _id: risk._id, value: 4 });
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
+    const mode = db.findOne('customFields', { boardIds: board.boardId, name: 'OpenProject manual scheduling' });
+    expect(mode.type).toBe('checkbox');
+    expect(card(pairs[1][0]).customFields).toContainEqual({ _id: mode._id, value: false });
     expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
     expect(await upload(sources[0])).toMatchObject({ cards: 2 });
+    expect(db.find('customFields', { boardIds: board.boardId, name: 'Risk score' })).toHaveLength(1);
     expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
-    db.deleteMany('customFields', { _id: { $in: [points, choice] } });
+    db.deleteMany('customFields', { boardIds: board.boardId });
   }
 });

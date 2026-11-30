@@ -825,6 +825,7 @@ Meteor.methods({
     try { scopedDoc = scopedExternalDocument(safeDoc); }
     catch (error) { throw new Meteor.Error('invalid-import-format', error.message); }
     const importer = new ScopedImporter(target, scopedDoc, {
+      createExternalFields: scopedDoc !== safeDoc,
       userId,
       fields,
       source: 'method:importScoped',

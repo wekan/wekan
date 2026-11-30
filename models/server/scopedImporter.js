@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { writeImportedEntity } from '/models/lib/importPipeline';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Boards from '/models/boards';
 import Swimlanes from '/models/swimlanes';
@@ -48,6 +50,7 @@ class ScopedImporter {
     this._target = target || {};
     this._doc = doc || {};
     this._userId = options.userId;
+    this._createExternalFields = options.createExternalFields === true;
     this._fields = options.fields && options.fields.length > 0
       ? new Set(options.fields)
       : null;
@@ -253,7 +256,7 @@ class ScopedImporter {
     await require('/server/lib/listPermissionGate').assertListsWritable(this._userId, board,
       cards.map(card => this._listIdMap[card.listId] || fallbackListId));
 
-    const customFieldMap = await this._customFieldMap(board);
+    const customFieldMap = await this._customFieldMap(board, cards);
     const importedCardIds = [];
     const labelBySource = await this._labelMap(board, cards);
 
@@ -485,23 +488,47 @@ class ScopedImporter {
     }
   }
 
-  // A custom field is a BOARD's, so an imported card's values only survive when
-  // this board has a field of the same name. Matching by name rather than by id
-  // is what makes an export from another board import at all.
-  async _customFieldMap(board) {
+  // Reuse the target board's definitions by name and type. External formats
+  // can also define a new ordinary field without inheriting board permissions.
+  async _customFieldMap(board, cards) {
     const map = new Map();
     if (!this.hasField('custom-fields')) return map;
     const incoming = this._rows('customFields');
     if (!incoming.length) return map;
     const existing = await ReactiveCache.getCustomFields({ boardIds: board._id });
     const isAdmin = board.hasAdmin(this._userId);
+    const usedIds = new Set(cards.flatMap(card => Array.isArray(card.customFields)
+      ? card.customFields.map(field => field?._id) : []));
     for (const source of incoming) {
-      if (typeof source?.name !== 'string') continue;
-      const destination = existing.find(field => field.name === source.name &&
+      if (typeof source?.name !== 'string' || !usedIds.has(source._id)) continue;
+      let destination = existing.find(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
+      if (!destination && this._createExternalFields && !existing.some(field => field.name === source.name)) {
+        destination = await this._createExternalField(board._id, source);
+        if (destination) existing.push(destination);
+      }
       if (destination) map.set(source._id, { source, destination });
     }
     return map;
+  }
+
+  async _createExternalField(boardId, source) {
+    // Two scoped imports of the same field use the same ID. A duplicate
+    // insert means another import won, so read the field it created.
+    const id = createHash('sha256').update(JSON.stringify([boardId, source.name])).digest('hex');
+    try {
+      await writeImportedEntity(CustomFields, {
+        _id: id, boardIds: [boardId], name: source.name, type: source.type,
+        settings: source.settings || {}, showOnCard: false, automaticallyOnCard: false,
+        alwaysOnCard: false, showLabelOnMiniCard: false, createdAt: this._now(),
+      });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+    return CustomFields.findOneAsync({
+      _id: id, boardIds: boardId, name: source.name, type: source.type,
+      adminOnly: { $ne: true }, readOnly: { $ne: true },
+    });
   }
 
   _mappedCustomFieldValue(source, destination, value) {

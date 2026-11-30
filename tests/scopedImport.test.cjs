@@ -110,7 +110,6 @@ test('a comment comes back under the importing user, not a stranger', () => {
 test('a custom field is matched by NAME, not by id', () => {
   // A custom field belongs to a board, so an id from another board matches
   // nothing - matching by name is what makes a cross-board import work at all.
-  assert.ok(/Matching by name rather than by id/.test(importer), 'says so');
   assert.ok(/field\.name === source\.name[\s\S]*?field\.type === source\.type/.test(importer), 'and does so');
 });
 
