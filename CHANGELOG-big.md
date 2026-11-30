@@ -445,7 +445,16 @@ fields. It reuses embedded schemas and reads each missing schema once.
 
 </details>
 
-**Todoist import**
+**Todoist**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8002241cf17d0c07bb82eeae24e593280abeb541">Sync task comments by their source IDs</a>. Thanks to xet7.</summary>
+
+Select Comments in List Sync to bring in active task discussions.
+New comments are added once, edits update the same comment, and
+comments written in WeKan are preserved.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b4041574e4e63c9efcc60d1887fbf51f9fa0d158">Import completed tasks and their completion dates</a>. Thanks to xet7.</summary>
