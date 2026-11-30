@@ -10,7 +10,7 @@ import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
 
-for (const type of ['asana', 'clickupapi']) describe(`List Sync ${type} subtasks`, function () {
+for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${type} subtasks`, function () {
   this.timeout(60000);
 
   it('mirrors parent changes, preserves local parents and defers an archive', async function () {
@@ -19,15 +19,17 @@ for (const type of ['asana', 'clickupapi']) describe(`List Sync ${type} subtasks
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const asana = type === 'asana';
-    const task = (id, name) => asana ? { gid: id, name } : { id, name };
-    const parent = id => asana ? { gid: id } : id;
+    const linear = type === 'linearapi';
+    const task = (id, name) => asana ? { gid: id, name } : linear ? { id, title: name } : { id, name };
+    const parent = id => asana ? { gid: id } : linear ? { id } : id;
     const pump = task('21', 'Pump');
     const valve = { ...task('22', 'Valve'), parent: parent('21') };
     const seal = task('23', 'Seal');
+    if (linear) pump.relations = [{ id: 'edge', type: 'blocks', issue: { id: pump.id }, relatedIssue: { id: seal.id } }];
     let tasks = [pump, valve, seal];
     const fetchers = { [type]: async () => asana
       ? { project: { name: 'Pumps' }, data: tasks }
-      : { list: { id: '20', name: 'Pumps' }, tasks } };
+      : linear ? { team: { name: 'Pumps' }, issues: tasks } : { list: { id: '20', name: 'Pumps' }, tasks } };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
@@ -37,8 +39,8 @@ for (const type of ['asana', 'clickupapi']) describe(`List Sync ${type} subtasks
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type, projectKey: '20',
-        token: 'fixture', fields: ['title', 'subtasks'],
+        type, projectKey: linear ? '12ab0000-1234-1234-1234-123456789abc' : '20',
+        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies'] : [])],
       }]));
 
       const first = await run();
@@ -48,6 +50,10 @@ for (const type of ['asana', 'clickupapi']) describe(`List Sync ${type} subtasks
       const valveCard = await card('22');
       const sealCard = await card('23');
       assert.deepEqual(valveCard.parentIds, [pumpCard._id]);
+      if (linear) {
+        assert.equal(first.dependenciesUpdated, 1);
+        assert.deepEqual(pumpCard.cardDependencies.map(({ cardId, type }) => [cardId, type]), [[sealCard._id, 'blocks']]);
+      }
       assert.equal((await run()).subtasksUpdated, 0);
 
       if (!asana) {

@@ -946,8 +946,10 @@ const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
     : type === 'openproject' ? ['title', 'description', 'dueDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks']
-    : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
-    : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
+    : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
+      ? ['title', 'description',
+        ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
+        ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : [])]
     : type === 'todoistapi' ? ['title', 'description', 'comments']
     : ['googletasks', 'mstodo'].includes(type) ? ['title', 'description', 'dueDate']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js

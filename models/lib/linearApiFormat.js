@@ -92,7 +92,8 @@ export function parseLinearApi({ team, issues }, fields) {
       description: [include('description') ? issue.description : '', ...links].filter(Boolean).join('\n\n'),
       ...(attachments.length ? { attachments } : {}),
       ...(dependencies.has(issue.id) ? { dependencies: dependencies.get(issue.id) } : {}),
-      ...(include('subtasks') && issue.parent?.id ? { parent_ref: issue.parent.id } : {}),
+      ...(include('subtasks') && (issue.parent === null || (typeof issue.parent?.id === 'string' && issue.parent.id))
+        ? { parent_ref: issue.parent?.id ?? null } : {}),
       ...(include('labels') && Array.isArray(issue.labels?.nodes) ? {
         tags: issue.labels.nodes.map(label => label?.name).filter(Boolean),
       } : {}),
