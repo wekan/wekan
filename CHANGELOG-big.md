@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Jira import and Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ce6d6cb74aaf61872d48e226264ca5314e602e47">Preserve common inline formatting from Jira Cloud</a>. Thanks to xet7.</summary>
+
+Convert bold, italic, strikethrough, inline code and supported links to
+Markdown when reading Jira descriptions and comments.
+
+</details>
+
 **Planka List Sync**
 
 <details>
