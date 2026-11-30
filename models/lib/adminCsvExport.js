@@ -58,6 +58,35 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  impersonation: {
+    collection: 'impersonatedUsers',
+    fields: { createdAt: 1, adminId: 1, userId: 1, boardId: 1, attachmentId: 1, reason: 1 },
+    sort: { createdAt: -1, _id: -1 },
+    columns: [
+      ['event id', r => r._id],
+      ['created at', r => r.createdAt],
+      ['administrator id', r => r.adminId],
+      ['user id', r => r.userId],
+      ['board id', r => r.boardId],
+      ['attachment id', r => r.attachmentId],
+      ['reason', r => r.reason],
+    ],
+  },
+  webhooks: {
+    collection: 'integrations',
+    fields: { boardId: 1, userId: 1, title: 1, type: 1, enabled: 1, activities: 1, createdAt: 1 },
+    sort: { createdAt: -1, _id: 1 },
+    columns: [
+      ['webhook id', r => r._id],
+      ['title', r => r.title],
+      ['board id', r => r.boardId],
+      ['owner id', r => r.userId],
+      ['type', r => r.type || 'outgoing-webhooks'],
+      ['enabled', r => yesNo(r.enabled !== false)],
+      ['activities', r => Array.isArray(r.activities) ? r.activities.join(' ') : ''],
+      ['created at', r => r.createdAt],
+    ],
+  },
   cards: {
     collection: 'cards',
     fields: { title: 1, boardId: 1, listId: 1, swimlaneId: 1, members: 1, assignees: 1 },

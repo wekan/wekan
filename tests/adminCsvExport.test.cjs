@@ -76,6 +76,10 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     'file,hello world.txt,0,,,card\r\n');
   assert.equal(C.rowLine(C.dataset('rules'), { _id: 'rule', title: 'Rule', boardId: 'board', actionId: 'act', extraActionIds: ['act2'] }),
     'rule,Rule,board,,act act2\r\n');
+  assert.equal(C.rowLine(C.dataset('impersonation'), { _id: 'event', adminId: 'admin', userId: 'user',
+    reason: 'emergency', note: 'private note' }), 'event,,admin,user,,,emergency\r\n');
+  assert.equal(C.rowLine(C.dataset('webhooks'), { _id: 'hook', boardId: '_global', activities: ['createCard'],
+    url: 'private URL', token: 'private token' }), 'hook,,_global,,outgoing-webhooks,yes,createCard,\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

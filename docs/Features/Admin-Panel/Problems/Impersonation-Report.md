@@ -18,6 +18,10 @@ refuses, for anybody who is not `isAdmin`.
 
 ## How to use it
 
+**Export CSV** downloads event timestamps, account and resource IDs,
+and reason codes across all pages. Emergency access notes stay in the
+on-screen report.
+
 **Impersonate a user (what makes a row)**
 
 1. Open **Admin Panel → People**.

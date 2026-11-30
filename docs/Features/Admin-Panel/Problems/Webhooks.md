@@ -22,6 +22,11 @@ Tokens are never shown, only whether one is set.
 
 ## How to use it
 
+**Export CSV** lists stored webhook IDs, titles, owner and board IDs, types,
+activity selections and each webhook’s own enabled flag. The global
+webhook switch is shown on the page. Destination URLs and tokens stay
+outside the file.
+
 1. Sign in as a site administrator and open **Admin Panel → Problems →
    All webhooks** (below *Rules Report*).
 2. Pick the filter above the table: **All webhooks** (the default), **On** or

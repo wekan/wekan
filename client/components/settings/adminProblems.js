@@ -871,6 +871,7 @@ function reportTablePageData(tmpl) {
       'report-cards': ['cards'],
       'report-files': ['files'],
       'report-rules': ['rules'],
+      'report-impersonation': ['impersonation'],
     }[reportId] || []).map(name => ({ name, labelKey: 'export-csv' }))),
   };
 }

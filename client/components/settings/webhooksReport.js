@@ -3,6 +3,7 @@ import { Template } from 'meteor/templating';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { buildFilters, buildHeader, pageInfo } from '/models/lib/tablePage';
+import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 import { webhooksOff } from '/client/lib/webhooksSwitch';
 
 // Admin Panel / Problems / Webhooks: every integration, its board or Global,
@@ -73,6 +74,7 @@ Template.webhooksReport.helpers({
       }]),
       header: buildHeader(COLUMNS),
       rowTemplate: 'webhooksReportRow',
+      csvLinks: adminCsvLinks([{ name: 'webhooks', labelKey: 'export-csv' }]),
       docs,
       rowCount: docs.length,
       total: t.total.get(),

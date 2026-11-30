@@ -101,3 +101,31 @@ test('Cards, Files and Rules reports export metadata CSVs', async ({ page, admin
     for (const { collection } of cases) db.deleteMany(collection, { _id: id });
   }
 });
+
+test('Impersonation and Webhooks reports export metadata CSVs', async ({ page, adminUser }) => {
+  const id = `problems-export-${Date.now()}`;
+  const cases = [
+    { report: 'impersonation', collection: 'impersonatedUsers',
+      document: { adminId: adminUser.id, userId: 'target', reason: 'emergency', note: 'PRIVATE-NOTE' },
+      expected: `${id},,${adminUser.id},target,,,emergency` },
+    { report: 'webhooks', collection: 'integrations',
+      document: { title: 'CSV webhook', boardId: '_global', enabled: false, type: 'outgoing-webhooks',
+        activities: ['createCard'], token: 'PRIVATE-TOKEN', url: 'https://example.test/PRIVATE-URL' },
+      expected: `${id},CSV webhook,_global,,outgoing-webhooks,no,createCard,` },
+  ];
+  try {
+    for (const { collection, document } of cases) db.insertOne(collection, { _id: id, ...document });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    for (const { report, expected } of cases) {
+      await navigateInApp(page, `/admin/problems/${report}`);
+      const link = page.locator(`a[href*="export/${report}.csv"]`);
+      const response = await page.request.get(new URL(await link.getAttribute('href'), page.url()).href);
+      expect(response.ok()).toBeTruthy();
+      const body = await response.text();
+      expect(body.split('\r\n')).toContain(expected);
+      expect(body).not.toContain('PRIVATE-');
+    }
+  } finally {
+    for (const { collection } of cases) db.deleteMany(collection, { _id: id });
+  }
+});
