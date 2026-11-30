@@ -242,6 +242,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/84d8b7e865979e0997e0ca83888d74dc692d7c85">Report time entry updates in Sync history</a>. Thanks to xet7.</summary>
+
+List and Recovery reports show how many cards had updated OpenProject
+time entries in each completed run.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e8a7baf5b7d83801b7aa0e9829e9c662c828516f">Preview time entry changes</a>. Thanks to xet7.</summary>
 
 Show when a Sync would add or change a card's visible time entries.
