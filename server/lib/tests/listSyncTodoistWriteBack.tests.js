@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { Meteor } from 'meteor/meteor';
+import { DDP } from 'meteor/ddp';
+import { Random } from 'meteor/random';
+import Boards from '/models/boards';
+import Cards from '/models/cards';
+import Lists from '/models/lists';
+import Swimlanes from '/models/swimlanes';
+import ListSyncCredentials from '/models/listSyncCredentials';
+import ListSyncTargets from '/server/lib/listSyncTargets';
+import { syncOneList } from '/server/listSync';
+
+describe('List Sync Todoist write-back', function () {
+  this.timeout(60000);
+
+  it('sends local text updates once and preserves upstream conflicts', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
+    const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
+    const task = { id: 'T1', project_id: 'P1', content: 'Pump', description: 'Old text' };
+    const project = { id: 'P1', name: 'Pumps' };
+    const writes = [];
+    const request = async (url, options) => {
+      const { pathname } = new URL(url);
+      if (pathname.endsWith('/projects/P1')) return project;
+      if (pathname.endsWith('/sections')) return { results: [], next_cursor: null };
+      if (pathname.endsWith('/tasks')) return { results: [{ ...task }], next_cursor: null };
+      assert.equal(pathname, '/api/v1/tasks/T1');
+      assert.equal(options.method, 'POST');
+      writes.push(options.body);
+      Object.assign(task, options.body);
+      return { ...task };
+    };
+    const fetchers = { todoistapi: async () => ({ project, sections: [], tasks: [{ ...task }] }) };
+    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
+    const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: `todoist-${actor}`, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
+        members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
+      await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
+      await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
+        type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields: ['title', 'description'], writeBack: true,
+      }]));
+      assert.equal((await run()).created, 1);
+      const local = await card('T1');
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New title', description: '' } });
+      const updated = await run();
+      assert.equal(updated.error, undefined, JSON.stringify(updated));
+      assert.deepEqual(writes, [{ content: 'New title', description: '' }]);
+      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New title', description: '' });
+      assert.equal((await run()).error, undefined);
+      assert.equal(writes.length, 1);
+
+      task.content = 'Todoist edit';
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
+      assert.equal((await run()).conflicts[0].field, 'title');
+      assert.equal(writes.length, 1);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId });
+      await Cards.rawCollection().deleteMany({ boardId });
+      await Lists.rawCollection().deleteOne({ _id: listId });
+      await Swimlanes.rawCollection().deleteOne({ _id: swimlaneId });
+      await Boards.rawCollection().deleteOne({ _id: boardId });
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+});

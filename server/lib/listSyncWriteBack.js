@@ -10,11 +10,15 @@
 // the plan read it. A write that GitLab took but WeKan could not record is
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
+import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask } from '/models/lib/apiImport/todoistapi';
+import { parseTodoistApi } from '/models/lib/todoistApiFormat';
+import { apiImportRequest } from '/server/lib/apiImportRequest';
+import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import { fetchGitlabIssues, gitlabWrite } from '/server/lib/listSyncFetch';
 
-const { WRITE_BACK_SOURCES, planGitlabWriteBack, gitlabRequest } = require('/models/lib/listSyncWriteBack');
+const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab } = require('/models/lib/externalParsers');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
@@ -28,7 +32,7 @@ const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 export async function writeBackToGitlab({ list, source, sourceKey, credential, assertCurrent,
   readIssues = fetchGitlabIssues, write = gitlabWrite }) {
   const counts = { text: 0, closed: 0, reopened: 0, comments: 0, skipped: 0 };
-  if (!source || source.writeBack !== true || !WRITE_BACK_SOURCES.includes(source.type) || !source.writeBackSince) return counts;
+  if (!source || source.writeBack !== true || source.type !== 'gitlab' || !source.writeBackSince) return counts;
   const issues = await readIssues({ ...source, issueDetails: false }, credential);
   const cards = await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: { $exists: true } },
     { fields: { _id: 1, syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1, syncClosedByWeKan: 1 } }).fetchAsync();
@@ -73,6 +77,32 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
     }
   }
   return counts;
+}
+
+export async function writeBackToTodoist({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+  if (source.type !== 'todoistapi' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Todoist Sync is not available in Sandstorm.');
+  const projectId = source.projectKey;
+  const raw = await fetchTodoist(credential, projectId, request);
+  const { tasks } = parseTodoistApi(raw);
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+  for (const { card, body } of planTodoistTextWriteBack({ tasks, cards, fields: source.fields })) {
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+    await assertCurrent();
+    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+    await assertCurrent();
+    const task = await updateTodoistTask(credential, card.syncExternalId, projectId, request, body);
+    const [parsed] = parseTodoistApi({ ...raw, tasks: [task] }).tasks;
+    if (!parsed) throw new Error('Todoist did not return an active task');
+    const baseline = { ...card.syncLastSource };
+    if (body.content !== undefined && parsed.title === card.title) baseline.title = parsed.title;
+    if (body.description !== undefined && parsed.description === card.description) baseline.description = parsed.description;
+    await assertCurrent();
+    await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
 }
 
 export default writeBackToGitlab;

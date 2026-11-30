@@ -67,7 +67,7 @@ Meteor.methods({
       createCards: Match.Optional(Boolean),
       archiveCards: Match.Optional(Boolean),
       issueDetails: Match.Optional(Boolean),
-      // #2698: GitLab only - WeKan's changes written back to the issues.
+      // #2698: supported providers can receive changes from WeKan.
       writeBack: Match.Optional(Boolean),
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),

@@ -150,3 +150,26 @@ test('Todoist imports all project completion windows and keeps active records ah
     return page;
   }, ['dates']), /invalid completion time/);
 });
+
+test('Todoist writes selected text only when the upstream baseline still matches', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/todoistapi.js');
+  const { planTodoistTextWriteBack } = require('../models/lib/listSyncWriteBack');
+  const task = { externalId: 'T1', title: 'Remote edit', description: 'Original description' };
+  const card = { _id: 'C1', syncExternalId: 'T1', title: 'Local edit', description: '',
+    syncLastSource: { title: 'Original title', description: 'Original description' } };
+  assert.deepEqual(planTodoistTextWriteBack({ tasks: [task], cards: [card], fields: ['description'] }), [
+    { card, body: { description: '' } },
+  ]);
+  assert.deepEqual(planTodoistTextWriteBack({ tasks: [task], cards: [card], fields: ['title'] }), []);
+  await updateTask({ token: 'fixture' }, 'T1', 'P1', async (url, options) => {
+    assert.equal(url, 'https://api.todoist.com/api/v1/tasks/T1');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.deepEqual(options.body, { description: '' });
+    return { id: 'T1', project_id: 'P1', description: '' };
+  }, { description: '' });
+  await assert.rejects(updateTask({ token: 'fixture' }, '../T1', 'P1',
+    () => assert.fail('unexpected request'), { description: '' }), /Invalid Todoist task ID/);
+  await assert.rejects(updateTask({ token: 'fixture' }, 'T1', 'P1',
+    async () => ({ id: 'T1', project_id: 'other', description: '' }), { description: '' }), /updated task/);
+});

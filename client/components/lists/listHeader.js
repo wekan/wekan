@@ -1056,16 +1056,18 @@ Template.listSyncPopup.helpers({
   syncBusy() { return Template.instance().syncBusy.get(); },
   syncOperations() {
     const selected = Template.instance().selectedSyncOperations.get();
+    const type = Template.instance().selectedSyncType.get();
     return [
       { operation: 'createCards', label: 'add-card', checked: selected.createCards },
       { operation: 'archiveCards', label: 'archive-card', checked: selected.archiveCards },
       // GitHub, GitLab, Gitea and Forgejo issues: their comments, labels,
       // state and files too (models/lib/listSyncIssueDetails.js).
-      ...(ISSUE_DETAIL_SOURCES.includes(Template.instance().selectedSyncType.get())
+      ...(ISSUE_DETAIL_SOURCES.includes(type)
         ? [{ operation: 'issueDetails', label: 'sync-issue-details', checked: selected.issueDetails }] : []),
-      // #2698: GitLab - WeKan's changes written back to the issues.
-      ...(WRITE_BACK_SOURCES.includes(Template.instance().selectedSyncType.get())
-        ? [{ operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack }] : []),
+      ...(WRITE_BACK_SOURCES.includes(type) ? [{
+        operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
+        text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
+      }] : []),
     ];
   },
   syncEstimateEnabled() {

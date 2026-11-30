@@ -529,7 +529,10 @@ template(name="listSyncPopup")
         p
           a.flex.js-toggle-sync-operation(data-operation=operation)
             .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
-            span {{_ label}}
+            if text
+              span {{text}}
+            else
+              span {{_ label}}
       if syncEstimateEnabled
         if syncEstimateGitlab
           label {{_ 'sync-estimate-source'}}
@@ -564,7 +567,10 @@ template(name="listSyncPopup")
       if listSyncLastError
         p.list-sync-error {{_ 'list-sync-last-error'}}: {{ listSyncLastError }}
       if listSyncWriteBackError
-        p.list-sync-error {{_ 'sync-write-back-error'}}: {{ listSyncWriteBackError }}
+        if isCurrentSyncType 'todoistapi'
+          p.list-sync-error Todoist: {{ listSyncWriteBackError }}
+        else
+          p.list-sync-error {{_ 'sync-write-back-error'}}: {{ listSyncWriteBackError }}
       p
         button.js-list-sync-save.primary(type="submit") {{_ 'save'}}
         button.js-list-sync-preview(type="button" disabled=syncBusy) {{_ 'sync-preview-button'}}

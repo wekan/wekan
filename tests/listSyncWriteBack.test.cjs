@@ -91,7 +91,7 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.deepEqual(gitlabRequest({ kind: 'reopen', iid: 7 }), ['PUT', 'issues/7', { state_event: 'reopen' }]);
   assert.deepEqual(gitlabRequest({ kind: 'comment', iid: 7, body: 'b' }), ['POST', 'issues/7/notes', { body: 'b' }]);
   assert.throws(() => gitlabRequest({ kind: 'delete', iid: 7 }));
-  assert.deepEqual(WRITE_BACK_SOURCES, ['gitlab']);
+  assert.deepEqual(WRITE_BACK_SOURCES, ['gitlab', 'todoistapi']);
   console.log('  ok - bounded runs, and only these four requests');
 
   // The wiring.
@@ -115,7 +115,7 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.match(executor, /createdAt: \{ \$gte: new Date\(source\.writeBackSince\) \}/);
   const methods = read('server/methods/listSync.js');
   assert.match(methods, /writeBack: Match\.Optional\(Boolean\)/);
-  assert.match(methods, /config\.writeBack === true && WRITE_BACK_SOURCES\.includes\(source\.type\)/, 'off unless chosen, GitLab only');
+  assert.match(methods, /config\.writeBack === true && WRITE_BACK_SOURCES\.includes\(source\.type\)/, 'off unless chosen for a supported source');
   assert.match(methods, /list\.syncSource\?\.writeBack === true && list\.syncSource\.writeBackSince && oldKey === sourceKey/);
   assert.match(read('models/lists.js'), /'syncSource\.writeBack': \{ type: Boolean, optional: true \}/);
   assert.match(read('models/cards.js'), /syncClosedByWeKan: \{ type: Boolean, optional: true \}/);
@@ -123,8 +123,8 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.match(read('models/cards.js'), /delete cardData\.syncClosedByWeKan;/);
   assert.match(read('server/lib/syncRuleCopyCardCommand.js'), /'syncClosedByWeKan'\]\) delete doc\[key\]/);
   const header = read('client/components/lists/listHeader.js');
-  assert.match(header, /\{ operation: 'writeBack', label: 'sync-write-back', checked: selected\.writeBack \}/);
-  assert.match(read('client/components/lists/listHeader.jade'), /if listSyncWriteBackError\s*\n\s*p\.list-sync-error \{\{_ 'sync-write-back-error'\}\}/);
+  assert.match(header, /\{\s*operation: 'writeBack', label: 'sync-write-back', checked: selected\.writeBack,/);
+  assert.match(read('client/components/lists/listHeader.jade'), /if listSyncWriteBackError[\s\S]*?\n\s*p\.list-sync-error \{\{_ 'sync-write-back-error'\}\}/);
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   for (const key of ['sync-write-back', 'sync-write-back-error']) assert.equal(typeof en[key], 'string', key);
   assert.match(read('server/lib/tests/index.js'), /^import '\.\/listSyncWriteBack\.tests';$/m);

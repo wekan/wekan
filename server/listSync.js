@@ -54,7 +54,7 @@ const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId } = r
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
-import { writeBackToGitlab } from '/server/lib/listSyncWriteBack';
+import { writeBackToGitlab, writeBackToTodoist } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
 const SYNC_TEXT_WRITE_OPTIONS = { removeEmptyStrings: false, trimStrings: false };
@@ -145,12 +145,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (JSON.stringify(timeMappingIdentities(timeMappings)) !== JSON.stringify(source.timeMappingIdentities || {})) {
       throw new Error('Time estimate mapping changed. Save Sync settings again before syncing.');
     }
-    // #2698: WeKan's changes go to GitLab first, so this run's fetch reads
-    // GitLab as it is after them. A failure is shown on the list and the read
+    // #2698: Write local changes first, so this run fetches the updated
+    // source. A failure is shown on the list and the read
     // sync goes on; losing the reservation stops the run as everywhere.
     if (recordCoverage && !dryRun && !resolution && !conflictScope && source.writeBack === true) {
       try {
-        await writeBackToGitlab({ list, source, sourceKey, credential, assertCurrent, ...writeBackIo });
+        const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo };
+        if (source.type === 'todoistapi') await writeBackToTodoist(options);
+        else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.
         if (list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });
       } catch (writeError) {

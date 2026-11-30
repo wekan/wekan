@@ -129,3 +129,16 @@ export function fetch(credentials, id, request, fields) {
 export function fetchForSync(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, fields, false);
 }
+
+export async function updateTask(credentials, id, projectId, request, body) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Invalid Todoist task ID');
+  const token = credentials?.token?.trim();
+  if (!token) throw new Error('A Todoist API token is required');
+  const task = await request(`${API}/tasks/${id}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
+  if (task?.id !== id || task.project_id !== projectId ||
+      (body.content !== undefined && typeof task.content !== 'string') ||
+      (body.description !== undefined && typeof task.description !== 'string')) {
+    throw new Error('Todoist did not return the updated task');
+  }
+  return task;
+}

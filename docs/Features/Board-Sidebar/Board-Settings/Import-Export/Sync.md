@@ -65,6 +65,10 @@ the list. Sync adds new comments and updates their text by comment ID. Comments
 written in WeKan and previously imported comments without a Sync ID are
 preserved.
 
+The **WeKan → Todoist** option writes changes to the selected title and
+description fields of an active task when the Todoist value still matches
+the last synced value. Edits on both sides appear as a Sync conflict.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds
