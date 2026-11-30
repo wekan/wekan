@@ -17,6 +17,7 @@ and attachments, or synced one way into a list.
 nested subtasks, or synced into a list.
 **ClickUp** lists can be imported with custom fields, threaded comments and
 downloadable attachments, or synced into a list.
+**Linear** team issues can be imported and synced into a list.
 **History** shows readable archive and restore statuses.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
