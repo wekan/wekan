@@ -71,6 +71,10 @@ test('Todoist reads project pages, sections and active tasks through the injecte
   const discussion = parseTodoistApi(sync, undefined, { forSync: true }).tasks[2];
   assert.equal(discussion.externalId, 'todoist-project:P1');
   assert.deepEqual(discussion.comments.map(comment => comment.externalId), ['PNote1', 'PNote2']);
+  const empty = { ...sync, projectComments: [] };
+  assert.equal(parseTodoistApi(empty, undefined, { forSync: true }).tasks.length, 2);
+  assert.equal(parseTodoistApi(empty, undefined, { forSync: true, includeEmptyDiscussion: true }).tasks[2].externalId,
+    'todoist-project:P1');
   assert.deepEqual(parseTodoistApi(sync).tasks[0].comments.map(comment => comment.externalId), ['C1', 'C2']);
   const projectCard = withComments.tasks[2];
   assert.equal(projectCard.title, project.name);

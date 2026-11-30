@@ -172,7 +172,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const planningActive = planningFields.length > 0 && !planningSkipped;
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
-      ? parser(raw, undefined, { forSync: true }) : parser(raw);
+      ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true }) : parser(raw);
     parsed.tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, estimateMapping), raw, timeMappings);
     validateListSyncTasks(parsed?.tasks);
     if (dryRun || recordCoverage) sourceCoverage = describeSyncSourceCoverage(source.type, raw, source.fields, estimateMapping, timeMappings);

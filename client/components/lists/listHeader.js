@@ -1066,7 +1066,7 @@ Template.listSyncPopup.helpers({
         ? [{ operation: 'issueDetails', label: 'sync-issue-details', checked: selected.issueDetails }] : []),
       ...(WRITE_BACK_SOURCES.includes(type) ? [{
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
-        text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
+        text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})` : '',
       }] : []),
     ];
   },

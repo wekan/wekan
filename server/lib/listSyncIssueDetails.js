@@ -58,11 +58,16 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cardIds = cards.map(c => c._id);
   const comments = await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync();
+  const pendingCards = commentsOnly ? new Set((await CardComments.find({
+    boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
+    todoistSendStartedAt: { $exists: true },
+  }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
   const files = commentsOnly ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
     { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
   for (const card of cards) {
+    if (pendingCards.has(card._id)) continue;
     const task = byExternalId.get(String(card.syncExternalId));
     const plan = planIssueDetails({
       card, task, labelIdByName,

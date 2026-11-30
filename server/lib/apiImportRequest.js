@@ -20,19 +20,21 @@ export function operatorAllowedImportHost(url, env = process.env) {
 
 export async function apiImportRequest(url, { method = 'GET', headers = {}, body } = {}) {
   const origin = new URL(url).origin;
-  const payload = body === undefined ? undefined : JSON.stringify(body);
+  const form = body instanceof URLSearchParams;
+  const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
+  const contentType = form ? 'application/x-www-form-urlencoded' : 'application/json';
   let response;
   try {
     if (operatorAllowedImportHost(url)) {
       response = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { Accept: 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        headers: { Accept: 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
         ...(payload === undefined ? {} : { body: payload }) });
       const length = Number(response.headers.get('content-length'));
       if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new Error('too large');
     } else response = await fetchSafe(url, {
       method,
       headers: { Accept: 'application/json', ...headers,
-        ...(payload === undefined ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(payload)) }) },
+        ...(payload === undefined ? {} : { 'Content-Type': contentType, 'Content-Length': String(Buffer.byteLength(payload)) }) },
       ...(payload === undefined ? {} : { body: payload }),
       timeoutMs: TIMEOUT_MS, totalTimeoutMs: TIMEOUT_MS, maxRedirects: 0, maxResponseBytes: MAX_RESPONSE_BYTES,
     });

@@ -142,3 +142,18 @@ export async function updateTask(credentials, id, projectId, request, body) {
   }
   return task;
 }
+
+export async function addComment(credentials, request, commandId, target, content) {
+  const token = credentials?.token?.trim();
+  if (!token) throw new Error('A Todoist API token is required');
+  const command = { type: 'note_add', uuid: commandId, temp_id: commandId, args: { ...target, content } };
+  const result = await request(`${API}/sync`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` },
+    body: new URLSearchParams({ commands: JSON.stringify([command]) }),
+  });
+  const id = result?.temp_id_mapping?.[commandId];
+  if (result?.sync_status?.[commandId] !== 'ok' || typeof id !== 'string' || !id) {
+    throw new Error('Todoist did not confirm the comment');
+  }
+  return id;
+}

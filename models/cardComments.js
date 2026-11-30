@@ -144,6 +144,7 @@ CardComments.attachSchema(
       type: Date,
       autoValue: modifiedAtAutoValue,
     },
+    todoistSendStartedAt: { type: Date, optional: true },
     syncCommentId: {
       /**
        * List sync: the tracker's own id of the comment this one mirrors

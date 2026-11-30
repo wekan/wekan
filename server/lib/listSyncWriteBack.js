@@ -10,7 +10,7 @@
 // the plan read it. A write that GitLab took but WeKan could not record is
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
-import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask } from '/models/lib/apiImport/todoistapi';
+import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment } from '/models/lib/apiImport/todoistapi';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -18,7 +18,9 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import { fetchGitlabIssues, gitlabWrite } from '/server/lib/listSyncFetch';
 
-const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack } = require('/models/lib/listSyncWriteBack');
+const { createHash } = require('node:crypto');
+const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
+const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab } = require('/models/lib/externalParsers');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
@@ -86,9 +88,12 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const raw = await fetchTodoist(credential, projectId, request);
   const { tasks } = parseTodoistApi(raw);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
-  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
+  const discussionId = todoistDiscussionId(projectId);
+  const taskIds = tasks.map(task => task.externalId);
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskIds, discussionId] } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
-  for (const { card, body } of planTodoistTextWriteBack({ tasks, cards, fields: source.fields })) {
+  const textWrites = planTodoistTextWriteBack({ tasks, cards, fields: source.fields });
+  for (const { card, body } of textWrites) {
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
     await assertCurrent();
@@ -103,6 +108,42 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
   }
+  if (!source.fields?.includes('comments') || textWrites.length >= MAX_WRITES_PER_RUN) return;
+  const byId = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  const unsent = {
+    boardId: list.boardId, cardId: { $in: [...byId.keys()] }, syncCommentId: { $exists: false },
+    createdAt: { $gte: new Date(source.writeBackSince) },
+  };
+  const retrySince = new Date(Date.now() - 14 * 86400000);
+  const expired = await CardComments.findOneAsync({ ...unsent, todoistSendStartedAt: { $lte: retrySince } },
+    { fields: { _id: 1 } });
+  const comments = await CardComments.find({ ...unsent, $or: [
+    { todoistSendStartedAt: { $exists: false } }, { todoistSendStartedAt: { $gt: retrySince } },
+  ] }, { fields: { cardId: 1, text: 1, todoistSendStartedAt: 1 },
+    sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN - textWrites.length }).fetchAsync();
+  for (const comment of comments) {
+    if (typeof comment.text !== 'string' || !comment.text.trim()) continue;
+    const card = byId.get(comment.cardId);
+    const started = comment.todoistSendStartedAt;
+    const filter = { _id: comment._id, cardId: card._id, boardId: list.boardId, text: comment.text,
+      syncCommentId: { $exists: false }, todoistSendStartedAt: started || { $exists: false } };
+    await assertCurrent();
+    if (!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+      archived: { $ne: true } }, { fields: { _id: 1 } })) continue;
+    const attemptedAt = started || new Date();
+    if (!await CardComments.updateAsync(filter, { $set: { todoistSendStartedAt: attemptedAt } })) continue;
+    const hex = createHash('sha256').update(JSON.stringify([sourceKey, card._id, comment._id])).digest('hex');
+    const commandId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+    const target = card.syncExternalId === discussionId ? { project_id: projectId } : { item_id: card.syncExternalId };
+    await assertCurrent();
+    const syncCommentId = await addTodoistComment(credential, request, commandId, target, comment.text);
+    await assertCurrent();
+    await CardComments.updateAsync({
+      _id: comment._id, boardId: list.boardId, cardId: card._id,
+      syncCommentId: { $exists: false }, todoistSendStartedAt: attemptedAt,
+    }, { $set: { syncCommentId }, $unset: { todoistSendStartedAt: '' } });
+  }
+  if (expired) throw new Error('A Todoist comment delivery is unconfirmed and its retry period has expired.');
 }
 
 export default writeBackToGitlab;
