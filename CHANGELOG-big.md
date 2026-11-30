@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9f5b8418bca2eb22a340ce8a3520d9f336f81323">Mirror work package hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror parent-child links within the synced list.
+Subtasks and Dependencies can both run for the same list.
+An omitted parent preserves the existing link.
+
+</details>
+
 **Jira List Sync**
 
 <details>
