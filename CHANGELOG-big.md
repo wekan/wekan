@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/79a5cb0b13ff6f833d51a497eec75506bf71e6dc">Mirror public work package comments</a>. Thanks to xet7.</summary>
+
+Select Comments to add public comments and update edits by activity ID.
+Internal notes stay in OpenProject.
+
+</details>
+
 **Redmine List Sync**
 
 <details>
