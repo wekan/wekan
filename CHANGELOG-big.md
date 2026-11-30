@@ -470,6 +470,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/941401c252f335119110974b345dd6f27d5cbec8">Keep lists and code blocks inside Data Center quotes</a>. Thanks to xet7.</summary>
+
+Read and write lists and fenced code inside quoted descriptions. The
+write-back comparison still rejects formatting it cannot preserve.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5dd7f965e1c4b108010a44a26d259ef5006b7f04">Mirror Jira vote counts through List Sync</a>. Thanks to xet7.</summary>
 
 Select Jira votes in List Sync to mirror the issue's count into the board's
@@ -8685,36 +8693,6 @@ the counter raised past it. The card itself never counts as taken, and
 ordinary edits, moves within a board, archiving and cards without a number
 are left alone. `tests/cardNumberUnique6815.test.cjs` pins which updates are
 checked, the move, the restore and the free numbers.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.81 2026-11-02 WeKan ® release
-
-**In short:** The **database health** probe reports a finding once, not once
-per server.
-
-This release fixes the following bugs:
-
-**Database health** - the probe behind Admin Panel -> Problems -> Database.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/114e9ecd5a">One server probes the database per period, so a finding is reported once</a>. Thanks to Raymond-Voogt and xet7.</summary>
-
-[\#6857](https://github.com/wekan/wekan/issues/6857). Every server read the
-same MongoDB log and counters every five minutes and recorded each finding
-itself, so one collection scan became up to 24 identical rows with 24
-replicas - more than 400 warnings over 68 pages in the report. A probe now
-claims the period in one shared document (collection databaseHealthProbe);
-only the server that gets it probes, a duplicate key means another server has
-it. The state that compares one probe with the next - log lines seen, the
-scanned-documents counter, uptime, restarts, latencies - lives in that
-document, so the next probe on whichever server continues where the last one
-stopped. A server without the claim still checks its own data directory, and
-a claim that cannot be made at all does not stop the probe.
-`tests/databaseHealthProbeClaim.test.cjs` pins the claim, the shared state
-and that each finding is reported once.
 
 </details>
 
