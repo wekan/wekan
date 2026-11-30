@@ -487,6 +487,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cad48cf65ce386fe4f6930bf48068254ed5fb599">Confirm interrupted Cloud comment sends</a>. Thanks to xet7.</summary>
+
+Use Jira Cloud comment properties to confirm a write when the original
+response was lost, and keep the original WeKan comment as the local copy.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6fdeeab50838ada3e2f1b8486da4de669ad6f8d0">Send new unrestricted comments to Jira</a>. Thanks to xet7.</summary>
 
 With Comments and write-back selected, send new top-level comments to
