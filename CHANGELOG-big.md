@@ -253,6 +253,14 @@ IDs across pages.
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/66fb03a6f8e3507258bc6ef4a97391f13a1e2b8b">Export activity notification recovery summaries to CSV</a>. Thanks to xet7.</summary>
+
+The activity notification report offers a CSV of recovery status, dates
+and record IDs. Email contents and recipient details stay out of the export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/129d1a9ae0098a7fb53af5eb5130ae1b00884919">Export recovery events as CSV</a>. Thanks to xet7.</summary>
 
 Download event types, timestamps, sources and completion or deletion
