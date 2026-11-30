@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/424e2a72d53deeaf3f9fe871ca58640c329c1a3f">Keep empty Kanboard columns and swimlanes in scoped transfers</a>. Thanks to xet7.</summary>
+
+Scoped Kanboard exports keep the selected empty column or swimlane. An
+empty column keeps its enabled hard WIP limit, and a swimlane import can
+recreate an empty swimlane from its JSON file.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/38f79213815703434017d2d0cac7b905048ca8f4">Preserve Kanboard WIP limits in JSON transfers</a>. Thanks to xet7.</summary>
 
 Scoped Kanboard imports retain empty columns and carry their WIP limits
