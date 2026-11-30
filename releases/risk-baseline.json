@@ -38,6 +38,9 @@
       "https://api\\.todoist\\.com/api/v1",
       "https://developer\\.todoist\\.com/api/v1/"
     ],
+    "models/lib/apiSyncSources.js": [
+      "https://api\\.todoist\\.com"
+    ],
     "models/lib/paymentCodes.js": [
       "https://paypal\\.me/?.*"
     ],
