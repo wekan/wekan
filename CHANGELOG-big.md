@@ -111,6 +111,15 @@ This release adds the following new features:
 **Linear**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c592051a45137215ae92c4c624d4c19abef4d774">Import issue relations as card dependencies</a>. Thanks to xet7.</summary>
+
+Linear imports preserve blocking, duplicate and related issue links.
+Relations returned by both issues are saved once. The import report lists
+relations whose endpoints are outside the imported team.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/18032c1721438eb4932b62791c9680bdccf9c03c">Import hosted files and preserve external attachment links</a>. Thanks to xet7.</summary>
 
 Team imports read attachment pages and find Linear uploads in issue
