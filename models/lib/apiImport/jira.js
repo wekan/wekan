@@ -123,22 +123,43 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
 
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields) {
   const includeComments = !fields?.length || fields.includes('comments');
+  const includeWatchers = !fields?.length || fields.includes('people');
+  const includeLinks = !fields?.length || fields.includes('description');
   const base = `/rest/api/${cloud ? 3 : 2}/issue`;
   for (const issue of issues) {
+    const issuePath = `${base}/${encodeURIComponent(issue.key)}`;
     for (const [field, key] of [['comment', 'comments'], ['worklog', 'worklogs']]) {
       if (field === 'comment' && !includeComments) continue;
       const current = issue.fields?.[field];
       const count = current?.[key]?.length || 0;
       if (!(current?.total > count || current?.startAt > 0)) continue;
-      const path = `${base}/${encodeURIComponent(issue.key)}/${field}`;
       try {
-        issue.fields[field] = await issueRecords(get, path, key);
+        issue.fields[field] = await issueRecords(get, `${issuePath}/${field}`, key);
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
       }
     }
+    const watches = issue.fields?.watches || issue.fields?.watcher;
+    if (includeWatchers && watches?.watchCount > 0 &&
+        !Array.isArray(issue.watchers) && !Array.isArray(issue.watchers?.watchers) &&
+        !Array.isArray(watches.watchers)) {
+      const result = await readOptionalIssueDetail(get, `${issuePath}/watchers`);
+      if (Array.isArray(result?.watchers)) issue.watchers = result.watchers;
+    }
+    if (includeLinks && !Array.isArray(issue.remotelinks) && !Array.isArray(issue.remoteLinks)) {
+      const result = await readOptionalIssueDetail(get, `${issuePath}/remotelink`);
+      if (Array.isArray(result)) issue.remotelinks = result;
+    }
   }
   return { issues, names, schema };
+}
+
+async function readOptionalIssueDetail(get, path) {
+  try {
+    return await get(path);
+  } catch (error) {
+    if (![403, 404].includes(error.status)) throw error;
+  }
 }
 
 export async function fetch(credentials, id, request, fields) {

@@ -203,8 +203,9 @@ OpenProject to a WeKan list. What is left:
   per project. OpenProject also fetches comments, attachment metadata, time entries,
   custom field names, work package relations, watchers and linked Scrum
   sprints and versions.
-  Jira also fetches truncated comment and worklog lists. Other Jira records
-  beyond issue search results and OpenProject journals remain.
+  Jira also fetches truncated comment and worklog lists, watchers and remote
+  issue links. Other Jira records beyond issue search results and OpenProject
+  journals remain.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync settings from the import's sign-in**: when the address and API key
