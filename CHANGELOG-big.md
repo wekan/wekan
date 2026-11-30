@@ -114,6 +114,17 @@ This release adds the following new features:
 **Todoist List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/55d18d35b22500a863841f59d280f1da17d61879">Mirror scheduled dates and deadlines</a>. Thanks to xet7.</summary>
+
+Select Start Date and Due Date to mirror the schedule and deadline.
+A floating time uses its calendar date, and an explicit UTC instant
+retains its time.
+
+</details>
+
+**Todoist List Sync**
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b6f3e79f1e9cbc39e8c0b666020985cce470575d">Mirror task hierarchy</a>. Thanks to xet7.</summary>
 
 Select Subtasks to mirror parent links within the synced list. Todoist can
