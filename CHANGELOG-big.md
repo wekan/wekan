@@ -1238,6 +1238,16 @@ option names containing commas.
 
 </details>
 
+**Scoped import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/fff267b06c49bbaf159b7e6087351bbb7761951d">Restore card links in scoped WeKan imports</a>. Thanks to xet7.</summary>
+
+The selected subtask and dependency fields are restored between cards
+from the same file. Parent cycles and links outside the file are skipped.
+
+</details>
+
 **Jira and OpenProject export**
 
 <details>
