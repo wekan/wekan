@@ -448,6 +448,15 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/566535b5848e283661f61489dbf9b2937cfea5b7">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
+
+The separate archive and restore option completes non-recurring tasks
+without active subtasks and reopens tasks previously closed by WeKan.
+Cards archived by the read sync do not trigger write-back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bf3898e32b90faa893ed3797741fc8eaff71a870">Send new task and project comments back</a>. Thanks to xet7.</summary>
 
 With Comments and WeKan → Todoist enabled, new WeKan comments go to
