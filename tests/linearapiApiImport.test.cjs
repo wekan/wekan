@@ -60,8 +60,8 @@ test('Linear reads all issue comment pages and preserves replies', async () => {
   };
   const parsed = parseLinearApi(await fetch(credentials, id, request, ['comments']), ['comments']);
   assert.deepEqual(parsed.tasks[0].comments, [
-    { ref: 'reply', text: 'Thanks', reply_to: 'root', date: undefined, author: undefined },
     { ref: 'root', text: 'Ready', date: '2026-11-01T12:00:00Z', author: 'Pat' },
+    { ref: 'reply', text: 'Thanks', reply_to: 'root', date: undefined, author: undefined },
   ]);
   assert.deepEqual(requests, [{ issueId: 'pump', after: null }, { issueId: 'pump', after: 'older' }]);
   await fetchForSync(credentials, id, request);

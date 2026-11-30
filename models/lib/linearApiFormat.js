@@ -20,7 +20,9 @@ export function parseLinearApi({ team, issues }, fields) {
         tags: issue.labels.nodes.map(label => label?.name).filter(Boolean),
       } : {}),
       ...(include('comments') && Array.isArray(issue.comments) ? {
+        // Linear returns newest first, so a reply can precede its root.
         comments: issue.comments.filter(comment => typeof comment?.body === 'string' && comment.body.trim())
+          .sort((a, b) => Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)))
           .map(comment => ({
             ref: comment.id, text: comment.body, date: comment.createdAt, author: comment.user?.name,
             ...(comment.parentId ? { reply_to: comment.parentId } : {}),
