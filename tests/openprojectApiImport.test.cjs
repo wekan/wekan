@@ -151,8 +151,12 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const calls = [];
+  let relationsForbidden = false;
+  const reverse = { id: 2, type: 'duplicates', _links: {
+    from: { href: '/api/v3/work_packages/2' }, to: { href: '/api/v3/work_packages/1' },
+  } };
   const request = async url => {
-    const { origin, pathname } = new URL(url);
+    const { origin, pathname, searchParams } = new URL(url);
     assert.equal(origin, 'https://example.test');
     calls.push(pathname);
     const page = elements => ({ total: elements.length, _embedded: { elements } });
@@ -160,10 +164,15 @@ test('OpenProject fetches advertised relations and watchers from the configured 
     if (pathname.endsWith('/work_packages')) return page([{ id: 1, _links: {
       relations: { href: '/api/v3/work_packages/1/relations' },
       watchers: { href: 'https://ignored.test/api/v3/work_packages/1/watchers' },
-    } }, { id: 2 }]);
-    if (pathname.endsWith('/relations')) return page([{ id: 1, type: 'blocks', _links: {
-      from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' },
-    } }]);
+    } }, { id: 2, _links: { relations: { href: '/api/v3/work_packages/2/relations' } },
+      _embedded: { relations: [reverse] } }]);
+    if (pathname === '/api/v3/relations') {
+      if (relationsForbidden) throw Object.assign(new Error('Forbidden'), { status: 403 });
+      assert.deepEqual(JSON.parse(searchParams.get('filters')), [{ from: { operator: '=', values: ['1'] } }]);
+      return page([{ id: 1, type: 'blocks', _links: {
+        from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' },
+      } }]);
+    }
     if (pathname.endsWith('/watchers')) return page([{ id: 1, name: 'Alice' }]);
     assert.fail(pathname);
   };
@@ -171,10 +180,17 @@ test('OpenProject fetches advertised relations and watchers from the configured 
   const result = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
   assert.deepEqual(result.tasks[0].dependencies, [{ ref: '2', type: 'blocks' }]);
   assert.deepEqual(result.tasks[0].watchers, ['Alice']);
+  assert.deepEqual(result.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
   assert.equal(calls.filter(path => /\/(watchers|relations)$/.test(path)).length, 2);
   const filtered = parseOpenProject(await client.fetch(credentials, '1', request, ['labels']));
   assert.deepEqual(filtered.tasks[0].dependencies, []);
   assert.equal(filtered.tasks[0].watchers, undefined);
+  assert.equal(calls.filter(path => path === '/api/v3/relations').length, 1);
+  relationsForbidden = true;
+  const partial = parseOpenProject(await client.fetch(credentials, '1', request, ['dependencies', 'people']));
+  assert.deepEqual(partial.tasks[0].dependencies, []);
+  assert.deepEqual(partial.tasks[1].dependencies, [{ ref: '1', type: 'duplicates' }]);
+  assert.deepEqual(partial.tasks[0].watchers, ['Alice']);
 });
 
 test('OpenProject API import resolves shared sprint and version links using the configured instance', async () => {

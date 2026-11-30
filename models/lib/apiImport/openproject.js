@@ -50,11 +50,11 @@ async function readWorkPackageDetails(get, workPackage, fields) {
   const embedded = { ...workPackage._embedded };
   for (const [field, key] of [
     ['comments', 'activities'], ['attachments', 'attachments'],
-    ['dependencies', 'relations'], ['people', 'watchers'],
+    ['people', 'watchers'],
   ]) {
     if (fields?.length && !fields.includes(field)) continue;
     const initial = embedded[key];
-    if ((key === 'relations' || key === 'watchers') && !workPackage._links?.[key]?.href) continue;
+    if (key === 'watchers' && !workPackage._links?.watchers?.href) continue;
     if (Array.isArray(initial) || (Array.isArray(initial?.elements) && initial.total === initial.elements.length)) continue;
     const rows = await optionalCollection(get, `${path}/${key}`);
     if (rows) embedded[key] = rows;
@@ -62,7 +62,7 @@ async function readWorkPackageDetails(get, workPackage, fields) {
   return { ...workPackage, _embedded: embedded };
 }
 
-export async function readOpenProjectSyncRelations(get, workPackages) {
+export async function readOpenProjectRelations(get, workPackages, { optional = false } = {}) {
   const relationsById = new Map();
   for (const workPackage of workPackages) {
     const id = String(workPackage?.id);
@@ -76,7 +76,12 @@ export async function readOpenProjectSyncRelations(get, workPackages) {
     // The work-package-specific GET redirects here on newer OpenProject versions.
     const values = ids.slice(index, index + PAGE_SIZE);
     const batch = new Set(values);
-    const relations = await collection(get, '/api/v3/relations', [{ from: { operator: '=', values } }]);
+    const filters = [{ from: { operator: '=', values } }];
+    const relations = await (optional ? optionalCollection : collection)(get, '/api/v3/relations', filters);
+    if (relations === undefined) {
+      values.forEach(id => relationsById.delete(id));
+      continue;
+    }
     for (const relation of relations) {
       const from = workPackageId(relation._links?.from);
       const to = workPackageId(relation._links?.to);
@@ -86,9 +91,10 @@ export async function readOpenProjectSyncRelations(get, workPackages) {
       relationsById.get(from).push(relation);
     }
   }
-  return workPackages.map(workPackage => ({ ...workPackage,
-    _embedded: { ...workPackage._embedded, relations: relationsById.get(String(workPackage.id)) },
-  }));
+  return workPackages.map(workPackage => {
+    const relations = relationsById.get(String(workPackage.id));
+    return relations ? { ...workPackage, _embedded: { ...workPackage._embedded, relations } } : workPackage;
+  });
 }
 
 export async function readOpenProjectPlanning(get, workPackages, kind) {
@@ -164,10 +170,17 @@ export async function fetch(credentials, id, request, fields) {
       }
     }
   }
+  const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
+    const embedded = workPackage._embedded?.relations;
+    return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
+      !(Array.isArray(embedded?.elements) && embedded.total === embedded.elements.length);
+  }) : [];
+  const fetchedRelations = await readOpenProjectRelations(get, pendingRelations, { optional: true });
+  const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = [];
   for (let at = 0; at < workPackages.length; at += 4) {
     elements.push(...await Promise.all(workPackages.slice(at, at + 4)
-      .map(workPackage => readWorkPackageDetails(get, workPackage, fields))));
+      .map(workPackage => readWorkPackageDetails(get, withRelations.get(workPackage.id) || workPackage, fields))));
   }
   const timeEntries = (!fields?.length || fields.includes('dates')) && await optionalCollection(get, '/api/v3/time_entries', [
     { project_id: { operator: '=', values: [id] } },

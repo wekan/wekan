@@ -63,13 +63,14 @@ async function main() {
   assert.equal(plan.card.spentTime, 1.5);
   assert.deepEqual(plan.comments.map(c => c.text), [`op-user: ${expected.comment}`]);
 
-  // Custom fields are typed from their values.
+  // Custom fields use source types where available and infer the rest from values.
   const { fields } = planImportedCustomFields(parsed.tasks);
   assert.deepEqual(fields, [
-    { name: 'Audit text field', type: 'text' }, { name: 'Audit list field', type: 'text' },
+    { name: 'Audit text field', type: 'text' },
+    { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', 'Option B', 3, 40]);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40]);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },

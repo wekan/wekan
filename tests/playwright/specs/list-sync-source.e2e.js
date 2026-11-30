@@ -16,8 +16,14 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/api/v3/projects/relations/work_packages') {
-      const elements = [1, 2].map(id => ({ id, subject: `Work package ${id}` }));
+    if (url.pathname === '/api/v3/projects/927') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ id: 927, name: 'OpenProject relation import' }));
+      return;
+    }
+    if (['/api/v3/projects/relations/work_packages', '/api/v3/projects/927/work_packages'].includes(url.pathname)) {
+      const elements = [1, 2].map(id => ({ id, subject: `Work package ${id}`,
+        _links: { relations: { href: `/api/v3/work_packages/${id}/relations` } } }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
@@ -171,9 +177,16 @@ test('OpenProject List Sync mirrors dependencies and preserves local ones', asyn
   await call(page, 'setListSyncSource', listId, config);
   await openSync(page, listId);
   await expect(page.locator('[data-field="dependencies"] .materialCheckBox')).toHaveClass(/is-checked/);
+  let importedBoardId;
   try {
     openProjectRelations = [{ id: 5, type: 'blocks',
       _links: { from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' } } }];
+    expect(await call(page, 'apiImportProjects', 'openproject', { url: base, token: 'fixture' },
+      ['927'], ['dependencies'], 'me')).toEqual([{ id: '927', ok: true }]);
+    importedBoardId = db.findOne('boards', { title: 'OpenProject relation import' })._id;
+    const importedSource = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 1' });
+    const importedTarget = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 2' });
+    expect(importedSource.cardDependencies).toMatchObject([{ cardId: importedTarget._id, type: 'blocks' }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, dependenciesUpdated: 1 });
     const source = findCard('1');
     const target = findCard('2');
@@ -185,6 +198,7 @@ test('OpenProject List Sync mirrors dependencies and preserves local ones', asyn
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1 });
     expect(findCard('1').cardDependencies).toEqual([localEdge]);
   } finally {
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     openProjectRelations = [];
     db.deleteMany('listSyncCredentials', { listId });
   }

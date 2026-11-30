@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectPlanning, readOpenProjectSyncRelations } from '/models/lib/apiImport/openproject';
+import { readOpenProjectPlanning, readOpenProjectRelations } from '/models/lib/apiImport/openproject';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -432,7 +432,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const [sprints, versions, workPackages] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
-        fields.includes('dependencies') ? readOpenProjectSyncRelations(get, elements) : elements,
+        fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
       ]);
       return { _type: 'WorkPackageCollection', total, count: total, _embedded: {
         elements: workPackages, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
