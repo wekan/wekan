@@ -114,11 +114,19 @@ This release adds the following new features:
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/dc26f898547cfb94bf7d84cc418e26696ea3a32c">Resolve Windows and IANA time zones during import and Sync</a>. Thanks to xet7.</summary>
+
+Graph dates in Windows zones use the CLDR world-default mapping and
+the same daylight-saving rules as IANA zones. A repeated or skipped
+local time requires an explicit offset.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5f7ae807cda5ac8fcfe11215236b25c174ff084c">Sync due dates in both directions</a>. Thanks to xet7.</summary>
 
 Select Due Date to sync dates and times in UTC, including removals.
-With write-back enabled, local changes go to Microsoft To Do. A time
-outside UTC must include an explicit offset.
+With write-back enabled, local changes go to Microsoft To Do.
 
 </details>
 
