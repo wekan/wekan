@@ -16,7 +16,8 @@ with comments and files, and one-way List Sync. Linear imports also carry
 Scrum planning from cycles and project milestones. **Linear** and
 **Redmine** List Sync can mirror issue dependencies. **Asana** List Sync can
 mirror nested subtasks.
-**History** shows readable archive and restore statuses.
+**History** shows readable archive and restore statuses. **REST** hides
+soft-deleted lists and their cards.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
