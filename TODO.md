@@ -180,7 +180,8 @@ OpenProject to a WeKan list. What is left:
     and preserve headings and code blocks when read into WeKan. List Sync can
     mirror unrestricted Software and Business comments and public Service
     Management request comments, and can mirror Jira issue labels. Jira
-    comment and label write-back remain open.
+    comment and label write-back remain open. Mapped Jira Scrum estimates
+    support write-back.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

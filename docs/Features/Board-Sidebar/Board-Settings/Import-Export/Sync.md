@@ -114,6 +114,11 @@ writing and skips the update if they changed. Jira's edit API can still
 accept an update over a concurrent change made between that read and the
 write.
 
+Selecting **Scrum estimate** with write-back sends local changes to the
+configured numeric Jira field. An empty card value clears the Jira field.
+The destination is checked again before the write, and estimates restricted
+to WeKan administrators cannot be sent.
+
 Selecting **Description** sends supported Markdown back as ADF on
 Jira Cloud and as wiki markup on Data Center. The Data Center description
 field needs Jira’s wiki renderer to display formatting. WeKan supports

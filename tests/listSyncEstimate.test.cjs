@@ -112,3 +112,12 @@ test('OpenProject story points require a visible numeric field and preserve null
   assert.throws(() => apply({ storyPoints: -1 }), /nonnegative/);
   assert.throws(() => syncEstimateMapping(source, { ...definition, adminOnly: true }), /board-visible/);
 });
+
+test('Jira estimate write-back refuses an administrator-only field', () => {
+  const { syncEstimateMapping } = require('../models/lib/listSyncEstimate');
+  const source = { type: 'jira', fields: ['estimate'], estimateCustomFieldId: 'points' };
+  const definition = { _id: 'points', type: 'number', adminOnly: true,
+    settings: { jiraEstimateFieldId: 'customfield_100', jiraEstimateUnit: 'points' } };
+  assert.doesNotThrow(() => syncEstimateMapping(source, definition));
+  assert.throws(() => syncEstimateMapping({ ...source, writeBack: true }, definition), /administrator-only/);
+});

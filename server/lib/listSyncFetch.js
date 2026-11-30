@@ -285,7 +285,9 @@ export async function fetchJiraIssues(syncSource, credential) {
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
   }
-  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : [])];
+  const estimateFieldId = syncSource.estimateFieldId;
+  if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
+  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {

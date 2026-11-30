@@ -31,6 +31,7 @@ function syncEstimateMapping(source, definition) {
   }
   if (source.type !== 'jira' || !definition || definition.type !== 'number' ||
       definition._id !== source.estimateCustomFieldId) invalid('Select a mapped numeric Jira estimate field on this board.');
+  if (source.writeBack === true && definition.adminOnly) invalid('Jira cannot write back an administrator-only estimate field.');
   let mapping;
   try { mapping = normalizeJiraEstimateMapping({ estimateFieldId: definition.settings?.jiraEstimateFieldId,
     estimateUnit: definition.settings?.jiraEstimateUnit }); }

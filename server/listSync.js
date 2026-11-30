@@ -176,7 +176,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           ...options, estimateMapping, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
-        else if (source.type === 'jira') await writeBackToJira(options);
+        else if (source.type === 'jira') await writeBackToJira({
+          ...options, estimateMapping,
+          assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
+        });
         else if (source.type === 'planka') await writeBackToPlanka(options);
         else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.

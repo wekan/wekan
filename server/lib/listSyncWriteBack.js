@@ -474,24 +474,28 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
 }
 
-export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent }) {
+export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping }) {
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const cloud = isJiraCloud(source.url);
-  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate'].includes(field));
+  const fields = (source.fields || ['title', 'description']).filter(field =>
+    ['title', 'description', 'dueDate'].includes(field) || (field === 'estimate' && estimateMapping));
   if (!fields.length) return;
-  const raw = await fetchJiraIssues({ ...source, fields }, credential);
+  const raw = await fetchJiraIssues({ ...source, fields, estimateFieldId: estimateMapping?.estimateFieldId }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
-  let { tasks } = parseJira(raw);
+  const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
+  let tasks = addSyncEstimates(parseJira(raw).tasks, raw, estimateMapping);
   if (fields.includes('dueDate')) tasks = addIssueDueDates('jira', raw, tasks);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1 },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1, customFields: 1 },
   }).fetchAsync();
-  const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields })) {
+  const datedCards = cards.map(card => ({ ...card, estimate: cardSyncEstimate(card, estimateMapping),
+    dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
+  const timeMappings = estimateMapping ? { estimate: estimateMapping } : {};
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
     const remoteFields = {};
@@ -511,13 +515,14 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       assertEquivalentDescription(body.description, canonicalDescription);
     }
     if (body.dueDate !== undefined) remoteFields.duedate = body.dueDate || null;
+    if (body.estimate !== undefined) remoteFields[estimateMapping.estimateFieldId] = body.estimate;
     if (!Object.keys(remoteFields).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'syncLastSource']) };
+      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'syncLastSource', ...(estimateMapping ? ['customFields'] : [])]) };
     await assertCurrent();
     const updated = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
-      return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+      return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     });
     if (!updated) continue;
     const changes = {};
@@ -525,7 +530,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (canonicalDescription !== undefined && card.description !== canonicalDescription) changes.description = canonicalDescription;
     if (Object.keys(changes).length) {
       await assertCurrent();
-      await Cards.updateAsync(selector, { $set: changes }, { trimStrings: false, removeEmptyStrings: false });
+      await fieldReadContext.exit(() => Cards.updateAsync(selector, { $set: changes }, { trimStrings: false, removeEmptyStrings: false }));
     }
   }
 }
