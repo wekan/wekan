@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Google Tasks**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/32892640b4bf78d601c1fb5b3c91da34f6b986db">Write synced task titles and notes back</a>. Thanks to xet7.</summary>
+
+WeKan → Google Tasks sends edits to selected text fields on active
+tasks. Sync keeps Google-managed links separate from notes and leaves
+edits on both sides as conflicts to review.
+
+</details>
+
 **Linear**
 
 <details>
