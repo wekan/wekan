@@ -53,6 +53,12 @@ to mirror issue links such as blocking and duplicates. Both issues need a
 synced card in that list. If a link disappears upstream, Sync removes it
 when Sync created it. Links added or restyled in WeKan are retained.
 
+For Asana, select **Subtasks** to load nested tasks and mirror their parent
+links between cards in the synced list. Parent links added in WeKan are
+preserved. If an Asana parent disappears while its child stays in the
+project, Sync first updates the child's parent links. The next run
+archives the missing parent if card archiving is enabled.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds

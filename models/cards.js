@@ -406,6 +406,7 @@ Cards.attachSchema(
     // "Comments, labels, state and files" (models/lib/listSyncIssueDetails.js):
     // the labels sync put on the card - the only ones it ever takes off - and
     // the issue's state upstream, which Board View / Version Control shows.
+    syncParentId: { type: String, optional: true },
     syncDependencyKeys: { type: Array, optional: true },
     'syncDependencyKeys.$': { type: String },
     syncLabelIds: { type: Array, optional: true },
@@ -1296,6 +1297,7 @@ Cards.helpers({
     delete cardData.syncSourceKey;
     delete cardData.syncLastSource;
     delete cardData.syncDependencyKeys;
+    delete cardData.syncParentId;
     delete cardData.syncClosedByWeKan;
 
     // Normalize customFields to ensure it's always an array

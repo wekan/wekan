@@ -127,6 +127,8 @@ export async function fetch(credentials, id, request, fields) {
   return { project, data: tasks };
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, ['description', 'dates']);
+export function fetchForSync(credentials, id, request, fields) {
+  const selected = ['description', 'dates'];
+  if (fields?.includes('subtasks')) selected.push('subtasks');
+  return fetch(credentials, id, request, selected);
 }

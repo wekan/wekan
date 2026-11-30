@@ -105,28 +105,32 @@ test('the import page offers the fetch form for every API service, secrets as pa
   await expect(page.locator('.api-import-fetch')).toHaveCount(0);
 });
 
-test('Linear List Sync offers a saved dependency field', async ({ page, user, board }) => {
-  const list = db.find('lists', { boardId: board.boardId })[0];
-  await loginWithToken(page, user.id, user.token);
-  await openBoard(page, board.boardId, board.slug);
-  await page.evaluate(listId => Meteor.callAsync('setListSyncSource', listId, {
-    type: 'linearapi', projectKey: '12ab0000-1234-1234-1234-123456789abc',
-    token: 'linear-fixture', fields: ['title', 'dependencies'],
-  }), list._id);
-  try {
-    const saved = db.findOne('lists', { _id: list._id });
-    expect(saved.syncSource.fields).toEqual(['title', 'dependencies']);
-    await page.evaluate(current => {
-      Popup.close();
-      Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
-        target: document.body, preventDefault() {}, stopPropagation() {} });
-    }, saved);
-    await expect(page.locator('.js-toggle-sync-field[data-field="dependencies"] .materialCheckBox'))
-      .toHaveClass(/is-checked/);
-  } finally {
-    db.deleteMany('listSyncCredentials', { listId: list._id });
-  }
-});
+for (const [service, type, projectKey, field] of [
+  ['Linear', 'linearapi', '12ab0000-1234-1234-1234-123456789abc', 'dependencies'],
+  ['Asana', 'asana', '20', 'subtasks'],
+]) {
+  test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
+    const list = db.find('lists', { boardId: board.boardId })[0];
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
+      type, projectKey, token: 'fixture', fields: ['title', field],
+    }), { listId: list._id, type, projectKey, field });
+    try {
+      const saved = db.findOne('lists', { _id: list._id });
+      expect(saved.syncSource.fields).toEqual(['title', field]);
+      await page.evaluate(current => {
+        Popup.close();
+        Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
+          target: document.body, preventDefault() {}, stopPropagation() {} });
+      }, saved);
+      await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"] .materialCheckBox`))
+        .toHaveClass(/is-checked/);
+    } finally {
+      db.deleteMany('listSyncCredentials', { listId: list._id });
+    }
+  });
+}
 
 for (const [key, fetched] of Object.entries(FETCHED)) {
   test(`what a ${key} fetch returns imports as a board through the page`, async ({ loggedInPage: page }) => {

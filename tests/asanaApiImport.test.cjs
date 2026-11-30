@@ -62,7 +62,7 @@ test('Asana lists projects and imports each page into the selected project secti
 });
 
 test('Asana traverses nested subtasks and keeps project-listed children only once', async () => {
-  const { fetch } = await import('../models/lib/apiImport/asana.js');
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/asana.js');
   const { parseAsana } = await import('../models/lib/externalParsers.js');
   const paths = [];
   const request = async url => {
@@ -86,6 +86,9 @@ test('Asana traverses nested subtasks and keeps project-listed children only onc
     ['21', undefined], ['22', '21'], ['23', '22'],
   ]);
   assert.deepEqual(paths.slice(-2), ['/api/1.0/tasks/21/subtasks', '/api/1.0/tasks/22/subtasks']);
+  const synced = parseAsana(await fetchForSync({ token: 'test' }, '20', request, ['subtasks']));
+  assert.deepEqual(synced.tasks.map(task => [task.ref, task.parent_ref]),
+    imported.tasks.map(task => [task.ref, task.parent_ref]));
   const inconsistent = async url => {
     const result = await request(url);
     if (new URL(url).pathname.endsWith('/tasks/22/subtasks')) {

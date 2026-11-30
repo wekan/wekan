@@ -50,7 +50,8 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { DEPENDENCY_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { writeBackToGitlab } from '/server/lib/listSyncWriteBack';
@@ -253,6 +254,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
 
   const merge = planSyncTextMerge(externalTasks, existingCards, estimateMapping, timeMappings);
   const plan = merge.conflicts.length ? null : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
+  const syncSourceSubtasks = SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks');
   const archiveConflicts = [];
   const creationConflicts = [];
   const creationTargets = new Map();
@@ -262,10 +264,29 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const byId = new Map(existingCards.map(card => [card._id, card]));
     // Inspect before any writes, including for assigned-only review. Do not
     // reveal subtask identifiers/content: only the visible parent is returned.
+    let deferArchives = false;
+    const incomingIds = syncSourceSubtasks ? new Set(parsed.tasks.map(task => String(task.externalId))) : null;
     for (const cardId of plan.toArchive) {
-      if (await Cards.findOneAsync({ parentId: cardId, archived: { $ne: true }, _id: { $nin: plan.toArchive } },
-        { fields: { _id: 1 } })) archiveConflicts.push({ cardId, externalId: String(byId.get(cardId).syncExternalId), field: 'archive' });
+      const selector = { parentId: cardId, archived: { $ne: true }, _id: { $nin: plan.toArchive } };
+      if (incomingIds && !conflictScope) {
+        const children = await Cards.find(selector, {
+          fields: { boardId: 1, listId: 1, syncSourceKey: 1, syncExternalId: 1, syncParentId: 1 },
+        }).fetchAsync();
+        if (!children.length) continue;
+        if (children.every(child => child.boardId === list.boardId && child.listId === list._id &&
+          child.syncSourceKey === sourceKey && child.syncParentId === cardId && incomingIds.has(child.syncExternalId))) {
+          // Let the subtask phase remove its old edge. The next run can
+          // safely archive that parent through the normal archive path.
+          deferArchives = true;
+          continue;
+        }
+      } else if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) {
+        continue;
+      }
+      archiveConflicts.push({ cardId, externalId: String(byId.get(cardId).syncExternalId), field: 'archive' });
     }
+    // Keep the full missing subtree together if any archive must wait.
+    if (deferArchives) plan.toArchive = [];
     if (!conflictScope && !archiveConflicts.length) {
       for (const task of plan.toCreate) {
         const target = await readSyncTarget(ListSyncTargets, list._id, sourceKey, task.externalId);
@@ -385,14 +406,19 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // after the run succeeded: its own step, so a failure in it is recorded and
   // retried next run, and never undoes the title / description sync.
   const withSourceDetails = async (result) => {
-    if (DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies')) {
+    const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
+    const subtasks = syncSourceSubtasks;
+    if (dependencies || subtasks) {
       try {
-        const dependenciesUpdated = await syncDependencies({ list, sourceKey, tasks: parsed.tasks, assertCurrent });
-        return { ...result, dependenciesUpdated };
+        const options = { list, sourceKey, tasks: parsed.tasks, assertCurrent };
+        return dependencies
+          ? { ...result, dependenciesUpdated: await syncDependencies(options) }
+          : { ...result, subtasksUpdated: await syncSubtasks(options) };
       } catch (e) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
-        const error = 'Dependencies did not finish; the next Sync tries again.';
+        const error = dependencies ? 'Dependencies did not finish; the next Sync tries again.'
+          : 'Subtasks did not finish; review the card hierarchy before retrying Sync.';
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });

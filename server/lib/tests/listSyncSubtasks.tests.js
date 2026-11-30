@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { Meteor } from 'meteor/meteor';
+import { DDP } from 'meteor/ddp';
+import { Random } from 'meteor/random';
+import Boards from '/models/boards';
+import Cards from '/models/cards';
+import Lists from '/models/lists';
+import Swimlanes from '/models/swimlanes';
+import ListSyncCredentials from '/models/listSyncCredentials';
+import ListSyncTargets from '/server/lib/listSyncTargets';
+import { syncOneList } from '/server/listSync';
+
+describe('List Sync Asana subtasks', function () {
+  this.timeout(60000);
+
+  it('mirrors parent changes, preserves local parents and defers an archive', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
+    const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
+    const pump = { gid: '21', name: 'Pump' };
+    const valve = { gid: '22', name: 'Valve', parent: { gid: '21' } };
+    const seal = { gid: '23', name: 'Seal' };
+    let tasks = [pump, valve, seal];
+    const fetchers = { asana: async () => ({ project: { name: 'Pumps' }, data: tasks }) };
+    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+    const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: `asana-${actor}`, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Pumps', permission: 'private', archived: false,
+        members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
+      await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
+      await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
+        type: 'asana', projectKey: '20',
+        token: 'fixture', fields: ['title', 'subtasks'],
+      }]));
+
+      const first = await run();
+      assert.equal(first.error, undefined, JSON.stringify(first));
+      assert.equal(first.subtasksUpdated, 1);
+      const pumpCard = await card('21');
+      const valveCard = await card('22');
+      const sealCard = await card('23');
+      assert.deepEqual(valveCard.parentIds, [pumpCard._id]);
+      assert.equal((await run()).subtasksUpdated, 0);
+
+      // A change between two parents must also work with no local parent to retain.
+      valve.parent = { gid: '23' };
+      assert.equal((await run()).subtasksUpdated, 1);
+      assert.deepEqual((await card('22')).parentIds, [sealCard._id]);
+      valve.parent = { gid: '21' };
+      assert.equal((await run()).subtasksUpdated, 1);
+
+      const local = Random.id();
+      await Cards.rawCollection().insertOne({ _id: local, title: 'Local parent', boardId, listId, swimlaneId });
+      await Cards.rawCollection().updateOne({ _id: valveCard._id }, { $push: { parentIds: local } });
+      valve.parent = { gid: '23' };
+      tasks = [valve, seal];
+      const moved = await run();
+      assert.equal(moved.subtasksUpdated, 1, JSON.stringify(moved));
+      assert.deepEqual((await card('22')).parentIds, [local, sealCard._id]);
+      assert.equal((await run()).archived, 1);
+      assert.equal((await card('21')).archived, true);
+    } finally {
+      await ListSyncTargets.rawCollection().deleteMany({ listId });
+      await ListSyncCredentials.rawCollection().deleteMany({ listId });
+      await Cards.rawCollection().deleteMany({ boardId });
+      await Lists.rawCollection().deleteOne({ _id: listId });
+      await Swimlanes.rawCollection().deleteOne({ _id: swimlaneId });
+      await Boards.rawCollection().deleteOne({ _id: boardId });
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+});

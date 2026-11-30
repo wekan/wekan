@@ -26,7 +26,7 @@ import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
-const { DEPENDENCY_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -73,7 +73,7 @@ Meteor.methods({
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
       fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-        'sprint', 'releases', 'dependencies')]),
+        'sprint', 'releases', 'dependencies', 'subtasks')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
     }));
@@ -156,7 +156,9 @@ Meteor.methods({
         ...(config.writeBack === true && WRITE_BACK_SOURCES.includes(source.type) ? { writeBack: true,
           writeBackSince: list.syncSource?.writeBack === true && list.syncSource.writeBackSince && oldKey === sourceKey
             ? list.syncSource.writeBackSince : new Date() } : {}),
-        fields: config.fields?.filter(field => field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) || ['title', 'description'],
+        fields: (config.fields || ['title', 'description']).filter(field =>
+          (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
+          (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type))),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
         ...(estimateMapping ? { estimateCustomFieldId: estimateMapping.localFieldId,
           estimateMappingIdentity: estimateMapping.identity,

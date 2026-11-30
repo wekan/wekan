@@ -43,7 +43,7 @@ import {
 // a source the backend would reject.
 import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 // The services WeKan imports from through their API, as Sync sources.
-import { DEPENDENCY_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 import { fromNow } from '/imports/lib/dateUtils';
@@ -935,7 +935,7 @@ function clearProjectLookup(tpl) {
   tpl.syncFinding.set(false);
 }
 
-const syncFieldLabel = field => ({ dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
+const syncFieldLabel = field => ({ subtasks: 'subtasks', dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
   originalEstimate: 'sync-original-time', remainingEstimate: 'sync-remaining-time',
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
@@ -947,6 +947,7 @@ const syncFieldChoices = type => (type === 'jira'
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
     : type === 'openproject' ? ['title', 'description', 'spentTime', 'sprint', 'releases']
     : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
+    : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);

@@ -452,12 +452,13 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
   // imports are not there yet when the table below is built in a test.
   return async (syncSource, credential) => {
     if (inGrain()) throw new Error('Sync from this service is not available in Sandstorm.');
-    const { apiSyncCredentials, DEPENDENCY_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+    const { apiSyncCredentials, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
     const { cleanApiImportCredentials } = require('/models/lib/apiImportServices');
     const sign = cleanApiImportCredentials(type, apiSyncCredentials(type, syncSource, credential));
     try {
       const api = client();
-      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? [syncSource.fields] : []));
+      const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) ? [syncSource.fields] : [];
+      return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);
     } catch (error) {
       throw syncFetchError(error);
     }

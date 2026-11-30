@@ -1,4 +1,4 @@
-const { DEPENDENCY_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
@@ -12,8 +12,11 @@ function syncCoverage(parsed, source) {
   for (const task of parsed.tasks) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || !hasValue(value)) continue;
-      const supported = SYNC_FIELDS.includes(field) || (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
-      if (supported && selected.has(field)) continue;
+      const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
+      const part = parent ? 'subtasks' : field;
+      const supported = SYNC_FIELDS.includes(field) || parent ||
+        (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
+      if (supported && selected.has(part)) continue;
       const reason = supported ? 'excluded' : 'unmapped';
       const key = `${reason}:${field}`;
       const row = counts.get(key) || { field: field.slice(0, 200), reason, count: 0 };
