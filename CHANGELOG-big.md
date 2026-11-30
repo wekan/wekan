@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c9cc24565631ad63c3cdad363d713fc5b2d11589">Write selected card titles and due dates back to Jira</a>. Thanks to xet7.</summary>
+
+Enable WeKan → Jira with Title or Due Date selected. WeKan checks current
+Jira field values before sending changes, including due date removals.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
