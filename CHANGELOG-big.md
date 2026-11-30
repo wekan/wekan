@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/34b82299bd9d435f5fc87d0f048bb180d8ac5e95">Export Data Health board structure findings to CSV</a>. Thanks to xet7.</summary>
+
+Data Health offers a CSV of orphaned lists and swimlanes, invalid list
+bindings, nonfinite sort values and cards missing their archived flag.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3fee8422420cdb9e1408f92b60ca52b1bad7f0af">Export Data Health custom field findings to CSV</a>. Thanks to xet7.</summary>
 
 Data Health offers a CSV of custom fields with missing board references
