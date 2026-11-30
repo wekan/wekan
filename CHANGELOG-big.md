@@ -314,6 +314,14 @@ from an entry with an invalid calendar date and report the missing date.
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/708c7a2dac0d2ef5eb16465d1d167d493b195bf5">Share API service availability across import and List Sync</a>. Thanks to xet7.</summary>
+
+The API import form and List Sync project picker read the same service
+registry. Services marked as Sync-only are available for project lookup.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/abfc5569741dc776fac21cc98cc2bc5fbaca0cf8">Share List Sync field capabilities between settings and storage</a>. Thanks to xet7.</summary>
 
 The field picker, save method and schema use the same list of supported
