@@ -410,6 +410,16 @@ const DATASETS = Object.freeze({
       ['discarding', r => yesNo(r.discarding)],
     ],
   },
+  'sync-rule-email-attempts': {
+    columns: [
+      ['command id', r => r.commandId],
+      ['invocation id', r => r.invocationId],
+      ['attempt id', r => r.attemptId],
+      ['status', r => r.status],
+      ['started at', r => r.startedAt],
+      ['finished at', r => r.finishedAt],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },

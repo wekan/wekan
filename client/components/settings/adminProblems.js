@@ -1898,6 +1898,7 @@ Template.syncRuleEmailRecoveryReports.helpers({
     return { header: buildHeader([{ labelKey: 'rule-email-recovery-identifiers' }, { labelKey: 'status' },
       { labelKey: 'rule-email-recovery-started' }, { labelKey: 'rule-email-recovery-finished' }, { labelKey: 'actions' }]),
       rowTemplate: 'syncRuleEmailRecoveryRow', emptyKey: 'rule-email-recovery-empty',
+      csvLinks: adminCsvLinks([{ name: 'sync-rule-email-attempts', labelKey: 'export-csv' }]),
       docs: result.rows.map(row => ({ ...row, statusLabel: `rule-email-recovery-${row.status}`,
         canReview: row.status === 'unconfirmed' && !!row.commandId,
         startedText: row.startedAt ? formatDate(row.startedAt) : '—', finishedText: row.finishedAt ? formatDate(row.finishedAt) : '—' })),

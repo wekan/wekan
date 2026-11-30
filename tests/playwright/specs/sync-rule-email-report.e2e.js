@@ -33,7 +33,7 @@ test('only administrators can read bounded rule-email attempt metadata through D
 
 for (const language of ['en', 'ku', 'ckb', 'tt', 'so', 'ny', 'mi', 'sm', 'tk_TM', 'yi', 'bho', 'mai', 'or_IN', 'kok', 'pap', 'ary', 'st', 'tn', 'nso', 'zu', 'zu-ZA', 'xh', 'ss', 'nd', 'ts', 've', 'bi', 'tpi', 'fj', 'to', 'haw', 'om', 'rw', 'rn', 'lg', 'wa', 'wa-RR', 'ace', 'gv', 'se', 've-CC', 'rup', 'ak', 'bm', 'ee', 'wo', 'ff', 'ks', 'bua', 'cv', 'sah', 'bo', 'dz', 'ti', 'qu', 'ay', 'gn', 've-PP', 'vo', 'tlh', 'nah', 'wal', 'zgh', 'iu', 'tig', 'chr']) {
 const locale = require(`../../../imports/i18n/data/${language}.i18n.json`);
-test(`administrator filters, pages and refreshes rule email attempts in Recovery (${language})`, async ({ page, adminUser }) => {
+test(`administrator filters, pages and refreshes rule email attempts in Recovery (${language})`, async ({ page, adminUser, user }) => {
   const prefix = randomBytes(12).toString('hex');
   const ids = Array.from({ length: 13 }, (_, i) => `${prefix}${i.toString(16).padStart(40, '0')}`);
   for (const [i, id] of ids.entries()) db.insertOne('listSyncRuleEmailAttempts', {
@@ -70,6 +70,20 @@ test(`administrator filters, pages and refreshes rule email attempts in Recovery
     await expect(rows).toHaveCount(2);
     await expect(panel).not.toContainText('private body');
     await expect(panel).not.toContainText('address@example.org');
+    if (language === 'en') {
+      const link = panel.locator('[data-dataset="sync-rule-email-attempts"]');
+      await expect(link).toBeVisible();
+      const url = await link.getAttribute('href');
+      const response = await page.request.get(url);
+      expect(response.status()).toBe(200);
+      const csv = await response.text();
+      expect(csv).toContain('command id,invocation id,attempt id,status,started at,finished at');
+      for (const id of ids) expect(csv).toContain(id);
+      expect(csv).toContain(',unconfirmed,');
+      expect(csv).toContain(',sent,');
+      expect(csv).not.toMatch(/private body|address@example\.org/);
+      expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
+    }
     await search.fill(`${prefix}missing`); await search.press('Enter');
     await expect(rows).toHaveCount(0);
     await expect(panel).toContainText(locale['rule-email-recovery-empty']);

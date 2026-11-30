@@ -29,6 +29,7 @@ const { activityNotificationReport } = require('/server/lib/activityNotification
 const { emailOutboxCsvRows } = require('/server/lib/emailOutboxReport');
 const { interruptedRunCsvRows } = require('/server/lib/importRuns');
 const { stuckOperationsCsvRows } = require('/server/lib/listSyncStuck');
+const { syncRuleEmailCsvRows } = require('/server/lib/syncRuleEmailReport');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -187,6 +188,13 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     const report = { operations: collection('listSyncOperations'), discards: collection('listSyncOperationDiscards'),
       inspect: inspectListSyncOperation, limit: MAX_ROWS };
     for await (const row of stuckOperationsCsvRows(report)) {
+      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+    }
+    res.end();
+    return;
+  }
+  if (match[1] === 'sync-rule-email-attempts') {
+    for await (const row of syncRuleEmailCsvRows(collection('listSyncRuleEmailAttempts'), MAX_ROWS)) {
       if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
     }
     res.end();
