@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/51fe700691c3e84a5d550d3b90cd095cd194ffe0">Import Jira and OpenProject JSON into existing board scopes</a>. Thanks to xet7.</summary>
+
+The card, list and swimlane import menus accept Jira and OpenProject JSON.
+They place new cards alongside the selection and preserve comments,
+checklists and relationships within the file.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fff267b06c49bbaf159b7e6087351bbb7761951d">Restore card links in scoped WeKan imports</a>. Thanks to xet7.</summary>
 
 The selected subtask and dependency fields are restored between cards
