@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7d0520c163bca88c2a79970eb6991bfa435d0b80">Export Cards, Files and Rules reports as CSV</a>. Thanks to xet7.</summary>
+
+Download card placement and membership, attachment metadata, and rule
+trigger and action IDs from the respective reports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cf71248e78bbdfd751fdd5bb5d77ace8f1da1fc1">Export Broken Cards as CSV</a>. Thanks to xet7.</summary>
 
 Use the report's card selection and include full titles and placement
