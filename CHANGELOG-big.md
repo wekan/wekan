@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a0239f1c491ca990998ca8dbf6f0e6d0038055e3">Preserve nested lists in Jira descriptions</a>. Thanks to xet7.</summary>
+
+Write nested bullet and numbered lists to Jira Cloud or Data Center.
+Jira Cloud import and Sync also preserve the starting list number.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c3739f7091bcce224fa1a0e514c2c58f0d3f237c">Write supported descriptions back to Jira Data Center</a>. Thanks to xet7.</summary>
 
 Send supported Markdown edits as Jira wiki markup. Preserve the Jira
