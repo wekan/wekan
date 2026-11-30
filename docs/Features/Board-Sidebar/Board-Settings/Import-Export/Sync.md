@@ -140,6 +140,14 @@ For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.
 
+For OpenProject, **Original time estimate** and **Remaining time estimate**
+mirror the work package's estimated and remaining work in hours. Each
+selected field needs exactly one numeric board field named
+`Estimated time (hours)` or `Remaining time (hours)`, respectively. An
+OpenProject import creates these fields when the source has estimate values.
+An explicit empty estimate clears the mapped value. Omitted estimates leave
+it in place, and simultaneous edits are reviewed as Sync conflicts.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

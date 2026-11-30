@@ -1,3 +1,4 @@
+import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -423,14 +424,7 @@ export function parseNextcloudDeck(data) {
 // (_embedded.schemas, per the API's resource-schema concept); comments,
 // relations, watchers and attachments are read when embedded on a work
 // package, since the collection itself only links to them.
-// ISO 8601 duration as hours; OpenProject uses PT..H..M and P..D for days.
-export function isoDurationHours(value, precision = 100) {
-  if (typeof value !== 'string') return undefined;
-  const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value);
-  if (!m || value === 'P' || value === 'PT') return undefined;
-  const [, d = 0, h = 0, min = 0, sec = 0] = m;
-  return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
-}
+export { isoDurationHours };
 
 function halTitle(link) {
   if (Array.isArray(link)) return link.map(halTitle).filter(Boolean).join(', ') || undefined;
@@ -551,9 +545,9 @@ export function parseOpenProject(data) {
         ? link.map(halTitle).filter(Boolean) : halTitle(link));
     });
     const estimated = isoDurationHours(wp.estimatedTime);
-    if (estimated !== undefined) custom['Estimated time (hours)'] = estimated;
+    if (estimated !== undefined) custom[OPENPROJECT_TIME_FIELDS.originalEstimate.name] = estimated;
     const remaining = isoDurationHours(wp.remainingTime);
-    if (remaining !== undefined) custom['Remaining time (hours)'] = remaining;
+    if (remaining !== undefined) custom[OPENPROJECT_TIME_FIELDS.remainingEstimate.name] = remaining;
     if (typeof wp.percentageDone === 'number') custom['Progress (%)'] = wp.percentageDone;
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
     if (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0) {

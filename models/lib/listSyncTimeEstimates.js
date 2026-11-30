@@ -1,9 +1,14 @@
 'use strict';
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS } = require('./openProjectDurations');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
 };
+function syncTimeFieldSelector(type) {
+  return type === 'openproject' ? { name: { $in: Object.values(OPENPROJECT_TIME_FIELDS).map(spec => spec.name) } }
+    : { 'settings.jiraTimeField': { $in: ['original', 'remaining'] } };
+}
 function invalid(message) {
   const error = new Error(message); error.code = 'sync-time-estimate-invalid'; throw error;
 }
@@ -11,13 +16,20 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
   const mappings = {};
   for (const [field, spec] of Object.entries(TIME_FIELDS)) {
     if (!source.fields?.includes(field)) continue;
-    const matches = definitions.filter(definition => definition.type === 'number' && definition.settings?.jiraTimeField === spec.key);
-    if (source.type !== 'jira' || matches.length !== 1) {
+    const openProject = source.type === 'openproject' ? OPENPROJECT_TIME_FIELDS[field] : undefined;
+    const matches = definitions.filter(definition => definition.type === 'number' &&
+      (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
+    if (openProject && matches.length !== 1) {
+      invalid(`Sync ${field} requires exactly one OpenProject numeric field named "${openProject.name}" on this board.`);
+    }
+    if (!openProject && (source.type !== 'jira' || matches.length !== 1)) {
       invalid(`Sync ${field} requires exactly one imported Jira ${spec.key} time field on this board.`);
     }
     const localFieldId = matches[0]._id;
     if (typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) invalid('Sync estimate mappings must use distinct valid local fields.');
-    mappings[field] = { ...spec, localFieldId, identity: JSON.stringify([localFieldId, spec.key, 'hours']) };
+    mappings[field] = openProject
+      ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, 'hours']) }
+      : { ...spec, localFieldId, identity: JSON.stringify([localFieldId, spec.key, 'hours']) };
   }
   return mappings;
 }
@@ -26,10 +38,24 @@ const timeMappingIdentities = mappings => Object.fromEntries(Object.entries(mapp
 // Import normalization omits unavailable totals; Sync must distinguish that
 // from a field deliberately cleared upstream. Never parse localized durations.
 function addSyncTimeEstimates(tasks, raw, mappings) {
+  if (!Object.keys(mappings).length) return tasks;
+  const openProject = Object.values(mappings).some(mapping => mapping.remote);
+  const packages = new Map(openProject
+    ? (raw._embedded?.elements || []).map(item => [String(item.id), item]) : []);
   const issues = new Map((Array.isArray(raw) ? raw : raw.issues || []).map(issue => [String(issue.key), issue.fields || {}]));
   return tasks.map(task => {
     const result = { ...task }, source = issues.get(String(task.externalId)) || {};
     for (const [field, mapping] of Object.entries(mappings)) {
+      if (mapping.remote) {
+        const value = packages.get(String(task.externalId))?.[mapping.remote];
+        if (value === undefined) continue;
+        const hours = value === null ? null : isoDurationHours(value, 3600);
+        if (hours !== null && (!Number.isFinite(hours) || hours > 1e12)) {
+          invalid(`Invalid OpenProject ${mapping.remote}: expected an ISO 8601 duration or null.`);
+        }
+        result[field] = hours;
+        continue;
+      }
       const tracking = source.timetracking || {};
       const value = Object.hasOwn(tracking, mapping.nested) ? tracking[mapping.nested] : source[mapping.flat];
       if (value === undefined) continue;
@@ -67,4 +93,4 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
   }
   return result;
 }
-module.exports = { TIME_FIELDS, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges };
+module.exports = { TIME_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges };

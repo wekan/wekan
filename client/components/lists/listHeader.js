@@ -945,7 +945,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate']
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
@@ -1112,7 +1112,9 @@ Template.listSyncPopup.helpers({
         name: `${field.name} (${field.settings.jiraEstimateFieldId}, ${field.settings.jiraEstimateUnit})` }));
   },
   syncTimeEnabled() {
-    return Template.instance().selectedSyncFields.get().some(field => ['originalEstimate', 'remainingEstimate'].includes(field));
+    const tpl = Template.instance();
+    return tpl.selectedSyncType.get() === 'jira' &&
+      tpl.selectedSyncFields.get().some(field => ['originalEstimate', 'remainingEstimate'].includes(field));
   },
   syncPlanningEnabled() {
     return Template.instance().selectedSyncFields.get().some(field => ['sprint', 'releases'].includes(field));

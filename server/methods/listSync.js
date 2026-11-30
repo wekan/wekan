@@ -14,7 +14,7 @@ import Cards from '/models/cards';
 import CustomFields from '/models/customFields';
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
-const { TIME_FIELDS, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
+const { TIME_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import { assertSyncUrlAllowed } from '/server/lib/listSyncFetch';
@@ -112,7 +112,7 @@ Meteor.methods({
           config.estimateCustomFieldId && await CustomFields.findOneAsync({
             _id: config.estimateCustomFieldId, boardIds: list.boardId }));
         if (source) timeMappings = syncTimeMappings(config, config.fields?.some(field => Object.hasOwn(TIME_FIELDS, field))
-          ? await CustomFields.find({ boardIds: list.boardId, 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }).fetchAsync() : [], estimateMapping);
+          ? await CustomFields.find({ boardIds: list.boardId, ...syncTimeFieldSelector(config.type) }).fetchAsync() : [], estimateMapping);
       } catch (error) { throw new Meteor.Error('invalid-sync-source', error.message); }
       // Before replacing or clearing a legacy configuration, retain its identity
       // on its cards. Never infer an old card's project from the NEW config.

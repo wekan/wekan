@@ -7,10 +7,14 @@ const call = (page, name, ...args) => page.evaluate(async ({ name, args }) => {
   try { return await Meteor.callAsync(name, ...args); }
   catch (error) { throw new Error(error.reason || error.message); }
 }, { name, args });
-let server, base, fields;
+let server, base, fields, openProjectFields;
 test.beforeAll(async () => {
-  server = http.createServer((_req, res) => {
+  server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (req.url.startsWith('/api/v3/projects/time/work_packages?')) {
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 14, subject: 'Planned work', ...openProjectFields }] } }));
+      return;
+    }
     res.end(JSON.stringify({ startAt: 0, total: 1, issues: [{ key: 'TIME-1', fields: { summary: 'Time estimates', ...fields } }] }));
   });
   // Where WeKan can reach it, in Docker on macOS too (helpers/reachable-server.cjs).
@@ -95,4 +99,44 @@ test('time estimate settings reject missing, foreign and ambiguous mappings', as
     await expect(call(page, 'setListSyncSource', listId, config)).rejects.toThrow('exactly one');
     expect((await call(page, 'syncListNow', listId)).error).toContain('exactly one');
   } finally { db.deleteMany('customFields', { _id: { $in: [id, `${id}-duplicate`] } }); }
+});
+
+test('OpenProject syncs estimated and remaining work in hours', async ({ page, user, board }) => {
+  const listId = board.listIds[0], ids = ['estimate', 'remaining'].map(key => `${listId}-${key}`);
+  for (const [index, name] of ['Estimated time (hours)', 'Remaining time (hours)'].entries()) {
+    db.insertOne('customFields', { _id: ids[index], boardIds: [board.boardId], type: 'number', name });
+  }
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    const config = { type: 'openproject', url: base, projectKey: 'time', token: 'local-test-token' };
+    await call(page, 'setListSyncSource', listId, config);
+    await page.evaluate(list => {
+      Popup.close(); Popup.open('listSync', { dataContext: list })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, db.findOne('lists', { _id: listId }));
+    await page.locator('.js-toggle-sync-field[data-field="originalEstimate"]').click();
+    await page.locator('.js-toggle-sync-field[data-field="remainingEstimate"]').click();
+    await page.locator('.js-list-sync-save').click();
+    await expect.poll(() => db.findOne('lists', { _id: listId }).syncSource.fields).toContain('remainingEstimate');
+    const card = () => db.findOne('cards', { listId, syncExternalId: '14' });
+    openProjectFields = { estimatedTime: 'PT2H30M', remainingTime: 'PT0S' };
+    expect((await call(page, 'previewListSync', listId)).preview.items[0].fields)
+      .toEqual(expect.arrayContaining(['originalEstimate', 'remainingEstimate']));
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0 }]);
+    openProjectFields = { remainingTime: 'PT45M' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0.75 }]);
+    openProjectFields = { estimatedTime: null, remainingTime: 'PTNotValid' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('ISO 8601') });
+    expect(card().customFields).toEqual([{ _id: ids[0], value: 2.5 }, { _id: ids[1], value: 0.75 }]);
+    openProjectFields = { estimatedTime: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toEqual([{ _id: ids[1], value: 0.75 }]);
+  } finally {
+    openProjectFields = undefined;
+    db.deleteMany('customFields', { _id: { $in: ids } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
 });

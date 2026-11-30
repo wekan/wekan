@@ -224,7 +224,7 @@ OpenProject to a WeKan list. What is left:
   read-only section separate from WeKan billing, with a count when older entries
   exceed the display limit. Viewing older entries, other work package fields
   in Sync and custom field types without a WeKan equivalent remain open. Linked OpenProject sprints and
-  versions and total spent time are available in List Sync. Jira and OpenProject Sync
+  versions, total spent time, estimated work and remaining work are available in List Sync. Jira and OpenProject Sync
   can also mirror selected due dates. OpenProject can mirror start dates,
   and both can mirror dependencies
   within the synced list. Both can also mirror parent-child hierarchy.

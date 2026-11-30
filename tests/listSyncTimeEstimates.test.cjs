@@ -64,3 +64,23 @@ test('source coverage recognizes selected time fields and labels the unused flat
   assert.ok(report.rows.some(row => row.path.endsWith('/timeoriginalestimate') && row.reason === 'fallback'));
   assert.ok(!report.rows.some(row => row.path.endsWith('/originalEstimateSeconds') && row.reason === 'unmapped'));
 });
+
+test('OpenProject estimates use imported numeric fields and distinguish zero, null and omission', () => {
+  const source = { type: 'openproject', fields: ['originalEstimate', 'remainingEstimate'] };
+  const definitions = Object.values(require('../models/lib/openProjectDurations').OPENPROJECT_TIME_FIELDS).map(({ name }, index) => ({
+    _id: String(index), type: 'number', name,
+  }));
+  const mappings = time.syncTimeMappings(source, definitions);
+  const apply = fields => time.addSyncTimeEstimates([{ externalId: '14' }],
+    { _embedded: { elements: [{ id: 14, ...fields }] } }, mappings)[0];
+  assert.deepEqual(apply({ estimatedTime: 'PT2H15M', remainingTime: 'PT0S' }),
+    { externalId: '14', originalEstimate: 2.25, remainingEstimate: 0 });
+  assert.deepEqual(apply({ remainingTime: null }), { externalId: '14', remainingEstimate: null });
+  assert.throws(() => apply({ estimatedTime: '8 hours' }), /ISO 8601/);
+  assert.throws(() => time.syncTimeMappings(source, [...definitions, definitions[0]]), /exactly one/);
+  const raw = { _embedded: { elements: [{ id: 14, estimatedTime: 'PT1H', remainingTime: 'PT0S' }] } };
+  const rows = describeSyncSourceCoverage('openproject', raw, source.fields, null, mappings).rows;
+  assert.deepEqual(rows.filter(row => row.reason === 'converted').map(row => row.path), [
+    '/_embedded/elements/*/estimatedTime', '/_embedded/elements/*/remainingTime',
+  ]);
+});
