@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1d2267984fcdd851485ca2283658cedfc1a65e74">Mirror work package start dates</a>. Thanks to xet7.</summary>
+
+Select Start Date to mirror scheduled starts on synced cards. Empty dates
+clear the card's date. Omitted dates preserve it, and conflicting local
+edits can be reviewed in Sync.
+
+</details>
+
 **Redmine List Sync**
 
 <details>
