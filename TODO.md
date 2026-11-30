@@ -231,7 +231,6 @@ OpenProject to a WeKan list. What is left:
   available in List Sync. The work estimates and story points can also be
   written back to OpenProject. Jira and OpenProject Sync
   can also mirror selected due dates. OpenProject can mirror start dates.
-  Mirroring the separate descendant start and due dates is still open.
   Both can mirror dependencies
   within the synced list. Both can also mirror parent-child hierarchy.
   Each remaining record is

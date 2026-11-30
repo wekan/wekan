@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
-  'derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone',
+  'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone',
   'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -25,7 +25,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
       spentTime: mapped('spentTime', true), estimatedTime: mapped(timeMappings.originalEstimate ? 'originalEstimate' : 'custom_fields', true),
       remainingTime: mapped(timeMappings.remainingEstimate ? 'remainingEstimate' : 'custom_fields', true), percentageDone: mapped(timeMappings.progress ? 'progress' : 'custom_fields'),
-      derivedStartDate: mapped('custom_fields', true), derivedDueDate: mapped('custom_fields', true),
+      derivedStartDate: mapped(timeMappings.derivedStartDate ? 'derivedStartDate' : 'custom_fields', true),
+      derivedDueDate: mapped(timeMappings.derivedDueDate ? 'derivedDueDate' : 'custom_fields', true),
       derivedEstimatedTime: mapped(timeMappings.derivedEstimatedTime ? 'derivedEstimatedTime' : 'custom_fields', true),
       derivedRemainingTime: mapped(timeMappings.derivedRemainingTime ? 'derivedRemainingTime' : 'custom_fields', true),
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),

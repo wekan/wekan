@@ -1,11 +1,14 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES } = require('./openProjectDurations');
+const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
 };
 const OPENPROJECT_READ_ONLY_FIELDS = {
+  ...Object.fromEntries(Object.entries(OPENPROJECT_DERIVED_DATES)
+    .map(([remote, name]) => [remote, { remote, name, unit: 'date' }])),
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
@@ -26,10 +29,10 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     if (readOnly && source.type !== 'openproject') invalid(`Sync ${field} requires an OpenProject source.`);
     const openProject = source.type === 'openproject'
       ? (readOnly || OPENPROJECT_TIME_FIELDS[field]) : undefined;
-    const matches = definitions.filter(definition => definition.type === 'number' &&
+    const matches = definitions.filter(definition => definition.type === (readOnly?.unit === 'date' ? 'date' : 'number') &&
       (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
     if (openProject && matches.length !== 1) {
-      invalid(`Sync ${field} requires exactly one OpenProject numeric field named "${openProject.name}" on this board.`);
+      invalid(`Sync ${field} requires exactly one OpenProject ${readOnly?.unit === 'date' ? 'date' : 'numeric'} field named "${openProject.name}" on this board.`);
     }
     if (!openProject && (source.type !== 'jira' || matches.length !== 1)) {
       invalid(`Sync ${field} requires exactly one imported Jira ${spec.key} time field on this board.`);
@@ -62,6 +65,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
       if (mapping.remote) {
         const value = packages.get(String(task.externalId))?.[mapping.remote];
         if (value === undefined) continue;
+        if (mapping.unit === 'date') {
+          if (value !== null && !isCalendarDate(value)) invalid(`Invalid OpenProject ${mapping.remote}: expected a calendar date or null.`);
+          result[field] = value;
+          continue;
+        }
         if (mapping.unit === 'percent' || field === 'progress') {
           if (value !== null && (!Number.isInteger(value) || value < 0 || value > 100)) {
             invalid(`Invalid OpenProject ${mapping.remote}: expected an integer from 0 to 100 or null.`);
@@ -88,7 +96,15 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
   });
 }
 function cardSyncTimes(card, mappings) {
-  return Object.fromEntries(Object.entries(mappings).map(([field, mapping]) => [field, cardSyncEstimate(card, mapping)]));
+  return Object.fromEntries(Object.entries(mappings).map(([field, mapping]) => {
+    if (mapping.unit !== 'date') return [field, cardSyncEstimate(card, mapping)];
+    const values = (card.customFields || []).filter(entry => entry._id === mapping.localFieldId);
+    const value = values[0]?.value === '' ? null : values[0]?.value ?? null;
+    if (values.length > 1 || (value !== null && (!(value instanceof Date) || !Number.isFinite(value.getTime())))) {
+      invalid(`Invalid local OpenProject ${field} date.`);
+    }
+    return [field, value === null ? null : value.toISOString().slice(0, 10)];
+  }));
 }
 function syncTimeBaseline(task, mappings) {
   const baseline = {};
@@ -104,7 +120,8 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
     const { [field]: value, ...rest } = result;
     if (!timeMappings[field]) invalid('Missing Sync time estimate mapping.');
     const current = { customFields: result.customFields || card?.customFields || [] };
-    result = { ...rest, ...estimateChanges({ estimate: value }, current, timeMappings[field]) };
+    const mapped = timeMappings[field].unit === 'date' && value !== null ? new Date(`${value}T00:00:00.000Z`) : value;
+    result = { ...rest, ...estimateChanges({ estimate: mapped }, current, timeMappings[field]) };
   }
   for (const [field, stored] of [['dueDate', 'dueAt'], ['startDate', 'startAt']]) {
     if (!Object.hasOwn(result, field)) continue;

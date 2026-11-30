@@ -179,6 +179,11 @@ the corresponding name. Each total includes the work package and its
 descendants. Changes flow from OpenProject to WeKan. Null clears the field
 and an omitted total leaves it intact.
 
+To mirror the schedule calculated from descendants, select **Derived start
+date** or **Derived due date**. Each requires a board-visible date field with
+the matching name. Sync applies these values to those fields. Null clears the
+date and an omitted value leaves it intact.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

@@ -1,4 +1,5 @@
-import { MAPPED_FIELDS } from './listSyncTimeEstimates.js';
+import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } from './listSyncTimeEstimates.js';
 // List sync reconcile (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md, #Priority-1 of the
 // import/export/sync audit): pure diff between the CURRENT items an external
 // tracker (Jira, GitHub, GitLab, Gitea...) reports for a list and the WeKan
@@ -45,7 +46,11 @@ export function validateListSyncTasks(tasks) {
     if (task.dueComplete !== undefined && typeof task.dueComplete !== 'boolean') throw new Error('Invalid Sync due completion');
     if (task.spentTime !== undefined && (typeof task.spentTime !== 'number' || !Number.isFinite(task.spentTime) || task.spentTime < 0)) throw new Error('Invalid sync spent time');
     for (const field of [...MAPPED_FIELDS]) {
-      if (task[field] !== undefined && task[field] !== null && (typeof task[field] !== 'number' || !Number.isFinite(task[field]) || task[field] < 0 || task[field] > 1e12)) throw new Error(`Invalid sync ${field}`);
+      const value = task[field];
+      if (value == null) continue;
+      const valid = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit === 'date' ? isCalendarDate(value)
+        : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
+      if (!valid) throw new Error(`Invalid sync ${field}`);
     }
     if (task.estimate !== undefined && task.estimate !== null && (typeof task.estimate !== 'number' || !Number.isFinite(task.estimate) || task.estimate < 0 || task.estimate > 1e12)) throw new Error('Invalid sync estimate');
     for (const field of ['title', 'description', 'column_name']) {

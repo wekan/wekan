@@ -217,16 +217,18 @@ test('OpenProject syncs story points into a chosen board field', async ({ page, 
   }
 });
 
-test('OpenProject syncs descendant totals into numeric board fields', async ({ page, user, board }) => {
+test('OpenProject syncs descendant totals and dates into board fields', async ({ page, user, board }) => {
   const listId = board.listIds[0];
   const names = {
     derivedEstimatedTime: 'Total estimated time (hours)',
     derivedRemainingTime: 'Total remaining time (hours)',
     derivedPercentageDone: 'Total progress (%)',
+    derivedStartDate: 'Derived start date',
+    derivedDueDate: 'Derived due date',
   };
   const ids = Object.fromEntries(Object.keys(names).map(field => [field, `${listId}-${field}`]));
   for (const [field, name] of Object.entries(names)) {
-    db.insertOne('customFields', { _id: ids[field], boardIds: [board.boardId], type: 'number', name });
+    db.insertOne('customFields', { _id: ids[field], boardIds: [board.boardId], type: field.endsWith('Date') ? 'date' : 'number', name });
   }
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   try {
@@ -247,8 +249,10 @@ test('OpenProject syncs descendant totals into numeric board fields', async ({ p
     await expect.poll(() => db.findOne('lists', { _id: listId }).syncSource.fields)
       .toEqual(expect.arrayContaining(Object.keys(names)));
 
-    openProjectFields = { derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100 };
+    openProjectFields = { derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
+      derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02' };
     const preview = await call(page, 'previewListSync', listId);
+    expect(preview.error, 'Sync preview error').toBeUndefined();
     expect(preview.preview.items[0].fields).toEqual(expect.arrayContaining(Object.keys(names)));
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     const values = () => db.findOne('cards', { listId, syncExternalId: '14' }).customFields;
@@ -256,14 +260,18 @@ test('OpenProject syncs descendant totals into numeric board fields', async ({ p
       { _id: ids.derivedEstimatedTime, value: 5.5 },
       { _id: ids.derivedRemainingTime, value: 0 },
       { _id: ids.derivedPercentageDone, value: 100 },
+      { _id: ids.derivedStartDate, value: '2028-02-29T00:00:00.000Z' },
+      { _id: ids.derivedDueDate, value: '2028-03-02T00:00:00.000Z' },
     ]));
 
-    openProjectFields = { derivedRemainingTime: null, derivedPercentageDone: 75 };
+    openProjectFields = { derivedRemainingTime: null, derivedPercentageDone: 75, derivedDueDate: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
-    expect(values()).toEqual([
+    expect(values()).toHaveLength(3);
+    expect(values()).toEqual(expect.arrayContaining([
       { _id: ids.derivedEstimatedTime, value: 5.5 },
       { _id: ids.derivedPercentageDone, value: 75 },
-    ]);
+      { _id: ids.derivedStartDate, value: '2028-02-29T00:00:00.000Z' },
+    ]));
   } finally {
     openProjectFields = undefined;
     db.deleteMany('customFields', { _id: { $in: Object.values(ids) } });

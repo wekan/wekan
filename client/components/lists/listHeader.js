@@ -1,4 +1,4 @@
-import { OPENPROJECT_ROLLUP_NAMES } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES } from '/models/lib/openProjectDurations';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { relativePosition } from '/models/lib/relativePosition';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -941,13 +941,14 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
-const syncFieldText = field => OPENPROJECT_ROLLUP_NAMES[field] || TAPi18n.__(syncFieldLabel(field));
+const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES };
+const syncFieldText = field => openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
 // The fields each source can sync: planning only where its issues carry it
 // (models/lib/listSyncPlanning.js SOURCE_PLANNING).
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', ...Object.keys(OPENPROJECT_ROLLUP_NAMES), 'estimate']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', ...Object.keys(openProjectDerivedNames), 'estimate']
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),

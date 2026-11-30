@@ -117,3 +117,19 @@ test('OpenProject rollups preserve missing, zero and null and validate their map
   assert.throws(() => time.syncTimeMappings({ ...source, type: 'jira' }, defs), /requires an OpenProject source/);
   assert.throws(() => time.syncTimeMappings(source, defs.map(def => ({ ...def, adminOnly: true }))), /board-visible/);
 });
+
+test('OpenProject derived dates map to date fields and reject invalid calendar days', () => {
+  const source = { type: 'openproject', fields: ['derivedStartDate'] };
+  const definitions = [{ _id: 'start', name: 'Derived start date', type: 'date' }];
+  const mappings = time.syncTimeMappings(source, definitions);
+  const read = value => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, derivedStartDate: value }] } }, mappings)[0];
+  assert.throws(() => read('2028-02-30'), /expected a calendar date/);
+  assert.throws(() => time.syncTimeMappings(source, [{ ...definitions[0], type: 'text' }]), /date field/);
+  const { externalId, ...changes } = read('2028-02-29');
+  const card = time.syncValueChanges(changes, null, null, mappings);
+  assert.deepEqual(card.customFields, [{ _id: 'start', value: new Date('2028-02-29') }]);
+  assert.deepEqual(time.cardSyncTimes(card, mappings), changes);
+  assert.deepEqual(time.cardSyncTimes({ customFields: [{ _id: 'start', value: '' }] }, mappings), { derivedStartDate: null });
+  assert.deepEqual(time.syncValueChanges({ derivedStartDate: null }, card, null, mappings).customFields, []);
+});
