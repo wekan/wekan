@@ -11,6 +11,7 @@ import { MongoInternals } from 'meteor/mongo';
 import { recordAdminRouteAction } from '/server/lib/adminRouteAudit';
 import { latestFileStatusAudit } from '/server/methods/fileStatusAudit';
 import { instrumentationSnapshot } from '/server/methods/instrumentationReport';
+import { latestDataHealthCounts } from '/server/lib/dataHealthScan';
 import { getProblemsOverview } from '/server/lib/systemStatus';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
@@ -53,6 +54,8 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
+  } else if (match[1] === 'data-health') {
+    reportRows = await latestDataHealthCounts();
   } else if (match[1] === 'password-length') {
     reportRows = await collection('shortPasswordLogins').aggregate([
       { $match: { $or: [{ fixedAt: null }, { fixedAt: { $type: 'date' } }] } },

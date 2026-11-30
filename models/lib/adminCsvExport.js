@@ -119,6 +119,14 @@ const DATASETS = Object.freeze({
       ['last observed at', r => r.lastAt],
     ],
   },
+  'data-health': {
+    columns: [
+      ['scan at', r => r.at],
+      ['duration ms', r => r.durationMs],
+      ['check id', r => r.id],
+      ['findings', r => r.count],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

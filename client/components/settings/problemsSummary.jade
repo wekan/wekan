@@ -129,6 +129,8 @@ template(name="problemsSummary")
     //- Problems/Data-Health.md; each finding explains itself above.
     h2 {{_ 'data-health'}}
     p.quiet {{_ 'last-run'}}: {{dataHealthStatus}}
+    each dataHealthCsvLinks
+      a.js-data-health-csv(href=url) {{_ labelKey}}
     .admin-problem-actions
       button.js-data-health-scan.primary(disabled="{{#if dataHealthScanning}}disabled{{/if}}")
         if dataHealthScanning

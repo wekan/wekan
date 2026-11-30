@@ -146,6 +146,7 @@ Template.problemsSummary.helpers({
     const s = tpl.status.get();
     return tpl.dataHealthScanRequested.get() || !!(s && s.dataHealth && s.dataHealth.running);
   },
+  dataHealthCsvLinks() { return adminCsvLinks([{ name: 'data-health', labelKey: 'export-csv' }]); },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;

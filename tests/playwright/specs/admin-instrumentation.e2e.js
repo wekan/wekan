@@ -43,7 +43,7 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
   await navigateInApp(page, '/admin/problems/speed');
   await expect(page.locator('.js-table-page-csv')).toHaveAttribute('href', /problems-speed\.csv/);
   await navigateInApp(page, '/admin/problems/summary');
-  await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /problems-summary\.csv/);
+  await expect(page.locator('a[href*="problems-summary.csv"]')).toBeVisible();
 
   await loginWithToken(page, user.id, user.token);
   const codes = await page.evaluate(async () => {
@@ -138,5 +138,43 @@ test('Impersonation and Webhooks reports export metadata CSVs', async ({ page, a
     }
   } finally {
     for (const { collection } of cases) db.deleteMany(collection, { _id: id });
+  }
+});
+
+test('Data health CSV includes zero-count checks without example IDs', async ({ page, adminUser, user }) => {
+  const previous = db.findOne('dataHealth', { _id: 'scan' });
+  const at = new Date();
+  const fixture = { at, durationMs: 25, results: [
+    { id: 'board-no-admin', count: 0 },
+    { id: 'card-number-duplicate', count: 2, examples: ['PRIVATE-SAMPLE-ID'] },
+  ] };
+  try {
+    if (previous) db.updateOne('dataHealth', { _id: 'scan' }, { $set: fixture });
+    else db.insertOne('dataHealth', { _id: 'scan', ...fixture });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/summary');
+    const link = page.locator('.js-data-health-csv');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const csv = await page.request.get(url.href);
+    expect(csv.ok()).toBeTruthy();
+    const body = await csv.text();
+    expect(body).toContain(`${at.toISOString()},25,board-no-admin,0`);
+    expect(body).toContain(`${at.toISOString()},25,card-number-duplicate,2`);
+    expect(body).not.toContain('PRIVATE-SAMPLE-ID');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally {
+    if (!previous) db.deleteOne('dataHealth', { _id: 'scan' });
+    else {
+      const set = {}, unset = {};
+      for (const key of Object.keys(fixture)) {
+        if (Object.hasOwn(previous, key)) set[key] = previous[key];
+        else unset[key] = '';
+      }
+      db.updateOne('dataHealth', { _id: 'scan' }, {
+        ...(Object.keys(set).length ? { $set: set } : {}),
+        ...(Object.keys(unset).length ? { $unset: unset } : {}),
+      });
+    }
   }
 });

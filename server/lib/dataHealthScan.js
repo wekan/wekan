@@ -84,6 +84,15 @@ async function last() {
   return status().findOne({ _id: SCAN_ID });
 }
 
+export async function latestDataHealthCounts() {
+  const doc = await status().findOne({ _id: SCAN_ID }, {
+    projection: { at: 1, durationMs: 1, 'results.id': 1, 'results.count': 1 },
+  });
+  if (!doc?.at || !Array.isArray(doc.results)) return [];
+  return doc.results.filter(row => typeof row?.id === 'string' && Number.isSafeInteger(row.count) && row.count >= 0)
+    .map(({ id, count }) => ({ at: doc.at, durationMs: doc.durationMs, id, count }));
+}
+
 // For Problems / Summary: when it last ran and what it found.
 export async function dataHealthNow() {
   const doc = await last().catch(() => null);

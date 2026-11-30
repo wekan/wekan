@@ -26,6 +26,10 @@ that was still happening.
 
 ## How to use it
 
+**Export CSV** in the Data health section downloads the last completed
+scan time, duration and each check's count, including zeroes. The on-screen
+diagnostics provide examples for checks with findings.
+
 **To run a scan now:**
 
 1. Open your member menu (your avatar at the top right) and click
