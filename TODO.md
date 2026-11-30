@@ -142,7 +142,10 @@ write-back is GitLab's only). What is left:
     Project import includes threaded issue comments, downloadable files and
     external attachment links, plus issue relations as card dependencies.
     Import also preserves estimate, priority, project, cycle and milestone
-    fields. Relation Sync and native Scrum planning remain.
+    fields. Scrum import maps upcoming cycles to sprints and project
+    milestones to releases for imported issues. Active cycles import as
+    planned, and ended cycles are reported because native sprint history
+    needs commitment and close snapshots. Relation Sync remains.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
     downloadable task attachments.

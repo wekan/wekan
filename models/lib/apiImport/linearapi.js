@@ -10,7 +10,9 @@ const ISSUES = `query TeamIssues($teamId: String!, $after: String) {
     issues(first: 50, after: $after) {
       nodes {
         id identifier title description createdAt startedAt completedAt canceledAt dueDate
-        estimate priorityLabel project { name } cycle { name number } projectMilestone { name }
+        estimate priorityLabel project { name }
+        cycle { id name number description startsAt endsAt completedAt isActive isPast }
+        projectMilestone { id name description status targetDate }
         state { name } assignee { name } creator { name } parent { id }
         labels(first: 50) { nodes { name } ${PAGE_INFO} }
       }

@@ -1,3 +1,4 @@
+import { linearApiScrumPlanning } from './externalScrumPlanning.js';
 import attachmentAuth from './importAttachmentAuth.js';
 import issueAttachments from './issueAttachments.js';
 
@@ -112,5 +113,10 @@ export function parseLinearApi({ team, issues }, fields) {
       } : {}),
     };
   });
-  return { board: { name: team.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported };
+  const scrum = include('scrum') ? linearApiScrumPlanning(issues) : null;
+  return {
+    board: { name: team.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported,
+    ...(scrum?.transfer ? { scrumTransfer: scrum.transfer } : {}),
+    ...(scrum?.losses.length ? { scrumLosses: scrum.losses } : {}),
+  };
 }

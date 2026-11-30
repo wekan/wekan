@@ -461,6 +461,59 @@ function linearScrumPlanning(rows) {
   return p.finish();
 }
 
+// The GraphQL API carries stable IDs, dates and lifecycle metadata.
+function linearApiScrumPlanning(issues) {
+  const p = createPlanner('linear');
+  issues.forEach(({ cycle, projectMilestone }, index) => {
+    if (cycle) {
+      const key = text(cycle.id, 100);
+      const name = text(cycle.name, 200) || (Number.isFinite(cycle.number) ? `Cycle ${cycle.number}` : '');
+      const path = `/issues/${index}/cycle`;
+      if (key && name) {
+        const label = `cycle ${shown(name)}`;
+        const sprintId = p.record(p.sprints, 'sprint', key, 'cycle', () => {
+          if (cycle.completedAt || cycle.isPast === true) {
+            p.lost(path, `${label} has ended and is omitted because Linear has no native commitment or close snapshot`);
+            return null;
+          }
+          if (cycle.isActive === true) {
+            p.lost(path, `active ${label} is imported as planned because Linear has no native commitment snapshot`);
+          } else if (cycle.isActive !== false || cycle.isPast !== false) {
+            p.lost(path, `${label} has no known lifecycle state and is imported as planned`);
+          }
+          return { name, goal: text(cycle.description, 10000), state: 'planned',
+            ...p.dates(path, label, cycle.startsAt, cycle.endsAt) };
+        });
+        p.assign(index, 'sprintId', sprintId, path, label);
+      } else {
+        p.lost(path, 'a Linear cycle without an ID or name cannot be imported as a sprint');
+      }
+    }
+    if (projectMilestone) {
+      const key = text(projectMilestone.id, 100);
+      const name = text(projectMilestone.name, 200);
+      const path = `/issues/${index}/projectMilestone`;
+      if (key && name) {
+        const label = `project milestone ${shown(name)}`;
+        const releaseId = p.record(p.releases, 'release', key, 'project milestone', () => {
+          const status = projectMilestone.status;
+          if (status === 'done') {
+            p.lost(path, `completed ${label} is imported as released without a release date`);
+          } else if (!['next', 'overdue', 'unstarted'].includes(status)) {
+            p.lost(path, `${label} has no known lifecycle state and is imported as planned`);
+          }
+          return { name, notes: text(projectMilestone.description, 10000),
+            state: status === 'done' ? 'released' : 'planned', ...p.dates(path, label, null, projectMilestone.targetDate) };
+        });
+        p.assign(index, 'releaseId', releaseId, path, label);
+      } else {
+        p.lost(path, 'a Linear project milestone without an ID or name cannot be imported as a release');
+      }
+    }
+  });
+  return p.finish();
+}
+
 // --- Taiga ------------------------------------------------------------------
 
 // A Taiga project dump (models/lib/taigaFormat.js): `milestones` are its
@@ -529,5 +582,5 @@ function trelloScrumLosses(board) {
 }
 
 module.exports = { taskCardId, sourceDate, gitlabScrumPlanning, openProjectScrumPlanning, asanaScrumPlanning,
-  pivotalScrumPlanning, linearScrumPlanning, taigaScrumPlanning,
+  pivotalScrumPlanning, linearScrumPlanning, linearApiScrumPlanning, taigaScrumPlanning,
   trelloScrumLosses, STORY_POINTS_FIELD, GITLAB_ITERATION_STATES };

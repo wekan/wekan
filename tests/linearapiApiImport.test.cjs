@@ -18,6 +18,8 @@ test('Linear reads team pages and rejects partial GraphQL responses', async () =
       return { data: { teams: { nodes: [{ id, name: 'Pumps', key: 'PMP' }], pageInfo: { hasNextPage: false } } } };
     }
     assert.equal(body.variables.teamId, id);
+    assert.match(body.query, /cycle \{ id .* startsAt endsAt completedAt isActive isPast \}/);
+    assert.match(body.query, /projectMilestone \{ id .* status targetDate \}/);
     const issue = body.variables.after === 'more'
       ? { id: 'valve', title: 'Open valve', parent: { id: 'pump' } }
       : { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, labels: { nodes: [{ name: 'Safety' }] } };
@@ -154,4 +156,37 @@ test('Linear API import preserves issue planning metadata and cancellation', asy
   const selected = parseLinearApi(document, ['description']).tasks[0];
   assert.equal(selected.custom_fields, undefined);
   assert.equal(selected.date_end, undefined);
+});
+
+test('Linear API maps cycle and milestone IDs to native planning and reports unavailable history', async () => {
+  const { parseLinearApi } = await import('../models/lib/linearApiFormat.js');
+  const active = { id: 'cycle-active', name: 'Winter', isActive: true, isPast: false,
+    startsAt: '2026-12-01T12:00:00Z', endsAt: '2026-12-15T12:00:00Z', description: 'Inspect pumps' };
+  const milestone = { id: 'pilot', name: 'Pilot', status: 'done', targetDate: '2026-12-18', description: 'Field tests' };
+  const data = { team: { name: 'Pumps' }, issues: [
+    { id: 'p', title: 'Inspect pump', cycle: active, projectMilestone: milestone },
+    { id: 's', title: 'Inspect seal', cycle: active, projectMilestone: milestone },
+    { id: 'v', title: 'Open valve', cycle: { id: 'past', number: 4, isPast: true } },
+  ] };
+  const { scrumTransfer, scrumLosses } = parseLinearApi(data, ['scrum']);
+  assert.deepEqual(scrumTransfer.sprints.map(sprint => [sprint.name, sprint.state, sprint.goal]), [
+    ['Winter', 'planned', 'Inspect pumps'],
+  ]);
+  assert.equal(scrumTransfer.sprints[0].plannedStart.toISOString(), '2026-12-01T12:00:00.000Z');
+  assert.deepEqual(scrumTransfer.releases.map(release => [release.name, release.state, release.notes]), [
+    ['Pilot', 'released', 'Field tests'],
+  ]);
+  assert.equal(scrumTransfer.releases[0].releasedAt, undefined);
+  assert.deepEqual(scrumTransfer.cards, [0, 1].map(index => ({
+    _id: `task-${index}`,
+    scrum: { sprintId: scrumTransfer.sprints[0]._id, releaseId: scrumTransfer.releases[0]._id },
+  })));
+  assert.deepEqual(scrumTransfer.events, []);
+  assert.equal(scrumLosses.length, 3);
+  assert.match(scrumLosses[0].reason, /commitment snapshot/);
+  assert.match(scrumLosses[1].reason, /without a release date/);
+  assert.match(scrumLosses[2].reason, /close snapshot/);
+  const excluded = parseLinearApi(data, ['custom-fields']);
+  assert.equal(excluded.scrumTransfer, undefined);
+  assert.equal(excluded.scrumLosses, undefined);
 });

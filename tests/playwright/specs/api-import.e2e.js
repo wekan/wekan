@@ -30,7 +30,11 @@ const FIELDS = {
 // What each fetch returns, small.
 const FETCHED = {
   linearapi: { team: { name: 'Pumps' }, issues: [
-    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, estimate: 0, priorityLabel: 'Urgent', relations: [
+    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' }, estimate: 0, priorityLabel: 'Urgent',
+      cycle: { id: 'cycle-12', number: 12, startsAt: '2026-12-01T12:00:00Z', endsAt: '2026-12-15T12:00:00Z',
+        isActive: false, isPast: false },
+      projectMilestone: { id: 'pilot', name: 'Pilot', status: 'next', targetDate: '2026-12-18' },
+      relations: [
       { id: 'block', type: 'blocks', issue: { id: 'pump' }, relatedIssue: { id: 'seal' } },
     ], attachments: [
       { id: 'pr', url: 'https://other.example/pull/42' },
@@ -128,6 +132,12 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
         const seal = cards.find(card => card.title === 'Inspect seal');
         expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[seal._id, 'blocks']]);
+        const sprint = db.findOne('scrumSprints', { boardId });
+        const release = db.findOne('scrumReleases', { boardId });
+        expect(sprint).toMatchObject({ name: 'Cycle 12', state: 'planned', provenance: { recordId: 'cycle-12' } });
+        expect(release).toMatchObject({ name: 'Pilot', state: 'planned', provenance: { recordId: 'pilot' } });
+        expect(new Date(release.plannedEnd).toISOString().slice(0, 10)).toBe('2026-12-18');
+        expect(pump.scrum).toMatchObject({ sprintId: sprint._id, releaseId: release._id });
         const estimate = db.findOne('customFields', { boardIds: boardId, name: 'Estimate' });
         expect(estimate.type).toBe('number');
         expect(pump.customFields).toContainEqual({ _id: estimate._id, value: 0 });
@@ -180,7 +190,15 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Ideas', 'Shopping']);
         expect(db.find('checklists', { cardId: cards.find(card => card.title === 'Shopping')._id })).toHaveLength(1);
       }
-    } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
+    } finally {
+      if (boardId) {
+        if (key === 'linearapi') {
+          db.deleteMany('scrumSprints', { boardId });
+          db.deleteMany('scrumReleases', { boardId });
+        }
+        db.cleanup({ boardIds: [boardId] });
+      }
+    }
   });
 }
 
