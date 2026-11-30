@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/939be2a06cf5f745c346d00746b4946d21bce0c7">Report time entry import losses</a>. Thanks to xet7.</summary>
+
+Report skipped running entries and unsupported durations. Keep hours
+from an entry with an invalid calendar date and report the missing date.
+
+</details>
+
 **Jira import and Sync**
 
 <details>
