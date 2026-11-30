@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b17f250f6d6afefd0c1a7747543cd28c18c25bfa">Export Data Health board membership findings to CSV</a>. Thanks to xet7.</summary>
+
+Data Health offers a CSV of duplicate board memberships and memberships
+that reference missing users, with active and administrator entry counts.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6a96278e7344b393f112062843113f708d0d176e">Export Data Health card placement findings to CSV</a>. Thanks to xet7.</summary>
 
 Data Health offers a CSV of cards on missing boards, lists or swimlanes
