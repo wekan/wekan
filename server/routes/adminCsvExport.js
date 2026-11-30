@@ -25,6 +25,7 @@ const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
 const { dataHealthDetailRows } = require('/models/lib/dataHealth');
 const { activityNotificationReport } = require('/server/lib/activityNotificationReport');
+const { emailOutboxCsvRows } = require('/server/lib/emailOutboxReport');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -159,6 +160,15 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
         remaining -= 1;
       }
       if (page * pageSize >= result.total) break;
+    }
+    res.end();
+    return;
+  }
+  if (match[1] === 'email-recovery') {
+    const report = { jobs: collection('notificationEmailJobs'), controls: collection('notificationEmailControls'),
+      users: collection('users') };
+    for await (const row of emailOutboxCsvRows(report, MAX_ROWS)) {
+      if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
     }
     res.end();
     return;

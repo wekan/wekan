@@ -1672,6 +1672,7 @@ Template.emailRecoveryReports.helpers({
       header: buildHeader([{ labelKey: 'username' }, { labelKey: 'status' }, { labelKey: 'email-recovery-queued' },
         { labelKey: 'date' }, { labelKey: 'actions' }]),
       rowTemplate: 'emailRecoveryReportRow', emptyKey: 'email-recovery-empty',
+      csvLinks: adminCsvLinks([{ name: 'email-recovery', labelKey: 'export-csv' }]),
       docs: result.rows.map(row => ({ ...row, busy: t.busy.get(),
         statusLabel: row.paused ? 'email-recovery-paused' : row.failed ? 'email-recovery-attention' : 'email-recovery-pending',
         failureRows: (row.failures || []).map(failure => ({ ...failure, labelKey: `email-failure-${failure.reason}` })),

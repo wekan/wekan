@@ -356,6 +356,22 @@ const DATASETS = Object.freeze({
       ['paused', r => yesNo(r.paused)],
     ],
   },
+  'email-recovery': {
+    columns: [
+      ['user id', r => r.userId],
+      ['username', r => r.username],
+      ['paused', r => yesNo(r.paused)],
+      ['queued', r => r.queued],
+      ['retrying', r => r.retrying],
+      ['failed', r => r.failed],
+      ['attempts', r => r.attempts],
+      ['failure counts', r => (r.failures || []).map(({ reason, count }) => `${reason}: ${count}`).join('; ')],
+      ['oldest at', r => r.oldest],
+      ['next attempt at', r => r.paused ? '' : r.nextAttemptAt],
+      ['changed at', r => r.changedAt],
+      ['changed by', r => r.changedBy],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },

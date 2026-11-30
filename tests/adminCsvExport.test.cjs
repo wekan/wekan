@@ -46,6 +46,11 @@ test('the columns of each dataset, in order', () => {
 });
 
 test('Problems CSVs contain aggregate results and keep zeroes', () => {
+  assert.equal(C.rowLine(C.dataset('email-recovery'), {
+    userId: 'recipient', username: 'name', paused: true, queued: 2, retrying: 1,
+    failed: 0, attempts: 2, failures: [], nextAttemptAt: new Date('2026-11-30T00:00:00Z'),
+    subject: 'private', html: 'private',
+  }), 'recipient,name,yes,2,1,0,2,,,,,\r\n');
   assert.equal(C.rowLine(C.dataset('activity-notification-recovery'), {
     intentId: 'intent', activityId: 'activity', boardId: 'board', cardId: 'card',
     createdAt: new Date('2026-11-29T00:08:00Z'), status: 'pending', paused: false,
