@@ -1509,6 +1509,7 @@ Template.fileStatusAudit.onDestroyed(function () {
   Meteor.clearInterval(this.timer);
 });
 Template.fileStatusAudit.helpers({
+  csvLinks() { return adminCsvLinks([{ name: 'file-status-audit', labelKey: 'export-csv' }]); },
   result() { return Template.instance().result.get(); },
   running() { return Template.instance().result.get()?.state === 'running'; },
   error() { return Template.instance().error.get(); },

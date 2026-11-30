@@ -27,6 +27,10 @@ only.
 
 ## How to use it
 
+**Export CSV** downloads the latest check's state, coverage and finding
+counts. The JSON download includes the detailed findings and storage
+paths.
+
 **Read what happened**
 
 1. Sign in as a site administrator and open **Admin Panel → Problems →

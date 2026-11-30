@@ -83,6 +83,19 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
   assert.equal(C.dataset('problems-users'), null);
 });
 
+test('File status audit CSV contains coverage and finding counts without paths', () => {
+  const report = { id: 'scan', state: 'partial', mode: 'all', filesystemScanned: false,
+    counts: { records: 0 }, totals: { 'missing-versions': 1 },
+    findings: [{ path: 'private path' }], roots: [{ path: 'private root' }] };
+  const rows = C.fileStatusCsvRows(report).map(row => C.rowLine(C.dataset('file-status-audit'), row));
+  assert.deepEqual(rows, [
+    'scan,,,all,partial,,no,scan,,\r\n',
+    'scan,,,all,partial,,no,coverage,records,0\r\n',
+    'scan,,,all,partial,,no,finding,missing-versions,1\r\n',
+  ]);
+  assert.deepEqual(C.fileStatusCsvRows(null), []);
+});
+
 test('Instrumentation CSV includes connection and operation counters', () => {
   const spec = C.dataset('instrumentation');
   const [connections, operation] = C.instrumentationCsvRows({

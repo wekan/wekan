@@ -260,6 +260,8 @@ template(name="fileStatusAudit")
         button.js-file-audit-cancel(type="button") Cancel check
       if result
         button.js-file-audit-download(type="button") Download status summary
+        each csvLinks
+          a.js-file-audit-csv(href=url) {{_ labelKey}}
     if error
       p(role="alert") {{error}}
     if result

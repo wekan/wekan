@@ -9,6 +9,7 @@
 import { WebApp } from 'meteor/webapp';
 import { MongoInternals } from 'meteor/mongo';
 import { recordAdminRouteAction } from '/server/lib/adminRouteAudit';
+import { latestFileStatusAudit } from '/server/methods/fileStatusAudit';
 import { instrumentationSnapshot } from '/server/methods/instrumentationReport';
 import { getProblemsOverview } from '/server/lib/systemStatus';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
@@ -19,7 +20,7 @@ const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
 const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
-const { MAX_ROWS, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
+const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
 
@@ -52,6 +53,8 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
+  } else if (match[1] === 'file-status-audit') {
+    reportRows = fileStatusCsvRows(latestFileStatusAudit());
   } else if (match[1] === 'instrumentation') {
     reportRows = instrumentationCsvRows(instrumentationSnapshot());
   } else if (match[1] === 'history-integrity') {

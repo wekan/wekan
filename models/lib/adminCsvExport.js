@@ -66,8 +66,33 @@ function instrumentationCsvRows(snapshot) {
   ];
 }
 
+function fileStatusCsvRows(report) {
+  if (!report) return [];
+  const info = { id: report.id, startedAt: report.startedAt, finishedAt: report.finishedAt,
+    mode: report.mode, state: report.state, phase: report.phase, filesystemScanned: report.filesystemScanned };
+  return [
+    { ...info, category: 'scan' },
+    ...Object.entries(report.counts || {}).map(([metric, count]) => ({ ...info, category: 'coverage', metric, count })),
+    ...Object.entries(report.totals || {}).map(([metric, count]) => ({ ...info, category: 'finding', metric, count })),
+  ];
+}
+
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  'file-status-audit': {
+    columns: [
+      ['scan id', r => r.id],
+      ['started at', r => r.startedAt],
+      ['finished at', r => r.finishedAt],
+      ['mode', r => r.mode],
+      ['state', r => r.state],
+      ['phase', r => r.phase],
+      ['filesystem scanned', r => typeof r.filesystemScanned === 'boolean' ? yesNo(r.filesystemScanned) : ''],
+      ['category', r => r.category],
+      ['metric', r => r.metric],
+      ['count', r => r.count],
+    ],
+  },
   instrumentation: {
     columns: [
       ['started at', r => r.startedAt],
@@ -352,4 +377,4 @@ function filename(name, now = new Date()) {
   return `wekan-${name}-${now.toISOString().slice(0, 10)}.csv`;
 }
 
-module.exports = { MAX_ROWS, instrumentationCsvRows, DATASETS, csvCell, csvLine, dataset, headerLine, rowLine, memberRows, filename };
+module.exports = { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, DATASETS, csvCell, csvLine, dataset, headerLine, rowLine, memberRows, filename };

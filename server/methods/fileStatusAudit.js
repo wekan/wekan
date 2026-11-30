@@ -50,6 +50,10 @@ function remoteRead(coll, doc, version, storage) {
     stream.on('close', () => { if (!done) finish(Object.assign(new Error(), { code: 'STREAM_CLOSED' })); });
   });
 }
+export function latestFileStatusAudit() {
+  return job;
+}
+
 Meteor.methods({
   async startFileStatusAudit(mode) {
     check(mode, String);
@@ -70,7 +74,7 @@ Meteor.methods({
   },
   async getFileStatusAudit() {
     await requireAdmin();
-    return job;
+    return latestFileStatusAudit();
   },
   async cancelFileStatusAudit() {
     await requireAdmin();
