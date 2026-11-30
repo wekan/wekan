@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c0bfc97e76ef972c79d3263f429737e3d88f0607">Mirror work package dependencies</a>. Thanks to xet7.</summary>
+
+Select Dependencies to mirror relations between cards in the synced list.
+WeKan removes upstream deletions and preserves locally added dependencies.
+
+</details>
+
 **Jira and OpenProject List Sync**
 
 <details>
