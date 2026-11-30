@@ -221,7 +221,10 @@ OpenProject to a WeKan list. What is left:
   (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
   so how an imported row behaves under undo needs a decision first - and the
   voters (a search gives only the count, which is imported); from OpenProject
-  its non-comment journal history and time entry write-back. List Sync can
+  journal history as structured activity records and time entry write-back.
+  Imported public journal details appear as source-labelled card notes.
+  Export keeps the note text, while structured activity export remains open.
+  List Sync can
   mirror visible time entries for the selected work packages on cards in a
   read-only section separate from WeKan billing, with a count when older entries
   exceed the display limit. Older entries can be browsed on the card or

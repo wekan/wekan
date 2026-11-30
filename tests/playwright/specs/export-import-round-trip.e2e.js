@@ -316,3 +316,27 @@ test('OpenProject milestone dates survive import and JSON export', async ({ requ
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('OpenProject public journal changes appear on imported cards', async ({ request, user }) => {
+  const source = { id: 1, subject: 'Work package journal', _embedded: { activities: [
+    { id: 10, createdAt: '2028-02-29T12:00:00.000Z', details: [{ raw: 'Status changed to Ready' }] },
+    { id: 11, internal: true, details: [{ raw: 'Hidden change' }] },
+  ] } };
+  const response = await request.post('/api/boards/import/openproject', {
+    headers: headers(user.token),
+    data: { board: { _embedded: { elements: [source] } }, membersMode: 'me' },
+  });
+  expect(response.status()).toBe(200);
+  const { _id: boardId } = await response.json();
+  expect(boardId).toBeTruthy();
+  try {
+    const card = db.findOne('cards', { boardId, title: source.subject });
+    const notes = db.find('card_comments', { boardId, cardId: card._id });
+    expect(notes).toEqual([expect.objectContaining({
+      text: '**OpenProject activity**\n\nStatus changed to Ready',
+      createdAt: source._embedded.activities[0].createdAt,
+    })]);
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

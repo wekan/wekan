@@ -444,6 +444,22 @@ function embeddedElements(owner, key) {
   return (value && Array.isArray(value.elements) && value.elements) || [];
 }
 
+function openProjectActivityNotes(workPackage) {
+  return embeddedElements(workPackage, 'activities').flatMap(activity => {
+    if (!activity || (activity.internal !== undefined && activity.internal !== false)) return [];
+    const comment = typeof activity.comment?.raw === 'string' && activity.comment.raw.trim() ? activity.comment.raw : '';
+    const details = Array.isArray(activity.details) ? activity.details
+      .map(detail => typeof detail?.raw === 'string' ? detail.raw.trim() : '').filter(Boolean) : [];
+    const changes = details.length ? ['**OpenProject activity**', ...details].join('\n\n') : '';
+    if (!comment && !changes) return [];
+    return [{
+      text: [comment, changes].filter(Boolean).join('\n\n'),
+      author: halTitle(activity._links?.user), date: activity.createdAt,
+      ...(Number.isSafeInteger(activity.id) && activity.id > 0 ? { externalId: activity.id } : {}),
+    }];
+  });
+}
+
 const OPENPROJECT_RELATIONS = {
   blocks: 'blocks', blocked: 'is-blocked-by', duplicates: 'duplicates', duplicated: 'is-duplicated-by',
 };
@@ -634,11 +650,7 @@ export function parseOpenProject(data) {
       custom_fields: { ...custom },
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(watchers.length ? { watchers } : {}),
-      comments: embeddedElements(wp, 'activities')
-        .filter(a => a && (a.internal === undefined || a.internal === false) &&
-          typeof a.comment?.raw === 'string' && a.comment.raw.trim())
-        .map(a => ({ text: a.comment.raw, author: halTitle(a._links && a._links.user), date: a.createdAt,
-          ...(Number.isSafeInteger(a.id) && a.id > 0 ? { externalId: a.id } : {}) })),
+      comments: openProjectActivityNotes(wp),
     };
   });
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);

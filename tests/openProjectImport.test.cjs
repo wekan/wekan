@@ -127,6 +127,17 @@ async function main() {
   assert.match(creator, /\$set: \{ parentId: cardIds\[parent\] \}/);
   assert.match(creator, /normalizeDependency\(\{ cardId: cardIds\[dep\.target\], type: dep\.type \}\)/);
 
+  const journal = parseOpenProject([{ id: 20, subject: 'Journal', _embedded: { activities: [
+    { id: 1, details: [{ raw: 'Status changed' }], createdAt: '2028-02-29T12:00:00Z',
+      _links: { user: { title: 'Mina' } } },
+    { id: 2, comment: { raw: 'Public note' }, details: [{ raw: 'Priority changed' }] },
+    { id: 3, internal: true, comment: { raw: 'Private note' }, details: [{ raw: 'Private change' }] },
+    { id: 4, details: [{ html: '<p>No raw data</p>' }] },
+  ] } }]).tasks[0].comments;
+  assert.deepEqual(journal, [
+    { externalId: 1, author: 'Mina', date: '2028-02-29T12:00:00Z', text: '**OpenProject activity**\n\nStatus changed' },
+    { externalId: 2, author: undefined, date: undefined, text: 'Public note\n\n**OpenProject activity**\n\nPriority changed' },
+  ]);
   console.log('  ok - OpenProject fields, comments, custom fields, hierarchy and relations import');
 
   // Remaining time in; spent time out and back.
