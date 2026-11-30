@@ -114,6 +114,13 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/010e1d89073f9fa491c59927a0a5fc3028952a15">Export sign-in refusal counts as CSV</a>. Thanks to xet7.</summary>
+
+Download counts and observation periods grouped by refusal reason.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/efae096390c432b18d15e158978865a8cc12f365">Export Data health check counts as CSV</a>. Thanks to xet7.</summary>
 
 Download the latest scan time, duration and counts, including checks with
