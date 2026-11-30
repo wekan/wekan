@@ -111,6 +111,15 @@ This release adds the following new features:
 **Linear**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bdbed8d76d69733706e6efb55d51351a0551fd8e">Preserve issue planning fields in API imports</a>. Thanks to xet7.</summary>
+
+Team imports keep estimates, priorities, projects, cycles and milestones
+as card custom fields. They also retain the issue creator and use the
+cancellation time as the end date for canceled issues.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c592051a45137215ae92c4c624d4c19abef4d774">Import issue relations as card dependencies</a>. Thanks to xet7.</summary>
 
 Linear imports preserve blocking, duplicate and related issue links.
