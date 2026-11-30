@@ -65,6 +65,19 @@ test(`Recovery paginates pending activity summaries, disables orphan retries and
     const report = await page.evaluate(search => Meteor.callAsync('activityNotificationRecoveryReport', { search, page: 1 }), prefix);
     expect(report.total).toBe(13);
     expect(JSON.stringify(report)).not.toMatch(/PRIVATE|recipients|writerId|activityHash/);
+    if (language === 'en') {
+      const link = panel.locator('[data-dataset="activity-notification-recovery"]');
+      await expect(link).toBeVisible();
+      const url = await link.getAttribute('href');
+      const exported = await page.request.get(url);
+      expect(exported.status()).toBe(200);
+      const csv = await exported.text();
+      expect(csv).toContain('intent id,activity id,board id,card id,created at,status,paused');
+      for (const id of ids) expect(csv).toContain(id);
+      expect(csv).not.toMatch(/PRIVATE|recipients|writerId|activityHash/);
+      const denied = await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`));
+      expect(denied.status()).toBe(403);
+    }
     await loginWithToken(page, user.id, user.token);
     const denied = await page.evaluate(async intentId => {
       const results = [];

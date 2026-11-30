@@ -42,10 +42,11 @@ function recoveryReportSelector(pattern, cancelledCutoff) {
   return { $and: [states, { $or: SEARCH_KEYS.map(key => ({ [key]: pattern })) }] };
 }
 
-// Ten summaries only. Rendered email payloads and saved activity snapshots are
+// Bounded pages of summaries. Rendered email payloads and saved activity snapshots are
 // not selected. Current activity content is hashed on the server to detect
 // changed input; neither that content nor recipient/mailbox data is returned.
-async function activityNotificationReport({ intents, activities, plans, leases, controls, now = () => new Date(), env = process.env }, { search = '', page = 1 } = {}) {
+async function activityNotificationReport({ intents, activities, plans, leases, controls, now = () => new Date(), env = process.env,
+  pageSize = 10 }, { search = '', page = 1 } = {}) {
   if (typeof search !== 'string' || search.length > 100 || !Number.isSafeInteger(page) || page < 1 || page > 100000) {
     throw new Error('invalid-activity-notification-report');
   }
@@ -53,10 +54,10 @@ async function activityNotificationReport({ intents, activities, plans, leases, 
   const days = recoveryCancelledDays(env);
   const query = recoveryReportSelector(pattern, days === 0 ? null : new Date(now().getTime() - days * DAY_MS));
   const total = await intents.countDocuments(query);
-  page = Math.min(page, Math.max(1, Math.ceil(total / 10)));
+  page = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
   const pending = await intents.find(query, { projection: { _id: 1, version: 1, state: 1, activityHash: 1,
     writerId: 1, dispatchUserId: 1, activityId: 1, boardId: 1, cardId: 1, createdAt: 1, 'activity._id': 1, 'activity.createdAt': 1, 'activity.boardId': 1, 'activity.cardId': 1 } })
-    .sort({ _id: 1 }).skip((page - 1) * 10).limit(10).toArray();
+    .sort({ _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).toArray();
   const rows = [];
   for (const row of pending) {
     const summary = row.state === 'cancelled' ? { _id: row.activityId, boardId: row.boardId, cardId: row.cardId, createdAt: row.createdAt } : row.activity;

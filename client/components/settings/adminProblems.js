@@ -1748,6 +1748,7 @@ Template.activityNotificationRecoveryReports.helpers({
     return { header: buildHeader([{ labelKey: 'activity' }, { labelKey: 'board' }, { labelKey: 'status' },
       { labelKey: 'date' }, { labelKey: 'actions' }]),
     rowTemplate: 'activityNotificationRecoveryRow', emptyKey: 'activity-recovery-empty',
+    csvLinks: adminCsvLinks([{ name: 'activity-notification-recovery', labelKey: 'export-csv' }]),
     docs: result.rows.map(row => ({ ...row, showPaused: row.paused && row.status !== 'cancelled', statusLabel: `activity-recovery-status-${row.status}`,
       createdText: row.createdAt ? formatDate(row.createdAt) : '—', retryDisabled: t.busy.get() || !row.canRetry,
       controlDisabled: t.busy.get() || !row.canControl, controlLabel: row.paused ? 'activity-recovery-resume' : 'activity-recovery-pause' })),

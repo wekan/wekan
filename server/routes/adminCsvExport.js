@@ -24,6 +24,7 @@ const { isSiteAdmin } = require('/models/lib/tenantAdmin');
 const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
 const { dataHealthDetailRows } = require('/models/lib/dataHealth');
+const { activityNotificationReport } = require('/server/lib/activityNotificationReport');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -138,6 +139,26 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
         if (--remaining === 0) break;
       }
       if (remaining === 0) break;
+    }
+    res.end();
+    return;
+  }
+  if (match[1] === 'activity-notification-recovery') {
+    const pageSize = 100;
+    const report = {
+      intents: collection('activityNotificationIntents'), activities: collection('activities'),
+      plans: collection('activityNotificationPlans'), leases: collection('activityNotificationLeases'),
+      controls: collection('activityNotificationControls'), pageSize,
+    };
+    let remaining = MAX_ROWS;
+    for (let page = 1; remaining > 0; page += 1) {
+      const result = await activityNotificationReport(report, { page });
+      if (result.page !== page) break;
+      for (const row of result.rows.slice(0, remaining)) {
+        if (!res.write(rowLine(spec, row))) await new Promise(resolve => res.once('drain', resolve));
+        remaining -= 1;
+      }
+      if (page * pageSize >= result.total) break;
     }
     res.end();
     return;

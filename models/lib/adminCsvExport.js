@@ -345,6 +345,17 @@ const DATASETS = Object.freeze({
       ['cards with updated time entries', r => r.timeEntriesUpdated],
     ],
   },
+  'activity-notification-recovery': {
+    columns: [
+      ['intent id', r => r.intentId],
+      ['activity id', r => r.activityId],
+      ['board id', r => r.boardId],
+      ['card id', r => r.cardId],
+      ['created at', r => r.createdAt],
+      ['status', r => r.status],
+      ['paused', r => yesNo(r.paused)],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },
