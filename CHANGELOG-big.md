@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9001d7316eb58dd15df8f732a4eb940381b6ab74">Export password length counts as CSV</a>. Thanks to xet7.</summary>
+
+Download short and fixed account and login counts with their observation
+periods. The file contains aggregate rows.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/94e201ea8a79d4a74f2577e87ac871ad1e364491">Export Offices address totals as CSV</a>. Thanks to xet7.</summary>
 
 Download observed addresses, locations, login counts and observation
