@@ -105,6 +105,12 @@ async function cardComments(session, cardId, request, state) {
   return out.reverse();
 }
 
+function sameCardField(field, value, expected) {
+  if (value === expected) return true;
+  return field === 'dueDate' && typeof value === 'string' && typeof expected === 'string' &&
+    Date.parse(value) === Date.parse(expected);
+}
+
 export async function writeCardChanges(credentials, id, request, plan) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
@@ -128,7 +134,7 @@ export async function writeCardChanges(credentials, id, request, plan) {
           Object.keys(body).some(field => !Object.hasOwn(current, field) || current[field] !== original[field])) continue;
       if (!await stillCurrent()) continue;
       const answer = await request(`${session.url}${path}`, { method: 'PATCH', headers: session.headers, body });
-      if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => answer.item[field] !== body[field])) {
+      if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => !sameCardField(field, answer.item[field], body[field]))) {
         throw new Error('Planka did not confirm the card update');
       }
     }

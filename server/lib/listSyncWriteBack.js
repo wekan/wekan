@@ -17,7 +17,7 @@ import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/m
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate } from '/models/lib/mstodoApiFormat';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
-import { parsePlankaApi } from '/models/lib/plankaApiFormat';
+import { addPlankaSyncDueDates, parsePlankaApi } from '/models/lib/plankaApiFormat';
 import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
 import { apiSyncCredentials } from '/models/lib/apiSyncSources';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
@@ -511,24 +511,27 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
 export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
   if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
-  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description'].includes(field));
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   await assertCurrent();
   await writeCardChanges(sign, source.projectKey, request, async planka => {
-    const tasks = parsePlankaApi({ planka }).tasks.filter(task => task.externalId && !task.archived);
+    let tasks = parsePlankaApi({ planka }).tasks.filter(task => task.externalId && !task.archived);
+    if (fields.includes('dueDate')) tasks = addPlankaSyncDueDates(planka, tasks);
     const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
-      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 },
+      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1 },
     }).fetchAsync();
-    return planTaskTextWriteBack({ tasks, cards, fields }).map(({ card, body }) => {
+    const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString() || '' }));
+    return planTaskTextWriteBack({ tasks, cards: datedCards, fields }).map(({ card, body }) => {
       const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-        ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+        ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'syncLastSource']) };
       return {
         id: card.syncExternalId,
         body: {
           ...(body.title !== undefined ? { name: body.title } : {}),
           ...(body.description !== undefined ? { description: body.description || null } : {}),
+          ...(body.dueDate !== undefined ? { dueDate: body.dueDate || null } : {}),
         },
         async stillCurrent() {
           await assertCurrent();

@@ -174,6 +174,23 @@ async function main() {
     assert.match(reasons, /due date "soon" is not a date/);
   });
 
+  await test('Sync normalizes due timestamps and distinguishes missing from cleared dates', async () => {
+    const { addPlankaSyncDueDates } = await import('../models/lib/plankaApiFormat.js');
+    const board = { included: { cards: [
+      { id: 'dated', dueDate: '2028-02-29T09:45:00+02:00' },
+      { id: 'cleared', dueDate: null },
+      { id: 'partial' },
+    ] } };
+    const tasks = board.included.cards.map(card => ({ externalId: card.id }));
+    assert.deepEqual(addPlankaSyncDueDates(board, tasks), [
+      { externalId: 'dated', dueDate: '2028-02-29T07:45:00.000Z' },
+      { externalId: 'cleared', dueDate: '' },
+      { externalId: 'partial' },
+    ]);
+    board.included.cards[0].dueDate = '2028-02-29';
+    assert.throws(() => addPlankaSyncDueDates(board, tasks), /invalid due date/i);
+  });
+
   await test('every mapped label color is a WeKan color name or a hex', async () => {
     for (const name of ['muddy-grey', 'berry-red', 'pink-tulip', 'pirate-gold', 'turquoise-sea']) {
       const color = plankaLabelColor(name);

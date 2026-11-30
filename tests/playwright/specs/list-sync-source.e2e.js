@@ -307,28 +307,31 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   }
 });
 
-test('Planka List Sync writes selected card text and skips a moved card', async ({ page, user, board }) => {
+test('Planka List Sync writes selected card text and due dates and skips a moved card', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
-  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Original title', description: null, commentsTotal: 0 };
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Original title', description: null, dueDate: '2028-02-29T06:45:00-03:00', commentsTotal: 0 };
   plankaWrites = [];
   movePlankaBeforeWrite = false;
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
-    username: 'user', token: 'fixture-password', fields: ['title', 'description'], writeBack: true });
+    username: 'user', token: 'fixture-password', fields: ['title', 'description', 'dueDate'], writeBack: true });
   await openSync(page, listId);
   await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Planka');
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '90' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '**Markdown**' } });
+    expect(new Date(card.dueAt).toISOString()).toBe('2028-02-29T09:45:00.000Z');
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      title: 'Edited title', description: '**Markdown**', dueAt: new Date('2028-03-02T12:34:56Z'),
+    } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
     expect(plankaWrites).toEqual([{
-      body: { name: 'Edited title', description: '**Markdown**' }, authorization: 'Bearer session-token',
+      body: { name: 'Edited title', description: '**Markdown**', dueDate: '2028-03-02T12:34:56.000Z' }, authorization: 'Bearer session-token',
     }]);
-    db.updateOne('cards', { _id: card._id }, { $set: { description: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: '' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
-    expect(plankaWrites[1].body).toEqual({ description: null });
+    expect(plankaWrites[1].body).toEqual({ description: null, dueDate: null });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Another local edit' } });
     movePlankaBeforeWrite = true;
     await call(page, 'syncListNow', listId);

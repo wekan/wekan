@@ -51,6 +51,21 @@ function isoDate(value) {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+export function addPlankaSyncDueDates(board, tasks) {
+  const dates = new Map();
+  for (const card of board.included.cards) {
+    if (card?.dueDate === undefined) continue;
+    const value = card.dueDate;
+    const date = isoDate(value);
+    if (date === undefined || (value !== null && (typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)))) {
+      throw new Error('Planka returned an invalid due date');
+    }
+    dates.set(id(card.id), date ?? '');
+  }
+  return tasks.map(task => dates.has(task.externalId) ? { ...task, dueDate: dates.get(task.externalId) } : task);
+}
+
 function readInput(input) {
   if (typeof input === 'string') {
     try { return JSON.parse(input); } catch (error) { throw new Error('Planka data is not valid JSON'); }

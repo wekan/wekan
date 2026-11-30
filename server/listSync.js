@@ -199,6 +199,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addTrelloSyncDates } = require('/models/lib/trelloListApiFormat');
       parsed.tasks = addTrelloSyncDates(raw, parsed.tasks, source.fields);
     }
+    if (source.type === 'planka' && source.fields?.includes('dueDate')) {
+      const { addPlankaSyncDueDates } = require('/models/lib/plankaApiFormat');
+      parsed.tasks = addPlankaSyncDueDates(raw.planka, parsed.tasks);
+    }
     if (ISSUE_CALENDAR_DATE_SOURCES.includes(source.type) && source.fields?.includes('dueDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
