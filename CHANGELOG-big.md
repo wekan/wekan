@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ed4a5c82fda326b67dc975b73f6bebe6bd824ade">Preserve Jira issue types and list categories in scoped imports</a>. Thanks to xet7.</summary>
+
+With Scrum selected, scoped Jira JSON imports keep the issue type on new
+cards and map Jira status categories to Scrum categories on new lists.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6f2d48b63818e4dacde5eb304a731601cab11574">Preserve Jira estimates and external links in scoped imports</a>. Thanks to xet7.</summary>
 
 Jira JSON imported from a card, list or swimlane menu preserves original
