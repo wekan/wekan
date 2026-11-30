@@ -13,8 +13,8 @@ and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
 import, export and Sync carry more work-package and Scrum planning details.
 **Redmine**, **Asana**, **ClickUp** and **Linear** now support API imports
 with comments and files, and one-way List Sync. Linear imports also carry
-Scrum planning from cycles and project milestones, and List Sync can
-mirror issue dependencies.
+Scrum planning from cycles and project milestones. **Linear** and
+**Redmine** List Sync can mirror issue dependencies.
 **History** shows readable archive and restore statuses.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
