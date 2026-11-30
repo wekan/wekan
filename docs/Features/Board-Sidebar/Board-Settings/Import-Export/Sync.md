@@ -99,6 +99,12 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For Planka, **WeKan → Planka** sends selected title and description edits
+back to the matching card. Clear the description in WeKan to clear it in
+Planka. WeKan checks the card's list and edited fields before sending an
+update. Planka can still accept a write over a change made between that
+check and the write.
+
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.
 The card keeps its Jira issue key prefix. WeKan re-reads the fields before

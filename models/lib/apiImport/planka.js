@@ -105,6 +105,38 @@ async function cardComments(session, cardId, request, state) {
   return out.reverse();
 }
 
+export async function writeCardChanges(credentials, id, request, plan) {
+  const boardId = idOf(id);
+  if (!boardId) throw new Error('Choose a Planka board');
+  const session = await login(credentials, request);
+  try {
+    const board = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+    if (idOf(board?.item?.id) !== boardId || !Array.isArray(board.included?.cards)) {
+      throw new Error('Planka did not return the selected board and its cards');
+    }
+    const cards = new Map(board.included.cards.map(card => [idOf(card?.id), card]));
+    if (cards.has('') || cards.size !== board.included.cards.length) {
+      throw new Error('Planka returned invalid or repeated card IDs');
+    }
+    for (const { id: cardId, body, stillCurrent } of await plan(board)) {
+      const original = cards.get(cardId);
+      if (!original) continue;
+      const path = `/api/cards/${encodeURIComponent(cardId)}`;
+      const { item: current } = await get(session, path, request);
+      if (idOf(current?.id) !== cardId || idOf(current.boardId) !== boardId ||
+          idOf(current.listId) !== idOf(original.listId) ||
+          Object.keys(body).some(field => !Object.hasOwn(current, field) || current[field] !== original[field])) continue;
+      if (!await stillCurrent()) continue;
+      const answer = await request(`${session.url}${path}`, { method: 'PATCH', headers: session.headers, body });
+      if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => answer.item[field] !== body[field])) {
+        throw new Error('Planka did not confirm the card update');
+      }
+    }
+  } finally {
+    await logout(session, request);
+  }
+}
+
 export async function fetch(credentials, id, request) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');

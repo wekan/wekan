@@ -54,7 +54,7 @@ const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, tod
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
-import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToOpenProject, writeBackToJira } from '/server/lib/listSyncWriteBack';
+import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
 const SYNC_TEXT_WRITE_OPTIONS = { removeEmptyStrings: false, trimStrings: false };
@@ -157,6 +157,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'trellolist') await writeBackToTrello(options);
         else if (source.type === 'openproject') await writeBackToOpenProject(options);
         else if (source.type === 'jira') await writeBackToJira(options);
+        else if (source.type === 'planka') await writeBackToPlanka(options);
         else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.
         if (list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });

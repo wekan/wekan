@@ -171,8 +171,8 @@ OpenProject to a WeKan list. What is left:
     and writes selected due dates with their UTC time. Other fields
     remain open.
   - **Write-back** where the API allows it: Jira can write selected titles
-    and due dates. Jira descriptions and other fields, and Planka
-    write-back, remain open.
+    and due dates. Planka can write selected titles and descriptions.
+    Jira descriptions and additional fields for both remain open.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

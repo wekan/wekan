@@ -9,6 +9,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite;
+let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -18,6 +19,37 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/planka/api/access-tokens') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: 'session-token' }));
+      return;
+    }
+    if (url.pathname === '/planka/api/access-tokens/me') {
+      res.writeHead(204).end();
+      return;
+    }
+    if (url.pathname === '/planka/api/boards/77') {
+      const lists = [{ id: '81', name: 'Planka list', type: 'active' }, { id: '82', type: 'archive' }];
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists },
+      }));
+      return;
+    }
+    if (url.pathname === '/planka/api/cards/90' && req.method === 'GET') {
+      if (movePlankaBeforeWrite) plankaCard.listId = '82';
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: plankaCard }));
+      return;
+    }
+    if (url.pathname === '/planka/api/cards/90' && req.method === 'PATCH') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        plankaWrites.push({ body, authorization: req.headers.authorization });
+        Object.assign(plankaCard, body);
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: plankaCard }));
+      });
+      return;
+    }
     if (url.pathname === '/api/v3/projects/927') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id: 927, name: 'OpenProject relation import' }));
@@ -271,6 +303,40 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   } finally {
     jiraRelations.clear();
     jiraParent = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync writes selected card text and skips a moved card', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Original title', description: null, commentsTotal: 0 };
+  plankaWrites = [];
+  movePlankaBeforeWrite = false;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+    username: 'user', token: 'fixture-password', fields: ['title', 'description'], writeBack: true });
+  await openSync(page, listId);
+  await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Planka');
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '**Markdown**' } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(plankaWrites).toEqual([{
+      body: { name: 'Edited title', description: '**Markdown**' }, authorization: 'Bearer session-token',
+    }]);
+    db.updateOne('cards', { _id: card._id }, { $set: { description: '' } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(plankaWrites[1].body).toEqual({ description: null });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Another local edit' } });
+    movePlankaBeforeWrite = true;
+    await call(page, 'syncListNow', listId);
+    expect(plankaWrites).toHaveLength(2);
+    expect(plankaCard.name).toBe('Edited title');
+    expect(plankaCard.listId).toBe('82');
+  } finally {
+    movePlankaBeforeWrite = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

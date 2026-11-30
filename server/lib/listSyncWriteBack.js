@@ -16,6 +16,8 @@ import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasks
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate } from '/models/lib/mstodoApiFormat';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
+import { writeCardChanges } from '/models/lib/apiImport/planka';
+import { parsePlankaApi } from '/models/lib/plankaApiFormat';
 import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
 import { apiSyncCredentials } from '/models/lib/apiSyncSources';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
@@ -504,6 +506,37 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await Cards.updateAsync(selector, { $set: { title: prefix + remoteFields.summary } });
     }
   }
+}
+
+export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+  if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description'].includes(field));
+  if (!fields.length) return;
+  const sign = apiSyncCredentials(source.type, source, credential);
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  await assertCurrent();
+  await writeCardChanges(sign, source.projectKey, request, async planka => {
+    const tasks = parsePlankaApi({ planka }).tasks.filter(task => task.externalId && !task.archived);
+    const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
+      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 },
+    }).fetchAsync();
+    return planTaskTextWriteBack({ tasks, cards, fields }).map(({ card, body }) => {
+      const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+        ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+      return {
+        id: card.syncExternalId,
+        body: {
+          ...(body.title !== undefined ? { name: body.title } : {}),
+          ...(body.description !== undefined ? { description: body.description || null } : {}),
+        },
+        async stillCurrent() {
+          await assertCurrent();
+          return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+        },
+      };
+    });
+  });
 }
 
 export default writeBackToGitlab;
