@@ -365,6 +365,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/94138336d03c938c53836a938d04d86f41fc386e">Keep syncing when a work package has more than 500 time entries</a>. Thanks to xet7.</summary>
+
+Time by day shows the 500 newest completed time entries and the total
+count. A work package with more entries no longer stops the list sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/76ccd994213067d0bec3cc9e739bb868aa36f665">Scope time entries to synced work packages</a>. Thanks to xet7.</summary>
 
 Time by day requests entries for the work packages selected by the list's
