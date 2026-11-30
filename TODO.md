@@ -134,8 +134,8 @@ write-back is GitLab's only). What is left:
     other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
     `externalId`. Todoist API imports active and completed tasks.
-    List Sync can mirror active task comments. Project comment Sync and
-    write-back still need support. Project-level comments
+    List Sync can mirror active task and project comments. Write-back
+    still needs support. Project-level comments
     import onto a card named after the project. The npm packages for the other
     services, their licenses and why none is a
     dependency yet are in

@@ -1,3 +1,5 @@
+import { todoistDiscussionId } from './apiSyncSources.js';
+
 const DEFAULT_SWIMLANE = 'Default';
 const text = value => typeof value === 'string' ? value : '';
 
@@ -27,7 +29,7 @@ function importComments(comments) {
     }));
 }
 
-export function parseTodoistApi(data, fields) {
+export function parseTodoistApi(data, fields, { forSync = false } = {}) {
   if (!data?.project || typeof data.project !== 'object' || Array.isArray(data.project) ||
       !Array.isArray(data.sections) || !Array.isArray(data.tasks)) {
     throw new Error('Todoist data must contain a project, sections and tasks');
@@ -76,7 +78,9 @@ export function parseTodoistApi(data, fields) {
   const name = text(data.project.name).trim() || 'Todoist';
   const projectComments = includeComments ? importComments(data.projectComments) : [];
   if (projectComments.length) {
-    tasks.push({ title: name, column_name: 'Inbox', swimlane_name: DEFAULT_SWIMLANE, comments: projectComments });
+    const externalId = forSync ? todoistDiscussionId(data.project.id) : undefined;
+    tasks.push({ title: name, column_name: 'Inbox', swimlane_name: DEFAULT_SWIMLANE, comments: projectComments,
+      ...(externalId ? { externalId } : {}) });
   }
   return {
     board: { name, description: text(data.project.description) },

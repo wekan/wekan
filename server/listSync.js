@@ -50,7 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
@@ -169,7 +169,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const planningActive = planningFields.length > 0 && !planningSkipped;
     if (!planningActive) planningFields = [];
-    parsed = parser(raw);
+    parsed = source.type === 'todoistapi'
+      ? parser(raw, undefined, { forSync: true }) : parser(raw);
     parsed.tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, estimateMapping), raw, timeMappings);
     validateListSyncTasks(parsed?.tasks);
     if (dryRun || recordCoverage) sourceCoverage = describeSyncSourceCoverage(source.type, raw, source.fields, estimateMapping, timeMappings);
@@ -232,10 +233,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
   if (dryRun && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
+  const discussionId = source.type === 'todoistapi' ? todoistDiscussionId(source.projectKey) : null;
+  const discussionMissing = discussionId && !externalTasks.some(task => task.externalId === discussionId);
   const existingCards = (
     await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
       ...(conflictScope || {}) }).fetchAsync()
-  ).map(c => ({
+  ).filter(card => !discussionMissing || card.syncExternalId !== discussionId).map(c => ({
     _id: c._id,
     syncExternalId: c.syncExternalId,
     syncSourceType: c.syncSourceType,
@@ -463,7 +466,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const swimlaneId = plan.toCreate.length ? list.swimlaneId || (board && (await board.getDefaultSwimlineAsync())._id) || '' : '';
   const creationDocument = (task, cardId) => ({
     _id: cardId,
-    title: task.title || 'Imported item',
+    title: task.title || (task.externalId === discussionId ? parsed.board.name : 'Imported item'),
     description: task.description || '',
     ...(task.spentTime !== undefined ? { spentTime: task.spentTime } : {}),
     ...syncValueChanges(Object.fromEntries(['estimate', ...Object.keys(TIME_FIELDS)].filter(field => task[field] !== undefined).map(field => [field, task[field]])), null, estimateMapping, timeMappings),

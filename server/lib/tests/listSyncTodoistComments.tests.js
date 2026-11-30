@@ -11,7 +11,7 @@ import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
 
-describe('List Sync Todoist task comments', function () {
+describe('List Sync Todoist comments', function () {
   this.timeout(60000);
 
   it('updates existing comments and preserves local comments', async function () {
@@ -20,7 +20,9 @@ describe('List Sync Todoist task comments', function () {
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const comment = { id: 'C1', content: 'First version' };
-    const fetchers = { todoistapi: async () => ({ project: { name: 'Pumps' }, sections: [],
+    let projectComments = [{ id: 'PNote', content: 'Project kickoff' }];
+    const fetchers = { todoistapi: async source => ({ project: { id: 'P1', name: 'Pumps' }, sections: [],
+      ...(source.fields?.includes('comments') ? { projectComments } : {}),
       tasks: [{ id: 'T1', content: 'Pump', comments: [comment] }] }) };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
@@ -30,14 +32,18 @@ describe('List Sync Todoist task comments', function () {
         members: [{ userId: actor, isAdmin: true, isActive: true }] });
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
-      await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'todoistapi', projectKey: 'P1',
-        token: 'fixture', fields: ['title', 'comments'],
+      const configure = fields => as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
+        type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields,
       }]));
+      await configure(['comments']);
 
       const first = await run();
       assert.equal(first.error, undefined, JSON.stringify(first));
-      assert.equal(first.details.comments, 1);
+      assert.equal(first.details.comments, 2);
+      const discussion = await card('todoist-project:P1');
+      assert.equal(discussion.title, 'Pumps');
+      const projectNote = await CardComments.rawCollection().findOne({ cardId: discussion._id, syncCommentId: 'PNote' });
+      assert.equal(projectNote.text, 'Project kickoff');
       const pump = await card('T1');
       const filter = { cardId: pump._id };
       const original = await CardComments.rawCollection().findOne({ ...filter, syncCommentId: 'C1' });
@@ -45,10 +51,17 @@ describe('List Sync Todoist task comments', function () {
       assert.equal((await run()).details.comments, 0);
       await CardComments.rawCollection().insertOne({ _id: Random.id(), ...filter, boardId, text: 'Local comment', userId: actor });
       comment.content = 'Updated version';
-      assert.equal((await run()).details.comments, 1);
+      projectComments[0].content = 'Revised kickoff';
+      assert.equal((await run()).details.comments, 2);
+      assert.equal((await CardComments.rawCollection().findOne({ _id: projectNote._id })).text, 'Revised kickoff');
       assert.equal((await CardComments.rawCollection().findOne({ _id: original._id })).text, 'Updated version');
       assert.deepEqual((await CardComments.rawCollection().find(filter).toArray()).map(row => row.text).sort(),
         ['Local comment', 'Updated version']);
+      projectComments = [];
+      assert.equal((await run()).archived, 0);
+      await configure([]);
+      assert.equal((await run()).archived, 0);
+      assert.equal((await card('todoist-project:P1')).archived, false);
     } finally {
       await CardComments.rawCollection().deleteMany({ boardId });
       await ListSyncTargets.rawCollection().deleteMany({ listId });

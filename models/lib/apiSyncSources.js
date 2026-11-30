@@ -86,4 +86,6 @@ const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi'];
 
 const SUBTASK_SYNC_SOURCES = ['asana'];
 
-module.exports = { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
+
+module.exports = { todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

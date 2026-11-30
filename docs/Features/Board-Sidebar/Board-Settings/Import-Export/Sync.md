@@ -59,8 +59,9 @@ preserved. If an Asana parent disappears while its child stays in the
 project, Sync first updates the child's parent links. The next run
 archives the missing parent if card archiving is enabled.
 
-For Todoist, select **Comments** to sync comments of active tasks. Sync
-adds new Todoist comments and updates their text by comment ID. Comments
+For Todoist, select **Comments** to sync comments of active tasks and the
+project discussion. The discussion goes on its own project-named card in
+the list. Sync adds new comments and updates their text by comment ID. Comments
 written in WeKan and previously imported comments without a Sync ID are
 preserved.
 

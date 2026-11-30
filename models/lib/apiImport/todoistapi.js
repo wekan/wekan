@@ -103,7 +103,7 @@ async function fetchProject(credentials, id, request, fields, includeHistory) {
     ? await readCompleted(credentials, request, project, activeTasks) : { tasks: activeTasks };
   let projectComments;
   if (fields?.includes('comments')) {
-    if (includeHistory) projectComments = await readPages(credentials, request, 'comments', id);
+    projectComments = await readPages(credentials, request, 'comments', id);
     const commentedTasks = tasks.filter(task => task.note_count > 0 && !task.is_deleted);
     let commentCount = projectComments?.length || 0;
     for (let index = 0; index < commentedTasks.length; index += 4) {
