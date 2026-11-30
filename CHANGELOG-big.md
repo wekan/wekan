@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Trello**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8646e306a1f3626e8a0fe38a14931ff70a42a296">Write synced card text and state back</a>. Thanks to xet7.</summary>
+
+Send selected card titles and descriptions back to Trello. A separate option
+sends archive and restore changes. Each update checks the card's current
+list and values before writing.
+
+</details>
+
 **Microsoft To Do**
 
 <details>
@@ -673,6 +684,16 @@ existing OpenProject importer uses that data to create a board.
 </details>
 
 This release fixes the following bugs:
+
+**Release tools**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d22b77b857a4b37143a51fe2fe9615481c13a251">Allow the Todoist API origin in the List Sync release audit</a>. Thanks to xet7.</summary>
+
+The release audit recognizes the official Todoist API address in the
+List Sync source selector.
+
+</details>
 
 **Google Tasks**
 
