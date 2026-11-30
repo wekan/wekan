@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/990467e3fe2bd4994d930af5466b9fd29b66840b">Import Jira and OpenProject attachments into existing board scopes</a>. Thanks to xet7.</summary>
+
+The card, list and swimlane import menus accept optional Jira and
+OpenProject credentials for attachment downloads. Imports report skipped
+files and continue with the remaining cards and attachments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a270a187980d71629a0d2f5492744261983fdef7">Create missing custom fields for scoped external imports</a>. Thanks to xet7.</summary>
 
 Scoped Jira and OpenProject imports can create selected custom fields
