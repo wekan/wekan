@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**ClickUp List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d137abaf2f3790834fa339820de77b88d88499ab">Mirror task start and due dates</a>. Thanks to xet7.</summary>
+
+Select Start Date and Due Date independently. List Sync keeps the UTC time
+returned by ClickUp and clears a card date when ClickUp returns null.
+
+</details>
+
 **Trello List Sync**
 
 <details>
