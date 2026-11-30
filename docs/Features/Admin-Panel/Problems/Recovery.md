@@ -21,6 +21,11 @@ bloating, detects corruption, keeps a ready-to-use backup, restores or re-migrat
 when an operator requests it, and shows the remediation history in Admin Panel →
 Problems → **Recovery**.
 
+The recovery events table's **Export CSV** downloads event IDs, dates, types,
+sources, severities, database names, completion and deletion flags, and board
+IDs. The export covers stored events across the table's pages. The on-screen
+event details are available in the Recovery table.
+
 The same pane is also where an administrator finishes work that stopped half
 way and cannot finish by itself: queued notification email, pending activity
 notifications, rule emails whose delivery is unconfirmed, List Sync operations

@@ -19,9 +19,24 @@ test('Recovery shows paged Sync diagnostics and denies non-administrators', asyn
       _id: `${listId}-completed`, boardId: 'diagnostic-board', listId,
       startedAt: new Date(), status: 'completed', created: 0, updated: 0, archived: 0, timeEntriesUpdated: 4,
     });
+    db.insertOne('recoveryEvents', {
+      _id: listId, createdAt: new Date(), type: 'import-warnings', source: 'import:openproject', severity: 'warning',
+      done: false, deletedData: false, boardIds: ['diagnostic-board'], detail: 'PRIVATE-RECOVERY-TEXT',
+      username: 'PRIVATE-RECOVERY-USER',
+    });
     await loginWithToken(page, adminUser.id, adminUser.token);
     await navigateInApp(page, '/admin/problems/recovery');
     const panel = page.locator('.sync-recovery-reports');
+    const eventsLink = page.locator('a[href*="recovery-events.csv"]');
+    const eventsUrl = new URL(await eventsLink.getAttribute('href'), page.url());
+    const eventsCsv = await page.request.get(eventsUrl.href);
+    expect(eventsCsv.ok()).toBeTruthy();
+    const eventsBody = await eventsCsv.text();
+    expect(eventsBody.split('\r\n').find(row => row.startsWith(`${listId},`)))
+      .toContain(',import-warnings,,warning,import:openproject,no,no,diagnostic-board');
+    expect(eventsBody).not.toContain('PRIVATE-RECOVERY');
+    eventsUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(eventsUrl.href)).status()).toBe(403);
     await expect(panel).toContainText('Sync run diagnostics');
     const href = await panel.getByRole('link', { name: 'Export CSV' }).getAttribute('href');
     const csvUrl = new URL(href, page.url());
@@ -61,5 +76,8 @@ test('Recovery shows paged Sync diagnostics and denies non-administrators', asyn
       catch (error) { return error.error; }
     });
     expect(denied).toBe('not-authorized');
-  } finally { db.deleteMany('listSyncRunReports', { listId }); }
+  } finally {
+    db.deleteMany('listSyncRunReports', { listId });
+    db.deleteMany('recoveryEvents', { _id: listId });
+  }
 });

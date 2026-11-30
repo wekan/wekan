@@ -54,6 +54,22 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  'recovery-events': {
+    collection: 'recoveryEvents',
+    fields: { createdAt: 1, type: 1, db: 1, severity: 1, source: 1, done: 1, deletedData: 1, boardIds: 1 },
+    sort: { createdAt: -1, _id: -1 },
+    columns: [
+      ['event id', r => r._id],
+      ['created at', r => r.createdAt],
+      ['type', r => r.type],
+      ['database', r => r.db],
+      ['severity', r => r.severity],
+      ['source', r => r.source],
+      ['done', r => typeof r.done === 'boolean' ? yesNo(r.done) : ''],
+      ['deleted data', r => typeof r.deletedData === 'boolean' ? yesNo(r.deletedData) : ''],
+      ['board ids', r => Array.isArray(r.boardIds) ? r.boardIds.join(' ') : ''],
+    ],
+  },
   'sync-run-reports': {
     collection: 'listSyncRunReports',
     fields: { boardId: 1, listId: 1, startedAt: 1, finishedAt: 1, status: 1,

@@ -61,6 +61,11 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     status: 'completed', created: 1, updated: 0, archived: 0, timeEntriesUpdated: 2,
     coverage: { secret: 'sensitive detail' },
   }), 'run,board,list,2026-11-29T00:08:00.000Z,,completed,1,0,0,2\r\n');
+  assert.equal(C.rowLine(C.dataset('recovery-events'), {
+    _id: 'event', type: 'import-warnings', db: 'wekan', severity: 'warning', source: 'import:openproject',
+    done: false, deletedData: false, boardIds: ['board-one', 'board-two'],
+    detail: 'sensitive detail', username: 'person', ipv4: '192.0.2.1',
+  }), 'event,,import-warnings,wekan,warning,import:openproject,no,no,board-one board-two\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 
