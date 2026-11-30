@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Redmine List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c6cf3b85517251a604e9d2db040fc3712a4be0ff">Mirror issue hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror parent links within the synced list.
+Subtasks and Dependencies can run together. When an issue loses its
+parent in Redmine, WeKan clears the parent link created by Sync.
+
+</details>
+
 **Linear List Sync**
 
 <details>
