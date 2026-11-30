@@ -253,6 +253,14 @@ IDs across pages.
 **Admin Panel Recovery**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ced0d6f4e061367c5f6ccaf91b0f9d1bbbf8a3e2">Export List Sync rule email attempts to CSV</a>. Thanks to xet7.</summary>
+
+The rule email recovery report offers a CSV with sending attempt IDs,
+statuses and timestamps.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/51328310eed6917043a2eb69f305f3fac74b5722">Export stuck List Sync recovery summaries to CSV</a>. Thanks to xet7.</summary>
 
 The stuck List Sync report offers a CSV with operation progress, the
