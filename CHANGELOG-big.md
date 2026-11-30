@@ -271,6 +271,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/162aa3c2458ca294327204cdb90ed34ffd580e44">Import public OpenProject journal details on cards</a>. Thanks to xet7.</summary>
+
+Public journal change descriptions appear as labelled card notes. They
+retain the source date and can accompany the original comment.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ca808a9bdd4445b9dac551403236bc141cdd51a8">Report unavailable project time entries</a>. Thanks to xet7.</summary>
 
 Request time entries in ID order and report when the project entries
