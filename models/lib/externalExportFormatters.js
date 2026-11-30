@@ -436,8 +436,9 @@ export const formatters = {
             },
             // Comments as activities, and what the work package waits for as
             // "blocked" relations from it, which the OpenProject import reads.
-            ...(timeEntries.length || list(i.comments).length || blockers.has(i.cardId) ? { _embedded: {
+            ...(timeEntries.length || list(i.watchers).length || list(i.comments).length || blockers.has(i.cardId) ? { _embedded: {
               ...(timeEntries.length ? { timeEntries } : {}),
+              ...(list(i.watchers).length ? { watchers: { elements: i.watchers.map(login => ({ login })) } } : {}),
               ...(list(i.comments).length ? { activities: i.comments.map(c => ({
                 _type: 'Activity::Comment', comment: { raw: c.text }, createdAt: c.date,
                 _links: { user: { title: c.author } } })) } : {}),
@@ -511,6 +512,7 @@ export const formatters = {
       ...(fieldNames.length ? { names: Object.fromEntries(fieldNames.map(name => [fieldKey(name), name])) } : {}),
       issues: items.map(i => ({
         key: keys.get(i.cardId),
+        ...(list(i.watchers).length ? { watchers: { watchers: i.watchers.map(name => ({ name })) } } : {}),
         fields: {
           summary: i.title,
           description: i.description,

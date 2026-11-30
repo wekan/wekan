@@ -129,8 +129,19 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       timeEntriesByCard.get(entry.cardId).push(entry);
     }
   }
+  const watchersByCard = new Map();
+  if (want('people') && !light && ['jira', 'openproject'].includes(format)) {
+    const activeMembers = new Set((board.members || []).filter(member => member?.isActive === true)
+      .map(member => member.userId));
+    for (const card of cards) {
+      const watchers = [...new Set((Array.isArray(card.watchers) ? card.watchers : [])
+        .filter(id => activeMembers.has(id)))];
+      if (watchers.length) watchersByCard.set(card._id, watchers);
+    }
+  }
   const userIds = new Set();
   if (want('people')) cards.forEach(c => [c.userId, ...(c.assignees || []), ...(c.members || [])].forEach(id => id && userIds.add(id)));
+  for (const watchers of watchersByCard.values()) watchers.forEach(id => userIds.add(id));
   comments.forEach(c => c.userId && userIds.add(c.userId));
   if (want('people')) {
     for (const entries of timeEntriesByCard.values()) {
@@ -192,6 +203,7 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       ...(want('people') ? {
         owner: people[0], assignees: people.slice(1), creator: username(c.userId), requestedBy: c.requestedBy || undefined,
       } : {}),
+      ...(watchersByCard.has(c._id) ? { watchers: watchersByCard.get(c._id).map(username).filter(Boolean) } : {}),
       ...(want('subtasks') && c.parentId ? { parentCardId: c.parentId } : {}),
       // Card dependencies, for formats with relations of their own (Redmine).
       ...(want('dependencies') && Array.isArray(c.cardDependencies) && c.cardDependencies.length ? {
