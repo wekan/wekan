@@ -107,9 +107,12 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const sources = [
       { names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
-          fields: { summary: 'Jira parent', timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
+          fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z',
+            timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
           { timeSpentSeconds: 3600, started: '2028-02-29T12:00:00Z', comment: 'Jira work' },
-        ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [{ body: 'Imported comment' }] },
+        ] }, labels: ['Review', 'Unmatched'], customfield_11: 7, customfield_12: 4, comment: { comments: [
+          { body: 'Imported comment', author: { displayName: 'Jira Writer' }, created: '2028-02-28T13:00:00Z' },
+        ] },
           attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
           issuetype: { name: 'Bug' },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
@@ -156,6 +159,14 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       expect(card(childTitle)).toMatchObject({ parentId: parent._id, listId: target.listId, swimlaneId: target.swimlaneId });
     }
     const jira = card(pairs[0][0]);
+    expect(jira.createdAt).toBe('2028-02-28T12:00:00.000Z');
+    const jiraComment = db.findOne('card_comments', { cardId: jira._id });
+    expect(jiraComment).toMatchObject({
+      text: 'Jira Writer: Imported comment', createdAt: '2028-02-28T13:00:00.000Z', userId: jira.userId,
+    });
+    expect(db.findOne('activities', { commentId: jiraComment._id })).toMatchObject({
+      activityType: 'addComment', boardId: scope.boardId, cardId: jira._id, createdAt: jiraComment.createdAt,
+    });
     const time = id => db.find('timeEntries', { boardId: board.boardId, cardId: id });
     expect(jira.spentTime).toBe(2);
     expect(jira.scrum).toEqual({ issueType: 'Bug' });
@@ -186,7 +197,9 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(mode.type).toBe('checkbox');
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: mode._id, value: false });
     expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
-    expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
+    const jiraItem = db.findOne('checklistItems', { cardId: jira._id });
+    expect(jiraItem.title).toContain('Checklist step');
+    expect(jiraItem.boardId).toBe(scope.boardId);
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
     expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1 });
     const planning = { names: { customfield_20: 'Sprint' },
@@ -214,6 +227,19 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(db.findOne('boards', { _id: scope.boardId }).scrum).toEqual(boardScrum);
     expect(db.find('customFields', { boardIds: board.boardId, name: 'Risk score' })).toHaveLength(1);
     expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
+    expect(await upload({
+      cards: [{ _id: 'source-card', title: 'Threaded source' }],
+      comments: [
+        { _id: 'parent', cardId: 'source-card', text: 'Parent' },
+        { _id: 'reply', cardId: 'source-card', text: 'Reply', parentId: 'parent' },
+      ],
+      checklists: [{ _id: 'checklist', cardId: 'source-card', title: 'Checklist' }],
+      checklistItems: [{ cardId: 'source-card', checklistId: 'checklist', title: 'Due item', dueAt: '2028-03-04T12:00:00Z' }],
+    })).toMatchObject({ cards: 1, comments: 2, checklists: 1 });
+    const threadCard = card('Threaded source');
+    const thread = db.find('card_comments', { cardId: threadCard._id });
+    expect(thread.find(comment => comment.text === 'Reply').parentId).toBe(thread.find(comment => comment.text === 'Parent')._id);
+    expect(db.findOne('checklistItems', { cardId: threadCard._id }).dueAt).toBe('2028-03-04T12:00:00.000Z');
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { boardIds: board.boardId });

@@ -5,13 +5,13 @@ import Boards from '/models/boards';
 import Swimlanes from '/models/swimlanes';
 import Lists from '/models/lists';
 import Cards from '/models/cards';
-import CardComments from '/models/cardComments';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
 import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
-import { importedDate, planImportedLinks } from '/models/lib/importedTaskPlan';
+import { importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
+import { insertImportedComments } from '/models/lib/importedCardChildren';
 import { LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -342,8 +342,9 @@ class ScopedImporter {
         toCreate.requesters = (card.requesters || []).filter(userId => boardMemberIds.has(userId));
         toCreate.assigners = (card.assigners || []).filter(userId => boardMemberIds.has(userId));
       }
+      const sourceCreatedAt = this.hasField('dates') ? importedDate(card.createdAt) : null;
       if (this.hasField('dates')) {
-        toCreate.createdAt = importedDate(card.createdAt) || toCreate.createdAt;
+        toCreate.createdAt = sourceCreatedAt || toCreate.createdAt;
         for (const key of ['receivedAt', 'startAt', 'dueAt', 'endAt']) {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
@@ -367,7 +368,9 @@ class ScopedImporter {
 
       const entries = this._worklogEntries(card, toCreate.spentTime);
       if (entries.length) toCreate.spentTime = Math.max(toCreate.spentTime || 0, sumHours(entries));
-      const newCardId = await Cards.direct.insertAsync(toCreate);
+      const newCardId = sourceCreatedAt
+        ? await writeImportedEntity(Cards, toCreate)
+        : await Cards.direct.insertAsync(toCreate);
       for (const entry of entries) {
         await TimeEntries.insertAsync({ ...entry, boardId: board._id, cardId: newCardId });
       }
@@ -632,37 +635,46 @@ class ScopedImporter {
       const checklistId = checklistIdMap[item.checklistId];
       const cardId = this._cardIdMap[item.cardId];
       if (!checklistId || !cardId) continue;
+      const dueAt = this.hasField('dates') ? importedDate(item.dueAt) : null;
       await ChecklistItems.direct.insertAsync({
+        boardId: this._target.boardId,
         cardId,
         checklistId,
         title: item.title || '',
         isFinished: Boolean(item.isFinished),
         sort: typeof item.sort === 'number' ? item.sort : 0,
         createdAt: this._now(),
+        ...(dueAt ? { dueAt } : {}),
       });
     }
   }
 
   async _importComments() {
     if (!this.hasField('comments')) return;
+    const byCard = new Map();
     for (const comment of this._rows('comments')) {
       const cardId = this._cardIdMap[comment.cardId];
       if (!cardId) continue;
-      await CardComments.direct.insertAsync({
-        boardId: this._target.boardId,
-        cardId,
+      if (!byCard.has(cardId)) byCard.set(cardId, []);
+      byCard.get(cardId).push({
         text: comment.text || '',
-        // The importing user, not the original author: the original may not
-        // exist on this server, and a comment attributed to nobody is worse
-        // than one attributed to whoever brought it in.
-        userId: this._userId,
-        createdAt: importedDate(comment.createdAt) || this._now(),
+        createdAt: importedDate(comment.createdAt),
+        ref: this._externalSource ? comment.ref : comment._id,
+        replyTo: this._externalSource ? comment.replyTo : comment.parentId,
         ...(Array.isArray(comment.openProjectActivityDetailLengths) &&
             comment.openProjectActivityDetailLengths.every(length => Number.isSafeInteger(length) && length > 0)
           ? { openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths } : {}),
-        modifiedAt: this._now(),
       });
-      this._counts.comments += 1;
+    }
+    for (const [cardId, comments] of byCard) {
+      await insertImportedComments(threadImportedComments(comments), {
+        boardId: this._target.boardId,
+        cardId,
+        now: this._now(),
+        // The importing user, not the original author, owns the comment.
+        importerId: this._userId,
+      });
+      this._counts.comments += comments.length;
     }
   }
 }
