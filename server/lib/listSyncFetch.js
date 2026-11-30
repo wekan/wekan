@@ -435,6 +435,22 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   return true;
 }
 
+export async function addJiraIssueComment(source, credential, issue, body, claim) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
+  const base = String(source.url || '').replace(/\/+$/, '');
+  const version = isJiraCloud(base) ? 3 : 2;
+  const url = `${base}/rest/api/${version}/issue/${issue.id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const { body: current } = await fetchJson(`${url}?fields=project,security`, { ...auth, Accept: 'application/json' });
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() || current.fields.security !== null) return null;
+  if (!await claim()) return null;
+  const comment = await writeSyncJson(`${url}/comment`, 'POST', auth, { body });
+  if (typeof comment?.id !== 'string' || !/^[1-9]\d{0,19}$/.test(comment.id)) throw new Error('Jira did not confirm the comment.');
+  return `jira:${comment.id}`;
+}
+
 export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const { id, lockVersion } = workPackage;

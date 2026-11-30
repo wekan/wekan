@@ -147,6 +147,8 @@ CardComments.attachSchema(
     openProjectActivityDetailLengths: { type: Array, optional: true },
     'openProjectActivityDetailLengths.$': { type: SimpleSchema.Integer, min: 1 },
     todoistSendStartedAt: { type: Date, optional: true },
+    jiraCommentSendStartedAt: { type: Date, optional: true },
+    jiraSentCommentId: { type: String, optional: true },
     syncCommentId: {
       /**
        * List sync: the tracker's own id of the comment this one mirrors

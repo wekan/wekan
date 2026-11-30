@@ -440,8 +440,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type)
       ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({
-        boardId: list.boardId, cardId: { $in: existingCards.map(card => card._id) }, syncCommentId: { $exists: true },
-      }, { fields: { cardId: 1, syncCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync(), source.type)
+        boardId: list.boardId, cardId: { $in: existingCards.map(card => card._id) },
+        $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }],
+      }, { fields: { cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync(), source.type)
       : undefined;
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };

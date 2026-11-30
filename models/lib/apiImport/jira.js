@@ -118,7 +118,7 @@ export async function readJiraSyncComments(get, version, projectKey, result) {
     if (comments.some(comment => !/^[1-9]\d*$/.test(comment.id))) throw new Error('Invalid Jira comment ID');
     issues.push({ ...issue, syncComments: comments.filter(comment => !comment.visibility && comment.jsdPublic !== false) });
   }
-  return { ...result, issues };
+  return { ...result, issues, commentProjectType: project.projectTypeKey };
 }
 
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields) {

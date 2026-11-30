@@ -10,6 +10,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
+let jiraCommentPosts, failJiraCommentPost;
 let openProjectObservedVersions;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
@@ -178,6 +179,23 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'COMMENTS', projectTypeKey: 'software' }));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/880') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: '880', key: 'COMMENTS-1',
+        fields: { project: { key: 'COMMENTS' }, security: null } }));
+      return;
+    }
+    if (url.pathname === '/rest/api/2/issue/880/comment' && req.method === 'POST') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { body } = JSON.parse(raw);
+        jiraCommentPosts.push(body);
+        if (failJiraCommentPost) return res.writeHead(503).end();
+        jiraComments.push({ id: '190', body, author: { displayName: 'Sync account' } });
+        res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: '190' }));
+      });
+      return;
+    }
     if (url.pathname === '/rest/api/2/issue/COMMENTS-1/comment') {
       if (jiraComments === null) {
         res.writeHead(403).end();
@@ -225,6 +243,10 @@ test.beforeAll(async () => {
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
     if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
+    if (project === 'COMMENTS') {
+      issues[0].id = '880';
+      issues[0].fields.security = null;
+    }
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
@@ -878,6 +900,40 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
   } finally {
     db.deleteOne('card_comments', { _id: localCommentId });
     jiraComments = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync sends new unrestricted comments once', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const sentId = db.uid('jira-send');
+  const unconfirmedId = db.uid('jira-pending');
+  jiraComments = [];
+  jiraCommentPosts = [];
+  failJiraCommentPost = false;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'COMMENTS',
+      token: 'fixture', fields: ['title', 'comments'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const cardId = db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })._id;
+    const add = (_id, text) => db.insertOne('card_comments', { _id, cardId, boardId: board.boardId, text, createdAt: new Date() });
+    add(sentId, 'Local **note**');
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentPosts).toEqual(['Local *note*']);
+    expect(db.find('card_comments', { cardId })).toEqual([expect.objectContaining({ _id: sentId,
+      text: 'Local **note**', jiraSentCommentId: 'jira:190' })]);
+    failJiraCommentPost = true;
+    add(unconfirmedId, 'Second note');
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentPosts).toEqual(['Local *note*', 'Second note']);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unconfirmed');
+  } finally {
+    jiraComments = undefined;
+    failJiraCommentPost = false;
+    db.deleteMany('card_comments', { _id: { $in: [sentId, unconfirmedId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

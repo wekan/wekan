@@ -65,8 +65,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const labelIdByName = fullDetails || selectedLabels
     ? await ensureLabels(list.boardId, cards.flatMap(card => namesForCard(card) || [])) : new Map();
   const cardIds = cards.map(c => c._id);
-  const comments = fullDetails || commentsOnly ? await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
-    { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
+  const comments = fullDetails || commentsOnly ? await CardComments.find({ boardId: list.boardId, cardId: { $in: cardIds },
+    $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }] },
+    { fields: { _id: 1, cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
   const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },

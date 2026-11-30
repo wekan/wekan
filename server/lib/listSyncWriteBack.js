@@ -26,7 +26,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment } from '/server/lib/listSyncFetch';
 
 const { createHash } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -482,8 +482,10 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const cloud = isJiraCloud(source.url);
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate'].includes(field) || (field === 'estimate' && estimateMapping));
-  if (!fields.length) return;
-  const raw = await fetchJiraIssues({ ...source, fields, estimateFieldId: estimateMapping?.estimateFieldId }, credential);
+  const sendComments = source.fields?.includes('comments');
+  if (!fields.length && !sendComments) return;
+  const raw = await fetchJiraIssues({ ...source, fields: sendComments ? [...fields, 'comments'] : fields,
+    estimateFieldId: estimateMapping?.estimateFieldId }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
@@ -534,6 +536,48 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       await assertCurrent();
       await fieldReadContext.exit(() => Cards.updateAsync(selector, { $set: changes }, { trimStrings: false, removeEmptyStrings: false }));
     }
+  }
+  if (sendComments && ['business', 'software'].includes(raw.commentProjectType)) {
+    await writeJiraComments({ source, credential, assertCurrent, scope, cards, byKey, cloud });
+  }
+}
+
+async function writeJiraComments({ source, credential, assertCurrent, scope, cards, byKey, cloud }) {
+  const targets = new Map(cards.filter(card => !card.archived && byKey.get(card.syncExternalId)?.fields?.security === null)
+    .map(card => [card._id, card]));
+  if (!targets.size) return;
+  const unsent = { boardId: scope.boardId, cardId: { $in: [...targets.keys()] },
+    syncCommentId: { $exists: false }, jiraSentCommentId: { $exists: false },
+    parentId: null, createdAt: { $gte: new Date(source.writeBackSince) } };
+  const comments = await CardComments.find({ ...unsent, jiraCommentSendStartedAt: { $exists: false } },
+    { fields: { cardId: 1, text: 1 }, sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN }).fetchAsync();
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
+  const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
+  const { adfPlainText } = require('/models/lib/externalParsers');
+  for (const comment of comments) {
+    if (typeof comment.text !== 'string' || !comment.text.trim()) continue;
+    const body = cloud ? jiraCloudDescription(comment.text, null)
+      : jiraDataCenterDescription(comment.text, null, jiraWikiToMarkdown);
+    assertEquivalentDescription(comment.text, jiraTextToMarkdown(body, adfPlainText));
+    const card = targets.get(comment.cardId);
+    const attemptedAt = new Date();
+    const filter = { ...unsent, _id: comment._id, cardId: card._id, text: comment.text,
+      jiraCommentSendStartedAt: { $exists: false } };
+    const id = await addJiraIssueComment(source, credential, byKey.get(card.syncExternalId), body, async () => {
+      await assertCurrent();
+      if (!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+        archived: { $ne: true } }, { fields: { _id: 1 } })) return false;
+      // Jira comment creation is not idempotent. An unconfirmed request must
+      // never be sent a second time automatically.
+      return !!await CardComments.updateAsync(filter, { $set: { jiraCommentSendStartedAt: attemptedAt } });
+    });
+    if (!id) continue;
+    await assertCurrent();
+    await CardComments.updateAsync({ _id: comment._id, cardId: card._id, boardId: scope.boardId,
+      jiraCommentSendStartedAt: attemptedAt }, { $set: { jiraSentCommentId: id }, $unset: { jiraCommentSendStartedAt: '' } });
+  }
+  if (await CardComments.findOneAsync({ ...unsent, jiraCommentSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
+    throw new Error('A Jira comment delivery is unconfirmed. Check the Jira issue before sending it again.');
   }
 }
 

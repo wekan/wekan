@@ -112,10 +112,11 @@ const MIRRORED_COMMENT_IDS = {
 
 function planIssueComments(task, comments = [], sourceType) {
   const byId = new Map(comments.filter(c => c && c.syncCommentId).map(c => [String(c.syncCommentId), c]));
+  const sent = sourceType === 'jira' ? new Set(comments.map(comment => comment?.jiraSentCommentId).filter(Boolean)) : new Set();
   const insertComments = [];
   const updateComments = [];
   for (const comment of Array.isArray(task.comments) ? task.comments : []) {
-    if (!comment || comment.externalId === undefined || comment.externalId === null) continue;
+    if (!comment || comment.externalId === undefined || comment.externalId === null || sent.has(String(comment.externalId))) continue;
     const text = commentText(comment);
     if (!text) continue;
     const existing = byId.get(String(comment.externalId));
