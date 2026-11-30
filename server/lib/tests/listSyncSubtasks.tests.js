@@ -28,7 +28,10 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
     const seal = task('23', 'Seal');
     const start = new Date('2028-02-29T14:15:00Z'), due = new Date('2028-03-15T17:45:00Z');
     if (clickup) Object.assign(valve, { start_date: String(start.getTime()), due_date: due.getTime() });
-    if (linear) pump.relations = [{ id: 'edge', type: 'blocks', issue: { id: pump.id }, relatedIssue: { id: seal.id } }];
+    if (linear) {
+      pump.relations = [{ id: 'edge', type: 'blocks', issue: { id: pump.id }, relatedIssue: { id: seal.id } }];
+      valve.dueDate = '2028-02-29';
+    }
     let tasks = [pump, valve, seal];
     const fetchers = { [type]: async () => asana
       ? { project: { name: 'Pumps' }, data: tasks }
@@ -43,7 +46,7 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type, projectKey: linear ? '12ab0000-1234-1234-1234-123456789abc' : '20',
-        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies'] : []), ...(clickup ? ['startDate', 'dueDate'] : [])],
+        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies', 'dueDate'] : []), ...(clickup ? ['startDate', 'dueDate'] : [])],
       }]));
 
       const first = await run();
@@ -55,6 +58,13 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
       assert.deepEqual(valveCard.parentIds, [pumpCard._id]);
       if (linear) {
         assert.equal(first.dependenciesUpdated, 1);
+        assert.equal(valveCard.dueAt.toISOString(), '2028-02-29T00:00:00.000Z');
+        delete valve.dueDate;
+        assert.equal((await run()).updated, 0);
+        assert.equal((await card('22')).dueAt.toISOString(), '2028-02-29T00:00:00.000Z');
+        valve.dueDate = null;
+        assert.equal((await run()).updated, 1);
+        assert.equal((await card('22')).dueAt ?? null, null);
         assert.deepEqual(pumpCard.cardDependencies.map(({ cardId, type }) => [cardId, type]), [[sealCard._id, 'blocks']]);
       }
       if (clickup) {

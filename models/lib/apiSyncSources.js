@@ -30,7 +30,7 @@ const API_SYNC_SOURCES = {
   trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken' },
 };
 
-const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi'];
+const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks'];
 const CALENDAR_START_DATE_SOURCES = ['openproject', 'redmineapi'];
 const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi'];

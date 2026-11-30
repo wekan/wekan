@@ -148,7 +148,8 @@ OpenProject to a WeKan list. What is left:
     milestones to releases for imported issues. Active cycles import as
     planned, and ended cycles are reported because native sprint history
     needs commitment and close snapshots. List Sync can also mirror
-    dependencies and parent-child links between cards synced into the same list.
+    dependencies and parent-child links between cards synced into the same list,
+    as well as issue due dates.
   - ClickUp lists can be imported through the API and synced one way.
     Project import includes custom fields, threaded task comments and
     downloadable task attachments. List Sync can mirror nested subtasks and

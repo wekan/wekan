@@ -106,7 +106,7 @@ last synced copies.
 Redmine also supports **Comments**. It mirrors public journal notes and
 removes synced copies that disappear from the public journal.
 
-For Jira and OpenProject, select **Due Date** to mirror the issue or work
+For Jira, Linear and OpenProject, select **Due Date** to mirror the issue or work
 package's calendar date, including OpenProject milestone dates. WeKan stores
 these dates at midnight UTC. An explicitly cleared date clears the card's
 due date. An omitted date keeps the card's current value.
