@@ -23,8 +23,29 @@ function assertEditableAdf(value) {
   for (const block of value.content) assertEditableBlock(block);
 }
 
+function assertEditableTable(table) {
+  const defaults = { isNumberColumnEnabled: false, layout: 'default', displayMode: 'default' };
+  if (table.marks || !Array.isArray(table.content) || !table.content.length ||
+      Object.entries(table.attrs || {}).some(([key, value]) => defaults[key] !== value)) unsupported();
+  const width = table.content[0]?.content?.length;
+  if (!width) unsupported();
+  table.content.forEach((row, index) => {
+    if (row?.type !== 'tableRow' || row.attrs || row.marks ||
+        !Array.isArray(row.content) || row.content.length !== width) unsupported();
+    for (const cell of row.content) {
+      if (cell?.type !== (index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
+          Object.entries(cell.attrs || {}).some(([key, value]) =>
+            !(['rowspan', 'colspan'].includes(key) && value === 1)) ||
+          !Array.isArray(cell.content) || cell.content.length !== 1 || cell.content[0]?.type !== 'paragraph') unsupported();
+      assertEditableBlock(cell.content[0]);
+    }
+  });
+}
+
 function assertEditableBlock(block) {
-  if (block?.type === 'rule') {
+  if (block?.type === 'table') {
+    assertEditableTable(block);
+  } else if (block?.type === 'rule') {
     if (block.attrs || block.marks || block.content) unsupported();
   } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
@@ -87,6 +108,34 @@ function markdownToAdf(markdown) {
   if (!markdown.trim()) return null;
   const tokens = parser.parse(markdown, {});
   let index = 0;
+  function readTable() {
+    const rows = [];
+    for (const section of ['thead', 'tbody']) {
+      if (tokens[index]?.type !== section + '_open') continue;
+      index++;
+      const tag = section === 'thead' ? 'th' : 'td';
+      const type = section === 'thead' ? 'tableHeader' : 'tableCell';
+      while (tokens[index]?.type === 'tr_open') {
+        index++;
+        const cells = [];
+        while (tokens[index]?.type === tag + '_open') {
+          if (tokens[index++].attrs?.length) unsupported();
+          const inline = tokens[index++];
+          if (inline?.type !== 'inline' || tokens[index++]?.type !== tag + '_close') unsupported();
+          const content = inlineContent(inline.children);
+          cells.push({ type, content: [{ type: 'paragraph', ...(content.length ? { content } : {}) }] });
+        }
+        if (tokens[index++]?.type !== 'tr_close') unsupported();
+        rows.push({ type: 'tableRow', content: cells });
+      }
+      if (tokens[index++]?.type !== section + '_close') unsupported();
+    }
+    if (tokens[index++]?.type !== 'table_close') unsupported();
+    const table = { type: 'table', content: rows };
+    assertEditableTable(table);
+    return table;
+  }
+
   function readBlocks(endType) {
     const content = [];
     while (index < tokens.length && tokens[index].type !== endType) {
@@ -108,6 +157,8 @@ function markdownToAdf(markdown) {
           ...(language ? { attrs: { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
+      } else if (token.type === 'table_open') {
+        content.push(readTable());
       } else if (token.type === 'hr') {
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
@@ -176,12 +227,22 @@ function wikiList(block, parents = '') {
   }).join('\n');
 }
 
+function wikiTable(table) {
+  return table.content.map((row, index) => {
+    const delimiter = index === 0 ? '||' : '|';
+    const cells = row.content.map(cell => wikiInline(cell.content[0].content || []));
+    if (cells.some(text => /[|\n]/.test(text))) unsupported();
+    return delimiter + cells.map(text => text || ' ').join(delimiter) + delimiter;
+  }).join('\n');
+}
+
 function markdownToWiki(markdown) {
   const adf = markdownToAdf(markdown);
   if (!adf) return null;
   return adf.content.map(block => {
     if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
     if (block.type === 'rule') return '----';
+    if (block.type === 'table') return wikiTable(block);
     if (block.type === 'blockquote') {
       if (block.content.some(child => child.type !== 'paragraph')) unsupported();
       const quote = block.content.map(child => wikiInline(child.content)).join('\n\n');

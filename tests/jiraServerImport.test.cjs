@@ -145,6 +145,19 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraDataCenterDescription(separated, wikiRule, jiraWikiToMarkdown), wikiRule);
   assertEquivalentDescription(separated, jiraWikiToMarkdown(wikiRule));
 
+  const descriptionTable = '| Item | State |\n| --- | --- |\n| **Build** | Ready |\n| Review | |';
+  const cloudTable = jiraCloudDescription(descriptionTable, null);
+  assert.equal(cloudTable.content[0].content[0].content[0].type, 'tableHeader');
+  assert.equal(cloudTable.content[0].content[1].content[0].type, 'tableCell');
+  assertEquivalentDescription(descriptionTable, jiraTextToMarkdown(cloudTable, adfPlainText));
+  assert.equal(jiraCloudDescription('', cloudTable), null);
+  const wikiTable = '||Item||State||\n|*Build*|Ready|\n|Review| |';
+  assert.equal(jiraDataCenterDescription(descriptionTable, wikiTable, jiraWikiToMarkdown), wikiTable);
+  assertEquivalentDescription(descriptionTable, jiraWikiToMarkdown(wikiTable));
+  const mergedTable = structuredClone(cloudTable);
+  mergedTable.content[0].content[0].content[0].attrs = { colspan: 2 };
+  assert.throws(() => jiraCloudDescription('', mergedTable), /does not support/);
+
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });
   const issue = {

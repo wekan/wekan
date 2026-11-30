@@ -180,6 +180,18 @@ function adfListToMarkdown(node, readText) {
   }).join('\n');
 }
 
+function adfTableToMarkdown(node, readText) {
+  const rows = node.content;
+  const width = rows[0]?.content?.length;
+  if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
+      row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
+  const rendered = rows.map(row => row.content.map(cell =>
+    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/\n+/g, ' ')));
+  if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
+  rendered.splice(1, 0, Array(width).fill('---'));
+  return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText) {
   if (!node || typeof node !== 'object') return node;
@@ -195,6 +207,10 @@ function adfWithMarkdown(node, readText) {
     return { ...node, text: adfMarkedText(node.text, node.marks) };
   }
   if (!Array.isArray(node.content)) return node;
+  if (node.type === 'table') {
+    const table = adfTableToMarkdown(node, readText);
+    if (table !== null) return { type: 'text', text: `\n${table}\n\n` };
+  }
   if (node.type === 'bulletList' || node.type === 'orderedList') {
     const list = adfListToMarkdown(node, readText);
     return { type: 'text', text: `\n${list}\n\n` };
