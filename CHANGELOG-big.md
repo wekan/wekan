@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a96278e7344b393f112062843113f708d0d176e">Export Data Health card placement findings to CSV</a>. Thanks to xet7.</summary>
+
+Data Health offers a CSV of cards on missing boards, lists or swimlanes
+and cards placed in another board's list or swimlane.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/023600218244cd5f4126a1f26166b644eb69e9d1">Export broken Data Health references to CSV</a>. Thanks to xet7.</summary>
 
 Data Health offers a links CSV for missing parent cards, broken card and
