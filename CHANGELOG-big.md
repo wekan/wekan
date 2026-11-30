@@ -448,6 +448,15 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bf3898e32b90faa893ed3797741fc8eaff71a870">Send new task and project comments back</a>. Thanks to xet7.</summary>
+
+With Comments and WeKan → Todoist enabled, new WeKan comments go to
+their Todoist task or project. A retry uses the same Todoist command
+ID. Unconfirmed sends past the 14-day retry period are reported.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e205a75ad221f8b6bf36c1e32cf82e6484ea4ece">Write synced task titles and descriptions back</a>. Thanks to xet7.</summary>
 
 Enable WeKan → Todoist to send local edits to selected text fields on
