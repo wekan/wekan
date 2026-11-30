@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Planka List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ed0d88d36c3c8bb63285e4d06d55a931d5ff3bb9">Write selected card titles and descriptions back to Planka</a>. Thanks to xet7.</summary>
+
+Enable WeKan → Planka with Title or Description selected to send local
+edits and description removals to the matching card.
+
+</details>
+
 **Jira List Sync**
 
 <details>
