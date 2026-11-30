@@ -1016,6 +1016,14 @@ WeKan removes upstream deletions and preserves locally added dependencies.
 **Jira and OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d14489a8f603f6179e13c113da71c3c6a8c25e0d">Prefill List Sync from imported project identity</a>. Thanks to xet7.</summary>
+
+After an API import, a list's Sync settings start with the imported service,
+server and project. The sign-in is still entered separately for Sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2e3d9936e61c9694c76ce02c57a8b655a995f2bc">Mirror selected calendar due dates</a>. Thanks to xet7.</summary>
 
 Copy issue, work package and OpenProject milestone dates to cards.
@@ -8697,24 +8705,5 @@ a claim that cannot be made at all does not stop the probe.
 and that each finding is reported once.
 
 </details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.80 2026-11-02 WeKan ® release
-
-**In short:** **minimatch** is updated to 11.0.4 for GHSA-g3hv-75wg-m249, a
-glob pattern that used up CPU and memory.
-
-This release updates the following dependencies:
-
-- **minimatch 10.2.6 → 11.0.4** — Dependabot alerts #180 and #182,
-  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
-  (CVE-2026-118764, CWE-405, moderate): before 11.0.1 a crafted glob pattern
-  made it grow its glob parts without bound and compare them pairwise, using
-  up CPU and memory. It came in through archiver, typescript-eslint and
-  Babel's CLI; all of them now use 11.0.4, and
-  `tests/minimatchGlobparts.test.cjs` fails if a 10.x copy returns
-  ([commit](https://github.com/wekan/wekan/commit/a3630d96ce)).
-  Thanks to dependabot.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
