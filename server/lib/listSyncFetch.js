@@ -454,6 +454,23 @@ export async function addJiraIssueComment(source, credential, issue, body, claim
   return `jira:${comment.id}`;
 }
 
+export async function addOpenProjectComment(source, credential, item, text, claim) {
+  if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
+  if (!Number.isSafeInteger(item?.id) || item.id < 1) throw new Error('Invalid OpenProject work package ID.');
+  const projectHref = item._links?.project?.href;
+  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
+  const url = `${source.url.replace(/\/+$/, '')}/api/v3/work_packages/${item.id}`;
+  const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
+  const { body: current } = await fetchJson(url, { ...auth, Accept: 'application/hal+json' });
+  if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
+  const comment = await writeSyncJson(`${url}/activities`, 'POST', auth, { comment: { raw: text } });
+  if (!Number.isSafeInteger(comment?.id) || comment.id < 1 || comment.internal === true ||
+      comment.comment?.raw !== text || !new RegExp(`/api/v3/work_packages/${item.id}/?$`).test(comment._links?.workPackage?.href)) {
+    throw new Error('OpenProject did not confirm the comment.');
+  }
+  return String(comment.id);
+}
+
 export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const { id, lockVersion } = workPackage;

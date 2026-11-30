@@ -237,6 +237,7 @@ OpenProject to a WeKan list. What is left:
   field. Mirroring voter identities in List Sync remains open. From OpenProject,
   journal history as structured activity records and time entry write-back.
   Imported public journal details appear as source-labelled card notes.
+  List Sync can write new top-level comments to OpenProject work packages.
   Older imports without detail boundaries still export as plain comments.
   List Sync can
   mirror visible time entries for the selected work packages on cards in a

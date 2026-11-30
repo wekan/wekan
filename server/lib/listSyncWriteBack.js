@@ -26,7 +26,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -444,7 +444,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const numericMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(numericMappings)];
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
-  if (!fields.length) return;
+  const sendComments = source.fields?.includes('comments');
+  if (!fields.length && !sendComments) return;
   // The same project and filters as inbound Sync, with only writable fields selected.
   const raw = await readOpenProject({ ...source, fields }, credential);
   const packages = raw._embedded.elements;
@@ -473,6 +474,12 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     if (!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }))) continue;
     await assertCurrent();
     await writeOpenProject(source, credential, byId.get(card.syncExternalId), body);
+  }
+  if (sendComments) {
+    await writeNewSyncComments({ source, assertCurrent, scope, cards, targets: byId,
+      prepareBody: text => text,
+      send: (item, body, claim) => addOpenProjectComment(source, credential, item, body, claim),
+    });
   }
 }
 
@@ -538,49 +545,61 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     }
   }
   if (sendComments && ['business', 'software'].includes(raw.commentProjectType)) {
-    await writeJiraComments({ source, credential, assertCurrent, scope, cards, byKey, cloud });
+    const targets = new Map([...byKey].filter(([, issue]) => issue.fields?.security === null));
+    const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
+    const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
+    const { adfPlainText } = require('/models/lib/externalParsers');
+    await writeNewSyncComments({ source, assertCurrent, scope, cards, targets, trackDelivery: cloud,
+      prepareBody: text => {
+        const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
+        assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText));
+        return body;
+      },
+      send: (issue, body, claim, deliveryId) => addJiraIssueComment(source, credential, issue, body, claim, deliveryId),
+    });
   }
 }
 
-async function writeJiraComments({ source, credential, assertCurrent, scope, cards, byKey, cloud }) {
-  const targets = new Map(cards.filter(card => !card.archived && byKey.get(card.syncExternalId)?.fields?.security === null)
+async function writeNewSyncComments({ source, assertCurrent, scope, cards, targets, prepareBody, send, trackDelivery }) {
+  const jira = source.type === 'jira';
+  const provider = jira ? 'Jira' : 'OpenProject';
+  const pendingField = jira ? 'jiraCommentSendStartedAt' : 'openProjectCommentSendStartedAt';
+  const sentField = jira ? 'jiraSentCommentId' : 'openProjectSentCommentId';
+  const activeCards = new Map(cards.filter(card => !card.archived && targets.has(card.syncExternalId))
     .map(card => [card._id, card]));
-  if (!targets.size) return;
-  const unsent = { boardId: scope.boardId, cardId: { $in: [...targets.keys()] },
-    syncCommentId: { $exists: false }, jiraSentCommentId: { $exists: false },
+  if (!activeCards.size) return;
+  const unsent = { boardId: scope.boardId, cardId: { $in: [...activeCards.keys()] },
+    syncCommentId: { $exists: false }, jiraSentCommentId: { $exists: false }, openProjectSentCommentId: { $exists: false },
+    [jira ? 'openProjectCommentSendStartedAt' : 'jiraCommentSendStartedAt']: { $exists: false },
+    todoistSendStartedAt: { $exists: false },
     parentId: null, createdAt: { $gte: new Date(source.writeBackSince) } };
-  const comments = await CardComments.find({ ...unsent, jiraCommentSendStartedAt: { $exists: false } },
+  const comments = await CardComments.find({ ...unsent, [pendingField]: { $exists: false } },
     { fields: { cardId: 1, text: 1 }, sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN }).fetchAsync();
-  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
-  const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
-  const { adfPlainText } = require('/models/lib/externalParsers');
   for (const comment of comments) {
     if (typeof comment.text !== 'string' || !comment.text.trim()) continue;
-    const body = cloud ? jiraCloudDescription(comment.text, null)
-      : jiraDataCenterDescription(comment.text, null, jiraWikiToMarkdown);
-    assertEquivalentDescription(comment.text, jiraTextToMarkdown(body, adfPlainText));
-    const card = targets.get(comment.cardId);
+    const body = prepareBody(comment.text);
+    const card = activeCards.get(comment.cardId);
     const attemptedAt = new Date();
-    const deliveryId = cloud ? randomUUID() : undefined;
+    const deliveryId = trackDelivery ? randomUUID() : undefined;
     const filter = { ...unsent, _id: comment._id, cardId: card._id, text: comment.text,
-      jiraCommentSendStartedAt: { $exists: false } };
-    const id = await addJiraIssueComment(source, credential, byKey.get(card.syncExternalId), body, async () => {
+      [pendingField]: { $exists: false } };
+    const id = await send(targets.get(card.syncExternalId), body, async () => {
       await assertCurrent();
       if (!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
         archived: { $ne: true } }, { fields: { _id: 1 } })) return false;
-      // Jira comment creation is not idempotent. An unconfirmed request must
-      // never be sent a second time automatically.
-      return !!await CardComments.updateAsync(filter, { $set: { jiraCommentSendStartedAt: attemptedAt,
+      // These APIs do not guarantee idempotent comment creation. A request
+      // whose delivery is unconfirmed must never be sent automatically again.
+      return !!await CardComments.updateAsync(filter, { $set: { [pendingField]: attemptedAt,
         ...(deliveryId ? { jiraCommentDeliveryId: deliveryId } : {}) } });
     }, deliveryId);
     if (!id) continue;
     await assertCurrent();
     await CardComments.updateAsync({ _id: comment._id, cardId: card._id, boardId: scope.boardId,
-      jiraCommentSendStartedAt: attemptedAt }, { $set: { jiraSentCommentId: id },
-      $unset: { jiraCommentSendStartedAt: '', jiraCommentDeliveryId: '' } });
+      [pendingField]: attemptedAt }, { $set: { [sentField]: id },
+      $unset: { [pendingField]: '', ...(deliveryId ? { jiraCommentDeliveryId: '' } : {}) } });
   }
-  if (await CardComments.findOneAsync({ ...unsent, jiraCommentSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
-    throw new Error('A Jira comment delivery is unconfirmed. Check the Jira issue before sending it again.');
+  if (await CardComments.findOneAsync({ ...unsent, [pendingField]: { $exists: true } }, { fields: { _id: 1 } })) {
+    throw new Error(`A ${provider} comment delivery is unconfirmed. Check the source before sending it again.`);
   }
 }
 

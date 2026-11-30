@@ -150,6 +150,8 @@ CardComments.attachSchema(
     jiraCommentSendStartedAt: { type: Date, optional: true },
     jiraCommentDeliveryId: { type: String, optional: true },
     jiraSentCommentId: { type: String, optional: true },
+    openProjectCommentSendStartedAt: { type: Date, optional: true },
+    openProjectSentCommentId: { type: String, optional: true },
     syncCommentId: {
       /**
        * List sync: the tracker's own id of the comment this one mirrors

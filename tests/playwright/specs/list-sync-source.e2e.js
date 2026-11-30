@@ -12,6 +12,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraVoteCount;
 let jiraCommentPosts, failJiraCommentPost;
 let openProjectObservedVersions;
+let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -111,6 +112,25 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: openProjectRelations.length, _embedded: { elements: openProjectRelations } }));
       return;
     }
+    if (url.pathname === '/api/v3/work_packages/1') {
+      const project = moveOpenProjectCommentTarget ? 11 : 10;
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: 1,
+        _links: { project: { href: `/api/v3/projects/${project}` } } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/work_packages/1/activities' && req.method === 'POST') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const data = JSON.parse(raw);
+        openProjectCommentPosts.push(data);
+        if (failOpenProjectCommentPost) return res.writeHead(503).end();
+        const activity = { id: 174, comment: data.comment, _links: { workPackage: { href: '/api/v3/work_packages/1' } } };
+        openProjectActivities.push(activity);
+        res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify(activity));
+      });
+      return;
+    }
     if (url.pathname === '/api/v3/work_packages/1/activities') {
       if (openProjectActivities === null) {
         res.writeHead(403).end();
@@ -154,7 +174,8 @@ test.beforeAll(async () => {
         ...(dueDates.has('startDate') ? { startDate: dueDates.get('startDate') } : {}),
       };
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      const links = openProjectObservedVersions === undefined ? {} : { _links: { observedInVersions: openProjectObservedVersions } };
+      const links = { _links: { project: { href: '/api/v3/projects/10' },
+        ...(openProjectObservedVersions === undefined ? {} : { observedInVersions: openProjectObservedVersions }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links }] } }));
       return;
     }
@@ -978,6 +999,44 @@ test('Jira List Sync mirrors public Service Management comments', async ({ page,
   } finally {
     jiraServiceComments = undefined;
     secondJiraServiceRequestMissing = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync sends new comments once and checks the work package project', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const sentId = db.uid('op-send');
+  const pendingId = db.uid('op-pending');
+  openProjectActivities = [];
+  openProjectCommentPosts = [];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates',
+      token: 'fixture', fields: ['title', 'comments'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const cardId = db.findOne('cards', { listId, syncExternalId: '1' })._id;
+    const add = (_id, text) => db.insertOne('card_comments', { _id, cardId, boardId: board.boardId, text, createdAt: new Date() });
+    add(sentId, 'Local **note**');
+    moveOpenProjectCommentTarget = true;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectCommentPosts).toEqual([]);
+    moveOpenProjectCommentTarget = false;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectCommentPosts).toEqual([{ comment: { raw: 'Local **note**' } }]);
+    expect(db.find('card_comments', { cardId })).toEqual([expect.objectContaining({ _id: sentId,
+      text: 'Local **note**', openProjectSentCommentId: '174' })]);
+    failOpenProjectCommentPost = true;
+    add(pendingId, 'Second note');
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(openProjectCommentPosts).toHaveLength(2);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unconfirmed');
+  } finally {
+    openProjectActivities = undefined;
+    moveOpenProjectCommentTarget = false;
+    failOpenProjectCommentPost = false;
+    db.deleteMany('card_comments', { _id: { $in: [sentId, pendingId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
