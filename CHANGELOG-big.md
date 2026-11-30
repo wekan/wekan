@@ -1198,6 +1198,14 @@ option names containing commas.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2df92cc777259be4f5c2c3b06eff16664659b042">Mirror OpenProject descendant totals in List Sync</a>. Thanks to xet7.</summary>
+
+List Sync can mirror total estimated work, total remaining work and total
+progress into the corresponding numeric fields on the board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1f011bd7f1653a67565ebdb929de7832899fbaf8">Preserve OpenProject descendant totals in JSON round trips</a>. Thanks to xet7.</summary>
 
 Import total estimated work, total remaining work and total progress into
