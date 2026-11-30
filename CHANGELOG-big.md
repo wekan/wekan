@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/023600218244cd5f4126a1f26166b644eb69e9d1">Export broken Data Health references to CSV</a>. Thanks to xet7.</summary>
+
+Data Health offers a links CSV for missing parent cards, broken card and
+board links, and checklist items attached to the wrong card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/675cdc3062f77349fe605c701f61d17f861511ca">Export Data Health records with missing cards to CSV</a>. Thanks to xet7.</summary>
 
 Data Health offers a CSV of checklist, comment, text note and non-deleted
