@@ -114,6 +114,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/efae096390c432b18d15e158978865a8cc12f365">Export Data health check counts as CSV</a>. Thanks to xet7.</summary>
+
+Download the latest scan time, duration and counts, including checks with
+zero findings.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9001d7316eb58dd15df8f732a4eb940381b6ab74">Export password length counts as CSV</a>. Thanks to xet7.</summary>
 
 Download short and fixed account and login counts with their observation
