@@ -621,13 +621,17 @@ export function parseOpenProject(data) {
       return /^https?:\/\//i.test(href) ? { name, url: href } : { name, path: href };
     }).filter(Boolean);
 
+    const observedVersions = Array.isArray(links.observedInVersions)
+      ? links.observedInVersions.map(link => typeof link?.title === 'string' ? link.title.trim() : undefined)
+      : undefined;
+    const observedLabels = [...new Set((observedVersions || []).filter(Boolean))]
+      .map(title => `${OPENPROJECT_OBSERVED_VERSION_PREFIX}${title}`);
     const tags = [
       halTitle(links.type),
       links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
       halTitle(links.category),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
-      ...(Array.isArray(links.observedInVersions) ? [...new Set(links.observedInVersions
-        .map(link => halTitle(link)?.trim()).filter(Boolean))].map(title => `${OPENPROJECT_OBSERVED_VERSION_PREFIX}${title}`) : []),
+      ...observedLabels,
     ].filter(Boolean);
     return {
       ...(files.length ? { attachments: files } : {}),
@@ -651,6 +655,7 @@ export function parseOpenProject(data) {
       assignees: [halTitle(links.responsible)].filter(Boolean),
       requested_by: halTitle(links.author),
       tags,
+      ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
       custom_fields: { ...custom },
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(watchers.length ? { watchers } : {}),

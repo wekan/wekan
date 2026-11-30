@@ -39,7 +39,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
-        observedInVersions: link('tags'),
+        observedInVersions: planning('labels', link('tags')),
         sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }
   if (type === 'jira') {

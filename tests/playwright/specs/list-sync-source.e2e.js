@@ -10,6 +10,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
+let openProjectObservedVersions;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -152,7 +153,8 @@ test.beforeAll(async () => {
         ...(dueDates.has('startDate') ? { startDate: dueDates.get('startDate') } : {}),
       };
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date }] } }));
+      const links = openProjectObservedVersions === undefined ? {} : { _links: { observedInVersions: openProjectObservedVersions } };
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links }] } }));
       return;
     }
     if (url.pathname === '/rest/api/2/issue/901') {
@@ -664,6 +666,38 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(denied).toBe('not-authorized');
   } finally {
     openProjectTimeMode = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors observed versions and preserves local labels', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const local = { _id: db.uid('op-local-label'), name: 'Local label', color: 'blue' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+  const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates',
+      token: 'fixture', fields: ['title', 'labels'] });
+    openProjectObservedVersions = [{ title: 'Preview' }];
+    const preview = await call(page, 'previewListSync', listId);
+    expect(preview.preview.items).toContainEqual(expect.objectContaining({ action: 'create', fields: expect.arrayContaining(['labels']) }));
+    expect(card()).toBeFalsy();
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 1 } });
+    const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'observed-in:Preview');
+    expect(card().labelIds).toEqual([remote._id]);
+    db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: local._id } });
+    for (const unavailable of [undefined, [{ href: '/api/v3/versions/3' }]]) {
+      openProjectObservedVersions = unavailable;
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
+      expect(card().labelIds).toEqual([remote._id, local._id]);
+    }
+    openProjectObservedVersions = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).toEqual([local._id]);
+  } finally {
+    openProjectObservedVersions = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

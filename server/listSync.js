@@ -49,7 +49,7 @@ import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, r
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
 const { describeSyncConflict, planSyncConflictResolution } = require('/server/lib/listSyncConflict');
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
-const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewJiraLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
+const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewIssueLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
 const { MIRRORED_COMMENT_IDS } = require('/models/lib/listSyncIssueDetails');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
@@ -304,7 +304,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   };
   await assertCurrent();
   const externalTasks = selectSyncTextFields(parsed.tasks, source.fields);
-  const selectedJiraLabels = source.type === 'jira' && source.fields?.includes('labels');
+  const selectedSourceLabels = ['jira', 'openproject'].includes(source.type) && source.fields?.includes('labels');
 
   // A response fetched for a previous configuration must not start a new
   // reconcile after a source switch or disconnect. Card writes below still
@@ -346,7 +346,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // Compared and written only when the run maps planning.
     ...(planningFields.length ? { scrum: c.scrum, scrumRevision: c.scrumRevision } : {}),
     ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
-    ...(dryRun && selectedJiraLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
+    ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
   }));
 
@@ -436,7 +436,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     planningCreate = create.filter(row => named.has(row.document._id));
   }
   if (dryRun) {
-    const jiraLabels = selectedJiraLabels ? previewJiraLabels(parsed.tasks,
+    const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type)
       ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({
@@ -448,7 +448,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, jiraLabels, mirroredComments,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments,
       coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -549,7 +549,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
-    const selectedLabels = selectedJiraLabels;
+    const selectedLabels = selectedSourceLabels;
     if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();
@@ -559,7 +559,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       if (selectedComments || selectedLabels) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
-        const error = selectedLabels ? 'Jira labels or comments did not finish; the next Sync tries again.'
+        const error = selectedLabels ? 'Source labels or comments did not finish; the next Sync tries again.'
           : 'Task comments did not finish; the next Sync tries again.';
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;

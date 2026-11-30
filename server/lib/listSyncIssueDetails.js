@@ -16,7 +16,7 @@ import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
 const {
-  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, jiraIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
+  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
@@ -47,8 +47,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
-  const jiraLabels = source?.type === 'jira' && source.fields?.includes('labels');
-  if (!commentsOnly && !fullDetails && !jiraLabels) return counts;
+  const selectedLabels = ['jira', 'openproject'].includes(source?.type) && source.fields?.includes('labels');
+  if (!commentsOnly && !fullDetails && !selectedLabels) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
@@ -57,13 +57,13 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
-  if (jiraLabels) await assertCurrent();
+  if (selectedLabels) await assertCurrent();
   const namesForCard = card => {
     const task = byExternalId.get(String(card.syncExternalId));
-    return jiraLabels ? jiraIssueLabelNames(task) : issueLabelNames(task);
+    return selectedLabels ? selectedIssueLabelNames(task, source.type) : issueLabelNames(task);
   };
-  const labelIdByName = fullDetails || jiraLabels
-    ? await ensureLabels(list.boardId, cards.flatMap(namesForCard)) : new Map();
+  const labelIdByName = fullDetails || selectedLabels
+    ? await ensureLabels(list.boardId, cards.flatMap(card => namesForCard(card) || [])) : new Map();
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
@@ -84,8 +84,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
-    if (jiraLabels) {
-      const changes = planIssueLabels(card, namesForCard(card), labelIdByName, true);
+    const sourceNames = selectedLabels ? namesForCard(card) : undefined;
+    if (sourceNames !== undefined) {
+      const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (Object.keys(changes).length) {
         await assertCurrent();
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -93,7 +94,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
           ...exactFieldSelector(card, ['labelIds', 'syncLabelIds']),
         }, { $set: changes });
-        if (!updated) throw new Error('Card labels changed during Jira Sync.');
+        if (!updated) throw new Error('Card labels changed during Sync.');
         if (changes.labelIds) counts.labels += 1;
       }
     }

@@ -55,6 +55,10 @@ function jiraIssueLabelNames(task) {
   return task.tags.map(name => name.trim());
 }
 
+function selectedIssueLabelNames(task, type) {
+  return type === 'openproject' ? task.observedVersionLabels : jiraIssueLabelNames(task);
+}
+
 function boardLabelIdsByName(labels) {
   return new Map((labels || []).filter(label => label?.name).map(label => [label.name, label._id]));
 }
@@ -190,6 +194,7 @@ module.exports = {
   MAX_DOWNLOADS_PER_RUN,
   issueLabelNames,
   jiraIssueLabelNames,
+  selectedIssueLabelNames,
   boardLabelIdsByName,
   labelColor,
   issueStateOf,

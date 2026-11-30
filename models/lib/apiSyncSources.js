@@ -109,7 +109,7 @@ function listSyncFields(type) {
   if (type === 'jira') return ['title', 'description', 'dueDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
-    'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
+    'dependencies', 'subtasks', 'comments', 'labels', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
     ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), 'estimate'];
   return [
     'title', 'description',
