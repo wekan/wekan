@@ -266,6 +266,33 @@ test('API usage exports counts grouped by endpoint as CSV', async ({ page, admin
   } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-a`, `${id}-b`] } }); }
 });
 
+test('Security CSV summary groups findings without account or address details', async ({ page, adminUser, user }) => {
+  const id = db.uid('security-summary-csv');
+  const at = new Date();
+  try {
+    for (const [suffix, count] of [['first', 4], ['second', 6]]) {
+      db.insertOne('eventlog', { _id: `${id}-${suffix}`, stream: 'security', bleed: 'HistoryIntegrity',
+        category: id, severity: 'low', firstAt: at, at, count, source: 'fixture',
+        detail: 'PRIVATE-SECURITY-DETAIL', username: 'PRIVATE-SECURITY-USER', ip: '203.0.113.199' });
+    }
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/security-report');
+    await expect(page.locator('a[data-dataset="security"]')).toBeVisible();
+    const link = page.locator('a[data-dataset="security-events"]');
+    await expect(link).toBeVisible();
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const body = await response.text();
+    expect(body).toContain(`HistoryIntegrity,${id},low,2,10,${at.toISOString()},${at.toISOString()}`);
+    expect(body).not.toMatch(/PRIVATE-SECURITY|203\.0\.113\.199/);
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally {
+    db.deleteMany('eventlog', { _id: { $in: [`${id}-first`, `${id}-second`] } });
+  }
+});
+
 test('Speed CSV groups slow requests by kind and category', async ({ page, adminUser, user }) => {
   const id = db.uid('speed-csv');
   const at = new Date();

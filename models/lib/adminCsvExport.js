@@ -66,7 +66,7 @@ const problemKindColumns = [
   ['first at', r => r.firstAt],
   ['last at', r => r.at],
 ];
-const problemKindDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.filter(stream => stream !== 'api')
+const problemKindDatasets = Object.fromEntries(['security', ...PROBLEM_COUNT_STREAMS.filter(stream => stream !== 'api')]
   .map(stream => [`${stream}-events`, { stream, groupByKind: true, columns: problemKindColumns }]));
 
 function instrumentationCsvRows(snapshot) {

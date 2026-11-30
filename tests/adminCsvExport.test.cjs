@@ -175,7 +175,7 @@ test('the pages offer the downloads, and the person sees their own login history
   assert.match(read('client/components/settings/peopleBody.js'), /name: 'people', labelKey: 'export-csv'/);
   const problems = read('client/components/settings/adminProblems.js');
   assert.match(problems, /name: 'boards', labelKey: 'export-csv'/);
-  assert.match(problems, /t\.stream === 'security' \? adminCsvLinks\(\[\{ name: 'security'/);
+  assert.match(problems, /t\.stream === 'security' \? adminCsvLinks\(\[\s*\{ name: 'security'[\s\S]*?name: 'security-events'/);
   assert.match(read('client/components/settings/adminAuditLog.js'), /const name = Template\.instance\(\)\.tab\.get\(\) === 'access' \? 'data-access' : 'audit';/);
   const offices = read('server/methods/loginOffices.js');
   const mine = offices.slice(offices.indexOf('async getMyLoginHistory()'));
