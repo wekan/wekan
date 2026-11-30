@@ -11,7 +11,7 @@ import CustomFields from '/models/customFields';
 import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
-import { insertImportedComments } from '/models/lib/importedCardChildren';
+import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
 import { LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
@@ -104,7 +104,26 @@ class ScopedImporter {
 
     if (this._externalSource && this._doc.scrumTransfer) await this._importExternalPlanning(board);
     else if (this._externalSource && this._doc.scrumPlanningLossCount) this._counts.scrumSkipped = this._doc.scrumPlanningLossCount;
+    if (this._externalSource) await this._reportExternalLosses(board);
     return this._counts;
+  }
+
+  async _reportExternalLosses(board) {
+    const warnings = this._doc.importWarnings;
+    const unsupported = [...this._doc.importUnsupported];
+    if (this._counts.attachmentsSkipped) unsupported.push({
+      path: '/attachments', reason: `${this._counts.attachmentsSkipped} file(s) could not be imported.`,
+    });
+    if (this._counts.scrumSkipped) unsupported.push({
+      path: '/scrum', reason: `${this._counts.scrumSkipped} planning warning(s) or skipped item(s).`,
+    });
+    const count = warnings.length + unsupported.length;
+    if (!count) return;
+    this._counts.warnings = count;
+    await recordImportLosses({
+      source: this._externalSource, warnings, unsupported, boardId: board._id,
+      boardTitle: board.title, userId: this._userId,
+    });
   }
 
   async _importExternalPlanning(board) {

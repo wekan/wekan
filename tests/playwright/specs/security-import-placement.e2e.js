@@ -105,7 +105,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     settings: { dropdownItems: [{ _id: 'local-choice', name: 'Public' }] } });
   try {
     const sources = [
-      { names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
+      { isLast: false, nextPageToken: 'private-page-cursor',
+        names: { customfield_11: 'Points', customfield_12: 'Risk score' }, issues: [
         { key: 'J-1', remotelinks: [{ object: { title: 'Reference', url: 'https://example.invalid/reference' } }],
           fields: { summary: 'Jira parent', created: '2028-02-28T12:00:00Z',
             timespent: 7200, timeoriginalestimate: 10800, timeestimate: 0, worklog: { worklogs: [
@@ -146,6 +147,12 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(await upload(sources[1])).toMatchObject({
       cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1, scrumReleases: 1,
     });
+    const recovery = source => db.findOne('recoveryEvents', {
+      boardIds: scope.boardId, type: 'import-completed-with-warnings', source: `import:${source}`,
+    });
+    await expect.poll(() => recovery('jira')?.detail).toContain('more result pages exist');
+    expect(recovery('jira').detail).not.toContain('private-page-cursor');
+    expect(recovery('openproject').detail).toContain('/attachments 1 file(s) could not be imported.');
     const error = await page.evaluate(async target => {
       try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
       catch (error) { return error.error; }
@@ -201,7 +208,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jiraItem.title).toContain('Checklist step');
     expect(jiraItem.boardId).toBe(scope.boardId);
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
-    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1 });
+    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 2 });
     const planning = { names: { customfield_20: 'Sprint' },
       issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' },
         customfield_20: [{ id: 42, name: 'Jira Sprint', state: 'future' }],
@@ -245,5 +252,6 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     db.deleteMany('customFields', { boardIds: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('recoveryEvents', { boardIds: board.boardId, type: 'import-completed-with-warnings' });
   }
 });

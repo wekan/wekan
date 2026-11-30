@@ -1,5 +1,5 @@
 import { parseJira, parseOpenProject } from './externalParsers.js';
-import { jiraDescriptionWithLinks, jiraIssueExtras } from './jiraIssueExtras.js';
+import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
 import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.js';
@@ -32,6 +32,11 @@ function jiraTasks(document, includeScrum, planning) {
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
       worklogs: extra.worklogs,
+      unsupported: extra.unsupported.map(({ path, reason }) => {
+        const field = path.slice(`/issues/${issue.key || '?'}`.length);
+        return { path: `/issues/${index}${field}`,
+          reason: field === '/parent' ? 'Parent issue is outside the export.' : reason };
+      }),
       parent_ref: task.parent_ref || (planning && Object.hasOwn(planning.epicParents, issue.key)
         ? planning.epicParents[issue.key] : undefined),
       checklists: extra.checklists,
@@ -69,7 +74,12 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   }
   const lists = new Map();
   const labels = new Map();
-  const fields = planImportedCustomFields(tasks).fields;
+  const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);
+  const warnings = jira ? jiraPageWarnings(document) : openProject.warnings;
+  const unsupported = [
+    ...fieldLosses,
+    ...(jira ? tasks.flatMap(task => task.unsupported) : openProject.unsupported),
+  ];
   const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
   const fieldIds = new Map(customFields.map(field => [field.name, field._id]));
   const cards = [];
@@ -117,6 +127,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   return { externalSource: jira ? 'jira' : 'openproject', cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
+    importWarnings: warnings, importUnsupported: unsupported,
     ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : openProject.scrumLosses || []).length } : {}),
     ...(transfer ? { scrumTransfer: normalizeScrumTransfer(transfer), scrumCardRefs: jira ? references : null } : {}),
     swimlanes: cards.length ? [{ _id: 'lane-1', title: 'Default' }] : [] };
