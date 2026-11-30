@@ -87,6 +87,14 @@ export function mstodoDate(value) {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
+// Graph normally returns UTC. An offset disambiguates non-UTC values;
+// reject an unqualified wall-clock time in an unknown zone during Sync.
+export function mstodoSyncDueDate(value) {
+  if (isObject(value) && value.timeZone && !/^(?:UTC|Etc\/UTC|GMT)$/i.test(value.timeZone) &&
+      !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value.dateTime)) return undefined;
+  return mstodoDate(value);
+}
+
 function readInput(input) {
   if (typeof input === 'string') {
     try { return JSON.parse(input); } catch (error) { throw new Error('Microsoft To Do data is not valid JSON'); }

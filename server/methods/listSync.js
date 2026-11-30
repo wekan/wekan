@@ -173,7 +173,7 @@ Meteor.methods({
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'comments' || source.type === 'todoistapi') &&
-          (field !== 'dueDate' || source.type === 'googletasks')),
+          (field !== 'dueDate' || ['googletasks', 'mstodo'].includes(source.type))),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
         ...(estimateMapping ? { estimateCustomFieldId: estimateMapping.localFieldId,
           estimateMappingIdentity: estimateMapping.identity,

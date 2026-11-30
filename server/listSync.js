@@ -182,6 +182,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
       parsed.tasks = parsed.tasks.map(task => ({ ...task, dueDate: task.date_due?.slice(0, 10) || '' }));
     }
+    if (source.type === 'mstodo' && source.fields?.includes('dueDate')) {
+      const { mstodoSyncDueDate } = require('/models/lib/mstodoApiFormat');
+      if (raw.lists.some(list => list.tasks.some(task => mstodoSyncDueDate(task.dueDateTime) === undefined))) {
+        throw new Error('Microsoft To Do returned an invalid due date or a date without a UTC offset.');
+      }
+      parsed.tasks = parsed.tasks.map(task => ({ ...task, dueDate: task.date_due || '' }));
+    }
     parsed.tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, estimateMapping), raw, timeMappings);
     validateListSyncTasks(parsed?.tasks);
     if (dryRun || recordCoverage) sourceCoverage = describeSyncSourceCoverage(source.type, raw, source.fields, estimateMapping, timeMappings);
@@ -260,9 +267,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     spentTime: c.spentTime,
     customFields: c.customFields,
     ...cardSyncTimes(c, timeMappings),
-    ...(source.type === 'googletasks' && source.fields?.includes('dueDate') ? {
+    ...(['googletasks', 'mstodo'].includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
-      dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, 10) : '',
+      dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, source.type === 'googletasks' ? 10 : undefined) : '',
     } : {}),
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.

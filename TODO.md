@@ -166,7 +166,8 @@ write-back is GitLab's only). What is left:
     restore actions. List Sync reads and writes selected due dates. Other
     fields are still open.
   - Microsoft To Do writes back task titles, descriptions and opted-in
-    archive and restore actions for non-recurring tasks. Other fields
+    archive and restore actions for non-recurring tasks. List Sync reads
+    and writes selected due dates with their UTC time. Other fields
     remain open.
   - **Write-back** where the API allows it (Jira, OpenProject, Trello, Planka): WeKan's changes written to the
     service, as GitLab's are.

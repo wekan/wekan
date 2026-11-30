@@ -113,7 +113,7 @@ for (const [service, type, projectKey, field] of [
   ['Asana', 'asana', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
-  ['Microsoft To Do', 'mstodo', 'L1', 'description'],
+  ['Microsoft To Do', 'mstodo', 'L1', 'dueDate'],
 ]) {
   test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
     const list = db.find('lists', { boardId: board.boardId })[0];

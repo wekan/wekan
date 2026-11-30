@@ -36,7 +36,8 @@ export function validateListSyncTasks(tasks) {
     if (ids.has(String(id))) throw new Error('Duplicate sync external ID');
     ids.add(String(id));
     if (task.dueDate !== undefined && (typeof task.dueDate !== 'string' ||
-      (task.dueDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)))) throw new Error('Invalid Sync due date');
+      (task.dueDate !== '' && (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(task.dueDate) ||
+        !Number.isFinite(Date.parse(task.dueDate)))))) throw new Error('Invalid Sync due date');
     if (task.spentTime !== undefined && (typeof task.spentTime !== 'number' || !Number.isFinite(task.spentTime) || task.spentTime < 0)) throw new Error('Invalid sync spent time');
     for (const field of ['originalEstimate', 'remainingEstimate']) {
       if (task[field] !== undefined && task[field] !== null && (typeof task[field] !== 'number' || !Number.isFinite(task[field]) || task[field] < 0 || task[field] > 1e12)) throw new Error(`Invalid sync ${field}`);

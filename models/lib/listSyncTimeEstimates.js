@@ -62,7 +62,7 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
   }
   if (Object.hasOwn(result, 'dueDate')) {
     const { dueDate, ...rest } = result;
-    return { ...rest, dueAt: dueDate ? new Date(`${dueDate}T00:00:00Z`) : null };
+    return { ...rest, dueAt: dueDate ? new Date(dueDate.length === 10 ? `${dueDate}T00:00:00Z` : dueDate) : null };
   }
   return result;
 }

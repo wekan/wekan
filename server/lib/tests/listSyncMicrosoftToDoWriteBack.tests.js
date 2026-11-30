@@ -20,6 +20,7 @@ describe('List Sync Microsoft To Do write-back', function () {
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const link = 'Linked:\n- Source: https://example.invalid/pump';
     const task = { id: 'T1', title: 'Pump', body: { contentType: 'html', content: 'Old notes' },
+      dueDateTime: { dateTime: '2026-12-10T14:30:00', timeZone: 'UTC' },
       '@odata.etag': '"version-1"', status: 'notStarted', linkedResources: [
         { displayName: 'Source', webUrl: 'https://example.invalid/pump' },
       ] };
@@ -45,22 +46,34 @@ describe('List Sync Microsoft To Do write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true, writeBackState: true,
+        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description', 'dueDate'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 1);
       const local = await card('T1');
+      assert.equal(local.dueAt.toISOString(), '2026-12-10T14:30:00.000Z');
       const description = `a < b & c\nnext line\n\n${link}`;
-      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description } });
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description, dueAt: new Date('2026-12-11T16:45:00Z') } });
       const updated = await run();
       assert.equal(updated.error, undefined, JSON.stringify(updated));
-      assert.deepEqual(writes, [{ title: 'New pump', body: { contentType: 'html', content: 'a &lt; b &amp; c<br>next line' } }]);
-      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description });
+      assert.deepEqual(writes, [{ title: 'New pump', body: { contentType: 'html', content: 'a &lt; b &amp; c<br>next line' },
+        dueDateTime: { dateTime: '2026-12-11T16:45:00.000', timeZone: 'UTC' } }]);
+      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description, dueDate: '2026-12-11T16:45:00.000Z' });
       assert.equal((await run()).error, undefined);
       assert.equal(writes.length, 1);
       task.title = 'Microsoft edit';
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');
       assert.equal(writes.length, 1);
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: task.title } });
+      task.dueDateTime = { dateTime: '2026-12-11T16:45:00', timeZone: 'Pacific Standard Time' };
+      assert.match((await run()).error, /without a UTC offset/);
+      assert.equal((await card('T1')).dueAt.toISOString(), '2026-12-11T16:45:00.000Z');
+      task.dueDateTime = null;
+      const removed = await run();
+      assert.equal(removed.error, undefined, JSON.stringify(removed));
+      assert.equal((await card('T1')).dueAt ?? null, null);
+      assert.equal((await card('T1')).syncLastSource.dueDate, '');
 
       task.status = 'waitingOnOthers';
       task.recurrence = { pattern: { type: 'daily' } };

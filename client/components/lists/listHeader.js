@@ -949,7 +949,7 @@ const syncFieldChoices = type => (type === 'jira'
     : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
     : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
     : type === 'todoistapi' ? ['title', 'description', 'comments']
-    : type === 'googletasks' ? ['title', 'description', 'dueDate']
+    : ['googletasks', 'mstodo'].includes(type) ? ['title', 'description', 'dueDate']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);
@@ -1070,7 +1070,7 @@ Template.listSyncPopup.helpers({
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
           : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
-          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
+          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})` : '',
       }] : []),
       ...(['todoistapi', 'googletasks', 'mstodo'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,

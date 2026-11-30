@@ -13,7 +13,7 @@ function syncCoverage(parsed, source) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
-      const part = parent ? 'subtasks' : source.type === 'googletasks' && field === 'date_due' ? 'dueDate' : field;
+      const part = parent ? 'subtasks' : ['googletasks', 'mstodo'].includes(source.type) && field === 'date_due' ? 'dueDate' : field;
       const supported = SYNC_FIELDS.includes(part) || parent ||
         (source.type === 'todoistapi' && field === 'comments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
