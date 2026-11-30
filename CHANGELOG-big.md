@@ -108,12 +108,21 @@ and attachments, or synced one way into a list.
 nested subtasks, or synced into a list.
 **ClickUp** lists can be imported with custom fields, threaded comments and
 downloadable attachments, or synced into a list.
-**Linear** team issues can be imported and synced into a list.
+**Linear** team issues can be imported with threaded comments or synced
+into a list.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
 
 **Linear**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/74ff428a2ee1b1ea53fd97d612960851756ce573">Import threaded issue comments through GraphQL</a>. Thanks to xet7.</summary>
+
+Team imports read all issue comment pages when selected. Comments keep
+their text, authors, timestamps and reply links.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2061d905e2b5187a9521113879f38c349fec0551">Import and sync team issues through GraphQL</a>. Thanks to xet7.</summary>
