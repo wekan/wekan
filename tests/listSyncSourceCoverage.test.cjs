@@ -85,3 +85,24 @@ test('Jira source coverage distinguishes selected labels and converted comments 
   assert.ok(report('jira', { issues: [issue] }, []).rows
     .some(row => row.path === '/issues/*/fields/labels' && row.reason === 'excluded'));
 });
+
+test('OpenProject counts mirrored and skipped detail rows without their values', async () => {
+  const { openProjectTimeEntriesByPackage, parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const _links = { entity: { href: '/api/v3/work_packages/1' } };
+  const raw = { _embedded: { elements: [{ id: 1, _embedded: { activities: [
+    { id: 5, comment: { raw: 'private text' } },
+    { id: 6, internal: true, comment: { raw: 'internal text' } },
+    { id: 7, details: [{ raw: 'journal text' }] },
+  ] } }] }, timeEntries: [{ id: 1, hours: 'PT1H', _links }, { id: 2, ongoing: true, _links }] };
+  const { tasks } = parseOpenProject(raw);
+  const timeEntries = openProjectTimeEntriesByPackage(raw.timeEntries, tasks);
+  const result = report('openproject', raw, ['comments', 'timeEntries'], null, {}, { tasks, timeEntries });
+  for (const [path, converted, excluded] of [
+    ['/timeEntries', 1, 1], ['/_embedded/elements/*/_embedded/activities', 1, 2],
+  ]) {
+    assert.equal(row(result, path, 'converted').count, converted);
+    assert.equal(row(result, path, 'excluded-item').count, excluded);
+    assert.equal(row(result, path, 'unmapped'), undefined);
+  }
+  assert.doesNotMatch(JSON.stringify(result), /private text|internal text|journal text/);
+});

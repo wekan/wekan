@@ -85,7 +85,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     milestone: planning('releases', mapped('tags')), due_date: mapped('date_due') };
 }
 
-function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, timeMappings = {}) {
+function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, timeMappings = {}, openProjectDetails) {
   // The services of models/lib/apiSyncSources.js: their parsers report what
   // they leave out themselves (the import's loss report); here only the count.
   const apiSync = require('../../models/lib/apiSyncSources');
@@ -98,16 +98,17 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
   const selected = new Set(fields === undefined ? ['title', 'description'] : fields);
   const rows = new Map();
   let occurrences = 0, omittedOccurrences = 0, excludedItems = 0, shortenedPaths = false;
-  const add = (path, reason, target) => {
-    occurrences++;
+  const add = (path, reason, target, count = 1) => {
+    if (count <= 0) return;
+    occurrences += count;
     const key = `${reason}:${target || ''}:${path}`;
     let row = rows.get(key);
     if (!row) {
-      if (rows.size >= 100) { omittedOccurrences++; return; }
+      if (rows.size >= 100) { omittedOccurrences += count; return; }
       row = { path, reason, ...(target ? { target } : {}), count: 0 };
       rows.set(key, row);
     }
-    row.count++;
+    row.count += count;
   };
   const childPath = (parent, key) => {
     // Bound strings before escaping, too. An arbitrary source key must not
@@ -140,18 +141,40 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     : (workPackages ? (raw._embedded && raw._embedded.elements) || [] : raw.issues);
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint || null : null;
   const issuePath = Array.isArray(raw) ? '/*' : (workPackages ? '/_embedded/elements/*' : '/issues/*');
+  const commentCounts = openProjectDetails?.tasks && new Map(openProjectDetails.tasks.map(task => [
+    String(task.externalId), task.comments.filter(comment => comment.externalId !== undefined).length,
+  ]));
   for (const issue of issues) {
     if (['github', 'gitea', 'forgejo'].includes(type) && issue.pull_request) {
       excludedItems++;
       add(issuePath, 'excluded-item');
       continue;
     }
-    inspect(issue, issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown), issuePath);
+    const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown);
+    if (workPackages && commentCounts) {
+      const activities = issue._embedded?.activities;
+      const rows = Array.isArray(activities) ? activities : activities?.elements;
+      if (Array.isArray(rows)) {
+        const mirrored = commentCounts.get(String(issue.id)) || 0;
+        const path = `${issuePath}/_embedded/activities`;
+        add(path, 'converted', 'comments', mirrored);
+        add(path, 'excluded-item', 'comments', rows.length - mirrored);
+        rules._embedded.activities = mapped('externalId');
+      }
+    }
+    inspect(issue, rules, issuePath);
   }
   if (workPackages) {
+    const timeEntries = openProjectDetails?.timeEntries;
+    if (timeEntries) {
+      const mirrored = [...timeEntries.values()].reduce((count, data) => count + data.entries.length, 0);
+      add('/timeEntries', 'converted', 'timeEntries', mirrored);
+      add('/timeEntries', 'excluded-item', 'timeEntries', raw.timeEntries.length - mirrored);
+    }
     // The collection's counters are transport state (server/lib/listSyncFetch.js).
     inspect(raw, { _type: mapped('externalId'), total: mapped('externalId'), count: mapped('externalId'),
-      pageSize: mapped('externalId'), offset: mapped('externalId'), _embedded: { elements: mapped('externalId') } }, '');
+      pageSize: mapped('externalId'), offset: mapped('externalId'), _embedded: { elements: mapped('externalId') },
+      ...(timeEntries ? { timeEntries: mapped('externalId') } : {}) }, '');
   } else if (!Array.isArray(raw)) {
     // Pagination counters/tokens are transport state, not issue data. Other
     // envelope extensions remain visible in the report.

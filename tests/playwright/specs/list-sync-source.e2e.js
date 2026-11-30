@@ -571,6 +571,12 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
       expect.objectContaining({ action: 'update', externalId: '1', fields: ['timeEntries'] }),
     );
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
+    const [overflowReport] = await call(page, 'listSyncRunReports', listId);
+    expect(overflowReport.coverage.source.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: '/timeEntries', reason: 'converted', count: 500 }),
+      expect.objectContaining({ path: '/timeEntries', reason: 'excluded-item', count: 3 }),
+    ]));
+    expect(JSON.stringify(overflowReport)).not.toContain('Imported hours');
     const crowdedCard = db.findOne('cards', { _id: card._id });
     expect(crowdedCard.openProjectTimeEntriesOmitted).toBe(2);
     await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 500 of 502');
@@ -742,6 +748,13 @@ test('OpenProject List Sync mirrors public comments by activity ID', async ({ pa
       { id: 93, details: [{ raw: 'Status changed' }] },
     ];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    const [report] = await call(page, 'listSyncRunReports', listId);
+    const path = '/_embedded/elements/*/_embedded/activities';
+    expect(report.coverage.source.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path, reason: 'converted', count: 1 }),
+      expect.objectContaining({ path, reason: 'excluded-item', count: 2 }),
+    ]));
+    expect(JSON.stringify(report)).not.toContain('Public note');
     const cardId = db.findOne('cards', { listId, syncExternalId: '1' })._id;
     const comments = () => db.find('card_comments', { cardId });
     expect(comments()).toHaveLength(1);
