@@ -495,6 +495,7 @@ export const formatters = {
               ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
+            ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),
             ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
@@ -605,6 +606,7 @@ export const formatters = {
           ...(Object.keys(i.timetracking || {}).length ? { timetracking: i.timetracking } : {}),
           worklog: jiraWorklogs(i),
           ...(has(i.createdAt) ? { created: i.createdAt } : {}),
+          ...(has(i.modifiedAt) ? { updated: i.modifiedAt } : {}),
           ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),
           ...(has(i.requestedBy || i.creator) ? { reporter: { displayName: i.requestedBy || i.creator } } : {}),
           ...(keys.has(i.parentCardId) ? { parent: { key: keys.get(i.parentCardId) } } : {}),

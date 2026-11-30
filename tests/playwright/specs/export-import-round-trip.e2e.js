@@ -364,7 +364,10 @@ test('Jira and OpenProject exports follow list, swimlane and card scopes', async
   const lane = db.uid('export-lane');
   db.insertOne('swimlanes', { _id: lane, boardId: board.boardId, title: 'Other lane', archived: false, sort: 2 });
   db.updateOne('cards', { _id: beta._id }, { $set: { swimlaneId: lane } });
-  db.updateOne('cards', { _id: alpha._id }, { $set: { cardDependencies: [{ cardId: beta._id, type: 'blocks' }] } });
+  const modifiedAt = '2028-03-04T13:45:00.000Z';
+  db.updateOne('cards', { _id: alpha._id }, { $set: {
+    cardDependencies: [{ cardId: beta._id, type: 'blocks' }], modifiedAt: new Date(modifiedAt),
+  } });
 
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
@@ -392,6 +395,13 @@ test('Jira and OpenProject exports follow list, swimlane and card scopes', async
         : payload._embedded.elements.map(row => row.subject);
       expect(titles.sort()).toEqual([...expected].sort());
       if (scope) expect(JSON.stringify(payload)).not.toMatch(/"issuelinks"|"relations"/);
+    }
+    for (const fields of ['dates', 'description']) {
+      const response = await request.get(`${url}&cardId=${alpha._id}&fields=${fields}`);
+      expect(response.status()).toBe(200);
+      const payload = await response.json();
+      const updated = format === 'jira' ? payload.issues[0].fields.updated : payload._embedded.elements[0].updatedAt;
+      expect(updated).toBe(fields === 'dates' ? modifiedAt : undefined);
     }
     expect((await request.get(`${url}&cardId=bad%20id`)).status()).toBe(400);
   }
