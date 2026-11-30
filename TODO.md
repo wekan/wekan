@@ -156,7 +156,7 @@ OpenProject to a WeKan list. What is left:
     start and due dates.
   - Asana project tasks can be imported through the API and synced into a
     list. Project import includes task comments, attachments and nested
-    subtasks. List Sync can opt into the nested subtask hierarchy.
+    subtasks. List Sync can mirror nested subtasks and start and due dates.
   - Redmine projects can be imported through their API and synced one way
     into a list. Project import includes issue relations and public journal
     comments, field changes shown in those comments, and attachments.

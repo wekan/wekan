@@ -180,6 +180,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addJiraSyncDependencies } = require('/models/lib/jiraIssueDependencies');
       parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
     }
+    if (source.type === 'asana') {
+      const { addAsanaSyncDates } = require('/models/lib/listSyncIssueDueDates');
+      parsed.tasks = addAsanaSyncDates(raw, parsed.tasks, source.fields);
+    }
     if (source.type === 'clickupapi') {
       const { addClickUpSyncDates } = require('/models/lib/clickupApiFormat');
       parsed.tasks = addClickUpSyncDates(raw, parsed.tasks, source.fields);

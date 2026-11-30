@@ -117,3 +117,16 @@ test('Asana traverses nested subtasks and keeps project-listed children only onc
   };
   await assert.rejects(fetch({ token: 'test' }, '20', cyclic, ['subtasks']), /cyclic subtask hierarchy/);
 });
+
+test('Asana Sync supports UTC times, date-only values and partially omitted date fields', () => {
+  const { addAsanaSyncDates } = require('../models/lib/listSyncIssueDueDates');
+  const tasks = [{ externalId: '21' }];
+  const fields = ['startDate', 'dueDate'];
+  const raw = { data: [{ gid: '21', start_on: '2028-02-29', due_at: '2028-02-29T14:25:00+00:00' }] };
+  assert.deepEqual(addAsanaSyncDates(raw, tasks, fields),
+    [{ externalId: '21', startDate: '2028-02-29T00:00:00.000Z', dueDate: '2028-02-29T14:25:00.000Z' }]);
+  Object.assign(raw.data[0], { start_on: null, due_at: null, due_on: null });
+  assert.deepEqual(addAsanaSyncDates(raw, tasks, fields), [{ externalId: '21', dueDate: '' }]);
+  raw.data[0].due_at = '2028-02-30T14:25:00Z';
+  assert.throws(() => addAsanaSyncDates(raw, tasks, fields), /invalid due date/);
+});

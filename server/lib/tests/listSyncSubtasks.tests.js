@@ -27,6 +27,7 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
     const valve = { ...task('22', 'Valve'), parent: parent('21') };
     const seal = task('23', 'Seal');
     const start = new Date('2028-02-29T14:15:00Z'), due = new Date('2028-03-15T17:45:00Z');
+    if (asana) Object.assign(valve, { start_at: null, start_on: '2028-02-29', due_at: due.toISOString(), due_on: null });
     if (clickup) Object.assign(valve, { start_date: String(start.getTime()), due_date: due.getTime() });
     if (linear) {
       pump.relations = [{ id: 'edge', type: 'blocks', issue: { id: pump.id }, relatedIssue: { id: seal.id } }];
@@ -46,7 +47,7 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type, projectKey: linear ? '12ab0000-1234-1234-1234-123456789abc' : '20',
-        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies', 'dueDate'] : []), ...(clickup ? ['startDate', 'dueDate'] : [])],
+        token: 'fixture', fields: ['title', 'subtasks', ...(linear ? ['dependencies', 'dueDate'] : []), ...(asana || clickup ? ['startDate', 'dueDate'] : [])],
       }]));
 
       const first = await run();
@@ -66,6 +67,15 @@ for (const type of ['asana', 'clickupapi', 'linearapi']) describe(`List Sync ${t
         assert.equal((await run()).updated, 1);
         assert.equal((await card('22')).dueAt ?? null, null);
         assert.deepEqual(pumpCard.cardDependencies.map(({ cardId, type }) => [cardId, type]), [[sealCard._id, 'blocks']]);
+      }
+      if (asana) {
+        assert.equal(valveCard.startAt.toISOString(), '2028-02-29T00:00:00.000Z');
+        assert.deepEqual(valveCard.dueAt, due);
+        valve.start_on = null;
+        delete valve.due_at;
+        assert.equal((await run()).updated, 1);
+        assert.equal((await card('22')).startAt ?? null, null);
+        assert.deepEqual((await card('22')).dueAt, due);
       }
       if (clickup) {
         assert.deepEqual(valveCard.startAt, start);
