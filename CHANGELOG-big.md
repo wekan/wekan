@@ -424,6 +424,15 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/56ee1ce4a69d311525f2c327a4ee58b3e0f7ca26">Report mirrored and skipped OpenProject details</a>. Thanks to xet7.</summary>
+
+Preview and run reports count mirrored comments and time entries and
+show how many rows were skipped, including entries beyond the card
+display limit.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c5bf26c274d34a057174ab2fc03bab843544cd51">Keep OpenProject field updates recoverable</a>. Thanks to xet7.</summary>
 
 Durable List Sync now handles work estimates, progress and story points,
