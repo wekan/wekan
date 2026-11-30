@@ -120,6 +120,14 @@ const DATASETS = Object.freeze({
       ['last observed at', r => r.lastAt],
     ],
   },
+  'api-usage': {
+    columns: [
+      ['endpoint', r => r._id],
+      ['calls', r => r.calls],
+      ['first called at', r => r.firstAt],
+      ['last called at', r => r.at],
+    ],
+  },
   'backup-runs': {
     collection: 'backupRuns',
     fields: { startedAt: 1, finishedAt: 1, trigger: 1, orgId: 1, storage: 1, status: 1, size: 1, durationMs: 1 },

@@ -221,3 +221,27 @@ test('Backup history exports run metadata as CSV', async ({ page, adminUser, use
     expect((await page.request.get(url.href)).status()).toBe(403);
   } finally { db.deleteOne('backupRuns', { _id: id }); }
 });
+
+test('API usage exports counts grouped by endpoint as CSV', async ({ page, adminUser, user }) => {
+  const id = db.uid('api-usage-csv');
+  const endpoint = 'GET /api/csv-test/:boardId';
+  const firstAt = new Date(Date.now() - 10000);
+  const at = new Date();
+  try {
+    db.insertOne('eventlog', { _id: `${id}-a`, stream: 'api', api: endpoint, username: 'PRIVATE-API-USER',
+      count: 5, firstAt, at: firstAt });
+    db.insertOne('eventlog', { _id: `${id}-b`, stream: 'api', api: endpoint, username: 'PRIVATE-API-USER-TWO',
+      count: 7, firstAt: at, at });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/api');
+    const link = page.locator('a[href*="api-usage.csv"]');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const body = await response.text();
+    expect(body).toContain(`${endpoint},12,${firstAt.toISOString()},${at.toISOString()}`);
+    expect(body).not.toContain('PRIVATE-API-USER');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-a`, `${id}-b`] } }); }
+});

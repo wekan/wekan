@@ -30,6 +30,10 @@ it on this pane is empty — which is itself the answer.
 
 ## How to use it
 
+**Export CSV** downloads call totals and the first and last observation for
+each route pattern. Totals include calls from all accounts and unauthenticated
+calls. The on-screen table also shows individual account rows.
+
 1. Start WeKan with `WITH_API=true`, otherwise nothing calls the API and the
    pane says so.
 2. Open your member menu (your avatar at the top right) and click

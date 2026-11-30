@@ -1240,7 +1240,7 @@ Template.eventStreamReport.helpers({
       emptyKey: t.stream === 'api' ? 'api-no-calls' : 'no-new-problems',
       // WP-10: every summarised security problem, for an incident report.
       csvLinks: t.stream === 'security' ? adminCsvLinks([{ name: 'security', labelKey: 'export-csv' }])
-        : adminCsvLinks([{ name: `problems-${t.stream}`, labelKey: 'export-csv' }]),
+        : adminCsvLinks([{ name: t.stream === 'api' ? 'api-usage' : `problems-${t.stream}`, labelKey: 'export-csv' }]),
       searchTerm: t.search.get(),
       header: buildHeader(columnsFor(t.stream)),
       rows: buildRows(rows, columnsFor(t.stream)),
