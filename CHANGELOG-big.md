@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6b8ec1ec47315c0bbff1bb9b4a6dc88c426b1c94">Support Nextcloud Deck in scoped JSON import and export</a>. Thanks to xet7.</summary>
+
+Import and export Nextcloud Deck JSON from the card, list and swimlane
+menus. Imported cards keep Deck completion dates, archived state and
+label colors.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/442e6841ce770dc19735811583d78c873cb6e4fe">Share scoped Jira and OpenProject file format catalog</a>. Thanks to xet7.</summary>
 
 Scoped import and export share the list of supported external JSON
