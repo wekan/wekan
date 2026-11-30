@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Linear List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a6474274e4ec7c6d3bc3b27412d71bef705bace2">Mirror issue hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror Linear parent links within the synced list.
+Dependencies can run alongside Subtasks. An explicit empty parent removes
+the link made by Sync, and an omitted parent preserves the current link.
+
+</details>
+
 **ClickUp List Sync**
 
 <details>
