@@ -233,6 +233,15 @@ const DATASETS = Object.freeze({
       ['card title', r => r.card.title],
     ],
   },
+  'data-health-orphan-records': {
+    dataHealthCheck: 'orphan-records',
+    columns: [
+      ['check id', r => r.id],
+      ['record id', r => r.recordId],
+      ['missing card id', r => r.cardId],
+      ['board id', r => r.boardId],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

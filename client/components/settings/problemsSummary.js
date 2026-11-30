@@ -151,6 +151,9 @@ Template.problemsSummary.helpers({
     return adminCsvLinks([{ name: `data-health-${checkId}`, labelKey: 'export-csv' }]);
   },
   dataHealthCsvLinks() { return adminCsvLinks([{ name: 'data-health', labelKey: 'export-csv' }]); },
+  orphanRecordCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-orphan-records', labelKey: 'details' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;

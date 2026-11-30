@@ -231,7 +231,47 @@ function lacksBoardAdmin(board, users) {
     !members.some(m => m && m.isAdmin === true && m.isActive === true && users.has(str(m.userId)));
 }
 
+const liveCardAttachments = { 'meta.cardId': { $exists: true, $nin: [null, ''] }, deletedAt: null };
+
+async function* orphanRecordRows(db) {
+  for (const [collection, id] of [
+    ['checklists', 'checklist-card-gone'], ['card_comments', 'comment-card-gone'],
+    ['card_text_notes', 'text-note-card-gone'], ['attachments', 'attachment-card-gone'],
+  ]) {
+    const attachment = collection === 'attachments';
+    const records = db.collection(collection).find(attachment ? liveCardAttachments : {}, {
+      projection: attachment ? { 'meta.cardId': 1, 'meta.boardId': 1 } : { cardId: 1, boardId: 1 },
+      sort: { _id: 1 },
+    });
+    const parents = row => attachment ? row.meta || {} : row;
+    async function* missing(chunk) {
+      const owners = await byIds(db, 'cards', chunk.map(row => parents(row).cardId), { _id: 1 });
+      for (const row of chunk) {
+        const { cardId, boardId } = parents(row);
+        if (cardId && !owners.has(str(cardId))) yield { id, recordId: row._id, cardId, boardId };
+      }
+    }
+    let chunk = [];
+    for await (const row of records) {
+      chunk.push(row);
+      if (chunk.length >= CHUNK) {
+        yield* missing(chunk);
+        chunk = [];
+      }
+    }
+    if (chunk.length) yield* missing(chunk);
+  }
+}
+
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
+  if (checkId === 'orphan-records') {
+    for await (const row of orphanRecordRows(db)) {
+      if (offset-- > 0) continue;
+      yield row;
+      if (--limit === 0) return;
+    }
+    return;
+  }
   if (checkId === 'board-no-admin') {
     const users = new Set((await db.collection('users').distinct('_id')).map(str));
     const cursor = db.collection('boards').find({}, {
@@ -385,7 +425,7 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
     }
   });
   await inChunks(db.collection('attachments').find(
-    { 'meta.cardId': { $exists: true, $nin: [null, ''] }, deletedAt: null },
+    liveCardAttachments,
     { projection: { 'meta.cardId': 1 } },
   ), pause, async chunk => {
     const owners = await byIds(db, 'cards', chunk.map(d => d.meta && d.meta.cardId), { _id: 1 });

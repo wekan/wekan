@@ -133,6 +133,8 @@ template(name="problemsSummary")
     p.quiet {{_ 'last-run'}}: {{dataHealthStatus}}
     each dataHealthCsvLinks
       a.js-data-health-csv(href=url) {{_ labelKey}}
+    each orphanRecordCsvLinks
+      a.js-data-health-orphan-csv(href=url download) {{_ labelKey}} (CSV)
     .admin-problem-actions
       button.js-data-health-scan.primary(disabled="{{#if dataHealthScanning}}disabled{{/if}}")
         if dataHealthScanning
