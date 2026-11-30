@@ -169,6 +169,10 @@ Meteor.methods({
           mstodoStateSince: oldKey === sourceKey && list.syncSource?.mstodoStateSince
             ? list.syncSource.mstodoStateSince : new Date(),
         } : {}),
+        ...(source.type === 'trellolist' && config.writeBack === true && config.writeBackState === true ? {
+          trelloStateSince: oldKey === sourceKey && list.syncSource?.trelloStateSince
+            ? list.syncSource.trelloStateSince : new Date(),
+        } : {}),
         fields: (config.fields || ['title', 'description']).filter(field =>
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&

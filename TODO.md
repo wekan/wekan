@@ -127,7 +127,7 @@ write-back is GitLab's only). What is left:
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
   Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
   ways), Gitea, Forgejo, OpenProject, Microsoft To Do, Google Tasks,
-  KanbanFlow, Planka, Todoist projects and a Trello list (one way). Left:
+  KanbanFlow, Planka, Todoist projects and Trello lists. Left:
   - Sync of a **swimlane** and of a single **card**, with Sync settings in
     their menus, as the list's.
   - **monday.com, Notion, Wrike, Taiga** and the
@@ -169,8 +169,10 @@ write-back is GitLab's only). What is left:
     archive and restore actions for non-recurring tasks. List Sync reads
     and writes selected due dates with their UTC time. Other fields
     remain open.
-  - **Write-back** where the API allows it (Jira, OpenProject, Trello, Planka): WeKan's changes written to the
-    service, as GitLab's are.
+  - Trello List Sync writes selected card titles, descriptions and opted-in
+    archive and restore actions back to Trello.
+  - **Write-back** where the API allows it (Jira, OpenProject, Planka):
+    WeKan's changes written to the service, as GitLab's are.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

@@ -99,6 +99,12 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For Trello, **WeKan → Trello** sends edits to selected card titles and
+descriptions. Use a Trello API key and a token with read and write
+access. The separate archive and restore option updates the state of
+cards that members archive or restore in WeKan. Sync checks that each
+card still belongs to the selected list before writing.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds

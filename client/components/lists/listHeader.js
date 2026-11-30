@@ -977,7 +977,7 @@ Template.listSyncPopup.onCreated(function () {
     archiveCards: list?.syncSource?.archiveCards !== false,
     issueDetails: list?.syncSource?.issueDetails === true,
     writeBack: list?.syncSource?.writeBack === true,
-    writeBackState: !!(list?.syncSource?.todoistStateSince || list?.syncSource?.googleTasksStateSince || list?.syncSource?.mstodoStateSince),
+    writeBackState: !!(list?.syncSource?.todoistStateSince || list?.syncSource?.googleTasksStateSince || list?.syncSource?.mstodoStateSince || list?.syncSource?.trelloStateSince),
   });
   tpl.hasCredential = new ReactiveVar(false);
   // What a service has to sync (apiImportList), for the project picker.
@@ -1070,11 +1070,12 @@ Template.listSyncPopup.helpers({
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
           : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
-          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})` : '',
+          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
+          : type === 'trellolist' ? `WeKan → Trello (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
       }] : []),
-      ...(['todoistapi', 'googletasks', 'mstodo'].includes(type) && selected.writeBack ? [{
+      ...(['todoistapi', 'googletasks', 'mstodo', 'trellolist'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,
-        text: `WeKan → ${type === 'todoistapi' ? 'Todoist' : type === 'googletasks' ? 'Google Tasks' : 'Microsoft To Do'} (${TAPi18n.__('archive-card')}, ${TAPi18n.__('restore')})`,
+        text: `WeKan → ${type === 'todoistapi' ? 'Todoist' : type === 'googletasks' ? 'Google Tasks' : type === 'mstodo' ? 'Microsoft To Do' : 'Trello'} (${TAPi18n.__('archive-card')}, ${TAPi18n.__('restore')})`,
       }] : []),
     ];
   },

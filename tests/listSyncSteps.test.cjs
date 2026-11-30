@@ -138,7 +138,7 @@ test('cross-board rule actions count only when every board they reach opted in',
 });
 
 test('a stored archive records source disappearance for task state write-back providers', () => {
-  for (const source of ['todoistapi', 'googletasks', 'mstodo']) {
+  for (const source of ['todoistapi', 'googletasks', 'mstodo', 'trellolist']) {
     const before = card('a', { syncSourceType: source });
     const now = new Date('2026-11-30T10:00:00Z');
     const [step] = buildListSyncSteps({ creations: [], updates: [], archives: ['a'],

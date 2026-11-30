@@ -573,6 +573,8 @@ template(name="listSyncPopup")
           p.list-sync-error Google Tasks: {{ listSyncWriteBackError }}
         else if isCurrentSyncType 'mstodo'
           p.list-sync-error Microsoft To Do: {{ listSyncWriteBackError }}
+        else if isCurrentSyncType 'trellolist'
+          p.list-sync-error Trello: {{ listSyncWriteBackError }}
         else
           p.list-sync-error {{_ 'sync-write-back-error'}}: {{ listSyncWriteBackError }}
       p

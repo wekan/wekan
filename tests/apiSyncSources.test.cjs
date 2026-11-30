@@ -138,3 +138,22 @@ test('the coverage report counts the items and the Sync popup offers the service
   assert.match(jade, /if isApiSyncType\n\s+p\n\s+button\.js-list-sync-find/);
   assert.match(jade, /unless syncFixedUrl\n\s+label \{\{_ 'list-sync-url'\}\}/);
 });
+
+test('Trello write-back verifies the selected list before updating a card', async () => {
+  const { updateCard } = await import('../models/lib/apiImport/trellolist.js');
+  const credentials = { key: 'fixture-key', token: 'fixture-token' };
+  const listId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const card = { id: 'bbbbbbbbbbbbbbbbbbbbbbbb', idList: listId, name: 'Pump', desc: 'Old text', closed: false };
+  const requests = [];
+  const request = async (url, options) => {
+    assert.ok(!url.includes(credentials.key) && !url.includes(credentials.token));
+    requests.push(options.method);
+    return { ...card, ...options.body };
+  };
+  const updated = await updateCard(credentials, listId.toUpperCase(), card, request, { desc: '' },
+    async () => { requests.push('fence'); });
+  assert.equal(updated.desc, '');
+  assert.deepEqual(requests, ['GET', 'fence', 'PUT']);
+  await assert.rejects(updateCard(credentials, listId, card, async () => ({ ...card, idList: 'cccccccccccccccccccccccc' }),
+    { closed: true }, async () => assert.fail('the write fence ran for a moved card')), /card changed/);
+});
