@@ -238,8 +238,9 @@ const DATASETS = Object.freeze({
     columns: [
       ['check id', r => r.id],
       ['record id', r => r.recordId],
-      ['missing card id', r => r.cardId],
+      ['card id', r => r.cardId],
       ['board id', r => r.boardId],
+      ['expected board id', r => r.expectedBoardId],
     ],
   },
   'data-health-broken-references': {
@@ -277,6 +278,10 @@ const DATASETS = Object.freeze({
       ['check id', r => r.id], ['record type', r => r.type], ['record id', r => r.recordId],
       ['board id', r => r.boardId], ['swimlane id', r => r.swimlaneId], ['swimlane board id', r => r.containerBoardId],
     ],
+  },
+  'data-health-duplicate-email': {
+    dataHealthCheck: 'duplicate-email',
+    columns: [['user id', r => r.userId], ['other user id', r => r.otherUserId]],
   },
   offices: {
     collection: 'loginAddresses',

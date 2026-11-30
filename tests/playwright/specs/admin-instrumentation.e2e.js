@@ -195,6 +195,10 @@ test('Data health CSV exports scan counts and live findings separately', async (
       listId: `${missing}-foreign-list`, swimlaneId: `${missing}-foreign-lane` } });
     db.insertOne('cards', { _id: `${missing}-link`, boardId, type: 'cardType-linkedBoard', linkedId: missing, archived: true });
     db.insertOne('checklistItems', { _id: missing, boardId, cardId: cardIds[0], checklistId: missing, title: 'PRIVATE ITEM' });
+    db.insertOne('checklistItems', { _id: `${missing}-orphan`, boardId, cardId: cardIds[0], checklistId: `${missing}-gone` });
+    db.insertOne('card_comments', { _id: `${missing}-wrong-board`, cardId: cardIds[0], boardId: missing, text: 'PRIVATE COMMENT' });
+    db.insertOne('users', { _id: `${missing}-user-a`, username: `${missing}-user-a`, emails: [{ address: `${missing}@example.invalid` }] });
+    db.insertOne('users', { _id: `${missing}-user-b`, username: `${missing}-user-b`, emails: [{ address: `${missing}@EXAMPLE.INVALID` }] });
     db.insertOne('customFields', { _id: `${missing}-field-empty`, boardIds: [] });
     db.insertOne('customFields', { _id: `${missing}-field-deleted`, boardIds: [missing] });
     db.insertOne('customFields', { _id: `${missing}-field-mixed`, boardIds: [missing, boardId] });
@@ -226,6 +230,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
       expect(orphanCsv).toContain(`${id},${missing},${missing},${boardId}`);
     }
     expect(orphanCsv).not.toMatch(/PRIVATE (CHECKLIST|COMMENT|FILE)/);
+    expect(orphanCsv).toContain(`comment-wrong-board,${missing}-wrong-board,${cardIds[0]},${missing},${boardId}`);
     expect(orphanCsv).not.toContain(`${missing}-deleted`);
     expect(orphanCsv).not.toContain(`${missing}-live-card`);
     orphansUrl.searchParams.set('authToken', user.token);
@@ -240,6 +245,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(referenceCsv).toContain(`card-link-gone,${missing}-link,${missing}-link,${boardId},board,${missing}`);
     expect(referenceCsv).toContain(`checklist-item-other-card,${missing},${cardIds[0]},${boardId},checklist,${missing},${missing}`);
     expect(referenceCsv).not.toContain('PRIVATE ITEM');
+    expect(referenceCsv).toContain(`checklist-item-orphan,${missing}-orphan,${cardIds[0]},${boardId},checklist,${missing}-gone,`);
     referenceUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(referenceUrl.href)).status()).toBe(403);
     const placementLink = page.locator('.js-data-health-placement-csv');
@@ -290,6 +296,15 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(structureCsv).toContain(`card-no-archived-flag,card,${missing}-no-archive,${boardId}`);
     structureUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(structureUrl.href)).status()).toBe(403);
+    const emailLink = page.locator('.js-data-health-email-csv');
+    const emailUrl = new URL(await emailLink.getAttribute('href'), page.url());
+    const emails = await page.request.get(emailUrl.href);
+    expect(emails.status()).toBe(200);
+    const emailCsv = await emails.text();
+    expect(emailCsv).toMatch(new RegExp(`${missing}-user-[ab],${missing}-user-[ab]`));
+    expect(emailCsv.toLowerCase()).not.toContain(`${missing}@example.invalid`);
+    emailUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(emailUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
@@ -308,6 +323,9 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.deleteOne('card_comments', { _id: missing });
     db.deleteOne('checklists', { _id: missing });
     db.deleteOne('checklistItems', { _id: missing });
+    db.deleteOne('checklistItems', { _id: `${missing}-orphan` });
+    db.deleteOne('card_comments', { _id: `${missing}-wrong-board` });
+    db.deleteMany('users', { _id: { $in: [`${missing}-user-a`, `${missing}-user-b`] } });
     db.deleteMany('customFields', { _id: { $in: ['empty', 'deleted', 'mixed'].map(kind => `${missing}-field-${kind}`) } });
     db.deleteOne('lists', { _id: `${missing}-foreign-list` });
     db.deleteMany('lists', { _id: { $in: [`${missing}-bound`, `${missing}-foreign-bound`] } });

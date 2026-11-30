@@ -169,6 +169,9 @@ Template.problemsSummary.helpers({
   boardStructureCsvLinks() {
     return adminCsvLinks([{ name: 'data-health-board-structure', labelKey: 'lists' }]);
   },
+  duplicateEmailCsvLinks() {
+    return adminCsvLinks([{ name: 'data-health-duplicate-email', labelKey: 'people' }]);
+  },
   dataHealthStatus() {
     const s = Template.instance().status.get();
     const d = s && s.dataHealth;

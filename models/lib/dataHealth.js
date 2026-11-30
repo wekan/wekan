@@ -239,6 +239,16 @@ function lacksBoardAdmin(board, users) {
 }
 
 const liveCardAttachments = { 'meta.cardId': { $exists: true, $nin: [null, ''] }, deletedAt: null };
+const cardChildChecks = [
+  ['checklists', 'checklist-card-gone', 'checklist-wrong-board'],
+  ['card_comments', 'comment-card-gone', 'comment-wrong-board'],
+  ['card_text_notes', 'text-note-card-gone', 'text-note-wrong-board'],
+];
+
+function cardChildProblem(boardId, owner, missing, wrong) {
+  if (!owner) return missing;
+  return wrong && boardId && str(boardId) !== str(owner.boardId) ? wrong : null;
+}
 
 async function* healthChunks(cursor) {
   let chunk = [];
@@ -253,10 +263,7 @@ async function* healthChunks(cursor) {
 }
 
 async function* orphanRecordRows(db) {
-  for (const [collection, id] of [
-    ['checklists', 'checklist-card-gone'], ['card_comments', 'comment-card-gone'],
-    ['card_text_notes', 'text-note-card-gone'], ['attachments', 'attachment-card-gone'],
-  ]) {
+  for (const [collection, gone, wrong] of [...cardChildChecks, ['attachments', 'attachment-card-gone']]) {
     const attachment = collection === 'attachments';
     const records = db.collection(collection).find(attachment ? liveCardAttachments : {}, {
       projection: attachment ? { 'meta.cardId': 1, 'meta.boardId': 1 } : { cardId: 1, boardId: 1 },
@@ -264,10 +271,13 @@ async function* orphanRecordRows(db) {
     });
     const parents = row => attachment ? row.meta || {} : row;
     for await (const chunk of healthChunks(records)) {
-      const owners = await byIds(db, 'cards', chunk.map(row => parents(row).cardId), { _id: 1 });
+      const owners = await byIds(db, 'cards', chunk.map(row => parents(row).cardId), { boardId: 1 });
       for (const row of chunk) {
         const { cardId, boardId } = parents(row);
-        if (cardId && !owners.has(str(cardId))) yield { id, recordId: row._id, cardId, boardId };
+        if (!attachment && !cardId) continue;
+        const owner = owners.get(str(cardId));
+        const id = cardChildProblem(boardId, owner, gone, wrong);
+        if (id) yield { id, recordId: row._id, cardId, boardId, expectedBoardId: owner?.boardId };
       }
     }
   }
@@ -301,9 +311,10 @@ async function* brokenReferenceRows(db) {
     const checklists = await byIds(db, 'checklists', chunk.map(row => row.checklistId), { cardId: 1 });
     for (const row of chunk) {
       const owner = checklists.get(str(row.checklistId));
-      if (owner && str(row.cardId) !== str(owner.cardId)) yield {
-        id: 'checklist-item-other-card', recordId: row._id, cardId: row.cardId, boardId: row.boardId,
-        targetId: row.checklistId, targetType: 'checklist', expectedCardId: owner.cardId,
+      if (!owner || str(row.cardId) !== str(owner.cardId)) yield {
+        id: owner ? 'checklist-item-other-card' : 'checklist-item-orphan',
+        recordId: row._id, cardId: row.cardId, boardId: row.boardId,
+        targetId: row.checklistId, targetType: 'checklist', expectedCardId: owner?.cardId,
       };
     }
   }
@@ -431,6 +442,20 @@ async function* boardStructureRows(db) {
   }
 }
 
+async function* duplicateEmailRows(db) {
+  const emails = new Map();
+  for await (const user of db.collection('users').find({}, { projection: { 'emails.address': 1 } })) {
+    for (const email of asArray(user.emails)) {
+      const key = str(email?.address).trim().toLowerCase();
+      if (!key) continue;
+      const userId = str(user._id);
+      const otherUserId = emails.get(key);
+      if (otherUserId && otherUserId !== userId) yield { userId, otherUserId };
+      else emails.set(key, userId);
+    }
+  }
+}
+
 const detailRowSources = new Map([
   ['orphan-records', orphanRecordRows],
   ['broken-references', brokenReferenceRows],
@@ -438,6 +463,7 @@ const detailRowSources = new Map([
   ['board-membership', boardMembershipRows],
   ['custom-fields', customFieldRows],
   ['board-structure', boardStructureRows],
+  ['duplicate-email', duplicateEmailRows],
 ]);
 
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
@@ -575,18 +601,13 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
   await pause();
 
   // ---- things under a card -------------------------------------------------
-  for (const [coll, gone, wrong] of [
-    ['checklists', 'checklist-card-gone', 'checklist-wrong-board'],
-    ['card_comments', 'comment-card-gone', 'comment-wrong-board'],
-    ['card_text_notes', 'text-note-card-gone', 'text-note-wrong-board'],
-  ]) {
+  for (const [coll, gone, wrong] of cardChildChecks) {
     await inChunks(db.collection(coll).find({}, { projection: { cardId: 1, boardId: 1 } }), pause, async chunk => {
       const owners = await byIds(db, 'cards', chunk.map(d => d.cardId), { boardId: 1 });
       for (const d of chunk) {
         if (!d.cardId) continue;
-        const card = owners.get(str(d.cardId));
-        if (!card) t.add(gone, d._id);
-        else if (d.boardId && str(d.boardId) !== str(card.boardId)) t.add(wrong, d._id);
+        const problem = cardChildProblem(d.boardId, owners.get(str(d.cardId)), gone, wrong);
+        if (problem) t.add(problem, d._id);
       }
     });
   }
@@ -611,15 +632,7 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
     const problem = fieldBoardProblem(ids, boards);
     if (problem) t.add(problem, id);
   }
-  const emails = new Map();
-  for await (const u of db.collection('users').find({}, { projection: { 'emails.address': 1 } })) {
-    for (const e of asArray(u.emails)) {
-      const key = str(e && e.address).trim().toLowerCase();
-      if (!key) continue;
-      if (emails.has(key) && emails.get(key) !== str(u._id)) t.add('user-duplicate-email', u._id);
-      else emails.set(key, str(u._id));
-    }
-  }
+  for await (const row of duplicateEmailRows(db)) t.add('user-duplicate-email', row.userId);
 
   const finishedAt = new Date();
   return { at: finishedAt, startedAt, durationMs: finishedAt - startedAt, results: t.rows() };
