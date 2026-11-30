@@ -56,6 +56,11 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
   assert.equal(C.rowLine(C.dataset('problems-speed'), {
     _id: 'warning', groups: 2, events: 10, ip: 'example',
   }), 'warning,2,10\r\n');
+  assert.equal(C.rowLine(C.dataset('sync-run-reports'), {
+    _id: 'run', boardId: 'board', listId: 'list', startedAt: new Date('2026-11-29T00:08:00Z'),
+    status: 'completed', created: 1, updated: 0, archived: 0, timeEntriesUpdated: 2,
+    coverage: { secret: 'sensitive detail' },
+  }), 'run,board,list,2026-11-29T00:08:00.000Z,,completed,1,0,0,2\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

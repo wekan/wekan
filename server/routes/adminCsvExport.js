@@ -16,6 +16,7 @@ import { attachmentDisposition } from '/models/lib/exportFilename';
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
+const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
 const { MAX_ROWS, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
@@ -71,8 +72,9 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
     res.end();
     return;
   }
+  const query = match[1] === 'sync-run-reports' ? recentSyncRunSelector() : spec.query || {};
   const cursor = collection(spec.collection)
-    .find(spec.query || {}, { projection: spec.fields, sort: spec.sort })
+    .find(query, { projection: spec.fields, sort: spec.sort })
     .limit(MAX_ROWS);
   let usernames = null;
   if (spec.perMember) {

@@ -1583,6 +1583,7 @@ Template.syncRecoveryReports.helpers({
     return {
       header: buildHeader([{ labelKey: 'date' }, { labelKey: 'list' }, { labelKey: 'status' }, { labelKey: 'details' }]),
       rowTemplate: 'syncRecoveryReportRow', emptyKey: 'sync-report-empty',
+      csvLinks: adminCsvLinks([{ name: 'sync-run-reports', labelKey: 'export-csv' }]),
       docs: result.rows.map(row => ({ ...row, started: formatDate(row.startedAt),
         hasCounts: row.created !== undefined, hasTimeEntryCount: Number.isSafeInteger(row.timeEntriesUpdated),
         statusLabel: `sync-report-${row.status}`,

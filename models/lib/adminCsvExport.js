@@ -54,6 +54,24 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  'sync-run-reports': {
+    collection: 'listSyncRunReports',
+    fields: { boardId: 1, listId: 1, startedAt: 1, finishedAt: 1, status: 1,
+      created: 1, updated: 1, archived: 1, timeEntriesUpdated: 1 },
+    sort: { startedAt: -1, _id: -1 },
+    columns: [
+      ['run id', r => r._id],
+      ['board id', r => r.boardId],
+      ['list id', r => r.listId],
+      ['started at', r => r.startedAt],
+      ['finished at', r => r.finishedAt],
+      ['status', r => r.status],
+      ['created', r => r.created],
+      ['updated', r => r.updated],
+      ['archived', r => r.archived],
+      ['cards with updated time entries', r => r.timeEntriesUpdated],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },

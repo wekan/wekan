@@ -427,6 +427,8 @@ unfinished. Instance administrators can also inspect reports across boards in
 with status filters, literal board/list ID search and ten-row server pagination.
 That view checks administrator permission before and after reading; it includes
 retained diagnostics for deleted lists and offers no replay or undo action.
+**Export CSV** downloads retained run IDs, timestamps, statuses and counters
+across boards, regardless of the current table filters.
 
 If a list's saved Sync operation can no longer be finished - for example the
 list was reconfigured or the user who started it lost write access - that list
