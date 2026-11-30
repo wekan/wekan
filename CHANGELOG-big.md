@@ -364,6 +364,14 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7aeecb865650cbb717e310842ac5a2c5fa92bcb6">Write mapped Scrum estimates back to Jira</a>. Thanks to xet7.</summary>
+
+Send local edits and clears to the configured numeric Jira field after
+checking its current value. Concurrent edits appear as Sync conflicts.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e0f0917f1243274df1ccf64ec54cae1c98d42c99">Preview Jira, OpenProject and Redmine comment changes</a>. Thanks to xet7.</summary>
 
 Preview marks cards with comments to add, edit or remove while keeping
