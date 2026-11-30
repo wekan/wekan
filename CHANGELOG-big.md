@@ -356,6 +356,14 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/299a3090a25d66af693aead3d3ae69de8291e202">Mirror Jira issue labels</a>. Thanks to xet7.</summary>
+
+Select Labels to apply the source issue's labels to the synced card.
+Removing a Jira label leaves locally applied labels in place.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/49a3f3638c532485759ac0d8758a43a4f458aa48">Keep syncing when a Jira service request is unavailable</a>. Thanks to xet7.</summary>
 
 If the customer request API returns 404 on the first comment page, keep
