@@ -135,9 +135,18 @@ async function main() {
     { id: 4, details: [{ html: '<p>No raw data</p>' }] },
   ] } }]).tasks[0].comments;
   assert.deepEqual(journal, [
-    { externalId: 1, author: 'Mina', date: '2028-02-29T12:00:00Z', text: '**OpenProject activity**\n\nStatus changed' },
-    { externalId: 2, author: undefined, date: undefined, text: 'Public note\n\n**OpenProject activity**\n\nPriority changed' },
+    { externalId: 1, author: 'Mina', date: '2028-02-29T12:00:00Z', openProjectActivityDetails: ['Status changed'], text: '**OpenProject activity**\n\nStatus changed' },
+    { externalId: 2, author: undefined, date: undefined, openProjectActivityDetails: ['Priority changed'], text: 'Public note\n\n**OpenProject activity**\n\nPriority changed' },
   ]);
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const rendered = formatters.openproject({ items: [{ cardId: 'journal', title: 'Journal', comments: [
+    { text: 'Comment\n\n**OpenProject activity**\n\nFirst\n\nSecond\n\nParagraph', openProjectActivityDetailLengths: [5, 17] },
+    { text: 'Edited comment', openProjectActivityDetailLengths: [5] },
+  ] }] })._embedded.elements[0]._embedded.activities;
+  assert.deepEqual(rendered[0].details, [{ format: 'custom', raw: 'First' }, { format: 'custom', raw: 'Second\n\nParagraph' }]);
+  assert.equal(rendered[0].comment.raw, 'Comment');
+  assert.equal(rendered[1].details, undefined);
+  assert.equal(rendered[1].comment.raw, 'Edited comment');
   console.log('  ok - OpenProject fields, comments, custom fields, hierarchy and relations import');
 
   // Remaining time in; spent time out and back.

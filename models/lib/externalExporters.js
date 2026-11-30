@@ -222,7 +222,10 @@ async function collect(boardId, fields, format, pageCardIds, light) {
       })) } : {}),
       ...(comments.length ? { comments: comments.filter(cm => cm.cardId === c._id)
         // A light comment is only counted; its text is read with its page.
-        .map(cm => ({ text: light ? '\u00b7' : cm.text, author: username(cm.userId), date: iso(cm.createdAt) })) } : {}),
+        .map(cm => ({ text: light ? '\u00b7' : cm.text, author: username(cm.userId), date: iso(cm.createdAt),
+          ...(format === 'openproject' && !light && !anonymized && cm.openProjectActivityDetailLengths?.length
+            ? { openProjectActivityDetailLengths: cm.openProjectActivityDetailLengths } : {}),
+        })) } : {}),
       ...(cardChecklists.length ? { checklists: cardChecklists } : {}),
       // A card that came from mail keeps its sender, recipients and
       // Message-ID in an .mbox - not when Admin Panel anonymizes the export,

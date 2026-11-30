@@ -1,5 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -450,11 +450,12 @@ function openProjectActivityNotes(workPackage) {
     const comment = typeof activity.comment?.raw === 'string' && activity.comment.raw.trim() ? activity.comment.raw : '';
     const details = Array.isArray(activity.details) ? activity.details
       .map(detail => typeof detail?.raw === 'string' ? detail.raw.trim() : '').filter(Boolean) : [];
-    const changes = details.length ? ['**OpenProject activity**', ...details].join('\n\n') : '';
+    const changes = details.length ? [OPENPROJECT_ACTIVITY_HEADING, ...details].join('\n\n') : '';
     if (!comment && !changes) return [];
     return [{
       text: [comment, changes].filter(Boolean).join('\n\n'),
       author: halTitle(activity._links?.user), date: activity.createdAt,
+      ...(details.length ? { openProjectActivityDetails: details } : {}),
       ...(Number.isSafeInteger(activity.id) && activity.id > 0 ? { externalId: activity.id } : {}),
     }];
   });

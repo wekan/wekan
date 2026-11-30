@@ -122,6 +122,8 @@ export function importedComment(comment, members = {}) {
     text: userId || !shown ? body : `${shown}: ${body}`,
     userId,
     createdAt: importedDate(comment.date),
+    ...(Array.isArray(comment.openProjectActivityDetails) && comment.openProjectActivityDetails.every(detail => typeof detail === 'string')
+      ? { openProjectActivityDetailLengths: comment.openProjectActivityDetails.map(detail => detail.length) } : {}),
     ...(reactions.length ? { reactions } : {}),
     ...(unknown ? { reactionsUnknown: unknown } : {}),
     ...(unmapped ? { reactionsUnmapped: unmapped } : {}),

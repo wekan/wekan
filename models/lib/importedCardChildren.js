@@ -35,6 +35,7 @@ export async function insertImportedComments(comments, { boardId, cardId, now, i
     const parentId = comment.parentIndex !== undefined ? ids[comment.parentIndex] : undefined;
     const commentId = await writeImportedEntity(CardComments, {
       boardId, cardId, createdAt, text: comment.text, userId, ...(parentId ? { parentId } : {}),
+      ...(comment.openProjectActivityDetailLengths?.length ? { openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths } : {}),
     });
     ids.push(commentId);
     // The activity feed and comment counters read addComment activities.

@@ -317,7 +317,7 @@ test('OpenProject milestone dates survive import and JSON export', async ({ requ
   }
 });
 
-test('OpenProject public journal changes appear on imported cards', async ({ request, user }) => {
+test('OpenProject public journal changes round-trip through cards', async ({ request, user }) => {
   const source = { id: 1, subject: 'Work package journal', _embedded: { activities: [
     { id: 10, createdAt: '2028-02-29T12:00:00.000Z', details: [{ raw: 'Status changed to Ready' }] },
     { id: 11, internal: true, details: [{ raw: 'Hidden change' }] },
@@ -335,7 +335,23 @@ test('OpenProject public journal changes appear on imported cards', async ({ req
     expect(notes).toEqual([expect.objectContaining({
       text: '**OpenProject activity**\n\nStatus changed to Ready',
       createdAt: source._embedded.activities[0].createdAt,
+      openProjectActivityDetailLengths: ['Status changed to Ready'.length],
     })]);
+    const url = `/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
+    const exported = await request.get(url);
+    expect(exported.status()).toBe(200);
+    const { _embedded: { elements } } = await exported.json();
+    expect(elements[0]._embedded.activities).toEqual([expect.objectContaining({
+      _type: 'Activity', comment: { raw: '' },
+      details: [{ format: 'custom', raw: 'Status changed to Ready' }],
+    })]);
+    db.updateOne('card_comments', { _id: notes[0]._id }, { $set: { text: 'Edited in WeKan' } });
+    const edited = await request.get(url);
+    expect(edited.status()).toBe(200);
+    const editedPayload = await edited.json();
+    const [entry] = editedPayload._embedded.elements[0]._embedded.activities;
+    expect(entry).toMatchObject({ _type: 'Activity::Comment', comment: { raw: 'Edited in WeKan' } });
+    expect(entry.details).toBeUndefined();
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

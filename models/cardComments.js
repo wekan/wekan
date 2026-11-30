@@ -144,6 +144,8 @@ CardComments.attachSchema(
       type: Date,
       autoValue: modifiedAtAutoValue,
     },
+    openProjectActivityDetailLengths: { type: Array, optional: true },
+    'openProjectActivityDetailLengths.$': { type: SimpleSchema.Integer, min: 1 },
     todoistSendStartedAt: { type: Date, optional: true },
     syncCommentId: {
       /**

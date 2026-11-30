@@ -12,7 +12,7 @@
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -124,6 +124,37 @@ function jiraWorklogs(item) {
   // Jira has no negative worklogs. Keep any net adjustment in time tracking.
   if (!rows.length || rows.reduce((sum, row) => sum + row.timeSpentSeconds, 0) > (totalSeconds ?? 0)) return undefined;
   return { startAt: 0, total: rows.length, maxResults: rows.length, worklogs: rows };
+}
+
+function openProjectActivity(comment) {
+  const original = typeof comment.text === 'string' ? comment.text : '';
+  const lengths = list(comment.openProjectActivityDetailLengths);
+  const heading = OPENPROJECT_ACTIVITY_HEADING;
+  const details = [];
+  let body = original;
+  if (lengths.length && lengths.every(length => Number.isSafeInteger(length) && length > 0)) {
+    const suffixLength = heading.length + lengths.reduce((sum, length) => sum + 2 + length, 0);
+    const start = original.length - suffixLength;
+    const prefix = original.slice(0, start);
+    if (start >= 0 && (!prefix || prefix.endsWith('\n\n') || prefix.endsWith(': ')) &&
+        original.startsWith(heading, start)) {
+      let cursor = start + heading.length;
+      for (const length of lengths) {
+        if (!original.startsWith('\n\n', cursor)) break;
+        cursor += 2;
+        details.push({ format: 'custom', raw: original.slice(cursor, cursor + length) });
+        cursor += length;
+      }
+      if (details.length === lengths.length) body = prefix.trimEnd();
+      else details.length = 0;
+    }
+  }
+  return {
+    _type: details.length && !body ? 'Activity' : 'Activity::Comment',
+    comment: { raw: body }, createdAt: comment.date,
+    _links: { user: { title: comment.author } },
+    ...(details.length ? { details } : {}),
+  };
 }
 
 function openProjectRelations(items, ids) {
@@ -479,9 +510,7 @@ export const formatters = {
             ...(timeEntries.length || list(i.watchers).length || list(i.comments).length || relations.has(i.cardId) ? { _embedded: {
               ...(timeEntries.length ? { timeEntries } : {}),
               ...(list(i.watchers).length ? { watchers: { elements: i.watchers.map(login => ({ login })) } } : {}),
-              ...(list(i.comments).length ? { activities: i.comments.map(c => ({
-                _type: 'Activity::Comment', comment: { raw: c.text }, createdAt: c.date,
-                _links: { user: { title: c.author } } })) } : {}),
+              ...(list(i.comments).length ? { activities: i.comments.map(openProjectActivity) } : {}),
               ...(relations.has(i.cardId) ? { relations: relations.get(i.cardId) } : {}),
             } } : {}),
           };
