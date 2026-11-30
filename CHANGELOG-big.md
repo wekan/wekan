@@ -487,6 +487,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a43e538835b4d5e59653a6af7fa8fe1aa7b0d15d">Keep superscripts and subscripts</a>. Thanks to xet7.</summary>
+
+Preserve Jira Cloud's superscript and subscript marks when reading and
+writing descriptions. Data Center write-back supports simple indices in
+wiki markup too.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/25041e520301a1c3baee827c3586619691cd4d44">Keep paragraphs and code in Cloud list items</a>. Thanks to xet7.</summary>
 
 Jira Cloud descriptions retain continuation paragraphs and fenced code in
