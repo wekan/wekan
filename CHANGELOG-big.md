@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/baa677673553aad251eec3e45f22006d649d3926">Support Kanboard in scoped JSON import and export</a>. Thanks to xet7.</summary>
+
+Import and export Kanboard JSON from the card, list and swimlane menus.
+Scoped imports keep supported task dates, time spent and checklists.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6b8ec1ec47315c0bbff1bb9b4a6dc88c426b1c94">Support Nextcloud Deck in scoped JSON import and export</a>. Thanks to xet7.</summary>
 
 Import and export Nextcloud Deck JSON from the card, list and swimlane
