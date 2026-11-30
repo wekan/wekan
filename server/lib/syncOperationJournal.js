@@ -2,7 +2,8 @@
 const { randomUUID, createHash } = require('node:crypto');
 const { EJSON, calculateObjectSize } = require('bson');
 const { normalizeJiraEstimateMapping } = require('../../models/lib/jiraEstimateMapping');
-const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD } = require('../../models/lib/openProjectDurations');
+const { OPENPROJECT_TIME_FIELDS } = require('../../models/lib/openProjectDurations');
+const { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { GITLAB_ESTIMATES } = require('../../models/lib/listSyncEstimate');
 const { validStepScrum, validPlanningBaseline, validatePlanningChange } = require('../../models/lib/listSyncPlanning');
 
@@ -18,10 +19,10 @@ function identity(scope) {
     revision: scope.revision, sourceKey: scope.sourceKey };
 }
 const plain = value => value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-const estimateFields = ['estimate', 'originalEstimate', 'remainingEstimate', 'progress'];
+const estimateFields = ['estimate', ...MAPPED_FIELDS];
 const OPENPROJECT_ESTIMATES = {
   estimate: ['openproject:storyPoints', 'points'],
-  progress: [OPENPROJECT_PROGRESS_FIELD.remote, 'percent'],
+  ...Object.fromEntries(Object.entries(OPENPROJECT_READ_ONLY_FIELDS).map(([key, spec]) => [key, [spec.remote, spec.unit]])),
   ...Object.fromEntries(Object.entries(OPENPROJECT_TIME_FIELDS).map(([key, spec]) => [key, [spec.remote, 'hours']])),
 };
 function estimateIdentity(value, field = 'estimate', sourceType) {
@@ -39,7 +40,7 @@ function estimateIdentity(value, field = 'estimate', sourceType) {
       if (JSON.stringify([parts[0], ...openProject]) !== value) throw new Error();
       return parts[0];
     }
-    if (field === 'progress') throw new Error();
+    if (Object.hasOwn(OPENPROJECT_READ_ONLY_FIELDS, field)) throw new Error();
     const mapping = gitlab ? { estimateFieldId: `gitlab:${gitlab}`, estimateUnit: GITLAB_ESTIMATES[gitlab] }
       : field === 'estimate'
         ? normalizeJiraEstimateMapping({ estimateFieldId: parts[1], estimateUnit: parts[2] })
@@ -125,7 +126,7 @@ function validateStep(step) {
         ids.add(id);
       } else if (estimateFields.includes(key)) {
         if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e12)) fail('invalid-sync-operation-estimate');
-        if (value !== null && ((key === 'progress' && (!Number.isInteger(value) || value > 100)) ||
+        if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||
             (key === 'estimate' && snapshot.syncSourceType === 'openproject' && !Number.isSafeInteger(value)))) {
           fail('invalid-sync-operation-estimate');
         }

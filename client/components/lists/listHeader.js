@@ -1,3 +1,4 @@
+import { OPENPROJECT_ROLLUP_NAMES } from '/models/lib/openProjectDurations';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { relativePosition } from '/models/lib/relativePosition';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -940,12 +941,13 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
+const syncFieldText = field => OPENPROJECT_ROLLUP_NAMES[field] || TAPi18n.__(syncFieldLabel(field));
 // The fields each source can sync: planning only where its issues carry it
 // (models/lib/listSyncPlanning.js SOURCE_PLANNING).
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', 'estimate']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', ...Object.keys(OPENPROJECT_ROLLUP_NAMES), 'estimate']
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
@@ -1043,8 +1045,7 @@ Template.listSyncPopup.helpers({
   syncPreviewItems() {
     return (Template.instance().syncPreview.get()?.items || []).map(row => ({ ...row,
       actionLabel: `sync-preview-${row.action}`,
-      fieldsText: row.fields.map(field => TAPi18n.__(field === 'syncLastSource' ? 'sync-preview-baseline' :
-        syncFieldLabel(field))).join(', '),
+      fieldsText: row.fields.map(field => field === 'syncLastSource' ? TAPi18n.__('sync-preview-baseline') : syncFieldText(field)).join(', '),
     }));
   },
   syncSourceOmissions() {
@@ -1060,7 +1061,7 @@ Template.listSyncPopup.helpers({
     }));
   },
   syncConflicts() { return Template.instance().syncConflicts.get().filter(row => row.fingerprint).map(row => ({
-    ...row, label: row.creation ? 'sync-conflict-creation' : row.archive ? 'sync-conflict-archive' : row.duplicate ? 'sync-conflict-duplicate' : syncFieldLabel(row.field),
+    ...row, label: row.creation ? TAPi18n.__('sync-conflict-creation') : row.archive ? TAPi18n.__('sync-conflict-archive') : row.duplicate ? TAPi18n.__('sync-conflict-duplicate') : syncFieldText(row.field),
   })); },
   syncBusy() { return Template.instance().syncBusy.get(); },
   syncOperations() {
@@ -1125,7 +1126,7 @@ Template.listSyncPopup.helpers({
   syncTextFields() {
     const fields = Template.instance().selectedSyncFields.get();
     const choices = syncFieldChoices(Template.instance().selectedSyncType.get());
-    return choices.map(field => ({ field, label: syncFieldLabel(field), checked: fields.includes(field) }));
+    return choices.map(field => ({ field, label: syncFieldText(field), checked: fields.includes(field) }));
   },
   listSyncSourceTypes() {
     return SYNC_CAPABLE_SOURCES;

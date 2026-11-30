@@ -1,3 +1,4 @@
+import { MAPPED_FIELDS } from '/models/lib/listSyncTimeEstimates';
 import { Meteor } from 'meteor/meteor';
 import { Random } from 'meteor/random';
 import { Mongo } from 'meteor/mongo';
@@ -397,7 +398,7 @@ Lists.attachSchema(
     'syncSource.googleTasksStateSince': { type: Date, optional: true },
     'syncSource.todoistStateSince': { type: Date, optional: true },
     // `sprint` and `releases`: the card's Scrum planning (models/lib/listSyncPlanning.js).
-    'syncSource.fields.$': { type: String, allowedValues: ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels'] },
+    'syncSource.fields.$': { type: String, allowedValues: ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels'] },
     'syncSource.enabled': {
       type: Boolean,
       optional: true,

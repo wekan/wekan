@@ -439,7 +439,9 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
-  const numericMappings = estimateMapping ? { ...timeMappings, estimate: estimateMapping } : timeMappings;
+  const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
+    .filter(([field]) => ['originalEstimate', 'remainingEstimate'].includes(field)));
+  const numericMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(numericMappings)];
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
   if (!fields.length) return;
@@ -451,7 +453,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
   const { addSyncTimeEstimates, cardSyncTimes } = require('/models/lib/listSyncTimeEstimates');
   const { addSyncEstimates } = require('/models/lib/listSyncEstimate');
-  let tasks = addSyncTimeEstimates(addSyncEstimates(parseOpenProject(raw).tasks, raw, estimateMapping), raw, timeMappings);
+  let tasks = addSyncTimeEstimates(addSyncEstimates(parseOpenProject(raw).tasks, raw, estimateMapping), raw, writableTimeMappings);
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }

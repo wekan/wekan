@@ -520,7 +520,7 @@ template(name="listSyncPopup")
         p
           a.flex.js-toggle-sync-field(data-field=field)
             .materialCheckBox(class="{{#if checked}}is-checked{{/if}}")
-            span {{_ label}}
+            span {{label}}
       if syncTimeEnabled
         p.quiet {{_ 'sync-time-estimate-hint'}}
       if syncPlanningEnabled
@@ -652,7 +652,7 @@ template(name="listSyncPopup")
         p.quiet {{_ 'sync-conflict-hint'}}
         each syncConflicts
           .list-sync-conflict
-            strong {{externalId}} — {{_ label}}
+            strong {{externalId}} — {{label}}
             if creation
               p {{_ 'event-source'}}
             else

@@ -1,13 +1,17 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS } = require('./openProjectDurations');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
 };
-const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), 'progress'];
+const OPENPROJECT_READ_ONLY_FIELDS = {
+  progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
+  ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
+};
+const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS)];
 function syncTimeFieldSelector(type) {
-  return type === 'openproject' ? { name: { $in: [...Object.values(OPENPROJECT_TIME_FIELDS), OPENPROJECT_PROGRESS_FIELD].map(spec => spec.name) } }
+  return type === 'openproject' ? { name: { $in: [...Object.values(OPENPROJECT_TIME_FIELDS), ...Object.values(OPENPROJECT_READ_ONLY_FIELDS)].map(spec => spec.name) } }
     : { 'settings.jiraTimeField': { $in: ['original', 'remaining'] } };
 }
 function invalid(message) {
@@ -18,9 +22,10 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
   for (const field of MAPPED_FIELDS) {
     const spec = TIME_FIELDS[field];
     if (!source.fields?.includes(field)) continue;
-    if (field === 'progress' && source.type !== 'openproject') invalid('Sync progress requires an OpenProject source.');
+    const readOnly = OPENPROJECT_READ_ONLY_FIELDS[field];
+    if (readOnly && source.type !== 'openproject') invalid(`Sync ${field} requires an OpenProject source.`);
     const openProject = source.type === 'openproject'
-      ? (field === 'progress' ? OPENPROJECT_PROGRESS_FIELD : OPENPROJECT_TIME_FIELDS[field]) : undefined;
+      ? (readOnly || OPENPROJECT_TIME_FIELDS[field]) : undefined;
     const matches = definitions.filter(definition => definition.type === 'number' &&
       (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
     if (openProject && matches.length !== 1) {
@@ -29,14 +34,14 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     if (!openProject && (source.type !== 'jira' || matches.length !== 1)) {
       invalid(`Sync ${field} requires exactly one imported Jira ${spec.key} time field on this board.`);
     }
-    if (field === 'progress' && matches[0].adminOnly) invalid('Sync progress requires a board-visible field.');
-    if (openProject && field !== 'progress' && source.writeBack === true && matches[0].adminOnly) {
+    if (readOnly && matches[0].adminOnly) invalid(`Sync ${field} requires a board-visible field.`);
+    if (openProject && !readOnly && source.writeBack === true && matches[0].adminOnly) {
       invalid('OpenProject cannot write back an administrator-only time estimate field.');
     }
     const localFieldId = matches[0]._id;
     if (typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) invalid('Sync estimate mappings must use distinct valid local fields.');
     mappings[field] = openProject
-      ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, field === 'progress' ? 'percent' : 'hours']) }
+      ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, openProject.unit || 'hours']) }
       : { ...spec, localFieldId, identity: JSON.stringify([localFieldId, spec.key, 'hours']) };
   }
   return mappings;
@@ -57,11 +62,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
       if (mapping.remote) {
         const value = packages.get(String(task.externalId))?.[mapping.remote];
         if (value === undefined) continue;
-        if (field === 'progress') {
+        if (mapping.unit === 'percent' || field === 'progress') {
           if (value !== null && (!Number.isInteger(value) || value < 0 || value > 100)) {
-            invalid('Invalid OpenProject percentageDone: expected an integer from 0 to 100 or null.');
+            invalid(`Invalid OpenProject ${mapping.remote}: expected an integer from 0 to 100 or null.`);
           }
-          result.progress = value;
+          result[field] = value;
           continue;
         }
         const hours = value === null ? null : isoDurationHours(value, 3600);
@@ -108,4 +113,4 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
   }
   return result;
 }
-module.exports = { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges };
+module.exports = { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges };

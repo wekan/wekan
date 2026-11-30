@@ -110,7 +110,7 @@ Meteor.methods({
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
-      fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
+      fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
         'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
@@ -320,7 +320,7 @@ Meteor.methods({
 
   async resolveListSyncConflict(listId, resolution) {
     check(listId, String);
-    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress', 'dueDate', 'startDate', 'dueComplete', 'syncExternalId', 'archive', 'creation'),
+    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'dueComplete', 'syncExternalId', 'archive', 'creation'),
       choice: Match.OneOf('local', 'source', 'detach', 'replace'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     const list = await Lists.findOneAsync(listId);

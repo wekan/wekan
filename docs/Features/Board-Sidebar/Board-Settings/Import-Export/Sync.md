@@ -172,6 +172,13 @@ numeric board field `Progress (%)`. The field must be unique on the board
 and visible to board members. Sync keeps the current value when OpenProject
 omits progress and clears it when OpenProject sends an explicit null.
 
+OpenProject's descendant totals also sync into board-visible number fields.
+Select **Total estimated time (hours)**, **Total remaining time (hours)** or
+**Total progress (%)** after creating or importing a single board field with
+the corresponding name. Each total includes the work package and its
+descendants. Changes flow from OpenProject to WeKan. Null clears the field
+and an omitted total leaves it intact.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

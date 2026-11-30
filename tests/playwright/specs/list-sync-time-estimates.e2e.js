@@ -216,3 +216,57 @@ test('OpenProject syncs story points into a chosen board field', async ({ page, 
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
+
+test('OpenProject syncs descendant totals into numeric board fields', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const names = {
+    derivedEstimatedTime: 'Total estimated time (hours)',
+    derivedRemainingTime: 'Total remaining time (hours)',
+    derivedPercentageDone: 'Total progress (%)',
+  };
+  const ids = Object.fromEntries(Object.keys(names).map(field => [field, `${listId}-${field}`]));
+  for (const [field, name] of Object.entries(names)) {
+    db.insertOne('customFields', { _id: ids[field], boardIds: [board.boardId], type: 'number', name });
+  }
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    const config = { type: 'openproject', url: base, projectKey: 'time', token: 'local-test-token' };
+    await call(page, 'setListSyncSource', listId, config);
+    await page.evaluate(list => {
+      Popup.close(); Popup.open('listSync', { dataContext: list })({ currentTarget: document.body,
+        target: document.body, preventDefault() {}, stopPropagation() {} });
+    }, db.findOne('lists', { _id: listId }));
+    for (const [field, name] of Object.entries(names)) {
+      const choice = page.locator(`.js-toggle-sync-field[data-field="${field}"]`);
+      await expect(choice).toHaveText(name);
+      await choice.click();
+    }
+    await page.locator('.js-list-sync-save').click();
+    await expect.poll(() => db.findOne('lists', { _id: listId }).syncSource.fields)
+      .toEqual(expect.arrayContaining(Object.keys(names)));
+
+    openProjectFields = { derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100 };
+    const preview = await call(page, 'previewListSync', listId);
+    expect(preview.preview.items[0].fields).toEqual(expect.arrayContaining(Object.keys(names)));
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
+    const values = () => db.findOne('cards', { listId, syncExternalId: '14' }).customFields;
+    expect(values()).toEqual(expect.arrayContaining([
+      { _id: ids.derivedEstimatedTime, value: 5.5 },
+      { _id: ids.derivedRemainingTime, value: 0 },
+      { _id: ids.derivedPercentageDone, value: 100 },
+    ]));
+
+    openProjectFields = { derivedRemainingTime: null, derivedPercentageDone: 75 };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
+    expect(values()).toEqual([
+      { _id: ids.derivedEstimatedTime, value: 5.5 },
+      { _id: ids.derivedPercentageDone, value: 75 },
+    ]);
+  } finally {
+    openProjectFields = undefined;
+    db.deleteMany('customFields', { _id: { $in: Object.values(ids) } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});

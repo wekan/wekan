@@ -99,3 +99,21 @@ test('OpenProject progress accepts only percent integers, explicit null or omiss
   assert.throws(() => time.syncTimeMappings({ ...source, type: 'jira' }, [definition]), /OpenProject source/);
   assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
 });
+
+test('OpenProject rollups preserve missing, zero and null and validate their mappings', () => {
+  const source = { type: 'openproject', fields: ['derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone'] };
+  const defs = [
+    { _id: 'work', name: 'Total estimated time (hours)', type: 'number' },
+    { _id: 'remaining', name: 'Total remaining time (hours)', type: 'number' },
+    { _id: 'done', name: 'Total progress (%)', type: 'number' },
+  ];
+  const mapped = time.syncTimeMappings(source, defs);
+  const read = values => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, ...values }] } }, mapped)[0];
+  assert.deepEqual(read({ derivedEstimatedTime: 'PT30M', derivedRemainingTime: null, derivedPercentageDone: 0 }),
+    { externalId: '1', derivedEstimatedTime: 0.5, derivedRemainingTime: null, derivedPercentageDone: 0 });
+  assert.deepEqual(read({}), { externalId: '1' });
+  assert.throws(() => read({ derivedPercentageDone: 100.1 }), /invalid OpenProject/i);
+  assert.throws(() => time.syncTimeMappings({ ...source, type: 'jira' }, defs), /requires an OpenProject source/);
+  assert.throws(() => time.syncTimeMappings(source, defs.map(def => ({ ...def, adminOnly: true }))), /board-visible/);
+});

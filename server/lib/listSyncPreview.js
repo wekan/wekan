@@ -1,3 +1,4 @@
+const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const { boardLabelIdsByName, jiraIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
 
@@ -37,7 +38,7 @@ function sameOpenProjectTimeEntries(card, { entries, omitted }) {
     JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries);
 }
 
-const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress', 'dueDate', 'startDate', 'dueComplete'];
+const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'dueComplete'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
 
