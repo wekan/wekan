@@ -62,8 +62,7 @@ function inlineContent(tokens) {
   return content;
 }
 
-function jiraCloudDescription(markdown, previous) {
-  assertEditableAdf(previous);
+function markdownToAdf(markdown) {
   if (!markdown.trim()) return null;
   const tokens = parser.parse(markdown, {});
   const content = [];
@@ -92,8 +91,58 @@ function jiraCloudDescription(markdown, previous) {
   return { type: 'doc', version: 1, content };
 }
 
+function jiraCloudDescription(markdown, previous) {
+  assertEditableAdf(previous);
+  return markdownToAdf(markdown);
+}
+
+function wikiInline(nodes) {
+  return nodes.map(node => {
+    if (node.type === 'hardBreak') return '\n';
+    let text = node.text;
+    if (!node.marks?.some(mark => mark.type === 'code') && /[{}\[\]\\]/.test(text)) unsupported();
+    let link;
+    for (const mark of node.marks || []) {
+      if (mark.type === 'link') link = mark.attrs.href;
+      else if (mark.type === 'code') {
+        if (text.includes('}}') || text.includes('\n')) unsupported();
+        text = `{{${text}}}`;
+      } else {
+        const delimiter = { strong: '*', em: '_', strike: '-' }[mark.type];
+        text = `${delimiter}${text}${delimiter}`;
+      }
+    }
+    if (!link) return text;
+    if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link) || link.includes(')')) unsupported();
+    return `[${text}|${link}]`;
+  }).join('');
+}
+
+function markdownToWiki(markdown) {
+  const adf = markdownToAdf(markdown);
+  if (!adf) return null;
+  return adf.content.map(block => {
+    if (block.type === 'codeBlock') {
+      const text = block.content?.[0]?.text || '';
+      if (text.includes('{code}')) unsupported();
+      const language = block.attrs?.language;
+      return `{code${language ? ':' + language : ''}}\n${text}{code}`;
+    }
+    const text = wikiInline(block.content);
+    return block.type === 'heading' ? `h${block.attrs.level}. ${text}` : text;
+  }).join('\n\n');
+}
+
+function jiraDataCenterDescription(markdown, previous, readWiki) {
+  // A wiki field may contain macros and effects that have no Markdown
+  // equivalent. Require the existing representation to survive the round trip.
+  if (previous !== null && (typeof previous !== 'string' ||
+      (markdownToWiki(readWiki(previous)) || '') !== previous.replace(/\r\n?/g, '\n'))) unsupported();
+  return markdownToWiki(markdown);
+}
+
 function assertEquivalentDescription(markdown, canonical) {
   if (parser.render(markdown) !== parser.render(canonical)) unsupported();
 }
 
-module.exports = { jiraCloudDescription, assertEquivalentDescription };
+module.exports = { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription };

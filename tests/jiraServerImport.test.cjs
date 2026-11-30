@@ -97,7 +97,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     '## **Build notes**\n\n\n````js\n\nconst fence = "```";\n````\n\nDone.');
   assert.equal(jiraTextToMarkdown('*bold*', adfPlainText), '**bold**');
 
-  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
   const cloudEdit = '## **Build notes**\n\nStart with *review*, ~~old~~ and [docs](https://example.org/guide).\n\nThen merge.\n\n```js\nconst ready = true;\n```';
   const outgoing = jiraCloudDescription(cloudEdit, { ...blocksAdf, version: 1 });
   assert.equal(outgoing.content[0].attrs.level, 2);
@@ -108,6 +108,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.throws(() => jiraCloudDescription('New text', { version: 1, type: 'doc', content: [{ type: 'mediaSingle' }] }), /does not support/);
   assert.throws(() => jiraCloudDescription('- Item', null), /does not support/);
   assert.throws(() => assertEquivalentDescription('\\*literal\\*', '*literal*'), /does not support/);
+
+  const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
+  const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);
+  assert.equal(wiki, 'h2. Status\n\nUse *bold*, _italic_, -old- and {{inline}}.');
+  assertEquivalentDescription(dataCenterEdit, jiraWikiToMarkdown(wiki));
+  assert.equal(jiraDataCenterDescription('', wiki, jiraWikiToMarkdown), null);
+  assert.throws(() => jiraDataCenterDescription('Replacement', '{include:source}', jiraWikiToMarkdown), /does not support/);
 
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });

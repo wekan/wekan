@@ -470,8 +470,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
 export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent }) {
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
-  const writable = isJiraCloud(source.url) ? ['title', 'description', 'dueDate'] : ['title', 'dueDate'];
-  const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
+  const cloud = isJiraCloud(source.url);
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate'].includes(field));
   if (!fields.length) return;
   const raw = await fetchJiraIssues({ ...source, fields }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
@@ -495,10 +495,11 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     }
     let canonicalDescription;
     if (body.description !== undefined) {
-      const { jiraCloudDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
-      const { jiraTextToMarkdown } = require('/models/lib/jiraWikiMarkup');
+      const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
+      const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
       const { adfPlainText } = require('/models/lib/externalParsers');
-      remoteFields.description = jiraCloudDescription(body.description, issue.fields.description);
+      remoteFields.description = cloud ? jiraCloudDescription(body.description, issue.fields.description)
+        : jiraDataCenterDescription(body.description, issue.fields.description, jiraWikiToMarkdown);
       canonicalDescription = jiraTextToMarkdown(remoteFields.description, adfPlainText);
       assertEquivalentDescription(body.description, canonicalDescription);
     }

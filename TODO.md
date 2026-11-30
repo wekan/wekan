@@ -173,9 +173,8 @@ OpenProject to a WeKan list. What is left:
   - **Write-back** where the API allows it: Jira can write selected titles
     and due dates. Planka can write selected titles, descriptions, due dates and their
     completion flags.
-    Jira Cloud can write back supported Markdown descriptions. Additional
-    Jira Cloud formatting, Data Center description write-back and other
-    fields for both remain open.
+    Jira Cloud and Data Center can write back supported Markdown descriptions.
+    More description formatting and other fields for both remain open.
     Jira Cloud descriptions and comments keep common inline formatting
     and preserve headings and code blocks when read into WeKan.
 - **Mass import from the service itself**, not only from a file: on Add Board

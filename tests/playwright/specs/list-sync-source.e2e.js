@@ -355,30 +355,41 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
   }
 });
 
-test('Jira List Sync writes titles and due dates after checking the current issue', async ({ page, user, board }) => {
+test('Jira List Sync writes titles, descriptions and due dates after checking the current issue', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Original title', duedate: '2028-02-29' } };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Original title', description: 'Original *description*', duedate: '2028-02-29' } };
   jiraWrites = [];
   changeJiraBeforeWrite = false;
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
-    token: 'fixture', fields: ['title', 'dueDate'], writeBack: true });
+    token: 'fixture', fields: ['title', 'description', 'dueDate'], writeBack: true });
   await openSync(page, listId);
   await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Jira');
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title' }, $unset: { dueAt: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '## Notes\n\nEdited **description**' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
-    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', duedate: null } }, authorization: 'Bearer fixture' }]);
+    expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\nEdited *description*', duedate: null } }, authorization: 'Bearer fixture' }]);
     expect(db.findOne('cards', { _id: card._id })).toMatchObject({
       title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '' },
     });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: '' } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(jiraWrites[1].body).toEqual({ fields: { description: null } });
+    writableJiraIssue.fields.description = '{include:original}';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Replacement' } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(2);
+    expect(writableJiraIssue.fields.description).toBe('{include:original}');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('does not support this formatting');
+    db.updateOne('cards', { _id: card._id }, { $set: { description: '{include:original}' } });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Second local edit' } });
     changeJiraBeforeWrite = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [expect.objectContaining({ field: 'title' })] });
-    expect(jiraWrites).toHaveLength(1);
+    expect(jiraWrites).toHaveLength(2);
     expect(writableJiraIssue.fields.summary).toBe('New Jira title');
   } finally {
     changeJiraBeforeWrite = false;
