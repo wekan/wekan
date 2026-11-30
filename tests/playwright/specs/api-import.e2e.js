@@ -74,6 +74,7 @@ const FETCHED = {
     sections: [{ id: 'S1', name: 'Shopping' }], tasks: [
     { id: 'T1', content: 'Buy milk', section_id: 'S1' },
     { id: 'T2', content: 'Return bottles', section_id: 'S1', parent_id: 'T1' },
+    { id: 'T3', content: 'Sent receipt', section_id: 'S1', checked: true, completed_at: '2026-11-28T12:00:00Z' },
   ] },
   mstodo: { mstodo: true, lists: [{ id: 'l1', displayName: 'Errands', tasks: [
     { id: 't1', title: 'Buy milk', status: 'notStarted', importance: 'high', body: { content: 'Two litres', contentType: 'text' },
@@ -211,7 +212,10 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(child.parentId).toBe(parent._id);
         expect(db.findOne('lists', { _id: child.listId }).title).toBe('Resolved');
       } else if (key === 'todoistapi') {
-        expect(titles).toEqual(['Buy milk', 'Errands', 'Return bottles']);
+        expect(titles).toEqual(['Buy milk', 'Errands', 'Return bottles', 'Sent receipt']);
+        const completed = cards.find(card => card.title === 'Sent receipt');
+        expect(completed.archived).toBe(true);
+        expect(new Date(completed.endAt).toISOString()).toBe('2026-11-28T12:00:00.000Z');
         const discussion = cards.find(card => card.title === 'Errands');
         expect(db.find('card_comments', { cardId: discussion._id }).map(comment => comment.text))
           .toEqual(['Project kickoff']);

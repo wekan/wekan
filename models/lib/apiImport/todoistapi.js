@@ -3,6 +3,8 @@ const API = 'https://api.todoist.com/api/v1';
 export const MAX_TODOIST_ITEMS = 20000;
 const PAGE_SIZE = 200;
 const MAX_PAGES = 200;
+const HISTORY_WINDOW_MS = 84 * 24 * 60 * 60 * 1000;
+const MAX_HISTORY_WINDOWS = 150;
 
 function get(credentials, request, path) {
   const token = credentials?.token?.trim();
@@ -10,25 +12,39 @@ function get(credentials, request, path) {
   return request(API + path, { method: 'GET', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
 }
 
-async function readPages(credentials, request, collection, projectId, taskId) {
+async function readPages(credentials, request, collection, projectId, taskId, history) {
   const rows = new Map();
   const seen = new Set();
   const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
   if (projectId) query.set('project_id', projectId);
   if (taskId) query.set('task_id', taskId);
+  if (history) {
+    query.set('since', new Date(history.since).toISOString());
+    query.set('until', new Date(history.until).toISOString());
+    query.set('limit', '50');
+  }
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const response = await get(credentials, request, `/${collection}?${query}`);
-    if (!Array.isArray(response?.results) ||
+    const items = history ? response?.items : response?.results;
+    if (!Array.isArray(items) ||
         (response.next_cursor !== null && (typeof response.next_cursor !== 'string' || !response.next_cursor))) {
       throw new Error('Todoist returned an invalid page');
     }
-    for (const row of response.results) {
+    for (const row of items) {
       const commentTaskId = row?.task_id || row?.item_id;
       if (typeof row?.id !== 'string' || !row.id ||
           (projectId && (collection !== 'comments' || row.project_id != null) && row.project_id !== projectId) ||
           (taskId && commentTaskId !== taskId) ||
           (collection === 'comments' && projectId && commentTaskId != null)) {
         throw new Error('Todoist returned an invalid item');
+      }
+      if (history) {
+        const completed = Date.parse(row.completed_at);
+        if (!Number.isFinite(completed) || completed < history.since || completed >= history.until) {
+          throw new Error('Todoist returned an invalid completion time');
+        }
+        const previous = rows.get(row.id);
+        if (previous && Date.parse(previous.completed_at) >= completed) continue;
       }
       rows.set(row.id, row);
       if (rows.size > MAX_TODOIST_ITEMS) throw new Error('Todoist returned too many items');
@@ -48,16 +64,43 @@ export async function list(credentials, request) {
     .map(project => ({ id: project.id, name: project.name || project.id }));
 }
 
-export async function fetch(credentials, id, request, fields) {
+async function readCompleted(credentials, request, project, tasks) {
+  const until = Date.now();
+  const created = Date.parse(project.created_at);
+  const knownStart = Number.isFinite(created) && created <= until;
+  const since = knownStart ? created : until - HISTORY_WINDOW_MS;
+  const completed = new Map();
+  const active = new Set(tasks.map(task => task.id));
+  let windows = 0;
+  for (let end = until; end > since;) {
+    if (++windows > MAX_HISTORY_WINDOWS) throw new Error('Todoist completion history is too long');
+    const start = Math.max(since, end - HISTORY_WINDOW_MS);
+    const items = await readPages(credentials, request, 'tasks/completed/by_completion_date', project.id,
+      undefined, { since: start, until: end });
+    for (const item of items) {
+      // Reopened and recurring tasks can have both an active record and old
+      // completions. Use the active record, or the newest completion, per ID.
+      if (active.has(item.id) || completed.has(item.id) || item.is_deleted) continue;
+      completed.set(item.id, { ...item, checked: true });
+      if (active.size + completed.size > MAX_TODOIST_ITEMS) throw new Error('Todoist returned too many items');
+    }
+    end = start;
+  }
+  return { tasks: [...tasks, ...completed.values()], incompleteCompletionHistory: !knownStart };
+}
+
+async function fetchProject(credentials, id, request, fields, includeHistory) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Choose a Todoist project');
   const project = await get(credentials, request, `/projects/${id}`);
   if (project?.id !== id || project.is_archived || project.is_deleted) {
     throw new Error('Todoist did not return the selected active project');
   }
-  const [sections, tasks] = await Promise.all([
+  const [sections, activeTasks] = await Promise.all([
     readPages(credentials, request, 'sections', id),
     readPages(credentials, request, 'tasks', id),
   ]);
+  const { tasks, incompleteCompletionHistory } = includeHistory
+    ? await readCompleted(credentials, request, project, activeTasks) : { tasks: activeTasks };
   let projectComments;
   if (fields?.includes('comments')) {
     projectComments = await readPages(credentials, request, 'comments', id);
@@ -72,5 +115,17 @@ export async function fetch(credentials, id, request, fields) {
       }));
     }
   }
-  return { project, sections, tasks, ...(projectComments ? { projectComments } : {}) };
+  return {
+    project, sections, tasks,
+    ...(incompleteCompletionHistory ? { incompleteCompletionHistory } : {}),
+    ...(projectComments ? { projectComments } : {}),
+  };
+}
+
+export function fetch(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, fields, true);
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetchProject(credentials, id, request, [], false);
 }

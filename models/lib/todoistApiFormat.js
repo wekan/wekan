@@ -45,6 +45,7 @@ export function parseTodoistApi(data, fields) {
   }
 
   const includeComments = !fields?.length || fields.includes('comments');
+  const includeDates = !fields?.length || fields.includes('dates');
   const tasks = [];
   const seen = new Set();
   for (const task of data.tasks.filter(task => !task?.is_deleted).sort(byOrder('child_order'))) {
@@ -52,6 +53,7 @@ export function parseTodoistApi(data, fields) {
     seen.add(task.id);
     const due = isoDate(task.due?.datetime || task.due?.date);
     const deadline = isoDate(task.deadline?.date);
+    const completed = task.checked === true ? isoDate(task.completed_at) : undefined;
     const comments = includeComments ? importComments(task.comments) : [];
     tasks.push({
       ref: task.id,
@@ -63,8 +65,10 @@ export function parseTodoistApi(data, fields) {
       tags: Array.isArray(task.labels) ? task.labels.filter(label => typeof label === 'string' && label.trim()) : [],
       ...(comments.length ? { comments } : {}),
       ...(task.parent_id ? { parent_ref: task.parent_id } : {}),
-      ...(deadline || due ? { date_due: deadline || due } : {}),
-      ...(deadline && due ? { date_started: due } : {}),
+      ...(includeDates && (deadline || due) ? { date_due: deadline || due } : {}),
+      ...(includeDates && deadline && due ? { date_started: due } : {}),
+      ...(task.checked === true ? { archived: true, due_complete: true } : {}),
+      ...(includeDates && completed ? { date_end: completed } : {}),
     });
   }
 
@@ -78,5 +82,9 @@ export function parseTodoistApi(data, fields) {
     columns,
     swimlanes: [{ name: DEFAULT_SWIMLANE }],
     tasks,
+    ...(data.incompleteCompletionHistory === true ? { unsupported: [{
+      path: '/tasks',
+      reason: 'Todoist did not provide a project creation date. Only the last 84 days of completion history were requested.',
+    }] } : {}),
   };
 }

@@ -133,8 +133,8 @@ write-back is GitLab's only). What is left:
   - **monday.com, Notion, Wrike, Taiga** and the
     other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
-    `externalId`. Todoist API imports active tasks; completed task history,
-    comment Sync and write-back still need support. Project-level comments
+    `externalId`. Todoist API imports active and completed tasks.
+    Comment Sync and write-back still need support. Project-level comments
     import onto a card named after the project. The npm packages for the other
     services, their licenses and why none is a
     dependency yet are in
