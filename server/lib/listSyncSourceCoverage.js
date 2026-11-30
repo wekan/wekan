@@ -4,7 +4,7 @@
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
-  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks']);
+  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -37,13 +37,16 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       timeRules[mapping.flat] = Object.hasOwn(fields.timetracking || {}, mapping.nested) ? unusedFallback : mapped(field, true);
       trackingRules[mapping.nested] = mapped(field, true);
     }
-    return { key: mapped('externalId'), fields: {
+    return { key: mapped('externalId'), syncComments: mapped('comments', true), fields: {
       ...(estimateMapping ? { [estimateMapping.estimateFieldId]: mapped('estimate') } : {}),
       summary: mapped('title'), issuelinks: mapped('dependencies', true), parent: mapped('subtasks', true),
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
       // converted; only WeKan's own Markdown export is read as it is.
       description: mapped('description', typeof fields.description === 'object' || !markdown),
-      status: mapped('column_name'), labels: mapped('tags'), duedate: mapped('dueDate', true),
+      status: mapped('column_name'), labels: mapped('labels'),
+      comment: Array.isArray(issue.syncComments) ? unusedFallback : selected.has('comments') ? undefined : mapped('comments'),
+      ...(selected.has('comments') ? { security: mapped('externalId') } : {}),
+      duedate: mapped('dueDate', true),
       assignee: mapped('owner_username'), reporter: mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,

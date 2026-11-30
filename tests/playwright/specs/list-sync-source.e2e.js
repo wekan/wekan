@@ -617,6 +617,7 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
       action: 'create', externalId: 'SAME-1', fields: expect.arrayContaining(['labels']),
     }));
     expect(JSON.stringify(creation)).not.toContain('only-in-preview');
+    expect(creation.preview.coverage.source.rows.map(row => row.path)).not.toContain('/issues/*/fields/labels');
     expect(card()).toBeFalsy();
     expect(db.findOne('boards', { _id: board.boardId }).labels.some(label => label.name === 'only-in-preview')).toBe(false);
     jiraLabels = [];
@@ -663,6 +664,11 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
       { id: '102', body: 'Restricted note', visibility: { type: 'role', value: 'Developers' } },
     ];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    const [report] = await call(page, 'listSyncRunReports', listId);
+    expect(report.coverage.source.rows).toContainEqual(expect.objectContaining({
+      path: '/issues/*/syncComments', reason: 'converted', target: 'comments',
+    }));
+    expect(JSON.stringify(report)).not.toContain('Public note');
     const cardId = db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })._id;
     const comments = () => db.find('card_comments', { cardId });
     expect(comments()).toHaveLength(1);

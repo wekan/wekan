@@ -16,9 +16,10 @@ test('Jira source paths expose discarded fields, rich-text conversion and time f
   assert.equal(parseJira(raw).tasks[0].spentTime, 0);
   assert.equal(parseJira(raw).tasks[0].description, 'private-rich-text');
   const result = report('jira', raw, ['title','description','spentTime']);
-  for (const path of ['attachment','comment','customfield_12345','timetracking/originalEstimateSeconds','status']) {
+  for (const path of ['attachment','customfield_12345','timetracking/originalEstimateSeconds','status']) {
     assert.equal(row(result, `/issues/*/fields/${path}`, 'unmapped').count, 1);
   }
+  assert.ok(row(result, '/issues/*/fields/comment', 'excluded'));
   assert.ok(row(result, '/issues/*/fields/description', 'converted'));
   assert.ok(row(result, '/issues/*/fields/timetracking/timeSpentSeconds', 'converted'));
   assert.ok(row(result, '/issues/*/fields/timespent', 'fallback'));
@@ -70,4 +71,17 @@ test('source report bounds paths and memory while counting additional occurrence
   const huge=report('jira',[{key:'ONE',fields:{['x'.repeat(10000)]:true}}]);
   assert.equal(huge.truncated,true);assert.ok(huge.rows[0].path.length<200);
   assert.doesNotMatch(JSON.stringify(result),/private-value/);
+});
+
+test('Jira source coverage distinguishes selected labels and converted comments from omissions', () => {
+  const issue = { key: 'P-1', syncComments: [{ body: 'secret reply' }], fields: {
+    labels: ['private label'], comment: { comments: [{ body: 'embedded reply' }] },
+  } };
+  const rows = report('jira', { issues: [issue] }, ['labels', 'comments']).rows;
+  assert.deepEqual(rows.map(({ path, reason }) => [path, reason]), [
+    ['/issues/*/fields/comment', 'fallback'], ['/issues/*/syncComments', 'converted'],
+  ]);
+  assert.ok(!JSON.stringify(rows).match(/secret reply|private label|embedded reply/));
+  assert.ok(report('jira', { issues: [issue] }, []).rows
+    .some(row => row.path === '/issues/*/fields/labels' && row.reason === 'excluded'));
 });
