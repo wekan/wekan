@@ -111,9 +111,8 @@ details; WeKan's are below.
 Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with
 WeKan, so that all their data can be imported and shown in WeKan. What is there
 already: importing a Jira or OpenProject file on Add Board / Import, exporting
-a board as Jira or OpenProject JSON, and List Sync from Jira to one list (list
-menu / Sync, every 15 minutes, items that went away archived, read-only:
-write-back is GitLab's only). What is left:
+a board as Jira or OpenProject JSON, and inbound List Sync from Jira and
+OpenProject to a WeKan list. What is left:
 
 - **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
   the swimlane's, the list's, the card's and the board's menus each offer
@@ -121,8 +120,7 @@ write-back is GitLab's only). What is left:
   typing its API key, token or password in the popup. What each program can
   do, and in which direction, is one table (a catalog beside
   `models/lib/apiImportServices.js` and `SYNC_CAPABLE_SOURCES`), so a menu
-  offers only what works: some programs only import (an API to read, none to
-  write), some sync one way, GitLab both ways. There now: Import and Export in
+  offers only supported operations and directions for each program. There now: Import and Export in
   the swimlane, list and card menus (files), the import page's API import
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
   Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
@@ -169,8 +167,6 @@ write-back is GitLab's only). What is left:
     archive and restore actions for non-recurring tasks. List Sync reads
     and writes selected due dates with their UTC time. Other fields
     remain open.
-  - Trello List Sync writes selected card titles, descriptions and opted-in
-    archive and restore actions back to Trello.
   - **Write-back** where the API allows it (Jira, OpenProject, Planka):
     WeKan's changes written to the service, as GitLab's are.
 - **Mass import from the service itself**, not only from a file: on Add Board
