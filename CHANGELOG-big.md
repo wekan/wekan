@@ -114,6 +114,14 @@ This release adds the following new features:
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ca808a9bdd4445b9dac551403236bc141cdd51a8">Report unavailable project time entries</a>. Thanks to xet7.</summary>
+
+Request time entries in ID order and report when the project entries
+cannot be read. The work packages and their reported totals still import.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/939be2a06cf5f745c346d00746b4946d21bce0c7">Report time entry import losses</a>. Thanks to xet7.</summary>
 
 Report skipped running entries and unsupported durations. Keep hours
