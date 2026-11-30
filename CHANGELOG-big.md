@@ -400,6 +400,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4e4a884d8544bf83be3031b2f7cf60f938258b0f">Preserve multiple target versions</a>. Thanks to xet7.</summary>
+
+Import and List Sync carry every target version as a card release, and
+OpenProject JSON export carries the assignments back. Older single-version
+work packages still import.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cd88d297c2f7d5f2ed705afce829cc21846b0a35">Preserve OpenProject journal details through List Sync</a>. Thanks to xet7.</summary>
 
 List Sync retains the boundaries of public journal changes so they export
