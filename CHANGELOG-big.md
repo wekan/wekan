@@ -115,6 +115,14 @@ This release adds the following new features:
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/675cdc3062f77349fe605c701f61d17f861511ca">Export Data Health records with missing cards to CSV</a>. Thanks to xet7.</summary>
+
+Data Health offers a CSV of checklist, comment, text note and non-deleted
+attachment records that point to missing cards, with record IDs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e7cba172d02988f54139b32b6c1e14e464afb105">Export current CPU, memory and disk usage to CSV</a>. Thanks to xet7.</summary>
 
 CPU, memory and disk reports offer current usage snapshots as CSV
