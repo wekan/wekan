@@ -2634,7 +2634,12 @@ WebApp.handlers.post(
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
       return;
     }
-    const updatedCustomFields = (card.customFields || []).map(cf =>
+    const customFields = card.customFields || [];
+    if (!customFields.some(field => field._id === paramCustomFieldId)) {
+      sendJsonResult(res, { code: 409, data: { error: 'Custom field is not attached to this card' } });
+      return;
+    }
+    const updatedCustomFields = customFields.map(cf =>
       cf._id === paramCustomFieldId ? { _id: cf._id, value: paramCustomFieldValue } : cf,
     );
     await Cards.direct.updateAsync(

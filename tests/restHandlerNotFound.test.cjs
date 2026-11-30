@@ -136,3 +136,12 @@ for (const [name, params, archived] of [
     assert.deepEqual(f.writes, []);
   });
 }
+
+test('updating an unattached custom field answers JSON 409 without writing (#6958)', async () => {
+  const f = customFieldFixture();
+  assert.deepEqual(await f.post({ customFieldId: 'unattached' }), {
+    code: 409,
+    data: { error: 'Custom field is not attached to this card' },
+  });
+  assert.deepEqual(f.writes, []);
+});
