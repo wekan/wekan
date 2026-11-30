@@ -86,3 +86,16 @@ test('OpenProject estimates use imported numeric fields and distinguish zero, nu
     '/_embedded/elements/*/estimatedTime', '/_embedded/elements/*/remainingTime',
   ]);
 });
+
+test('OpenProject progress accepts only percent integers, explicit null or omission', () => {
+  const source = { type: 'openproject', fields: ['progress'] };
+  const definition = { _id: 'progress', type: 'number', name: 'Progress (%)' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  const apply = fields => time.addSyncTimeEstimates([{ externalId: '14' }],
+    { _embedded: { elements: [{ id: 14, ...fields }] } }, mappings)[0];
+  for (const value of [0, 37, 100, null]) assert.equal(apply({ percentageDone: value }).progress, value);
+  assert.equal(Object.hasOwn(apply({}), 'progress'), false);
+  for (const value of [-1, 0.5, 101, '42']) assert.throws(() => apply({ percentageDone: value }), /percentageDone/);
+  assert.throws(() => time.syncTimeMappings({ ...source, type: 'jira' }, [definition]), /OpenProject source/);
+  assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
+});

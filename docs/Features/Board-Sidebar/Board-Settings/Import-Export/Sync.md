@@ -152,6 +152,11 @@ OpenProject with the work package version. Enter values in hours using
 whole-second precision, or clear a field to clear it in OpenProject.
 Administrator-only board fields can be used for inbound estimates.
 
+For OpenProject, select **Progress** to mirror percentage complete into the
+numeric board field `Progress (%)`. The field must be unique on the board
+and visible to board members. Sync keeps the current value when OpenProject
+omits progress and clears it when OpenProject sends an explicit null.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

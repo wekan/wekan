@@ -945,7 +945,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
 const syncFieldChoices = type => (type === 'jira'
   ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress']
     : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
       ? ['title', 'description',
         ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),

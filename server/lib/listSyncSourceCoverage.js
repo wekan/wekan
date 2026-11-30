@@ -3,7 +3,7 @@
 // or copying their values. Known containers (for example Jira time tracking)
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
-const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
+const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -23,7 +23,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
       spentTime: mapped('spentTime', true), estimatedTime: mapped(timeMappings.originalEstimate ? 'originalEstimate' : 'custom_fields', true),
-      remainingTime: mapped(timeMappings.remainingEstimate ? 'remainingEstimate' : 'custom_fields', true), percentageDone: mapped('custom_fields'),
+      remainingTime: mapped(timeMappings.remainingEstimate ? 'remainingEstimate' : 'custom_fields', true), percentageDone: mapped(timeMappings.progress ? 'progress' : 'custom_fields'),
       storyPoints: mapped('custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),

@@ -28,7 +28,7 @@ import Cards from '/models/cards';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
-const { TIME_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
+const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
 import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
@@ -125,7 +125,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   let planningFields = [], planningByIssue = new Map(), planningSkipped = null;
   let timeMappings = {};
   const readTimeMappings = async () => syncTimeMappings(source,
-    source.fields?.some(field => Object.hasOwn(TIME_FIELDS, field))
+    source.fields?.some(field => MAPPED_FIELDS.includes(field))
       ? await CustomFields.find({ boardIds: list.boardId, ...syncTimeFieldSelector(source.type) }).fetchAsync() : [], estimateMapping);
   const assertTimeMappings = async () => {
     if (Object.keys(timeMappings).length &&
@@ -163,7 +163,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo(options);
         else if (source.type === 'trellolist') await writeBackToTrello(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
-          ...options, timeMappings,
+          ...options, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); },
         });
         else if (source.type === 'jira') await writeBackToJira(options);
@@ -572,7 +572,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     title: task.title || (task.externalId === discussionId ? parsed.board.name : 'Imported item'),
     description: task.description || '',
     ...(task.spentTime !== undefined ? { spentTime: task.spentTime } : {}),
-    ...syncValueChanges(Object.fromEntries(['estimate', 'dueDate', 'startDate', 'dueComplete', ...Object.keys(TIME_FIELDS)].filter(field => task[field] !== undefined).map(field => [field, task[field]])), null, estimateMapping, timeMappings),
+    ...syncValueChanges(Object.fromEntries(['estimate', 'dueDate', 'startDate', 'dueComplete', ...MAPPED_FIELDS].filter(field => task[field] !== undefined).map(field => [field, task[field]])), null, estimateMapping, timeMappings),
     listId: list._id,
     swimlaneId,
     boardId: list.boardId,

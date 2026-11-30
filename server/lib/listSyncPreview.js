@@ -18,7 +18,7 @@ function sameOpenProjectTimeEntries(card, { entries, omitted }) {
     JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries);
 }
 
-const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete'];
+const SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress', 'dueDate', 'startDate', 'dueComplete'];
 const hasValue = value => value !== undefined && value !== null && value !== '' &&
   (!Array.isArray(value) || value.length > 0);
 

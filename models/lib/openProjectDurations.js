@@ -12,4 +12,6 @@ function isoDurationHours(value, precision = 100) {
   return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
 }
 
-module.exports = { OPENPROJECT_TIME_FIELDS, isoDurationHours };
+const OPENPROJECT_PROGRESS_FIELD = { remote: 'percentageDone', name: 'Progress (%)' };
+
+module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, isoDurationHours };

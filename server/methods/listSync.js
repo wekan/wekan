@@ -14,7 +14,7 @@ import Cards from '/models/cards';
 import CustomFields from '/models/customFields';
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
-const { TIME_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
+const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import { assertSyncUrlAllowed } from '/server/lib/listSyncFetch';
@@ -73,7 +73,7 @@ Meteor.methods({
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
-      fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
+      fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
         'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
@@ -111,7 +111,7 @@ Meteor.methods({
         estimateMapping = source && syncEstimateMapping(config,
           config.estimateCustomFieldId && await CustomFields.findOneAsync({
             _id: config.estimateCustomFieldId, boardIds: list.boardId }));
-        if (source) timeMappings = syncTimeMappings(config, config.fields?.some(field => Object.hasOwn(TIME_FIELDS, field))
+        if (source) timeMappings = syncTimeMappings(config, config.fields?.some(field => MAPPED_FIELDS.includes(field))
           ? await CustomFields.find({ boardIds: list.boardId, ...syncTimeFieldSelector(config.type) }).fetchAsync() : [], estimateMapping);
       } catch (error) { throw new Meteor.Error('invalid-sync-source', error.message); }
       // Before replacing or clearing a legacy configuration, retain its identity
@@ -269,7 +269,7 @@ Meteor.methods({
 
   async resolveListSyncConflict(listId, resolution) {
     check(listId, String);
-    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'dueDate', 'startDate', 'dueComplete', 'syncExternalId', 'archive', 'creation'),
+    check(resolution, { cardId: String, field: Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress', 'dueDate', 'startDate', 'dueComplete', 'syncExternalId', 'archive', 'creation'),
       choice: Match.OneOf('local', 'source', 'detach', 'replace'), fingerprint: String });
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     const list = await Lists.findOneAsync(listId);
