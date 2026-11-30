@@ -740,6 +740,15 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d382f4b7ef450832f55fd974cb8208f2374643ab">Send new work package comments</a>. Thanks to xet7.</summary>
+
+With Comments and write-back selected, send new top-level card comments to
+their OpenProject work packages. Keep the original local comment and report
+unconfirmed deliveries without sending them again.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4b180a37d8397ee16a36b4c3c487304478aa4feb">Mirror observed versions as labels</a>. Thanks to xet7.</summary>
 
 Select Labels to mirror observed version names. An empty version list removes
