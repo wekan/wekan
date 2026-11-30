@@ -141,6 +141,8 @@ template(name="problemsSummary")
       a.js-data-health-placement-csv(href=url download) {{_ labelKey}} (CSV)
     each boardMembershipCsvLinks
       a.js-data-health-membership-csv(href=url download) {{_ labelKey}} (CSV)
+    each customFieldCsvLinks
+      a.js-data-health-field-csv(href=url download) {{_ labelKey}} (CSV)
     .admin-problem-actions
       button.js-data-health-scan.primary(disabled="{{#if dataHealthScanning}}disabled{{/if}}")
         if dataHealthScanning

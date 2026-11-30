@@ -219,6 +219,13 @@ function deadFieldValues(card, fieldBoards) {
     !(v._id && (fieldBoards.get(str(v._id)) || []).includes(str(card.boardId))));
 }
 
+function fieldBoardProblem(ids, boards) {
+  if (!ids.length) return 'customfield-no-board';
+  if (!ids.some(id => boards.has(id))) return 'customfield-boards-deleted';
+  if (ids.some(id => !boards.has(id))) return 'customfield-dead-board';
+  return null;
+}
+
 const duplicateCardNumberStages = [
   { $match: { archived: false, cardNumber: { $gt: 0 } } },
   { $group: { _id: { b: '$boardId', n: '$cardNumber' }, c: { $sum: 1 } } },
@@ -361,11 +368,36 @@ async function* boardMembershipRows(db) {
   }
 }
 
+async function* customFieldRows(db) {
+  const boards = new Set((await db.collection('boards').distinct('_id')).map(str));
+  const fieldBoards = new Map();
+  const fields = db.collection('customFields').find({}, {
+    projection: { boardIds: 1, boardId: 1 }, sort: { _id: 1 },
+  });
+  for await (const field of fields) {
+    const ids = fieldBoardIds(field);
+    fieldBoards.set(str(field._id), ids);
+    const id = fieldBoardProblem(ids, boards);
+    if (!id) continue;
+    const missing = ids.length ? new Set(ids.filter(boardId => !boards.has(boardId))) : [''];
+    for (const boardId of missing) yield { id, fieldId: field._id, boardId };
+  }
+  const cards = db.collection('cards').find({ 'customFields.0': { $exists: true } }, {
+    projection: { boardId: 1, 'customFields._id': 1, 'customFields.value': 1 }, sort: { _id: 1 },
+  });
+  for await (const card of cards) {
+    if (!boards.has(str(card.boardId))) continue;
+    const ids = new Set(deadFieldValues(card, fieldBoards).map(field => str(field._id)));
+    for (const fieldId of ids) yield { id: 'card-dead-field-values', fieldId, boardId: card.boardId, cardId: card._id };
+  }
+}
+
 const detailRowSources = new Map([
   ['orphan-records', orphanRecordRows],
   ['broken-references', brokenReferenceRows],
   ['card-placement', cardPlacementRows],
   ['board-membership', boardMembershipRows],
+  ['custom-fields', customFieldRows],
 ]);
 
 async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
@@ -537,9 +569,8 @@ async function scanDataHealth(db, { pause = async () => {} } = {}) {
 
   // ---- custom fields and users ---------------------------------------------
   for (const [id, ids] of fieldBoards) {
-    if (!ids.length) t.add('customfield-no-board', id);
-    else if (!ids.some(b => boards.has(b))) t.add('customfield-boards-deleted', id);
-    else if (ids.some(b => !boards.has(b))) t.add('customfield-dead-board', id);
+    const problem = fieldBoardProblem(ids, boards);
+    if (problem) t.add(problem, id);
   }
   const emails = new Map();
   for await (const u of db.collection('users').find({}, { projection: { 'emails.address': 1 } })) {

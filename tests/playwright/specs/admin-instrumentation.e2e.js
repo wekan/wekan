@@ -192,6 +192,13 @@ test('Data health CSV exports scan counts and live findings separately', async (
       listId: `${missing}-foreign-list`, swimlaneId: `${missing}-foreign-lane` } });
     db.insertOne('cards', { _id: `${missing}-link`, boardId, type: 'cardType-linkedBoard', linkedId: missing, archived: true });
     db.insertOne('checklistItems', { _id: missing, boardId, cardId: cardIds[0], checklistId: missing, title: 'PRIVATE ITEM' });
+    db.insertOne('customFields', { _id: `${missing}-field-empty`, boardIds: [] });
+    db.insertOne('customFields', { _id: `${missing}-field-deleted`, boardIds: [missing] });
+    db.insertOne('customFields', { _id: `${missing}-field-mixed`, boardIds: [missing, boardId] });
+    db.updateOne('cards', { _id: cardIds[0] }, { $set: { customFields: [
+      { _id: `${missing}-field-deleted`, value: 'PRIVATE FIELD VALUE' },
+      { _id: `${missing}-field-mixed`, value: 'VALID FIELD VALUE' },
+    ] } });
     if (previous) db.updateOne('dataHealth', { _id: 'scan' }, { $set: fixture });
     else db.insertOne('dataHealth', { _id: 'scan', ...fixture });
     await loginWithToken(page, adminUser.id, adminUser.token);
@@ -254,6 +261,19 @@ test('Data health CSV exports scan counts and live findings separately', async (
     expect(membershipCsv).not.toContain(user.email);
     membershipUrl.searchParams.set('authToken', user.token);
     expect((await page.request.get(membershipUrl.href)).status()).toBe(403);
+    const fieldLink = page.locator('.js-data-health-field-csv');
+    const fieldUrl = new URL(await fieldLink.getAttribute('href'), page.url());
+    const fields = await page.request.get(fieldUrl.href);
+    expect(fields.status()).toBe(200);
+    const fieldCsv = await fields.text();
+    expect(fieldCsv).toContain(`customfield-no-board,${missing}-field-empty,,`);
+    expect(fieldCsv).toContain(`customfield-boards-deleted,${missing}-field-deleted,${missing},`);
+    expect(fieldCsv).toContain(`customfield-dead-board,${missing}-field-mixed,${missing},`);
+    expect(fieldCsv).toContain(`card-dead-field-values,${missing}-field-deleted,${boardId},${cardIds[0]}`);
+    expect(fieldCsv).not.toContain(`card-dead-field-values,${missing}-field-mixed`);
+    expect(fieldCsv).not.toMatch(/PRIVATE FIELD VALUE|VALID FIELD VALUE/);
+    fieldUrl.searchParams.set('authToken', user.token);
+    expect((await page.request.get(fieldUrl.href)).status()).toBe(403);
     for (const [dataset, expected] of [
       ['board-no-admin', [`${boardId},CSV board`]],
       ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
@@ -272,6 +292,7 @@ test('Data health CSV exports scan counts and live findings separately', async (
     db.deleteOne('card_comments', { _id: missing });
     db.deleteOne('checklists', { _id: missing });
     db.deleteOne('checklistItems', { _id: missing });
+    db.deleteMany('customFields', { _id: { $in: ['empty', 'deleted', 'mixed'].map(kind => `${missing}-field-${kind}`) } });
     db.deleteOne('lists', { _id: `${missing}-foreign-list` });
     db.deleteOne('swimlanes', { _id: `${missing}-foreign-lane` });
     db.deleteMany('cards', { boardId });

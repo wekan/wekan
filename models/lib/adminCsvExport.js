@@ -265,6 +265,12 @@ const DATASETS = Object.freeze({
       ['membership entries', r => r.count], ['active entries', r => r.active], ['active admin entries', r => r.activeAdmins],
     ],
   },
+  'data-health-custom-fields': {
+    dataHealthCheck: 'custom-fields',
+    columns: [
+      ['check id', r => r.id], ['field id', r => r.fieldId], ['board id', r => r.boardId], ['card id', r => r.cardId],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,
