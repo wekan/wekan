@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/88205b88eeb2797835f1729e52b54cf331d528b3">Map labels and custom fields in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
+
+Scoped imports map labels and compatible custom fields to existing board
+definitions. Choice values follow the option name, and protected fields
+are filled only by a board administrator.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/51fe700691c3e84a5d550d3b90cd095cd194ffe0">Import Jira and OpenProject JSON into existing board scopes</a>. Thanks to xet7.</summary>
 
 The card, list and swimlane import menus accept Jira and OpenProject JSON.
