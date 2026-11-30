@@ -470,6 +470,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/843d2b8738deab15092ee6e5cf91d99d4efd5561">Preserve Jira voters in imports and exports</a>. Thanks to xet7.</summary>
+
+Import voter identities as a closed card vote when people are included and
+Jira grants access. Keep the original vote count and export public voter
+identities with the people selection.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/aa7f53f8e52fc4e920c15a071af9a2929f1b8ee0">Import Jira issue watchers and remote links from the API</a>. Thanks to xet7.</summary>
 
 Project imports fetch watchers with People selected and append remote links
