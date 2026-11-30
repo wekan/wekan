@@ -1241,6 +1241,14 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8e7c80b419a020cef7724a6b8b825f309e2a9759">Map scoped Jira and OpenProject people to board members</a>. Thanks to xet7.</summary>
+
+Board administrators can review the assignees and watchers in a Jira or
+OpenProject JSON file and map each to an active member before importing.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/59f97c3e17f298782bf4638996b92920ec4da02a">Map people to the importer in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
 
 In scoped Jira and OpenProject JSON imports, active board members can opt
