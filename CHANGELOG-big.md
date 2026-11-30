@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bee9cda5a45b950d968f7adb1d48cf149acea746">Write selected titles and descriptions back</a>. Thanks to xet7.</summary>
+
+Enable WeKan → OpenProject to send local text edits to the matched work
+package. Each write checks the work package version. Concurrent edits
+appear as Sync conflicts.
+
+</details>
+
 **Todoist List Sync**
 
 <details>
