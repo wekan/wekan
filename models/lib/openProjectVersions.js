@@ -10,4 +10,13 @@ function openProjectVersionLinks(workPackage) {
   return links.version ? [links.version] : undefined;
 }
 
-module.exports = { openProjectVersionLinks };
+function openProjectEmbeddedVersions(workPackage) {
+  const embedded = workPackage?._embedded;
+  const target = embedded?.targetVersions;
+  const rows = Array.isArray(target) ? target : target?.elements;
+  const versions = Array.isArray(rows) ? rows : [];
+  const legacy = embedded?.version;
+  return legacy && !versions.some(version => String(version?.id) === String(legacy.id)) ? [...versions, legacy] : versions;
+}
+
+module.exports = { openProjectVersionLinks, openProjectEmbeddedVersions };

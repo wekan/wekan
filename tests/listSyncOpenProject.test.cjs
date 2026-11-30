@@ -102,7 +102,8 @@ test('the parser gives a work package its id as externalId, and OpenProject is a
 test('the coverage report reads a work package collection', () => {
   const { describeSyncSourceCoverage } = require('../server/lib/listSyncSourceCoverage.js');
   const raw = { _type: 'WorkPackageCollection', total: 1, count: 1, _embedded: { elements: [{
-    ...wp(1, 'One'), dueDate: '2026-12-01', lockVersion: 3, _links: { status: { title: 'New' }, project: { title: 'Demo' } },
+    ...wp(1, 'One'), dueDate: '2026-12-01', lockVersion: 3, _links: { status: { title: 'New' }, project: { title: 'Demo' },
+      version: { href: '/api/v3/versions/8' }, targetVersions: [{ href: '/api/v3/versions/9' }] },
   }] } };
   const report = describeSyncSourceCoverage('openproject', raw, ['title', 'description']);
   assert.equal(report.sourceItems, 1);
@@ -110,9 +111,12 @@ test('the coverage report reads a work package collection', () => {
   assert.ok(paths.includes('/_embedded/elements/*/lockVersion:unmapped'), paths.join(' '));
   assert.ok(paths.includes('/_embedded/elements/*/_links/project:unmapped'));
   assert.ok(paths.includes('/_embedded/elements/*/dueDate:excluded'));
+  assert.ok(paths.includes('/_embedded/elements/*/_links/version:fallback'));
   const selected = describeSyncSourceCoverage('openproject', raw, ['dueDate']);
   assert.ok(selected.rows.some(row => row.path === '/_embedded/elements/*/dueDate' &&
     row.reason === 'converted' && row.target === 'dueDate'));
+  assert.ok(describeSyncSourceCoverage('openproject', raw, ['releases']).rows.some(row =>
+    row.path === '/_embedded/elements/*/_links/targetVersions' && row.reason === 'converted' && row.target === 'releases'));
   assert.ok(!paths.some(p => p.startsWith('/_embedded/elements/*/subject')), 'the title is synced');
   assert.ok(!paths.some(p => /^\/(total|count|_type)/.test(p)), 'collection counters are no data');
   // Jira: a wiki-markup description is converted; WeKan's own Markdown export is not.
@@ -131,6 +135,7 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   item._links.sprint = { href: '/api/v3/sprints/2', title: 'Old title' };
   item._links.version = { href: '/api/v3/versions/99' };
   item._links.targetVersions = [{ href: '/api/v3/versions/3' }, { href: '/api/v3/versions/4' }];
+  item._embedded = { targetVersions: { elements: [{ id: 4, name: 'Another version' }] } };
   const absent = wp(2, 'No links');
   const empty = wp(3, 'Removed links');
   empty._links.sprint = { href: null };
@@ -142,7 +147,6 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
     { body: { total: 4, _embedded: { elements: [item, absent, empty, incomplete] } } },
     { body: { id: 2, name: 'Sprint', startDate: '2026-11-30', finishDate: '2026-12-07' } },
     { body: { id: 3, name: 'Version', endDate: '2026-12-10' } },
-    { body: { id: 4, name: 'Another version' } },
   ], { readOpenProjectPlanning });
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
   const selected = planning.syncPlanningFields({ type: 'openproject', fields });
@@ -153,7 +157,7 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
   assert.equal(records.has('2'), false);
   assert.deepEqual(records.get('3'), { sprint: null, releases: [] });
   assert.equal(records.has('4'), false);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 3);
 });
 
 test('OpenProject Sync distinguishes a zero spent total from unavailable time', async () => {

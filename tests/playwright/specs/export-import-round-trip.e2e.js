@@ -289,13 +289,13 @@ test('OpenProject relations survive export and import with their types and direc
 });
 
 test('OpenProject milestone dates and target versions survive import and JSON export', async ({ request, user }) => {
-  const source = { _embedded: { versions: [
-    { id: 4, name: 'Spring', status: 'open' }, { id: 5, name: 'Summer', status: 'open' },
-  ], elements: [
+  const source = { _embedded: { elements: [
     { id: 1, subject: 'Scheduled milestone', date: '2028-02-29' },
     { id: 2, subject: 'Unscheduled milestone', date: null },
     { id: 3, subject: 'Ordinary work', dueDate: '2028-03-01', _links: { targetVersions: [
       { href: '/api/v3/versions/4' }, { href: '/api/v3/versions/5' },
+    ] }, _embedded: { targetVersions: [
+      { id: 4, name: 'Spring', status: 'open' }, { id: 5, name: 'Summer', status: 'open' },
     ] } },
   ] } };
   const imported = await request.post('/api/boards/import/openproject', {

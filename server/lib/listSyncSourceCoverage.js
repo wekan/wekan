@@ -19,6 +19,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
   if (type === 'openproject') {
     // What parseOpenProject reads of a work package (models/lib/externalParsers.js).
     const link = target => mapped(target, true);
+    const hasTargets = Object.hasOwn(issue._links || {}, 'targetVersions');
+    const versions = planning('releases', link('tags'));
     return { id: mapped('externalId'), subject: mapped('title'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
@@ -35,7 +37,9 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       _embedded: { relations: mapped('dependencies', true) },
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
-        version: planning('releases', link('tags')), sprint: planning('sprint', undefined), parent: link('subtasks') } };
+        version: hasTargets ? unusedFallback : versions,
+        ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
+        sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }
   if (type === 'jira') {
     const fields = issue.fields || {};

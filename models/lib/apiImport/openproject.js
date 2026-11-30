@@ -1,4 +1,4 @@
-import { openProjectVersionLinks } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -151,12 +151,12 @@ export async function readOpenProjectPlanning(get, workPackages, kind) {
   const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);
   for (const item of workPackages) {
     const links = kind === 'version' ? openProjectVersionLinks(item) || [] : [item._links?.[kind]];
+    const embedded = kind === 'version' ? openProjectEmbeddedVersions(item) : [item._embedded?.[kind]];
     for (const link of links) {
       const href = link?.href;
       const id = typeof href === 'string' && pathPattern.exec(href)?.[1];
       if (!id || records.get(id)) continue;
-      const embedded = item._embedded?.[kind];
-      records.set(id, String(embedded?.id) === id ? embedded : null);
+      records.set(id, embedded.find(record => String(record?.id) === id) || null);
     }
   }
   const missing = [...records].filter(([, record]) => !record).map(([id]) => id);

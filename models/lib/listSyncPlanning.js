@@ -24,7 +24,7 @@
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraPlanningFields } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
-const { openProjectVersionLinks } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
@@ -169,11 +169,11 @@ function openProjectReleases(issue, records) {
   const links = openProjectVersionLinks(issue);
   if (!links) return undefined;
   const releases = new Map();
+  const embedded = openProjectEmbeddedVersions(issue);
   for (const link of links) {
     const id = typeof link?.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
     if (!id) return undefined;
-    const embedded = issue._embedded?.version;
-    const record = records.get(id) || (String(embedded?.id) === id ? embedded : undefined);
+    const record = records.get(id) || embedded.find(version => String(version?.id) === id);
     const release = releaseRecord(id, nameOf(record?.name || link.title), record?.status === 'closed', {
       notes: text(record?.description?.raw ?? record?.description),
       ...plannedDates(record?.startDate, record?.endDate),

@@ -1,5 +1,5 @@
 'use strict';
-const { openProjectVersionLinks } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions } = require('./openProjectVersions');
 const { cardReleaseIds, withCardReleaseIds, MAX_CARD_RELEASES } = require('./scrum');
 // Scrum planning data from importers other than Jira
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
@@ -260,7 +260,7 @@ function openProjectScrumPlanning(data, elements) {
   const items = Array.isArray(elements) ? elements : [];
   items.forEach(wp => {
     if (!wp || !wp._embedded) return;
-    keep('version', wp._embedded.version);
+    openProjectEmbeddedVersions(wp).forEach(resource => keep('version', resource));
     keep('sprint', wp._embedded.sprint);
   });
   let estimate = false;
