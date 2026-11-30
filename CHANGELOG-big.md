@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d22276e3c7173abf783ce8031edde3b6a8c5266b">Report scoped Jira and OpenProject import warnings</a>. Thanks to xet7.</summary>
+
+Scoped Jira and OpenProject imports show a warning count and record details
+in Admin Panel / Problems / Recovery, including incomplete Jira exports
+and skipped attachments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/535ce44ebb84063a3c6c989abce77205209e102a">Preserve comment activity and source dates in scoped imports</a>. Thanks to xet7.</summary>
 
 Scoped imports preserve card and comment creation dates, retain comment
