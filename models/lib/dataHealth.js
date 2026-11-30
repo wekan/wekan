@@ -231,47 +231,54 @@ function lacksBoardAdmin(board, users) {
     !members.some(m => m && m.isAdmin === true && m.isActive === true && users.has(str(m.userId)));
 }
 
-async function dataHealthDetailPage(db, checkId, offset, limit) {
+async function* dataHealthDetailRows(db, checkId, offset, limit, cardLimit = 0) {
   if (checkId === 'board-no-admin') {
     const users = new Set((await db.collection('users').distinct('_id')).map(str));
     const cursor = db.collection('boards').find({}, {
       projection: { title: 1, slug: 1, archived: 1, type: 1, members: 1 },
       sort: { _id: 1 },
     });
-    const rows = [];
     let seen = 0;
     for await (const board of cursor) {
       if (!lacksBoardAdmin(board, users) || seen++ < offset) continue;
-      rows.push({
+      yield {
         boardId: board._id, title: board.title, slug: board.slug,
         members: [...new Set(board.members
           .filter(m => m && m.isActive === true && users.has(str(m.userId)))
           .map(m => m.userId))],
-      });
-      if (rows.length === limit) break;
+      };
+      if (--limit === 0) return;
     }
-    const members = await byIds(db, 'users', rows.flatMap(row => row.members), { username: 1 });
-    return rows.map(row => ({
-      ...row,
-      members: row.members.map(id => ({ id, label: members.get(str(id))?.username || id })),
-    }));
+    return;
   }
 
-  if (checkId !== 'card-duplicate-number') return [];
+  if (checkId !== 'card-duplicate-number') return;
   const cards = db.collection('cards');
-  const groups = await cards.aggregate([
+  const groups = cards.aggregate([
     ...duplicateCardNumberStages,
     { $sort: { '_id.b': 1, '_id.n': 1 } },
     { $skip: offset },
     { $limit: limit },
-  ], { allowDiskUse: true }).toArray();
-  const boards = await byIds(db, 'boards', groups.map(g => g._id.b), { title: 1, slug: 1 });
-  return Promise.all(groups.map(async ({ _id: { b: boardId, n: number } }) => {
-    const board = boards.get(str(boardId));
+  ], { allowDiskUse: true });
+  for await (const { _id: { b: boardId, n: number } } of groups) {
+    const board = await db.collection('boards').findOne({ _id: boardId }, {
+      projection: { title: 1, slug: 1 },
+    });
     const matches = await cards.find({ boardId, cardNumber: number, archived: false }, {
-      projection: { title: 1 }, sort: { _id: 1 },
+      projection: { title: 1 }, sort: { _id: 1 }, limit: cardLimit,
     }).toArray();
-    return { boardId, number, title: board?.title, slug: board?.slug, cards: matches };
+    yield { boardId, number, title: board?.title, slug: board?.slug, cards: matches };
+  }
+}
+
+async function dataHealthDetailPage(db, checkId, offset, limit) {
+  const rows = [];
+  for await (const row of dataHealthDetailRows(db, checkId, offset, limit)) rows.push(row);
+  if (checkId !== 'board-no-admin') return rows;
+  const members = await byIds(db, 'users', rows.flatMap(row => row.members), { username: 1 });
+  return rows.map(row => ({
+    ...row,
+    members: row.members.map(id => ({ id, label: members.get(str(id))?.username || id })),
   }));
 }
 
@@ -568,4 +575,4 @@ function dataHealthProblems(scan) {
   });
 }
 
-module.exports = { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dataHealthDetailPage, dedupeMembers };
+module.exports = { CHECKS, scanDataHealth, repairDataHealth, dataHealthProblems, dataHealthDetailPage, dataHealthDetailRows, dedupeMembers };

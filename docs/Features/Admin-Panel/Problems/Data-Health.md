@@ -30,6 +30,12 @@ that was still happening.
 scan time, duration and each check's count, including zeroes. The on-screen
 diagnostics provide examples for checks with findings.
 
+Beside **Details** for boards without an active administrator or duplicate
+card numbers, **Export CSV** downloads the current findings. The board report
+lists board IDs and titles. The card report lists each affected card with its
+ID, title, board and shared card number. Each download is limited to 200,000
+rows.
+
 **To run a scan now:**
 
 1. Open your member menu (your avatar at the top right) and click

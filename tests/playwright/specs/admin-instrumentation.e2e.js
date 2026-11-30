@@ -161,14 +161,22 @@ test('Impersonation and Webhooks reports export metadata CSVs', async ({ page, a
   }
 });
 
-test('Data health CSV includes zero-count checks without example IDs', async ({ page, adminUser, user }) => {
+test('Data health CSV exports scan counts and live findings separately', async ({ page, adminUser, user }) => {
   const previous = db.findOne('dataHealth', { _id: 'scan' });
   const at = new Date();
+  const boardId = db.uid('csv-health-board');
+  const cardIds = [`${boardId}-first`, `${boardId}-second`];
   const fixture = { at, durationMs: 25, results: [
-    { id: 'board-no-admin', count: 0 },
-    { id: 'card-number-duplicate', count: 2, examples: ['PRIVATE-SAMPLE-ID'] },
+    { id: 'card-parent-gone', count: 0 },
+    { id: 'card-duplicate-number', count: 2, examples: ['PRIVATE-SAMPLE-ID'] },
+    { id: 'board-no-admin', count: 1 },
   ] };
   try {
+    db.insertOne('boards', { _id: boardId, title: 'CSV board', type: 'board',
+      members: [{ userId: user.id, isActive: true, isAdmin: false }] });
+    for (const id of cardIds) db.insertOne('cards', {
+      _id: id, boardId, archived: false, cardNumber: 17, title: '=CSV card',
+    });
     if (previous) db.updateOne('dataHealth', { _id: 'scan' }, { $set: fixture });
     else db.insertOne('dataHealth', { _id: 'scan', ...fixture });
     await loginWithToken(page, adminUser.id, adminUser.token);
@@ -178,12 +186,27 @@ test('Data health CSV includes zero-count checks without example IDs', async ({ 
     const csv = await page.request.get(url.href);
     expect(csv.ok()).toBeTruthy();
     const body = await csv.text();
-    expect(body).toContain(`${at.toISOString()},25,board-no-admin,0`);
-    expect(body).toContain(`${at.toISOString()},25,card-number-duplicate,2`);
+    expect(body).toContain(`${at.toISOString()},25,card-parent-gone,0`);
+    expect(body).toContain(`${at.toISOString()},25,card-duplicate-number,2`);
     expect(body).not.toContain('PRIVATE-SAMPLE-ID');
     url.searchParams.set('authToken', user.token);
     expect((await page.request.get(url.href)).status()).toBe(403);
+    for (const [dataset, expected] of [
+      ['board-no-admin', [`${boardId},CSV board`]],
+      ['card-duplicate-number', cardIds.map(id => `${boardId},CSV board,17,${id},'=CSV card`)],
+    ]) {
+      const detail = page.locator(`.js-data-health-detail-csv[href*="data-health-${dataset}.csv"]`);
+      const detailUrl = new URL(await detail.getAttribute('href'), page.url());
+      const result = await page.request.get(detailUrl.href);
+      expect(result.ok()).toBeTruthy();
+      const lines = (await result.text()).split('\r\n');
+      for (const row of expected) expect(lines).toContain(row);
+      detailUrl.searchParams.set('authToken', user.token);
+      expect((await page.request.get(detailUrl.href)).status()).toBe(403);
+    }
   } finally {
+    db.deleteMany('cards', { boardId });
+    db.deleteOne('boards', { _id: boardId });
     if (!previous) db.deleteOne('dataHealth', { _id: 'scan' });
     else {
       const set = {}, unset = {};

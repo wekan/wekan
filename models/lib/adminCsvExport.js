@@ -193,6 +193,23 @@ const DATASETS = Object.freeze({
       ['findings', r => r.count],
     ],
   },
+  'data-health-board-no-admin': {
+    dataHealthCheck: 'board-no-admin',
+    columns: [
+      ['board id', r => r.boardId],
+      ['board title', r => r.title],
+    ],
+  },
+  'data-health-card-duplicate-number': {
+    dataHealthCheck: 'card-duplicate-number',
+    columns: [
+      ['board id', r => r.boardId],
+      ['board title', r => r.title],
+      ['card number', r => r.number],
+      ['card id', r => r.card._id],
+      ['card title', r => r.card.title],
+    ],
+  },
   offices: {
     collection: 'loginAddresses',
     fields: { address: 1, ipv4: 1, ipv6: 1, locationLabel: 1, 'location.country': 1,

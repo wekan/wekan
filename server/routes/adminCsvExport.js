@@ -13,6 +13,7 @@ import { latestFileStatusAudit } from '/server/methods/fileStatusAudit';
 import { instrumentationSnapshot } from '/server/methods/instrumentationReport';
 import { latestDataHealthCounts } from '/server/lib/dataHealthScan';
 import { getProblemsOverview } from '/server/lib/systemStatus';
+import { getRawDb } from '/server/lib/mongoStartup';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
 
@@ -22,6 +23,7 @@ const { REASONS, sourceFor, summarize: summarizeLoginRefusals } = require('/mode
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
 const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
+const { dataHealthDetailRows } = require('/models/lib/dataHealth');
 const { MAX_ROWS, fileStatusCsvRows, instrumentationCsvRows, dataset, headerLine, rowLine, memberRows, filename } = require('/models/lib/adminCsvExport');
 
 const collection = name => MongoInternals.defaultRemoteCollectionDriver().mongo.db.collection(name);
@@ -126,6 +128,20 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   res.setHeader('Cache-Control', 'no-store');
   // A byte-order mark, so a spreadsheet reads the file as UTF-8.
   res.write(`\uFEFF${headerLine(spec)}`);
+  if (spec.dataHealthCheck) {
+    let remaining = MAX_ROWS;
+    for await (const finding of dataHealthDetailRows(getRawDb(), spec.dataHealthCheck, 0, MAX_ROWS, MAX_ROWS)) {
+      const rows = finding.cards || [finding];
+      for (const row of rows) {
+        const record = finding.cards ? { ...finding, card: row } : row;
+        if (!res.write(rowLine(spec, record))) await new Promise(resolve => res.once('drain', resolve));
+        if (--remaining === 0) break;
+      }
+      if (remaining === 0) break;
+    }
+    res.end();
+    return;
+  }
   if (reportRows) {
     for (const row of reportRows) res.write(rowLine(spec, row));
     res.end();

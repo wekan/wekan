@@ -32,6 +32,8 @@ template(name="problemsSummary")
               if detailedHealthCheck problem.checkId
                 .admin-problem-actions
                   button.js-health-details(type="button" data-check=problem.checkId aria-expanded="{{#if healthDetailsFor problem.checkId}}true{{else}}false{{/if}}") {{_ 'details'}}
+                  each dataHealthDetailCsvLinks problem.checkId
+                    a.js-data-health-detail-csv(href=url) {{_ labelKey}}
                 with healthDetailsFor problem.checkId
                   if loading
                     +spinner
