@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6d236fcce20ee5e372cc690422003506334476a9">Honor people selection in scoped Jira and OpenProject imports</a>. Thanks to xet7.</summary>
+
+Scoped imports keep comment author names only with People selected and
+report unmapped assignees and watchers. A Jira reporter's account ID is
+kept as the requester when the source has no reporter name or email.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/54a395272b89be1ed8812da977ab70b7d0524d95">Report unresolved card links in scoped external imports</a>. Thanks to xet7.</summary>
 
 Scoped Jira and OpenProject imports report missing parents, missing
