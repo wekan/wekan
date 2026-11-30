@@ -219,6 +219,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.sprintField) fields.push(planning.sprintField);
   if (planning.releases) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
+  if (planning.subtasks) fields.push('parent');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
@@ -264,13 +265,16 @@ export async function fetchJiraIssues(syncSource, credential) {
   const headers = inGrain() ? { Accept: 'application/json' } : { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
   const fields = Array.isArray(syncSource.fields) ? syncSource.fields : [];
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'),
+    subtasks: fields.includes('subtasks'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (new URL(base).hostname.endsWith('.atlassian.net')) {
     return fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning);
   }
+  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : [])];
+  const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
-    const { body } = await fetchJson(`${url}&startAt=${issues.length}${planning.dependencies ? '&fields=*navigable,issuelinks' : ''}`, headers);
+    const { body } = await fetchJson(`${url}&startAt=${issues.length}${selectedFields}`, headers);
     if (!body || !Array.isArray(body.issues) || !Number.isSafeInteger(body.total) || body.total < 0 || body.startAt !== issues.length) throw new Error('Invalid Jira pagination');
     if (total !== undefined && total !== body.total) throw new Error('Jira results changed during pagination; retry sync');
     total = body.total;

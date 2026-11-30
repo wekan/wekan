@@ -447,7 +447,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     for (const [field, run, error] of steps) {
       try {
-        const changed = await run({ list, sourceKey, tasks: parsed.tasks, assertCurrent, preserveMissing: source.type === 'openproject' });
+        const changed = await run({ list, sourceKey, tasks: parsed.tasks, assertCurrent, preserveMissing: ['jira', 'openproject'].includes(source.type) });
         result = { ...result, [field]: changed };
       } catch (e) {
         if (e instanceof Meteor.Error) throw e;

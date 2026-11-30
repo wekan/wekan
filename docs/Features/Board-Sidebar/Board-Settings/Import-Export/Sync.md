@@ -109,7 +109,7 @@ and work package relations between cards in the synced list. When a source
 relation is removed, WeKan removes the dependency it added and keeps local
 dependencies.
 
-For OpenProject, select **Subtasks** to mirror parent-child links within the
+For Jira and OpenProject, select **Subtasks** to mirror parent-child links within the
 synced list. An explicitly empty parent removes the link made by Sync. A
 parent field omitted from the response leaves the current link in place.
 

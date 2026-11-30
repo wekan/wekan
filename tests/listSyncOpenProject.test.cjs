@@ -258,3 +258,18 @@ test('Jira Cloud and Data Center request issue links when dependencies are selec
     [{ externalId: 'A', dependencies: [{ ref: 'B', type: 'is-duplicated-by' }] }]);
   assert.throws(() => addJiraSyncDependencies([{ key: 'A', fields: { issuelinks: [{}] } }], tasks), /invalid issue link/);
 });
+
+test('Jira Cloud and Data Center request parent links only for selected subtasks', async () => {
+  for (const url of ['https://fixture.atlassian.net', 'https://jira.example.test']) {
+    for (const fields of [['title'], ['subtasks']]) {
+      const { context, calls } = harness([{ body: { issues: [], isLast: true, startAt: 0, total: 0 } }]);
+      await context.fetchJiraIssues({ url, projectKey: 'DEMO', fields }, { token: 'fixture' });
+      const requested = new URL(calls[0].url).searchParams.get('fields')?.split(',') || [];
+      assert.equal(requested.includes('parent'), fields.includes('subtasks'));
+    }
+  }
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const tasks = parseJira({ issues: [undefined, null, { key: 'DEMO-1' }, { key: 42 }].map((parent, i) =>
+    ({ key: `DEMO-${i + 2}`, fields: parent === undefined ? {} : { parent } })) }).tasks;
+  assert.deepEqual(tasks.map(task => task.parent_ref), [undefined, null, 'DEMO-1', undefined]);
+});

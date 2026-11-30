@@ -392,7 +392,7 @@ test('the settings, fetchers, schemas and both write paths are wired (source che
   assert.ok(!/Scrum(Sprints|Releases)\.find\(\{\s*\}/.test(server));
   assert.equal((server.match(/Scrum(?:Sprints|Releases)\.find\(\{ boardId \}/g) || []).length, 2);
   const ui = read('client/components/lists/listHeader.js');
-  assert.match(ui, /'remainingEstimate', 'sprint', 'releases', 'dependencies'\]/);
+  assert.match(ui, /'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks'\]/);
   assert.match(ui, /type === 'gitlab' \? \['title', 'description', 'estimate', 'sprint', 'releases'\]/);
   // GitHub, Gitea and Forgejo offer releases; OpenProject and the API
   // services (Sync sources since 2026-11-28) have no Sync planning, so they

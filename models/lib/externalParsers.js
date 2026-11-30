@@ -1316,6 +1316,7 @@ export function parseJira(data) {
   const tasks = issues.map(issue => {
     const fields = issue.fields || {};
     const reporter = fields.reporter;
+    const parentKey = fields.parent?.key;
     const time = jiraTimeTracking(fields);
     return {
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
@@ -1326,6 +1327,7 @@ export function parseJira(data) {
       column_name: (fields.status && fields.status.name) || 'Imported',
       swimlane_name: 'Default',
       date_due: fields.duedate,
+      parent_ref: fields.parent === null ? null : typeof parentKey === 'string' && parentKey ? parentKey : undefined,
       owner_username:
         fields.assignee &&
         (fields.assignee.accountId || fields.assignee.name || fields.assignee.emailAddress),
