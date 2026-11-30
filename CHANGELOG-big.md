@@ -114,6 +114,15 @@ This release adds the following new features:
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/90facfe4d3f17c511d9cbe49aa80f2fcb44f54fe">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
+
+The separate archive and restore option completes non-recurring tasks
+and restores their previous status when WeKan completed them. Archives
+applied by List Sync stay local.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5911d62975b2a370c122dd00bbfa19f030fc5447">Write synced task titles and descriptions back</a>. Thanks to xet7.</summary>
 
 Enable WeKan → Microsoft To Do with a Graph Tasks.ReadWrite token to
