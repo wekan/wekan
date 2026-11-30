@@ -56,8 +56,35 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
   ],
 }]));
 
+function instrumentationCsvRows(snapshot) {
+  const time = { startedAt: new Date(snapshot.startedAt), asOf: new Date(snapshot.asOf) };
+  return [
+    { ...time, kind: 'DDP', ...snapshot.connections },
+    ...snapshot.operations.map(row => ({
+      ...time, ...row, lastAt: row.lastAt == null ? undefined : new Date(row.lastAt),
+    })),
+  ];
+}
+
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  instrumentation: {
+    columns: [
+      ['started at', r => r.startedAt],
+      ['as of', r => r.asOf],
+      ['kind', r => r.kind],
+      ['operation', r => r.name],
+      ['calls', r => r.calls],
+      ['completed', r => r.completed],
+      ['errors', r => r.errors],
+      ['average ms', r => r.averageMs],
+      ['max ms', r => r.maxMs],
+      ['last at', r => r.lastAt],
+      ['connections opened', r => r.opened],
+      ['connections closed', r => r.closed],
+      ['connections active', r => r.active],
+    ],
+  },
   impersonation: {
     collection: 'impersonatedUsers',
     fields: { createdAt: 1, adminId: 1, userId: 1, boardId: 1, attachmentId: 1, reason: 1 },
@@ -325,4 +352,4 @@ function filename(name, now = new Date()) {
   return `wekan-${name}-${now.toISOString().slice(0, 10)}.csv`;
 }
 
-module.exports = { MAX_ROWS, DATASETS, csvCell, csvLine, dataset, headerLine, rowLine, memberRows, filename };
+module.exports = { MAX_ROWS, instrumentationCsvRows, DATASETS, csvCell, csvLine, dataset, headerLine, rowLine, memberRows, filename };

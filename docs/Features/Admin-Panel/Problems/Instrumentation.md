@@ -1,5 +1,9 @@
 # Problems / Instrumentation
 
+**Export CSV** downloads a fresh snapshot from the server process. The DDP
+row contains connection counts. Method and publication rows contain
+operation counts and timings for the process lifetime.
+
 ## What it is
 
 Live counters of what this WeKan server is doing, from Meteor 3.6's

@@ -83,6 +83,17 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
   assert.equal(C.dataset('problems-users'), null);
 });
 
+test('Instrumentation CSV includes connection and operation counters', () => {
+  const spec = C.dataset('instrumentation');
+  const [connections, operation] = C.instrumentationCsvRows({
+    startedAt: 0, asOf: 1000, connections: { opened: 1, closed: 0, active: 1 },
+    operations: [{ kind: 'Method', name: 'example', calls: 1, completed: 0, errors: 0, lastAt: 0 }],
+  });
+  const times = '1970-01-01T00:00:00.000Z,1970-01-01T00:00:01.000Z,';
+  assert.equal(C.rowLine(spec, connections), times + 'DDP,,,,,,,,1,0,1\r\n');
+  assert.equal(C.rowLine(spec, operation), times + 'Method,example,1,0,0,,,1970-01-01T00:00:00.000Z,,,\r\n');
+});
+
 test('board-roles: one row per ACTIVE member, with the role and the username', () => {
   const board = { _id: 'b1', title: 'Plan', members: [
     { userId: 'u1', isActive: true, isAdmin: true }, { userId: 'u2', isActive: true, isCommentOnly: true },

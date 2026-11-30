@@ -975,6 +975,7 @@ Template.instrumentationReport.helpers({
     const info = pageInfo(all.length, t.page.get(), TABLE_PAGE_ROWS_PER_PAGE);
     return {
       header: buildHeader(INSTRUMENTATION_COLUMNS),
+      csvLinks: adminCsvLinks([{ name: 'instrumentation', labelKey: 'export-csv' }]),
       rows: buildRows(all.slice(info.skip, info.skip + info.limit), INSTRUMENTATION_COLUMNS),
       rowCount: all.length,
       total: all.length,

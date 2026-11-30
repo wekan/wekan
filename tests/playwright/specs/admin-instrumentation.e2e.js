@@ -14,6 +14,17 @@ test('admin can view live Meteor instrumentation while a regular user cannot', a
   expect(snapshot.connections.opened).toBeGreaterThan(0);
   expect(snapshot.operations.some(row => row.kind === 'Method')).toBe(true);
   expect(JSON.stringify(snapshot)).not.toContain(adminUser.id);
+  const link = page.locator('a[href*="export/instrumentation.csv"]');
+  const url = new URL(await link.getAttribute('href'), page.url());
+  const response = await page.request.get(url.href);
+  expect(response.ok()).toBeTruthy();
+  const body = await response.text();
+  expect(body).toContain('connections opened,connections closed,connections active');
+  expect(body).toContain(',DDP,');
+  expect(body).toContain(',Method,');
+  expect(body).not.toContain(adminUser.id);
+  url.searchParams.set('authToken', user.token);
+  expect((await page.request.get(url.href)).status()).toBe(403);
 
   await loginWithToken(page, user.id, user.token);
   const denied = await page.evaluate(async () => {
