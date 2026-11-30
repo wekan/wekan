@@ -506,6 +506,15 @@ const DATASETS = Object.freeze({
       ['severity', r => r.severity],
     ],
   },
+  compliance: {
+    columns: [
+      ['check', r => r.id],
+      ['status', r => r.status],
+      ['value', r => r.value],
+      ['settings page', r => r.pane?.page],
+      ['settings section', r => r.pane?.slug],
+    ],
+  },
   'history-integrity': {
     columns: [
       ['completed', r => r.at],

@@ -17,6 +17,7 @@ import { getRawDb } from '/server/lib/mongoStartup';
 import { latestHistoryIntegrityScan } from '/server/lib/historyIntegrityScan';
 import { attachmentDisposition } from '/models/lib/exportFilename';
 import { inspectListSyncOperation } from '/server/lib/listSyncApplication';
+import { readComplianceChecks } from '/server/methods/complianceChecks';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
@@ -58,7 +59,9 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
   await recordAdminRouteAction(user, 'exportAdminCsv', [match[1]], ip);
 
   let reportRows;
-  if (match[1] === 'problems-summary') {
+  if (match[1] === 'compliance') {
+    reportRows = await readComplianceChecks();
+  } else if (match[1] === 'problems-summary') {
     const overview = await getProblemsOverview();
     reportRows = [
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),

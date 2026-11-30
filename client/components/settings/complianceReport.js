@@ -2,6 +2,7 @@ import { Meteor } from 'meteor/meteor';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Template } from 'meteor/templating';
 import { adminPath } from '/models/lib/adminUrls';
+import { adminCsvLinks } from '/client/lib/adminCsvLinks';
 
 const { STATUS_KEYS } = require('/models/lib/complianceChecks');
 
@@ -15,6 +16,7 @@ Template.complianceReport.onCreated(function () {
 });
 
 Template.complianceReport.helpers({
+  csvLinks() { return adminCsvLinks([{ name: 'compliance', labelKey: 'export-csv' }]); },
   loading() { return Template.instance().rows.get() === null; },
   rows() {
     return (Template.instance().rows.get() || []).map(row => ({

@@ -5,6 +5,8 @@
 template(name="complianceReport")
   .compliance-report
     p.quiet {{_ 'compliance-info'}}
+    each csvLinks
+      a.js-compliance-csv(href=url download) {{_ labelKey}}
     if loading
       +spinner
     else
