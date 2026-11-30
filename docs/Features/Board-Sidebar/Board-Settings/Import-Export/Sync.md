@@ -99,6 +99,11 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+For Jira and OpenProject, select **Due Date** to mirror the issue or work
+package's calendar date, including OpenProject milestone dates. WeKan stores
+these dates at midnight UTC. An explicitly cleared date clears the card's
+due date. An omitted date keeps the card's current value.
+
 For Trello, **WeKan → Trello** sends edits to selected card titles and
 descriptions. Use a Trello API key and a token with read and write
 access. The separate archive and restore option updates the state of

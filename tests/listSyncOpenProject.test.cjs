@@ -109,6 +109,10 @@ test('the coverage report reads a work package collection', () => {
   const paths = report.rows.map(r => `${r.path}:${r.reason}`);
   assert.ok(paths.includes('/_embedded/elements/*/lockVersion:unmapped'), paths.join(' '));
   assert.ok(paths.includes('/_embedded/elements/*/_links/project:unmapped'));
+  assert.ok(paths.includes('/_embedded/elements/*/dueDate:excluded'));
+  const selected = describeSyncSourceCoverage('openproject', raw, ['dueDate']);
+  assert.ok(selected.rows.some(row => row.path === '/_embedded/elements/*/dueDate' &&
+    row.reason === 'converted' && row.target === 'dueDate'));
   assert.ok(!paths.some(p => p.startsWith('/_embedded/elements/*/subject')), 'the title is synced');
   assert.ok(!paths.some(p => /^\/(total|count|_type)/.test(p)), 'collection counters are no data');
   // Jira: a wiki-markup description is converted; WeKan's own Markdown export is not.
@@ -207,4 +211,15 @@ test('OpenProject Sync paginates a saved query and refuses a different project',
   const foreign = harness([{ body: { id: 5 } }, queryPage(1, 6)]);
   await assert.rejects(foreign.context.fetchOpenProjectWorkPackages(querySource, { token: 'fixture' }), /configured project/);
   assert.throws(() => normalizeSyncSource({ ...querySource, statusId: '2' }), /saved OpenProject query or a status ID/);
+});
+
+test('selected OpenProject milestone dates distinguish null from missing and reject invalid dates', () => {
+  const { addIssueDueDates } = require('../models/lib/listSyncIssueDueDates');
+  const tasks = [1, 2, 3].map(id => ({ externalId: String(id) }));
+  const elements = [{ id: 1, date: '2028-02-29' }, { id: 2, date: null }, { id: 3 }];
+  assert.deepEqual(addIssueDueDates('openproject', { _embedded: { elements } }, tasks), [
+    { externalId: '1', dueDate: '2028-02-29' }, { externalId: '2', dueDate: '' }, { externalId: '3' },
+  ]);
+  elements[0].date = '2028-02-30';
+  assert.throws(() => addIssueDueDates('openproject', { _embedded: { elements } }, tasks), /invalid due date/);
 });

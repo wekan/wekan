@@ -30,6 +30,9 @@ const API_SYNC_SOURCES = {
   trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken' },
 };
 
+const CALENDAR_DUE_DATE_SOURCES = ['jira', 'openproject', 'googletasks'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo'];
+
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
 function isApiSyncSource(type) {
@@ -88,4 +91,4 @@ const SUBTASK_SYNC_SOURCES = ['asana'];
 
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 
-module.exports = { todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+module.exports = { CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

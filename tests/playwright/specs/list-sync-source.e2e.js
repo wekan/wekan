@@ -7,19 +7,27 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let server, base, requests, emptyProjects, heldResponses;
+let server, base, requests, emptyProjects, heldResponses, dueDates;
 test.beforeAll(async () => {
   requests = [];
+  dueDates = new Map();
   emptyProjects = new Set(['EMPTY']);
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/v3/projects/dates/work_packages') {
+      const date = dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {};
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date }] } }));
+      return;
+    }
     const project = url.searchParams.get('jql')?.replace('project=', '');
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
     const issues = emptyProjects.has(project) ? [] : [{ key: 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
+      ...(project === 'DATES' && dueDates.has('jira') ? { duedate: dueDates.get('jira') } : {}),
       ...(project === 'PREVIEW' ? { labels: ['private-label'], timespent: 0,
         attachment: [{ filename: 'private-attachment-name' }],
         customfield_12345: { value: 'private-custom-value' },
@@ -106,6 +114,40 @@ const openSync = (page, listId) => page.evaluate(list => {
   Popup.open('listSync', { dataContext: list })({ currentTarget: document.body,
     target: document.body, preventDefault() {}, stopPropagation() {} });
 }, db.findOne('lists', { _id: listId }));
+
+for (const type of ['jira', 'openproject']) {
+  test(`${type} List Sync mirrors selected calendar due dates`, async ({ page, user, board }) => {
+    const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+    const config = { type, url: base, projectKey: type === 'jira' ? 'DATES' : 'dates', token: 'fixture',
+      fields: ['title', 'dueDate'] };
+    const card = () => db.findOne('cards', { listId, syncExternalId: type === 'jira' ? 'SAME-1' : '1' });
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, config);
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="dueDate"] .materialCheckBox')).toHaveClass(/is-checked/);
+    try {
+      dueDates.set(type, '2028-02-29');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+      expect(new Date(card().dueAt).toISOString()).toBe('2028-02-29T00:00:00.000Z');
+      dueDates.set(type, '2028-03-01');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.delete(type);
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 0 });
+      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.set(type, '2028-02-30');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('invalid due date') });
+      expect(new Date(card().dueAt).toISOString()).toBe('2028-03-01T00:00:00.000Z');
+      dueDates.set(type, null);
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+      expect(card().dueAt ?? null).toBeNull();
+    } finally {
+      dueDates.delete(type);
+      db.deleteMany('listSyncCredentials', { listId });
+    }
+  });
+}
 
 for (const disposition of ['moved', 'detached']) test(`Sync popup creates a durable replacement while keeping ${disposition} local work intact`, async ({ page, user, board }) => {
   const lists = db.find('lists', { boardId: board.boardId });

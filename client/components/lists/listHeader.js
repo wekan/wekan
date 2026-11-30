@@ -943,9 +943,9 @@ const syncFieldLabel = field => ({ dueDate: 'due-date', comments: 'comments', su
 // The fields each source can sync: planning only where its issues carry it
 // (models/lib/listSyncPlanning.js SOURCE_PLANNING).
 const syncFieldChoices = type => (type === 'jira'
-  ? ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
+  ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases']
   : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'spentTime', 'sprint', 'releases']
+    : type === 'openproject' ? ['title', 'description', 'dueDate', 'spentTime', 'sprint', 'releases']
     : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
     : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
     : type === 'todoistapi' ? ['title', 'description', 'comments']

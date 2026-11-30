@@ -50,7 +50,7 @@ const { describeSyncConflict, planSyncConflictResolution } = require('/server/li
 const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require('/server/lib/listSyncTarget');
 const { syncCoverage, prepareSyncWrites, describeSyncPreview } = require('/server/lib/listSyncPreview');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId } = require('/models/lib/apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
@@ -176,6 +176,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true }) : parser(raw);
+    if (['jira', 'openproject'].includes(source.type) && source.fields?.includes('dueDate')) {
+      const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
+      parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
+    }
     if (source.type === 'googletasks' && source.fields?.includes('dueDate')) {
       const { dueDate } = require('/models/lib/googletasksApiFormat');
       if (raw.lists.some(list => list.tasks.some(task => !task.deleted && dueDate(task.due) === undefined))) {
@@ -268,9 +272,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     spentTime: c.spentTime,
     customFields: c.customFields,
     ...cardSyncTimes(c, timeMappings),
-    ...(['googletasks', 'mstodo'].includes(source.type) && source.fields?.includes('dueDate') ? {
+    ...(DUE_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
-      dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, source.type === 'googletasks' ? 10 : undefined) : '',
+      dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, CALENDAR_DUE_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',
     } : {}),
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.

@@ -209,7 +209,8 @@ OpenProject to a WeKan list. What is left:
   voters (a search gives only the count, which is imported); from OpenProject
   its journals (history), time entry Sync, custom field types without a WeKan equivalent, and its
   other work package fields in Sync. Linked OpenProject sprints and versions
-  and total spent time are available in List Sync. Each remaining record is
+  and total spent time are available in List Sync. Jira and OpenProject Sync
+  can also mirror selected due dates. Each remaining record is
   imported, shown on the card or board, exported back, and kept by Sync.
   Watchers, affected versions, worklog entries, web links, votes and the
   markup's images came in on 2026-11-28 for Jira, and OpenProject is a Sync
