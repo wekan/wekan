@@ -223,6 +223,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
   if (planning.comments) fields.push('security');
+  if (planning.votes) fields.push('votes');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
@@ -280,14 +281,14 @@ export async function fetchJiraIssues(syncSource, credential) {
       : result;
   };
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments,
-    subtasks: fields.includes('subtasks'),
+    subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : [])];
+  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {

@@ -107,7 +107,7 @@ function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'spentTime', 'estimate',
-    'originalEstimate', 'remainingEstimate', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
+    'originalEstimate', 'remainingEstimate', 'jiraVotes', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
     'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
     ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), 'estimate'];

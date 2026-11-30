@@ -232,7 +232,8 @@ OpenProject to a WeKan list. What is left:
   (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
   so how an imported row behaves under undo needs a decision first. Jira
   import can keep mapped voters as a closed vote and Jira JSON export carries
-  public voters. Mirroring Jira votes in List Sync remains open. From OpenProject,
+  public voters. List Sync can mirror the count into the numeric Jira votes
+  field. Mirroring voter identities in List Sync remains open. From OpenProject,
   journal history as structured activity records and time entry write-back.
   Imported public journal details appear as source-labelled card notes.
   Older imports without detail boundaries still export as plain comments.

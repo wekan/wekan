@@ -9,6 +9,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
+let jiraVoteCount;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -205,6 +206,8 @@ test.beforeAll(async () => {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
+      ...(project === 'VOTES' && jiraVoteCount !== undefined && url.searchParams.get('fields')?.split(',').includes('votes')
+        ? { votes: { votes: jiraVoteCount } } : {}),
       ...(project === 'DATES' && dueDates.has('jira') ? { duedate: dueDates.get('jira') } : {}),
       ...(project === 'PREVIEW' ? { labels: ['private-label'], timespent: 0,
         attachment: [{ filename: 'private-attachment-name' }],
@@ -703,6 +706,37 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     expect(card().labelIds).toEqual([local._id]);
   } finally {
     jiraLabels = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync mirrors vote counts and leaves the card vote intact', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const fieldId = db.uid('jira-votes');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Jira votes' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'VOTES', token: 'fixture',
+      fields: ['title', 'jiraVotes'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="jiraVotes"] .materialCheckBox')).toHaveClass(/is-checked/);
+    jiraVoteCount = 3;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 3 });
+    const vote = { question: 'Local vote', positive: [user.id], public: false };
+    db.updateOne('cards', { _id: card()._id }, { $set: { vote } });
+    jiraVoteCount = 0;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 0 });
+    expect(card().vote).toEqual(vote);
+    jiraVoteCount = undefined;
+    await call(page, 'syncListNow', listId);
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 0 });
+  } finally {
+    jiraVoteCount = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

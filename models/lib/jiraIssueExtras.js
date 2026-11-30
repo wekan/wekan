@@ -43,7 +43,8 @@ function jiraName(value) {
   return undefined;
 }
 
-export const JIRA_VOTES_FIELD = 'Jira votes';
+import { JIRA_VOTES_FIELD } from './jiraVotes.js';
+export { JIRA_VOTES_FIELD };
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {

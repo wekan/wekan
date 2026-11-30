@@ -1,4 +1,5 @@
 import { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES } from '/models/lib/openProjectDurations';
+import { JIRA_VOTES_FIELD } from '/models/lib/jiraVotes';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
 import { relativePosition } from '/models/lib/relativePosition';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
@@ -941,7 +942,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
   // names a card whose planning changes.
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
 const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES };
-const syncFieldText = field => openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
+const syncFieldText = field => field === 'jiraVotes' ? JIRA_VOTES_FIELD : openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
   const list = Template.currentData();

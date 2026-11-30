@@ -41,6 +41,10 @@ function estimateIdentity(value, field = 'estimate', sourceType) {
       if (JSON.stringify([parts[0], ...openProject]) !== value) throw new Error();
       return parts[0];
     }
+    if (field === 'jiraVotes') {
+      if (sourceType !== 'jira' || JSON.stringify([parts[0], 'jiraVotes', 'count']) !== value) throw new Error();
+      return parts[0];
+    }
     if (Object.hasOwn(OPENPROJECT_READ_ONLY_FIELDS, field)) throw new Error();
     const mapping = gitlab ? { estimateFieldId: `gitlab:${gitlab}`, estimateUnit: GITLAB_ESTIMATES[gitlab] }
       : field === 'estimate'
@@ -135,7 +139,7 @@ function validateStep(step) {
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||
-            (key === 'estimate' && snapshot.syncSourceType === 'openproject' && !Number.isSafeInteger(value)))) {
+            ((key === 'jiraVotes' || (key === 'estimate' && snapshot.syncSourceType === 'openproject')) && !Number.isSafeInteger(value)))) {
           fail('invalid-sync-operation-estimate');
         }
         estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key, snapshot.syncSourceType);

@@ -8,6 +8,19 @@ const definitions = ['original', 'remaining'].map(key => ({ _id: key, type: 'num
 const source = { type: 'jira', fields: ['originalEstimate', 'remainingEstimate'] };
 const mappings = time.syncTimeMappings(source, definitions);
 const parse = fields => time.addSyncTimeEstimates([{ externalId: 'A' }], { issues: [{ key: 'A', fields }] }, mappings)[0];
+test('Jira vote count maps separately from a card vote and preserves zero', () => {
+  const selected = { type: 'jira', fields: ['jiraVotes'] };
+  const field = { _id: 'votes', name: 'Jira votes', type: 'number' };
+  const voteMappings = time.syncTimeMappings(selected, [field]);
+  const read = votes => time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields: { votes } }] }, voteMappings)[0];
+  assert.equal(read({ votes: 0 }).jiraVotes, 0);
+  assert.equal(read(undefined).jiraVotes, undefined);
+  for (const votes of [-1, 0.5, '5', null]) assert.throws(() => read({ votes }));
+  assert.throws(() => time.syncTimeMappings(selected, [{ ...field, adminOnly: true }]));
+  assert.deepEqual(time.syncValueChanges({ jiraVotes: 0 }, { vote: { positive: ['user'] } }, null, voteMappings),
+    { customFields: [{ _id: 'votes', value: 0 }] });
+});
 test('time mappings require one unambiguous numeric Jira field and reject shared estimate targets', () => {
   assert.deepEqual(time.syncTimeMappings({ fields: [] }, definitions), {});
   for (const defs of [[], [definitions[0]], [...definitions, definitions[0]], definitions.map(d => ({ ...d, type: 'text' }))]) {
