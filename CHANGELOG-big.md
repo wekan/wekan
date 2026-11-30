@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Admin Panel Problems**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/cf71248e78bbdfd751fdd5bb5d77ace8f1da1fc1">Export Broken Cards as CSV</a>. Thanks to xet7.</summary>
+
+Use the report's card selection and include full titles and placement
+IDs across pages.
+
+</details>
+
 **Admin Panel Recovery**
 
 <details>
