@@ -356,6 +356,15 @@ edits and description removals to the matching card.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e71f48a279586b565ea8319787a5945df413dfc4">Mirror public Jira Service Management request comments</a>. Thanks to xet7.</summary>
+
+The Comments field mirrors public replies from Jira customer requests.
+If a reply becomes internal, the next successful sync removes the copy
+from the WeKan card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/23418472c82e68655f6a240e2b9d66db210b0e1c">Mirror unrestricted Jira issue comments</a>. Thanks to xet7.</summary>
 
 The Comments field mirrors Jira Software and Business issue comments
