@@ -27,7 +27,7 @@ import * as clickupapi from '/models/lib/apiImport/clickupapi';
 import * as asana from '/models/lib/apiImport/asana';
 import * as redmineapi from '/models/lib/apiImport/redmineapi';
 
-const { apiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
+const { apiImportService, boardApiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
 
 const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, asana, clickupapi, linearapi, jira };
 const MAX_ID_LENGTH = 200;
@@ -64,7 +64,7 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     check(membersMode, Match.OneOf('me', 'placeholder'));
     const clean = await prepare(this.userId, service, credentials);
-    if (!apiImportService(service).batch) throw new Meteor.Error('api-import-unknown-service');
+    if (!boardApiImportService(service)?.batch) throw new Meteor.Error('api-import-unknown-service');
     if (!ids.length || ids.length > 1000 || ids.some(id => !id || id.length > MAX_ID_LENGTH)) {
       throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     }
@@ -91,7 +91,7 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     const clean = await prepare(this.userId, service, credentials);
     // A List Sync source only (a Trello list): synced, never imported from here.
-    if (apiImportService(service).syncOnly) throw new Meteor.Error('api-import-unknown-service');
+    if (!boardApiImportService(service)) throw new Meteor.Error('api-import-unknown-service');
     if (!id || id.length > MAX_ID_LENGTH) throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     try {
       return await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);

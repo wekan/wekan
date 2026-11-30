@@ -86,6 +86,13 @@ const API_IMPORT_SERVICES = [
 const MAX_FIELD_LENGTH = 4096;
 const apiImportService = key => API_IMPORT_SERVICES.find(service => service.key === key) || null;
 
+// Listing can also serve List Sync. Only services with a board import may
+// fetch a document for the Add Board import page.
+function boardApiImportService(key) {
+  const service = apiImportService(key);
+  return service && !service.syncOnly ? service : null;
+}
+
 // The credentials a call may carry: the service's own fields, strings, each
 // required one present. Throws on anything else, so a method never forwards
 // an unexpected value to a client.
@@ -114,4 +121,4 @@ function cleanApiImportCredentials(key, input) {
   return clean;
 }
 
-module.exports = { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportCredentials };
+module.exports = { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };

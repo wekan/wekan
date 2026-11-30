@@ -24,7 +24,7 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   // (tests/apiSyncSources.test.cjs), refused by apiImportFetch.
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => !s.syncOnly).map(s => s.key), KEYS);
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => s.syncOnly).map(s => s.key), ['trellolist']);
-  assert.match(read('server/apiImport.js'), /if \(apiImportService\(service\)\.syncOnly\) throw new Meteor\.Error\('api-import-unknown-service'\);/);
+  assert.match(read('server/apiImport.js'), /if \(!boardApiImportService\(service\)\) throw new Meteor\.Error\('api-import-unknown-service'\);/);
   // The credentials a call may carry.
   assert.deepEqual(cleanApiImportCredentials('planka', { url: ' https://planka.example.org/ ', username: ' me ', password: ' p w ' }),
     { url: 'https://planka.example.org', username: 'me', password: ' p w ' }, 'a secret is kept exactly, the rest trimmed');
@@ -73,15 +73,16 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   console.log('  ok - the server methods: gated, rate limited, through the SSRF guard');
 
   // The wiring of every service.
-  const sources = read('models/lib/importSources.js');
+  const { importSource, isApiImport } = await import('../models/lib/importSources.js');
   const shape = read('models/lib/importSourceShape.js');
   const parsers = read('models/lib/externalParsers.js');
   const importJs = read('models/import.js');
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
+  assert.equal(isApiImport('trellolist'), false, 'Trello list lookup is for Sync only');
+  assert.equal(isApiImport('redmine'), false, 'the CSV source has its own key');
   for (const key of KEYS) {
-    // OneNote and Teams also read a file of their own (files, zipSend), still a JSON source.
-    if (key === 'jira') assert.match(sources, /key: 'jira'.*api: true/);
-    else assert.match(sources, new RegExp(`\\{ key: '${key}', name: '[^']+', \\.\\.\\.JSON_SOURCE(, [^}]*)?, api: true \\}`), key);
+    assert.ok(importSource(key), `${key} is available from Add Board`);
+    assert.equal(isApiImport(key), true, key);
     assert.match(shape, new RegExp(`case '${key}'`), key);
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
     if (!['openproject', 'asana'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);

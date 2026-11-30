@@ -43,7 +43,8 @@ import {
 // methods validate `type` against, reused here so the picker can never offer
 // a source the backend would reject.
 // The services WeKan imports from through their API, as Sync sources.
-import { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncFields, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { apiImportService } from '/models/lib/apiImportServices';
+import { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncFields, API_SYNC_SOURCES, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 import { fromNow } from '/imports/lib/dateUtils';
 
@@ -925,7 +926,7 @@ Template.setListColorPopup.events({
 // fields and calls the configuration, Sync and conflict-resolution methods in
 // server/methods/listSync.js. Authority and fresh comparison checks stay there.
 const supportsProjectLookup = type => !Meteor.settings.public?.sandstorm &&
-  (isApiSyncSource(type) || ['jira', 'openproject'].includes(type));
+  (SYNC_CAPABLE_SOURCES.includes(type) && Boolean(apiImportService(type)));
 
 function clearProjectLookup(tpl) {
   tpl.projectLookup = null;

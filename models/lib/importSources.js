@@ -31,6 +31,8 @@
 //               as { binaryFile } from an upload or { binaryBase64 } (an
 //               Outlook .msg, the Teams export's .tar)
 
+import { boardApiImportService } from './apiImportServices.js';
+
 const JSON_FILE = ['.json'];
 const TEXT = { paste: true, send: 'text', creator: 'generalized' };
 const JSON_SOURCE = { paste: true, files: JSON_FILE, send: 'json', creator: 'generalized' };
@@ -42,15 +44,15 @@ export const IMPORT_SOURCES = [
   { key: 'trello', name: 'Trello', paste: true, files: JSON_FILE, send: 'json', creator: 'trello', package: true },
   { key: 'csv', name: 'CSV / TSV', paste: true, files: ['.csv', '.tsv', '.txt'], send: 'rows', creator: 'csv' },
   { key: 'excel', name: 'Excel', files: ['.xlsx'], send: 'excel', creator: 'csv' },
-  { key: 'jira', name: 'Jira', paste: true, files: JSON_FILE, send: 'json', creator: 'jira', api: true },
+  { key: 'jira', name: 'Jira', paste: true, files: JSON_FILE, send: 'json', creator: 'jira' },
   { key: 'kanboard', name: 'Kanboard', ...JSON_SOURCE },
   { key: 'deck', name: 'NextCloud Deck', ...JSON_SOURCE },
-  { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE, api: true },
+  { key: 'openproject', name: 'OpenProject', ...JSON_SOURCE },
   { key: 'github', name: 'GitHub', ...JSON_SOURCE },
   { key: 'gitlab', name: 'GitLab', ...JSON_SOURCE },
   { key: 'gitea', name: 'Gitea', ...JSON_SOURCE },
   { key: 'forgejo', name: 'Forgejo', ...JSON_SOURCE },
-  { key: 'asana', name: 'Asana', ...JSON_SOURCE, api: true },
+  { key: 'asana', name: 'Asana', ...JSON_SOURCE },
   { key: 'zenkit', name: 'Zenkit', ...JSON_SOURCE },
   { key: 'markdown', name: 'Markdown', ...TEXT, files: ['.md', '.markdown', '.txt'] },
   { key: 'leo', name: 'Leo', ...TEXT, files: ['.leo'] },
@@ -60,7 +62,7 @@ export const IMPORT_SOURCES = [
   { key: 'taskwarrior', name: 'Taskwarrior', ...TEXT, files: ['.json'] },
   { key: 'focalboard', name: 'Focalboard', ...TEXT, files: ['.jsonl', '.json'] },
   { key: 'todoist', name: 'Todoist', ...TEXT, files: ['.csv'] },
-  { key: 'todoistapi', name: 'Todoist (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
+  { key: 'todoistapi', name: 'Todoist (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'planner', name: 'Microsoft Planner', ...EXCEL },
   // Azure DevOps Boards' "Export to CSV" of a query, and Microsoft Lists'
   // "Export to CSV" of a list.
@@ -74,15 +76,15 @@ export const IMPORT_SOURCES = [
     binaryFiles: ['.msg'], creator: 'generalized' },
   { key: 'meistertask', name: 'MeisterTask', ...TEXT, files: ['.csv'] },
   { key: 'obsidian', name: 'Obsidian Kanban', ...TEXT, files: ['.md'] },
-  { key: 'linearapi', name: 'Linear (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
+  { key: 'linearapi', name: 'Linear (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'linear', name: 'Linear', ...TEXT, files: ['.csv'] },
   { key: 'ticktick', name: 'TickTick', ...TEXT, files: ['.csv'] },
-  { key: 'clickupapi', name: 'ClickUp (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
+  { key: 'clickupapi', name: 'ClickUp (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'clickup', name: 'ClickUp', ...TEXT, files: ['.csv'] },
   { key: 'nullboard', name: 'Nullboard', ...TEXT, files: ['.nbx', '.json'] },
   { key: 'kanri', name: 'Kanri', ...JSON_SOURCE },
   { key: 'pivotal', name: 'Pivotal Tracker', ...TEXT, files: ['.csv'] },
-  { key: 'redmineapi', name: 'Redmine (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
+  { key: 'redmineapi', name: 'Redmine (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'redmine', name: 'Redmine', ...TEXT, files: ['.csv'] },
   { key: 'tasksorg', name: 'Tasks.org', ...JSON_SOURCE },
   { key: 'monday', name: 'monday.com', ...EXCEL },
@@ -141,17 +143,17 @@ export const IMPORT_SOURCES = [
   // Fetched from the service's API with the member's credentials
   // (models/lib/apiImportServices.js, server/apiImport.js), or pasted as the
   // JSON such a fetch returns.
-  { key: 'planka', name: 'Planka', ...JSON_SOURCE, api: true },
-  { key: 'mstodo', name: 'Microsoft To Do', ...JSON_SOURCE, api: true },
+  { key: 'planka', name: 'Planka', ...JSON_SOURCE },
+  { key: 'mstodo', name: 'Microsoft To Do', ...JSON_SOURCE },
   // Fetched from Microsoft Graph, or a file: OneNote the .zip WeKan exports,
   // Teams its personal export (.tar), Graph's chat messages (.json) or the
   // .zip WeKan exports.
-  { key: 'onenote', name: 'Microsoft OneNote', ...JSON_SOURCE, files: ['.json', '.zip'], zipSend: 'zip', api: true },
-  { key: 'teams', name: 'Microsoft Teams', ...JSON_SOURCE, files: ['.json', '.tar', '.zip'], zipSend: 'zip', binaryFiles: ['.tar'], api: true },
-  { key: 'kanbanflow', name: 'KanbanFlow', ...JSON_SOURCE, api: true },
-  { key: 'basecamp', name: 'Basecamp', ...JSON_SOURCE, api: true },
-  { key: 'googletasks', name: 'Google Tasks', ...JSON_SOURCE, api: true },
-  { key: 'googlekeep', name: 'Google Keep', ...JSON_SOURCE, api: true },
+  { key: 'onenote', name: 'Microsoft OneNote', ...JSON_SOURCE, files: ['.json', '.zip'], zipSend: 'zip' },
+  { key: 'teams', name: 'Microsoft Teams', ...JSON_SOURCE, files: ['.json', '.tar', '.zip'], zipSend: 'zip', binaryFiles: ['.tar'] },
+  { key: 'kanbanflow', name: 'KanbanFlow', ...JSON_SOURCE },
+  { key: 'basecamp', name: 'Basecamp', ...JSON_SOURCE },
+  { key: 'googletasks', name: 'Google Tasks', ...JSON_SOURCE },
+  { key: 'googlekeep', name: 'Google Keep', ...JSON_SOURCE },
 ];
 
 export const importSource = key => IMPORT_SOURCES.find(source => source.key === key) || null;
@@ -165,7 +167,7 @@ export const instructionKey = key => {
   return source?.instructionKey || `import-board-instruction-${source?.instruction || key}`;
 };
 // Whether the import page offers to fetch it from the service's API.
-export const isApiImport = key => Boolean((importSource(key) || {}).api);
+export const isApiImport = key => Boolean(importSource(key) && boardApiImportService(key));
 // Whether a file of this name is sent as bytes for this source.
 export const isBinaryFile = (key, name) => ((importSource(key) || {}).binaryFiles || [])
   .some(ext => String(name || '').toLowerCase().endsWith(ext));
