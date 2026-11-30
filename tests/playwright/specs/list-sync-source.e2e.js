@@ -459,8 +459,9 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
   openProjectTimeMode = undefined;
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
-  await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '927',
-    token: 'fixture', fields: ['title', 'timeEntries'] });
+  const config = { type: 'openproject', url: base, projectKey: '927',
+    token: 'fixture', fields: ['title', 'timeEntries'] };
+  await call(page, 'setListSyncSource', listId, config);
   try {
     await openSync(page, listId);
     await expect(page.locator('[data-field="timeEntries"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -475,6 +476,12 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     await expect(timeSection).toBeVisible();
     if (!await entry.isVisible()) await timeSection.locator('.js-toggle-card-section').click();
     await expect(entry).toContainText('Imported hours');
+    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title'] });
+    await expect(entry).toHaveCount(0);
+    await call(page, 'setListSyncSource', listId, { ...config, enabled: false });
+    await expect(entry).toHaveCount(0);
+    await call(page, 'setListSyncSource', listId, config);
+    await expect(entry).toContainText('Imported hours');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
     openProjectTimeMode = 'forbidden';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });
@@ -482,6 +489,11 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     openProjectTimeMode = 'empty';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
     expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries || []).toEqual([]);
+    openProjectTimeMode = undefined;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
+    await expect(entry).toContainText('Imported hours');
+    await call(page, 'setListSyncSource', listId, { ...config, projectKey: 'unrelated' });
+    await expect(entry).toHaveCount(0);
   } finally {
     openProjectTimeMode = undefined;
     db.deleteMany('listSyncCredentials', { listId });

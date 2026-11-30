@@ -11,6 +11,7 @@ import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { resolveShowCardLabelText } from '/client/lib/minicardLabelText';
 const { isCardFieldHiddenOnBoard } = require('/models/lib/cardFieldVisibility');
+const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 import { cardBoardView } from '/client/components/cards/cardAddFields';
 import { hasUnreadComments } from '/models/lib/unreadComments';
 import {
@@ -737,6 +738,26 @@ Template.registerHelper('cardHasUnreadComments', function cardHasUnreadComments(
   const comments = ReactiveCache.getCardComments({ cardId: this._id }) || [];
   return comments.length > 0 && hasUnreadComments(comments, user.getCardLastViewedAt(this._id));
 });
+function visibleOpenProjectTimeEntries(card) {
+  if (card?.syncSourceType !== 'openproject' || !card.openProjectTimeEntries?.length) return [];
+  const list = typeof card.list === 'function' ? card.list() : null;
+  const source = list?.syncSource;
+  if (list?.archived || source?.type !== 'openproject' || source.enabled === false ||
+      !source.fields?.includes('timeEntries')) return [];
+  try {
+    return syncSourceKey(source) === card.syncSourceKey ? card.openProjectTimeEntries : [];
+  } catch {
+    // A legacy or incomplete configuration cannot identify these rows.
+    return [];
+  }
+}
+
+Template.cardFieldSectionTime.helpers({
+  visibleOpenProjectTimeEntries() {
+    return visibleOpenProjectTimeEntries(this);
+  },
+});
+
 Template.registerHelper('cardListTitle', function cardListTitle() {
   const list = typeof this.list === 'function' ? this.list() : null;
   return list && list.title;
@@ -945,7 +966,7 @@ function cardSectionHasContent(card, board, id) {
         || (board.allowsSwimlaneNameOnCard && swimlane && swimlane.title)
         || (board.allowsCardButtonsOnCard !== false && cardHasButtons(card)));
     }
-    case 'time': return Boolean(card.openProjectTimeEntries?.length || board.allowsSpentTime || board.allowsFlowtime || board.allowsPomodoro);
+    case 'time': return Boolean(visibleOpenProjectTimeEntries(card).length || board.allowsSpentTime || board.allowsFlowtime || board.allowsPomodoro);
     case 'customFields': return may && board.allowsCustomFields !== false;
     case 'vote': return Boolean(board.allowsVote);
     case 'poker': return Boolean(board.allowsPoker);

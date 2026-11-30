@@ -131,6 +131,8 @@ visible to the Sync credential. The card’s Time section lists the date,
 hours, author and note. These read-only rows are separate from WeKan’s time
 entries and billing. A failed fetch keeps the previous rows. Sync accepts
 up to 500 entries per work package and shows up to 500 characters per note.
+The card displays the rows while the matching source and Time by day are
+enabled on its list.
 
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. A successful activity fetch removes
