@@ -155,7 +155,9 @@ Administrator-only board fields can be used for inbound estimates.
 For OpenProject, select **Scrum estimate** and choose a numeric board field
 visible to members, such as the imported `Story points` field. Sync reads
 points when the OpenProject project and work package type use Backlogs.
-An omitted value leaves the card's estimate in place.
+An omitted value leaves the card's estimate in place. With write-back
+enabled, local whole-number point edits and clears are sent using the
+work package version. Concurrent changes appear as Sync conflicts.
 
 For OpenProject, select **Progress** to mirror percentage complete into the
 numeric board field `Progress (%)`. The field must be unique on the board

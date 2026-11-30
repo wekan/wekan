@@ -1079,7 +1079,7 @@ Template.listSyncPopup.helpers({
           : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
           : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
           : type === 'trellolist' ? `WeKan → Trello (${TAPi18n.__('title')}, ${TAPi18n.__('description')})`
-          : type === 'openproject' ? `WeKan → OpenProject (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('card-start')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('sync-original-time')}, ${TAPi18n.__('sync-remaining-time')})`
+          : type === 'openproject' ? `WeKan → OpenProject (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('card-start')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('sync-original-time')}, ${TAPi18n.__('sync-remaining-time')}, ${TAPi18n.__('scrum-estimate')})`
           : type === 'jira' ? `WeKan → Jira (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
           : type === 'planka' ? `WeKan → Planka (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('due-complete')})` : '',
       }] : []),

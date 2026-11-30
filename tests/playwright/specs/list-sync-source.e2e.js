@@ -127,7 +127,7 @@ test.beforeAll(async () => {
         if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
         if (body.subject !== undefined) writablePackage.subject = body.subject;
         if (body.description !== undefined) writablePackage.description = body.description;
-        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime']) {
+        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
         }
         writablePackage.lockVersion++;
@@ -467,15 +467,15 @@ test('Jira List Sync writes titles, descriptions and due dates after checking th
 
 test('OpenProject List Sync writes selected text, dates and estimates back using the work package version', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
-  const fields = ['Estimated time (hours)', 'Remaining time (hours)'].map((name, index) => ({
+  const fields = ['Estimated time (hours)', 'Remaining time (hours)', 'Story points'].map((name, index) => ({
     _id: `${listId}-estimate-${index}`, boardIds: [board.boardId], type: 'number', name,
   }));
   fields.forEach(field => db.insertOne('customFields', field));
-  writablePackage = { estimatedTime: 'PT2H', remainingTime: 'PT1H', id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
+  writablePackage = { storyPoints: 5, estimatedTime: 'PT2H', remainingTime: 'PT1H', id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
   openProjectWrites = [];
   raceOpenProject = false;
   const config = { type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
-    fields: ['title', 'description', 'startDate', 'dueDate', 'originalEstimate', 'remainingEstimate'], writeBack: true };
+    fields: ['title', 'description', 'startDate', 'dueDate', 'originalEstimate', 'remainingEstimate', 'estimate'], estimateCustomFieldId: fields[2]._id, writeBack: true };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, config);
@@ -491,10 +491,10 @@ test('OpenProject List Sync writes selected text, dates and estimates back using
     expect(result.error).toBeFalsy();
     expect(result.conflicts || []).toEqual([]);
     expect(openProjectWrites).toEqual([{
-      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04', estimatedTime: 'PT5400S', remainingTime: null },
+      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04', estimatedTime: 'PT5400S', remainingTime: null, storyPoints: null },
       authorization: `Basic ${Buffer.from('apikey:fixture').toString('base64')}`,
     }]);
-    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null });
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null, estimate: null });
     expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
@@ -506,11 +506,18 @@ test('OpenProject List Sync writes selected text, dates and estimates back using
     expect(writablePackage.subject).toBe('Concurrent remote title');
     expect(db.findOne('cards', { _id: card._id }).title).toBe('Local title');
     writablePackage.estimatedTime = 'PT3H';
+    writablePackage.storyPoints = 8;
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Concurrent remote title',
-      customFields: [{ _id: fields[0]._id, value: 0 }] } });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [{ field: 'originalEstimate' }] });
+      customFields: [{ _id: fields[0]._id, value: 0 }, { _id: fields[2]._id, value: 0 }] } });
+    const conflicting = await call(page, 'syncListNow', listId);
+    expect(conflicting.conflicts).toHaveLength(2);
+    expect(conflicting.conflicts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'originalEstimate', local: 0, incoming: 3 }),
+      expect.objectContaining({ field: 'estimate', local: 0, incoming: 8 }),
+    ]));
     expect(openProjectWrites).toHaveLength(2);
     expect(writablePackage.estimatedTime).toBe('PT3H');
+    expect(writablePackage.storyPoints).toBe(8);
   } finally {
     db.deleteMany('customFields', { _id: { $in: fields.map(field => field._id) } });
     writablePackage = undefined;

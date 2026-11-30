@@ -133,6 +133,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       throw new Meteor.Error('sync-time-estimate-changed', 'Time estimate mapping changed. Save Sync settings again.');
     }
   };
+  const assertEstimateMapping = async () => {
+    if (estimateMapping) {
+      const current = syncEstimateMapping(source, await CustomFields.findOneAsync({
+        _id: estimateMapping.localFieldId, boardIds: list.boardId }));
+      if (current.identity !== estimateMapping.identity) throw new Meteor.Error('sync-estimate-changed',
+        'Estimate field mapping changed. Save Sync settings again.');
+    }
+  };
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: source,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
@@ -163,8 +171,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo(options);
         else if (source.type === 'trellolist') await writeBackToTrello(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
-          ...options, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
-          assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); },
+          ...options, estimateMapping, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
+          assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'jira') await writeBackToJira(options);
         else if (source.type === 'planka') await writeBackToPlanka(options);
@@ -281,12 +289,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   assertCurrent = async () => {
     await assertLease();
     await assertTimeMappings();
-    if (estimateMapping) {
-      const current = syncEstimateMapping(source, await CustomFields.findOneAsync({
-        _id: estimateMapping.localFieldId, boardIds: list.boardId }));
-      if (current.identity !== estimateMapping.identity) throw new Meteor.Error('sync-estimate-changed',
-        'Estimate field mapping changed. Save Sync settings again.');
-    }
+    await assertEstimateMapping();
   };
   await assertCurrent();
   const externalTasks = selectSyncTextFields(parsed.tasks, source.fields);

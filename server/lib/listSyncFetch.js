@@ -446,6 +446,13 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ...(fields.startDate !== undefined && dueField !== 'date' ? { startDate: fields.startDate || null } : {}),
     ...(fields.dueDate !== undefined ? { [dueField]: fields.dueDate || null } : {}),
   };
+  if (Object.hasOwn(fields, 'estimate')) {
+    const points = fields.estimate;
+    if (points !== null && (!Number.isSafeInteger(points) || points < 0 || points > 1e12)) {
+      throw new Error('OpenProject story points must be nonnegative whole numbers.');
+    }
+    payload.storyPoints = points;
+  }
   const estimates = [];
   for (const field of ['originalEstimate', 'remainingEstimate']) {
     if (!Object.hasOwn(fields, field)) continue;
@@ -463,7 +470,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      ['startDate', dueField].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
+      ['startDate', dueField, 'storyPoints'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');
