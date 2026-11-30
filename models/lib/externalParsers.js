@@ -3,7 +3,6 @@ import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDUL
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { API_SYNC_TYPES } from './apiSyncSources.js';
 import { mstodoBodyText } from './mstodoApiFormat.js';
 import { kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
@@ -1509,12 +1508,5 @@ export const EXTERNAL_PARSERS = {
   ...Object.fromEntries(SANDSTORM_APPS.map(app => [app.key, sandstormParser(app.key)])),
 };
 
-// Sync-capable sources: sources whose normalized tasks carry `externalId`, so
-// models/lib/listSyncReconcile.js can match a re-fetched item back to the
-// card it already created. Deliberately a SUBSET of EXTERNAL_PARSERS -
-// deck/asana/zenkit/markdown parsers do not emit externalId yet, so listing
-// them here would silently recreate every card on every sync run. OpenProject
-// does since 2026-11-28 (the work package's id), and so do the services
-// WeKan imports from through their API (models/lib/apiSyncSources.js:
-// Microsoft To Do, Google Tasks, KanbanFlow and Planka), one way.
-export const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject', ...API_SYNC_TYPES];
+// Compatibility export for callers that pair the capabilities with these parsers.
+export { SYNC_CAPABLE_SOURCES } from './apiSyncSources.js';

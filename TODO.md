@@ -118,9 +118,11 @@ OpenProject to a WeKan list. What is left:
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. What each program can
-  do, and in which direction, is one table (a catalog beside
-  `models/lib/apiImportServices.js` and `SYNC_CAPABLE_SOURCES`), so a menu
-  offers only supported operations and directions for each program. There now: Import and Export in
+  do, and in which direction, is one table, so a menu offers only supported
+  operations and directions for each program. The List Sync field picker,
+  schema and save method share `models/lib/apiSyncSources.js`. A catalog
+  that also covers API import and file operations across the menus is open.
+  There now: Import and Export in
   the swimlane, list and card menus (files), the import page's API import
   (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
   Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both

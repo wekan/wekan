@@ -75,8 +75,10 @@ test('list Sync offers OpenProject and saves it with its project identifier',asy
  const picker=page.locator('.pop-over .js-list-sync-type');
  await expect(picker.locator('option[value="openproject"]')).toHaveText('OpenProject');
  await picker.selectOption('openproject');
- await expect(page.locator('.js-toggle-sync-field')).toHaveCount(5);
- await expect(page.locator('.js-toggle-sync-field[data-field="releases"]')).toHaveCount(1);
+ for (const field of ['releases', 'timeEntries', 'derivedDueDate']) {
+  await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"]`)).toHaveCount(1);
+ }
+ await expect(page.locator('.js-toggle-sync-field[data-field="labels"]')).toHaveCount(0);
  await page.locator('.js-list-sync-url').fill('https://example.invalid');
  await page.locator('.js-list-sync-project-key').fill('demo-project');
  await page.locator('.js-list-sync-status-id').fill('22');
@@ -107,7 +109,8 @@ test('list Sync offers Microsoft To Do: the list button fills in the To Do list,
  await page.evaluate(list=>{Popup.close();Popup.open('listSync',{dataContext:list})({currentTarget:document.body,target:document.body,preventDefault(){},stopPropagation(){}});},db.findOne('lists',{_id:card.listId}));
  await page.locator('.pop-over .js-list-sync-type').selectOption('mstodo');
  await expect(page.locator('.pop-over .js-list-sync-url')).toHaveCount(0);
- await expect(page.locator('.js-toggle-sync-field')).toHaveCount(2);
+ await expect(page.locator('.js-toggle-sync-field')).toHaveCount(3);
+ await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toHaveCount(1);
  await page.locator('.js-list-sync-token').fill('graph-token');
  await page.locator('.js-list-sync-find').click();
  await expect(page.locator('.js-list-sync-found option')).toHaveText(['Errands','Work']);
@@ -122,8 +125,9 @@ test('list Sync offers Microsoft To Do: the list button fills in the To Do list,
  // The token is stored server-only, never on the list.
  expect(JSON.stringify(db.findOne('lists',{_id:card.listId}))).not.toContain('graph-token');
  // Negative: an address typed for a hosted service is not the one stored.
- await page.evaluate(async id=>Meteor.callAsync('setListSyncSource',id,{type:'mstodo',url:'https://attacker.example',projectKey:'AAMk-work',token:null}),card.listId);
+ await page.evaluate(async id=>Meteor.callAsync('setListSyncSource',id,{type:'mstodo',url:'https://attacker.example',projectKey:'AAMk-work',token:null,fields:['title','spentTime','dueDate']}),card.listId);
  expect(db.findOne('lists',{_id:card.listId}).syncSource.url).toBe('https://graph.microsoft.com');
+ expect(db.findOne('lists',{_id:card.listId}).syncSource.fields).toEqual(['title','dueDate']);
 });
 
 // A Trello list as a Sync source: the API key in the username field, the

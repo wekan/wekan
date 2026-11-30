@@ -28,10 +28,7 @@ const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('.
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
 // when the settings are saved, never silently ignored.
-const SOURCE_PLANNING = {
-  jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
-  github: ['releases'], gitea: ['releases'], forgejo: ['releases'],
-};
+const { SOURCE_PLANNING } = require('./apiSyncSources');
 const NAME_MAX = 200;
 
 function invalid(message) {

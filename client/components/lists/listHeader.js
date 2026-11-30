@@ -42,11 +42,9 @@ import {
 // server/methods/listSync.js. SYNC_CAPABLE_SOURCES is the same list those
 // methods validate `type` against, reused here so the picker can never offer
 // a source the backend would reject.
-import { SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 // The services WeKan imports from through their API, as Sync sources.
-import { COMMENT_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncFields, API_SYNC_SOURCES, isApiSyncSource, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
-const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 import { fromNow } from '/imports/lib/dateUtils';
 
 let listsColors;
@@ -943,26 +941,6 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
 const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES };
 const syncFieldText = field => openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
-// The fields each source can sync: planning only where its issues carry it
-// (models/lib/listSyncPlanning.js SOURCE_PLANNING).
-const syncFieldChoices = type => (type === 'jira'
-  ? ['title', 'description', 'dueDate', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels']
-  : type === 'gitlab' ? ['title', 'description', 'estimate', 'sprint', 'releases']
-    : type === 'openproject' ? ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress', ...Object.keys(openProjectDerivedNames), 'estimate']
-    : DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type)
-      ? ['title', 'description',
-        ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
-        ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
-        ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
-        ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
-        ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : [])]
-    : type === 'trellolist' ? ['title', 'description', 'startDate', 'dueDate']
-    : type === 'planka' ? ['title', 'description', 'dueDate', 'dueComplete']
-    : ['googletasks', 'mstodo'].includes(type) ? ['title', 'description', 'dueDate']
-    // Releases only where the issues carry them (models/lib/listSyncPlanning.js
-    // SOURCE_PLANNING).
-    : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);
-
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
   const list = Template.currentData();
@@ -1126,7 +1104,7 @@ Template.listSyncPopup.helpers({
   },
   syncTextFields() {
     const fields = Template.instance().selectedSyncFields.get();
-    const choices = syncFieldChoices(Template.instance().selectedSyncType.get());
+    const choices = listSyncFields(Template.instance().selectedSyncType.get());
     return choices.map(field => ({ field, label: syncFieldText(field), checked: fields.includes(field) }));
   },
   listSyncSourceTypes() {
@@ -1361,7 +1339,7 @@ Template.listSyncPopup.events({
     tpl.clearSyncPreview();
     clearProjectLookup(tpl);
     tpl.selectedSyncType.set(event.currentTarget.value);
-    const kept = syncFieldChoices(event.currentTarget.value);
+    const kept = listSyncFields(event.currentTarget.value);
     tpl.selectedSyncFields.set(tpl.selectedSyncFields.get().filter(field => kept.includes(field)));
   },
   'click a.js-toggle-list-sync-enabled'(event, tpl) {

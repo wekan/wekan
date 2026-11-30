@@ -23,13 +23,12 @@ const { reportScope } = require('/server/lib/syncRunReport');
 const { syncRunReportPage } = require('/server/lib/syncRunReportPage');
 import { ReactiveCache } from '/imports/reactiveCache';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
-import { SYNC_CAPABLE_SOURCES, openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
+import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
-const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
-const { WRITE_BACK_SOURCES } = require('/models/lib/listSyncWriteBack');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
 // Powerbox grant, and this marker only says so; it is never sent anywhere.
 const SANDSTORM_GRANT_HOLDS_SIGN_IN = 'sandstorm-powerbox-grant';
@@ -110,8 +109,7 @@ Meteor.methods({
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
-      fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
-        'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels')]),
+      fields: Match.Optional([Match.OneOf(...LIST_SYNC_FIELDS)]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
     }));
@@ -210,15 +208,7 @@ Meteor.methods({
           trelloStateSince: oldKey === sourceKey && list.syncSource?.trelloStateSince
             ? list.syncSource.trelloStateSince : new Date(),
         } : {}),
-        fields: (config.fields || ['title', 'description']).filter(field =>
-          (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
-          (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&
-          (field !== 'comments' || COMMENT_SYNC_SOURCES.includes(source.type)) &&
-          (field !== 'labels' || source.type === 'jira') &&
-          (field !== 'timeEntries' || source.type === 'openproject') &&
-          (field !== 'dueComplete' || source.type === 'planka') &&
-          (field !== 'dueDate' || DUE_DATE_SYNC_SOURCES.includes(source.type)) &&
-          (field !== 'startDate' || START_DATE_SYNC_SOURCES.includes(source.type))),
+        fields: (config.fields || ['title', 'description']).filter(field => listSyncFields(source.type).includes(field)),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
         ...(estimateMapping ? { estimateCustomFieldId: estimateMapping.localFieldId,
           estimateMappingIdentity: estimateMapping.identity,

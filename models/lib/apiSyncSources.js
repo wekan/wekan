@@ -93,6 +93,41 @@ const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira
 const COMMENT_SYNC_SOURCES = ['todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi'];
 
+const SOURCE_PLANNING = {
+  jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
+  github: ['releases'], gitea: ['releases'], forgejo: ['releases'],
+};
+
+const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject', ...API_SYNC_TYPES];
+const WRITE_BACK_SOURCES = ['gitlab', 'todoistapi', 'googletasks', 'mstodo', 'trellolist', 'openproject', 'jira', 'planka'];
+
+const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES } = require('./openProjectDurations');
+
+function listSyncFields(type) {
+  if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
+  const planning = SOURCE_PLANNING[type] || [];
+  if (type === 'jira') return ['title', 'description', 'dueDate', 'spentTime', 'estimate',
+    'originalEstimate', 'remainingEstimate', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
+  if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
+    'dependencies', 'subtasks', 'comments', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
+    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), 'estimate'];
+  return [
+    'title', 'description',
+    ...(type === 'gitlab' ? ['estimate'] : []),
+    ...planning,
+    ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
+    ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
+    ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
+    ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
+      ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
+      ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
+    ]),
+    ...(type === 'planka' ? ['dueComplete'] : []),
+  ];
+}
+
+const LIST_SYNC_FIELDS = [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields))];
+
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 
-module.exports = { COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+module.exports = { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, SOURCE_PLANNING, LIST_SYNC_FIELDS, listSyncFields, COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

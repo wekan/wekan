@@ -170,3 +170,15 @@ test('Trello Sync timestamps retain the time and distinguish missing and cleared
   assert.deepEqual(addTrelloSyncDates({ cards }, tasks, ['startDate']), tasks);
   assert.throws(() => addTrelloSyncDates({ cards }, tasks, fields), /invalid due date/);
 });
+
+test('list Sync uses the same supported fields in its picker, save method and schema', async () => {
+  const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = await load('models/lib/apiSyncSources.js');
+  assert.deepEqual(listSyncFields('onenote'), []);
+  assert.ok(listSyncFields('jira').includes('labels'));
+  assert.ok(!listSyncFields('openproject').includes('labels'));
+  assert.ok(listSyncFields('openproject').includes('derivedDueDate'));
+  assert.deepEqual(listSyncFields('trellolist'), ['title', 'description', 'startDate', 'dueDate']);
+  assert.deepEqual(listSyncFields('planka'), ['title', 'description', 'dueDate', 'dueComplete']);
+  assert.ok(WRITE_BACK_SOURCES.every(type => SYNC_CAPABLE_SOURCES.includes(type)));
+  assert.deepEqual(LIST_SYNC_FIELDS, [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields))]);
+});
