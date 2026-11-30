@@ -77,16 +77,22 @@ function commentText(comment) {
  *   fileUrls        Set of the urls already attached (meta.syncUrl)
  * Returns { set, insertComments, updateComments, files }.
  */
-function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls = new Set() }) {
+function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = false) {
   const set = {};
-  const wanted = issueLabelNames(task).map(name => labelIdByName.get(name)).filter(Boolean);
+  const wanted = [...new Set(names.map(name => labelIdByName.get(name)).filter(Boolean))];
   const owned = Array.isArray(card.syncLabelIds) ? card.syncLabelIds : [];
   const current = Array.isArray(card.labelIds) ? card.labelIds : [];
   // Keep every label WeKan added; replace only what sync owns.
   const local = current.filter(id => !owned.includes(id));
   const labelIds = [...new Set([...local, ...wanted])];
   if (labelIds.length !== current.length || labelIds.some(id => !current.includes(id))) set.labelIds = labelIds;
-  if (wanted.length !== owned.length || wanted.some(id => !owned.includes(id))) set.syncLabelIds = wanted;
+  const nextOwned = preserveLocalOwnership ? wanted.filter(id => !local.includes(id)) : wanted;
+  if (nextOwned.length !== owned.length || nextOwned.some(id => !owned.includes(id))) set.syncLabelIds = nextOwned;
+  return set;
+}
+
+function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls = new Set() }) {
+  const set = planIssueLabels(card, issueLabelNames(task), labelIdByName);
   const state = issueStateOf(task);
   if (card.syncIssueState !== state) set.syncIssueState = state;
 
@@ -156,6 +162,7 @@ module.exports = {
   issueStateOf,
   commentText,
   planIssueDetails,
+  planIssueLabels,
   attachRepositoryComments,
   rateLimitWait,
 };

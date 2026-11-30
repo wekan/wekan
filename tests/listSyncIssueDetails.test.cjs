@@ -33,6 +33,15 @@ test('labels: sync replaces only what it added; labels added in WeKan stay', () 
   assert.deepStrictEqual(same.set, {});
 });
 
+test('Jira keeps local ownership when the remote and local labels match', () => {
+  const labelIdByName = new Map([['shared', 'L-local'], ['remote', 'L-remote']]);
+  assert.deepEqual(d.planIssueLabels({ labelIds: ['L-local'] }, ['shared', 'remote'], labelIdByName, true), {
+    labelIds: ['L-local', 'L-remote'], syncLabelIds: ['L-remote'],
+  });
+  assert.deepEqual(d.planIssueLabels({ labelIds: ['L-local', 'L-remote'], syncLabelIds: ['L-remote'] },
+    [], labelIdByName, true), { labelIds: ['L-local'], syncLabelIds: [] });
+});
+
 test('state follows the tracker', () => {
   const plan = d.planIssueDetails({ card: { syncIssueState: 'open' }, task: { column_name: 'Closed' }, labelIdByName });
   assert.strictEqual(plan.set.syncIssueState, 'closed');
@@ -94,7 +103,7 @@ test('fetch: comments only when asked, Gitea without pull requests, rate limit w
 
 test('apply: after a successful run only, never fatal, through hooked collections', () => {
   assert.strictEqual((sync.match(/return withSourceDetails\(\{/g) || []).length, 2, 'both success paths');
-  assert.match(sync, /if \(!source\.issueDetails && !selectedComments\) return result;/);
+  assert.match(sync, /if \(!source\.issueDetails && !selectedComments && !selectedLabels\) return result;/);
   assert.doesNotMatch(apply, /Cards\.direct\./, 'card changes still use the history hooks');
   assert.match(apply, /if \(mirrorsComments\)[\s\S]*?CardComments\.direct\.updateAsync/);
   assert.match(apply, /ownedCommentId\.test[\s\S]*?CardComments\.direct\.removeAsync/);

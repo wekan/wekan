@@ -16,7 +16,7 @@ import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
 const {
-  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, labelColor, planIssueDetails,
+  ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, labelColor, planIssueDetails, planIssueLabels,
 } = require('/models/lib/listSyncIssueDetails');
 
 // The board's label ids by name, making the labels the issues use and the
@@ -45,8 +45,10 @@ async function ensureLabels(boardId, names) {
  */
 export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
+  const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
-  if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
+  const jiraLabels = source?.type === 'jira' && source.fields?.includes('labels');
+  if (!commentsOnly && !fullDetails && !jiraLabels) return counts;
   const mirrorsComments = commentsOnly && ['redmineapi', 'openproject', 'jira'].includes(source.type);
   const ownedCommentId = {
     jira: /^jira:[1-9]\d*$/,
@@ -59,16 +61,21 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
-  const labelIdByName = commentsOnly ? new Map() : await ensureLabels(list.boardId,
-    cards.flatMap(card => issueLabelNames(byExternalId.get(String(card.syncExternalId)))));
+  if (jiraLabels) await assertCurrent();
+  const namesForCard = card => {
+    const task = byExternalId.get(String(card.syncExternalId));
+    return jiraLabels ? task.tags.map(name => name.trim()) : issueLabelNames(task);
+  };
+  const labelIdByName = fullDetails || jiraLabels
+    ? await ensureLabels(list.boardId, cards.flatMap(namesForCard)) : new Map();
   const cardIds = cards.map(c => c._id);
-  const comments = await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
-    { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync();
+  const comments = fullDetails || commentsOnly ? await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
+    { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync() : [];
   const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
-  const files = commentsOnly ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
+  const files = !fullDetails ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
     { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
@@ -81,7 +88,20 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       comments: cardComments,
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     });
-    if (!commentsOnly && Object.keys(plan.set).length) {
+    if (jiraLabels) {
+      const changes = planIssueLabels(card, namesForCard(card), labelIdByName, true);
+      if (Object.keys(changes).length) {
+        await assertCurrent();
+        const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+        const updated = await Cards.updateAsync({
+          _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
+          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds']),
+        }, { $set: changes });
+        if (!updated) throw new Error('Card labels changed during Jira Sync.');
+        if (changes.labelIds) counts.labels += 1;
+      }
+    }
+    if (fullDetails && Object.keys(plan.set).length) {
       // Through the hooked collection: the change history records it, and
       // the board history's Restore can undo it like any other edit.
       // eslint-disable-next-line no-await-in-loop
@@ -89,7 +109,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       if (plan.set.labelIds) counts.labels += 1;
       if (plan.set.syncIssueState) counts.states += 1;
     }
-    for (const comment of plan.insertComments) {
+    for (const comment of fullDetails || commentsOnly ? plan.insertComments : []) {
       if (commentsOnly) await assertCurrent();
       const createdAt = comment.date && !Number.isNaN(new Date(comment.date).getTime()) ? new Date(comment.date) : new Date();
       // eslint-disable-next-line no-await-in-loop
@@ -99,7 +119,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       });
       counts.comments += 1;
     }
-    for (const comment of plan.updateComments) {
+    for (const comment of fullDetails || commentsOnly ? plan.updateComments : []) {
       if (commentsOnly) await assertCurrent();
       // eslint-disable-next-line no-await-in-loop
       if (mirrorsComments) {
@@ -124,7 +144,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         });
       }
     }
-    for (const file of commentsOnly ? [] : plan.files) {
+    for (const file of fullDetails ? plan.files : []) {
       if (downloads >= MAX_DOWNLOADS_PER_RUN) break;
       downloads += 1;
       try {

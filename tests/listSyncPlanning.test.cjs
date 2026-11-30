@@ -369,7 +369,7 @@ test('source coverage reports the planning attributes as synced once selected', 
 
 test('the settings, fetchers, schemas and both write paths are wired (source checks)', () => {
   const methods = read('server/methods/listSync.js');
-  assert.match(methods, /'remainingEstimate',\s*'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries'\)\]\)/);
+  assert.match(methods, /'remainingEstimate',\s*'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels'\)\]\)/);
   assert.match(methods, /if \(source\) syncPlanningFields\(config\);/);
   assert.match(read('models/lists.js'), /'syncSource\.fields\.\$':[^\n]*'sprint', 'releases'/);
   const cards = read('models/cards.js');
@@ -392,7 +392,7 @@ test('the settings, fetchers, schemas and both write paths are wired (source che
   assert.ok(!/Scrum(Sprints|Releases)\.find\(\{\s*\}/.test(server));
   assert.equal((server.match(/Scrum(?:Sprints|Releases)\.find\(\{ boardId \}/g) || []).length, 2);
   const ui = read('client/components/lists/listHeader.js');
-  assert.match(ui, /'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments'\]/);
+  assert.match(ui, /'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'labels'\]/);
   assert.match(ui, /type === 'gitlab' \? \['title', 'description', 'estimate', 'sprint', 'releases'\]/);
   // GitHub, Gitea and Forgejo offer releases; OpenProject and the API
   // services (Sync sources since 2026-11-28) have no Sync planning, so they

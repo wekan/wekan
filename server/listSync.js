@@ -519,16 +519,18 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
-    if (!source.issueDetails && !selectedComments) return result;
+    const selectedLabels = source.type === 'jira' && source.fields?.includes('labels');
+    if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();
       const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent });
       return { ...result, details };
     } catch (e) {
-      if (selectedComments) {
+      if (selectedComments || selectedLabels) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
-        const error = 'Task comments did not finish; the next Sync tries again.';
+        const error = selectedLabels ? 'Jira labels or comments did not finish; the next Sync tries again.'
+          : 'Task comments did not finish; the next Sync tries again.';
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });

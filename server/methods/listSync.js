@@ -74,7 +74,7 @@ Meteor.methods({
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
       fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-        'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries')]),
+        'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries', 'labels')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
     }));
@@ -177,6 +177,7 @@ Meteor.methods({
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'comments' || COMMENT_SYNC_SOURCES.includes(source.type)) &&
+          (field !== 'labels' || source.type === 'jira') &&
           (field !== 'timeEntries' || source.type === 'openproject') &&
           (field !== 'dueComplete' || source.type === 'planka') &&
           (field !== 'dueDate' || DUE_DATE_SYNC_SOURCES.includes(source.type)) &&

@@ -8,7 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
-let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing;
+let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
@@ -203,6 +203,7 @@ test.beforeAll(async () => {
     const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
+      ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
       ...(project === 'DATES' && dueDates.has('jira') ? { duedate: dueDates.get('jira') } : {}),
       ...(project === 'PREVIEW' ? { labels: ['private-label'], timespent: 0,
         attachment: [{ filename: 'private-attachment-name' }],
@@ -570,6 +571,38 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     await expect(entry).toHaveCount(0);
   } finally {
     openProjectTimeMode = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync mirrors labels and preserves locally applied labels', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const config = { type: 'jira', url: base, projectKey: 'LABELS', token: 'fixture', fields: ['title', 'labels'] };
+  const local = { _id: db.uid('jira-local-label'), name: 'local-shared', color: 'blue' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, config);
+  await openSync(page, listId);
+  await expect(page.locator('[data-field="labels"] .materialCheckBox')).toHaveClass(/is-checked/);
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+  try {
+    jiraLabels = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 0 } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
+    jiraLabels = ['local-shared', 'type:remote'];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'type:remote');
+    expect(card()).toMatchObject({ labelIds: [local._id, remote._id], syncLabelIds: [remote._id] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
+    jiraLabels = undefined;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('complete issue labels') });
+    expect(card().labelIds).toEqual([local._id, remote._id]);
+    jiraLabels = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).toEqual([local._id]);
+  } finally {
+    jiraLabels = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

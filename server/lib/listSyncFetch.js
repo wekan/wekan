@@ -268,16 +268,23 @@ export async function fetchJiraIssues(syncSource, credential) {
   const fields = Array.isArray(syncSource.fields) ? syncSource.fields : [];
   const comments = fields.includes('comments');
   const cloud = isJiraCloud(base);
-  const complete = result => comments
-    ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey, result)
-    : result;
+  const labels = fields.includes('labels');
+  const complete = result => {
+    if (labels && result.issues.some(issue => !Array.isArray(issue?.fields?.labels) ||
+        issue.fields.labels.some(label => typeof label !== 'string' || !label.trim()))) {
+      throw new Error('Jira did not return complete issue labels');
+    }
+    return comments
+      ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey, result)
+      : result;
+  };
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments,
     subtasks: fields.includes('subtasks'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
   }
-  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : [])];
+  const extraFields = [...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
