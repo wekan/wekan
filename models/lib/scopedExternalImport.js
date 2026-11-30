@@ -7,7 +7,7 @@ import { jiraScrumPlanning } from './jiraScrumPlanning.js';
 import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields } from './importedTaskPlan.js';
+import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
 function jiraTasks(document, includeScrum, planning) {
   const issues = document.issues;
@@ -25,6 +25,7 @@ function jiraTasks(document, includeScrum, planning) {
       .map(field => [field.name, time[field.key]]);
     return {
       ...task,
+      ref: issue.key,
       ...(includeScrum ? { scrum: jiraScrumMetadata(issue.fields).card } : {}),
       description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
       comments: extra.comments,
@@ -32,10 +33,10 @@ function jiraTasks(document, includeScrum, planning) {
       tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
       custom_fields: { ...extra.custom_fields, ...Object.fromEntries(estimates) },
       worklogs: extra.worklogs,
-      unsupported: extra.unsupported.map(({ path, reason }) => {
+      unsupported: extra.unsupported.flatMap(({ path, reason }) => {
         const field = path.slice(`/issues/${issue.key || '?'}`.length);
-        return { path: `/issues/${index}${field}`,
-          reason: field === '/parent' ? 'Parent issue is outside the export.' : reason };
+        // The shared link planner reports missing parents with the other links.
+        return field === '/parent' ? [] : [{ path: `/issues/${index}${field}`, reason }];
       }),
       parent_ref: task.parent_ref || (planning && Object.hasOwn(planning.epicParents, issue.key)
         ? planning.epicParents[issue.key] : undefined),
@@ -57,7 +58,8 @@ function openProjectTasks(document) {
 
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
-export function scopedExternalDocument(document, { includeScrum = true, includeLists = true } = {}) {
+export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
+  includeSubtasks = true, includeDependencies = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
@@ -77,8 +79,17 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const labels = new Map();
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);
   const warnings = jira ? jiraPageWarnings(document) : openProject.warnings;
+  const links = planImportedLinks(tasks.map(task => ({
+    ref: task.ref,
+    parent_ref: includeSubtasks ? task.parent_ref : undefined,
+    dependencies: includeDependencies ? task.dependencies : [],
+  })));
+  const parents = new Map(links.parents.map(({ index, parent }) => [index, parent]));
+  const dependencies = new Map(links.dependencies.map(({ index, deps }) => [index, deps]));
+  const cardIdAt = index => jira ? `card-${index + 1}` : taskCardId(index);
   const unsupported = [
     ...fieldLosses,
+    ...links.unsupported,
     ...(jira ? tasks.flatMap(task => task.unsupported) : openProject.unsupported),
   ];
   const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
@@ -97,7 +108,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
         ...(category ? { scrum: { category } } : {}),
       });
     }
-    const cardId = jira ? `card-${index + 1}` : taskCardId(index);
+    const cardId = cardIdAt(index);
     const labelIds = [];
     for (const tag of Array.isArray(task.tags) ? task.tags : []) {
       const value = typeof tag === 'string' ? tag : tag?.name;
@@ -109,9 +120,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
       customFields: importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
-      listId: lists.get(title)._id, swimlaneId: 'lane-1', parentId: references.get(String(task.parent_ref ?? '')),
-      cardDependencies: (task.dependencies || []).map(dep => ({ cardId: references.get(String(dep.ref)), type: dep.type }))
-        .filter(dep => dep.cardId),
+      listId: lists.get(title)._id, swimlaneId: 'lane-1',
+      parentId: parents.has(index) ? cardIdAt(parents.get(index)) : undefined,
+      cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,

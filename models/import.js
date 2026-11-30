@@ -825,8 +825,11 @@ Meteor.methods({
     const { scopedExternalDocument } = require('./lib/scopedExternalImport');
     let scopedDoc;
     try {
+      const selected = field => !fields?.length || fields.includes(field);
       scopedDoc = scopedExternalDocument(safeDoc, {
-        includeScrum: !fields?.length || fields.includes('scrum'),
+        includeScrum: selected('scrum'),
+        includeSubtasks: selected('subtasks'),
+        includeDependencies: selected('dependencies'),
         includeLists: !target.cardId,
       });
     }

@@ -117,13 +117,15 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
           attachment: [{ filename: 'Jira note.txt', content: 'https://example.invalid/jira-note.txt' }],
           issuetype: { name: 'Bug' },
           subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
-          issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
+          issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } },
+            { type: { name: 'Blocks' }, outwardIssue: { key: 'J-999' } }] } },
         { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
       ] },
       { _embedded: { elements: [
         { id: 1, subject: 'OpenProject parent', scheduleManually: false, spentTime: 'PT2H', storyPoints: 5,
           updatedAt: '2028-03-03T14:00:00Z',
-          _links: { customField1: { title: 'Public' }, version: { href: '/api/v3/versions/31', title: 'OP Release' } },
+          _links: { customField1: { title: 'Public' }, version: { href: '/api/v3/versions/31', title: 'OP Release' },
+            parent: { href: '/api/v3/work_packages/999' } },
           _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
             activities: [{ details: [{ raw: 'Imported change' }] }],
             attachments: [{ fileName: 'OpenProject note.txt', _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }],
@@ -153,7 +155,9 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     });
     await expect.poll(() => recovery('jira')?.detail).toContain('more result pages exist');
     expect(recovery('jira').detail).not.toContain('private-page-cursor');
+    expect(recovery('jira').detail).toContain('/tasks/0/dependencies linked item is not part of this import');
     expect(recovery('openproject').detail).toContain('/attachments 1 file(s) could not be imported.');
+    expect(recovery('openproject').detail).toContain('/tasks/0/parent_ref parent is not part of this import');
     const error = await page.evaluate(async target => {
       try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
       catch (error) { return error.error; }
@@ -211,7 +215,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(jiraItem.title).toContain('Checklist step');
     expect(jiraItem.boardId).toBe(scope.boardId);
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
-    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 2 });
+    expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 3 });
     const planning = { names: { customfield_20: 'Sprint' },
       issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' }, updated: '2028-03-02T14:00:00Z',
         customfield_20: [{ id: 42, name: 'Jira Sprint', state: 'future' }],
