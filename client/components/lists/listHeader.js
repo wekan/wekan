@@ -954,6 +954,7 @@ const syncFieldChoices = type => (type === 'jira'
         ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
         ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : [])]
     : type === 'todoistapi' ? ['title', 'description', 'comments']
+    : type === 'trellolist' ? ['title', 'description', 'startDate', 'dueDate']
     : ['googletasks', 'mstodo'].includes(type) ? ['title', 'description', 'dueDate']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).

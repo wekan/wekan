@@ -157,3 +157,16 @@ test('Trello write-back verifies the selected list before updating a card', asyn
   await assert.rejects(updateCard(credentials, listId, card, async () => ({ ...card, idList: 'cccccccccccccccccccccccc' }),
     { closed: true }, async () => assert.fail('the write fence ran for a moved card')), /card changed/);
 });
+
+test('Trello Sync timestamps retain the time and distinguish missing and cleared values', async () => {
+  const { addTrelloSyncDates } = await import('../models/lib/trelloListApiFormat.js');
+  const tasks = [{ externalId: 'a' }];
+  const fields = ['startDate', 'dueDate'];
+  const cards = [{ id: 'a', start: null, due: '2028-03-01T14:25:00Z' }];
+  assert.deepEqual(addTrelloSyncDates({ cards }, tasks, fields),
+    [{ externalId: 'a', startDate: '', dueDate: '2028-03-01T14:25:00.000Z' }]);
+  delete cards[0].start;
+  cards[0].due = '2028-02-30T14:25:00.000Z';
+  assert.deepEqual(addTrelloSyncDates({ cards }, tasks, ['startDate']), tasks);
+  assert.throws(() => addTrelloSyncDates({ cards }, tasks, fields), /invalid due date/);
+});

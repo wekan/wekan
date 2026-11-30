@@ -16,7 +16,7 @@ import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasks
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate } from '/models/lib/mstodoApiFormat';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
-import { parseTrelloListApi } from '/models/lib/trelloListApiFormat';
+import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
 import { apiSyncCredentials } from '/models/lib/apiSyncSources';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
@@ -371,12 +371,15 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
   const raw = await fetchTrelloList(sign, source.projectKey, request);
   const upstream = new Map(raw.cards.map(card => [card.id, card]));
   if (upstream.size !== raw.cards.length) throw new Error('Trello returned a repeated card ID');
-  const { tasks } = parseTrelloListApi(raw);
+  const tasks = addTrelloSyncDates(raw, parseTrelloListApi(raw).tasks, source.fields);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1,
-      archivedAt: 1, syncArchivedFromSourceAt: 1, syncClosedByWeKan: 1 } }).fetchAsync();
-  const texts = new Map(planTaskTextWriteBack({ tasks, cards, fields: source.fields }).map(row => [row.card._id, row.body]));
+      archivedAt: 1, syncArchivedFromSourceAt: 1, syncClosedByWeKan: 1, startAt: 1, dueAt: 1 } }).fetchAsync();
+  const datedCards = cards.map(card => ({ ...card,
+    startDate: card.startAt?.toISOString() || '', dueDate: card.dueAt?.toISOString() || '',
+  }));
+  const texts = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields: source.fields }).map(row => [row.card._id, row.body]));
   const stateSince = source.trelloStateSince;
   let writes = 0;
   for (const card of cards) {
@@ -387,6 +390,8 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
     const text = texts.get(card._id);
     if (!remote.closed && text?.title !== undefined) payload.name = text.title;
     if (!remote.closed && text?.description !== undefined) payload.desc = text.description;
+    if (!remote.closed && text?.startDate !== undefined) payload.start = text.startDate || null;
+    if (!remote.closed && text?.dueDate !== undefined) payload.due = text.dueDate || null;
     const close = stateSince && card.archived === true && !remote.closed && card.archivedAt >= stateSince &&
       card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
     const reopen = stateSince && card.archived !== true && card.syncClosedByWeKan === true;
@@ -396,7 +401,7 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
 
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, [
       'syncExternalId', 'title', 'description', 'archived', 'archivedAt', 'syncLastSource',
-      'syncArchivedFromSourceAt', 'syncClosedByWeKan',
+      'syncArchivedFromSourceAt', 'syncClosedByWeKan', 'startAt', 'dueAt',
     ]) };
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
@@ -412,12 +417,15 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
       writes += 1;
     }
     await assertCurrent();
-    if (reopen || payload.name !== undefined || payload.desc !== undefined) {
+    const fieldsChanged = ['name', 'desc', 'start', 'due'].some(field => Object.hasOwn(payload, field));
+    if (reopen || fieldsChanged) {
       const baseline = { ...card.syncLastSource };
       if (payload.name !== undefined) baseline.title = payload.name.trim() || 'Trello card';
       if (payload.desc !== undefined) baseline.description = payload.desc;
+      if (Object.hasOwn(payload, 'start')) baseline.startDate = payload.start || '';
+      if (Object.hasOwn(payload, 'due')) baseline.dueDate = payload.due || '';
       await Cards.updateAsync(selector, {
-        ...(payload.name !== undefined || payload.desc !== undefined ? { $set: { syncLastSource: baseline } } : {}),
+        ...(fieldsChanged ? { $set: { syncLastSource: baseline } } : {}),
         ...(reopen ? { $unset: { syncClosedByWeKan: '' } } : {}),
       }, { removeEmptyStrings: false, trimStrings: false });
     }

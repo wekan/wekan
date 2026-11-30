@@ -124,8 +124,9 @@ parent field omitted from the response leaves the current link in place.
 Redmine also supports **Subtasks** and omits the parent field for issues
 without a parent, which clears the link made by Sync.
 
-For Trello, **WeKan → Trello** sends edits to selected card titles and
-descriptions. Use a Trello API key and a token with read and write
+For Trello, select **Start Date** or **Due Date** to sync dates and times
+in UTC. **WeKan → Trello** sends edits to selected titles, descriptions
+and dates, including date removals. Use a Trello API key and a token with read and write
 access. The separate archive and restore option updates the state of
 cards that members archive or restore in WeKan. Sync checks that each
 card still belongs to the selected list before writing.

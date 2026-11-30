@@ -19,7 +19,7 @@ describe('List Sync Trello write-back', function () {
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const trelloList = '111111111111111111111111';
-    const task = { id: '222222222222222222222222', idList: trelloList, name: 'Pump', desc: 'Old notes', closed: false };
+    const task = { id: '222222222222222222222222', idList: trelloList, name: 'Pump', desc: 'Old notes', closed: false, start: '2028-02-29T13:15:00.000Z', due: '2028-03-10T18:30:00.000Z' };
     const writes = [];
     let moved = false;
     let missing = false;
@@ -48,11 +48,16 @@ describe('List Sync Trello write-back', function () {
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type: 'trellolist', projectKey: trelloList, token: 'fixture', username: 'fixture-key',
-        fields: ['title', 'description'], writeBack: true, writeBackState: true,
+        fields: ['title', 'description', 'startDate', 'dueDate'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 1);
       const local = await card(task.id);
-      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description: '' } });
+      assert.equal(local.startAt.toISOString(), task.start);
+      assert.equal(local.dueAt.toISOString(), task.due);
+      const newDue = '2028-03-11T19:45:00.000Z';
+      await Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { title: 'New pump', description: '', dueAt: new Date(newDue) }, $unset: { startAt: '' },
+      });
       moved = true;
       await run();
       assert.equal(writes.length, 0);
@@ -60,8 +65,8 @@ describe('List Sync Trello write-back', function () {
       assert.equal((await run()).error, undefined);
       const settings = await Lists.rawCollection().findOne({ _id: listId });
       assert.equal(settings.syncWriteBackError, undefined, settings.syncWriteBackError);
-      assert.deepEqual(writes, [{ name: 'New pump', desc: '' }]);
-      assert.deepEqual((await card(task.id)).syncLastSource, { title: 'New pump', description: '' });
+      assert.deepEqual(writes, [{ name: 'New pump', desc: '', start: null, due: newDue }]);
+      assert.deepEqual((await card(task.id)).syncLastSource, { title: 'New pump', description: '', startDate: '', dueDate: newDue });
       await run();
       assert.equal(writes.length, 1);
 

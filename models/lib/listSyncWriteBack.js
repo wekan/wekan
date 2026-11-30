@@ -126,7 +126,7 @@ function planTaskTextWriteBack({ tasks, cards, fields }) {
     const task = byId.get(card.syncExternalId);
     const baseline = card.syncLastSource || {};
     const body = {};
-    for (const local of ['title', 'description', 'dueDate']) {
+    for (const local of ['title', 'description', 'dueDate', 'startDate']) {
       if (selected.has(local) && Object.hasOwn(baseline, local) && task[local] === baseline[local] &&
           typeof card[local] === 'string' && card[local] !== baseline[local] &&
           (local !== 'title' || card.title.trim())) body[local] = card[local];

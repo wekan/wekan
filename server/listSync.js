@@ -180,11 +180,15 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addJiraSyncDependencies } = require('/models/lib/jiraIssueDependencies');
       parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
     }
+    if (source.type === 'trellolist') {
+      const { addTrelloSyncDates } = require('/models/lib/trelloListApiFormat');
+      parsed.tasks = addTrelloSyncDates(raw, parsed.tasks, source.fields);
+    }
     if (ISSUE_CALENDAR_DATE_SOURCES.includes(source.type) && source.fields?.includes('dueDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
     }
-    if (START_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('startDate')) {
+    if (['openproject', 'redmineapi'].includes(source.type) && source.fields?.includes('startDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks, 'startDate');
     }
@@ -286,7 +290,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     } : {}),
     ...(START_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('startDate') ? {
       startAt: c.startAt,
-      startDate: c.startAt instanceof Date ? c.startAt.toISOString().slice(0, 10) : '',
+      startDate: c.startAt instanceof Date ? c.startAt.toISOString().slice(0, source.type === 'trellolist' ? undefined : 10) : '',
     } : {}),
     ...(estimateMapping ? { estimate: cardSyncEstimate(c, estimateMapping) } : {}),
     // Compared and written only when the run maps planning.

@@ -32,8 +32,8 @@ const API_SYNC_SOURCES = {
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks'];
-const START_DATE_SYNC_SOURCES = ['openproject', 'redmineapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo'];
+const START_DATE_SYNC_SOURCES = ['openproject', 'redmineapi', 'trellolist'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 

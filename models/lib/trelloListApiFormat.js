@@ -5,6 +5,33 @@
 // archived. Pure: tests/apiSyncSources.test.cjs.
 const TRELLO_COLORS = new Set(['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'black']);
 
+export function trelloSyncDate(value, field) {
+  if (value === undefined) return undefined;
+  if (value === null) return '';
+  const timestamp = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)
+    ? Date.parse(value) : NaN;
+  if (Number.isFinite(timestamp)) {
+    const date = new Date(timestamp).toISOString();
+    if (date === value || date.replace('.000Z', 'Z') === value) return date;
+  }
+  throw new Error(`Trello returned an invalid ${field} date`);
+}
+
+export function addTrelloSyncDates(data, tasks, fields = []) {
+  if (!fields.includes('startDate') && !fields.includes('dueDate')) return tasks;
+  const byId = new Map(data.cards.map(card => [card?.id, card]));
+  return tasks.map(task => {
+    const card = byId.get(task.externalId);
+    const dates = {};
+    for (const [field, remote] of [['startDate', 'start'], ['dueDate', 'due']]) {
+      if (!fields.includes(field)) continue;
+      const date = trelloSyncDate(card?.[remote], remote);
+      if (date !== undefined) dates[field] = date;
+    }
+    return { ...task, ...dates };
+  });
+}
+
 export function parseTrelloListApi(input) {
   const data = typeof input === 'string' ? JSON.parse(input) : input;
   if (!data || data.trello !== true || !Array.isArray(data.cards) || !data.list) {
