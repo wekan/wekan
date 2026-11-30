@@ -408,6 +408,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/66e10e5b7606f4df2cb83df1f5c1b5c2308f2d97">Sync OpenProject story points</a>. Thanks to xet7.</summary>
+
+Select Scrum estimate and a numeric board field to mirror work package
+story points from OpenProject Backlogs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/be94604c33dfbeb404337d0812c578478ce4670f">Sync work package progress</a>. Thanks to xet7.</summary>
 
 Mirror percentage complete into the card's numeric Progress (%) field.
