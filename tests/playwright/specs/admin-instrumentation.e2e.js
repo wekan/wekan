@@ -60,6 +60,26 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
   expect(codes).toEqual(['not-authorized', 'not-authorized', 'not-authorized']);
 });
 
+test('Performance links to Speed and Instrumentation CSV exports', async ({ page, adminUser, user }) => {
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  await navigateInApp(page, '/admin/problems/performance');
+  await expect(page.locator('.admin-pane-title')).toContainText('Performance');
+  const headers = {
+    'speed-events': 'kind,category,severity',
+    instrumentation: 'started at,as of,kind,operation',
+  };
+  for (const [dataset, header] of Object.entries(headers)) {
+    const link = page.locator(`a[data-dataset="${dataset}"]`);
+    await expect(link).toBeVisible();
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    expect(await response.text()).toContain(header);
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  }
+});
+
 test('Broken Cards exports the report selection as CSV', async ({ page, adminUser, user }) => {
   const stamp = Date.now();
   const broken = `csv-broken-${stamp}`;

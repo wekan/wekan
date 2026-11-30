@@ -1392,6 +1392,15 @@ const featurePaneEvents = {
     toggleSettingField('enablePermanentDelete');
   },
 };
+Template.featuresPerformance.helpers({
+  performanceCsvLinks() {
+    return adminCsvLinks([
+      { name: 'speed-events', labelKey: 'speedReportTitle' },
+      { name: 'instrumentation', labelKey: 'instrumentationReportTitle' },
+    ]);
+  },
+});
+
 for (const tpl of [Template.featuresPerformance, Template.featuresSecurity,
   Template.featuresDelete, Template.featuresNotifications]) {
   tpl.helpers(featurePaneHelpers);

@@ -165,6 +165,14 @@ template(name="featuresPerformance")
     li.layout-form
       .title {{_ 'cards-loading'}}
       p.description {{_ 'cards-loading-description'}}
+    unless exportDisabled
+      li.layout-form
+        h3 {{_ 'export-csv'}}
+        each performanceCsvLinks
+          p
+            a.js-table-page-csv.button(href="{{url}}" data-dataset="{{name}}" download)
+              i.fa.fa-download
+              |  {{_ labelKey}}
 
 //- Admin Panel / Settings / Security (moved from Problems on 2026-11-19).
 template(name="featuresSecurity")
