@@ -133,7 +133,8 @@ entries and billing. A failed fetch keeps the previous rows. Sync accepts
 up to 500 entries per work package and shows up to 500 characters per note.
 The card displays the rows while the matching source and Time by day are
 enabled on its list. Preview marks cards whose time entries would change
-without showing author names or notes.
+without showing author names or notes. The run report includes the number
+of cards whose time entries were updated.
 
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. A successful activity fetch removes

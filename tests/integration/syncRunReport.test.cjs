@@ -18,12 +18,13 @@ test('Sync run reports survive reconnects, isolate list lifetimes and never infe
     assert.equal(running.status, 'unfinished');
     assert.equal(running.finishedAt, undefined);
     await record({ fields: 1, source: { occurrences: 1, rows: [{ path: '/issues/*/attachment', reason: 'unmapped', count: 1 }] } });
-    return { created: 2, updated: 0, archived: 1, secret: 'SECRET' };
+    return { created: 2, updated: 0, archived: 1, timeEntriesUpdated: 3, secret: 'SECRET' };
   });
   await reader.close();
   await reader.connect();
   const complete = await remote.findOne(reportScope(list));
   assert.equal(complete.status, 'completed-with-warnings');
+  assert.equal(complete.timeEntriesUpdated, 3);
   assert.equal(complete.created, 2);assert.equal(complete.updated, 0);assert.ok(complete.finishedAt);
   assert.doesNotMatch(JSON.stringify(complete), /SECRET|token/);
   assert.equal(await remote.countDocuments(reportScope({ ...list, syncCredentialIncarnation: 'two' })), 0);

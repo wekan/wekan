@@ -16,7 +16,7 @@ async function syncRunReportPage(collection, { search = '', status = 'unfinished
   const selectedPage = Math.min(page, Math.max(1, Math.ceil(total / 10)));
   const rows = await collection.find(selector, { projection: {
     _id: 1, listId: 1, boardId: 1, startedAt: 1, finishedAt: 1, status: 1,
-    created: 1, updated: 1, archived: 1, coverage: 1,
+    created: 1, updated: 1, archived: 1, timeEntriesUpdated: 1, coverage: 1,
   } }).sort({ startedAt: -1, _id: -1 }).skip((selectedPage - 1) * 10).limit(10).toArray();
   return { rows, total, page: selectedPage };
 }

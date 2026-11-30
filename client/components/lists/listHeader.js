@@ -1032,6 +1032,7 @@ Template.listSyncPopup.helpers({
     return (Template.instance().runReports.get() || []).map(report => ({ ...report,
       when: new Date(report.startedAt).toLocaleString(),
       hasCounts: report.created !== undefined,
+      hasTimeEntryCount: Number.isSafeInteger(report.timeEntriesUpdated),
       statusLabel: `sync-report-${report.status}`,
       sourceRows: (report.coverage?.source?.rows || []).map(row => ({ ...row,
         reasonLabel: `sync-source-${row.reason}`,

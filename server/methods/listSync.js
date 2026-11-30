@@ -251,7 +251,7 @@ Meteor.methods({
       startedAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }, {
       sort: { startedAt: -1, _id: -1 }, limit: 20,
       fields: { startedAt: 1, finishedAt: 1, status: 1, created: 1,
-        updated: 1, archived: 1, coverage: 1 },
+        updated: 1, archived: 1, timeEntriesUpdated: 1, coverage: 1 },
     }).fetchAsync();
     await access();
     return reports;

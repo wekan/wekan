@@ -472,6 +472,10 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(JSON.stringify(before)).not.toContain('Imported hours');
     expect(db.findOne('cards', { listId, syncExternalId: '1' })).toBeFalsy();
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, timeEntriesUpdated: 1 });
+    expect((await call(page, 'listSyncRunReports', listId))[0]).toMatchObject({ timeEntriesUpdated: 1 });
+    await page.locator('.js-list-sync-reports').click();
+    await page.locator('.list-sync-run-reports details summary').first().click();
+    await expect(page.locator('.sync-time-entries-updated')).toContainText('Time by day (1)');
     const card = db.findOne('cards', { listId, syncExternalId: '1' });
     expect(card.openProjectTimeEntries).toEqual([{ id: '1', hours: 1.5, date: '2028-02-29', note: 'Imported hours' }]);
     expect(db.find('timeEntries', { cardId: card._id })).toEqual([]);

@@ -18,7 +18,7 @@ async function withSyncRunReport(collection, list, work, { now = () => new Date(
     const result = await work(recordCoverage);
     const report = { finishedAt: now(), status: result?.error ? 'failed' : result?.skipped ? 'skipped' : result?.reviewOnly ? 'review-only' : 'completed' };
     if (report.status === 'completed') {
-      for (const key of ['created', 'updated', 'archived']) {
+      for (const key of ['created', 'updated', 'archived', 'timeEntriesUpdated']) {
         if (Number.isSafeInteger(result?.[key]) && result[key] >= 0) report[key] = result[key];
       }
     }
