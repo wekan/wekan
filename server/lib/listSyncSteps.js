@@ -105,12 +105,12 @@ async function durableRuleActionTypes({ boardId, readActions, readBoard, typeOf 
 // The card's Scrum planning and its revision only when the run maps planning
 // (models/lib/listSyncPlanning.js): the fetched cards then carry them.
 const SNAPSHOT_FIELDS = ['_id', 'boardId', 'listId', 'swimlaneId', 'title', 'description', 'spentTime', 'archived',
-  'archivedAt', 'dueAt', 'startAt', 'syncArchivedFromSourceAt', 'customFields', 'syncExternalId', 'syncSourceType', 'syncSourceKey', 'syncLastSource',
+  'archivedAt', 'dueAt', 'dueComplete', 'startAt', 'syncArchivedFromSourceAt', 'customFields', 'syncExternalId', 'syncSourceType', 'syncSourceKey', 'syncLastSource',
   'scrum', 'scrumRevision'];
 const PLANNING_SNAPSHOT_FIELDS = ['scrum', 'scrumRevision'];
 // Fields the direct path compares against its fetched snapshot before writing.
 const COMPARED_FIELDS = ['title', 'description', 'spentTime', 'archived', 'syncExternalId', 'syncSourceType',
-  'syncSourceKey', 'syncLastSource', 'dueAt', 'startAt', 'scrum', 'scrumRevision'];
+  'syncSourceKey', 'syncLastSource', 'dueAt', 'dueComplete', 'startAt', 'scrum', 'scrumRevision'];
 
 function durableSyncEligibility({ list, board, trigger, flags, ruleActionTypes, actorId }) {
   if (!['manual', 'scheduled'].includes(trigger)) return { eligible: false, reason: 'trigger' };

@@ -383,6 +383,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
 
 test('Planka List Sync writes selected card text and due dates and skips a moved card', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Original title', description: null, dueDate: '2028-02-29T06:45:00-03:00', isDueCompleted: true, commentsTotal: 0 };
   plankaWrites = [];
   movePlankaBeforeWrite = false;
@@ -394,7 +395,7 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
   await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → Planka');
   await expect(page.locator('[data-field="dueComplete"] .materialCheckBox')).toHaveClass(/is-checked/);
   try {
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     const card = db.findOne('cards', { listId, syncExternalId: '90' });
     expect(card).toMatchObject({ dueComplete: true, syncLastSource: { dueComplete: true } });
     expect(new Date(card.dueAt).toISOString()).toBe('2028-02-29T09:45:00.000Z');
@@ -406,7 +407,7 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
       body: { name: 'Edited title', description: '**Markdown**', dueDate: '2028-03-02T12:34:56.000Z', isDueCompleted: false }, authorization: 'Bearer session-token',
     }]);
     plankaCard.isDueCompleted = true;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(db.findOne('cards', { _id: card._id }).dueComplete).toBe(true);
     db.updateOne('cards', { _id: card._id }, { $set: { description: '' }, $unset: { dueAt: '' } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });

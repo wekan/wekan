@@ -228,3 +228,12 @@ test('durable Sync writes start date changes to date history', () => {
   assert.equal(plan.rows[0].newContent.field, 'startAt');
   assert.deepEqual(valueFromContent(plan.rows[0].newContent), startAt);
 });
+
+test('durable Sync records the Planka completion flag in date history', () => {
+  const change = { ...step, before: { ...step.before, dueComplete: true }, after: { ...step.before, dueComplete: false } };
+  const plan = prepareSyncFieldHistory({ ...options, step: change });
+  assert.equal(plan.rows.length, 1);
+  assert.equal(plan.rows[0].group, 'dates');
+  assert.equal(plan.rows[0].newContent.field, 'dueComplete');
+  assert.equal(valueFromContent(plan.rows[0].newContent), false);
+});

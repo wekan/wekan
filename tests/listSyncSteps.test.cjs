@@ -171,3 +171,18 @@ test('a concurrent custom-field edit prevents saving a stale mapped update', () 
     timeMappings: { originalEstimate: { localFieldId: 'hours' } }, now: new Date(),
   }), { code: 'sync-card-changed' });
 });
+
+test('a journaled Planka step compares and keeps a false completion flag', () => {
+  const before = card('a', { syncSourceType: 'planka', dueComplete: true, syncLastSource: { dueComplete: true } });
+  const build = stored => buildListSyncSteps({
+    creations: [], updates: [{ cardId: 'a', changes: { dueComplete: false, syncLastSource: { dueComplete: false } } }],
+    archives: [], fetched: [before], current: new Map([['a', stored]]), now: new Date(),
+  });
+  const [step] = build(before);
+  assert.equal(step.before.dueComplete, true);
+  assert.equal(step.after.dueComplete, false);
+  assert.doesNotThrow(() => validateStep(step));
+  assert.throws(() => build({ ...before, dueComplete: false }), { code: 'sync-card-changed' });
+  step.after.syncLastSource.dueComplete = 'false';
+  assert.throws(() => validateStep(step), /invalid-sync-operation-baseline-value/);
+});
