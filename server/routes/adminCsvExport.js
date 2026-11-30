@@ -18,6 +18,7 @@ import { attachmentDisposition } from '/models/lib/exportFilename';
 
 const { sendJsonResult, safeRoute } = require('/server/apiMiddleware');
 const { resolveClientKey } = require('/server/lib/loginAttemptThrottle');
+const { REASONS, sourceFor, summarize: summarizeLoginRefusals } = require('/models/lib/loginRefusals');
 const { isSiteAdmin } = require('/models/lib/tenantAdmin');
 const { recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
@@ -54,6 +55,17 @@ WebApp.handlers.get('/api/admin/export/:file', safeRoute(async function (req, re
       ...overview.inProgress.map(item => ({ section: 'in progress', id: item.kind })),
       ...overview.problems.map(({ id, count, severity }) => ({ section: 'problems', id, count, severity })),
     ];
+  } else if (match[1] === 'login-refusals') {
+    const rows = await collection('eventlog').aggregate([
+      { $match: { stream: 'security', source: { $in: Object.keys(REASONS).map(sourceFor) } } },
+      { $group: {
+        _id: '$source',
+        count: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$count', 0] }, 0] }, 1, '$count'] } },
+        firstAt: { $min: { $ifNull: ['$firstAt', '$at'] } },
+        at: { $max: '$at' },
+      } },
+    ]).toArray();
+    reportRows = summarizeLoginRefusals(rows.map(row => ({ ...row, source: row._id })));
   } else if (match[1] === 'data-health') {
     reportRows = await latestDataHealthCounts();
   } else if (match[1] === 'password-length') {

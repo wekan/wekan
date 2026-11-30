@@ -144,6 +144,8 @@ template(name="problemsSummary")
     //- still sees one generic message (models/lib/loginRefusals.js).
     if loginRefusals.length
       h2 {{_ 'login-refusals'}}
+      each loginRefusalCsvLinks
+        a.js-login-refusals-csv(href=url) {{_ labelKey}}
       table.admin-login-refusals
         tbody
           each loginRefusals

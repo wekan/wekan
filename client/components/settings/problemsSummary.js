@@ -97,6 +97,7 @@ Template.problemsSummary.helpers({
   areas() {
     return Template.instance().areas.get();
   },
+  loginRefusalCsvLinks() { return adminCsvLinks([{ name: 'login-refusals', labelKey: 'export-csv' }]); },
   loginRefusals() {
     return Template.instance().loginRefusals.get();
   },

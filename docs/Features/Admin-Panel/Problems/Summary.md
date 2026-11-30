@@ -59,6 +59,10 @@ not `isAdmin`. Organization administrators do not see it.
 
 ### Sign-in refusals (#6942)
 
+**Export CSV** downloads the reason code, refusal count and observation
+period for each reason. Account names and addresses are available in the
+on-screen diagnostics.
+
 When somebody could not sign in, **Sign-in refusals** says why: one row per
 reason - wrong password, no such account, account disabled, too many
 attempts, an incomplete request, and for LDAP: the directory refused the

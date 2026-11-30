@@ -178,3 +178,26 @@ test('Data health CSV includes zero-count checks without example IDs', async ({ 
     }
   }
 });
+
+test('Sign-in refusals CSV summarizes counts without account names or addresses', async ({ page, adminUser, user }) => {
+  const id = db.uid('csv-refusal');
+  const now = new Date();
+  try {
+    for (const [suffix, count] of [['first', 5], ['second', 7]]) {
+      db.insertOne('eventlog', { _id: `${id}-${suffix}`, stream: 'security', source: 'login:bad-password',
+        username: 'PRIVATE-REFUSAL-NAME', ip: '192.0.2.11', firstAt: now, at: now, count });
+    }
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/summary');
+    const url = new URL(await page.locator('.js-login-refusals-csv').getAttribute('href'), page.url());
+    const csv = await page.request.get(url.href);
+    expect(csv.ok()).toBeTruthy();
+    const body = await csv.text();
+    const row = body.split('\r\n').find(line => line.startsWith('bad-password,'));
+    expect(Number(row.split(',')[1])).toBeGreaterThanOrEqual(12);
+    expect(body).not.toContain('PRIVATE-REFUSAL-NAME');
+    expect(body).not.toContain('192.0.2.11');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally { db.deleteMany('eventlog', { _id: { $in: [`${id}-first`, `${id}-second`] } }); }
+});

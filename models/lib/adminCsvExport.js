@@ -119,6 +119,14 @@ const DATASETS = Object.freeze({
       ['last observed at', r => r.lastAt],
     ],
   },
+  'login-refusals': {
+    columns: [
+      ['reason', r => r.reason],
+      ['refusals', r => r.count],
+      ['first at', r => r.firstAt],
+      ['last at', r => r.at],
+    ],
+  },
   'data-health': {
     columns: [
       ['scan at', r => r.at],
