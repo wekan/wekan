@@ -242,6 +242,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f294f465648cde13b28bef9ee1c62d0a6071fbee">Show time rows only for the active source</a>. Thanks to xet7.</summary>
+
+Hide cached rows when Time by day is deselected, Sync is disabled, or the
+list moves to another source.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/188b6cbabf99962825a3654310c009876c119946">Mirror visible time entries on synced cards</a>. Thanks to xet7.</summary>
 
 Select Time by day to display completed OpenProject entries in the card's
