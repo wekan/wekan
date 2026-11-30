@@ -144,6 +144,24 @@ async function main() {
     assert.equal(parseOpenProject(out).tasks[0].spent_hours, 1.5);
     console.log('  ok - OpenProject remaining time imports, spent time exports and comes back');
   }
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const source = { id: 1, subject: 'Rollup', estimatedTime: 'PT1H',
+      derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100 };
+    const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
+    assert.equal(customFields['Estimated time (hours)'], 1);
+    assert.equal(customFields['Total remaining time (hours)'], 0);
+    const document = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+    const [row] = document._embedded.elements;
+    assert.equal(row.derivedEstimatedTime, 'PT7201S');
+    assert.equal(row.derivedRemainingTime, 'PT0S');
+    assert.equal(row.derivedPercentageDone, 100);
+    assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
+    assert.deepEqual(parseOpenProject([{ ...source, estimatedTime: null, derivedEstimatedTime: 'invalid',
+      derivedRemainingTime: null, derivedPercentageDone: 101 }]).tasks[0].custom_fields, {});
+    console.log('  ok - OpenProject descendant totals round-trip separately from own work');
+  }
+
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -10,6 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
+import { OPENPROJECT_ROLLUP_FIELDS, validOpenProjectRollup } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -348,7 +349,13 @@ export const formatters = {
       _links: { self: { href: `/api/v3/sprints/${sp.number}`, title: sp.name },
         status: { href: `urn:openproject-org:api:v3:sprints:status:${OPENPROJECT_SPRINT_STATUS[sp.state] || 'in_planning'}`,
           title: OPENPROJECT_SPRINT_TITLE[sp.state] || 'In planning' } } }));
-    const fieldNames = [...new Set(all.flatMap(i => Object.keys(i.customFields || {})))];
+    const rollupsByName = new Map(OPENPROJECT_ROLLUP_FIELDS.map(field => [field.name, field]));
+    const rollupOf = (item, name, value) => {
+      const field = rollupsByName.get(name);
+      return field && !item.customFieldTypes?.[name] && validOpenProjectRollup(value, field.duration) ? field : null;
+    };
+    const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
+      .filter(([name, value]) => !rollupOf(item, name, value)).map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption']]);
@@ -361,7 +368,13 @@ export const formatters = {
           const timeEntries = openProjectTimeEntries(i);
           const customValues = {};
           const customLinks = {};
+          const rollups = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
+            const rollup = rollupOf(i, name, value);
+            if (rollup) {
+              rollups[rollup.remote] = rollup.duration ? `PT${Math.round(value * 3600)}S` : value;
+              continue;
+            }
             const key = fieldKeys.get(name);
             const type = fieldTypes.get(name);
             if (type === 'dropdown') customLinks[key] = { title: value };
@@ -378,6 +391,7 @@ export const formatters = {
             ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
+            ...rollups,
             ...customValues,
             _links: {
               status: { title: i.listTitle },

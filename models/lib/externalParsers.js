@@ -1,4 +1,4 @@
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, isoDurationHours } from './openProjectDurations.js';
+import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, isoDurationHours, validOpenProjectRollup } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -549,6 +549,13 @@ export function parseOpenProject(data) {
     const remaining = isoDurationHours(wp.remainingTime);
     if (remaining !== undefined) custom[OPENPROJECT_TIME_FIELDS.remainingEstimate.name] = remaining;
     if (typeof wp.percentageDone === 'number') custom[OPENPROJECT_PROGRESS_FIELD.name] = wp.percentageDone;
+    for (const { remote, name, duration } of OPENPROJECT_ROLLUP_FIELDS) {
+      const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];
+      if (validOpenProjectRollup(value, duration)) {
+        custom[name] = value;
+        delete customTypes[name];
+      }
+    }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
     if (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0) {
       custom[STORY_POINTS_FIELD] = wp.storyPoints;

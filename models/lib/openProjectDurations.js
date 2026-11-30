@@ -14,4 +14,17 @@ function isoDurationHours(value, precision = 100) {
 
 const OPENPROJECT_PROGRESS_FIELD = { remote: 'percentageDone', name: 'Progress (%)' };
 
-module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, isoDurationHours };
+// Read-only OpenProject totals include the work package's descendants.
+const OPENPROJECT_ROLLUP_FIELDS = [
+  { remote: 'derivedEstimatedTime', name: 'Total estimated time (hours)', duration: true },
+  { remote: 'derivedRemainingTime', name: 'Total remaining time (hours)', duration: true },
+  { remote: 'derivedPercentageDone', name: 'Total progress (%)', duration: false },
+];
+
+function validOpenProjectRollup(value, duration) {
+  return Number.isFinite(value) && value >= 0 &&
+    (duration ? Number.isSafeInteger(Math.round(value * 3600)) : Number.isInteger(value) && value <= 100);
+}
+
+module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
+  isoDurationHours, validOpenProjectRollup };

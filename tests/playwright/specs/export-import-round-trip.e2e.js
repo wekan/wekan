@@ -181,3 +181,37 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
   }).filter(Boolean);
   expect(differ, 'each tool keeps what KEEPS says, no less and no more').toEqual([]);
 });
+
+test('OpenProject descendant totals survive import and export', async ({ request, user }) => {
+  const source = {
+    id: 24, subject: 'OpenProject totals', estimatedTime: 'PT1H', percentageDone: 25,
+    derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
+  };
+  const imported = await request.post('/api/boards/import/openproject', {
+    headers: headers(user.token), data: { board: { _embedded: { elements: [source] } }, membersMode: 'me' },
+  });
+  expect(imported.status()).toBe(200);
+  const { _id: boardId } = await imported.json();
+  expect(boardId).toBeTruthy();
+  try {
+    const card = db.findOne('cards', { boardId, title: source.subject });
+    const fields = db.find('customFields', { boardIds: boardId });
+    const values = Object.fromEntries(card.customFields.map(({ _id, value }) => [
+      fields.find(field => field._id === _id).name, value,
+    ]));
+    expect(values).toMatchObject({
+      'Estimated time (hours)': 1, 'Progress (%)': 25,
+      'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
+    });
+    const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(exported.status()).toBe(200);
+    const { _embedded: { elements } } = await exported.json();
+    expect(elements).toHaveLength(1);
+    expect(elements[0]).toMatchObject({
+      derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
+    });
+  } finally {
+    db.deleteMany('customFields', { boardIds: boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

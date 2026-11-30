@@ -24,6 +24,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
       spentTime: mapped('spentTime', true), estimatedTime: mapped(timeMappings.originalEstimate ? 'originalEstimate' : 'custom_fields', true),
       remainingTime: mapped(timeMappings.remainingEstimate ? 'remainingEstimate' : 'custom_fields', true), percentageDone: mapped(timeMappings.progress ? 'progress' : 'custom_fields'),
+      derivedEstimatedTime: mapped('custom_fields', true), derivedRemainingTime: mapped('custom_fields', true),
+      derivedPercentageDone: mapped('custom_fields'),
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
       _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
