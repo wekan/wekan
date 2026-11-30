@@ -362,7 +362,12 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
   const [alpha, beta, gamma] = ['Alpha Card', 'Beta Card', 'Gamma Card']
     .map(title => db.findOne('cards', { boardId: board.boardId, title }));
   const lane = db.uid('export-lane');
+  const emptyList = db.uid('export-empty-list');
+  const emptyLane = db.uid('export-empty-lane');
   db.insertOne('swimlanes', { _id: lane, boardId: board.boardId, title: 'Other lane', archived: false, sort: 2 });
+  db.insertOne('swimlanes', { _id: emptyLane, boardId: board.boardId, title: 'Empty lane', archived: false, sort: 3 });
+  db.insertOne('lists', { _id: emptyList, boardId: board.boardId, title: 'Empty column', archived: false, sort: 9,
+    wipLimit: { value: 3, enabled: true, soft: false } });
   db.updateOne('cards', { _id: beta._id }, { $set: { swimlaneId: lane } });
   const modifiedAt = '2028-03-04T13:45:00.000Z';
   const limitedList = db.findOne('lists', { _id: alpha.listId });
@@ -411,5 +416,15 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
       expect(updated).toBe(fields === 'dates' ? modifiedAt : undefined);
     }
     expect((await request.get(`${url}&cardId=bad%20id`)).status()).toBe(400);
+    if (format === 'kanboard') {
+      const emptyColumn = await request.get(`${url}&listId=${emptyList}`);
+      expect(emptyColumn.status()).toBe(200);
+      expect(await emptyColumn.json()).toMatchObject({
+        columns: [{ title: 'Empty column', task_limit: 3 }], tasks: [],
+      });
+      const emptySwimlane = await request.get(`${url}&swimlaneId=${emptyLane}`);
+      expect(emptySwimlane.status()).toBe(200);
+      expect(await emptySwimlane.json()).toMatchObject({ swimlanes: [{ name: 'Empty lane' }], tasks: [] });
+    }
   }
 });

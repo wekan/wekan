@@ -334,6 +334,12 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       expect.objectContaining({ title: 'Work', wipLimit: { value: 4, enabled: true, soft: false } }),
       expect.objectContaining({ title: 'Empty Kanboard list', wipLimit: { value: 2, enabled: true, soft: false } }),
     ]));
+    const emptyKanboardLane = { tasks: [], swimlanes: [{ name: 'Imported empty Kanboard lane' }] };
+    const swimlaneScope = { boardId: scope.boardId, swimlaneId: target.swimlaneId };
+    expect(await page.evaluate(({ swimlaneScope, emptyKanboardLane }) =>
+      Meteor.callAsync('importScoped', swimlaneScope, emptyKanboardLane, null),
+    { swimlaneScope, emptyKanboardLane })).toMatchObject({ swimlanes: 1, cards: 0 });
+    expect(db.findOne('swimlanes', { boardId: scope.boardId, title: 'Imported empty Kanboard lane' })).toBeTruthy();
     expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
       text: 'Source author: Mapped note', userId: jira.userId,
     });

@@ -191,6 +191,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(attachments.length ? { attachments: attachments.filter(att => att.meta && att.meta.cardId === c._id)
         .map(att => ({ id: att._id, name: att.name, size: att.size, type: att.type })) } : {}),
       listId: c.listId,
+      ...(format === 'kanboard' ? { swimlaneId: c.swimlaneId } : {}),
       title: c.title,
       description: light ? '' : c.description || '',
       listTitle: listById[c.listId] || '',
@@ -315,9 +316,13 @@ export async function buildExternalExport(boardId, format, fields, cardSelector)
   const collected = await collect(boardId, fields, format, undefined, false, cardSelector);
   if (cardSelector && format === 'kanboard') {
     const listIds = new Set(collected.items.map(item => item.listId));
-    const laneTitles = new Set(collected.items.map(item => item.swimlaneTitle));
+    const laneIds = new Set(collected.items.map(item => item.swimlaneId));
+    // An explicitly selected container belongs in the document even when
+    // there are no cards. The collections below already belong to this board.
+    if (cardSelector.listId) listIds.add(cardSelector.listId);
+    if (cardSelector.swimlaneId) laneIds.add(cardSelector.swimlaneId);
     collected.lists = collected.lists.filter(list => listIds.has(list._id));
-    collected.swimlanes = collected.swimlanes.filter(lane => laneTitles.has(lane.title));
+    collected.swimlanes = collected.swimlanes.filter(lane => laneIds.has(lane._id));
   }
   const formatted = formatter(collected);
   if (typeof formatted !== 'string') return secureTransfer(formatted, context);

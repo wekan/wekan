@@ -114,6 +114,12 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   const swimlanes = new Map();
+  if (source.key === 'kanboard' && includeLists && document.swimlanes?.length) {
+    for (const { name } of parsed.swimlanes) {
+      if (!name || swimlanes.has(name)) continue;
+      swimlanes.set(name, { _id: `lane-${swimlanes.size + 1}`, title: name });
+    }
+  }
   const labels = new Map();
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings;
