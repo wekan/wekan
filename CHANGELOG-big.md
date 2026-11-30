@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Microsoft To Do**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5911d62975b2a370c122dd00bbfa19f030fc5447">Write synced task titles and descriptions back</a>. Thanks to xet7.</summary>
+
+Enable WeKan → Microsoft To Do with a Graph Tasks.ReadWrite token to
+send changes to selected task text. Source links stay separate from
+the description, and edits on both sides remain Sync conflicts.
+
+</details>
+
 **Google Tasks**
 
 <details>
