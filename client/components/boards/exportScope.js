@@ -315,7 +315,7 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'quire', icon: 'fa-sitemap', label: 'Quire', path: 'export/quire', ext: 'csv', scopes: BOARD_ONLY },
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv', scopes: BOARD_ONLY },
       ...[
-        ['trello', 'Trello'], ['deck', 'NextCloud Deck'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
+        ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
         ['gitea', 'Gitea'], ['forgejo', 'Forgejo'], ['asana', 'Asana'],
         ['zenkit', 'Zenkit'], ['taiga', 'Taiga'],
       ].map(([format, label]) => ({

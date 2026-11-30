@@ -60,7 +60,7 @@ template(name="exportScopeBody")
         if canImport
           p.quiet {{_ 'import-here-instruction'}}
           label
-            | Jira / OpenProject — {{_ 'import-members-mode-heading'}}
+            | {{scopedJsonFormatNames}} — {{_ 'import-members-mode-heading'}}
             select.js-scoped-import-people-mode
               option(value="") —
               option(value="me") {{_ 'import-members-mode-me'}}

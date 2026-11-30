@@ -1,4 +1,4 @@
-import { parseJira, parseOpenProject } from './externalParsers.js';
+import { parseJira, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
@@ -60,6 +60,16 @@ function openProjectTasks(document) {
   return parseOpenProject(document);
 }
 
+function deckTasks(document) {
+  const stacks = document.board?.stacks ?? document.stacks;
+  if (!Array.isArray(stacks) || !stacks.every(stack => stack && typeof stack.title === 'string' &&
+      (stack.cards === undefined || (Array.isArray(stack.cards) &&
+        stack.cards.every(card => card && typeof card.title === 'string'))))) {
+    throw new Error('Invalid Nextcloud Deck stack collection');
+  }
+  return parseNextcloudDeck(document);
+}
+
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
@@ -70,12 +80,12 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
-  const openProject = jira ? null : openProjectTasks(document);
-  const tasks = jira ? jiraTasks(document, includeScrum, planning) : openProject.tasks;
+  const parsed = jira ? null : source.key === 'deck' ? deckTasks(document) : openProjectTasks(document);
+  const tasks = jira ? jiraTasks(document, includeScrum, planning) : parsed.tasks;
   if (previewPeople) return { people: includePeople
     ? importedPeople(tasks.map(task => ({ ...task, comments: [] })), { includeWorklogs: includeDates })
     : [] };
-  const transfer = includeScrum && (jira ? planning?.transfer : openProject.scrumTransfer);
+  const transfer = includeScrum && (jira ? planning?.transfer : parsed.scrumTransfer);
   const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
   for (const [index, task] of tasks.entries()) {
@@ -85,7 +95,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const lists = new Map();
   const labels = new Map();
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);
-  const warnings = jira ? jiraPageWarnings(document) : openProject.warnings;
+  const warnings = jira ? jiraPageWarnings(document) : parsed.warnings;
   const links = planImportedLinks(tasks.map(task => ({
     ref: task.ref,
     parent_ref: includeSubtasks ? task.parent_ref : undefined,
@@ -97,7 +107,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const unsupported = [
     ...fieldLosses,
     ...links.unsupported,
-    ...(jira ? tasks.flatMap(task => task.unsupported) : openProject.unsupported),
+    ...(jira ? tasks.flatMap(task => task.unsupported) : parsed.unsupported),
   ];
   const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
   const fieldIds = new Map(customFields.map(field => [field.name, field._id]));
@@ -135,7 +145,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       const value = typeof tag === 'string' ? tag : tag?.name;
       const name = typeof value === 'string' ? value.trim() : '';
       if (!name) continue;
-      if (!labels.has(name)) labels.set(name, { _id: `label-${labels.size + 1}`, name });
+      if (!labels.has(name)) labels.set(name, { _id: `label-${labels.size + 1}`, name,
+        color: typeof tag === 'object' && typeof tag.color === 'string' && /^[0-9a-f]{6}$/i.test(tag.color)
+          ? `#${tag.color}` : tag?.color });
       labelIds.push(labels.get(name)._id);
     }
     cards.push({
@@ -146,6 +158,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified),
+      endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
@@ -164,7 +177,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   }
   return { externalSource: source.key, cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
     importWarnings: warnings, importUnsupported: unsupported,
-    ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : openProject.scrumLosses || []).length } : {}),
+    ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : parsed.scrumLosses || []).length } : {}),
     ...(transfer ? { scrumTransfer: normalizeScrumTransfer(transfer), scrumCardRefs: jira ? references : null } : {}),
     swimlanes: cards.length ? [{ _id: 'lane-1', title: 'Default' }] : [] };
 }

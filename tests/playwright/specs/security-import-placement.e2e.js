@@ -146,7 +146,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       });
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
-    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject), ZIP (WeKan)');
+    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck), ZIP (WeKan)');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
@@ -307,6 +307,17 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       ['people', 'dates'], null, { mapping: [{ source: 'OP logger', userId }] }),
     { scope, opTime, userId: user2.id })).toMatchObject({ cards: 1 });
     expect(time(card('OpenProject mapped time')._id)).toContainEqual(expect.objectContaining({ hours: 1, userId: user2.id }));
+    const deck = { title: 'Deck board', stacks: [{ title: 'Deck stack', cards: [{
+      title: 'Scoped Deck card', description: 'Deck notes', duedate: '2028-03-05T12:00:00Z',
+      done: '2028-03-06T12:00:00Z', labels: [{ title: 'Deck label', color: '0082c9' }],
+      comments: [{ message: 'Deck comment', actorId: 'deck-author' }],
+    }, { title: 'Scoped archived Deck card', archived: true }] }] };
+    expect(await upload(deck)).toMatchObject({ cards: 2, comments: 1 });
+    const deckCard = card('Scoped Deck card');
+    expect(deckCard).toMatchObject({ listId: target.listId, dueComplete: true, endAt: '2028-03-06T12:00:00.000Z' });
+    expect(card('Scoped archived Deck card').archived).toBe(true);
+    expect(db.findOne('boards', { _id: scope.boardId }).labels)
+      .toContainEqual(expect.objectContaining({ _id: deckCard.labelIds[0], name: 'Deck label', color: '#0082c9' }));
     expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
       text: 'Source author: Mapped note', userId: jira.userId,
     });

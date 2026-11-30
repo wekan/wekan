@@ -338,7 +338,7 @@ class ScopedImporter {
       if (!listId || !swimlaneId) continue;
 
       const toCreate = {
-        archived: false,
+        archived: this._externalSource === 'deck' && card.archived === true,
         boardId: board._id,
         listId,
         swimlaneId,
@@ -379,6 +379,7 @@ class ScopedImporter {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
+        if (this._externalSource === 'deck' && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
         if (typeof card.isOvertime === 'boolean') toCreate.isOvertime = card.isOvertime;
       }
       if (this.hasField('voting') && isPlainObject(card.vote)) toCreate.vote = card.vote;
