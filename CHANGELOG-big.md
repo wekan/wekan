@@ -271,6 +271,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cd88d297c2f7d5f2ed705afce829cc21846b0a35">Preserve OpenProject journal details through List Sync</a>. Thanks to xet7.</summary>
+
+List Sync retains the boundaries of public journal changes so they export
+as separate OpenProject activity details.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2f3daa07c9816cf11838585197fc38b3481b4522">Preserve OpenProject journal details in JSON exports</a>. Thanks to xet7.</summary>
 
 New imports retain journal detail boundaries so JSON export can restore
