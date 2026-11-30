@@ -752,8 +752,20 @@ function visibleOpenProjectTimeEntries(card) {
   }
 }
 
+const OPENPROJECT_ENTRY_PAGE_SIZE = 50;
+
 Template.cardFieldSectionTime.onCreated(function () {
   this.timeEntriesExport = new ReactiveVar(null);
+  this.timeEntriesBrowse = new ReactiveVar(null);
+  this.autorun(() => {
+    const card = Template.currentData();
+    const list = card?.list?.();
+    const key = card && Utils.canModifyCard(card) && visibleOpenProjectTimeEntries(card).length
+      ? JSON.stringify([card._id, card.syncSourceKey, list?.syncRevision]) : null;
+    if (this.timeEntriesBrowseKey === key) return;
+    this.timeEntriesBrowseKey = key;
+    this.timeEntriesBrowse.set(null);
+  });
 });
 Template.cardFieldSectionTime.helpers({
   canExportOpenProjectTimeEntries() {
@@ -768,12 +780,54 @@ Template.cardFieldSectionTime.helpers({
   visibleOpenProjectTimeEntries() {
     return visibleOpenProjectTimeEntries(this);
   },
+  openProjectBrowsePage() {
+    const state = Template.instance().timeEntriesBrowse.get();
+    if (!state?.entries) return null;
+    const total = state.entries.length;
+    const end = Math.min(total, state.offset + OPENPROJECT_ENTRY_PAGE_SIZE);
+    return {
+      rows: state.entries.slice(state.offset, end),
+      start: total ? state.offset + 1 : 0, end, total,
+      previousDisabled: state.offset === 0, nextDisabled: end >= total,
+    };
+  },
+  openProjectBrowseLoading() {
+    return Template.instance().timeEntriesBrowse.get()?.loading;
+  },
+  openProjectBrowseError() {
+    return Template.instance().timeEntriesBrowse.get()?.error;
+  },
   openProjectTimeEntryTotal() {
     return this.openProjectTimeEntries.length + this.openProjectTimeEntriesOmitted;
   },
 });
 
 Template.cardFieldSectionTime.events({
+  async 'click .js-browse-openproject-time-entries'(event, instance) {
+    event.preventDefault();
+    if (instance.timeEntriesBrowse.get()?.loading) return;
+    const pending = { loading: true };
+    instance.timeEntriesBrowse.set(pending);
+    try {
+      const entries = await Meteor.callAsync('browseOpenProjectCardTimeEntries', this._id);
+      if (instance.view.isDestroyed || instance.timeEntriesBrowse.get() !== pending) return;
+      instance.timeEntriesBrowse.set({ entries, offset: entries.length > 500 ? 500 : 0 });
+    } catch {
+      if (!instance.view.isDestroyed && instance.timeEntriesBrowse.get() === pending) {
+        instance.timeEntriesBrowse.set({ error: true });
+      }
+    }
+  },
+  'click .js-openproject-time-entries-close'(event, instance) {
+    instance.timeEntriesBrowse.set(null);
+  },
+  'click .js-openproject-time-entries-page'(event, instance) {
+    const state = instance.timeEntriesBrowse.get();
+    if (!state?.entries) return;
+    const delta = Number(event.currentTarget.dataset.direction) * OPENPROJECT_ENTRY_PAGE_SIZE;
+    const offset = state.offset + delta;
+    if (offset >= 0 && offset < state.entries.length) instance.timeEntriesBrowse.set({ ...state, offset });
+  },
   async 'click .js-export-openproject-time-entries'(event, instance) {
     event.preventDefault();
     if (instance.timeEntriesExport.get() === 'loading') return;

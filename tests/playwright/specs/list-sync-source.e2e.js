@@ -591,6 +591,18 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(csv.trimEnd().split('\r\n')).toHaveLength(503);
     expect(csv).toContain("3,2028-02-28,1,,'=1+1");
     expect(csv).toContain('Imported hours');
+    await entry.locator('.js-browse-openproject-time-entries').click();
+    await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 501–502 of 502');
+    await expect(entry.locator('li')).toHaveCount(2);
+    await expect(entry.locator('li').last()).toContainText('=1+1');
+    await expect(entry.locator('[data-direction="1"]')).toBeDisabled();
+    await entry.locator('[data-direction="-1"]').click();
+    await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 451–500 of 502');
+    await expect(entry.locator('li')).toHaveCount(50);
+    await entry.locator('[data-direction="1"]').click();
+    await expect(entry.locator('li')).toHaveCount(2);
+    await entry.locator('.js-openproject-time-entries-close').click();
+    await expect(entry.locator('.openproject-time-entry-count')).toHaveText('Showing 500 of 502');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
     openProjectTimeMode = 'forbidden';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });

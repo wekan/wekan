@@ -53,6 +53,40 @@ async function assertConflictAccess(userId, boardId) {
   return assignedOnlyCardScope(board, userId);
 }
 
+async function readOpenProjectCardEntries(userId, cardId) {
+  if (!userId) throw new Meteor.Error('not-authorized');
+  const access = async () => {
+    const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null, syncSourceType: 'openproject' });
+    if (!card) throw new Meteor.Error('not-authorized');
+    const board = await assertWriteAccess(userId, card.boardId);
+    const list = await Lists.findOneAsync({ _id: card.listId, boardId: card.boardId, archived: { $ne: true } });
+    const source = list?.syncSource;
+    if (!list || !listCan(board, list, userId, 'write') || !assignedOnlyAllowsCard(board, userId, card) ||
+        source?.type !== 'openproject' || source.enabled === false || !source.fields?.includes('timeEntries') ||
+        !list.syncRevision || syncSourceKey(source) !== card.syncSourceKey) {
+      throw new Meteor.Error('not-authorized');
+    }
+    return { card, list, source };
+  };
+  const { card, list, source } = await access();
+  const credential = await readSyncCredential(ListSyncCredentials, list);
+  if (credential?.sourceKey !== card.syncSourceKey) throw new Meteor.Error('not-authorized');
+  let rows;
+  try {
+    rows = await fetchOpenProjectCardTimeEntries(source, credential, card.syncExternalId);
+  } catch {
+    throw new Meteor.Error('sync-time-entries-unavailable');
+  }
+  const current = await access();
+  if (current.card.syncSourceKey !== card.syncSourceKey || current.card.syncExternalId !== card.syncExternalId ||
+      current.list._id !== list._id || current.list.syncRevision !== list.syncRevision ||
+      current.list.syncCredentialIncarnation !== list.syncCredentialIncarnation) {
+    throw new Meteor.Error('sync-source-changed');
+  }
+  return openProjectTimeEntriesByPackage(rows, [{ externalId: card.syncExternalId }], Infinity)
+    .get(String(card.syncExternalId)).entries;
+}
+
 Meteor.methods({
   // Configure (or clear) a list's sync source. `token`/`username` are stored
   // separately in ListSyncCredentials; pass `token: null` to leave a
@@ -260,39 +294,14 @@ Meteor.methods({
     return reports;
   },
 
+  async browseOpenProjectCardTimeEntries(cardId) {
+    check(cardId, String);
+    return readOpenProjectCardEntries(this.userId, cardId);
+  },
+
   async exportOpenProjectCardTimeEntries(cardId) {
     check(cardId, String);
-    if (!this.userId) throw new Meteor.Error('not-authorized');
-    const access = async () => {
-      const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null, syncSourceType: 'openproject' });
-      if (!card) throw new Meteor.Error('not-authorized');
-      const board = await assertWriteAccess(this.userId, card.boardId);
-      const list = await Lists.findOneAsync({ _id: card.listId, boardId: card.boardId, archived: { $ne: true } });
-      const source = list?.syncSource;
-      if (!list || !listCan(board, list, this.userId, 'write') || !assignedOnlyAllowsCard(board, this.userId, card) ||
-          source?.type !== 'openproject' || source.enabled === false || !source.fields?.includes('timeEntries') ||
-          !list.syncRevision || syncSourceKey(source) !== card.syncSourceKey) {
-        throw new Meteor.Error('not-authorized');
-      }
-      return { card, list, source };
-    };
-    const { card, list, source } = await access();
-    const credential = await readSyncCredential(ListSyncCredentials, list);
-    if (credential?.sourceKey !== card.syncSourceKey) throw new Meteor.Error('not-authorized');
-    let rows;
-    try {
-      rows = await fetchOpenProjectCardTimeEntries(source, credential, card.syncExternalId);
-    } catch {
-      throw new Meteor.Error('sync-time-entries-unavailable');
-    }
-    const current = await access();
-    if (current.card.syncSourceKey !== card.syncSourceKey || current.card.syncExternalId !== card.syncExternalId ||
-        current.list._id !== list._id || current.list.syncRevision !== list.syncRevision ||
-        current.list.syncCredentialIncarnation !== list.syncCredentialIncarnation) {
-      throw new Meteor.Error('sync-source-changed');
-    }
-    const entries = openProjectTimeEntriesByPackage(rows, [{ externalId: card.syncExternalId }], Infinity)
-      .get(String(card.syncExternalId)).entries;
+    const entries = await readOpenProjectCardEntries(this.userId, cardId);
     return csvLine(['ID', 'Date', 'Hours', 'Author', 'Note']) +
       entries.map(entry => csvLine([entry.id, entry.date, entry.hours, entry.author, entry.note])).join('');
   },
@@ -324,5 +333,5 @@ DDPRateLimiter.addRule({ type: 'method', name: 'listSyncRunReports',
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',
   connectionId: () => true }, 10, 10000);
 
-DDPRateLimiter.addRule({ type: 'method', name: 'exportOpenProjectCardTimeEntries',
+DDPRateLimiter.addRule({ type: 'method', name: name => ['exportOpenProjectCardTimeEntries', 'browseOpenProjectCardTimeEntries'].includes(name),
   connectionId: () => true }, 3, 10000);

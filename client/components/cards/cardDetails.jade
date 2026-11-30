@@ -628,22 +628,25 @@ template(name="cardFieldSectionTime")
       if visibleOpenProjectTimeEntries.length
         .card-details-item.openproject-time-entries
           h3.card-details-item-title OpenProject · {{_ 'time-entries'}}
-          if openProjectTimeEntriesOmitted
-            p.openproject-time-entry-count {{_ 'showing'}} {{visibleOpenProjectTimeEntries.length}} {{_ 'of'}} {{openProjectTimeEntryTotal}}
-          if canExportOpenProjectTimeEntries
-            button.js-export-openproject-time-entries(type="button" disabled=timeEntriesExportBusy) {{_ 'export-csv'}}
-            if timeEntriesExportFailed
-              p.error(role="alert") {{_ 'error'}}
-          ul.time-entry-list
-            each entry in visibleOpenProjectTimeEntries
-              li
-                if entry.date
-                  span.time-entry-date {{entry.date}}
-                span.time-entry-hours {{entry.hours}} {{_ 'workload-hours-short'}}
-                if entry.author
-                  span.time-entry-who {{entry.author}}
-                if entry.note
-                  span.time-entry-note {{entry.note}}
+          with openProjectBrowsePage
+            p.openproject-time-entry-count {{_ 'showing'}} {{start}}–{{end}} {{_ 'of'}} {{total}}
+            button.js-openproject-time-entries-page(type="button" data-direction="-1" disabled=previousDisabled) {{_ 'previous'}}
+            button.js-openproject-time-entries-page(type="button" data-direction="1" disabled=nextDisabled) {{_ 'next'}}
+            button.js-openproject-time-entries-close(type="button") {{_ 'close'}}
+            +openProjectTimeEntryRows(entries=rows)
+          else
+            if openProjectTimeEntriesOmitted
+              p.openproject-time-entry-count {{_ 'showing'}} {{visibleOpenProjectTimeEntries.length}} {{_ 'of'}} {{openProjectTimeEntryTotal}}
+            if canExportOpenProjectTimeEntries
+              button.js-browse-openproject-time-entries(type="button" disabled=openProjectBrowseLoading) {{_ 'view-all'}}
+              button.js-export-openproject-time-entries(type="button" disabled=timeEntriesExportBusy) {{_ 'export-csv'}}
+              if openProjectBrowseLoading
+                p(role="status") {{_ 'loading'}}
+              if openProjectBrowseError
+                p.error(role="alert") {{_ 'error'}}
+              if timeEntriesExportFailed
+                p.error(role="alert") {{_ 'error'}}
+            +openProjectTimeEntryRows(entries=visibleOpenProjectTimeEntries)
       each field in orderedTimeFields
         if $eq field "spentTime"
           if currentBoard.allowsSpentTime
@@ -1927,3 +1930,15 @@ template(name="cardDrawingPopup")
             rect.card-drawing-resize-handle.js-drawing-resize-handle(x=hx y=hy width=size height=size)
               title {{_ 'card-drawing-resize'}}
         span.card-drawing-canvas-resize.js-drawing-canvas-resize(role="separator" tabindex="0" title="{{_ 'card-drawing-resize-canvas'}}" aria-label="{{_ 'card-drawing-resize-canvas'}}")
+
+template(name="openProjectTimeEntryRows")
+  ul.time-entry-list
+    each entry in entries
+      li
+        if entry.date
+          span.time-entry-date {{entry.date}}
+        span.time-entry-hours {{entry.hours}} {{_ 'workload-hours-short'}}
+        if entry.author
+          span.time-entry-who {{entry.author}}
+        if entry.note
+          span.time-entry-note {{entry.note}}
