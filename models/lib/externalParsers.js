@@ -496,7 +496,9 @@ export function parseOpenProject(data) {
     });
   });
   const unsupported = [];
-  const warnings = [];
+  const warnings = data.timeEntriesUnavailable === true ? [{
+    path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
+  }] : [];
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;

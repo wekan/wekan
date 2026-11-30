@@ -9,12 +9,13 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function collection(get, path, filters = [], onPage) {
+async function collection(get, path, filters = [], onPage, sortBy) {
   const elements = [];
   const seen = new Set();
   let total;
   for (let offset = 1; offset <= MAX_PAGES; offset += 1) {
     const query = new URLSearchParams({ offset, pageSize: PAGE_SIZE, filters: JSON.stringify(filters) });
+    if (sortBy) query.set('sortBy', JSON.stringify(sortBy));
     const page = await get(`${path}?${query}`);
     const rows = page?._embedded?.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(page.total) || page.total < 0 ||
@@ -43,6 +44,15 @@ async function optionalCollection(get, path, filters) {
     if (![403, 404].includes(error.status)) throw error;
     return undefined;
   }
+}
+
+export function readOpenProjectTimeEntries(get, projectId) {
+  const id = String(projectId);
+  if (!/^[1-9]\d*$/.test(id)) throw new Error('Invalid OpenProject time entry project ID');
+  return collection(get, '/api/v3/time_entries', [
+    { project_id: { operator: '=', values: [id] } },
+    { entity_type: { operator: '=', values: ['WorkPackage'] } },
+  ], undefined, [['id', 'asc']]);
 }
 
 async function readWorkPackageDetails(get, workPackage, fields, requireComplete) {
@@ -190,14 +200,20 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const timeEntries = (!fields?.length || fields.includes('dates')) && await optionalCollection(get, '/api/v3/time_entries', [
-    { project_id: { operator: '=', values: [id] } },
-    { entity_type: { operator: '=', values: ['WorkPackage'] } },
-  ]);
+  let timeEntries, timeEntriesUnavailable;
+  if (!fields?.length || fields.includes('dates')) {
+    try {
+      timeEntries = await readOpenProjectTimeEntries(get, id);
+    } catch (error) {
+      if (![403, 404].includes(error.status)) throw error;
+      timeEntriesUnavailable = true;
+    }
+  }
   const planning = !fields?.length || fields.includes('scrum');
   const [versions, sprints] = planning
     ? await Promise.all(['version', 'sprint'].map(kind => readOpenProjectPlanning(get, elements, kind))) : [[], []];
-  return { _links: { self: { title: project.name } }, _embedded: {
+  return { _links: { self: { title: project.name } },
+    ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),
     ...(timeEntries ? { timeEntries } : {}),

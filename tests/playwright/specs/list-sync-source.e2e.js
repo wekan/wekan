@@ -64,6 +64,10 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/time_entries') {
+      if (url.searchParams.get('sortBy') !== '[["id","asc"]]') {
+        res.writeHead(400).end();
+        return;
+      }
       const entity = { href: '/api/v3/work_packages/1' };
       const elements = [
         { id: 1, hours: 'PT1H30M', spentOn: '2028-02-29', comment: { raw: 'Imported hours' }, _links: { entity } },
