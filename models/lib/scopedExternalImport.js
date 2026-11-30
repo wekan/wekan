@@ -104,6 +104,15 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     if (key && !references.has(key)) references.set(key, jira ? `card-${index + 1}` : taskCardId(index));
   }
   const lists = new Map();
+  if (source.key === 'kanboard' && includeLists) {
+    for (const column of parsed.columns) {
+      if (!column.title || lists.has(column.title)) continue;
+      const limit = column.task_limit;
+      lists.set(column.title, { _id: `list-${lists.size + 1}`, title: column.title,
+        ...(Number.isSafeInteger(limit) && limit > 0 ? { wipLimit: limit } : {}),
+      });
+    }
+  }
   const swimlanes = new Map();
   const labels = new Map();
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);

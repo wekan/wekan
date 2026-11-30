@@ -318,7 +318,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(card('Scoped archived Deck card').archived).toBe(true);
     expect(db.findOne('boards', { _id: scope.boardId }).labels)
       .toContainEqual(expect.objectContaining({ _id: deckCard.labelIds[0], name: 'Deck label', color: '#0082c9' }));
-    const kanboard = { columns: [{ id: 1, title: 'Work' }], swimlanes: [{ id: 1, name: 'Kanboard lane' }],
+    const kanboard = { columns: [{ id: 1, title: 'Work', task_limit: 4 }, { id: 2, title: 'Empty Kanboard list', task_limit: 2 }],
+      swimlanes: [{ id: 1, name: 'Kanboard lane' }],
       tasks: [{ id: 1, title: 'Scoped Kanboard task', column_id: 1, swimlane_id: 1,
         time_spent: 2, date_completed: '2028-03-06T12:00:00Z',
         subtasks: [{ title: 'Step', status: 2 }] }] };
@@ -326,6 +327,13 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const kanboardCard = card('Scoped Kanboard task');
     expect(kanboardCard).toMatchObject({ listId: target.listId, spentTime: 2, endAt: '2028-03-06T12:00:00.000Z' });
     expect(db.findOne('checklistItems', { cardId: kanboardCard._id })).toMatchObject({ title: 'Step', isFinished: true });
+    expect(await page.evaluate(({ listScope, kanboard }) => Meteor.callAsync('importScoped', listScope, kanboard, null),
+      { listScope, kanboard })).toMatchObject({ lists: 2, cards: 1 });
+    const lists = db.find('lists', { boardId: scope.boardId, title: { $in: ['Work', 'Empty Kanboard list'] } });
+    expect(lists).toEqual(expect.arrayContaining([
+      expect.objectContaining({ title: 'Work', wipLimit: { value: 4, enabled: true, soft: false } }),
+      expect.objectContaining({ title: 'Empty Kanboard list', wipLimit: { value: 2, enabled: true, soft: false } }),
+    ]));
     expect(db.findOne('card_comments', { cardId: assignedCard._id })).toMatchObject({
       text: 'Source author: Mapped note', userId: jira.userId,
     });

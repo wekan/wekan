@@ -365,6 +365,8 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
   db.insertOne('swimlanes', { _id: lane, boardId: board.boardId, title: 'Other lane', archived: false, sort: 2 });
   db.updateOne('cards', { _id: beta._id }, { $set: { swimlaneId: lane } });
   const modifiedAt = '2028-03-04T13:45:00.000Z';
+  const limitedList = db.findOne('lists', { _id: alpha.listId });
+  db.updateOne('lists', { _id: alpha.listId }, { $set: { wipLimit: { value: 4, enabled: true, soft: false } } });
   db.updateOne('cards', { _id: alpha._id }, { $set: {
     cardDependencies: [{ cardId: beta._id, type: 'blocks' }], modifiedAt: new Date(modifiedAt),
   } });
@@ -396,6 +398,9 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
           : format === 'deck' ? payload.stacks.flatMap(stack => stack.cards.map(row => row.title))
             : payload.tasks.map(row => row.title);
       expect(titles.sort()).toEqual([...expected].sort());
+      if (format === 'kanboard' && scope === `&cardId=${alpha._id}`) {
+        expect(payload.columns).toEqual([{ title: limitedList.title, task_limit: 4 }]);
+      }
       if (scope) expect(JSON.stringify(payload)).not.toMatch(/"issuelinks"|"relations"/);
     }
     for (const fields of ['jira', 'openproject'].includes(format) ? ['dates', 'description'] : []) {

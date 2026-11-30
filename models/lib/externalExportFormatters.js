@@ -378,7 +378,10 @@ export const formatters = {
     const links = kanboardTaskLinks(items);
     return {
       board: { name: board.title },
-      columns: lists.map(l => ({ title: l.title })),
+      columns: lists.map(l => ({ title: l.title,
+        ...(l.wipLimit?.enabled && !l.wipLimit.soft && Number.isSafeInteger(l.wipLimit.value) && l.wipLimit.value > 0
+          ? { task_limit: l.wipLimit.value } : {}),
+      })),
       swimlanes: swimlanes.map(s => ({ name: s.title })),
       tasks: items.map((i, index) => ({
         id: index + 1,

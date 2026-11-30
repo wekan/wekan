@@ -275,6 +275,8 @@ class ScopedImporter {
         ...(list.color ? { color: list.color } : {}),
         ...(typeof list.width === 'number' ? { width: list.width } : {}),
         ...(typeof list.collapsed === 'boolean' ? { collapsed: list.collapsed } : {}),
+        ...(this._externalSource === 'kanboard' && list.wipLimit
+          ? { wipLimit: { value: list.wipLimit, enabled: true, soft: false } } : {}),
         ...this._externalScrumFields(list),
       });
       this._listIdMap[list._id] = newId;
