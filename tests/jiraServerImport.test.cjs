@@ -136,6 +136,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraDataCenterDescription(quotation, wikiQuote, jiraWikiToMarkdown), wikiQuote);
   assertEquivalentDescription(quotation, jiraWikiToMarkdown(wikiQuote));
 
+  const separated = 'Before\n\n---\n\nAfter';
+  const cloudRule = jiraCloudDescription(separated, null);
+  assert.deepEqual(cloudRule.content[1], { type: 'rule' });
+  assertEquivalentDescription(separated, jiraTextToMarkdown(cloudRule, adfPlainText));
+  assert.equal(jiraCloudDescription('', cloudRule), null);
+  const wikiRule = 'Before\n\n----\n\nAfter';
+  assert.equal(jiraDataCenterDescription(separated, wikiRule, jiraWikiToMarkdown), wikiRule);
+  assertEquivalentDescription(separated, jiraWikiToMarkdown(wikiRule));
+
   // --- A Jira Server v2 issue --------------------------------------------------
   const server = name => ({ self: `https://jira.example.org/rest/api/2/user?username=${name}`, name, key: `JIRAUSER1${name.length}`, displayName: name.toUpperCase(), emailAddress: `${name}@example.org` });
   const issue = {

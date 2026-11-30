@@ -183,6 +183,7 @@ function adfListToMarkdown(node, readText) {
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'rule') return { type: 'text', text: '\n\n---\n\n' };
   if (node.type === 'codeBlock') {
     const language = node.attrs?.language;
     const safeLanguage = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? language : '';

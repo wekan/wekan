@@ -24,7 +24,9 @@ function assertEditableAdf(value) {
 }
 
 function assertEditableBlock(block) {
-  if (block?.type === 'blockquote') {
+  if (block?.type === 'rule') {
+    if (block.attrs || block.marks || block.content) unsupported();
+  } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
         block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
     for (const child of block.content) assertEditableBlock(child);
@@ -106,6 +108,8 @@ function markdownToAdf(markdown) {
           ...(language ? { attrs: { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
+      } else if (token.type === 'hr') {
+        content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
         const children = readBlocks('blockquote_close');
         if (!children.length || children.some(child => !quoteBlocks.includes(child.type))) unsupported();
@@ -177,6 +181,7 @@ function markdownToWiki(markdown) {
   if (!adf) return null;
   return adf.content.map(block => {
     if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
+    if (block.type === 'rule') return '----';
     if (block.type === 'blockquote') {
       if (block.content.some(child => child.type !== 'paragraph')) unsupported();
       const quote = block.content.map(child => wikiInline(child.content)).join('\n\n');
