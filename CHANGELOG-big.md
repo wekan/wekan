@@ -1195,6 +1195,16 @@ option names containing commas.
 
 </details>
 
+**Jira export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/05c7524069d1c0f6d1da17440f785487d6452715">Include dated worklogs in Jira JSON exports</a>. Thanks to xet7.</summary>
+
+Jira JSON exports include dated worklogs alongside the card's total time.
+The People and Comments selections control worklog authors and notes.
+
+</details>
+
 **OpenProject custom fields**
 
 <details>
