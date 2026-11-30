@@ -1241,6 +1241,15 @@ option names containing commas.
 **Scoped import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/54a395272b89be1ed8812da977ab70b7d0524d95">Report unresolved card links in scoped external imports</a>. Thanks to xet7.</summary>
+
+Scoped Jira and OpenProject imports report missing parents, missing
+dependency targets and cyclic parent links in Recovery when those fields
+are selected. Links between cards present in the file are restored.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5b2d9f20da32b46834ebe278ea12df20ecefe6e6">Include card modification dates in Jira and OpenProject exports</a>. Thanks to xet7.</summary>
 
 With Dates selected, Jira and OpenProject JSON exports include each card's
