@@ -1241,6 +1241,14 @@ option names containing commas.
 **Jira and OpenProject export**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9c93daad1e4018c71756e02ae9b8d9c1f8a5de40">Scope Jira and OpenProject JSON exports to cards, lists and swimlanes</a>. Thanks to xet7.</summary>
+
+Export only the cards in the selected list, swimlane or card. Relationships
+to other cards stay out of the scoped document.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9b342beafafa4ff3d82168c9c246db1268f7d73d">Preserve dependency types in OpenProject JSON exports</a>. Thanks to xet7.</summary>
 
 OpenProject JSON preserves blocking, duplicate and related work package
