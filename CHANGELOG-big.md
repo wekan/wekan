@@ -111,6 +111,17 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/34ac954a92c6245312a7e7283d2135a278948a6b">Mirror issue hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror parent links between cards in the synced list.
+An explicit empty parent removes a link made by Sync. An omitted parent
+preserves the current link.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
