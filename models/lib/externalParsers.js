@@ -1,4 +1,5 @@
-import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, isoDurationHours, validOpenProjectRollup } from './openProjectDurations.js';
+import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectRollup } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -554,6 +555,12 @@ export function parseOpenProject(data) {
       if (validOpenProjectRollup(value, duration)) {
         custom[name] = value;
         delete customTypes[name];
+      }
+    }
+    for (const [remote, name] of Object.entries(OPENPROJECT_DERIVED_DATES)) {
+      if (isCalendarDate(wp[remote])) {
+        custom[name] = wp[remote];
+        customTypes[name] = 'date';
       }
     }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).

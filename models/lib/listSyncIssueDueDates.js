@@ -93,4 +93,4 @@ function addTodoistSyncDates(raw, tasks, fields = []) {
   });
 }
 
-module.exports = { addIssueDueDates, addAsanaSyncDates, addTodoistSyncDates };
+module.exports = { isCalendarDate, addIssueDueDates, addAsanaSyncDates, addTodoistSyncDates };

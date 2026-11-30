@@ -147,18 +147,22 @@ async function main() {
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const source = { id: 1, subject: 'Rollup', estimatedTime: 'PT1H',
-      derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100 };
-    const { custom_fields: customFields } = parseOpenProject([source]).tasks[0];
+      derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
+      derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02' };
+    const { custom_fields: customFields, custom_field_types: customFieldTypes } = parseOpenProject([source]).tasks[0];
     assert.equal(customFields['Estimated time (hours)'], 1);
     assert.equal(customFields['Total remaining time (hours)'], 0);
-    const document = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields }] });
+    const document = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields, customFieldTypes }] });
     const [row] = document._embedded.elements;
     assert.equal(row.derivedEstimatedTime, 'PT7201S');
     assert.equal(row.derivedRemainingTime, 'PT0S');
     assert.equal(row.derivedPercentageDone, 100);
+    assert.equal(row.derivedStartDate, '2028-02-29');
+    assert.equal(row.derivedDueDate, '2028-03-02');
+    assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
     assert.deepEqual(parseOpenProject([{ ...source, estimatedTime: null, derivedEstimatedTime: 'invalid',
-      derivedRemainingTime: null, derivedPercentageDone: 101 }]).tasks[0].custom_fields, {});
+      derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null }]).tasks[0].custom_fields, {});
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
   }
 

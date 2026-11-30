@@ -185,6 +185,8 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 test('OpenProject descendant totals survive import and export', async ({ request, user }) => {
   const source = {
     id: 24, subject: 'OpenProject totals', estimatedTime: 'PT1H', percentageDone: 25,
+    startDate: '2028-02-20', dueDate: '2028-03-04',
+    derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
   };
   const imported = await request.post('/api/boards/import/openproject', {
@@ -203,12 +205,17 @@ test('OpenProject descendant totals survive import and export', async ({ request
       'Estimated time (hours)': 1, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
     });
+    expect(card.startAt).toBe('2028-02-20T00:00:00.000Z');
+    expect(card.dueAt).toBe('2028-03-04T00:00:00.000Z');
+    expect(values['Derived start date']).toBe('2028-02-29T00:00:00.000Z');
+    expect(values['Derived due date']).toBe('2028-03-02T00:00:00.000Z');
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
     const { _embedded: { elements } } = await exported.json();
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
       derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
+      derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     });
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });

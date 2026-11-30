@@ -21,6 +21,11 @@ const OPENPROJECT_ROLLUP_FIELDS = [
   { remote: 'derivedPercentageDone', name: 'Total progress (%)', duration: false },
 ];
 
+const OPENPROJECT_DERIVED_DATES = {
+  derivedStartDate: 'Derived start date',
+  derivedDueDate: 'Derived due date',
+};
+
 const OPENPROJECT_ROLLUP_NAMES = Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(field => [field.remote, field.name]));
 
 function validOpenProjectRollup(value, duration) {
@@ -29,4 +34,4 @@ function validOpenProjectRollup(value, duration) {
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ROLLUP_NAMES, isoDurationHours, validOpenProjectRollup };
+  OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectRollup };

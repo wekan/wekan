@@ -25,6 +25,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
       spentTime: mapped('spentTime', true), estimatedTime: mapped(timeMappings.originalEstimate ? 'originalEstimate' : 'custom_fields', true),
       remainingTime: mapped(timeMappings.remainingEstimate ? 'remainingEstimate' : 'custom_fields', true), percentageDone: mapped(timeMappings.progress ? 'progress' : 'custom_fields'),
+      derivedStartDate: mapped('custom_fields', true), derivedDueDate: mapped('custom_fields', true),
       derivedEstimatedTime: mapped(timeMappings.derivedEstimatedTime ? 'derivedEstimatedTime' : 'custom_fields', true),
       derivedRemainingTime: mapped(timeMappings.derivedRemainingTime ? 'derivedRemainingTime' : 'custom_fields', true),
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),

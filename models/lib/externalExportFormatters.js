@@ -10,7 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
-import { OPENPROJECT_ROLLUP_FIELDS, validOpenProjectRollup } from './openProjectDurations.js';
+import { OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, validOpenProjectRollup } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -354,8 +354,15 @@ export const formatters = {
       const field = rollupsByName.get(name);
       return field && !item.customFieldTypes?.[name] && validOpenProjectRollup(value, field.duration) ? field : null;
     };
+    const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
+    const derivedDateOf = (item, name, value) => {
+      const remote = dateNames.get(name);
+      if (!remote || item.customFieldTypes?.[name] !== 'date' || !Number.isFinite(new Date(value).getTime())) return null;
+      return remote;
+    };
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !rollupOf(item, name, value)).map(([name]) => name)))];
+      .filter(([name, value]) => !rollupOf(item, name, value) && !derivedDateOf(item, name, value))
+      .map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption']]);
@@ -373,6 +380,11 @@ export const formatters = {
             const rollup = rollupOf(i, name, value);
             if (rollup) {
               rollups[rollup.remote] = rollup.duration ? `PT${Math.round(value * 3600)}S` : value;
+              continue;
+            }
+            const derivedDate = derivedDateOf(i, name, value);
+            if (derivedDate) {
+              rollups[derivedDate] = day(value);
               continue;
             }
             const key = fieldKeys.get(name);
