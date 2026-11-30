@@ -1,5 +1,6 @@
 'use strict';
 const { test, expect } = require('../fixtures');
+const db = require('../helpers/db');
 const { loginWithToken, navigateInApp } = require('../helpers/auth');
 
 test('admin can view live Meteor instrumentation while a regular user cannot', async ({ page, adminUser, user }) => {
@@ -46,4 +47,30 @@ test('Problems exposes history status and aggregate CSVs to site administrators'
     }));
   });
   expect(codes).toEqual(['not-authorized', 'not-authorized', 'not-authorized']);
+});
+
+test('Broken Cards exports the report selection as CSV', async ({ page, adminUser, user }) => {
+  const stamp = Date.now();
+  const broken = `csv-broken-${stamp}`;
+  const healthy = `csv-healthy-${stamp}`;
+  const shared = { listId: 'fixture-list', swimlaneId: 'fixture-lane', type: 'cardType-card', createdAt: new Date() };
+  db.insertOne('cards', { _id: broken, ...shared, title: 'Broken CSV fixture', description: 'PRIVATE-CARD-BODY' });
+  db.insertOne('cards', { _id: healthy, ...shared, boardId: 'fixture-board', title: 'Healthy CSV fixture' });
+  try {
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/problems/broken-cards');
+    await expect(page.getByRole('heading', { name: 'Broken Cards' })).toBeVisible();
+    const link = page.locator('a[href*="broken-cards.csv"]');
+    const url = new URL(await link.getAttribute('href'), page.url());
+    const response = await page.request.get(url.href);
+    expect(response.ok()).toBeTruthy();
+    const content = await response.text();
+    expect(content).toContain(`${broken},Broken CSV fixture,,fixture-list,fixture-lane,cardType-card,`);
+    expect(content).not.toContain(healthy);
+    expect(content).not.toContain('PRIVATE-CARD-BODY');
+    url.searchParams.set('authToken', user.token);
+    expect((await page.request.get(url.href)).status()).toBe(403);
+  } finally {
+    db.deleteMany('cards', { _id: { $in: [broken, healthy] } });
+  }
 });

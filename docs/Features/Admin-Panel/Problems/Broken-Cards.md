@@ -30,6 +30,10 @@ administrator finds those cards.
    **Enter** (case-insensitive).
 5. Use the previous / next buttons to page through them.
 
+**Export CSV** downloads the report across pages. It includes full card
+titles and board, list and swimlane IDs. The table search only affects the
+on-screen results.
+
 | Column | Holds |
 | --- | --- |
 | Card Title | the title; longer than 30 characters is cut to 29 and `...` |

@@ -22,6 +22,8 @@
 //
 // Pure: no Meteor.
 
+const { brokenCardsSelector } = require('./brokenCardsRepair');
+
 const MAX_ROWS = 200000;
 
 // RFC 4180: a cell with a comma, a quote or a line break is quoted, quotes
@@ -54,6 +56,21 @@ const problemCountDatasets = Object.fromEntries(PROBLEM_COUNT_STREAMS.map(stream
 
 const DATASETS = Object.freeze({
   ...problemCountDatasets,
+  'broken-cards': {
+    collection: 'cards',
+    query: brokenCardsSelector(),
+    fields: { title: 1, type: 1, boardId: 1, listId: 1, swimlaneId: 1, createdAt: 1 },
+    sort: { boardId: 1, createdAt: -1, _id: 1 },
+    columns: [
+      ['card id', r => r._id],
+      ['title', r => r.title],
+      ['board id', r => r.boardId],
+      ['list id', r => r.listId],
+      ['swimlane id', r => r.swimlaneId],
+      ['type', r => r.type],
+      ['created at', r => r.createdAt],
+    ],
+  },
   'recovery-events': {
     collection: 'recoveryEvents',
     fields: { createdAt: 1, type: 1, db: 1, severity: 1, source: 1, done: 1, deletedData: 1, boardIds: 1 },

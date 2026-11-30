@@ -66,6 +66,10 @@ test('Problems CSVs contain aggregate results and keep zeroes', () => {
     done: false, deletedData: false, boardIds: ['board-one', 'board-two'],
     detail: 'sensitive detail', username: 'person', ipv4: '192.0.2.1',
   }), 'event,,import-warnings,wekan,warning,import:openproject,no,no,board-one board-two\r\n');
+  const broken = C.dataset('broken-cards');
+  assert.deepEqual(broken.query, require('../models/lib/brokenCardsRepair').brokenCardsSelector());
+  assert.equal(C.rowLine(broken, { _id: 'card', title: 'Missing board', type: 'cardType-card',
+    listId: 'list', description: 'private card body' }), 'card,Missing board,,list,,cardType-card,\r\n');
   assert.equal(C.dataset('problems-users'), null);
 });
 

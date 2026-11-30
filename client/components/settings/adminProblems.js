@@ -866,7 +866,8 @@ function reportTablePageData(tmpl) {
     csvLinks: reportId === 'report-boards' ? adminCsvLinks([
       { name: 'boards', labelKey: 'export-csv' },
       { name: 'board-roles', labelKey: 'export-csv-board-roles' },
-    ]) : reportId === 'report-recovery' ? adminCsvLinks([{ name: 'recovery-events', labelKey: 'export-csv' }]) : [],
+    ]) : reportId === 'report-recovery' ? adminCsvLinks([{ name: 'recovery-events', labelKey: 'export-csv' }])
+      : reportId === 'report-broken' ? adminCsvLinks([{ name: 'broken-cards', labelKey: 'export-csv' }]) : [],
   };
 }
 // Broken cards has no template of its own any more: it is a column spec in
