@@ -470,6 +470,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5dd7f965e1c4b108010a44a26d259ef5006b7f04">Mirror Jira vote counts through List Sync</a>. Thanks to xet7.</summary>
+
+Select Jira votes in List Sync to mirror the issue's count into the board's
+numeric Jira votes field. An explicit zero is mirrored, and the card's own
+vote remains independent.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/843d2b8738deab15092ee6e5cf91d99d4efd5561">Preserve Jira voters in imports and exports</a>. Thanks to xet7.</summary>
 
 Import voter identities as a closed card vote when people are included and
