@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Trello List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a1b3e3a5464b18684c0a8b2b19ff2850ecc85bf2">Sync card start and due dates in both directions</a>. Thanks to xet7.</summary>
+
+Select Start Date and Due Date to sync the timestamp in UTC. Enable
+write-back to send local changes, including date removals, to Trello.
+
+</details>
+
 **Redmine List Sync**
 
 <details>
