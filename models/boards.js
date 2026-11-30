@@ -3042,13 +3042,16 @@ Boards.helpers({
   },
 
   async addLabel(name, color, dueAt) {
-    if (!this.getLabel(name, color)) {
+    const trimmedName = typeof name === 'string' ? name.trim() : name;
+    if (!this.getLabel(trimmedName, color)) {
       const _id = Random.id(6);
-      const label = { _id, name, color };
+      const label = { _id, name: trimmedName, color };
       // #2802: an optional due date turns a label into a "milestone" (e.g.
       // "Sprint 1" due 2026-01-15) without a separate Milestone object.
       if (dueAt) label.dueAt = dueAt;
-      return await Boards.updateAsync(this._id, { $push: { labels: label } });
+      return await Boards.updateAsync({
+        _id: this._id, labels: { $not: { $elemMatch: { name: trimmedName, color } } },
+      }, { $push: { labels: label } });
     }
     return null;
   },

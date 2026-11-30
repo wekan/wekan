@@ -156,12 +156,16 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(time(card(pairs[1][0])._id)).toEqual([expect.objectContaining({
       hours: 2, date: '2028-03-02', note: 'OpenProject work',
     })]);
-    expect(jira.labelIds).toEqual([label]);
+    const unmatched = db.findOne('boards', { _id: board.boardId }).labels.find(item => item.name === 'Unmatched');
+    expect(jira.labelIds).toEqual(expect.arrayContaining([label, unmatched._id]));
+    expect(jira.labelIds).toHaveLength(2);
     expect(jira.customFields).toContainEqual({ _id: points, value: 7 });
     expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
     expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
     expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
+    expect(await upload(sources[0])).toMatchObject({ cards: 2 });
+    expect(db.findOne('boards', { _id: board.boardId }).labels.filter(item => item.name === 'Unmatched')).toHaveLength(1);
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { _id: { $in: [points, choice] } });

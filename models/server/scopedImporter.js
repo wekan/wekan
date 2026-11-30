@@ -10,6 +10,8 @@ import CustomFields from '/models/customFields';
 import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
 import { importedDate, planImportedLinks } from '/models/lib/importedTaskPlan';
+import { LABEL_COLORS } from '/models/metadata/colors';
+import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
 const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
@@ -253,11 +255,7 @@ class ScopedImporter {
 
     const customFieldMap = await this._customFieldMap(board);
     const importedCardIds = [];
-    const labelBySource = this.hasField('labels') ? new Map(this._rows('labels').filter(label => typeof label?.name === 'string').map(label => {
-      const match = (board.labels || []).find(candidate => typeof candidate?.name === 'string' && candidate.name.trim() === label.name.trim() &&
-        (!label.color || candidate.color === label.color));
-      return [label._id, match?._id];
-    })) : new Map();
+    const labelBySource = await this._labelMap(board, cards);
 
     for (const [index, card] of cards.entries()) {
       const listId = this._listIdMap[card.listId] || fallbackListId;
@@ -331,6 +329,34 @@ class ScopedImporter {
     await this._importChecklists();
     await this._importComments();
     await this._importAttachments();
+  }
+
+  async _labelMap(board, cards) {
+    const map = new Map();
+    if (!this.hasField('labels')) return map;
+    const usedIds = new Set(cards.flatMap(card => Array.isArray(card.labelIds) ? card.labelIds : []));
+    const source = this._rows('labels').filter(label => usedIds.has(label?._id) &&
+      typeof label.name === 'string' && label.name.trim());
+    if (!source.length) return map;
+    const find = (labels, label) => labels.find(candidate => typeof candidate?.name === 'string' &&
+      candidate.name.trim() === label.name.trim() && (!label.color || candidate.color === label.color));
+    const attempted = new Set();
+    for (const label of source) {
+      if (find(board.labels || [], label)) continue;
+      const name = label.name.trim();
+      const color = LABEL_COLORS.includes(label.color) || isHexColor(label.color) ? label.color : 'black';
+      const key = JSON.stringify([name, color]);
+      if (attempted.has(key)) continue;
+      attempted.add(key);
+      await board.addLabel(name, color);
+    }
+    const labels = attempted.size ? (await Boards.findOneAsync(board._id))?.labels || [] : board.labels || [];
+    for (const label of source) {
+      const color = LABEL_COLORS.includes(label.color) || isHexColor(label.color) ? label.color : undefined;
+      const match = find(labels, { ...label, color });
+      if (match) map.set(label._id, match._id);
+    }
+    return map;
   }
 
   _worklogEntries(card, spentTime) {
