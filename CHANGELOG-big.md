@@ -1198,6 +1198,15 @@ option names containing commas.
 **Jira and OpenProject export**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9b342beafafa4ff3d82168c9c246db1268f7d73d">Preserve dependency types in OpenProject JSON exports</a>. Thanks to xet7.</summary>
+
+OpenProject JSON preserves blocking, duplicate and related work package
+links between exported cards. A relation recorded on both cards is
+exported once.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/788f86702130eadc9a0b3e7e37df247b4852665a">Include card watchers in Jira and OpenProject JSON exports</a>. Thanks to xet7.</summary>
 
 The People selection includes active board members who watch the card.
