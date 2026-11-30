@@ -56,4 +56,38 @@ function addAsanaSyncDates(raw, tasks, fields = []) {
   });
 }
 
-module.exports = { addIssueDueDates, addAsanaSyncDates };
+function todoistDate(value, label) {
+  if (typeof value === 'string' && isCalendarDate(value.slice(0, 10))) {
+    const day = value.slice(0, 10);
+    if (value === day) return `${day}T00:00:00.000Z`;
+    if (label === 'scheduled' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(value)) {
+      // A floating time has no single UTC instant. Use its calendar date.
+      if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return `${day}T00:00:00.000Z`;
+      const epoch = Date.parse(value);
+      if (Number.isFinite(epoch)) return new Date(epoch).toISOString();
+    }
+  }
+  throw new Error(`Todoist returned an invalid ${label} date.`);
+}
+
+function addTodoistSyncDates(raw, tasks, fields = []) {
+  if (!fields.includes('startDate') && !fields.includes('dueDate')) return tasks;
+  const byId = new Map(raw.tasks.map(task => [task?.id, task]));
+  return tasks.map(task => {
+    const current = byId.get(task.externalId);
+    // A project discussion is a synthetic card and has no dates.
+    if (!current || current.deadline === undefined) return task;
+    const dates = {};
+    if (fields.includes('dueDate') && (current.deadline !== null || current.due !== undefined)) {
+      dates.dueDate = current.deadline !== null ? todoistDate(current.deadline?.date, 'deadline')
+        : current.due === null ? '' : todoistDate(current.due?.datetime ?? current.due?.date, 'scheduled');
+    }
+    if (fields.includes('startDate') && (current.deadline === null || current.due !== undefined)) {
+      dates.startDate = current.deadline === null || current.due === null
+        ? '' : todoistDate(current.due?.datetime ?? current.due?.date, 'scheduled');
+    }
+    return { ...task, ...dates };
+  });
+}
+
+module.exports = { addIssueDueDates, addAsanaSyncDates, addTodoistSyncDates };

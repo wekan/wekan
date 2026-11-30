@@ -19,7 +19,8 @@ describe('List Sync Todoist comments', function () {
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), swimlaneId = Random.id();
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
-    const child = { id: 'T2', content: 'Valve', parent_id: 'T1' };
+    const child = { id: 'T2', content: 'Valve', parent_id: 'T1',
+      deadline: { date: '2028-03-04' }, due: { date: '2028-02-29T14:45:00Z' } };
     const comment = { id: 'C1', content: 'First version' };
     let projectComments = [{ id: 'PNote', content: 'Project kickoff' }];
     const fetchers = { todoistapi: async source => ({ project: { id: 'P1', name: 'Pumps' }, sections: [],
@@ -36,7 +37,7 @@ describe('List Sync Todoist comments', function () {
       const configure = fields => as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields,
       }]));
-      await configure(['comments', 'subtasks']);
+      await configure(['comments', 'subtasks', 'startDate', 'dueDate']);
 
       const first = await run();
       assert.equal(first.error, undefined, JSON.stringify(first));
@@ -48,6 +49,15 @@ describe('List Sync Todoist comments', function () {
       const pump = await card('T1');
       assert.equal(first.subtasksUpdated, 1);
       assert.deepEqual((await card('T2')).parentIds, [pump._id]);
+      assert.equal((await card('T2')).dueAt.toISOString(), '2028-03-04T00:00:00.000Z');
+      assert.equal((await card('T2')).startAt.toISOString(), '2028-02-29T14:45:00.000Z');
+      child.deadline = null;
+      assert.equal((await run()).updated, 1);
+      assert.equal((await card('T2')).startAt ?? null, null);
+      assert.equal((await card('T2')).dueAt.toISOString(), '2028-02-29T14:45:00.000Z');
+      child.due = null;
+      assert.equal((await run()).updated, 1);
+      assert.equal((await card('T2')).dueAt ?? null, null);
       delete child.parent_id;
       assert.equal((await run()).subtasksUpdated, 0);
       assert.deepEqual((await card('T2')).parentIds, [pump._id]);

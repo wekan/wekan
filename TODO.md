@@ -132,7 +132,8 @@ OpenProject to a WeKan list. What is left:
     other file imports as API imports and Sync sources:
     each needs an API client through the SSRF guard and its tasks' ids as
     `externalId`. Todoist API imports active and completed tasks.
-    List Sync can mirror active task and project comments and task hierarchy. Write-back supports
+    List Sync can mirror active task and project comments, task hierarchy,
+    scheduled dates and deadlines. Write-back supports
     task title and description, sends new comments and mirrors archive and
     restore for supported tasks. Recurring task completion remains in
     Todoist. Project-level comments

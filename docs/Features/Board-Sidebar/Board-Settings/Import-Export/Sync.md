@@ -113,7 +113,9 @@ due date. An omitted date keeps the card's current value.
 For OpenProject, **Start Date** follows the same rules for the work package's
 scheduled start. Redmine supports both calendar date fields. ClickUp syncs
 both dates with the UTC time returned by its API. Asana syncs UTC times or
-stores date-only values at midnight UTC.
+stores date-only values at midnight UTC. Todoist mirrors deadlines as due
+dates. If a task has both a deadline and a scheduled date, the scheduled
+date is the start date. A floating time mirrors only its calendar date.
 
 For Jira and OpenProject, select **Dependencies** to mirror issue links
 and work package relations between cards in the synced list. When a source

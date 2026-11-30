@@ -177,3 +177,17 @@ test('Todoist writes selected text only when the upstream baseline still matches
   await assert.rejects(updateTask({ token: 'fixture' }, 'T1', 'P1',
     async () => ({ id: 'T1', project_id: 'other', description: '' }), { description: '' }), /updated task/);
 });
+
+test('Todoist Sync dates map deadlines and preserve floating calendar dates', () => {
+  const { addTodoistSyncDates } = require('../models/lib/listSyncIssueDueDates');
+  const tasks = [{ externalId: 'T1' }, { externalId: 'todoist-project:P1' }];
+  const fields = ['startDate', 'dueDate'];
+  const raw = { tasks: [{ id: 'T1', deadline: { date: '2028-03-04' }, due: { date: '2028-02-29T23:45:00.000000' } }] };
+  assert.deepEqual(addTodoistSyncDates(raw, tasks, fields), [
+    { ...tasks[0], startDate: '2028-02-29T00:00:00.000Z', dueDate: '2028-03-04T00:00:00.000Z' }, tasks[1],
+  ]);
+  delete raw.tasks[0].deadline;
+  assert.deepEqual(addTodoistSyncDates(raw, tasks, fields), tasks);
+  Object.assign(raw.tasks[0], { deadline: null, due: { date: '2028-02-30' } });
+  assert.throws(() => addTodoistSyncDates(raw, tasks, fields), /invalid scheduled date/);
+});
