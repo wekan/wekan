@@ -114,6 +114,14 @@ This release adds the following new features:
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/071d26587511a6cd909f36ee445e7a37da795c5b">Preserve headings and code blocks from Jira Cloud</a>. Thanks to xet7.</summary>
+
+Convert ADF headings and code blocks to Markdown when reading Jira
+descriptions and comments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ce6d6cb74aaf61872d48e226264ca5314e602e47">Preserve common inline formatting from Jira Cloud</a>. Thanks to xet7.</summary>
 
 Convert bold, italic, strikethrough, inline code and supported links to
