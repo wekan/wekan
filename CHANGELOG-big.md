@@ -408,6 +408,15 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/be94604c33dfbeb404337d0812c578478ce4670f">Sync work package progress</a>. Thanks to xet7.</summary>
+
+Mirror percentage complete into the card's numeric Progress (%) field.
+An omitted value keeps the card's progress, and an explicit empty value
+clears it.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f8e717aaf951115be615733a44b39b7b6da00ed1">Write selected work estimates back to OpenProject</a>. Thanks to xet7.</summary>
 
 Local changes to the selected estimated and remaining work hours can
