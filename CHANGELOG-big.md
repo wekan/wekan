@@ -114,6 +114,14 @@ This release adds the following new features:
 **Planka List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1fe8df03d78cf9b2d4396f57d521d821fa62b1b4">Sync the due date completion checkbox</a>. Thanks to xet7.</summary>
+
+Select Due complete to mirror the checkbox. WeKan can also write it back
+when write-back is enabled.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9b3736cb23866846d9d31b1a7250308ede00149c">Sync selected due dates both ways</a>. Thanks to xet7.</summary>
 
 Synchronize the card's due timestamp, including changes and removals,
