@@ -448,6 +448,15 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7081fcea5af18e6c3dad5fe6be5a589035fc99c2">Sync project comments onto a stable discussion card</a>. Thanks to xet7.</summary>
+
+List Sync can bring the Todoist project discussion to a project-named
+card. Updates use the same card and comment IDs, and turning Comments
+off leaves the discussion card in the list.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8002241cf17d0c07bb82eeae24e593280abeb541">Sync task comments by their source IDs</a>. Thanks to xet7.</summary>
 
 Select Comments in List Sync to bring in active task discussions.
