@@ -105,7 +105,8 @@ import, export and Sync carry more work-package and Scrum planning details.
 **Redmine**, **Asana**, **ClickUp** and **Linear** now support API imports
 with comments and files, and one-way List Sync. Linear imports also carry
 Scrum planning from cycles and project milestones. **Linear** and
-**Redmine** List Sync can mirror issue dependencies.
+**Redmine** List Sync can mirror issue dependencies. **Asana** List Sync can
+mirror nested subtasks.
 **History** shows readable archive and restore statuses.
 
 This release adds the following new features:
@@ -214,6 +215,15 @@ ClickUp task IDs.
 </details>
 
 **Asana**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c1398c95f1f08570d421f5fb188a2eaad1baf6e4">Mirror subtask hierarchies in List Sync</a>. Thanks to xet7.</summary>
+
+Select Subtasks to sync nested tasks and update the parent links Sync
+created. Parents assigned in WeKan stay attached. When a source parent
+disappears, Sync can move its children before archiving it on the next run.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ff0447b726c4eecdeaaa3bbe326db9cc9c236762">Import nested subtasks through the REST API</a>. Thanks to xet7.</summary>
