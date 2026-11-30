@@ -165,10 +165,20 @@ test('administrator reviews and discards a legacy rule email', async ({ page, us
     await expect(row).toContainText('legacy@example.org');
     await expect(row).toContainText('Legacy subject');
     await expect(row).toContainText('Source not recorded');
+    const link = panel.locator('.js-rule-email-legacy-csv');
+    await expect(link).toBeVisible();
+    const url = await link.getAttribute('href');
+    const response = await page.request.get(url);
+    expect(response.status()).toBe(200);
+    const csv = await response.text();
+    expect(csv).toContain(`${id},legacy-board,legacy-card,unbound,yes`);
+    expect(csv).not.toMatch(/legacy@example\.org|wekan@example\.org|Legacy subject/);
+    expect((await page.request.get(url.replace(/authToken=[^&]+/, `authToken=${encodeURIComponent(user.token)}`))).status()).toBe(403);
     page.once('dialog', dialog => dialog.accept());
     await row.locator('.js-rule-email-legacy-discard').click();
     await expect(row).toHaveCount(0);
     expect(db.findOne('listSyncRuleEmailAttempts', { _id: id }).state).toBe('dropped');
+    expect(await (await page.request.get(url)).text()).not.toContain(id);
   } finally {
     db.deleteMany('listSyncRulePlans', { _id: planDoc });
     db.deleteMany('listSyncRuleEmailCommands', { _id: id });

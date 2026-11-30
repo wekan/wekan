@@ -38,28 +38,42 @@ async function readPlan(plans, command) {
   return row.plan;
 }
 
+function legacyCandidates(commands, includeMail) {
+  // Compacted commands (syncRuleEmailRetention.js) have no sourceBinding either,
+  // but they are finished; they must not fill the scan limit.
+  return commands.find({ compactReceiptVersion: { $exists: false },
+    $or: [{ sourceBinding: { $exists: false } }, { 'sourceBinding.version': { $lt: 5 } }] },
+    { projection: { _id: 1, planId: 1, invocationId: 1, boardId: 1, cardId: 1, sourceBinding: 1, checksum: 1,
+      ...(includeMail ? { 'mail.to': 1, 'mail.subject': 1 } : {}) } }).sort({ _id: 1 }).limit(SCAN_LIMIT);
+}
+
+async function describeLegacyCommand({ plans, attempts }, command) {
+  if (await attempts.findOne({ _id: command._id }, { projection: { _id: 1 } })) return null;
+  const plan = await readPlan(plans, command);
+  const found = plan && invocationOf(plan, command.invocationId);
+  const reason = legacyReason(command, found?.invocation);
+  return reason ? { commandId: command._id, boardId: command.boardId, cardId: command.cardId, reason, rebindable: !!found } : null;
+}
+
 // What the administrator reviews: where it came from and what it would send.
 async function listLegacyRuleEmailCommands({ commands, plans, attempts, page = 0 }) {
   if (!Number.isSafeInteger(page) || page < 0) fail('invalid');
-  // Compacted commands (syncRuleEmailRetention.js) have no sourceBinding either,
-  // but they are finished; they must not fill the scan limit.
-  const candidates = await commands.find({ compactReceiptVersion: { $exists: false },
-    $or: [{ sourceBinding: { $exists: false } }, { 'sourceBinding.version': { $lt: 5 } }] },
-    { projection: { _id: 1, planId: 1, invocationId: 1, boardId: 1, cardId: 1, sourceBinding: 1, checksum: 1,
-      'mail.to': 1, 'mail.subject': 1 } }).sort({ _id: 1 }).limit(SCAN_LIMIT).toArray();
+  const candidates = await legacyCandidates(commands, true).toArray();
   const rows = [];
   for (const command of candidates) {
-    if (await attempts.findOne({ _id: command._id }, { projection: { _id: 1 } })) continue;
-    const plan = await readPlan(plans, command);
-    const found = plan && invocationOf(plan, command.invocationId);
-    const reason = legacyReason(command, found?.invocation);
-    if (!reason) continue;
-    rows.push({ commandId: command._id, boardId: command.boardId, cardId: command.cardId, reason,
-      to: command.mail?.to || '', subject: command.mail?.subject || '', rebindable: !!found });
+    const row = await describeLegacyCommand({ plans, attempts }, command);
+    if (row) rows.push({ ...row, to: command.mail?.to || '', subject: command.mail?.subject || '' });
   }
   page = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
   return { total: rows.length, page, pageSize: PAGE_SIZE, rows: rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
     truncated: candidates.length === SCAN_LIMIT };
+}
+
+async function* legacyRuleEmailCsvRows({ commands, plans, attempts }) {
+  for await (const command of legacyCandidates(commands, false)) {
+    const row = await describeLegacyCommand({ plans, attempts }, command);
+    if (row) yield row;
+  }
 }
 
 async function loadLegacy({ commands, plans, attempts, commandId, readActivity }) {
@@ -130,4 +144,5 @@ async function discardLegacyRuleEmailCommand({ commands, plans, attempts, resolu
   return { commandId: command._id, status: 'discarded' };
 }
 
-module.exports = { listLegacyRuleEmailCommands, rebindLegacyRuleEmailCommand, discardLegacyRuleEmailCommand, legacyReason };
+module.exports = { listLegacyRuleEmailCommands, legacyRuleEmailCsvRows, rebindLegacyRuleEmailCommand,
+  discardLegacyRuleEmailCommand, legacyReason };

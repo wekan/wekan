@@ -1972,6 +1972,7 @@ Template.syncRuleEmailLegacyCommands.onCreated(function () {
   this.load();
 });
 Template.syncRuleEmailLegacyCommands.helpers({
+  csvLinks() { return adminCsvLinks([{ name: 'sync-rule-email-legacy', labelKey: 'export-csv' }]); },
   error() { return Template.instance().error.get(); },
   busy() { return Template.instance().busy.get(); },
   rows() {

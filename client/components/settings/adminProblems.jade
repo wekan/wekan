@@ -455,6 +455,8 @@ template(name="syncRuleEmailLegacyCommands")
   section.sync-rule-email-legacy-commands
     h2 {{_ 'rule-email-legacy-heading'}}
     p.quiet {{_ 'rule-email-legacy-description'}}
+    each csvLinks
+      a.js-rule-email-legacy-csv(href=url download) {{_ labelKey}}
     if error
       p.error(role="alert") {{error}}
     if rows.length

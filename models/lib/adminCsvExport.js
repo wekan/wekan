@@ -420,6 +420,15 @@ const DATASETS = Object.freeze({
       ['finished at', r => r.finishedAt],
     ],
   },
+  'sync-rule-email-legacy': {
+    columns: [
+      ['command id', r => r.commandId],
+      ['board id', r => r.boardId],
+      ['card id', r => r.cardId],
+      ['reason', r => r.reason],
+      ['can rebind', r => yesNo(r.rebindable)],
+    ],
+  },
   people: {
     collection: 'users',
     fields: { username: 1, 'profile.fullname': 1, emails: 1, isAdmin: 1, loginDisabled: 1, authenticationMethod: 1, createdAt: 1, lastConnectionDate: 1 },
