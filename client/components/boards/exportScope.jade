@@ -58,6 +58,9 @@ template(name="exportScopeBody")
           it another way.
         if canImport
           p.quiet {{_ 'import-here-instruction'}}
+          label
+            input.js-scoped-import-map-me(type="checkbox")
+            | Jira / OpenProject — {{_ 'import-members-mode-me'}}
           details
             summary {{_ 'import-attachment-auth'}}
             p.quiet {{_ 'import-attachment-auth-hint'}}

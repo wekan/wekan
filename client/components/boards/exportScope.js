@@ -128,9 +128,9 @@ async function readExportFile(file) {
 
 // A .json is small enough to travel as a document: it is parsed here and sent
 // over DDP, which is the path the per-menu import has always used.
-function importJsonDocument(doc, target, attachmentAuth) {
+function importJsonDocument(doc, target, attachmentAuth, mapPeopleToImporter) {
   return new Promise((resolve, reject) => {
-    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth,
+    Meteor.call('importScoped', target, doc, selectedFields(), attachmentAuth, mapPeopleToImporter,
       (err, res) => (err ? reject(err) : resolve(res)));
   });
 }
@@ -504,6 +504,7 @@ Template.exportScopeBody.events({
     importState.set('busy', true);
     const tokenField = template.find('.js-scoped-import-token');
     const token = tokenField?.value;
+    const mapPeopleToImporter = template.find('.js-scoped-import-map-me')?.checked === true;
     if (tokenField) tokenField.value = '';
     const attachmentAuth = token ? {
       url: template.find('.js-scoped-import-url')?.value.trim() || '',
@@ -518,7 +519,7 @@ Template.exportScopeBody.events({
         // disk, reads the archive's directory, and pipes one attachment at a
         // time into storage.
         ? await uploadZipImport(file, target)
-        : await importJsonDocument(await readExportFile(file), target, attachmentAuth);
+        : await importJsonDocument(await readExportFile(file), target, attachmentAuth, mapPeopleToImporter);
       importState.set('done', Object.entries(counts || {})
         .filter(([, n]) => n > 0)
         .map(([what, n]) => `${n} ${what}`)

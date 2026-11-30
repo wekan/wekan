@@ -263,6 +263,17 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     const thread = db.find('card_comments', { cardId: threadCard._id });
     expect(thread.find(comment => comment.text === 'Reply').parentId).toBe(thread.find(comment => comment.text === 'Parent')._id);
     expect(db.findOne('checklistItems', { cardId: threadCard._id }).dueAt).toBe('2028-03-04T12:00:00.000Z');
+    const mapped = { issues: [{ key: 'J-5', fields: {
+      summary: 'Mapped people', assignee: { accountId: 'source-assignee' },
+      watches: { watchers: [{ accountId: 'source-watcher' }] },
+      comment: { comments: [{ body: 'Mapped note', author: { accountId: 'source-author', displayName: 'Source author' } }] },
+    } }] };
+    expect(await page.evaluate(({ scope, mapped }) => Meteor.callAsync('importScoped', scope, mapped, null, null, true),
+      { scope, mapped })).toMatchObject({ cards: 1, comments: 1 });
+    const mappedCard = card('[J-5] Mapped people');
+    expect(mappedCard.members).toEqual([jira.userId]);
+    expect(mappedCard.watchers).toEqual([jira.userId]);
+    expect(db.findOne('card_comments', { cardId: mappedCard._id })).toMatchObject({ text: 'Mapped note', userId: jira.userId });
   } finally {
     db.deleteMany('timeEntries', { boardId: board.boardId });
     db.deleteMany('customFields', { boardIds: board.boardId });

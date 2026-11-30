@@ -6,6 +6,7 @@ import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.
 import { jiraScrumPlanning } from './jiraScrumPlanning.js';
 import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
+import { membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
@@ -61,7 +62,7 @@ function openProjectTasks(document) {
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
-  includeSubtasks = true, includeDependencies = true, includePeople = true } = {}) {
+  includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const jira = Object.hasOwn(document, 'issues');
   if (!jira && !Object.hasOwn(document._embedded || {}, 'elements') && !Object.hasOwn(document, 'elements')) {
@@ -101,12 +102,16 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const attachments = [];
   const checklists = [];
   const checklistItems = [];
+  const memberId = includePeople ? mappedUserId : undefined;
+  const members = memberId ? membersMappingFor({ membersMode: 'me' }, () => memberId) : undefined;
   for (const [index, task] of tasks.entries()) {
-    if (includePeople) {
-      if (task.owner_username || task.assignees?.length) unsupported.push({
+    const hasAssignees = Boolean(task.owner_username || task.assignees?.length);
+    const hasWatchers = Boolean(task.watchers?.length);
+    if (includePeople && !memberId) {
+      if (hasAssignees) unsupported.push({
         path: `/tasks/${index}/assignees`, reason: 'Assignees require a mapping to members of the destination board.',
       });
-      if (task.watchers?.length) unsupported.push({
+      if (hasWatchers) unsupported.push({
         path: `/tasks/${index}/watchers`, reason: 'Watchers require a mapping to members of the destination board.',
       });
     }
@@ -136,11 +141,13 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified),
       spentTime: task.spentTime, worklogs: task.worklogs, requestedBy: task.requested_by,
+      ...(memberId && hasAssignees ? { members: [memberId] } : {}),
+      ...(memberId && hasWatchers ? { watchers: [memberId] } : {}),
       scrum: task.scrum,
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {
-      const note = importedComment(includePeople ? comment : { ...comment, author: undefined, authorName: undefined });
+      const note = importedComment(includePeople ? comment : { ...comment, author: undefined, authorName: undefined }, members);
       if (note) comments.push({ ...note, cardId });
     }
     for (const checklist of importedChecklists(task.checklists)) {
