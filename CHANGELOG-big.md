@@ -1235,6 +1235,14 @@ The People and Comments selections control worklog authors and notes.
 **OpenProject custom fields**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/34bee6213f7b8612cedc062f025b09a6e78eb5b8">Preserve OpenProject work package scheduling flags</a>. Thanks to xet7.</summary>
+
+OpenProject import and JSON export preserve the manual scheduling and
+non-working-day settings as checkbox fields on cards.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/50cd31ba4b0d6c04abd5c82547856f92ff536b79">Export OpenProject work estimates and progress in native fields</a>. Thanks to xet7.</summary>
 
 OpenProject JSON exports use the native estimated work, remaining work
