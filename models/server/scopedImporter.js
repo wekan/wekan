@@ -8,6 +8,8 @@ import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
 import { sortsAfter } from '/models/lib/insertPosition';
+import { planImportedLinks } from '/models/lib/importedTaskPlan';
+import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
 const { importPlacementError } = require('/models/lib/importPlacement');
 
@@ -246,6 +248,7 @@ class ScopedImporter {
       cards.map(card => this._listIdMap[card.listId] || fallbackListId));
 
     const customFieldMap = await this._customFieldMap(board);
+    const importedCardIds = [];
 
     for (const [index, card] of cards.entries()) {
       const listId = this._listIdMap[card.listId] || fallbackListId;
@@ -298,15 +301,38 @@ class ScopedImporter {
       }
 
       const newCardId = await Cards.direct.insertAsync(toCreate);
+      importedCardIds[index] = newCardId;
       this._cardIdMap[card._id] = newCardId;
       this._cardListId[newCardId] = listId;
       this._cardSwimlaneId[newCardId] = swimlaneId;
       this._counts.cards += 1;
     }
 
+    await this._importCardLinks(cards, importedCardIds);
     await this._importChecklists();
     await this._importComments();
     await this._importAttachments();
+  }
+
+  async _importCardLinks(cards, importedCardIds) {
+    const subtasks = this.hasField('subtasks');
+    const dependencies = this.hasField('dependencies');
+    if (!subtasks && !dependencies) return;
+    const links = planImportedLinks(cards.map((card, index) => importedCardIds[index] ? {
+      ref: card._id,
+      parent_ref: subtasks ? card.parentId : undefined,
+      dependencies: dependencies && Array.isArray(card.cardDependencies)
+        ? card.cardDependencies.map(dep => ({ ref: dep?.cardId, type: dep?.type })) : [],
+    } : null));
+    for (const { index, parent } of links.parents) {
+      await Cards.direct.updateAsync({ _id: importedCardIds[index], boardId: this._target.boardId },
+        { $set: { parentId: importedCardIds[parent] } });
+    }
+    for (const { index, deps } of links.dependencies) {
+      const edges = deps.map(dep => normalizeDependency({ cardId: importedCardIds[dep.target], type: dep.type }));
+      await Cards.direct.updateAsync({ _id: importedCardIds[index], boardId: this._target.boardId },
+        { $set: { cardDependencies: edges } });
+    }
   }
 
   // The FILES, from the same document. A WeKan export carries each attachment's
