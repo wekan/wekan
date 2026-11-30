@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Todoist List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b6f3e79f1e9cbc39e8c0b666020985cce470575d">Mirror task hierarchy</a>. Thanks to xet7.</summary>
+
+Select Subtasks to mirror parent links within the synced list. Todoist can
+sync hierarchy and project comments on the same run.
+
+</details>
+
 **Asana List Sync**
 
 <details>
