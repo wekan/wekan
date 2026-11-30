@@ -94,47 +94,63 @@ test('scoped import remaps selected card links only to cards in the same file', 
 test('scoped Jira and OpenProject JSON import places cards and their relations beside the target', async ({ loggedInPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const scope = { boardId: board.boardId, cardId: target._id };
-  const sources = [
-    { issues: [
-      { key: 'J-1', fields: { summary: 'Jira parent', comment: { comments: [{ body: 'Imported comment' }] },
-        subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
-        issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
-      { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
-    ] },
-    { _embedded: { elements: [
-      { id: 1, subject: 'OpenProject parent', _embedded: { activities: [{ details: [{ raw: 'Imported change' }] }] } },
-      { id: 2, subject: 'OpenProject child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
-    ] } },
-  ];
-  const upload = document => page.evaluate(({ scope, document }) => Meteor.callAsync('importScoped', scope, document, null),
-    { scope, document });
-  const { openBoard } = require('../helpers/auth');
-  await openBoard(page, board.boardId, board.slug);
-  await page.evaluate(card => {
-    Popup.open('importCard', { dataContext: card })({
-      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+  const label = db.uid('review');
+  const points = db.uid('points');
+  const choice = db.uid('choice');
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { _id: label, name: 'Review', color: 'blue' } } });
+  db.insertOne('customFields', { _id: points, name: 'Points', boardIds: [board.boardId], type: 'number' });
+  db.insertOne('customFields', { _id: choice, name: 'Classification', boardIds: [board.boardId], type: 'dropdown',
+    settings: { dropdownItems: [{ _id: 'local-choice', name: 'Public' }] } });
+  try {
+    const sources = [
+      { names: { customfield_11: 'Points' }, issues: [
+        { key: 'J-1', fields: { summary: 'Jira parent', labels: ['Review', 'Unmatched'], customfield_11: 7, comment: { comments: [{ body: 'Imported comment' }] },
+          subtasks: [{ key: 'J-3', fields: { summary: 'Checklist step' } }],
+          issuelinks: [{ type: { name: 'Blocks' }, outwardIssue: { key: 'J-2' } }] } },
+        { key: 'J-2', fields: { summary: 'Jira child', parent: { key: 'J-1' } } },
+      ] },
+      { _embedded: { elements: [
+        { id: 1, subject: 'OpenProject parent', _links: { customField1: { title: 'Public' } },
+          _embedded: { schema: { customField1: { name: 'Classification', type: 'CustomOption' } },
+            activities: [{ details: [{ raw: 'Imported change' }] }] } },
+        { id: 2, subject: 'OpenProject child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
+      ] } },
+    ];
+    const upload = document => page.evaluate(({ scope, document }) => Meteor.callAsync('importScoped', scope, document, null),
+      { scope, document });
+    const { openBoard } = require('../helpers/auth');
+    await openBoard(page, board.boardId, board.slug);
+    await page.evaluate(card => {
+      Popup.open('importCard', { dataContext: card })({
+        currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+      });
+    }, target);
+    await page.locator('.pop-over input.js-import-file').setInputFiles({
+      name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
-  }, target);
-  await page.locator('.pop-over input.js-import-file').setInputFiles({
-    name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
-  });
-  await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[J-2] Jira child' })?.parentId)
-    .toBeTruthy();
-  expect(await upload(sources[1])).toMatchObject({ cards: 2, comments: 1 });
-  const error = await page.evaluate(async target => {
-    try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
-    catch (error) { return error.error; }
-  }, scope);
-  expect(error).toBe('invalid-import-format');
-  const card = title => db.findOne('cards', { boardId: board.boardId, title });
-  const pairs = [['[J-1] Jira parent', '[J-2] Jira child'], ['OpenProject parent', 'OpenProject child']];
-  for (const [parentTitle, childTitle] of pairs) {
-    const parent = card(parentTitle);
-    expect(parent).toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
-    expect(card(childTitle)).toMatchObject({ parentId: parent._id, listId: target.listId, swimlaneId: target.swimlaneId });
+    await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[J-2] Jira child' })?.parentId)
+      .toBeTruthy();
+    expect(await upload(sources[1])).toMatchObject({ cards: 2, comments: 1 });
+    const error = await page.evaluate(async target => {
+      try { await Meteor.callAsync('importScoped', target, { issues: [{ fields: {} }] }, null); return null; }
+      catch (error) { return error.error; }
+    }, scope);
+    expect(error).toBe('invalid-import-format');
+    const card = title => db.findOne('cards', { boardId: board.boardId, title });
+    const pairs = [['[J-1] Jira parent', '[J-2] Jira child'], ['OpenProject parent', 'OpenProject child']];
+    for (const [parentTitle, childTitle] of pairs) {
+      const parent = card(parentTitle);
+      expect(parent).toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
+      expect(card(childTitle)).toMatchObject({ parentId: parent._id, listId: target.listId, swimlaneId: target.swimlaneId });
+    }
+    const jira = card(pairs[0][0]);
+    expect(jira.labelIds).toEqual([label]);
+    expect(jira.customFields).toContainEqual({ _id: points, value: 7 });
+    expect(card(pairs[1][0]).customFields).toContainEqual({ _id: choice, value: 'local-choice' });
+    expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
+    expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
+    expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
+  } finally {
+    db.deleteMany('customFields', { _id: { $in: [points, choice] } });
   }
-  const jira = card(pairs[0][0]);
-  expect(jira.cardDependencies).toContainEqual(expect.objectContaining({ cardId: card(pairs[0][1])._id, type: 'blocks' }));
-  expect(db.findOne('checklistItems', { cardId: jira._id }).title).toContain('Checklist step');
-  expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
 });

@@ -2,7 +2,7 @@ import { parseJira, parseOpenProject } from './externalParsers.js';
 import { jiraIssueExtras } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedChecklists, importedComment, importedDate } from './importedTaskPlan.js';
+import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields } from './importedTaskPlan.js';
 
 function jiraTasks(document) {
   const issues = document.issues;
@@ -12,10 +12,12 @@ function jiraTasks(document) {
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, markdown: jiraTextIsMarkdown(document) });
+    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document) });
     return {
       ...task,
       comments: extra.comments,
+      tags: [...(Array.isArray(task.tags) ? task.tags : []), ...extra.tags],
+      custom_fields: extra.custom_fields,
       checklists: extra.checklists,
       date_creation: issue.fields.created,
       dependencies: (Array.isArray(issue.fields.issuelinks) ? issue.fields.issuelinks : [])
@@ -46,6 +48,10 @@ export function scopedExternalDocument(document) {
     if (key && !references.has(key)) references.set(key, `card-${index + 1}`);
   }
   const lists = new Map();
+  const labels = new Map();
+  const fields = planImportedCustomFields(tasks).fields;
+  const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
+  const fieldIds = new Map(customFields.map(field => [field.name, field._id]));
   const cards = [];
   const comments = [];
   const checklists = [];
@@ -54,8 +60,17 @@ export function scopedExternalDocument(document) {
     const title = task.column_name;
     if (!lists.has(title)) lists.set(title, { _id: `list-${lists.size + 1}`, title, swimlaneId: 'lane-1' });
     const cardId = `card-${index + 1}`;
+    const labelIds = [];
+    for (const tag of Array.isArray(task.tags) ? task.tags : []) {
+      const value = typeof tag === 'string' ? tag : tag?.name;
+      const name = typeof value === 'string' ? value.trim() : '';
+      if (!name) continue;
+      if (!labels.has(name)) labels.set(name, { _id: `label-${labels.size + 1}`, name });
+      labelIds.push(labels.get(name)._id);
+    }
     cards.push({
-      _id: cardId, title: task.title, description: task.description,
+      _id: cardId, title: task.title, description: task.description, labelIds,
+      customFields: importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
       listId: lists.get(title)._id, swimlaneId: 'lane-1', parentId: references.get(String(task.parent_ref ?? '')),
       cardDependencies: (task.dependencies || []).map(dep => ({ cardId: references.get(String(dep.ref)), type: dep.type }))
         .filter(dep => dep.cardId),
@@ -72,6 +87,6 @@ export function scopedExternalDocument(document) {
       checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
     }
   }
-  return { cards, lists: [...lists.values()], comments, checklists, checklistItems,
+  return { cards, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
     swimlanes: cards.length ? [{ _id: 'lane-1', title: 'Default' }] : [] };
 }

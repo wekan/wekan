@@ -249,6 +249,11 @@ class ScopedImporter {
 
     const customFieldMap = await this._customFieldMap(board);
     const importedCardIds = [];
+    const labelBySource = this.hasField('labels') ? new Map(this._rows('labels').filter(label => typeof label?.name === 'string').map(label => {
+      const match = (board.labels || []).find(candidate => typeof candidate?.name === 'string' && candidate.name.trim() === label.name.trim() &&
+        (!label.color || candidate.color === label.color));
+      return [label._id, match?._id];
+    })) : new Map();
 
     for (const [index, card] of cards.entries()) {
       const listId = this._listIdMap[card.listId] || fallbackListId;
@@ -265,7 +270,8 @@ class ScopedImporter {
         createdAt: this._now(),
         dateLastActivity: this._now(),
         userId: this._userId,
-        labelIds: [],
+        labelIds: Array.isArray(card.labelIds)
+          ? [...new Set(card.labelIds.map(id => labelBySource.get(id)).filter(Boolean))] : [],
         members: [],
         assignees: [],
       };
@@ -294,8 +300,11 @@ class ScopedImporter {
       if (this.hasField('custom-fields') && Array.isArray(card.customFields)) {
         const mapped = card.customFields
           .map(field => {
-            const newId = customFieldMap[field && field._id];
-            return newId ? { _id: newId, value: field.value } : null;
+            const match = customFieldMap.get(field?._id);
+            if (!match) return null;
+            const { source, destination } = match;
+            const value = this._mappedCustomFieldValue(source, destination, field.value);
+            return value === undefined ? null : { _id: destination._id, value };
           })
           .filter(Boolean);
         if (mapped.length) toCreate.customFields = mapped;
@@ -429,17 +438,31 @@ class ScopedImporter {
   // this board has a field of the same name. Matching by name rather than by id
   // is what makes an export from another board import at all.
   async _customFieldMap(board) {
-    if (!this.hasField('custom-fields')) return {};
+    const map = new Map();
+    if (!this.hasField('custom-fields')) return map;
     const incoming = this._rows('customFields');
-    if (!incoming.length) return {};
+    if (!incoming.length) return map;
     const existing = await ReactiveCache.getCustomFields({ boardIds: board._id });
-    const byName = new Map((existing || []).map(field => [String(field.name || ''), field._id]));
-    const map = {};
-    for (const field of incoming) {
-      const match = byName.get(String(field.name || ''));
-      if (match) map[field._id] = match;
+    const isAdmin = board.hasAdmin(this._userId);
+    for (const source of incoming) {
+      if (typeof source?.name !== 'string') continue;
+      const destination = existing.find(field => field.name === source.name &&
+        (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
+      if (destination) map.set(source._id, { source, destination });
     }
     return map;
+  }
+
+  _mappedCustomFieldValue(source, destination, value) {
+    if (destination.type !== 'dropdown' && destination.type !== 'dropdownMultiSelect') return value;
+    const options = Array.isArray(destination.settings?.dropdownItems) ? destination.settings.dropdownItems : [];
+    const sourceOptions = Array.isArray(source.settings?.dropdownItems) ? source.settings.dropdownItems : [];
+    const optionId = id => {
+      const sourceOption = sourceOptions.find(option => option?._id === id);
+      return options.find(option => sourceOption ? option.name === sourceOption.name : option._id === id)?._id;
+    };
+    if (destination.type === 'dropdown') return optionId(value);
+    return Array.isArray(value) ? value.map(optionId).filter(Boolean) : undefined;
   }
 
   async _importChecklists() {
