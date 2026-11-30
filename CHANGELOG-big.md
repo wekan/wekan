@@ -792,6 +792,16 @@ existing OpenProject importer uses that data to create a board.
 
 This release fixes the following bugs:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/da2bf8f66a81fba23ae44a388f45464f4b8e0e5e">Remove synced comments that are no longer public</a>. Thanks to xet7.</summary>
+
+Use a complete activity fetch to remove stale synced copies while keeping
+local comments. Failed activity requests leave the previous copies in place.
+
+</details>
+
 **OpenProject import**
 
 <details>
