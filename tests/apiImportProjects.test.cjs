@@ -15,7 +15,7 @@ test('batch API import creates one board per unique project and continues after 
     if (id === 'BAD') throw new Error(auth.token);
     return { issues: [{ key: id }] };
   } };
-  const clientNames = 'planka mstodo onenote teams kanbanflow basecamp googletasks googlekeep trellolist todoistapi openproject redmineapi asana clickupapi'.split(' ');
+  const clientNames = 'planka mstodo onenote teams kanbanflow basecamp googletasks googlekeep trellolist todoistapi openproject redmineapi asana clickupapi linearapi'.split(' ');
   const sandbox = {
     ...Object.fromEntries(clientNames.map(name => [name, {}])),
     jira, apiImportRequest() {}, check() {}, Match: { Optional() {}, OneOf() {} },

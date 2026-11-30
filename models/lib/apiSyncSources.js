@@ -21,6 +21,7 @@ const API_SYNC_SOURCES = {
   googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
   todoistapi: { name: 'Todoist', url: 'https://api.todoist.com', sign: 'token' },
   kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
+  linearapi: { name: 'Linear', url: 'https://api.linear.app', sign: 'token' },
   clickupapi: { name: 'ClickUp', url: 'https://api.clickup.com', sign: 'token' },
   asana: { name: 'Asana', url: 'https://app.asana.com', sign: 'token' },
   redmineapi: { name: 'Redmine', url: null, sign: 'urltoken' },
@@ -69,6 +70,7 @@ function apiSyncItemCount(type, raw) {
   }
   if (type === 'clickupapi') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (type === 'asana') return Array.isArray(raw.data) ? raw.data.length : 0;
+  if (type === 'linearapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'trellolist') {
     return Array.isArray(raw.cards) ? raw.cards.length : 0;

@@ -17,6 +17,7 @@ import { parseClickUpCsv } from './clickupCsvFormat.js';
 import { parseNullboard } from './nullboardFormat.js';
 import { parseKanri } from './kanriFormat.js';
 import { parsePivotalCsv } from './pivotalCsvFormat.js';
+import { parseLinearApi } from './linearApiFormat.js';
 import { parseClickUpApi } from './clickupApiFormat.js';
 import { parseRedmineApi } from './redmineApiFormat.js';
 import { parseRedmineCsv } from './redmineCsvFormat.js';
@@ -1378,6 +1379,7 @@ export const EXTERNAL_PARSERS = {
   redmine: parseRedmineCsv,
   redmineapi: parseRedmineApi,
   clickupapi: parseClickUpApi,
+  linearapi: parseLinearApi,
   // A Tasks.org backup JSON (tasksorgFormat.js).
   tasksorg: parseTasksOrgBackup,
   // monday.com's Excel export, as sheets of rows (server/lib/mondayWorkbook.js).

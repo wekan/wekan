@@ -23,11 +23,16 @@ const FIELDS = {
   redmineapi: ['url', 'token'],
   asana: ['token'],
   clickupapi: ['token'],
+  linearapi: ['token'],
   jira: ['url', 'username', 'token'],
 };
 
 // What each fetch returns, small.
 const FETCHED = {
+  linearapi: { team: { name: 'Pumps' }, issues: [
+    { id: 'pump', title: 'Check pump', state: { name: 'Inspection' } },
+    { id: 'valve', parent: { id: 'pump' }, title: 'Open valve', state: { name: 'Inspection' } },
+  ] },
   clickupapi: { list: { name: 'Pumps' }, tasks: [
     { id: 'pump', name: 'Check pump', status: { status: 'Inspection' }, attachments: [{ title: 'Missing file' }], comments: [
       { id: '51', comment_text: 'Pump inspected', date: '1790856000000' },
@@ -108,6 +113,11 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Plant tulips']);
         const subtasks = db.find('checklists', { cardId: cards[0]._id });
         expect(subtasks.map(c => c.title)).toEqual(['Subtasks']);
+      } else if (key === 'linearapi') {
+        expect(titles).toEqual(['Check pump', 'Open valve']);
+        const pump = cards.find(card => card.title === 'Check pump');
+        expect(cards.find(card => card.title === 'Open valve').parentId).toBe(pump._id);
+        expect(db.findOne('lists', { _id: pump.listId }).title).toBe('Inspection');
       } else if (key === 'clickupapi') {
         expect(titles).toEqual(['Check pump', 'Open valve']);
         const pump = cards.find(card => card.title === 'Check pump');

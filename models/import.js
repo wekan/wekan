@@ -578,6 +578,7 @@ Meteor.methods({
       case 'basecamp':
       case 'googletasks':
       case 'todoistapi':
+      case 'linearapi':
       case 'clickupapi':
       case 'redmineapi':
       case 'googlekeep':

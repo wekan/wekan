@@ -74,6 +74,7 @@ export const IMPORT_SOURCES = [
     binaryFiles: ['.msg'], creator: 'generalized' },
   { key: 'meistertask', name: 'MeisterTask', ...TEXT, files: ['.csv'] },
   { key: 'obsidian', name: 'Obsidian Kanban', ...TEXT, files: ['.md'] },
+  { key: 'linearapi', name: 'Linear (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },
   { key: 'linear', name: 'Linear', ...TEXT, files: ['.csv'] },
   { key: 'ticktick', name: 'TickTick', ...TEXT, files: ['.csv'] },
   { key: 'clickupapi', name: 'ClickUp (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc', api: true },

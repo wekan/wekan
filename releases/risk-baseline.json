@@ -216,7 +216,11 @@
     "models/lib/apiImport/clickupapi.js": [
       "https://api\\.clickup\\.com/api/v2"
     ],
+    "models/lib/apiImport/linearapi.js": [
+      "https://api\\.linear\\.app/graphql"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.linear\\.app",
       "https://api\\.clickup\\.com",
       "https://app\\.asana\\.com",
       "https://api\\.todoist\\.com",
