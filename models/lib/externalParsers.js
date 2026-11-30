@@ -1,5 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -556,6 +556,12 @@ export function parseOpenProject(data) {
       if (isCalendarDate(wp[remote])) {
         custom[name] = wp[remote];
         customTypes[name] = 'date';
+      }
+    }
+    for (const [remote, name] of Object.entries(OPENPROJECT_SCHEDULE_FLAGS)) {
+      if (typeof wp[remote] === 'boolean') {
+        custom[name] = wp[remote];
+        delete customTypes[name];
       }
     }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
