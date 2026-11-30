@@ -111,6 +111,16 @@ mirror nested subtasks.
 
 This release adds the following new features:
 
+**Jira and OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2e3d9936e61c9694c76ce02c57a8b655a995f2bc">Mirror selected calendar due dates</a>. Thanks to xet7.</summary>
+
+Copy issue, work package and OpenProject milestone dates to cards.
+An explicit clearing removes the date. An omitted field preserves it.
+
+</details>
+
 **Trello**
 
 <details>
