@@ -126,6 +126,12 @@ For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.
 
+For OpenProject, select **Time by day** to mirror completed time entries
+visible to the Sync credential. The card’s Time section lists the date,
+hours, author and note. These read-only rows are separate from WeKan’s time
+entries and billing. A failed fetch keeps the previous rows. Sync accepts
+up to 500 entries per work package and shows up to 500 characters per note.
+
 For OpenProject, select **Comments** to mirror public work package comments.
 Edits update the matching card comment. A successful activity fetch removes
 synced copies that are no longer public. If the fetch fails, WeKan keeps the

@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -459,7 +459,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   if (filterId && statusId) throw new Error('Use the saved OpenProject query or a status ID');
   const projectPath = `/api/v3/projects/${encodeURIComponent(project)}`;
   const get = async path => (await fetchJson(base + path, headers)).body;
-  const projectId = !filterId || /^\d+$/.test(project) ? project : String((await get(projectPath))?.id || '');
+  const needsTimeEntries = syncSource.fields?.includes('timeEntries');
+  const projectId = (!filterId && !needsTimeEntries) || /^\d+$/.test(project) ? project : String((await get(projectPath))?.id || '');
   if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   const elements = [];
@@ -486,14 +487,15 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
       const fields = syncSource.fields || [];
-      const [sprints, versions, workPackages] = await Promise.all([
+      const [sprints, versions, workPackages, timeEntries] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
         fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
+        needsTimeEntries ? readOpenProjectTimeEntries(get, projectId) : undefined,
       ]);
       const withComments = fields.includes('comments')
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
-      return { _type: 'WorkPackageCollection', total, count: total, _embedded: {
+      return { _type: 'WorkPackageCollection', total, count: total, ...(timeEntries ? { timeEntries } : {}), _embedded: {
         elements: withComments, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }

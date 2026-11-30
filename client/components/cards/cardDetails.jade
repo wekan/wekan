@@ -625,6 +625,19 @@ template(name="cardFieldSectionTime")
   +cardSectionHeader(section="time" icon="fa-clock-o" label="time")
   if isSectionOpen "time"
     .card-details-group-body
+      if openProjectTimeEntries.length
+        .card-details-item.openproject-time-entries
+          h3.card-details-item-title OpenProject · {{_ 'time-entries'}}
+          ul.time-entry-list
+            each entry in openProjectTimeEntries
+              li
+                if entry.date
+                  span.time-entry-date {{entry.date}}
+                span.time-entry-hours {{entry.hours}} {{_ 'workload-hours-short'}}
+                if entry.author
+                  span.time-entry-who {{entry.author}}
+                if entry.note
+                  span.time-entry-note {{entry.note}}
       each field in orderedTimeFields
         if $eq field "spentTime"
           if currentBoard.allowsSpentTime

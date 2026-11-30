@@ -945,7 +945,7 @@ function cardSectionHasContent(card, board, id) {
         || (board.allowsSwimlaneNameOnCard && swimlane && swimlane.title)
         || (board.allowsCardButtonsOnCard !== false && cardHasButtons(card)));
     }
-    case 'time': return Boolean(board.allowsSpentTime || board.allowsFlowtime || board.allowsPomodoro);
+    case 'time': return Boolean(card.openProjectTimeEntries?.length || board.allowsSpentTime || board.allowsFlowtime || board.allowsPomodoro);
     case 'customFields': return may && board.allowsCustomFields !== false;
     case 'vote': return Boolean(board.allowsVote);
     case 'poker': return Boolean(board.allowsPoker);

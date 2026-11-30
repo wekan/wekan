@@ -369,7 +369,7 @@ test('source coverage reports the planning attributes as synced once selected', 
 
 test('the settings, fetchers, schemas and both write paths are wired (source checks)', () => {
   const methods = read('server/methods/listSync.js');
-  assert.match(methods, /'remainingEstimate',\s*'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete'\)\]\)/);
+  assert.match(methods, /'remainingEstimate',\s*'sprint', 'releases', 'dependencies', 'subtasks', 'comments', 'dueDate', 'startDate', 'dueComplete', 'timeEntries'\)\]\)/);
   assert.match(methods, /if \(source\) syncPlanningFields\(config\);/);
   assert.match(read('models/lists.js'), /'syncSource\.fields\.\$':[^\n]*'sprint', 'releases'/);
   const cards = read('models/cards.js');

@@ -453,7 +453,7 @@ const OPENPROJECT_RELATIONS = {
   blocks: 'blocks', blocked: 'is-blocked-by', duplicates: 'duplicates', duplicated: 'is-duplicated-by',
 };
 
-function openProjectWorklogs(rows, path, unsupported, warnings) {
+function openProjectWorklogs(rows, path, unsupported, warnings, includeId = false) {
   return rows.flatMap((row, index) => {
     const at = `${path}/${index}`;
     const hours = isoDurationHours(row?.hours, 3600);
@@ -474,8 +474,29 @@ function openProjectWorklogs(rows, path, unsupported, warnings) {
       warnings.push({ path: `${at}/spentOn`, reason: 'An invalid OpenProject time entry date was omitted.' });
     }
     const author = halTitle(row._links?.user);
-    return [{ seconds, day, author, note: typeof row.comment === 'string' ? row.comment : row.comment?.raw }];
+    return [{ ...(includeId ? { id: String(row.id) } : {}), seconds, day, author, note: typeof row.comment === 'string' ? row.comment : row.comment?.raw }];
   });
+}
+
+export function openProjectTimeEntriesByPackage(rows, tasks) {
+  const packages = new Map(tasks.map(task => [String(task.externalId), []]));
+  for (const row of rows) {
+    const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
+    const key = typeof href === 'string' && /\/api\/v3\/work_packages\/(\d+)\/?$/.exec(href)?.[1];
+    if (packages.has(key)) packages.get(key).push(row);
+  }
+  for (const [key, entries] of packages) {
+    if (entries.length > 500) throw new Error('OpenProject returned too many time entries for one work package.');
+    const logs = openProjectWorklogs(entries, '', [], [], true).map(log => ({
+      id: log.id,
+      hours: Math.round(log.seconds / 3600 * 10000) / 10000,
+      ...(log.day ? { date: log.day } : {}),
+      ...(typeof log.author === 'string' && log.author.trim() ? { author: log.author.trim().slice(0, 200) } : {}),
+      ...(typeof log.note === 'string' && log.note.trim() ? { note: log.note.trim().slice(0, 500) } : {}),
+    }));
+    packages.set(key, logs);
+  }
+  return packages;
 }
 
 export function parseOpenProject(data) {

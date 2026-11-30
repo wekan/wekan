@@ -9,6 +9,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite;
+let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
@@ -64,12 +65,16 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/time_entries') {
+      if (openProjectTimeMode === 'forbidden') {
+        res.writeHead(403).end();
+        return;
+      }
       if (url.searchParams.get('sortBy') !== '[["id","asc"]]') {
         res.writeHead(400).end();
         return;
       }
       const entity = { href: '/api/v3/work_packages/1' };
-      const elements = [
+      const elements = openProjectTimeMode === 'empty' ? [] : [
         { id: 1, hours: 'PT1H30M', spentOn: '2028-02-29', comment: { raw: 'Imported hours' }, _links: { entity } },
         { id: 2, hours: 'PT1H', ongoing: true, _links: { entity } },
       ];
@@ -445,6 +450,40 @@ test('OpenProject List Sync writes selected text and dates back using the work p
   } finally {
     writablePackage = undefined;
     raceOpenProject = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors visible time entries on the card', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  openProjectTimeMode = undefined;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '927',
+    token: 'fixture', fields: ['title', 'timeEntries'] });
+  try {
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="timeEntries"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, timeEntriesUpdated: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '1' });
+    expect(card.openProjectTimeEntries).toEqual([{ id: '1', hours: 1.5, date: '2028-02-29', note: 'Imported hours' }]);
+    expect(db.find('timeEntries', { cardId: card._id })).toEqual([]);
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.minicard-title').filter({ hasText: 'Work package 1' }).click();
+    const entry = page.locator('.openproject-time-entries');
+    const timeSection = page.locator('[data-card-section="time"]');
+    await expect(timeSection).toBeVisible();
+    if (!await entry.isVisible()) await timeSection.locator('.js-toggle-card-section').click();
+    await expect(entry).toContainText('Imported hours');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
+    openProjectTimeMode = 'forbidden';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('403') });
+    expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries).toEqual(card.openProjectTimeEntries);
+    openProjectTimeMode = 'empty';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
+    expect(db.findOne('cards', { _id: card._id }).openProjectTimeEntries || []).toEqual([]);
+  } finally {
+    openProjectTimeMode = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

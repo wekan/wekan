@@ -30,7 +30,7 @@ import CustomFields from '/models/customFields';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { TIME_FIELDS, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
-import { EXTERNAL_PARSERS, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
+import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
 import { validateImportSourceShape } from '/models/lib/importSourceShape';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked } from '/server/lib/listSyncFetch';
@@ -130,6 +130,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: source,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
+  let openProjectEntries;
   try {
     sourceKey = syncSourceKey(source);
     if (!credential || credential.sourceKey !== sourceKey) {
@@ -179,6 +180,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true }) : parser(raw);
+    if (source.type === 'openproject' && source.fields?.includes('timeEntries')) {
+      openProjectEntries = openProjectTimeEntriesByPackage(raw.timeEntries, parsed.tasks);
+    }
     if (source.type === 'jira' && source.fields?.includes('dependencies')) {
       const { addJiraSyncDependencies } = require('/models/lib/jiraIssueDependencies');
       parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
@@ -479,6 +483,25 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
     const steps = [];
+    if (openProjectEntries) {
+      steps.push(['timeEntriesUpdated', async () => {
+        let updated = 0;
+        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncSourceType: 'openproject' };
+        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...openProjectEntries.keys()] } }, {
+          fields: { syncExternalId: 1, openProjectTimeEntries: 1 },
+        }).fetchAsync();
+        for (const card of cards) {
+          const entries = openProjectEntries.get(card.syncExternalId);
+          if (JSON.stringify(card.openProjectTimeEntries || []) === JSON.stringify(entries)) continue;
+          await assertCurrent();
+          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
+            { $set: { openProjectTimeEntries: entries } }, SYNC_TEXT_WRITE_OPTIONS);
+          if (!modified) throw new Error('The synced card moved.');
+          updated++;
+        }
+        return updated;
+      }, 'OpenProject time entries did not finish; the next Sync tries again.']);
+    }
     if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     for (const [field, run, error] of steps) {
