@@ -21,6 +21,7 @@ function importComments(comments) {
     .filter(comment => !comment?.is_deleted && text(comment?.content).trim())
     .map(comment => ({
       text: comment.content,
+      ...(comment.id ? { externalId: comment.id } : {}),
       date: isoDate(comment.posted_at),
       author: text(comment.posted_uid),
     }));

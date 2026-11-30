@@ -111,6 +111,7 @@ test('the import page offers the fetch form for every API service, secrets as pa
 for (const [service, type, projectKey, field] of [
   ['Linear', 'linearapi', '12ab0000-1234-1234-1234-123456789abc', 'dependencies'],
   ['Asana', 'asana', '20', 'subtasks'],
+  ['Todoist', 'todoistapi', 'P1', 'comments'],
 ]) {
   test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
     const list = db.find('lists', { boardId: board.boardId })[0];

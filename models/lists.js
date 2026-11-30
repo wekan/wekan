@@ -393,7 +393,7 @@ Lists.attachSchema(
     'syncSource.writeBack': { type: Boolean, optional: true },
     'syncSource.writeBackSince': { type: Date, optional: true },
     // `sprint` and `releases`: the card's Scrum planning (models/lib/listSyncPlanning.js).
-    'syncSource.fields.$': { type: String, allowedValues: ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks'] },
+    'syncSource.fields.$': { type: String, allowedValues: ['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'sprint', 'releases', 'dependencies', 'subtasks', 'comments'] },
     'syncSource.enabled': {
       type: Boolean,
       optional: true,

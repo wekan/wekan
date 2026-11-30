@@ -15,6 +15,7 @@ function syncCoverage(parsed, source) {
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const part = parent ? 'subtasks' : field;
       const supported = SYNC_FIELDS.includes(field) || parent ||
+        (source.type === 'todoistapi' && field === 'comments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;
       const reason = supported ? 'excluded' : 'unmapped';

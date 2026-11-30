@@ -60,6 +60,15 @@ test('Todoist reads project pages, sections and active tasks through the injecte
   assert.deepEqual(withComments.tasks[0].comments.map(comment => comment.text), ['First note', 'Second note']);
   assert.equal(withComments.tasks[0].comments[0].date, '2026-11-30T10:00:00.000Z');
   assert.equal(withComments.tasks[1].comments, undefined);
+  let syncProjectComments = false;
+  const sync = await client.fetchForSync(credentials, 'P1', (url, options) => {
+    const parsed = new URL(url);
+    if (parsed.pathname.endsWith('/comments') && parsed.searchParams.has('project_id')) syncProjectComments = true;
+    assert.ok(!parsed.pathname.includes('/completed/'));
+    return request(url, options);
+  }, ['comments']);
+  assert.equal(syncProjectComments, false);
+  assert.deepEqual(parseTodoistApi(sync).tasks[0].comments.map(comment => comment.externalId), ['C1', 'C2']);
   const projectCard = withComments.tasks[2];
   assert.equal(projectCard.title, project.name);
   assert.deepEqual(projectCard.comments.map(comment => comment.text), ['Project kickoff', 'Next steps']);

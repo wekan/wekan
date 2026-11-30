@@ -73,7 +73,7 @@ Meteor.methods({
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
       fields: Match.Optional([Match.OneOf('title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate',
-        'sprint', 'releases', 'dependencies', 'subtasks')]),
+        'sprint', 'releases', 'dependencies', 'subtasks', 'comments')]),
       token: Match.Optional(Match.OneOf(String, null)),
       username: Match.Optional(String),
     }));
@@ -158,7 +158,8 @@ Meteor.methods({
             ? list.syncSource.writeBackSince : new Date() } : {}),
         fields: (config.fields || ['title', 'description']).filter(field =>
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
-          (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type))),
+          (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&
+          (field !== 'comments' || source.type === 'todoistapi')),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
         ...(estimateMapping ? { estimateCustomFieldId: estimateMapping.localFieldId,
           estimateMappingIdentity: estimateMapping.identity,

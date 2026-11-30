@@ -935,7 +935,7 @@ function clearProjectLookup(tpl) {
   tpl.syncFinding.set(false);
 }
 
-const syncFieldLabel = field => ({ subtasks: 'subtasks', dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
+const syncFieldLabel = field => ({ comments: 'comments', subtasks: 'subtasks', dependencies: 'card-dependencies', spentTime: 'spent-time-hours', estimate: 'scrum-estimate',
   originalEstimate: 'sync-original-time', remainingEstimate: 'sync-remaining-time',
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
@@ -948,6 +948,7 @@ const syncFieldChoices = type => (type === 'jira'
     : type === 'openproject' ? ['title', 'description', 'spentTime', 'sprint', 'releases']
     : DEPENDENCY_SYNC_SOURCES.includes(type) ? ['title', 'description', 'dependencies']
     : SUBTASK_SYNC_SOURCES.includes(type) ? ['title', 'description', 'subtasks']
+    : type === 'todoistapi' ? ['title', 'description', 'comments']
     // Releases only where the issues carry them (models/lib/listSyncPlanning.js
     // SOURCE_PLANNING).
     : ['github', 'gitea', 'forgejo'].includes(type) ? ['title', 'description', 'releases'] : ['title', 'description']);

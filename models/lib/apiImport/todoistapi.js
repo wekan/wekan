@@ -103,9 +103,9 @@ async function fetchProject(credentials, id, request, fields, includeHistory) {
     ? await readCompleted(credentials, request, project, activeTasks) : { tasks: activeTasks };
   let projectComments;
   if (fields?.includes('comments')) {
-    projectComments = await readPages(credentials, request, 'comments', id);
+    if (includeHistory) projectComments = await readPages(credentials, request, 'comments', id);
     const commentedTasks = tasks.filter(task => task.note_count > 0 && !task.is_deleted);
-    let commentCount = projectComments.length;
+    let commentCount = projectComments?.length || 0;
     for (let index = 0; index < commentedTasks.length; index += 4) {
       await Promise.all(commentedTasks.slice(index, index + 4).map(async task => {
         const comments = await readPages(credentials, request, 'comments', undefined, task.id);
@@ -126,6 +126,6 @@ export function fetch(credentials, id, request, fields) {
   return fetchProject(credentials, id, request, fields, true);
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetchProject(credentials, id, request, [], false);
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchProject(credentials, id, request, fields, false);
 }

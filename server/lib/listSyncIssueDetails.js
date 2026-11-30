@@ -42,9 +42,10 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
-  if (!source || !source.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type)) return counts;
+  const commentsOnly = source?.type === 'todoistapi' && source.fields?.includes('comments');
+  if (!commentsOnly && (!source?.issueDetails || !ISSUE_DETAIL_SOURCES.includes(source.type))) return counts;
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
@@ -52,12 +53,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
-  const labelIdByName = await ensureLabels(list.boardId,
+  const labelIdByName = commentsOnly ? new Map() : await ensureLabels(list.boardId,
     cards.flatMap(card => issueLabelNames(byExternalId.get(String(card.syncExternalId)))));
   const cardIds = cards.map(c => c._id);
   const comments = await CardComments.find({ cardId: { $in: cardIds }, syncCommentId: { $exists: true } },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, text: 1 } }).fetchAsync();
-  const files = await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
+  const files = commentsOnly ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
     { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
@@ -68,7 +69,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       comments: comments.filter(c => c.cardId === card._id),
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     });
-    if (Object.keys(plan.set).length) {
+    if (!commentsOnly && Object.keys(plan.set).length) {
       // Through the hooked collection: the change history records it, and
       // the board history's Restore can undo it like any other edit.
       // eslint-disable-next-line no-await-in-loop
@@ -77,6 +78,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       if (plan.set.syncIssueState) counts.states += 1;
     }
     for (const comment of plan.insertComments) {
+      if (commentsOnly) await assertCurrent();
       const createdAt = comment.date && !Number.isNaN(new Date(comment.date).getTime()) ? new Date(comment.date) : new Date();
       // eslint-disable-next-line no-await-in-loop
       await CardComments.insertAsync({
@@ -86,11 +88,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       counts.comments += 1;
     }
     for (const comment of plan.updateComments) {
+      if (commentsOnly) await assertCurrent();
       // eslint-disable-next-line no-await-in-loop
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });
       counts.comments += 1;
     }
-    for (const file of plan.files) {
+    for (const file of commentsOnly ? [] : plan.files) {
       if (downloads >= MAX_DOWNLOADS_PER_RUN) break;
       downloads += 1;
       try {

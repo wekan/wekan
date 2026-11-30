@@ -425,12 +425,22 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return { ...result, error };
       }
     }
-    if (!source.issueDetails) return result;
+    const todoistComments = source.type === 'todoistapi' && source.fields?.includes('comments');
+    if (!source.issueDetails && !todoistComments) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent });
       return { ...result, details };
     } catch (e) {
+      if (todoistComments) {
+        if (e instanceof Meteor.Error) throw e;
+        await assertCurrent();
+        const error = 'Task comments did not finish; the next Sync tries again.';
+        const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
+        delete statusSelector.syncSource;
+        await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });
+        return { ...result, error };
+      }
       console.error('listSync: issue details stopped for list', list._id, String((e && (e.code || e.message)) || e).slice(0, 120));
       await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError':
         'Comments, labels, state and files did not finish; the next Sync tries again.' } });
