@@ -487,6 +487,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6fdeeab50838ada3e2f1b8486da4de669ad6f8d0">Send new unrestricted comments to Jira</a>. Thanks to xet7.</summary>
+
+With Comments and write-back selected, send new top-level comments to
+unrestricted Jira Software and Business issues. Keep confirmed comments on
+their original cards and report unconfirmed sends without repeating them.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a43e538835b4d5e59653a6af7fa8fe1aa7b0d15d">Keep superscripts and subscripts</a>. Thanks to xet7.</summary>
 
 Preserve Jira Cloud's superscript and subscript marks when reading and
