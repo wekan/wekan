@@ -13,6 +13,8 @@
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
+import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
+import { parseMicrosoftTodoApi, mstodoLinkedResources } from '/models/lib/mstodoApiFormat';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -263,6 +265,52 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
     await assertCurrent();
     if (reopen) await Cards.updateAsync(selector, { $unset: { syncClosedByWeKan: '' } });
+  }
+}
+
+export async function writeBackToMicrosoftToDo({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+  if (source.type !== 'mstodo' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Microsoft To Do Sync is not available in Sandstorm.');
+  const raw = await fetchMicrosoftToDo(credential, source.projectKey, request);
+  const targets = new Map();
+  for (const taskList of raw.lists) {
+    for (const task of taskList.tasks) {
+      if (targets.has(task.id)) throw new Error('Microsoft To Do returned a repeated task ID');
+      targets.set(task.id, { listId: taskList.id, task });
+    }
+  }
+  const { tasks } = parseMicrosoftTodoApi(raw);
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
+    const { listId, task } = targets.get(card.syncExternalId);
+    if (task.status === 'completed') continue;
+    const payload = {};
+    if (body.title !== undefined) payload.title = body.title;
+    if (body.description !== undefined) {
+      const links = mstodoLinkedResources(task);
+      const notes = body.description;
+      let content;
+      if (!links) content = notes;
+      else if (notes === links) content = '';
+      else if (notes.endsWith(`\n\n${links}`)) content = notes.slice(0, -(links.length + 2));
+      if (content !== undefined) payload.body = { contentType: 'html', content: content
+        .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/\r?\n/g, '<br>') };
+    }
+    if (!Object.keys(payload).length) continue;
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource']) };
+    await assertCurrent();
+    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+    await assertCurrent();
+    const updated = await patchMicrosoftTask(credential, listId, task, request, payload);
+    const [parsed] = parseMicrosoftTodoApi({ mstodo: true, lists: [{ id: listId, tasks: [{ ...task, ...updated }] }] }).tasks;
+    const baseline = { ...card.syncLastSource };
+    if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
+    if (payload.body !== undefined && parsed.description === card.description) baseline.description = parsed.description;
+    await assertCurrent();
+    await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
   }
 }
 

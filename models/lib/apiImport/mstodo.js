@@ -85,3 +85,16 @@ export async function fetch(credentials, id, request) {
   }
   return { mstodo: true, lists: out };
 }
+
+export async function patchTask(credentials, listId, task, request, body) {
+  const headers = headersFor(credentials);
+  if (typeof task['@odata.etag'] === 'string') headers['If-Match'] = task['@odata.etag'];
+  const updated = await request(`${GRAPH}/me/todo/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(task.id)}`,
+    { method: 'PATCH', headers, body });
+  if (updated?.id !== task.id ||
+      (body.title !== undefined && typeof updated.title !== 'string') ||
+      (body.body !== undefined && typeof updated.body?.content !== 'string')) {
+    throw new Error('Microsoft To Do did not return the updated task');
+  }
+  return updated;
+}

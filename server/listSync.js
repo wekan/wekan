@@ -54,7 +54,7 @@ const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId } = r
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
-import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks } from '/server/lib/listSyncWriteBack';
+import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
 const SYNC_TEXT_WRITE_OPTIONS = { removeEmptyStrings: false, trimStrings: false };
@@ -153,6 +153,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo };
         if (source.type === 'todoistapi') await writeBackToTodoist(options);
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
+        else if (source.type === 'mstodo') await writeBackToMicrosoftToDo(options);
         else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.
         if (list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });

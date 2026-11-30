@@ -19,7 +19,7 @@
 // Pure and plain Node: server/lib/listSyncWriteBack.js reads, writes and
 // fences; tests/listSyncWriteBack.test.cjs runs this with GitLab's shapes.
 
-const WRITE_BACK_SOURCES = ['gitlab', 'todoistapi', 'googletasks'];
+const WRITE_BACK_SOURCES = ['gitlab', 'todoistapi', 'googletasks', 'mstodo'];
 const MAX_WRITES_PER_RUN = 100;
 
 // The footer models/lib/externalParsers.js parseGitlab appends to a card's

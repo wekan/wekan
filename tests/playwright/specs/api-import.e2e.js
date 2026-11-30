@@ -113,6 +113,7 @@ for (const [service, type, projectKey, field] of [
   ['Asana', 'asana', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
+  ['Microsoft To Do', 'mstodo', 'L1', 'description'],
 ]) {
   test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
     const list = db.find('lists', { boardId: board.boardId })[0];
@@ -122,6 +123,7 @@ for (const [service, type, projectKey, field] of [
       type, projectKey, token: 'fixture', fields: ['title', field],
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'googletasks' ? { writeBack: true, writeBackState: true } : {}),
+      ...(type === 'mstodo' ? { writeBack: true } : {}),
     }), { listId: list._id, type, projectKey, field });
     try {
       const saved = db.findOne('lists', { _id: list._id });
@@ -134,6 +136,11 @@ for (const [service, type, projectKey, field] of [
       }, saved);
       await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"] .materialCheckBox`))
         .toHaveClass(/is-checked/);
+      if (type === 'mstodo') {
+        const writeBack = page.locator('[data-operation="writeBack"]');
+        await expect(writeBack).toContainText('WeKan → Microsoft To Do');
+        await expect(writeBack.locator('.materialCheckBox')).toHaveClass(/is-checked/);
+      }
       if (type === 'googletasks') {
         const writeBack = page.locator('.js-toggle-sync-operation[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Google Tasks');

@@ -1069,7 +1069,8 @@ Template.listSyncPopup.helpers({
       ...(WRITE_BACK_SOURCES.includes(type) ? [{
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
-          : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})` : '',
+          : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
+          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')})` : '',
       }] : []),
       ...(['todoistapi', 'googletasks'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,

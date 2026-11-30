@@ -86,6 +86,12 @@ The separate archive and restore option completes tasks when a member
 archives the card and reopens a task that WeKan completed. An archive
 applied by List Sync stays local.
 
+For Microsoft To Do, **WeKan → Microsoft To Do** writes selected title
+and description changes with a delegated Graph token that has
+`Tasks.ReadWrite`. When you edit a description, WeKan sends its plain
+text as HTML, preserving line breaks. Keep the source links at the end
+of the description so WeKan can distinguish them from the task body.
+
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside
 the token; clients cannot choose a different author. Saving settings again binds

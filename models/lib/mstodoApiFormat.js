@@ -129,6 +129,13 @@ export function parseMicrosoftTodoApi(input) {
   };
 }
 
+export function mstodoLinkedResources(item) {
+  const links = (Array.isArray(item.linkedResources) ? item.linkedResources : [])
+    .filter(link => isObject(link) && /^https?:\/\//i.test(text(link.webUrl)))
+    .map(link => `- ${text(link.displayName).trim() || text(link.applicationName).trim() || 'Link'}: ${text(link.webUrl)}`);
+  return links.length ? `Linked:\n${links.join('\n')}` : '';
+}
+
 function parseTask(item, at, column, unsupported) {
   const title = text(item.title).trim();
   const task = { title, description: mstodoBodyText(item.body), column_name: column, swimlane_name: DEFAULT_SWIMLANE, tags: [] };
@@ -144,10 +151,8 @@ function parseTask(item, at, column, unsupported) {
   date('startDateTime', 'date_started');
   date('createdDateTime', 'date_creation');
 
-  const links = (Array.isArray(item.linkedResources) ? item.linkedResources : [])
-    .filter(link => isObject(link) && /^https?:\/\//i.test(text(link.webUrl)))
-    .map(link => `- ${text(link.displayName).trim() || text(link.applicationName).trim() || 'Link'}: ${text(link.webUrl)}`);
-  if (links.length) task.description = [task.description, `Linked:\n${links.join('\n')}`].filter(Boolean).join('\n\n');
+  const links = mstodoLinkedResources(item);
+  if (links) task.description = [task.description, links].filter(Boolean).join('\n\n');
 
   for (const category of Array.isArray(item.categories) ? item.categories : []) {
     const name = text(category).trim();

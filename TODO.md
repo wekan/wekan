@@ -165,8 +165,9 @@ write-back is GitLab's only). What is left:
   - Google Tasks writes back task titles, notes and opted-in archive and
     restore actions. List Sync reads and writes selected due dates. Other
     fields are still open.
-  - **Write-back** where the API allows it (Microsoft To Do,
-    Jira, OpenProject, Trello, Planka): WeKan's changes written to the
+  - Microsoft To Do writes back task titles and descriptions. Status and
+    other fields remain open.
+  - **Write-back** where the API allows it (Jira, OpenProject, Trello, Planka): WeKan's changes written to the
     service, as GitLab's are.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
