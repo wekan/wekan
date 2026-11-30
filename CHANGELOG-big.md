@@ -1016,6 +1016,16 @@ WeKan removes upstream deletions and preserves locally added dependencies.
 **Jira and OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9b4bba155d3d033df671448eb746a8136abb7271">Reuse the import sign-in for Sync setup</a>. Thanks to xet7.</summary>
+
+Choose to keep the import credential for 24 hours. The importer can then
+look up projects and save List Sync on the imported board with an empty
+credential field. The server keeps the credential for the original service
+and server address.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d14489a8f603f6179e13c113da71c3c6a8c25e0d">Prefill List Sync from imported project identity</a>. Thanks to xet7.</summary>
 
 After an API import, a list's Sync settings start with the imported service,
