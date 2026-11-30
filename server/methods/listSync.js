@@ -165,6 +165,10 @@ Meteor.methods({
           googleTasksStateSince: oldKey === sourceKey && list.syncSource?.googleTasksStateSince
             ? list.syncSource.googleTasksStateSince : new Date(),
         } : {}),
+        ...(source.type === 'mstodo' && config.writeBack === true && config.writeBackState === true ? {
+          mstodoStateSince: oldKey === sourceKey && list.syncSource?.mstodoStateSince
+            ? list.syncSource.mstodoStateSince : new Date(),
+        } : {}),
         fields: (config.fields || ['title', 'description']).filter(field =>
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&

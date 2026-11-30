@@ -91,6 +91,9 @@ and description changes with a delegated Graph token that has
 `Tasks.ReadWrite`. When you edit a description, WeKan sends its plain
 text as HTML, preserving line breaks. Keep the source links at the end
 of the description so WeKan can distinguish them from the task body.
+The separate archive and restore option completes non-recurring tasks
+when their cards are archived in WeKan. Restoring a card returns a task
+that WeKan completed to its previous status.
 
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside

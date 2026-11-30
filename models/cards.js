@@ -415,6 +415,7 @@ Cards.attachSchema(
     syncLastSource: { type: Object, optional: true },
     // #2698: WeKan closed this card's GitLab issue when the card was archived,
     // so restoring the card reopens it (server/lib/listSyncWriteBack.js).
+    syncMsTodoPreviousStatus: { type: String, optional: true, allowedValues: ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'] },
     syncArchivedFromSourceAt: { type: Date, optional: true },
     syncClosedByWeKan: { type: Boolean, optional: true },
     'syncLastSource.dueDate': { type: String, optional: true },
@@ -1302,6 +1303,7 @@ Cards.helpers({
     delete cardData.syncParentId;
     delete cardData.syncClosedByWeKan;
     delete cardData.syncArchivedFromSourceAt;
+    delete cardData.syncMsTodoPreviousStatus;
 
     // Normalize customFields to ensure it's always an array
     if (!Array.isArray(cardData.customFields)) {

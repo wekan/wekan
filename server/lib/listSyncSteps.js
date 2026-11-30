@@ -173,7 +173,7 @@ function buildListSyncSteps({ creations, updates, archives, fetched, current, es
   for (const cardId of archives) {
     const previous = before(cardId, false);
     steps.push({ kind: 'archive', cardId, before: previous, after: { ...previous, archived: true, archivedAt: now,
-      ...(['todoistapi', 'googletasks'].includes(previous.syncSourceType) ? { syncArchivedFromSourceAt: now } : {}) } });
+      ...(['todoistapi', 'googletasks', 'mstodo'].includes(previous.syncSourceType) ? { syncArchivedFromSourceAt: now } : {}) } });
   }
   return steps;
 }

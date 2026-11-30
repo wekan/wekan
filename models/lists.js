@@ -392,6 +392,7 @@ Lists.attachSchema(
     // (server/lib/listSyncWriteBack.js); nothing older than that is written.
     'syncSource.writeBack': { type: Boolean, optional: true },
     'syncSource.writeBackSince': { type: Date, optional: true },
+    'syncSource.mstodoStateSince': { type: Date, optional: true },
     'syncSource.googleTasksStateSince': { type: Date, optional: true },
     'syncSource.todoistStateSince': { type: Date, optional: true },
     // `sprint` and `releases`: the card's Scrum planning (models/lib/listSyncPlanning.js).

@@ -282,7 +282,9 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   const { tasks } = parseMicrosoftTodoApi(raw);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
-    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
+      syncArchivedFromSourceAt: 1, syncMsTodoPreviousStatus: 1 } }).fetchAsync();
+  let writes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
     const { listId, task } = targets.get(card.syncExternalId);
     if (task.status === 'completed') continue;
@@ -305,12 +307,43 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
     const updated = await patchMicrosoftTask(credential, listId, task, request, payload);
+    writes += 1;
+    targets.set(task.id, { listId, task: { ...task, ...updated } });
     const [parsed] = parseMicrosoftTodoApi({ mstodo: true, lists: [{ id: listId, tasks: [{ ...task, ...updated }] }] }).tasks;
     const baseline = { ...card.syncLastSource };
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.body !== undefined && parsed.description === card.description) baseline.description = parsed.description;
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
+  const stateSince = source.mstodoStateSince;
+  const openStatuses = ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'];
+  for (const card of stateSince ? cards : []) {
+    if (writes >= MAX_WRITES_PER_RUN) break;
+    const { listId, task } = targets.get(card.syncExternalId);
+    if (task.recurrence) continue;
+    const close = card.archived === true && openStatuses.includes(task.status) && card.archivedAt >= stateSince &&
+      card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
+    const previous = card.syncMsTodoPreviousStatus;
+    const restore = card.archived !== true && openStatuses.includes(previous) &&
+      (task.status === 'completed' || openStatuses.includes(task.status));
+    if (!close && !restore) continue;
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'archived', 'archivedAt', 'syncMsTodoPreviousStatus', 'syncArchivedFromSourceAt']) };
+    await assertCurrent();
+    // Save the previous status before PATCH so a lost response does not
+    // prevent a later restore. A fresh Graph read verifies the current status.
+    const stillCurrent = close && previous !== task.status
+      ? await Cards.updateAsync(selector, { $set: { syncMsTodoPreviousStatus: task.status } })
+      : await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+    if (!stillCurrent) continue;
+    if (close || task.status === 'completed') {
+      await assertCurrent();
+      await patchMicrosoftTask(credential, listId, task, request, { status: close ? 'completed' : previous });
+      writes += 1;
+    }
+    await assertCurrent();
+    if (restore) await Cards.updateAsync(selector, { $unset: { syncMsTodoPreviousStatus: '' } });
   }
 }
 

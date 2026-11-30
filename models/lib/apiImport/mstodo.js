@@ -92,6 +92,7 @@ export async function patchTask(credentials, listId, task, request, body) {
   const updated = await request(`${GRAPH}/me/todo/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(task.id)}`,
     { method: 'PATCH', headers, body });
   if (updated?.id !== task.id ||
+      (body.status !== undefined && updated.status !== body.status) ||
       (body.title !== undefined && typeof updated.title !== 'string') ||
       (body.body !== undefined && typeof updated.body?.content !== 'string')) {
     throw new Error('Microsoft To Do did not return the updated task');

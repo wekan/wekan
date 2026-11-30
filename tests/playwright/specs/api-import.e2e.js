@@ -123,7 +123,7 @@ for (const [service, type, projectKey, field] of [
       type, projectKey, token: 'fixture', fields: ['title', field],
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'googletasks' ? { writeBack: true, writeBackState: true } : {}),
-      ...(type === 'mstodo' ? { writeBack: true } : {}),
+      ...(type === 'mstodo' ? { writeBack: true, writeBackState: true } : {}),
     }), { listId: list._id, type, projectKey, field });
     try {
       const saved = db.findOne('lists', { _id: list._id });
@@ -140,6 +140,9 @@ for (const [service, type, projectKey, field] of [
         const writeBack = page.locator('[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Microsoft To Do');
         await expect(writeBack.locator('.materialCheckBox')).toHaveClass(/is-checked/);
+        const state = page.locator('[data-operation="writeBackState"]');
+        await expect(state).toContainText('WeKan → Microsoft To Do');
+        await expect(state.locator('.materialCheckBox')).toHaveClass(/is-checked/);
       }
       if (type === 'googletasks') {
         const writeBack = page.locator('.js-toggle-sync-operation[data-operation="writeBack"]');

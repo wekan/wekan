@@ -27,7 +27,7 @@ describe('List Sync Microsoft To Do write-back', function () {
     const request = async (url, options) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/todo/lists')) return { value: [{ id: 'L1', displayName: 'Pumps' }] };
-      if (pathname.endsWith('/lists/L1/tasks')) return { value: [{ ...task }] };
+      if (pathname.endsWith('/lists/L1/tasks')) return { value: task.removed ? [] : [{ ...task }] };
       assert.equal(pathname, '/v1.0/me/todo/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
@@ -35,7 +35,7 @@ describe('List Sync Microsoft To Do write-back', function () {
       Object.assign(task, options.body);
       return { ...task };
     };
-    const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: [{ ...task }] }] }) };
+    const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: task.removed ? [] : [{ ...task }] }] }) };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
@@ -45,7 +45,7 @@ describe('List Sync Microsoft To Do write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true,
+        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 1);
       const local = await card('T1');
@@ -61,6 +61,31 @@ describe('List Sync Microsoft To Do write-back', function () {
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');
       assert.equal(writes.length, 1);
+
+      task.status = 'waitingOnOthers';
+      task.recurrence = { pattern: { type: 'daily' } };
+      await Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { title: task.title, archived: true, archivedAt: new Date() },
+      });
+      await run();
+      assert.equal(writes.length, 1);
+      delete task.recurrence;
+      await run();
+      assert.deepEqual(writes[1], { status: 'completed' });
+      assert.equal((await card('T1')).syncMsTodoPreviousStatus, 'waitingOnOthers');
+
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      await run();
+      assert.deepEqual(writes[2], { status: 'waitingOnOthers' });
+      assert.equal((await card('T1')).syncMsTodoPreviousStatus, undefined);
+
+      task.removed = true;
+      assert.equal((await run()).archived, 1);
+      const archived = await card('T1');
+      assert.equal(archived.syncArchivedFromSourceAt.getTime(), archived.archivedAt.getTime());
+      task.removed = false;
+      await run();
+      assert.equal(writes.length, 3);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId });
       await ListSyncCredentials.rawCollection().deleteMany({ listId });
