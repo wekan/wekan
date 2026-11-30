@@ -119,7 +119,7 @@ for (const [service, type, projectKey, field] of [
     await openBoard(page, board.boardId, board.slug);
     await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
       type, projectKey, token: 'fixture', fields: ['title', field],
-      ...(type === 'todoistapi' ? { writeBack: true } : {}),
+      ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
     }), { listId: list._id, type, projectKey, field });
     try {
       const saved = db.findOne('lists', { _id: list._id });
@@ -136,6 +136,7 @@ for (const [service, type, projectKey, field] of [
         const writeBack = page.locator('.js-toggle-sync-operation[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Todoist');
         await expect(writeBack.locator('.materialCheckBox')).toHaveClass(/is-checked/);
+        await expect(page.locator('[data-operation="writeBackState"] .materialCheckBox')).toHaveClass(/is-checked/);
       }
     } finally {
       db.deleteMany('listSyncCredentials', { listId: list._id });

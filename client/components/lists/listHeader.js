@@ -976,6 +976,7 @@ Template.listSyncPopup.onCreated(function () {
     archiveCards: list?.syncSource?.archiveCards !== false,
     issueDetails: list?.syncSource?.issueDetails === true,
     writeBack: list?.syncSource?.writeBack === true,
+    writeBackState: !!list?.syncSource?.todoistStateSince,
   });
   tpl.hasCredential = new ReactiveVar(false);
   // What a service has to sync (apiImportList), for the project picker.
@@ -1067,6 +1068,10 @@ Template.listSyncPopup.helpers({
       ...(WRITE_BACK_SOURCES.includes(type) ? [{
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
         text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})` : '',
+      }] : []),
+      ...(type === 'todoistapi' && selected.writeBack ? [{
+        operation: 'writeBackState', checked: selected.writeBackState,
+        text: `WeKan → Todoist (${TAPi18n.__('archive-card')}, ${TAPi18n.__('restore')})`,
       }] : []),
     ];
   },

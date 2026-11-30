@@ -22,6 +22,9 @@ describe('List Sync Todoist write-back', function () {
     const task = { id: 'T1', project_id: 'P1', content: 'Pump', description: 'Old text' };
     const project = { id: 'P1', name: 'Pumps' };
     const writes = [];
+    const stateWrites = [];
+    task.checked = false;
+    let completedAt;
     const notes = [{ id: 'P0', content: 'Project seed' }];
     const taskNotes = [];
     const commands = new Map();
@@ -30,7 +33,7 @@ describe('List Sync Todoist write-back', function () {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/projects/P1')) return project;
       if (pathname.endsWith('/sections')) return { results: [], next_cursor: null };
-      if (pathname.endsWith('/tasks')) return { results: [{ ...task }], next_cursor: null };
+      if (pathname.endsWith('/tasks')) return { results: task.checked ? [] : [{ ...task }], next_cursor: null };
       if (pathname.endsWith('/sync')) {
         const [command] = JSON.parse(options.body.get('commands'));
         assert.equal(command.type, 'note_add');
@@ -44,14 +47,28 @@ describe('List Sync Todoist write-back', function () {
         if (loseReply) { loseReply = false; throw new Error('Reply lost after success'); }
         return { sync_status: { [command.uuid]: 'ok' }, temp_id_mapping: { [command.temp_id]: id } };
       }
+      if (pathname.endsWith('/completed/by_completion_date')) {
+        return { items: task.checked ? [{ ...task, completed_at: completedAt }] : [], next_cursor: null };
+      }
+      if (pathname.endsWith('/T1/close') || pathname.endsWith('/T1/reopen')) {
+        assert.equal(options.method, 'POST');
+        task.checked = pathname.endsWith('/close');
+        stateWrites.push(task.checked);
+        if (task.checked) completedAt = new Date().toISOString();
+        return null;
+      }
       assert.equal(pathname, '/api/v1/tasks/T1');
+      if (options.method === 'GET') {
+        if (task.checked) throw Object.assign(new Error('Active task not found'), { status: 404 });
+        return { ...task };
+      }
       assert.equal(options.method, 'POST');
       writes.push(options.body);
       Object.assign(task, options.body);
       return { ...task };
     };
     const fetchers = { todoistapi: async source => ({
-      project, sections: [], tasks: [{ ...task, comments: taskNotes }],
+      project, sections: [], tasks: task.checked ? [] : [{ ...task, comments: taskNotes }],
       ...(source.fields.includes('comments') ? { projectComments: notes } : {}),
     }) };
     const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
@@ -63,7 +80,7 @@ describe('List Sync Todoist write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields: ['title', 'description', 'comments'], writeBack: true,
+        type: 'todoistapi', projectKey: 'P1', token: 'fixture', fields: ['title', 'description', 'comments'], writeBack: true, writeBackState: true,
       }]));
       assert.equal((await run()).created, 2);
       const local = await card('T1');
@@ -108,6 +125,31 @@ describe('List Sync Todoist write-back', function () {
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');
       assert.equal(writes.length, 1);
+
+      // Use the current source title so the state operation is independent of the text conflict.
+      await Cards.rawCollection().updateOne({ _id: local._id }, {
+        $set: { title: task.content, archived: true, archivedAt: new Date() },
+      });
+      task.due = { is_recurring: true };
+      await run();
+      assert.deepEqual(stateWrites, []);
+      task.due = { is_recurring: false };
+      await run();
+      assert.deepEqual(stateWrites, [true]);
+      assert.equal((await card('T1')).syncClosedByWeKan, true);
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { archived: false } });
+      await run();
+      assert.deepEqual(stateWrites, [true, false]);
+      assert.equal((await card('T1')).syncClosedByWeKan, undefined);
+
+      task.checked = true;
+      await run();
+      const archived = await card('T1');
+      assert.equal(archived.archived, true);
+      assert.equal(archived.syncArchivedFromSourceAt.getTime(), archived.archivedAt.getTime());
+      task.checked = false;
+      await run();
+      assert.deepEqual(stateWrites, [true, false]);
     } finally {
       await CardComments.rawCollection().deleteMany({ boardId });
       await ListSyncTargets.rawCollection().deleteMany({ listId });

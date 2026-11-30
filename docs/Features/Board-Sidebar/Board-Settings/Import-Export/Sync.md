@@ -71,6 +71,9 @@ the last synced value. Edits on both sides appear as a Sync conflict.
 With **Comments** selected, new WeKan comments also go to the matching
 task or project. Todoist's command ID prevents duplicates if a reply is
 lost. An unconfirmed send older than 14 days is reported for review.
+The separate **WeKan → Todoist (Archive card, Restore)** option sends
+new local archive and restore actions. Completing a recurring task or a
+task with active subtasks must be done in Todoist.
 
 Scheduled runs use the account that last saved the Sync settings. The server
 stores that account ID only in the selected private credential version, alongside

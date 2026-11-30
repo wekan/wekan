@@ -105,7 +105,7 @@ async function durableRuleActionTypes({ boardId, readActions, readBoard, typeOf 
 // The card's Scrum planning and its revision only when the run maps planning
 // (models/lib/listSyncPlanning.js): the fetched cards then carry them.
 const SNAPSHOT_FIELDS = ['_id', 'boardId', 'listId', 'swimlaneId', 'title', 'description', 'spentTime', 'archived',
-  'archivedAt', 'customFields', 'syncExternalId', 'syncSourceType', 'syncSourceKey', 'syncLastSource',
+  'archivedAt', 'syncArchivedFromSourceAt', 'customFields', 'syncExternalId', 'syncSourceType', 'syncSourceKey', 'syncLastSource',
   'scrum', 'scrumRevision'];
 const PLANNING_SNAPSHOT_FIELDS = ['scrum', 'scrumRevision'];
 // Fields the direct path compares against its fetched snapshot before writing.
@@ -172,7 +172,8 @@ function buildListSyncSteps({ creations, updates, archives, fetched, current, es
   }
   for (const cardId of archives) {
     const previous = before(cardId, false);
-    steps.push({ kind: 'archive', cardId, before: previous, after: { ...previous, archived: true, archivedAt: now } });
+    steps.push({ kind: 'archive', cardId, before: previous, after: { ...previous, archived: true, archivedAt: now,
+      ...(previous.syncSourceType === 'todoistapi' ? { syncArchivedFromSourceAt: now } : {}) } });
   }
   return steps;
 }

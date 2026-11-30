@@ -10,7 +10,7 @@
 // the plan read it. A write that GitLab took but WeKan could not record is
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
-import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment } from '/models/lib/apiImport/todoistapi';
+import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
@@ -90,8 +90,9 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const discussionId = todoistDiscussionId(projectId);
   const taskIds = tasks.map(task => task.externalId);
-  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskIds, discussionId] } },
-    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1 } }).fetchAsync();
+  const cards = await Cards.find({ ...scope, $or: [{ syncExternalId: { $in: [...taskIds, discussionId] } }, { syncClosedByWeKan: true }] },
+    { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1,
+      syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1 } }).fetchAsync();
   const textWrites = planTodoistTextWriteBack({ tasks, cards, fields: source.fields });
   for (const { card, body } of textWrites) {
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
@@ -108,8 +109,41 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
   }
-  if (!source.fields?.includes('comments') || textWrites.length >= MAX_WRITES_PER_RUN) return;
-  const byId = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  const active = new Map(raw.tasks.map(task => [task.id, task]));
+  const parents = new Set(raw.tasks.map(task => task.parent_id).filter(Boolean));
+  const stateSince = source.todoistStateSince;
+  let writes = textWrites.length;
+  for (const card of stateSince ? cards : []) {
+    if (writes >= MAX_WRITES_PER_RUN) break;
+    const id = card.syncExternalId;
+    if (!id || id === discussionId) continue;
+    const task = active.get(id);
+    const close = card.archived === true && !!task && card.archivedAt >= stateSince &&
+      card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime() &&
+      !task.due?.is_recurring && !parents.has(id);
+    const reopen = card.archived !== true && card.syncClosedByWeKan === true;
+    if (!close && !reopen) continue;
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+      ['syncExternalId', 'archived', 'archivedAt', 'syncClosedByWeKan', 'syncArchivedFromSourceAt']) };
+    await assertCurrent();
+    if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+    await setTodoistTaskClosed(credential, id, projectId, request, close, async () => {
+      await assertCurrent();
+      // Record the intended close before sending it. If the response is lost,
+      // restoring the card can still reopen the task that Todoist closed.
+      const stillCurrent = close && !card.syncClosedByWeKan
+        ? await Cards.updateAsync(selector, { $set: { syncClosedByWeKan: true } })
+        : await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+      if (!stillCurrent) throw new Error('Sync card changed while writing back its state.');
+      await assertCurrent();
+    }, card.archivedAt);
+    await assertCurrent();
+    if (reopen) await Cards.updateAsync(selector, { $unset: { syncClosedByWeKan: '' } });
+    writes += 1;
+  }
+  if (!source.fields?.includes('comments') || writes >= MAX_WRITES_PER_RUN) return;
+  const byId = new Map(cards.filter(card => !card.archived &&
+    (active.has(card.syncExternalId) || card.syncExternalId === discussionId)).map(card => [card._id, card]));
   const unsent = {
     boardId: list.boardId, cardId: { $in: [...byId.keys()] }, syncCommentId: { $exists: false },
     createdAt: { $gte: new Date(source.writeBackSince) },
@@ -120,7 +154,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const comments = await CardComments.find({ ...unsent, $or: [
     { todoistSendStartedAt: { $exists: false } }, { todoistSendStartedAt: { $gt: retrySince } },
   ] }, { fields: { cardId: 1, text: 1, todoistSendStartedAt: 1 },
-    sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN - textWrites.length }).fetchAsync();
+    sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN - writes }).fetchAsync();
   for (const comment of comments) {
     if (typeof comment.text !== 'string' || !comment.text.trim()) continue;
     const card = byId.get(comment.cardId);

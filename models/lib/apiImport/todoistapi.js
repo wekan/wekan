@@ -157,3 +157,27 @@ export async function addComment(credentials, request, commandId, target, conten
   }
   return id;
 }
+
+export async function setTaskClosed(credentials, id, projectId, request, closed, assertCurrent, archivedAt) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Invalid Todoist task ID');
+  let task;
+  try {
+    task = await get(credentials, request, `/tasks/${id}`);
+  } catch (error) {
+    if (closed || error.status !== 404) throw error;
+    // GET /tasks/:id only returns active tasks. Verify a completed task
+    // against the same project's completion history before reopening it.
+    if (!(archivedAt instanceof Date) || !Number.isFinite(archivedAt.getTime())) throw error;
+    const history = await readCompleted(credentials, request, { id: projectId, created_at: archivedAt.toISOString() }, []);
+    task = history.tasks.find(item => item.id === id);
+  }
+  if (task?.id !== id || task.project_id !== projectId || task.is_deleted || typeof task.checked !== 'boolean') {
+    throw new Error('Todoist did not return the selected task state');
+  }
+  if (task.checked === closed) return;
+  if (task.due?.is_recurring) throw new Error('Recurring Todoist tasks must be completed in Todoist.');
+  await assertCurrent();
+  await request(`${API}/tasks/${id}/${closed ? 'close' : 'reopen'}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${credentials.token.trim()}` },
+  });
+}

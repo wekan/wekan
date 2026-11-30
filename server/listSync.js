@@ -584,7 +584,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const previous = existingById.get(cardId);
     await assertCurrent();
     const changed = await fieldReadContext.exit(() => Cards.updateAsync(syncTextSelector(previous, list.boardId, list._id), {
-      $set: { archived: true, archivedAt: now },
+      $set: { archived: true, archivedAt: now,
+        ...(source.type === 'todoistapi' ? { syncArchivedFromSourceAt: now } : {}) },
     }));
     if (!changed) {
       const error = 'Sync card changed while archiving; retry sync.';

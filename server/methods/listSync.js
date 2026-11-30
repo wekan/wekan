@@ -69,6 +69,7 @@ Meteor.methods({
       issueDetails: Match.Optional(Boolean),
       // #2698: supported providers can receive changes from WeKan.
       writeBack: Match.Optional(Boolean),
+      writeBackState: Match.Optional(Boolean),
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
@@ -156,6 +157,10 @@ Meteor.methods({
         ...(config.writeBack === true && WRITE_BACK_SOURCES.includes(source.type) ? { writeBack: true,
           writeBackSince: list.syncSource?.writeBack === true && list.syncSource.writeBackSince && oldKey === sourceKey
             ? list.syncSource.writeBackSince : new Date() } : {}),
+        ...(source.type === 'todoistapi' && config.writeBack === true && config.writeBackState === true ? {
+          todoistStateSince: oldKey === sourceKey && list.syncSource?.todoistStateSince
+            ? list.syncSource.todoistStateSince : new Date(),
+        } : {}),
         fields: (config.fields || ['title', 'description']).filter(field =>
           (field !== 'dependencies' || DEPENDENCY_SYNC_SOURCES.includes(source.type)) &&
           (field !== 'subtasks' || SUBTASK_SYNC_SOURCES.includes(source.type)) &&

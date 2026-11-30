@@ -80,7 +80,7 @@ function validateStep(step) {
   // `scrum` and `scrumRevision` only with a planning mapping
   // (models/lib/listSyncPlanning.js validatePlanningChange).
   const allowed = new Set(['_id','boardId','listId','swimlaneId','title','description','spentTime','archived',
-    'archivedAt','dateLastActivity','sort','customFields','syncExternalId','syncSourceType','syncSourceKey','syncLastSource',
+    'archivedAt','syncArchivedFromSourceAt','dateLastActivity','sort','customFields','syncExternalId','syncSourceType','syncSourceKey','syncLastSource',
     'scrum','scrumRevision']);
   for (const snapshot of [step.before, step.after]) {
     if (!snapshot) continue;
@@ -93,7 +93,7 @@ function validateStep(step) {
       if (snapshot[key] !== undefined && snapshot[key] !== null && (typeof snapshot[key] !== 'number' || !Number.isFinite(snapshot[key]))) fail('invalid-sync-operation-number');
     }
     if (snapshot.archived !== undefined && snapshot.archived !== null && typeof snapshot.archived !== 'boolean') fail('invalid-sync-operation-archive');
-    for (const key of ['archivedAt','dateLastActivity']) {
+    for (const key of ['archivedAt','syncArchivedFromSourceAt','dateLastActivity']) {
       if (snapshot[key] !== undefined && snapshot[key] !== null && (!(snapshot[key] instanceof Date) || !Number.isFinite(snapshot[key].getTime()))) fail('invalid-sync-operation-date');
     }
     if (Object.hasOwn(snapshot, 'customFields')) validateCustomFields(snapshot.customFields);

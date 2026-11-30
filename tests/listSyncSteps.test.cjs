@@ -136,3 +136,13 @@ test('cross-board rule actions count only when every board they reach opted in',
   assert.match(app, /const ruleActionTypes = await durableRuleActionTypes\(\{ boardId: list\.boardId, readActions, readBoard,/);
   assert.match(app, /memberCan\(destination\.members, actorId, 'write'\) &&\s*!isAssignedOnlyMember\(destination, actorId\)/);
 });
+
+test('a stored Todoist archive records that it came from source disappearance', () => {
+  const before = card('a', { syncSourceType: 'todoistapi' });
+  const now = new Date('2026-11-30T10:00:00Z');
+  const [step] = buildListSyncSteps({ creations: [], updates: [], archives: ['a'],
+    fetched: [before], current: new Map([['a', before]]), now });
+  assert.equal(step.before.syncArchivedFromSourceAt, undefined);
+  assert.equal(step.after.syncArchivedFromSourceAt, now);
+  assert.doesNotThrow(() => validateStep(step));
+});
