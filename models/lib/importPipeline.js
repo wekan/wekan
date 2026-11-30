@@ -32,7 +32,8 @@ export async function writeImportedEntity(collection, document, options = {}) {
 export function plannedBoardFields(creator) {
   const run = creator && creator.importRun;
   if (!run || typeof run.boardId !== 'string' || typeof run.runId !== 'string') return {};
-  return { _id: run.boardId, importRunId: run.runId };
+  return { _id: run.boardId, importRunId: run.runId,
+    ...(creator.importSyncSource ? { importSyncSource: creator.importSyncSource } : {}) };
 }
 
 // Run normalized source stages in order and carry the created board id into

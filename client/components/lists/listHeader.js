@@ -950,6 +950,14 @@ Template.listSyncPopup.onCreated(function () {
   // at whatever the list already has, then tracks the user's picks so the
   // form fields below (url/projectKey/credential) show/hide live.
   tpl.selectedSyncType = new ReactiveVar((list && list.syncSource && list.syncSource.type) || '');
+  tpl.importSyncSource = new ReactiveVar(null);
+  if (list?._id && !list.syncSource?.type) {
+    Meteor.call('listSyncImportSource', list._id, (error, source) => {
+      if (error || !source || tpl.view.isDestroyed || tpl.selectedSyncType.get()) return;
+      tpl.importSyncSource.set(source);
+      tpl.selectedSyncType.set(source.type);
+    });
+  }
   tpl.selectedSyncEnabled = new ReactiveVar(
     !(list && list.syncSource && list.syncSource.enabled === false),
   );
@@ -1153,11 +1161,15 @@ Template.listSyncPopup.helpers({
   },
   currentSyncUrl() {
     const list = Template.currentData();
-    return (list && list.syncSource && list.syncSource.url) || '';
+    const tpl = Template.instance();
+    const source = list?.syncSource || tpl.importSyncSource.get();
+    return source?.type === tpl.selectedSyncType.get() ? source.url : '';
   },
   currentSyncProjectKey() {
     const list = Template.currentData();
-    return (list && list.syncSource && list.syncSource.projectKey) || '';
+    const tpl = Template.instance();
+    const source = list?.syncSource || tpl.importSyncSource.get();
+    return source?.type === tpl.selectedSyncType.get() ? source.projectKey : '';
   },
   supportsSyncStatus() {
     return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());

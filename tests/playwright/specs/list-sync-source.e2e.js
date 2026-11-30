@@ -710,6 +710,36 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
   }
 });
 
+test('List Sync prefills Jira and OpenProject API import sources', async ({ page, user }) => {
+  await loginWithToken(page, user.id, user.token);
+  const cases = [
+    ['jira', 'DEMO', { issues: [{ key: 'DEMO-1', fields: { summary: 'First issue' } }] }],
+    ['openproject', '10', { _embedded: { elements: [{ id: 1, subject: 'First work package' }] } }],
+  ];
+  const boardIds = [];
+  try {
+    for (const [type, projectKey, document] of cases) {
+      const boardId = await call(page, 'importBoard', document, { apiImportProject: projectKey, membersMode: 'me',
+        attachmentAuth: { url: base, token: 'import-only-fixture' } }, type);
+      expect(boardId).toBeTruthy();
+      boardIds.push(boardId);
+      const board = db.findOne('boards', { _id: boardId });
+      const list = db.findOne('lists', { boardId });
+      expect(board.importSyncSource).toEqual({ type, url: base, projectKey });
+      expect(list.syncSource).toBeUndefined();
+      expect(await call(page, 'hasListSyncCredential', list._id)).toBe(false);
+      await openBoard(page, boardId, board.slug);
+      await openSync(page, list._id);
+      await expect(page.locator('.js-list-sync-type')).toHaveValue(type);
+      await expect(page.locator('.js-list-sync-url')).toHaveValue(base);
+      await expect(page.locator('.js-list-sync-project-key')).toHaveValue(projectKey);
+      await expect(page.locator('.js-list-sync-token')).toHaveValue('');
+    }
+  } finally {
+    if (boardIds.length) db.cleanup({ boardIds });
+  }
+});
+
 test('Jira List Sync mirrors vote counts and leaves the card vote intact', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const fieldId = db.uid('jira-votes');

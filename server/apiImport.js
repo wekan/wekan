@@ -74,7 +74,7 @@ Meteor.methods({
       try {
         const document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
-          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean }, service, null);
+          { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id }, service, null);
         result.push({ id, ok: Boolean(boardId) });
       } catch (error) {
         // Return only an error code; request details can contain private data.

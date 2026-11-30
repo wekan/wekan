@@ -98,6 +98,7 @@ Meteor.methods({
     // or GitLab import (models/lib/importAttachmentAuth.js): used for this
     // import's downloads only, never stored or logged.
     check(data.attachmentAuth, Match.Maybe(Match.Where(isAttachmentAuthShape)));
+    check(data.apiImportProject, Match.Optional(String));
     // An upload streamed to the local disk (server/routes/importUpload.js):
     // the file is read from there instead of `board`.
     check(data.uploadId, Match.Maybe(Match.Where(id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id))));
@@ -775,6 +776,10 @@ Meteor.methods({
       }
     }
     if (Meteor.isServer) {
+      if (['jira', 'openproject'].includes(importSource) && data.attachmentAuth?.url && data.apiImportProject) {
+        const { plannedApiImportSource } = require('./lib/listSyncSourceIdentity');
+        creator.importSyncSource = plannedApiImportSource(importSource, data.attachmentAuth.url, data.apiImportProject);
+      }
       const replaceId = await replaceableBoardId(this.userId, currentBoard);
       const tracked = require('/server/importRuns').trackImport({ userId: this.userId, source: importSource, creator,
         execute: () => creator.create(importedBoard, replaceId) });

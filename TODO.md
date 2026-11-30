@@ -212,8 +212,9 @@ OpenProject to a WeKan list. What is left:
 - **Sync settings from the import's sign-in**: when the address and API key
   were given at Add Board / Import / Jira or / OpenProject, the board's List
   menu / Sync Settings offers that source and its projects without asking for
-  them again. The Sync dialog can already list both services’ projects with fresh
-  credentials. The key stays server-only and write-only, as in
+  them again. API imports now prefill the service, server URL and imported
+  project. Reusing the sign-in for project lookup and saving Sync remains.
+  The key stays server-only and write-only, as in
   `ListSyncCredentials` now.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board
   column, a JQL filter or a saved query) shown in a WeKan list. Jira and OpenProject List Sync can

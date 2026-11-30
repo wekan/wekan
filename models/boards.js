@@ -471,6 +471,10 @@ Boards.attachSchema(
       type: String,
       optional: true,
     },
+    importSyncSource: { type: Object, optional: true },
+    'importSyncSource.type': { type: String, allowedValues: ['jira', 'openproject'] },
+    'importSyncSource.url': { type: String },
+    'importSyncSource.projectKey': { type: String },
     importUsernames: {
       /**
        * Usernames of imported (e.g. Trello) board members that were not mapped

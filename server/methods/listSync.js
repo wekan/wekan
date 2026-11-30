@@ -238,6 +238,18 @@ Meteor.methods({
     try { return credential.sourceKey === syncSourceKey(list.syncSource); } catch (error) { return false; }
   },
 
+  async listSyncImportSource(listId) {
+    check(listId, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const list = await Lists.findOneAsync(listId);
+    if (!list) throw new Meteor.Error('list-not-found');
+    const board = await assertWriteAccess(this.userId, list.boardId);
+    if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+    if (list.syncSource?.type || !board.importSyncSource) return null;
+    const { type, url, projectKey } = board.importSyncSource;
+    return { type, url, projectKey };
+  },
+
   // Manual "sync now" - runs the same reconcile the periodic cron job runs,
   // synchronously, so the UI can show the result immediately.
   async syncListNow(listId) {

@@ -33,6 +33,7 @@ const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/imp
 // The token field is emptied at once.
 function takeAttachmentAuth(tpl, importTpl) {
   importTpl.attachmentAuth = null;
+  importTpl.apiImportProject = null;
   const fetched = tpl.fetchedAttachmentAuth;
   tpl.fetchedAttachmentAuth = null;
   if (!attachmentAuthFields(Session.get('importSource'))) return;
@@ -45,14 +46,17 @@ function takeAttachmentAuth(tpl, importTpl) {
   else if (fetched && !field('.js-import-file')?.files.length &&
       fetched.text === field('.js-import-json')?.value) {
     importTpl.attachmentAuth = fetched.credentials;
+    importTpl.apiImportProject = fetched.projectId;
   }
 }
 
 // Sent with ONE import call, then forgotten.
 function attachmentAuthData(importTpl) {
   const auth = importTpl.attachmentAuth;
+  const project = importTpl.apiImportProject;
   importTpl.attachmentAuth = null;
-  return auth ? { attachmentAuth: auth } : {};
+  importTpl.apiImportProject = null;
+  return auth ? { attachmentAuth: auth, ...(project ? { apiImportProject: project } : {}) } : {};
 }
 
 // The file streamed to the server for this import (postImportUpload), by its
@@ -1618,7 +1622,7 @@ Template.apiImportFetch.events({
         if (apiImportService(service)?.batch && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
-          parent.fetchedAttachmentAuth = { text, credentials };
+          parent.fetchedAttachmentAuth = { text, credentials, projectId: id };
         }
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));
