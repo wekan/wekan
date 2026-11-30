@@ -157,10 +157,11 @@ class ScopedImporter {
       const id = newCardId(row._id);
       return id ? [{ ...row, _id: id }] : [];
     });
-    const result = await Meteor.callAsync('scrum.importIntoBoard', board._id, {
+    const { mergeScrumImport } = require('/server/scrum');
+    const result = await mergeScrumImport(this._userId, board._id, {
       scrumTransfer: { ...scrumTransfer, sprints, cards },
       lists: [...historicalLists].map(([title, _id]) => ({ _id, title })),
-    });
+    }, { preserveModifiedAt: true });
     this._counts.scrumSprints = result.sprints.created.length + result.sprints.matched.length;
     this._counts.scrumReleases = result.releases.created.length + result.releases.matched.length;
     this._counts.scrumSkipped = scrumPlanningLossCount + result.losses.length;

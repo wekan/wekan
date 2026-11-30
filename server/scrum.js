@@ -183,6 +183,16 @@ async function pending(boardId) {
     throw new Meteor.Error('scrum-rollover-pending', 'Finish the pending sprint rollover first');
   }
 }
+export async function mergeScrumImport(userId, boardId, file, options = {}) {
+  await require('/models/lib/importExportSecurity').assertImportEnabled();
+  return locked(boardId, async () => {
+    await boardFor(userId, boardId, true); await pending(boardId);
+    const { importScrumTransferIntoBoard } = require('/server/lib/scrumTransferMerge');
+    return importScrumTransferIntoBoard({ userId, boardId, file,
+      dryRun: options.dryRun === true, preserveModifiedAt: options.preserveModifiedAt === true,
+      record: recordScrumChange });
+  });
+}
 async function saveRecord(userId, kind, boardId, recordId, changes, expectedRevision) {
   check(recordId, Match.OneOf(String, null)); check(changes, Object);
   check(expectedRevision, Match.OneOf(Number, null));
@@ -515,14 +525,7 @@ const methods = {
   // returns what would change and writes nothing.
   async 'scrum.importIntoBoard'(boardId, file, options = {}) {
     check(boardId, String); check(file, Object); check(options, { dryRun: Match.Optional(Boolean) });
-    const userId = this.userId;
-    // Admin Panel / Settings / Security / Disable all import.
-    await require('/models/lib/importExportSecurity').assertImportEnabled();
-    return locked(boardId, async () => {
-      await boardFor(userId, boardId, true); await pending(boardId);
-      const { importScrumTransferIntoBoard } = require('/server/lib/scrumTransferMerge');
-      return importScrumTransferIntoBoard({ userId, boardId, file, dryRun: options.dryRun === true, record: recordScrumChange });
-    });
+    return mergeScrumImport(this.userId, boardId, file, options);
   },
   // A Scrum History undo or redo stopped on a conflict, inspected by a member
   // and rolled back or discarded by a board administrator.

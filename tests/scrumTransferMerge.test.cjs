@@ -172,7 +172,9 @@ test('the browser sends only what the import reads', () => {
 
 test('the server method is admin-only, journaled, recorded in History and offered in the Scrum view', () => {
   const method = read('server/scrum.js');
-  const body = method.slice(method.indexOf("'scrum.importIntoBoard'"), method.indexOf("'scrum.inspectHistoryCheckpoint'"));
+  const entry = method.slice(method.indexOf("'scrum.importIntoBoard'"), method.indexOf("'scrum.inspectHistoryCheckpoint'"));
+  assert.match(entry, /return mergeScrumImport\(this\.userId, boardId, file, options\)/);
+  const body = method.slice(method.indexOf('export async function mergeScrumImport'), method.indexOf('async function saveRecord'));
   assert.match(body, /boardFor\(userId, boardId, true\)/, 'administrators only');
   assert.match(body, /await pending\(boardId\)/, 'refused while another Scrum operation is pending');
   assert.match(body, /return locked\(boardId/, 'one History batch, under the board lock');

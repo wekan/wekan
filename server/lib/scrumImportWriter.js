@@ -26,7 +26,8 @@ async function applyImportStep(step, collections, equals) {
     selector[key] = Object.hasOwn(step.before, key)
       ? { $eq: step.before[key], $exists: true } : { $exists: false };
   }
-  if (await collection.direct.updateAsync(selector, { $set: step.after })) return;
+  const options = step.preserveModifiedAt ? { getAutoValues: false } : undefined;
+  if (await collection.direct.updateAsync(selector, { $set: step.after }, options)) return;
   const current = await collection.findOneAsync(step.id);
   if (!current || (step.collection !== 'boards' && current.boardId !== step.boardId) ||
       !Object.entries(step.after).every(([key, value]) => Object.hasOwn(current, key) && equals(current[key], value))) {

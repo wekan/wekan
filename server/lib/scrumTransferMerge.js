@@ -70,7 +70,8 @@ async function loadDestination(board, file) {
 
 const names = (decisions, action) => [...decisions.values()].filter(row => row.action === action).map(row => row.name || '');
 
-export async function importScrumTransferIntoBoard({ userId, boardId, file, dryRun = false, record = async () => {} }) {
+export async function importScrumTransferIntoBoard({ userId, boardId, file, dryRun = false,
+  preserveModifiedAt = false, record = async () => {} }) {
   const board = await Boards.findOneAsync(boardId);
   if (!board || !userId || !board.hasAdmin(userId)) throw new Meteor.Error('not-authorized');
   let plan, remapped;
@@ -126,7 +127,8 @@ export async function importScrumTransferIntoBoard({ userId, boardId, file, dryR
     updated += 1;
     const scrumRevision = (current.scrumRevision || 0) + 1;
     const before = Object.fromEntries(['scrum', 'scrumRevision'].filter(field => Object.hasOwn(current, field)).map(field => [field, current[field]]));
-    steps.push({ kind: 'update', collection: 'cards', id: row._id, boardId, before, after: { scrum, scrumRevision } });
+    steps.push({ kind: 'update', collection: 'cards', id: row._id, boardId, before, after: { scrum, scrumRevision },
+      ...(preserveModifiedAt ? { preserveModifiedAt: true } : {}) });
     historyRows.push({ kind: 'card', before: current, after: { ...current, scrum, scrumRevision } });
   }
   const report = normalizeScrumTransferLosses(losses.slice(0, MAX_REPORT));

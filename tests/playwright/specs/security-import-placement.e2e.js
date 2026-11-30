@@ -211,23 +211,25 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(db.findOne('card_comments', { cardId: card(pairs[1][0])._id }).text).toContain('Imported change');
     expect(await upload(sources[0])).toMatchObject({ cards: 2, attachments: 0, attachmentsSkipped: 1, warnings: 2 });
     const planning = { names: { customfield_20: 'Sprint' },
-      issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' },
+      issues: [{ key: 'J-4', fields: { summary: 'Planning import', issuetype: { name: 'Story' }, updated: '2028-03-02T14:00:00Z',
         customfield_20: [{ id: 42, name: 'Jira Sprint', state: 'future' }],
         fixVersions: [{ id: 43, name: 'Jira Release' }],
         status: { name: 'Jira In Progress', statusCategory: { key: 'indeterminate' } } } }] };
     const listScope = { boardId: scope.boardId, listId: target.listId };
     const importPlanning = fields => page.evaluate(({ listScope, planning, fields }) =>
       Meteor.callAsync('importScoped', listScope, planning, fields), { listScope, planning, fields });
-    expect(await importPlanning(['scrum'])).toMatchObject({ lists: 1, cards: 1, scrumSprints: 1, scrumReleases: 1 });
+    expect(await importPlanning(['scrum', 'dates'])).toMatchObject({ lists: 1, cards: 1, scrumSprints: 1, scrumReleases: 1 });
     const planned = card('[J-4] Planning import');
     const sprint = db.findOne('scrumSprints', { boardId: scope.boardId, name: 'Jira Sprint' });
     const release = db.findOne('scrumReleases', { boardId: scope.boardId, name: 'Jira Release' });
     expect(planned.scrum).toMatchObject({ issueType: 'Story', sprintId: sprint._id, releaseId: release._id });
+    expect(planned.modifiedAt).toBe('2028-03-02T14:00:00.000Z');
     expect(db.findOne('lists', { _id: planned.listId }).scrum).toEqual({ category: 'doing' });
     expect(await importPlanning(['description'])).toMatchObject({ lists: 1, cards: 1 });
     const withoutPlanning = db.find('cards', { boardId: scope.boardId, title: planned.title })
       .find(item => item._id !== planned._id);
     expect(withoutPlanning.scrum?.issueType).toBeUndefined();
+    expect(withoutPlanning.modifiedAt).not.toBe(planned.modifiedAt);
     expect(db.findOne('lists', { _id: withoutPlanning.listId }).scrum?.category).toBeUndefined();
     expect(await importPlanning(['scrum'])).toMatchObject({ scrumSprints: 1, scrumReleases: 1 });
     expect(db.find('scrumSprints', { boardId: scope.boardId, name: sprint.name })).toHaveLength(1);

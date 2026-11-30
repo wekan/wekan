@@ -85,6 +85,7 @@ export async function importScrumTransfer(creator, source, boardId) {
       }
       const before = Object.fromEntries(['scrum', 'scrumRevision'].filter(field => Object.hasOwn(current, field)).map(field => [field, current[field]]));
       steps.push({ kind: 'update', collection: key, id: record._id, boardId, before,
+        ...(key === 'cards' ? { preserveModifiedAt: true } : {}),
         after: { scrum: record.scrum, scrumRevision: 1 } });
     }
   }
