@@ -55,6 +55,13 @@ The Jira votes count has its own setting, and WeKan votes stay independent.
 A confirmed empty voter list clears the names. An unavailable or incomplete
 list leaves the previous names in place.
 
+For OpenProject, select **Time by day** and enable write-back, then enter the
+numeric OpenProject time-entry activity ID. New manual WeKan entries are
+posted under the configured OpenProject credential. Changing the activity
+starts a new window for eligible entries. Local edits or removals do not
+change remote entries. If OpenProject does not confirm delivery, check the
+work package's time log before entering the time again.
+
 For Linear and Redmine, select **Dependencies** in the list's Sync settings
 to mirror issue links such as blocking and duplicates. Both issues need a
 synced card in that list. If a link disappears upstream, Sync removes it

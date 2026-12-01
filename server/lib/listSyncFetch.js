@@ -477,6 +477,21 @@ export async function addOpenProjectComment(source, credential, item, text, clai
   return String(comment.id);
 }
 
+export async function addOpenProjectTimeEntry(source, credential, item, entry, activityId, claim) {
+  if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
+  const { openProjectTimeEntryPayload, confirmedOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
+  const payload = openProjectTimeEntryPayload(entry, source.openProjectTimeSince, item?.id, activityId);
+  if (!payload) return null;
+  const projectHref = item._links?.project?.href;
+  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) return null;
+  const base = source.url.replace(/\/+$/, '');
+  const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
+  const { body: current } = await fetchJson(`${base}/api/v3/work_packages/${item.id}`, { ...auth, Accept: 'application/hal+json' });
+  if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
+  const saved = await writeSyncJson(`${base}/api/v3/time_entries`, 'POST', auth, payload);
+  return confirmedOpenProjectTimeEntry(saved, payload);
+}
+
 export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const { id, lockVersion } = workPackage;

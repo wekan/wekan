@@ -1182,6 +1182,14 @@ Template.listSyncPopup.helpers({
   supportsSyncFilter() {
     return ['jira', 'openproject'].includes(Template.instance().selectedSyncType.get());
   },
+  showOpenProjectTimeActivity() {
+    const tpl = Template.instance();
+    return tpl.selectedSyncType.get() === 'openproject' && tpl.selectedSyncOperations.get().writeBack === true &&
+      tpl.selectedSyncFields.get().includes('timeEntries');
+  },
+  currentOpenProjectTimeActivityId() {
+    return Template.currentData()?.syncSource?.openProjectTimeActivityId || '';
+  },
   currentSyncFilterId() {
     return Template.currentData()?.syncSource?.filterId || '';
   },
@@ -1388,6 +1396,8 @@ Template.listSyncPopup.events({
       projectKey,
       ...(['jira', 'openproject'].includes(type) ? { statusId: tpl.find('.js-list-sync-status-id')?.value || '' } : {}),
       ...(['jira', 'openproject'].includes(type) ? { filterId: tpl.find('.js-list-sync-filter-id')?.value || '' } : {}),
+      ...(type === 'openproject' && tpl.selectedSyncOperations.get().writeBack && tpl.selectedSyncFields.get().includes('timeEntries')
+        ? { openProjectTimeActivityId: tpl.find('.js-openproject-time-activity-id')?.value || '' } : {}),
       enabled: tpl.selectedSyncEnabled.get(),
       fields: tpl.selectedSyncFields.get(),
       ...(['jira', 'gitlab', 'openproject'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')

@@ -107,6 +107,7 @@ Meteor.methods({
       // #2698: supported providers can receive changes from WeKan.
       writeBack: Match.Optional(Boolean),
       writeBackState: Match.Optional(Boolean),
+      openProjectTimeActivityId: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
       // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
@@ -185,6 +186,12 @@ Meteor.methods({
         // (imports/sandstorm/egress.mjs syncApiRoot); the fetcher sends none.
         credential = { token: SANDSTORM_GRANT_HOLDS_SIGN_IN, username: '', sourceKey };
       }
+      const activity = config?.openProjectTimeActivityId?.trim();
+      const timeActivityId = activity ? Number(activity) : null;
+      if (activity && (source?.type !== 'openproject' || config.writeBack !== true ||
+          !config.fields?.includes('timeEntries') || !/^[1-9]\d*$/.test(activity) || !Number.isSafeInteger(timeActivityId))) {
+        throw new Meteor.Error('invalid-sync-source', 'Enter a valid OpenProject time entry activity ID.');
+      }
       const publicSource = source ? {
         type: source.type, url: source.url, projectKey: source.projectKey,
         ...(source.statusId ? { statusId: source.statusId } : {}),
@@ -200,6 +207,10 @@ Meteor.methods({
         ...(config.writeBack === true && WRITE_BACK_SOURCES.includes(source.type) ? { writeBack: true,
           writeBackSince: list.syncSource?.writeBack === true && list.syncSource.writeBackSince && oldKey === sourceKey
             ? list.syncSource.writeBackSince : new Date() } : {}),
+        ...(timeActivityId ? { openProjectTimeActivityId: timeActivityId,
+          openProjectTimeSince: oldKey === sourceKey && list.syncSource?.openProjectTimeActivityId === timeActivityId &&
+            list.syncSource.openProjectTimeSince ? list.syncSource.openProjectTimeSince : new Date(),
+        } : {}),
         ...(source.type === 'todoistapi' && config.writeBack === true && config.writeBackState === true ? {
           todoistStateSince: oldKey === sourceKey && list.syncSource?.todoistStateSince
             ? list.syncSource.todoistStateSince : new Date(),

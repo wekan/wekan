@@ -1,0 +1,36 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { openProjectTimeEntryPayload } = require('../models/lib/openProjectTimeEntryWriteBack');
+
+const since = new Date('2026-12-01T10:00:00Z');
+const entry = { source: 'manual', createdAt: new Date('2026-12-01T10:30:00Z'), date: '2026-11-30',
+  hours: 1.25, note: 'Implement form', userId: 'private-local-user' };
+
+test('OpenProject time entry payload uses the work package, activity and logged duration', () => {
+  assert.deepEqual(openProjectTimeEntryPayload(entry, since, 42, 3), {
+    spentOn: '2026-11-30', hours: 'PT1.25H', comment: { raw: 'Implement form' },
+    _links: { entity: { href: '/api/v3/work_packages/42' }, activity: { href: '/api/v3/time_entries/activities/3' } },
+  });
+});
+
+test('OpenProject time entry write-back ignores historical and generated rows', () => {
+  for (const change of [{ source: 'legacy' }, { source: 'card' }, { createdAt: undefined }, { createdAt: new Date(0) }]) {
+    assert.equal(openProjectTimeEntryPayload({ ...entry, ...change }, since, 42, 3), undefined);
+  }
+  assert.throws(() => openProjectTimeEntryPayload({ ...entry, hours: -1 }, since, 42, 3), /Hours/);
+  assert.throws(() => openProjectTimeEntryPayload({ ...entry, date: '2026-11-31' }, since, 42, 3), /Invalid calendar date/);
+  assert.throws(() => openProjectTimeEntryPayload(entry, since, 42, 0), /Invalid OpenProject/);
+});
+
+test('OpenProject time entry confirmation checks the target, date and duration', () => {
+  const { confirmedOpenProjectTimeEntry } = require('../models/lib/openProjectTimeEntryWriteBack');
+  const payload = openProjectTimeEntryPayload(entry, since, 42, 3);
+  const saved = { _type: 'TimeEntry', id: 8, spentOn: payload.spentOn, hours: 'PT1H15M', _links: payload._links };
+  assert.equal(confirmedOpenProjectTimeEntry(saved, payload), '8');
+  for (const change of [{ id: 0 }, { hours: 'PT1H' }, { hours: 'bad' }, { spentOn: '2026-12-01' },
+    { _links: { ...saved._links, entity: { href: '/api/v3/work_packages/43' } } }]) {
+    assert.throws(() => confirmedOpenProjectTimeEntry({ ...saved, ...change }, payload), /did not confirm/);
+  }
+});

@@ -26,7 +26,8 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment } from '/server/lib/listSyncFetch';
+import TimeEntries from '/models/timeEntries';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -435,8 +436,42 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
   }
 }
 
+async function writeOpenProjectTimeEntries({ source, scope, cards, targets, assertCurrent, send }) {
+  const activeCards = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  if (!activeCards.size) return;
+  const unsent = { boardId: scope.boardId, cardId: { $in: [...activeCards.keys()] }, source: 'manual',
+    createdAt: { $gte: source.openProjectTimeSince }, openProjectSentTimeEntryId: { $exists: false } };
+  const unclaimed = { ...unsent, openProjectSendStartedAt: { $exists: false } };
+  const entries = await TimeEntries.find(unclaimed, {
+    sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN,
+  }).fetchAsync();
+  for (const entry of entries) {
+    const card = activeCards.get(entry.cardId);
+    const startedAt = new Date();
+    const cardSelector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+      archived: { $ne: true }, deletedAt: null };
+    const claim = async () => {
+      await assertCurrent();
+      if (!await Cards.findOneAsync(cardSelector, { fields: { _id: 1 } })) return false;
+      const matched = await TimeEntries.updateAsync({
+        ...unclaimed, _id: entry._id, cardId: card._id,
+        ...exactFieldSelector(entry, ['date', 'hours', 'note', 'createdAt']),
+      }, { $set: { openProjectSendStartedAt: startedAt } });
+      return matched > 0;
+    };
+    const remoteId = await send(targets.get(card.syncExternalId), entry, claim);
+    if (!remoteId) continue;
+    // Confirm against the original claim even if the card moved during the HTTP request.
+    await TimeEntries.updateAsync({ _id: entry._id, openProjectSendStartedAt: startedAt },
+      { $set: { openProjectSentTimeEntryId: remoteId }, $unset: { openProjectSendStartedAt: '' } });
+  }
+  if (await TimeEntries.findOneAsync({ ...unsent, openProjectSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
+    throw new Error('An OpenProject time entry delivery is unconfirmed. Check the source before sending it again.');
+  }
+}
+
 export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping,
-  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
+  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
@@ -445,7 +480,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(numericMappings)];
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
   const sendComments = source.fields?.includes('comments');
-  if (!fields.length && !sendComments) return;
+  const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
+  if (!fields.length && !sendComments && !sendTimeEntries) return;
   // The same project and filters as inbound Sync, with only writable fields selected.
   const raw = await readOpenProject({ ...source, fields }, credential);
   const packages = raw._embedded.elements;
@@ -479,6 +515,11 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     await writeNewSyncComments({ source, assertCurrent, scope, cards, targets: byId,
       prepareBody: text => text,
       send: (item, body, claim) => addOpenProjectComment(source, credential, item, body, claim),
+    });
+  }
+  if (sendTimeEntries) {
+    await writeOpenProjectTimeEntries({ source, scope, cards, targets: byId, assertCurrent,
+      send: (item, entry, claim) => sendTimeEntry(source, credential, item, entry, source.openProjectTimeActivityId, claim),
     });
   }
 }

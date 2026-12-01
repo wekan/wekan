@@ -392,6 +392,8 @@ Lists.attachSchema(
     // #2698: WeKan's changes written back to GitLab, and since when
     // (server/lib/listSyncWriteBack.js); nothing older than that is written.
     'syncSource.writeBack': { type: Boolean, optional: true },
+    'syncSource.openProjectTimeActivityId': { type: SimpleSchema.Integer, optional: true, min: 1 },
+    'syncSource.openProjectTimeSince': { type: Date, optional: true },
     'syncSource.writeBackSince': { type: Date, optional: true },
     'syncSource.trelloStateSince': { type: Date, optional: true },
     'syncSource.mstodoStateSince': { type: Date, optional: true },

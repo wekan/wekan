@@ -16,6 +16,7 @@ let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
+let openProjectTimePosts, loseOpenProjectTimeResponse;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
@@ -75,9 +76,26 @@ test.beforeAll(async () => {
       const ids = filters.some(filter => filter.status_id?.values.includes('7')) ? [1] : [1, 2];
       const elements = ids.map(id => ({ id, subject: `Work package ${id}`,
         _links: { relations: { href: `/api/v3/work_packages/${id}/relations` },
+          ...(openProjectTimePosts ? { project: { href: '/api/v3/projects/927' } } : {}),
           ...(id === 2 && openProjectParent !== undefined ? { parent: { href: openProjectParent } } : {}) } }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/time_entries' && req.method === 'POST' && openProjectTimePosts) {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        openProjectTimePosts.push(body);
+        if (loseOpenProjectTimeResponse) {
+          res.destroy();
+          return;
+        }
+        res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          _type: 'TimeEntry', id: 401, ...body,
+        }));
+      });
       return;
     }
     if (url.pathname === '/api/v3/time_entries') {
@@ -115,7 +133,7 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/work_packages/1') {
-      const project = moveOpenProjectCommentTarget ? 11 : 10;
+      const project = openProjectTimePosts ? 927 : moveOpenProjectCommentTarget ? 11 : 10;
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: 1,
         _links: { project: { href: `/api/v3/projects/${project}` } } }));
       return;
@@ -597,6 +615,49 @@ test('OpenProject List Sync writes selected text, dates and estimates back using
     db.deleteMany('customFields', { _id: { $in: fields.map(field => field._id) } });
     writablePackage = undefined;
     raceOpenProject = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync sends new time entries once', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  openProjectTimeMode = 'scoped';
+  openProjectTimePosts = [];
+  const config = { type: 'openproject', url: base, projectKey: '927', statusId: '7', token: 'fixture',
+    fields: ['title', 'timeEntries'], writeBack: true };
+  const entry = { date: '2026-11-30', hours: 1.25, note: 'Work in WeKan' };
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '1' });
+    const old = await call(page, 'timeEntryAdd', card._id, entry);
+    db.updateOne('timeEntries', { _id: old }, { $set: { createdAt: new Date(0) } });
+
+    await call(page, 'setListSyncSource', listId, { ...config, openProjectTimeActivityId: '3' });
+    await openSync(page, listId);
+    await expect(page.locator('.js-openproject-time-activity-id')).toHaveValue('3');
+    const sent = await call(page, 'timeEntryAdd', card._id, entry);
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+    expect(db.findOne('timeEntries', { _id: sent }).openProjectSentTimeEntryId).toBe('401');
+    expect(openProjectTimePosts).toEqual([{ spentOn: entry.date, hours: 'PT1.25H', comment: { raw: entry.note },
+      _links: { entity: { href: '/api/v3/work_packages/1' }, activity: { href: '/api/v3/time_entries/activities/3' } } }]);
+    await call(page, 'syncListNow', listId);
+    expect(openProjectTimePosts).toHaveLength(1);
+
+    loseOpenProjectTimeResponse = true;
+    const uncertain = await call(page, 'timeEntryAdd', card._id, { ...entry, note: 'Interrupted response' });
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('timeEntries', { _id: uncertain }).openProjectSendStartedAt).toBeTruthy();
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unconfirmed');
+    expect(openProjectTimePosts).toHaveLength(2);
+  } finally {
+    openProjectTimePosts = undefined;
+    loseOpenProjectTimeResponse = false;
+    openProjectTimeMode = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

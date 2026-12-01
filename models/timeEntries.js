@@ -25,6 +25,9 @@ TimeEntries.attachSchema(new SimpleSchema({
   approvalNote: { type: String, optional: true, max: 200 },
   approvedBy: { type: String, optional: true },
   approvedAt: { type: Date, optional: true },
+  // Server-only delivery state. An unconfirmed request is never resent automatically.
+  openProjectSendStartedAt: { type: Date, optional: true },
+  openProjectSentTimeEntryId: { type: String, optional: true },
   createdAt: { type: Date, optional: true, autoValue: createdAtAutoValue },
   modifiedAt: { type: Date, optional: true, autoValue: modifiedAtAutoValue },
 }));
