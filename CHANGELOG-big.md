@@ -726,6 +726,15 @@ the card's existing comment copies and continue with the other issues.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e9db455d769383901707495aabdb221533044069">Send public Service Management request comments</a>. Thanks to xet7.</summary>
+
+With public replies explicitly enabled, new top-level WeKan comments on
+eligible Jira requests are sent as public replies. Earlier comments stay
+local.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e71f48a279586b565ea8319787a5945df413dfc4">Mirror public Jira Service Management request comments</a>. Thanks to xet7.</summary>
 
 The Comments field mirrors public replies from Jira customer requests.
