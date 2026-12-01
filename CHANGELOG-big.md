@@ -407,6 +407,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/79b141ca4e71888e5e85f45c19f523798b85ee17">Restore structured journal comments from board backups</a>. Thanks to xet7.</summary>
+
+Native board imports retain structured OpenProject journal comments and
+their activity detail boundaries. Jira and OpenProject outbound delivery
+state stays scoped to the original board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8dc1f7dc59d2798d12419b40aa9e60ae7f0ec587">Round-trip observed version names</a>. Thanks to xet7.</summary>
 
 Keep observed version names as card labels on import and return them in
