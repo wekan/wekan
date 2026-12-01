@@ -216,10 +216,8 @@ OpenProject to a WeKan list. What is left:
   an individual card are still pending as described above.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
-- **The rest of their data shown in WeKan**: import Jira issue history
-  (`changelog.histories`) once there is a decision on how imported events
-  participate in WeKan's hash-chained, undoable History. Other OpenProject
-  work package fields in Sync and custom field types without a WeKan equivalent remain open.
+- **The rest of their data shown in WeKan**: other OpenProject work package
+  fields in Sync and custom field types without a WeKan equivalent remain open.
   Each remaining record is imported, shown on the card or board, exported
   back, and kept by Sync.
 

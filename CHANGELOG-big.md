@@ -726,6 +726,15 @@ the card's existing comment copies and continue with the other issues.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2d9fda59ff712123046281ffd82dd1cf3a69cea6">Import, display, export and sync Jira issue history</a>. Thanks to xet7.</summary>
+
+Cards can show Jira change history as read-only source records. Jira JSON
+keeps the original changes, and optional List Sync refreshes complete
+history snapshots.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/843a25b1b0a8234f874b35afc5013649bd4b9def">Sync edits after recovering comment delivery</a>. Thanks to xet7.</summary>
 
 When Jira Cloud confirms a comment after a lost response, WeKan records
