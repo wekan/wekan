@@ -106,3 +106,17 @@ test('OpenProject counts mirrored and skipped detail rows without their values',
   }
   assert.doesNotMatch(JSON.stringify(result), /private text|internal text|journal text/);
 });
+
+
+test('OpenProject Sync reports imported custom fields and their comments as unmapped targets', () => {
+  const raw = { _embedded: { elements: [{
+    id: 5, subject: 'Issue', customField8: 0, customComment8: 'private-field-comment',
+    futureFlag: false, _links: { customField9: { title: 'private-option' } },
+  }] } };
+  const result = report('openproject', raw, ['title', 'comments']);
+  for (const path of ['customField8', 'customComment8', '_links/customField9']) {
+    assert.equal(row(result, `/_embedded/elements/*/${path}`, 'unmapped').target, 'custom_fields');
+  }
+  assert.equal(row(result, '/_embedded/elements/*/futureFlag', 'unmapped').target, undefined);
+  assert.doesNotMatch(JSON.stringify(result), /private-field-comment|private-option/);
+});

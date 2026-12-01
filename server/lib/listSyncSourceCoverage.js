@@ -22,7 +22,13 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const link = target => mapped(target, true);
     const hasTargets = Object.hasOwn(issue._links || {}, 'targetVersions');
     const versions = planning('releases', link('tags'));
-    return { id: mapped('externalId'), subject: mapped('title'),
+    const customProperties = Object.fromEntries(Object.keys(issue)
+      .filter(key => /^custom(?:Field|Comment)\d+$/.test(key))
+      .map(key => [key, mapped('custom_fields')]));
+    const customLinks = Object.fromEntries(Object.keys(issue._links || {})
+      .filter(key => /^customField\d+$/.test(key))
+      .map(key => [key, link('custom_fields')]));
+    return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped('date_creation'),
@@ -40,7 +46,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
-      _links: { status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
+      _links: { ...customLinks, status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), type: link('tags'), priority: link('tags'), category: link('tags'),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
