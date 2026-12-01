@@ -122,6 +122,8 @@ choices leave the card value in place.
 [Selection sync](https://github.com/wekan/wekan/commit/dd31661fb033570d1fe382ef703a8831f99e6717).
 Preview shows cards that will receive or clear those selections.
 [Preview hierarchy selections](https://github.com/wekan/wekan/commit/2c41ba8541786244279284aea252bcff39ea6b5d).
+The coverage report identifies hierarchy selections and clears as supported.
+[Hierarchy coverage](https://github.com/wekan/wekan/commit/487e5d35415d31e483d6f750e86a1cd984452734).
 
 </details>
 
