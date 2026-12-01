@@ -13,7 +13,7 @@ let jiraVoteCount;
 let jiraVoters;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
-let jiraServicePosts;
+let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -330,6 +330,28 @@ test.beforeAll(async () => {
     }
     if (jiraServicePosts && url.pathname === '/rest/servicedeskapi/request/903') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ issueId: '903', issueKey: 'DESK-1' }));
+      return;
+    }
+    if (jiraServicePosts && url.pathname === '/rest/servicedeskapi/request/903/comment/240') {
+      const row = jiraServiceComments.find(comment => comment.id === '240');
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+      return;
+    }
+    if (jiraServicePosts && url.pathname === '/rest/api/2/issue/903/comment/240') {
+      const row = jiraServiceComments.find(comment => comment.id === '240');
+      const respond = () => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+      if (req.method === 'PUT') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          const payload = JSON.parse(raw);
+          jiraServiceEdits.push(payload);
+          row.body = payload.body;
+          respond();
+        });
+      } else {
+        respond();
+      }
       return;
     }
     if (jiraServicePosts && req.method === 'POST' && url.pathname === '/rest/servicedeskapi/request/903/comment') {
@@ -1361,6 +1383,7 @@ test('Jira Service Management sends new comments only after public opt-in', asyn
   const config = { type: 'jira', url: base, projectKey: 'DESK', token: 'fixture',
     fields: ['title', 'comments'], writeBack: true };
   jiraServicePosts = [];
+  jiraServiceEdits = [];
   jiraServiceComments = [{ id: '239', body: 'Existing reply', public: true }];
   try {
     await loginWithToken(page, user.id, user.token);
@@ -1389,8 +1412,22 @@ test('Jira Service Management sends new comments only after public opt-in', asyn
     expect(db.findOne('card_comments', { cardId, syncCommentId: 'jira:240' })).toBeFalsy();
     await call(page, 'syncListNow', listId);
     expect(jiraServicePosts).toHaveLength(1);
+    const reply = jiraServiceComments.find(comment => comment.id === '240');
+    db.updateOne('card_comments', { _id: newer }, { $set: { text: 'Edited public reply' } });
+    reply.public = false;
+    await call(page, 'syncListNow', listId);
+    expect(jiraServiceEdits).toEqual([]);
+    expect(reply.body).toBe('New public reply');
+    reply.public = true;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+    expect(jiraServiceEdits).toEqual([{ body: 'Edited public reply' }]);
+    expect(reply.public).toBe(true);
+    await call(page, 'syncListNow', listId);
+    expect(jiraServiceEdits).toHaveLength(1);
   } finally {
     jiraServicePosts = undefined;
+    jiraServiceEdits = undefined;
     jiraServiceComments = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }

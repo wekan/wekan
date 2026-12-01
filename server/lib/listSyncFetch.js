@@ -477,7 +477,7 @@ export async function addJiraIssueComment(source, credential, issue, body, claim
   return `jira:${comment.id}`;
 }
 
-export async function updateJiraIssueComment(source, credential, issue, sentId, previousBody, body, assertCurrent) {
+export async function updateJiraIssueComment(source, credential, issue, sentId, previousBody, body, assertCurrent, { serviceRequest = false } = {}) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const id = String(issue?.id);
   const remoteId = typeof sentId === 'string' && /^jira:([1-9]\d{0,19})$/.exec(sentId)?.[1];
@@ -490,6 +490,13 @@ export async function updateJiraIssueComment(source, credential, issue, sentId, 
   if (String(target?.id) !== id || target.key !== issue.key || target.fields?.security !== null ||
       target.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) return false;
   const url = `${issueUrl}/comment/${remoteId}`;
+  // The Jira platform exposes the edit endpoint. For service requests,
+  // confirm visibility through the customer request API independently.
+  const confirmPublicRequestComment = async () => {
+    const { body: reply } = await fetchJson(`${base}/rest/servicedeskapi/request/${id}/comment/${remoteId}`, headers);
+    return String(reply?.id) === remoteId && reply.public === true;
+  };
+  if (serviceRequest && !await confirmPublicRequestComment()) return false;
   const { body: current } = await fetchJson(url, headers);
   const isPublicComment = value => String(value?.id) === remoteId && !value.visibility && value.jsdPublic !== false;
   if (!isPublicComment(current)) return false;
@@ -498,7 +505,8 @@ export async function updateJiraIssueComment(source, credential, issue, sentId, 
   if (!isDeepStrictEqual(current.body, previousBody)) throw new Error('The Jira comment changed since it was sent.');
   if (!await assertCurrent()) return false;
   const confirmed = await writeSyncJson(url, 'PUT', auth, { body });
-  if (!isPublicComment(confirmed) || !isDeepStrictEqual(confirmed.body, body)) {
+  if (!isPublicComment(confirmed) || !isDeepStrictEqual(confirmed.body, body) ||
+      (serviceRequest && !await confirmPublicRequestComment())) {
     throw new Error('Jira did not confirm the comment edit.');
   }
   return true;
