@@ -199,8 +199,7 @@ OpenProject to a WeKan list. What is left:
   version details embedded on individual work packages. Observed versions
   round-trip by name as card labels and can be mirrored by List Sync.
   Jira also fetches truncated comment and worklog lists, watchers and remote
-  issue links. Other Jira records beyond issue search results and OpenProject
-  journals remain.
+  issue links. Other Jira records beyond issue search results remain.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board
