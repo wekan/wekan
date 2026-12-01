@@ -160,3 +160,16 @@ for (const field of ['scheduleManually', 'ignoreNonWorkingDays']) {
     assert.deepEqual(writes(false, true, 'old-checkbox'), []);
   });
 }
+
+require('node:test').test('OpenProject plans duration edits against the mapped source baseline', () => {
+  const mapping = { unit: 'text', identity: 'duration-field' };
+  const writes = remote => planTaskTextWriteBack({
+    fields: ['duration'], timeMappings: { duration: mapping },
+    tasks: [{ externalId: '41', duration: remote }],
+    cards: [{ syncExternalId: '41', duration: 'P2D',
+      syncLastSource: { duration: 'P1D', durationMapping: mapping.identity } }],
+  });
+  assert.deepEqual(writes('P1D').map(({ body }) => body), [{ duration: 'P2D' }]);
+  assert.deepEqual(writes('P3D'), []);
+  assert.deepEqual(writes(undefined), []);
+});
