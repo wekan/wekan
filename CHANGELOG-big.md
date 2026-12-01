@@ -1558,6 +1558,15 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/0a066b4dc405afa55923d7826cfabae4b1e2a87e">Deliver scheduled card reminder notifications</a>. Thanks to xet7.</summary>
+
+WeKan checks active cards for reminders once a minute and delivers them
+according to board and member notification settings. The same reminder
+is delivered once even when several servers scan the database.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd1caa6871bfcadf5bec1460f7bd1964c00632aa">View and edit the reminder time on a card</a>. Thanks to xet7.</summary>
 
 Open Date → Notifications on the card to set or clear its reminder time.
