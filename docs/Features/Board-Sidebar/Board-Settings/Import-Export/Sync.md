@@ -79,6 +79,11 @@ card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note
 in separate fields.
 
+For OpenProject, select **OpenProject manual scheduling** and enable
+write-back to send changes to the mapped checkbox. OpenProject applies its
+scheduling rules, including the predecessor or child requirement for
+automatic scheduling.
+
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
 posted under the configured OpenProject credential. Changing the activity

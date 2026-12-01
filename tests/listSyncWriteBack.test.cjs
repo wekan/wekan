@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, gitlabDescriptionFooter, gitlabCardDescription, gitlabIssueDescription,
-  planGitlabWriteBack, gitlabRequest,
+  planGitlabWriteBack, gitlabRequest, planTaskTextWriteBack,
 } = require('../models/lib/listSyncWriteBack.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -142,3 +142,20 @@ const BEFORE = '2026-10-14T09:00:00Z';
 
   console.log('\nlistSyncWriteBack: all tests passed');
 })().catch(error => { console.error(error); process.exit(1); });
+
+
+require('node:test').test('OpenProject manual scheduling writes real checkbox values from a matching source baseline', () => {
+  const field = 'scheduleManually';
+  const mapping = { unit: 'boolean', identity: 'manual-checkbox' };
+  const writes = (local, remote, baselineMapping = mapping.identity) => planTaskTextWriteBack({
+    fields: [field], timeMappings: { [field]: mapping },
+    tasks: [{ externalId: '41', [field]: remote }],
+    cards: [{ syncExternalId: '41', [field]: local,
+      syncLastSource: { [field]: true, scheduleManuallyMapping: baselineMapping } }],
+  });
+  assert.deepEqual(writes(false, true).map(({ body }) => body), [{ [field]: false }]);
+  assert.deepEqual(writes(null, true), []);
+  assert.deepEqual(writes(false, undefined), []);
+  assert.deepEqual(writes(false, false), []);
+  assert.deepEqual(writes(false, true, 'old-checkbox'), []);
+});

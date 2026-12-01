@@ -541,9 +541,9 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
-    .filter(([field]) => ['originalEstimate', 'remainingEstimate'].includes(field)));
-  const numericMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
-  const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(numericMappings)];
+    .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually'].includes(field)));
+  const writableMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
+  const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
   const sendComments = source.fields?.includes('comments');
   const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
@@ -565,13 +565,13 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, syncLastSource: 1, customFields: 1 },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
-    ...card, ...cardSyncTimes(card, numericMappings),
+    ...card, ...cardSyncTimes(card, writableMappings),
     startDate: card.startAt?.toISOString().slice(0, 10) || '', dueDate: card.dueAt?.toISOString().slice(0, 10) || '',
   }));
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: numericMappings })) {
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource', ...(Object.keys(numericMappings).length ? ['customFields'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     if (!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }))) continue;
     await assertCurrent();

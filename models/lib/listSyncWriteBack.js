@@ -134,7 +134,8 @@ function planTaskTextWriteBack({ tasks, cards, fields, timeMappings = {} }) {
     for (const [field, mapping] of Object.entries(timeMappings)) {
       if (selected.has(field) && Object.hasOwn(baseline, field) &&
           baseline[`${field}Mapping`] === mapping.identity && task[field] === baseline[field] &&
-          card[field] !== undefined && card[field] !== baseline[field]) body[field] = card[field];
+          card[field] !== undefined && (mapping.unit !== 'boolean' || typeof card[field] === 'boolean') &&
+          card[field] !== baseline[field]) body[field] = card[field];
     }
     if (Object.keys(body).length) writes.push({ card, body });
   }
