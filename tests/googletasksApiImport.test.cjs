@@ -288,3 +288,31 @@ require('node:test').test('Google Tasks List Sync keeps child task IDs and detai
   assert.equal(original.some(task => task.externalId === 'child'), false);
   assert.equal(original.find(task => task.externalId === 'parent').checklists[0].items[0].title, 'Child');
 });
+
+require('node:test').test('Google Tasks moves a task with its ETag and omits the parent to move it to the top level', async () => {
+  const { moveTask } = await import('../models/lib/apiImport/googletasks.js');
+  const credentials = { token: 'fixture' };
+  const task = { id: 'Task/1', status: 'needsAction', etag: '"task-v1"' };
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push({ url: new URL(url), options });
+    const parent = calls.at(-1).url.searchParams.get('parent');
+    return { id: task.id, ...(parent ? { parent } : {}), position: '0001' };
+  };
+  await moveTask(credentials, 'List/1', task, request, { parent: 'Parent & 2', previous: 'Sibling 3' });
+  assert.equal(calls[0].url.pathname, '/tasks/v1/lists/List%2F1/tasks/Task%2F1/move');
+  assert.equal(calls[0].url.searchParams.get('parent'), 'Parent & 2');
+  assert.equal(calls[0].url.searchParams.get('previous'), 'Sibling 3');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(calls[0].options.headers['If-Match'], task.etag);
+  assert.equal(calls[0].options.body, undefined);
+  await moveTask(credentials, 'List/1', task, request);
+  assert.equal(calls[1].url.search, '');
+  await assert.rejects(moveTask(credentials, 'List/1', { ...task, assignmentInfo: {} }, request), /movable/);
+  await assert.rejects(moveTask(credentials, 'List/1', { ...task, etag: undefined }, request), /movable/);
+  await assert.rejects(moveTask(credentials, '..', task, request), /Invalid/);
+  assert.equal(calls.length, 2);
+  await assert.rejects(moveTask(credentials, 'List/1', task, async () => ({
+    id: task.id, parent: 'wrong', position: '0001',
+  })), /confirm/);
+});

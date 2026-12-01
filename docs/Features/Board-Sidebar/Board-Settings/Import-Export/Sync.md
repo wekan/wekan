@@ -145,7 +145,11 @@ child tasks as cards with their own notes and dates. WeKan links each
 child to its synced parent and updates links when they change in Google
 Tasks. Disabling **Subtasks** preserves the child cards already synced.
 With write-back enabled, selected text and dates can be written back on
-child cards as on other cards. Select **Sort** to apply the order from
+child cards as on other cards. With **Subtasks** and write-back enabled,
+save the settings and run Sync once to record the parent. Later Sync runs
+can send a change to a single mapped parent in the same Google Tasks
+list or move the task to the top level. A concurrent Google Tasks parent
+change takes precedence for the remote task. Select **Sort** to apply the order from
 Google Tasks among siblings from the same source list and in the same
 WeKan swimlane. WeKan rearranges the synced cards in their existing
 positions and leaves unrelated cards' sort values alone. This is a

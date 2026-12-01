@@ -408,6 +408,9 @@ Cards.attachSchema(
     // the labels sync put on the card - the only ones it ever takes off - and
     // the issue's state upstream, which Board View / Version Control shows.
     syncParentId: { type: String, optional: true },
+    googleTaskParentBaseline: { type: Object, optional: true },
+    'googleTaskParentBaseline.since': { type: Date },
+    'googleTaskParentBaseline.parent': { type: String },
     syncDependencyKeys: { type: Array, optional: true },
     'syncDependencyKeys.$': { type: String },
     syncLabelIds: { type: Array, optional: true },
@@ -1374,6 +1377,7 @@ Cards.helpers({
     delete cardData.openProjectTimeEntriesOmitted;
     delete cardData.syncDependencyKeys;
     delete cardData.syncParentId;
+    delete cardData.googleTaskParentBaseline;
     delete cardData.syncClosedByWeKan;
     delete cardData.syncTodoistOccurrence;
     delete cardData.syncArchivedFromSourceAt;
@@ -4461,11 +4465,12 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.syncTodoistOccurrence !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields) {
       return fields.some(field => field === 'assigneeEffort' || field.startsWith('assigneeEffort.') || field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision'
         // The flow fields' who and when are the server's (server/lib/cardFlowMethod.js).
         || field === 'flow' || field.startsWith('flow.')
+        || field === 'googleTaskParentBaseline' || field.startsWith('googleTaskParentBaseline.')
         || field === 'syncTodoistOccurrence' || field.startsWith('syncTodoistOccurrence.')
         || field === 'msTodoLabelBaseline' || field.startsWith('msTodoLabelBaseline.')
         || field === 'jiraLabelBaseline' || field.startsWith('jiraLabelBaseline.')

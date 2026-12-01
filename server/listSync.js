@@ -647,7 +647,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         list, sourceKey, source, sourceTasks: todoistOccurrenceTasks, assertCurrent,
       }), 'Todoist occurrences did not finish; the next Sync tries again.']);
     if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
-    if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
+    if (subtasks) steps.push(['subtasksUpdated',
+      options => syncSubtasks({ ...options, googleTaskParentSince: source.googleTaskParentWriteBackSince }),
+      'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     if (source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
       steps.push(['taskOrderUpdated', syncGoogleTaskOrder, 'Task order did not finish; the next Sync tries again.']);
     }

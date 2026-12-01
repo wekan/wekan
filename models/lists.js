@@ -400,6 +400,7 @@ Lists.attachSchema(
     'syncSource.writeBackSince': { type: Date, optional: true },
     'syncSource.trelloStateSince': { type: Date, optional: true },
     'syncSource.mstodoStateSince': { type: Date, optional: true },
+    'syncSource.googleTaskParentWriteBackSince': { type: Date, optional: true },
     'syncSource.googleTasksStateSince': { type: Date, optional: true },
     'syncSource.todoistStateSince': { type: Date, optional: true },
     // `sprint` and `releases`: the card's Scrum planning (models/lib/listSyncPlanning.js).

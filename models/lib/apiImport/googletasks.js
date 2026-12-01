@@ -93,3 +93,28 @@ export async function patchTask(credentials, listId, task, request, body) {
   }
   return result;
 }
+
+export async function moveTask(credentials, listId, task, request, { parent = '', previous = '' } = {}) {
+  const validId = id => typeof id === 'string' && id.trim() && id !== '.' && id !== '..';
+  if (!validId(listId) || !validId(task?.id) ||
+      (parent !== '' && !validId(parent)) || (previous !== '' && !validId(previous)) ||
+      parent === task.id || previous === task.id || (parent && parent === previous)) {
+    throw new Error('Invalid Google Tasks move');
+  }
+  if (task.assignmentInfo || task.hidden === true || task.deleted === true || task.status !== 'needsAction' ||
+      typeof task.etag !== 'string' || !task.etag.trim()) {
+    throw new Error('Google Tasks did not return a movable task');
+  }
+  const query = new URLSearchParams();
+  if (parent) query.set('parent', parent);
+  if (previous) query.set('previous', previous);
+  const path = `${API}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(task.id)}/move`;
+  const result = await request(query.size ? `${path}?${query}` : path, {
+    method: 'POST', headers: { ...headers(credentials), 'If-Match': task.etag },
+  });
+  if (result?.id !== task.id || result.deleted === true || (result.parent ?? '') !== parent ||
+      typeof result.position !== 'string' || !result.position) {
+    throw new Error('Google Tasks did not confirm the requested move');
+  }
+  return result;
+}

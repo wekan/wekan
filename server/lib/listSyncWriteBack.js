@@ -12,7 +12,7 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed, completeRecurringOccurrence, recurringOccurrence } from '/models/lib/apiImport/todoistapi';
-import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
+import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask, moveTask as moveGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
@@ -37,6 +37,7 @@ const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTe
 const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+const { planGoogleTaskParentMove } = require('/models/lib/googleTaskParentWriteBack');
 
 /**
  * Write one list's WeKan changes back to GitLab.
@@ -229,6 +230,9 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
   }
   const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks') });
+  const parentSince = source.googleTaskParentWriteBackSince;
+  const syncParent = parentSince instanceof Date && source.fields?.includes('subtasks');
+  const parentFields = syncParent ? { parentId: 1, parentIds: 1, googleTaskParentBaseline: 1, deletedAt: 1 } : {};
   const syncDue = source.fields?.includes('dueDate');
   if (syncDue) {
     for (const { task } of targets.values()) {
@@ -239,7 +243,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
-      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
+      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...parentFields, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
     .map(card => syncDue ? { ...card, dueDate: card.dueAt?.toISOString().slice(0, 10) || '' } : card);
 
   let writes = 0;
@@ -274,6 +278,24 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     if (payload.due !== undefined && (parsed.date_due?.slice(0, 10) || '') === card.dueDate) baseline.dueDate = card.dueDate;
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
+  if (syncParent) {
+    const cardsById = new Map(cards.map(card => [card._id, card]));
+    for (const card of cards) {
+      if (writes >= MAX_WRITES_PER_RUN) break;
+      const move = planGoogleTaskParentMove(card, cardsById, targets, parentSince);
+      if (!move || !move.task.etag) continue;
+      const tracked = ['syncExternalId', 'parentId', 'parentIds', 'archived', 'deletedAt', 'googleTaskParentBaseline'];
+      await assertCurrent();
+      if (!await Cards.findOneAsync({ ...scope, _id: card._id, ...exactFieldSelector(card, tracked) },
+        { fields: { _id: 1 } })) continue;
+      if (move.localParent && !await Cards.findOneAsync({ ...scope, _id: move.localParent._id, deletedAt: null,
+        archived: { $ne: true }, syncExternalId: move.localParent.syncExternalId }, { fields: { _id: 1 } })) continue;
+      await assertCurrent();
+      const task = await moveGoogleTask(credential, move.listId, move.task, request, { parent: move.parent });
+      targets.set(task.id, { listId: move.listId, task });
+      writes += 1;
+    }
   }
   const stateSince = source.googleTasksStateSince;
   for (const card of stateSince ? cards : []) {
