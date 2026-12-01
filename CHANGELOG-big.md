@@ -2601,6 +2601,8 @@ card title when available.
 
 Bulk export still offers Trello JSON. Use a board's export menu for a
 Trello archive that includes attachment files.
+The bulk export menu and API use the same workbook and archive filenames.
+[Share bulk download filenames](https://github.com/wekan/wekan/commit/6ac7564a767f41ee1620ea26aa1c17fc733419fd).
 
 </details>
 
