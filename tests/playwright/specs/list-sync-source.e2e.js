@@ -22,6 +22,7 @@ let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentT
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
+let plankaLabelFixture;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -50,13 +51,20 @@ test.beforeAll(async () => {
     if (url.pathname === '/planka/api/boards/77') {
       const lists = [{ id: '81', name: 'Planka list', type: 'active' }, { id: '82', type: 'archive' }];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists },
+        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included },
       }));
       return;
     }
     if (url.pathname === '/planka/api/cards/90' && req.method === 'GET') {
       if (movePlankaBeforeWrite) plankaCard.listId = '82';
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item: plankaCard }));
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        item: plankaCard, included: { cardLabels: plankaLabelFixture?.included.cardLabels },
+      }));
+      return;
+    }
+    if (url.pathname.startsWith('/planka/api/cards/90/card-labels') && plankaLabelFixture) {
+      plankaLabelFixture.writes.push(req.method);
+      res.writeHead(500).end();
       return;
     }
     if (url.pathname === '/planka/api/cards/90' && req.method === 'PATCH') {
@@ -656,6 +664,44 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     jiraRelations.clear();
     jiraParent = undefined;
     db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync confirms an already applied label and mirrors its later removal', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  const labels = [{ id: '91', name: 'Ready', color: 'berry-red' }];
+  const link = { cardId: '90', labelId: '91' };
+  const localLabel = 'planka-local-ready';
+  const included = { labels, cardLabels: [] };
+  plankaLabelFixture = { included, writes: [] };
+  try {
+    db.updateOne('boards', { _id: board.boardId }, {
+      $set: { syncEffectsEnabled: true },
+      $push: { labels: { _id: localLabel, name: 'Ready', color: 'red' } },
+    });
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'test', token: 'fixture', fields: ['title', 'labels'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    expect(card.plankaLabelBaseline).toMatchObject({ localIds: [] });
+
+    await page.locator('.minicard', { hasText: 'Planka card' }).locator('.minicard-title').click();
+    await page.locator('.card-details a.add-label.js-add-labels').first().click();
+    await page.locator('.js-select-label', { hasText: 'Ready' }).click();
+    await expect.poll(() => db.findOne('cards', { _id: card._id }).labelIds).toEqual([localLabel]);
+    included.cardLabels = [link];
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('cards', { _id: card._id }).syncLabelIds).toEqual([localLabel]);
+
+    included.cardLabels = [];
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('cards', { _id: card._id }).labelIds || []).toEqual([]);
+    expect(plankaLabelFixture.writes).toEqual([]);
+  } finally {
+    plankaLabelFixture = undefined;
   }
 });
 
