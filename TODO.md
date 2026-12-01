@@ -189,8 +189,8 @@ OpenProject to a WeKan list. What is left:
 - **Export to the service**: create new records in a Jira or OpenProject
   project from a WeKan board, list, or card.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
-  each with Sync Settings and History in its own menu. Sync Jira sprints
-  and OpenProject planning records independently of issues already in a
+  each with Sync Settings and History in its own menu. Sync OpenProject
+  planning records independently of work packages already in a
   synced list, and support additional custom fields and people mappings.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).

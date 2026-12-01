@@ -88,8 +88,20 @@ function jiraVersionRelease(version) {
 }
 
 function sourceProjectPlanning(type, raw, fields) {
-  if (type !== 'jira' || !fields.includes('releases') || !Array.isArray(raw?.jiraProjectVersions)) return [];
-  return raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean);
+  if (type !== 'jira') return [];
+  const records = [];
+  if (fields.includes('releases') && Array.isArray(raw?.jiraProjectVersions)) {
+    records.push(...raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean));
+  }
+  if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
+    for (const value of raw.jiraProjectSprints) {
+      const sprint = parseJiraSprint(value);
+      if (!sprint || sprint.state === 'closed') continue;
+      records.push(sprintRecord(sprint.id, sprint.name, true, { goal: sprint.goal,
+        ...plannedDates(sprint.startDate, sprint.endDate) }));
+    }
+  }
+  return records;
 }
 
 function jiraIssuePlanning(issue, fields, sprintField) {

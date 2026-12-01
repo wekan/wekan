@@ -179,7 +179,7 @@ async function agilePages(get, path, parameters) {
   throw new Error('Incomplete Jira Agile pagination');
 }
 
-async function projectSprints(get, projectKey) {
+export async function readJiraProjectSprints(get, projectKey) {
   const boards = await agilePages(get, '/rest/agile/1.0/board', { projectKeyOrId: projectKey, type: 'scrum' });
   if (boards === null) return { jiraProjectSprintsUnavailable: true };
   const sprints = new Map();
@@ -247,7 +247,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (!Array.isArray(versions) || versions.length > MAX_ISSUES) throw new Error('Invalid Jira project versions');
       projectPlanning = { jiraProjectVersions: versions };
     }
-    Object.assign(projectPlanning, await projectSprints(get, projectKey));
+    Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
   }
   let projectLabels = {};
   if (fields?.includes('labels')) {

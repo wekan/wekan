@@ -367,6 +367,26 @@ test.beforeAll(async () => {
       });
       return;
     }
+    if (url.pathname === '/rest/api/2/field') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
+        { id: 'customfield_44', schema: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } },
+      ]));
+      return;
+    }
+    if (url.pathname === '/rest/agile/1.0/board' && url.searchParams.get('projectKeyOrId') === 'EMPTY') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt: 0, isLast: true, values: [{ id: 2 }] }));
+      return;
+    }
+    if (url.pathname === '/rest/agile/1.0/board/2/sprint') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        startAt: 0, isLast: true, values: [
+          { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
+          { id: 33, originBoardId: 2, name: 'Closed sprint', state: 'closed' },
+          { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
+        ],
+      }));
+      return;
+    }
     if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
         { id: '701', name: 'Unassigned Jira release', description: 'Project notes', releaseDate: '2028-03-01' },
@@ -2328,9 +2348,9 @@ test('a Sync server on an internal address is refused when saved and when synced
 });
 
 
-test('Jira project releases sync without issue assignments on an unfiltered list', async ({ page, user, board }) => {
+test('Jira project sprints and releases sync without issue assignments on an unfiltered list', async ({ page, user, board }) => {
   const listId = board.listIds[0];
-  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'releases'] };
+  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'sprint', 'releases'] };
   db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
   try {
     await loginWithToken(page, user.id, user.token);
@@ -2338,17 +2358,24 @@ test('Jira project releases sync without issue assignments on an unfiltered list
     await call(page, 'setListSyncSource', listId, { ...config, statusId: '7' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
     await call(page, 'setListSyncSource', listId, config);
     expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     const releases = db.find('scrumReleases', { boardId: board.boardId });
+    const sprints = db.find('scrumSprints', { boardId: board.boardId });
+    expect(sprints).toMatchObject([{ name: 'Unassigned future sprint', goal: 'Project goal',
+      state: 'planned', provenance: { system: 'jira', recordId: '32' } }]);
     expect(releases).toMatchObject([{ name: 'Unassigned Jira release', notes: 'Project notes',
       plannedEnd: '2028-03-01T00:00:00.000Z', provenance: { system: 'jira', recordId: '701' } }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
+    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
   } finally {
     db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

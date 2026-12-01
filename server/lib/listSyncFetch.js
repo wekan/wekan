@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -287,8 +287,9 @@ export async function fetchJiraIssues(syncSource, credential) {
     const withHistory = history && cloud
       ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
+    const catalogEligible = !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey);
     let projectVersions;
-    if (fields.includes('releases') && !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey)) {
+    if (fields.includes('releases') && catalogEligible) {
       try {
         projectVersions = await get(`/rest/api/${apiVersion}/project/${encodeURIComponent(syncSource.projectKey)}/versions`);
         if (!Array.isArray(projectVersions) || projectVersions.length > MAX_SYNC_ITEMS) throw new Error('Invalid Jira project versions');
@@ -299,6 +300,7 @@ export async function fetchJiraIssues(syncSource, credential) {
     return {
       ...withHistory,
       ...(projectVersions ? { jiraProjectVersions: projectVersions } : {}),
+      ...(fields.includes('sprint') && catalogEligible ? await readJiraProjectSprints(get, syncSource.projectKey) : {}),
       ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
     };
   };
