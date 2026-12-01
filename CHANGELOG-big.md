@@ -2236,6 +2236,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/86d78c8c3d976c8f054e691c740e2bfc9246bb86">Include project catalogs in all-fields API imports</a>. Thanks to xet7.</summary>
+
+Jira Cloud and Data Center imports with no explicit field selection read
+project versions, Scrum board sprints and components. The import report
+identifies catalogs that Jira does not allow the importer to read.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ff8d419844d204fd7a3986bc5aa9675167875481">Round-trip component metadata in scoped Jira JSON</a>. Thanks to xet7.</summary>
 
 With Labels selected, scoped Jira exports include component metadata for
