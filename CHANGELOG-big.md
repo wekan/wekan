@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3cff9dec86339a2ae453b5e40d160f980891f722">Preserve literal brackets in Jira Data Center Markdown sync</a>. Thanks to xet7.</summary>
+
+Keep brackets used as plain text in descriptions and comments. Escape
+them in wiki markup so bracketed text stays literal.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1bcd3f3bc251f0cd324fba3a84bf150ddf8a527d">Preserve Jira Cloud link titles in Markdown sync</a>. Thanks to xet7.</summary>
 
 Keep link titles in Jira Cloud descriptions and comments when converting
