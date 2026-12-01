@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/62ea0759bb4573728ae4872db841907a9bc66563">Resolve custom fields by work package schema</a>. Thanks to xet7.</summary>
+
+OpenProject import uses the schema linked to each work package for its
+custom field names and types. When a linked schema is unavailable, the
+import keeps the field ID as its name.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/40d4c2b1352455e7d5eb276670352a46f562dff5">Include project planning catalogs in all-fields imports</a>. Thanks to xet7.</summary>
 
 OpenProject API imports with no explicit field selection include project
