@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b826b3b5ed1eab81d7e524943413fe1db2049e2b">Write OpenProject scheduled duration through List Sync</a>. Thanks to xet7.</summary>
+
+With write-back enabled, send whole-day scheduled durations from the
+mapped field for dated work packages that support duration edits.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/05ed215a5edcc63a780e95b9d5e6a81b5c6d2142">Write OpenProject non-working-day scheduling through List Sync</a>. Thanks to xet7.</summary>
 
 With write-back enabled, send edits to the mapped non-working-day
