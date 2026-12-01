@@ -513,6 +513,8 @@ Choices with matching labels and different source references keep their
 own selections through import and JSON export. Imports into an existing
 list match available choices by their references.
 [Scoped import change](https://github.com/wekan/wekan/commit/71672d0761c2d27f3189d074105e3c8a47801396).
+Scoped imports report when the destination board lacks a selected option.
+[Import warning change](https://github.com/wekan/wekan/commit/8eecfec6dfc885963e14a842d074072a97fc055b).
 Cross-board moves, copies and linked fields also match OpenProject
 references when the boards have separate field definitions.
 [Cross-board change](https://github.com/wekan/wekan/commit/9eedc3f33b3e28f0224e582ef6dd2a7c5cf86b89). The card picker now
