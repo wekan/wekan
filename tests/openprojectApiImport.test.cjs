@@ -389,8 +389,12 @@ test('OpenProject linked custom fields keep individual user and version choices 
   assert.deepEqual(importedCustomFieldValues(task, sharedFields).find(field => field.name === 'Reviewers').value, ['1', '2']);
   assert.deepEqual(importedCustomFieldValues(duplicate, sharedFields), [{ name: 'Reviewers', value: ['3'] }]);
   const doc = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
-    customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+    openProjectChoiceLinks: task.custom_field_choice_links }] });
+  assert.equal(doc._embedded.schemas[0].customField1.type, '[]User');
+  assert.equal(doc._embedded.schemas[0].customField2.type, '[]Version');
   assert.deepEqual(parseOpenProject(doc).tasks[0].custom_fields, task.custom_fields);
+  assert.deepEqual(parseOpenProject(doc).tasks[0].custom_field_choice_links, task.custom_field_choice_links);
 });
 
 test('OpenProject single linked fields keep version references and ignore unrelated link paths', async () => {

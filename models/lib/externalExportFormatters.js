@@ -502,24 +502,28 @@ export const formatters = {
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
-    const hierarchyFields = new Set();
-    const ordinaryChoiceFields = new Set();
+    const linkedTypes = new Map([
+      ['users', 'User'], ['groups', 'User'], ['placeholder_users', 'User'],
+      ['versions', 'Version'], ['custom_field_items', 'CustomField::Hierarchy::Item'],
+      ['custom_options', 'CustomOption'],
+    ]);
+    const linkedTypesByField = new Map();
     for (const item of all) {
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
         for (const { href } of links) {
           if (!href) continue;
-          if (href.startsWith('/api/v3/custom_field_items/')) hierarchyFields.add(name);
-          else ordinaryChoiceFields.add(name);
+          if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
+          linkedTypesByField.get(name).add(linkedTypes.get(href.split('/')[3]));
         }
       }
     }
     const schemas = Object.fromEntries(fieldNames.map(name => {
       const fieldType = fieldTypes.get(name);
+      const candidates = linkedTypesByField.get(name);
+      const linkType = candidates?.size === 1 ? [...candidates][0] : undefined;
       let type = schemaTypes.get(fieldType);
-      if (hierarchyFields.has(name) && !ordinaryChoiceFields.has(name)) {
-        if (fieldType === 'dropdown') type = 'CustomField::Hierarchy::Item';
-        if (fieldType === 'dropdownMultiSelect') type = '[]CustomField::Hierarchy::Item';
-      }
+      if (linkType && fieldType === 'dropdown') type = linkType;
+      if (linkType && fieldType === 'dropdownMultiSelect') type = `[]${linkType}`;
       return [fieldKeys.get(name), { name, ...(type ? { type } : {}) }];
     }));
     return {
