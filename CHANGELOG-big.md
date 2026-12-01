@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/adb7f042d8473ea4b6b8d567f2f03f0b4fed0aab">Preserve OpenProject work package labels in import and Sync</a>. Thanks to xet7.</summary>
+
+Keep OpenProject labels and observed versions through import, List Sync
+and JSON export. Sync clears only the supplied collection when the other
+one is missing and preserves manually added WeKan labels.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cde317c5255d75c0e01f4c667d05debd08e90b3e">Preserve OpenProject project attribute availability</a>. Thanks to xet7.</summary>
 
 Keep the source flag that indicates whether project attributes are
