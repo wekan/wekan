@@ -711,6 +711,10 @@ test('OpenProject board JSON round-trips hierarchy options even when the field i
   } });
   assert.deepEqual(empty.tasks, []);
   assert.deepEqual(planImportedCustomFields([{ custom_fields: {}, openProjectChoiceCatalogs: empty.openProjectChoiceCatalogs }]).fields, fields);
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const scoped = scopedExternalDocument({ ...output, _embedded: { ...output._embedded, elements: [] } });
+  assert.deepEqual(scoped.cards, []);
+  assert.deepEqual(scoped.customFields, fields.map(field => ({ ...field, _id: 'field-1' })));
 });
 
 test('OpenProject resolves mixed titled and untitled hierarchy selections without shifting references', async () => {

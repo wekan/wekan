@@ -296,7 +296,12 @@ class ScopedImporter {
   // ── cards ─────────────────────────────────────────────────────────────────
   async _importCards(board) {
     const cards = this._rows('cards');
-    if (!cards.length) return;
+    if (!cards.length) {
+      if (this._externalSource === 'openproject' && board.hasAdmin(this._userId)) {
+        await this._customFieldMap(board, cards);
+      }
+      return;
+    }
 
     // Where a card lands when the document does not say, or says something this
     // board does not have: the list and swimlane the menu was opened in.
@@ -646,7 +651,11 @@ class ScopedImporter {
     const usedIds = new Set(cards.flatMap(card => Array.isArray(card.customFields)
       ? card.customFields.map(field => field?._id) : []));
     for (const source of incoming) {
-      if (typeof source?.name !== 'string' || !usedIds.has(source._id)) continue;
+      if (typeof source?.name !== 'string') continue;
+      const options = source.settings?.dropdownItems;
+      const hierarchyCatalog = this._externalSource === 'openproject' && isAdmin && options?.length > 0 &&
+        options.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'));
+      if (!usedIds.has(source._id) && !hierarchyCatalog) continue;
       let destination = existing.find(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
       if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {

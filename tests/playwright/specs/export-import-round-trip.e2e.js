@@ -726,6 +726,14 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     expect(scopedCard.customFields).toContainEqual({ _id: reviewers._id, value: [
       reviewers.settings.dropdownItems.find(item => item.openProjectHref === '/api/v3/groups/2')._id,
     ] });
+    const emptyScope = { boardId: destination.boardId, listId: destination.listIds[0] };
+    const catalogOnly = { ...document, _embedded: { ...document._embedded, elements: [] } };
+    expect(await loggedInPage.evaluate(({ emptyScope, catalogOnly }) =>
+      Meteor.callAsync('importScoped', emptyScope, catalogOnly, ['custom-fields']), { emptyScope, catalogOnly }))
+      .toMatchObject({ cards: 0 });
+    const destinationHierarchy = db.findOne('customFields', { boardIds: destination.boardId, name: 'Impact' });
+    expect(destinationHierarchy.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
+    db.deleteMany('customFields', { _id: destinationHierarchy._id });
     const destinationFieldId = 'openproject-reviewers-' + destination.boardId;
     db.insertOne('customFields', {
       ...reviewers, _id: destinationFieldId, boardIds: [destination.boardId],
