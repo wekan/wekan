@@ -126,7 +126,7 @@ function planTaskTextWriteBack({ tasks, cards, fields, timeMappings = {} }) {
     const task = byId.get(card.syncExternalId);
     const baseline = card.syncLastSource || {};
     const body = {};
-    for (const local of ['title', 'description', 'dueDate', 'startDate', 'dueComplete']) {
+    for (const local of ['title', 'description', 'dueDate', 'startDate', 'reminderDate', 'dueComplete']) {
       if (selected.has(local) && Object.hasOwn(baseline, local) && task[local] === baseline[local] &&
           typeof card[local] === (local === 'dueComplete' ? 'boolean' : 'string') && card[local] !== baseline[local] &&
           (local !== 'title' || card.title.trim())) body[local] = card[local];

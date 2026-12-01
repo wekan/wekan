@@ -225,8 +225,8 @@ What the current code does (`models/lib/mstodoApiFormat.js`):
 | `checklistItems` (`displayName`, `isChecked`) | Checklist "Steps" |
 | `linkedResources` | Links in the description |
 
-Imported reminder timestamps are preserved as data. Notifications and
-List Sync for reminders still need support.
+Imported reminder timestamps are preserved as data and can be synchronized
+through List Sync. WeKan reminder notifications still need support.
 
 ### What is not kept
 

@@ -162,6 +162,11 @@ WeKan resolves IANA zones and the world-default CLDR mappings for
 Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
+Select **Microsoft To Do · Reminder** to synchronize reminder timestamps
+separately from due dates. With write-back enabled, setting a timestamp
+enables the alert in Microsoft To Do and clearing the timestamp disables
+it there. A missing or unreadable Graph timestamp leaves the card unchanged.
+
 For Planka, **WeKan → Planka** sends selected title and description edits
 back to the matching card. **Due Date** synchronizes the timestamp in UTC
 in both directions when write-back is enabled. Select **Due complete** to

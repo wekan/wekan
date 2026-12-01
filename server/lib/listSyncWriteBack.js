@@ -15,7 +15,7 @@ import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComme
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
-import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
+import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
@@ -318,8 +318,12 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
         .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/\r?\n/g, '<br>') };
     }
     for (const { field, remote } of dates) {
-      if (body[field] !== undefined) payload[remote] = body[field]
-        ? { dateTime: body[field].slice(0, -1), timeZone: 'UTC' } : null;
+      if (body[field] === undefined) continue;
+      if (field === 'reminderDate') {
+        payload.isReminderOn = !!body[field];
+        if (!body[field]) continue;
+      }
+      payload[remote] = body[field] ? { dateTime: body[field].slice(0, -1), timeZone: 'UTC' } : null;
     }
     if (!Object.keys(payload).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
@@ -335,8 +339,9 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.body !== undefined && parsed.description === card.description) baseline.description = parsed.description;
     for (const { field, remote } of dates) {
-      if (!Object.hasOwn(payload, remote) || !Object.hasOwn(updated, remote)) continue;
-      const date = mstodoDate(updated[remote]);
+      if (!Object.hasOwn(payload, field === 'reminderDate' ? 'isReminderOn' : remote)) continue;
+      const date = field === 'reminderDate' ? mstodoReminderDate(updated)
+        : Object.hasOwn(updated, remote) ? mstodoDate(updated[remote]) : undefined;
       if (date !== undefined && (date || '') === card[field]) baseline[field] = card[field];
     }
     await assertCurrent();

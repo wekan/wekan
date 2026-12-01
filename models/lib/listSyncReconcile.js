@@ -38,7 +38,7 @@ export function validateListSyncTasks(tasks) {
     }
     if (ids.has(String(id))) throw new Error('Duplicate sync external ID');
     ids.add(String(id));
-    for (const [field, label] of [['dueDate', 'due'], ['startDate', 'start']]) {
+    for (const [field, label] of [['dueDate', 'due'], ['startDate', 'start'], ['reminderDate', 'reminder']]) {
       const date = task[field];
       if (date !== undefined && (typeof date !== 'string' ||
         (date !== '' && (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}\.\d{3}Z)?$/.test(date) ||
@@ -92,6 +92,7 @@ export function planListSyncReconcile({ externalTasks = [], existingCards = [] }
     if (task.dueComplete !== undefined && task.dueComplete !== card.dueComplete) changes.dueComplete = task.dueComplete;
     if (task.dueDate !== undefined && task.dueDate !== card.dueDate) changes.dueDate = task.dueDate;
     if (task.startDate !== undefined && task.startDate !== card.startDate) changes.startDate = task.startDate;
+    if (task.reminderDate !== undefined && task.reminderDate !== card.reminderDate) changes.reminderDate = task.reminderDate;
     if (task.dueComplete !== undefined && typeof task.dueComplete !== 'boolean') throw new Error('Invalid Sync due completion');
     if (task.spentTime !== undefined && task.spentTime !== card.spentTime) changes.spentTime = task.spentTime;
     for (const field of [...MAPPED_FIELDS]) if (task[field] !== undefined && task[field] !== card[field]) changes[field] = task[field];

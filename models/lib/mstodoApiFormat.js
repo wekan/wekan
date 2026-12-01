@@ -134,15 +134,34 @@ function readInput(input) {
   return input;
 }
 
+// A missing flag is an incomplete projection, while false explicitly clears
+// the reminder even if Graph still returns a previously scheduled time.
+export function mstodoReminderDate(task) {
+  if (task.isReminderOn === false) return '';
+  if (task.isReminderOn === true) return mstodoDate(task.reminderDateTime) || undefined;
+  return undefined;
+}
+
 export function microsoftTodoSyncDates(fields) {
   return [
     { field: 'dueDate', remote: 'dueDateTime', source: 'date_due', local: 'dueAt' },
     { field: 'startDate', remote: 'startDateTime', source: 'date_started', local: 'startAt' },
+    { field: 'reminderDate', remote: 'reminderDateTime', source: 'date_reminder', local: 'reminderAt' },
   ].filter(({ field }) => fields?.includes(field));
 }
 
 export function addMicrosoftTodoSyncDates(raw, tasks, dates) {
   for (const { field, remote, source } of dates) {
+    if (field === 'reminderDate') {
+      const byId = new Map(raw.lists.flatMap(list => list.tasks.map(task => [task?.id, task])));
+      for (const task of tasks) {
+        const original = byId.get(task.externalId);
+        if (!original) continue;
+        const date = mstodoReminderDate(original);
+        if (date !== undefined) task[field] = date;
+      }
+      continue;
+    }
     if (raw.lists.some(list => list.tasks.some(task => mstodoDate(task[remote]) === undefined))) {
       throw new Error(`Microsoft To Do returned an invalid or ambiguous ${field === 'startDate' ? 'start' : 'due'} date.`);
     }

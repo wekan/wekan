@@ -125,6 +125,7 @@ function listSyncFields(type) {
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),
     ...(type === 'planka' ? ['dueComplete'] : []),
+    ...(type === 'mstodo' ? ['reminderDate'] : []),
   ];
 }
 

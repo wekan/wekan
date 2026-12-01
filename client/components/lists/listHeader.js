@@ -943,6 +943,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', openProjectHiera
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
 const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_BOOLEAN_FIELDS, ...Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS).map(([field, { name }]) => [field, name])), openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
 function syncFieldText(field) {
+  if (field === 'reminderDate') return 'Microsoft To Do · Reminder';
   if (field === 'jiraVotes') return JIRA_VOTES_FIELD;
   if (field === 'jiraHistory') return `Jira · ${TAPi18n.__('history')}`;
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;

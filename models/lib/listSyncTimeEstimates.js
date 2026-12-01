@@ -177,7 +177,7 @@ function syncValueChanges(changes, card, estimateMapping, timeMappings = {}) {
     const mapped = timeMappings[field].unit === 'date' && value !== null ? new Date(`${value}T00:00:00.000Z`) : value;
     result = { ...rest, ...estimateChanges({ estimate: mapped }, current, timeMappings[field]) };
   }
-  for (const [field, stored] of [['dueDate', 'dueAt'], ['startDate', 'startAt']]) {
+  for (const [field, stored] of [['dueDate', 'dueAt'], ['startDate', 'startAt'], ['reminderDate', 'reminderAt']]) {
     if (!Object.hasOwn(result, field)) continue;
     const { [field]: date, ...rest } = result;
     result = { ...rest, [stored]: date ? new Date(date.length === 10 ? `${date}T00:00:00Z` : date) : null };
