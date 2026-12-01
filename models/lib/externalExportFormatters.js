@@ -486,7 +486,7 @@ export const formatters = {
       .map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
-    const schemaTypes = new Map([['date', 'DateTime'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
+    const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean']]);
     return {
       _embedded: {
@@ -524,7 +524,9 @@ export const formatters = {
             const type = fieldTypes.get(name);
             if (type === 'dropdown') customLinks[key] = i.openProjectChoiceLinks?.[name]?.[0] || { title: value };
             else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name] || value.map(title => ({ title }));
-            else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
+            else if (type === 'openProjectDate') {
+              if (Number.isFinite(new Date(value).getTime())) customValues[key] = day(value);
+            } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
             else customValues[key] = value;
           }
           return {

@@ -390,6 +390,9 @@ Template.createCustomFieldPopup.events({
       if (data.type === editing.type && editing.settings?.openProjectScalarType) {
         data.settings.openProjectScalarType = editing.settings.openProjectScalarType;
       }
+      if (data.type === 'date' && editing.settings?.openProjectDateOnly) {
+        data.settings.openProjectDateOnly = true;
+      }
       CustomFields.update(currentData._id, { $set: data });
     }
 

@@ -577,6 +577,7 @@ test('OpenProject import resolves custom fields with the same display name', asy
     expect(effort.type).toBe('number');
     expect(effort.settings.openProjectScalarType).toBe('Integer');
     expect(review.type).toBe('date');
+    expect(review.settings.openProjectDateOnly).toBe(true);
     const numericCard = db.findOne('cards', { boardId, title: 'Numeric schema' });
     expect(numericCard.customFields).toContainEqual({ _id: notes._id, value: auditNotes });
     expect(numericCard.customFields).toContainEqual({ _id: effort._id, value: 3 });
@@ -595,6 +596,9 @@ test('OpenProject import resolves custom fields with the same display name', asy
     const [schema] = document._embedded.schemas;
     const reviewersKey = Object.keys(schema).find(key => schema[key].name === 'Reviewers');
     const leadKey = Object.keys(schema).find(key => schema[key].name === 'Lead reviewer');
+    const dayKey = Object.keys(schema).find(key => schema[key].name === 'Review example (customField8)');
+    expect(schema[dayKey].type).toBe('Date');
+    expect(document._embedded.elements.find(item => item.subject === 'Date schema')[dayKey]).toBe('2028-02-29');
     const exportedCard = document._embedded.elements.find(item => item.subject === 'Numeric schema');
     expect(exportedCard._links[reviewersKey]).toEqual([
       { title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' },

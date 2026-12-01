@@ -209,7 +209,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (value === undefined || value === null || value === '') continue;
       const { name, type, settings } = field.definition;
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
-        customFieldTypes[name] = type;
+        customFieldTypes[name] = type === 'date' && settings?.openProjectDateOnly ? 'openProjectDate' : type;
       }
       if (format === 'openproject' && type === 'text' && settings?.openProjectFormattable) {
         customFieldTypes[name] = 'openProjectFormattable';

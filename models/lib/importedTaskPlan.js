@@ -321,6 +321,9 @@ export function planImportedCustomFields(tasks) {
   });
   const fields = [...values.entries()].map(([name, list]) => {
     const hints = fieldHints.get(name);
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectDate' && importedDate(rawValue))) {
+      return { name, type: 'date', settings: { openProjectDateOnly: true } };
+    }
     if (hints.every(({ hint, rawValue }) => hint === 'date' && importedDate(rawValue))) {
       return { name, type: 'date' };
     }

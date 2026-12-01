@@ -186,7 +186,7 @@ test('OpenProject uses one schema request per work package type and preserves na
   assert.deepEqual(tasks.map(task => task.custom_fields), [
     { Effort: 2 }, { Effort: 4 }, { 'Review date': '2028-02-29' }, { customField7: 8 },
   ]);
-  assert.deepEqual(tasks[2].custom_field_types, { 'Review date': 'date' });
+  assert.deepEqual(tasks[2].custom_field_types, { 'Review date': 'openProjectDate' });
   assert.equal(schemaRequests, 3);
   await client.fetch(credentials, '1', request, ['dates']);
   assert.equal(schemaRequests, 3);
@@ -358,7 +358,7 @@ test('OpenProject disambiguates custom fields with the same display name', async
   const [numeric, date] = parseOpenProject(doc).tasks;
   assert.deepEqual(numeric.custom_fields, { 'Review (customField7)': 3 });
   assert.deepEqual(date.custom_fields, { 'Review (customField8)': '2028-02-29' });
-  assert.deepEqual(date.custom_field_types, { 'Review (customField8)': 'date' });
+  assert.deepEqual(date.custom_field_types, { 'Review (customField8)': 'openProjectDate' });
 });
 
 test('OpenProject linked custom fields keep individual user and version choices through JSON', async () => {
@@ -509,4 +509,29 @@ test('OpenProject preserves declared scalar types even for zero and false', asyn
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
   assert.deepEqual(output._embedded.schemas[0], schema);
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Count: 0, Ratio: 0, Approved: false });
+});
+
+test('OpenProject date-only custom fields export as calendar days alongside timestamps', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const schema = {
+    customField1: { name: 'Day', type: 'Date' },
+    customField2: { name: 'Moment', type: 'DateTime' },
+  };
+  const [task] = parseOpenProject({ _embedded: { schemas: [schema], elements: [
+    { id: 1, subject: 'Task', customField1: '2028-02-29', customField2: '2028-02-29T21:15:00-03:00' },
+  ] } }).tasks;
+  const { fields } = planImportedCustomFields([task]);
+  assert.deepEqual(fields, [
+    { name: 'Day', type: 'date', settings: { openProjectDateOnly: true } },
+    { name: 'Moment', type: 'date' },
+  ]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: Object.fromEntries(importedCustomFieldValues(task, fields).map(({ name, value }) => [name, value.toISOString()])),
+    customFieldTypes: task.custom_field_types }] });
+  assert.deepEqual(output._embedded.schemas[0], schema);
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, {
+    Day: '2028-02-29', Moment: '2028-03-01T00:15:00.000Z',
+  });
 });
