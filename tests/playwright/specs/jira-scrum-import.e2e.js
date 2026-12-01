@@ -189,7 +189,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     jiraProjectStatuses: [{ id: '18', category: 'done' }],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Moved card', status: { name: 'Todo' }, customfield_11: [] },
       changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } },
-    { key: 'SPRINT-2', fields: { summary: 'Reopened card', customfield_12: 8, status: { id: '10', name: 'Todo' },
+    { key: 'SPRINT-2', fields: { summary: 'Reopened card', created: '2026-09-02T10:00:00Z', customfield_12: 8, status: { id: '10', name: 'Todo' },
       customfield_11: [{ id: 45, name: 'Completed sprint', state: 'closed' }] },
       changelog: { histories: [{ created: '2026-09-11T10:00:00Z', items: [{ field: 'status', from: '18', fromString: 'Released' }, { field: 'Story points', fieldtype: 'custom', fromString: '3.5' }] }] } }],
 
@@ -198,7 +198,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
   try {
     const sprint = db.findOne('scrumSprints', { boardId });
     expect(sprint).toMatchObject({
-      name: 'Completed sprint', startSnapshot: { partial: true, rowCount: 2 }, closeSnapshot: { partial: true, rowCount: 1 },
+      name: 'Completed sprint', startSnapshot: { partial: true, rowCount: 1 }, closeSnapshot: { partial: true, rowCount: 1 },
     });
     const close = db.findOne('scrumSnapshotRows', { sprintId: sprint._id, kind: 'close' });
     expect(close.rows).toMatchObject([{ done: true, estimate: 3.5 }]);

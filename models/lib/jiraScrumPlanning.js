@@ -304,6 +304,8 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
       continue;
     }
     const inSprintAt = (issue, at) => {
+      const created = issue.fields.created;
+      if (typeof created === 'string' && new Date(created) > at) return false;
       const now = (fields.sprint ? [].concat(issue.fields[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean);
       const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') });
       return value === undefined ? now.some(s => s.id === sprint.id) : sprintIdsOf(value).has(sprint.id);

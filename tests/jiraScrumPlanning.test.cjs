@@ -118,6 +118,8 @@ test('a closed sprint: committed at its start, done at its close, from the chang
       history('2026-09-08T10:00:00.000Z', [{ field: 'Sprint', from: '20', to: '' }])] } },
     // The issue that keeps In Progress a list on the board.
     issue('A-4', doing, []),
+    { key: 'A-5', fields: { created: '2026-09-10T00:00:00Z', status: doing, customfield_1: [sprint] } },
+    { key: 'A-6', fields: { created: '2026-09-15T00:00:00Z', status: doing, customfield_1: [sprint] } },
   ] });
   const closed = plan.transfer.sprints.find(s => s._id === 'jira-sprint-20');
   assert.equal(closed.state, 'closed');
@@ -126,7 +128,7 @@ test('a closed sprint: committed at its start, done at its close, from the chang
   const rows = snap => Object.fromEntries(snap.cards.map(c => [c.cardId, [c.listId, c.done]]));
   assert.deepEqual(rows(closed.startSnapshot), { 'A-1': ['In Progress', false], 'A-3': ['In Progress', false], 'A-4': ['In Progress', false] },
     'committed at the start: A-2 came later');
-  assert.deepEqual(rows(closed.closeSnapshot), { 'A-1': ['Done', true], 'A-2': ['In Progress', false], 'A-4': ['In Progress', false] },
+  assert.deepEqual(rows(closed.closeSnapshot), { 'A-1': ['Done', true], 'A-2': ['In Progress', false], 'A-4': ['In Progress', false], 'A-5': ['In Progress', false] },
     'at the close: A-3 was taken out, A-2 was not done yet');
   assert.equal(closed.startSnapshot.partial, true, 'rebuilt, and says so');
   assert.doesNotThrow(() => normalizeScrumTransfer(plan.transfer), 'a valid native transfer');
