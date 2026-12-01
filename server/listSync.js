@@ -151,6 +151,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   let openProjectEntries;
   let jiraVoterSnapshots;
   const jiraLabelSnapshots = new Map();
+  const msTodoLabelSnapshots = new Map();
   try {
     sourceKey = syncSourceKey(source);
     if (!credential || credential.sourceKey !== sourceKey) {
@@ -174,7 +175,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo };
         if (source.type === 'todoistapi') await writeBackToTodoist(options);
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
-        else if (source.type === 'mstodo') await writeBackToMicrosoftToDo(options);
+        else if (source.type === 'mstodo') await writeBackToMicrosoftToDo({ ...options, msTodoLabelSnapshots });
         else if (source.type === 'trellolist') await writeBackToTrello(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
           ...options, estimateMapping, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
@@ -640,7 +641,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots });
       return { ...result, details };
     } catch (e) {
       if (selectedComments || selectedLabels) {

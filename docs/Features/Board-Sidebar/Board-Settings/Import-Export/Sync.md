@@ -146,6 +146,14 @@ and description changes with a delegated Graph token that has
 `Tasks.ReadWrite`. When you edit a description, WeKan sends its plain
 text as HTML, preserving line breaks. Keep the source links at the end
 of the description so WeKan can distinguish them from the task body.
+Save Sync settings with **Labels** and write-back enabled, then run Sync
+once to establish the comparison state. After that, adding or removing
+an Outlook category label updates the task's categories. Use **High importance**
+or **Low importance** for task importance and remove both for normal
+importance. A concurrent change to task importance in Microsoft To Do takes
+precedence. Categories already seen on tasks can be assigned with
+`Tasks.ReadWrite`. Add `MailboxSettings.Read` to discover other categories
+defined in Outlook.
 The separate archive and restore option completes non-recurring tasks
 when their cards are archived in WeKan. Restoring a card returns a task
 that WeKan completed to its previous status. Select **Due date** to

@@ -14,8 +14,9 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
-import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
+import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
+import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
 import { addPlankaSyncDueComplete, addPlankaSyncDueDates, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
@@ -277,7 +278,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   }
 }
 
-export async function writeBackToMicrosoftToDo({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToMicrosoftToDo({ list, source, sourceKey, credential, assertCurrent, msTodoLabelSnapshots, request = apiImportRequest }) {
   if (source.type !== 'mstodo' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Microsoft To Do Sync is not available in Sandstorm.');
   const raw = await fetchMicrosoftToDo(credential, source.projectKey, request);
@@ -293,9 +294,12 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   addMicrosoftTodoSyncDates(raw, tasks, dates);
   const localDates = dates.map(({ local }) => local);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const labelSince = source.msTodoLabelWriteBackSince;
+  const sendLabels = msTodoLabelSnapshots && labelSince instanceof Date && source.fields?.includes('labels');
+  const labelFields = sendLabels ? { labelIds: 1, msTodoLabelBaseline: 1 } : {};
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
-      syncArchivedFromSourceAt: 1, syncMsTodoPreviousStatus: 1, ...Object.fromEntries(localDates.map(local => [local, 1])) } }).fetchAsync())
+      syncArchivedFromSourceAt: 1, syncMsTodoPreviousStatus: 1, ...labelFields, ...Object.fromEntries(localDates.map(local => [local, 1])) } }).fetchAsync())
     .map(card => ({ ...card, ...Object.fromEntries(dates.map(({ field, local }) => [field, card[local]?.toISOString() || ''])) }));
   let writes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
@@ -337,6 +341,47 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     }
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
+  }
+  if (sendLabels) {
+    const board = await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } });
+    const nameById = new Map((board?.labels || []).map(label => [label._id, label.name]));
+    const knownCategories = new Set([...targets.values()].flatMap(({ task }) =>
+      Array.isArray(task.categories) ? task.categories : []));
+    let queriedCategories = false;
+    for (const card of cards) {
+      const baseline = card.msTodoLabelBaseline;
+      if (baseline?.since?.getTime() !== labelSince.getTime()) continue;
+      const { listId, task } = targets.get(card.syncExternalId);
+      const localIds = card.labelIds || [];
+      if (card.archived || task.status === 'completed') {
+        msTodoLabelSnapshots.set(card._id, { localIds, patch: {} });
+        continue;
+      }
+      const localNames = localIds.map(id => nameById.get(id)).filter(Boolean);
+      if (!queriedCategories && localNames.some(name => name !== 'High importance' && name !== 'Low importance' &&
+          !baseline.localNames.includes(name) && !knownCategories.has(name))) {
+        queriedCategories = true;
+        try {
+          for (const name of await fetchCategoryNames(credential, request)) knownCategories.add(name);
+        } catch (error) {
+          if (error.status !== 403) throw error;
+          // Tasks.ReadWrite can still work with categories seen on source tasks.
+        }
+      }
+      const patch = planMicrosoftTodoLabelPatch({ baseline, localNames, remote: task, categoryNames: knownCategories });
+      if (Object.keys(patch).length) {
+        if (writes >= MAX_WRITES_PER_RUN || !task['@odata.etag']) continue;
+        const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+          ['syncExternalId', 'archived', 'labelIds', 'msTodoLabelBaseline']) };
+        await assertCurrent();
+        if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+        await assertCurrent();
+        const updated = await patchMicrosoftTask(credential, listId, task, request, patch);
+        writes += 1;
+        targets.set(task.id, { listId, task: { ...task, ...updated } });
+      }
+      msTodoLabelSnapshots.set(card._id, { localIds, patch });
+    }
   }
   const stateSince = source.mstodoStateSince;
   const openStatuses = ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'];

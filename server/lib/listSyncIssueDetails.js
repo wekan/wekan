@@ -44,7 +44,7 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -55,7 +55,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
     syncExternalId: { $in: [...byExternalId.keys()] },
-  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
+  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
   if (selectedLabels) await assertCurrent();
@@ -110,18 +110,44 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       card.jiraLabelBaseline?.since?.getTime() === source.jiraLabelWriteBackSince.getTime() &&
       (!labelSnapshot || !require('node:util').isDeepStrictEqual(labelSnapshot.localIds, card.labelIds || []) ||
         !jiraLabelsReflectWriteBack(sourceNames, labelSnapshot.operations));
-    if (sourceNames !== undefined && !pendingJiraEdit) {
+    const msTodoLabelSince = source.type === 'mstodo' && source.writeBack && source.msTodoLabelWriteBackSince;
+    const labelState = task?.microsoftTodoLabelState;
+    const msTodoLabelSnapshot = msTodoLabelSnapshots?.get(card._id);
+    const same = require('node:util').isDeepStrictEqual;
+    const pendingMsTodoEdit = msTodoLabelSince instanceof Date &&
+      card.msTodoLabelBaseline?.since?.getTime() === msTodoLabelSince.getTime() &&
+      (!msTodoLabelSnapshot || !same(msTodoLabelSnapshot.localIds, card.labelIds || []) ||
+        (msTodoLabelSnapshot.patch.importance !== undefined &&
+          msTodoLabelSnapshot.patch.importance !== labelState?.importance) ||
+        (msTodoLabelSnapshot.patch.categories !== undefined &&
+          !same(new Set(msTodoLabelSnapshot.patch.categories), new Set(labelState?.categories))));
+    if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
         const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], sourceNames, labelIdByName, source.jiraLabelWriteBackSince);
         if (!require('node:util').isDeepStrictEqual(card.jiraLabelBaseline, baseline)) changes.jiraLabelBaseline = baseline;
+      }
+      if (msTodoLabelSnapshots && msTodoLabelSince instanceof Date && labelState) {
+        const nameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
+        const localNames = (changes.labelIds || card.labelIds || []).map(id => nameById.get(id)).filter(Boolean);
+        const patch = msTodoLabelSnapshot?.patch;
+        if (patch?.categories || patch?.importance) {
+          const previouslySynced = card.msTodoLabelBaseline;
+          const added = (patch.categories || []).filter(name => !previouslySynced.categories.includes(name));
+          if (patch.importance === 'high') added.push('High importance');
+          if (patch.importance === 'low') added.push('Low importance');
+          const accepted = added.map(name => labelIdByName.get(name)).filter(Boolean);
+          if (accepted.length) changes.syncLabelIds = [...new Set([...(changes.syncLabelIds || card.syncLabelIds || []), ...accepted])];
+        }
+        const baseline = { since: msTodoLabelSince, localNames, ...labelState };
+        if (!same(card.msTodoLabelBaseline, baseline)) changes.msTodoLabelBaseline = baseline;
       }
       if (Object.keys(changes).length) {
         await assertCurrent();
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const updated = await Cards.updateAsync({
           _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
-          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline']),
+          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline', 'msTodoLabelBaseline']),
         }, { $set: changes });
         if (!updated) throw new Error('Card labels changed during Sync.');
         if (changes.labelIds) counts.labels += 1;

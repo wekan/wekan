@@ -216,6 +216,7 @@ function parseTask(item, at, column, unsupported) {
   }
   if (Array.isArray(item.categories) && item.categories.every(category => typeof category === 'string') &&
       ['high', 'normal', 'low'].includes(item.importance)) {
+    task.microsoftTodoLabelState = { categories: [...item.categories], importance: item.importance };
     const names = task.tags.map(tag => tag.name);
     if (item.importance === 'high') names.push(HIGH_IMPORTANCE.name);
     if (item.importance === 'low') names.push('Low importance');

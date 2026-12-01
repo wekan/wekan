@@ -216,6 +216,10 @@ Meteor.methods({
           jiraServicePublicCommentsSince: oldKey === sourceKey && list.syncSource?.jiraServicePublicCommentsSince
             ? list.syncSource.jiraServicePublicCommentsSince : new Date(),
         } : {}),
+        ...(source.type === 'mstodo' && config.enabled !== false && config.writeBack === true && config.fields?.includes('labels') ? {
+          msTodoLabelWriteBackSince: oldKey === sourceKey && list.syncSource?.msTodoLabelWriteBackSince
+            ? list.syncSource.msTodoLabelWriteBackSince : new Date(),
+        } : {}),
         ...(source.type === 'jira' && config.enabled !== false && config.writeBack === true && config.fields?.includes('labels') ? {
           jiraLabelWriteBackSince: oldKey === sourceKey && list.syncSource?.jiraLabelWriteBackSince
             ? list.syncSource.jiraLabelWriteBackSince : new Date(),

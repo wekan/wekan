@@ -132,6 +132,10 @@ for (const [service, type, projectKey, field] of [
       const saved = db.findOne('lists', { _id: list._id });
       expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])]);
       if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
+      if (type === 'mstodo') {
+        expect(saved.syncSource.writeBack).toBe(true);
+        expect(saved.syncSource.msTodoLabelWriteBackSince).toBeTruthy();
+      }
       await page.evaluate(current => {
         Popup.close();
         Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
@@ -161,7 +165,9 @@ for (const [service, type, projectKey, field] of [
         await expect(state.locator('.materialCheckBox')).toHaveClass(/is-checked/);
       }
       if (type === 'mstodo') {
-        await expect(page.locator('[data-field="labels"] .materialCheckBox')).toHaveClass(/is-checked/);
+        const labels = page.locator('[data-field="labels"]');
+        await expect(labels).toContainText('Labels');
+        await expect(labels.locator('.materialCheckBox')).toHaveClass(/is-checked/);
         await expect(page.locator('[data-field="startDate"] .materialCheckBox')).toHaveClass(/is-checked/);
         const writeBack = page.locator('[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Microsoft To Do');

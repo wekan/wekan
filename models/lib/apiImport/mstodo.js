@@ -86,6 +86,12 @@ export async function fetch(credentials, id, request) {
   return { mstodo: true, lists: out };
 }
 
+export async function fetchCategoryNames(credentials, request) {
+  const rows = await getAll(`${GRAPH}/me/outlook/masterCategories`, headersFor(credentials), request,
+    { pages: 0 }, 'categories');
+  return rows.map(row => row?.displayName).filter(name => typeof name === 'string' && name);
+}
+
 export async function patchTask(credentials, listId, task, request, body) {
   const headers = headersFor(credentials);
   if (typeof task['@odata.etag'] === 'string') headers['If-Match'] = task['@odata.etag'];
