@@ -718,6 +718,6 @@ test('OpenProject resolves mixed titled and untitled hierarchy selections withou
     } }],
   } };
   const [task] = parseOpenProject(doc).tasks;
-  assert.deepEqual(task.custom_fields.customField1, ['Motor (M)', 'Housing']);
-  assert.deepEqual(task.custom_field_choice_links.customField1.map(choice => choice.href), [self(2).href, self(3).href]);
+  assert.deepEqual(task.custom_fields.customField1, ['#99', 'Motor (M)', 'Housing']);
+  assert.deepEqual(task.custom_field_choice_links.customField1.map(choice => choice.href), [self(99).href, self(2).href, self(3).href]);
 });

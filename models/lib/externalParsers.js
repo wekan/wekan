@@ -559,7 +559,8 @@ export function parseOpenProject(data) {
     const short = openProjectChoiceText(href, item?.short);
     const suffix = short ?? openProjectChoiceText(href, item?.formattedWeight) ?? weight;
     const title = halTitle(link) || halTitle(item?._links?.self) ||
-      (label && suffix ? `${label} (${suffix})` : label);
+      (label && suffix ? `${label} (${suffix})` : label) ||
+      (href?.startsWith('/api/v3/custom_field_items/') ? `#${href.split('/').pop()}` : undefined);
     return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),
       ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
   };
