@@ -537,7 +537,9 @@ when no imported card selected them. Whole-board JSON export carries
 these choices so they are available after re-import.
 Boards with zero cards also retain their hierarchy dropdown definitions.
 Board administrators can import these dropdown definitions into an existing
-board, including from a file with no cards.
+board, including from a file with no cards. Re-imports append new choices
+to board-local hierarchy dropdowns and preserve existing selections.
+[Catalog re-import change](https://github.com/wekan/wekan/commit/265003576bb16a5fc10f8ed21ce05e7c929518db).
 [Scoped catalog import](https://github.com/wekan/wekan/commit/cc9a62f46d9319c59a3de30b9b2dca5867efc9ff).
 [Empty board change](https://github.com/wekan/wekan/commit/9bc539871a59a70335a14d8ea39ed3f6f278e01a).
 Card dropdowns place child choices directly below their parent and indent
