@@ -771,6 +771,14 @@ their original cards and report unconfirmed sends without repeating them.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a9d1e8466d8e445f8d312d3ec0b275a471321c3">Preserve Jira Data Center literal blocks</a>. Thanks to xet7.</summary>
+
+WeKan renders plain Jira wiki noformat blocks as literal text and
+preserves the macro, indentation and blank lines on write-back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cd58155219c4611a3f63e75cb84071de4ae635a5">Keep inline citations in Jira Data Center text</a>. Thanks to xet7.</summary>
 
 WeKan displays inline Jira wiki citations and preserves them when
