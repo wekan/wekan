@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b45470c2792581749d4a1095ec4de516a9dcb78">Keep source references for linked custom-field choices</a>. Thanks to xet7.</summary>
+
+OpenProject JSON round trips retain source references for selected users,
+versions and custom options when the choice identifies a single record.
+People-free OpenProject exports and anonymized exports omit user references.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6b302ad53ddef8ec872f28871ee811b825733fc7">Preserve choices in linked custom fields</a>. Thanks to xet7.</summary>
 
 OpenProject imports retain the individual names in multi-value linked
