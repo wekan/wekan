@@ -1,5 +1,5 @@
 'use strict';
-const PRIVATE_COMMENT_FIELDS = ['webhookResponsePending', 'webhookResponseRevision'];
+const PRIVATE_COMMENT_FIELDS = ['webhookResponsePending', 'webhookResponseRevision', 'jiraCommentSentBaseline'];
 const isPrivateCommentField = path => typeof path === 'string' &&
   PRIVATE_COMMENT_FIELDS.some(field => path === field || path.startsWith(`${field}.`));
 function hasPrivateCommentWrite(fields = [], modifier) {

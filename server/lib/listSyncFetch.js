@@ -477,6 +477,33 @@ export async function addJiraIssueComment(source, credential, issue, body, claim
   return `jira:${comment.id}`;
 }
 
+export async function updateJiraIssueComment(source, credential, issue, sentId, previousBody, body, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  const id = String(issue?.id);
+  const remoteId = typeof sentId === 'string' && /^jira:([1-9]\d{0,19})$/.exec(sentId)?.[1];
+  if (!/^[1-9]\d{0,19}$/.test(id) || !remoteId) throw new Error('Invalid Jira comment identity.');
+  const base = source.url.replace(/\/+$/, '');
+  const issueUrl = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const headers = { ...auth, Accept: 'application/json' };
+  const { body: target } = await fetchJson(`${issueUrl}?fields=project,security`, headers);
+  if (String(target?.id) !== id || target.key !== issue.key || target.fields?.security !== null ||
+      target.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) return false;
+  const url = `${issueUrl}/comment/${remoteId}`;
+  const { body: current } = await fetchJson(url, headers);
+  const isPublicComment = value => String(value?.id) === remoteId && !value.visibility && value.jsdPublic !== false;
+  if (!isPublicComment(current)) return false;
+  const { isDeepStrictEqual } = require('node:util');
+  if (isDeepStrictEqual(current.body, body)) return true;
+  if (!isDeepStrictEqual(current.body, previousBody)) throw new Error('The Jira comment changed since it was sent.');
+  if (!await assertCurrent()) return false;
+  const confirmed = await writeSyncJson(url, 'PUT', auth, { body });
+  if (!isPublicComment(confirmed) || !isDeepStrictEqual(confirmed.body, body)) {
+    throw new Error('Jira did not confirm the comment edit.');
+  }
+  return true;
+}
+
 export async function addJiraServiceRequestComment(source, credential, issue, body, claim) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const id = String(issue?.id);

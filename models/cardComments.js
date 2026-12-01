@@ -156,6 +156,11 @@ CardComments.attachSchema(
     jiraCommentSendStartedAt: { type: Date, optional: true },
     jiraCommentDeliveryId: { type: String, optional: true },
     jiraSentCommentId: { type: String, optional: true },
+    jiraCommentSentBaseline: { type: Object, optional: true },
+    'jiraCommentSentBaseline.sourceKey': { type: String },
+    'jiraCommentSentBaseline.remoteId': { type: String, optional: true },
+    'jiraCommentSentBaseline.issueKey': { type: String },
+    'jiraCommentSentBaseline.text': { type: String },
     openProjectCommentSendStartedAt: { type: Date, optional: true },
     openProjectSentCommentId: { type: String, optional: true },
     syncCommentId: {

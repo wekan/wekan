@@ -11,7 +11,7 @@ let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectR
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
 let jiraVoters;
-let jiraCommentPosts, failJiraCommentPost;
+let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts;
 let openProjectObservedVersions;
@@ -294,6 +294,22 @@ test.beforeAll(async () => {
         jiraComments.push({ id: '190', body, author: { displayName: 'Sync account' } });
         res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: '190' }));
       });
+      return;
+    }
+    if (url.pathname === '/rest/api/2/issue/880/comment/190' && jiraCommentEdits) {
+      const row = jiraComments.find(comment => comment.id === '190');
+      if (req.method === 'PUT') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          const { body } = JSON.parse(raw);
+          jiraCommentEdits.push(body);
+          row.body = body;
+          res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+        });
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+      }
       return;
     }
     if (url.pathname === '/rest/api/2/issue/COMMENTS-1/comment') {
@@ -1249,6 +1265,7 @@ test('Jira List Sync sends new unrestricted comments once', async ({ page, user,
   const unconfirmedId = db.uid('jira-pending');
   jiraComments = [];
   jiraCommentPosts = [];
+  jiraCommentEdits = [];
   failJiraCommentPost = false;
   try {
     await loginWithToken(page, user.id, user.token);
@@ -1263,6 +1280,19 @@ test('Jira List Sync sends new unrestricted comments once', async ({ page, user,
     expect(jiraCommentPosts).toEqual(['Local *note*']);
     expect(db.find('card_comments', { cardId })).toEqual([expect.objectContaining({ _id: sentId,
       text: 'Local **note**', jiraSentCommentId: 'jira:190' })]);
+    const localEdit = 'Edited **note**';
+    db.updateOne('card_comments', { _id: sentId }, { $set: { text: localEdit } });
+    jiraComments[0].body = 'Edited independently in Jira';
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('changed since it was sent');
+    expect(jiraCommentEdits).toEqual([]);
+    expect(db.findOne('card_comments', { _id: sentId }).text).toBe(localEdit);
+    jiraComments[0].body = 'Local *note*';
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentEdits).toEqual(['Edited *note*']);
+    expect(db.findOne('card_comments', { _id: sentId }).jiraCommentSentBaseline.text).toBe(localEdit);
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentEdits).toHaveLength(1);
     failJiraCommentPost = true;
     add(unconfirmedId, 'Second note');
     await call(page, 'syncListNow', listId);
@@ -1281,6 +1311,7 @@ test('Jira List Sync sends new unrestricted comments once', async ({ page, user,
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeUndefined();
   } finally {
     jiraComments = undefined;
+    jiraCommentEdits = undefined;
     failJiraCommentPost = false;
     db.deleteMany('card_comments', { _id: { $in: [sentId, unconfirmedId] } });
     db.deleteMany('listSyncCredentials', { listId });

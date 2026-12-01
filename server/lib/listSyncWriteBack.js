@@ -28,7 +28,7 @@ import Cards from '/models/cards';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -682,12 +682,17 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
     const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
     const { adfPlainText } = require('/models/lib/externalParsers');
-    await writeNewSyncComments({ source, assertCurrent, scope, cards, targets, trackDelivery: cloud,
-      prepareBody: text => {
-        const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
-        assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText));
-        return body;
-      },
+    const prepareBody = text => {
+      const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
+      assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText));
+      return body;
+    };
+    await writeJiraCommentEdits({ scope, cards, targets, assertCurrent, prepareBody,
+      send: (issue, comment, previous, body, checkCurrent) =>
+        updateJiraIssueComment(source, credential, issue, comment.jiraCommentSentBaseline.remoteId, previous, body, checkCurrent),
+    });
+    await writeNewSyncComments({ source, assertCurrent, scope, cards, targets, trackDelivery: cloud, trackJiraEdit: true,
+      prepareBody,
       send: (issue, body, claim, deliveryId) => addJiraIssueComment(source, credential, issue, body, claim, deliveryId),
     });
   }
@@ -708,7 +713,39 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
 }
 
-async function writeNewSyncComments({ source, assertCurrent, scope, cards, targets, prepareBody, send, trackDelivery }) {
+async function writeJiraCommentEdits({ scope, cards, targets, assertCurrent, prepareBody, send }) {
+  const active = new Map(cards.filter(card => !card.archived && targets.has(card.syncExternalId)).map(card => [card._id, card]));
+  if (!active.size) return;
+  const collection = CardComments.rawCollection();
+  const candidates = collection.find({ boardId: scope.boardId, cardId: { $in: [...active.keys()] },
+    'jiraCommentSentBaseline.sourceKey': scope.syncSourceKey, 'jiraCommentSentBaseline.remoteId': { $exists: true },
+    deletedAt: null, parentId: null }, { projection: { cardId: 1, text: 1, jiraCommentSentBaseline: 1 } });
+  let writes = 0;
+  try {
+    for await (const comment of candidates) {
+      const baseline = comment.jiraCommentSentBaseline;
+      const card = active.get(comment.cardId);
+      if (baseline.issueKey !== card.syncExternalId || comment.text === baseline.text || !comment.text?.trim()) continue;
+      const selector = { _id: comment._id, boardId: scope.boardId, cardId: card._id, deletedAt: null,
+        ...exactFieldSelector(comment, ['text', 'jiraCommentSentBaseline']) };
+      const updated = await send(targets.get(card.syncExternalId), comment, prepareBody(baseline.text), prepareBody(comment.text), async () => {
+        await assertCurrent();
+        const current = await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+          archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } });
+        return !!current && !!await collection.findOne(selector, { projection: { _id: 1 } });
+      });
+      if (!updated) throw new Error('The Jira comment is unavailable for editing.');
+      // Preserve a newer local edit by advancing only the delivered baseline.
+      await collection.updateOne({ _id: comment._id, ...exactFieldSelector(comment, ['jiraCommentSentBaseline']) },
+        { $set: { 'jiraCommentSentBaseline.text': comment.text } });
+      if (++writes >= MAX_WRITES_PER_RUN) break;
+    }
+  } finally {
+    await candidates.close();
+  }
+}
+
+async function writeNewSyncComments({ source, assertCurrent, scope, cards, targets, prepareBody, send, trackDelivery, trackJiraEdit }) {
   const jira = source.type === 'jira';
   const provider = jira ? 'Jira' : 'OpenProject';
   const pendingField = jira ? 'jiraCommentSendStartedAt' : 'openProjectCommentSendStartedAt';
@@ -738,12 +775,15 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
       // These APIs do not guarantee idempotent comment creation. A request
       // whose delivery is unconfirmed must never be sent automatically again.
       return !!await CardComments.updateAsync(filter, { $set: { [pendingField]: attemptedAt,
-        ...(deliveryId ? { jiraCommentDeliveryId: deliveryId } : {}) } });
+        ...(deliveryId ? { jiraCommentDeliveryId: deliveryId } : {}),
+        ...(trackJiraEdit ? { jiraCommentSentBaseline: { sourceKey: scope.syncSourceKey, issueKey: card.syncExternalId,
+          text: comment.text } } : {}) } });
     }, deliveryId);
     if (!id) continue;
     await assertCurrent();
     await CardComments.updateAsync({ _id: comment._id, cardId: card._id, boardId: scope.boardId,
-      [pendingField]: attemptedAt }, { $set: { [sentField]: id },
+      [pendingField]: attemptedAt }, { $set: { [sentField]: id,
+      ...(trackJiraEdit ? { 'jiraCommentSentBaseline.remoteId': id } : {}) },
       $unset: { [pendingField]: '', ...(deliveryId ? { jiraCommentDeliveryId: '' } : {}) } });
   }
   if (await CardComments.findOneAsync({ ...unsent, [pendingField]: { $exists: true } }, { fields: { _id: 1 } })) {
