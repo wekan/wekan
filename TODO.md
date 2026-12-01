@@ -98,91 +98,25 @@ details; WeKan's are below.
 ## Feature requests: Import, Export and Sync with other programs
 
 Asked on 2026-11-28. One Import, Export and Sync of OpenProject and Jira with
-WeKan, so that all their data can be imported and shown in WeKan. What is there
-already: importing a Jira or OpenProject file on Add Board / Import, exporting
-a board as Jira or OpenProject JSON, and inbound List Sync from Jira and
-OpenProject to a WeKan list. What is left:
+WeKan, so that all their data can be imported and shown in WeKan.
+Completed import, export and sync changes are recorded in the
+[Upcoming changelog](CHANGELOG-big.md#upcoming-wekan--release).
 
 - **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
-  typing its API key, token or password in the popup. What each program can
-  do, and in which direction, is one table, so a menu offers only supported
-  operations and directions for each program. The List Sync field picker,
-  schema and save method share `models/lib/apiSyncSources.js`. The scoped
-  external JSON menus and routes share a format list. A catalog for the
-  remaining file operations across the menus is open. Jira, OpenProject,
-  Nextcloud Deck and Kanboard JSON exports can target the board, swimlane, list
-  or card. Scoped JSON
-  imports can download attachments, merge Scrum planning and map assignees,
-  watchers and time-entry authors to active board members.
-  API import and the List Sync project picker share the service registry for
-  API availability.
-  There now: Import and Export in
-  the swimlane, list and card menus (files), the import page's API import
-  (Trello, Planka, Microsoft To Do, OneNote, Teams, KanbanFlow, Basecamp,
-  Google Tasks, Google Keep), and List Sync with Jira, GitHub, GitLab (both
-  ways), Gitea, Forgejo, OpenProject, Microsoft To Do, Google Tasks,
-  KanbanFlow, Planka, Todoist projects and Trello lists. Left:
-  - Sync of a **swimlane** and of a single **card**, with Sync settings in
-    their menus, as the list's.
-  - **monday.com, Notion, Wrike, Taiga** and the
-    other file imports as API imports and Sync sources:
-    each needs an API client through the SSRF guard and its tasks' ids as
-    `externalId`. Todoist API imports active and completed tasks.
-    List Sync can mirror active task and project comments, task hierarchy,
-    scheduled dates and deadlines. Write-back supports
-    task title and description, sends new comments and mirrors archive and
-    restore for supported tasks. Recurring task completion remains in
-    Todoist. Project-level comments
-    import onto a card named after the project. The npm packages for the other
-    services, their licenses and why none is a
-    dependency yet are in
-    [Sync.md](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - Linear teams can be imported through GraphQL and synced into a list.
-    Project import includes threaded issue comments, downloadable files and
-    external attachment links, plus issue relations as card dependencies.
-    Import also preserves estimate, priority, project, cycle and milestone
-    fields. Scrum import maps upcoming cycles to sprints and project
-    milestones to releases for imported issues. Active cycles import as
-    planned, and ended cycles are reported because native sprint history
-    needs commitment and close snapshots. List Sync can also mirror
-    dependencies and parent-child links between cards synced into the same list,
-    as well as issue due dates.
-  - ClickUp lists can be imported through the API and synced one way.
-    Project import includes custom fields, threaded task comments and
-    downloadable task attachments. List Sync can mirror nested subtasks and
-    start and due dates.
-  - Asana project tasks can be imported through the API and synced into a
-    list. Project import includes task comments, attachments and nested
-    subtasks. List Sync can mirror nested subtasks and start and due dates.
-  - Redmine projects can be imported through their API and synced one way
-    into a list. Project import includes issue relations and public journal
-    comments, field changes shown in those comments, and attachments.
-    List Sync can mirror public comments, start and due dates, issue hierarchy
-    and relations between cards synced into the same list.
-  - Google Tasks writes back task titles, notes and opted-in archive and
-    restore actions. List Sync reads and writes selected due dates. Other
-    fields are still open.
-  - Microsoft To Do writes back task titles, descriptions and opted-in
-    archive and restore actions for non-recurring tasks. List Sync reads
-    and writes selected due dates with their UTC time. Other fields
-    remain open.
-  - **Write-back** where the API allows it: Jira can write selected titles
-    and due dates. Planka can write selected titles, descriptions, due dates and their
-    completion flags.
-    Jira Cloud and Data Center can write back supported Markdown descriptions.
-    Both support nested lists, block quotes with lists and code blocks,
-    horizontal rules, superscripts, subscripts and basic tables with links. Jira Cloud also supports
-    additional paragraphs and fenced code within list items. More formatting and other fields
-    for both remain open.
-    Jira Cloud descriptions and comments keep common inline formatting
-    and preserve headings and code blocks when read into WeKan. List Sync can
-    mirror unrestricted Software and Business comments and public Service
-    Management request comments, and can mirror Jira issue labels. Jira
-    writes back new top-level comments on unrestricted Software and Business
-    issues. Jira Cloud confirms interrupted sends through comment properties.
-    Mapped Jira Scrum estimates support write-back.
+  typing its API key, token or password in the popup. One capability catalog
+  should drive the available operations and directions. The remaining file
+  operations across the menus still need to use that catalog.
+  - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
+    still need API import and Sync using stable external task IDs. See
+    [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
+  - **Todoist** still needs recurring task completion from WeKan.
+  - **Google Tasks and Microsoft To Do** still need additional fields in Sync
+    and write-back.
+  - **Jira Cloud and Data Center** still need additional Markdown formatting
+    in write-back and more writable fields. Planka still needs more writable
+    fields.
 - **More Jira project records**: preserve closed sprints whose history
   cannot be reconstructed from imported issues, Jira component lead and
   assignee account mappings, and other project-wide records.
