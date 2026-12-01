@@ -671,6 +671,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     ...card, ...cardSyncTimes(card, writableMappings),
     startDate: card.startAt?.toISOString().slice(0, 10) || '', dueDate: card.dueAt?.toISOString().slice(0, 10) || '',
   }));
+  let progressWarning;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
@@ -681,7 +682,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     };
     if (!await stillCurrent()) continue;
-    await writeOpenProject(source, credential, byId.get(card.syncExternalId), body, stillCurrent);
+    const warning = await writeOpenProject(source, credential, byId.get(card.syncExternalId), body, stillCurrent);
+    if (typeof warning === 'string') progressWarning = warning;
   }
   if (sendComments) {
     await writeNewSyncComments({ source, assertCurrent, scope, cards, targets: byId,
@@ -700,6 +702,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       send: (item, entry, claim) => sendTimeEntry(source, credential, item, entry, source.openProjectTimeActivityId, claim),
     });
   }
+  if (progressWarning) throw new Error(progressWarning);
 }
 
 export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, timeMappings = {}, jiraLabelSnapshots }) {

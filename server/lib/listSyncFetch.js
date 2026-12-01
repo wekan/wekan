@@ -695,15 +695,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     payload.storyPoints = points;
   }
+  let progressWarning;
   if (Object.hasOwn(fields, 'progress')) {
     if (!Number.isInteger(fields.progress) || fields.progress < 0 || fields.progress > 100) {
       throw new Error('OpenProject progress requires a whole percentage from 0 to 100.');
     }
     const path = openProjectSchemaPath(workPackage._links?.schema);
     const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
-    if (schema?.percentageDone?.writable !== true) throw new Error('OpenProject does not report this progress field as writable.');
     if (stillCurrent && !await stillCurrent()) return;
-    payload.percentageDone = fields.progress;
+    if (schema?.percentageDone?.writable === true) payload.percentageDone = fields.progress;
+    else progressWarning = 'OpenProject does not report this progress field as writable.';
   }
   const estimates = [];
   for (const field of ['originalEstimate', 'remainingEstimate']) {
@@ -718,6 +719,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     payload[remote] = seconds === null ? null : `PT${seconds}S`;
     estimates.push([remote, value]);
   }
+  if (Object.keys(payload).length === 1) return progressWarning;
   const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
     auth, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
@@ -728,6 +730,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');
   }
+  return progressWarning;
 }
 
 // OpenProject: GET /api/v3/projects/<id or identifier>/work_packages, every

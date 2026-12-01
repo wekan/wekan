@@ -880,13 +880,14 @@ test('OpenProject List Sync writes progress only when the work package schema pe
       token: 'fixture', fields: ['title', 'progress'], writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
-    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 0 }] } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', customFields: [{ _id: fieldId, value: 0 }] } });
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites).toHaveLength(0);
+    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, subject: 'Edited title' }]);
+    expect(writablePackage.percentageDone).toBe(10);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('does not report this progress field as writable');
     progressWritable = true;
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, percentageDone: 0 }]);
+    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, subject: 'Edited title' }, { lockVersion: 8, percentageDone: 0 }]);
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.progress).toBe(0);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
   } finally {
