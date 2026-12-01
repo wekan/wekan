@@ -2124,6 +2124,14 @@ list's History.
 
 </details>
 
+and fixes the following security issue found by GitHub CodeQL:
+
+- [Escape Jira Cloud table backslashes and dividers](https://github.com/wekan/wekan/commit/a326fb1c3dfe808ca404705b58ec5783a37ad6c8). Thanks to GitHub CodeQL and xet7.
+
+and updates the following dependencies:
+
+- [Update cross-spawn to 7.1.2, engine.io to 6.6.13 and glob to 14.0.7](https://github.com/wekan/wekan/commit/1518bf164aae59d3fea779316020ad21271c0960). Thanks to xet7.
+
 # v13.37 2026-11-30 WeKan ® release
 
 **In short:** Jira imports from **Jira Server and Data Center** as formatted
