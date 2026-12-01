@@ -126,6 +126,7 @@ function listSyncFields(type) {
     ]),
     ...(type === 'planka' ? ['dueComplete'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
+    ...(type === 'googletasks' ? ['taskOrder'] : []),
   ];
 }
 

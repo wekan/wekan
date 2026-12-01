@@ -58,6 +58,7 @@ import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
+import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -216,7 +217,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!planningActive) planningFields = [];
     parsed = source.type === 'todoistapi'
       ? parser(raw, undefined, { forSync: true, includeEmptyDiscussion: source.writeBack === true })
-      : source.type === 'googletasks' ? parser(raw, { syncSubtasks: source.fields?.includes('subtasks') }) : parser(raw);
+      : source.type === 'googletasks' ? parser(raw, {
+        syncSubtasks: source.fields?.includes('subtasks'), syncOrder: source.fields?.includes('taskOrder'),
+      }) : parser(raw);
     if (source.type === 'googletasks' && !source.fields?.includes('subtasks')) {
       const included = new Set(parsed.tasks.map(task => task.externalId));
       for (const taskList of raw.lists) {
@@ -645,6 +648,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }), 'Todoist occurrences did not finish; the next Sync tries again.']);
     if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
+    if (source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
+      steps.push(['taskOrderUpdated', syncGoogleTaskOrder, 'Task order did not finish; the next Sync tries again.']);
+    }
     for (const [field, run, error] of steps) {
       try {
         const changed = await run({ list, sourceKey, tasks: parsed.tasks, assertCurrent, preserveMissing: source.type !== 'asana' });

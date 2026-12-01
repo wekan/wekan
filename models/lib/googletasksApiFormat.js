@@ -42,7 +42,7 @@ function readInput(input) {
   return input;
 }
 
-export function parseGoogleTasksApi(input, { syncSubtasks = false } = {}) {
+export function parseGoogleTasksApi(input, { syncSubtasks = false, syncOrder = false } = {}) {
   const data = readInput(input);
   if (!isObject(data) || data.googletasks !== true || !Array.isArray(data.lists)) {
     throw new Error('Google Tasks data must be an object with googletasks: true and a lists array');
@@ -91,6 +91,9 @@ export function parseGoogleTasksApi(input, { syncSubtasks = false } = {}) {
       };
       // The task's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
       if (text(task.id)) { card.ref = text(task.id); card.externalId = card.ref; }
+      if (syncOrder && text(task.position) && (task.parent == null || text(task.parent))) {
+        card.googleTaskOrder = { listId: taskList.id, parent: text(task.parent), position: task.position };
+      }
       if (syncSubtasks && (isSubtask({ task }) || task.parent == null)) {
         card.parent_ref = text(task.parent) || null;
       }
