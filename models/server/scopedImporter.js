@@ -171,6 +171,7 @@ class ScopedImporter {
     const result = await mergeScrumImport(this._userId, board._id, {
       scrumTransfer: { ...scrumTransfer, sprints, cards },
       lists: [...historicalLists].map(([title, _id]) => ({ _id, title })),
+      customFields: this._rows('customFields'),
     }, { preserveModifiedAt: true });
     this._counts.scrumSprints = result.sprints.created.length + result.sprints.matched.length;
     this._counts.scrumReleases = result.releases.created.length + result.releases.matched.length;
@@ -661,7 +662,9 @@ class ScopedImporter {
       const options = source.settings?.dropdownItems;
       const hierarchyCatalog = this._externalSource === 'openproject' && isAdmin && options?.length > 0 &&
         options.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'));
-      if (!usedIds.has(source._id) && !hierarchyCatalog) continue;
+      const jiraEstimate = this._externalSource === 'jira' && isAdmin &&
+        source._id === this._doc.scrumTransfer?.settings?.estimateCustomFieldId;
+      if (!usedIds.has(source._id) && !hierarchyCatalog && !jiraEstimate) continue;
       let destination = existing.find(field => field.name === source.name &&
         (!source.type || field.type === source.type) && (isAdmin || !(field.adminOnly || field.readOnly)));
       if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {

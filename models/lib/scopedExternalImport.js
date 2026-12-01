@@ -1,3 +1,4 @@
+import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
 import { parseJira, parseKanboard, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
@@ -12,7 +13,7 @@ import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
-function jiraTasks(document, includeScrum, planning) {
+function jiraTasks(document, includeScrum, planning, estimateMapping) {
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
@@ -21,13 +22,14 @@ function jiraTasks(document, includeScrum, planning) {
   return tasks.map((task, index) => {
     const issue = issues[index];
     const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document),
-      skipFields: planning?.skipFields });
+      skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
       .filter(field => time[field.key] !== undefined)
       .map(field => [field.name, time[field.key]]);
     return {
       ...task,
+      jiraEstimate: jiraEstimateValue(issue.fields, estimateMapping),
       ref: issue.key,
       ...(includeScrum ? { scrum: jiraScrumMetadata(issue.fields).card } : {}),
       description: jiraDescriptionWithLinks(task.description, extra.remoteLinks),
@@ -86,14 +88,17 @@ const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: o
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true, includeLabels = true } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const source = SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
-  const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
+  const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
+    ? validateJiraEstimateMapping(document) : null;
+  const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
+  const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
   const parsed = jira ? null : scopedParsers[source.key](document);
-  const tasks = jira ? jiraTasks(document, includeScrum, planning) : parsed.tasks;
+  const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
     const used = new Set(tasks.flatMap(task => task.tags.map(tag => {
@@ -162,7 +167,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     ...(jira ? tasks.flatMap(task => task.unsupported) : parsed.unsupported),
   ];
   const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
-  const fieldIds = new Map(customFields.map(field => [field.name, field._id]));
+  if (estimate) customFields.push({ _id: estimate.sourceId, name: `Jira estimate (${estimate.unit})`, type: 'number',
+    settings: { jiraEstimateFieldId: estimateMapping.estimateFieldId, jiraEstimateUnit: estimate.unit } });
+  const fieldIds = new Map(customFields.filter(field => field._id !== estimate?.sourceId).map(field => [field.name, field._id]));
   const cards = [];
   const comments = [];
   const attachments = [];
@@ -213,7 +220,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
-      customFields: importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
+      customFields: [...importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
+        ...(estimate && task.jiraEstimate !== undefined ? [{ _id: estimate.sourceId, value: task.jiraEstimate }] : [])],
       listId: lists.get(title)._id, swimlaneId: swimlanes.get(lane)._id,
       parentId: parents.has(index) ? cardIdAt(parents.get(index)) : undefined,
       cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),

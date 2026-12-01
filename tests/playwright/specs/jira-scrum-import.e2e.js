@@ -179,7 +179,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
   }
 });
 
-test('Jira Scrum-only import reconstructs a sprint commitment after a card moved out', async ({ loggedInPage: page, request, user }) => {
+test('Jira Scrum-only import reconstructs a sprint commitment after a card moved out', async ({ loggedInPage: page, request, user, board }) => {
   const document = {
     board: { name: 'Jira historical sprint' },
     names: { customfield_11: 'Sprint', customfield_12: 'Story points' },
@@ -219,9 +219,19 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     expect(db.findOne('scrumSnapshotRows', { sprintId: restoredSprint._id, kind: 'start' }).rows)
       .toMatchObject([{ cardId: restoredCard._id, done: false }]);
     expect(restoredSprint.closeSnapshot.rowCount).toBe(0);
+    const targetList = db.findOne('lists', { boardId: board.boardId });
+    db.updateOne('lists', { _id: targetList._id }, { $set: { title: 'Todo' } });
+    const full = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum,custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(full.status()).toBe(200);
+    const scoped = await page.evaluate(({ target, input }) => Meteor.callAsync('importScoped', target, input, ['scrum', 'custom-fields']),
+      { target: { boardId: board.boardId, listId: targetList._id }, input: await full.json() });
+    expect(scoped).toMatchObject({ cards: 2, scrumSprints: 1 });
+    const scopedSprint = db.findOne('scrumSprints', { boardId: board.boardId });
+    const numericField = db.findOne('customFields', { boardIds: board.boardId, name: 'Jira estimate (points)' });
+    expect(scopedSprint.closeSnapshot).toMatchObject({ estimateCustomFieldId: numericField._id, rowCount: 1, totalEstimate: 3.5 });
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {
-    const boardIds = [boardId, restoredBoardId].filter(Boolean);
+    const boardIds = [boardId, restoredBoardId, board.boardId].filter(Boolean);
     db.deleteMany('scrumSnapshotRows', { boardId: { $in: boardIds } });
     db.deleteMany('scrumSprints', { boardId: { $in: boardIds } });
     db.cleanup({ boardIds });

@@ -853,6 +853,7 @@ Meteor.methods({
         includeDependencies: selected('dependencies'),
         includePeople: selected('people'),
         includeLabels: selected('labels'),
+        includeCustomFields: selected('custom-fields'),
         includeDates: selected('dates'),
         mappedUserId,
         peopleMapping,

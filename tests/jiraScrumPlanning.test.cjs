@@ -231,3 +231,22 @@ test('Jira JSON preserves scoped sprint rows and recalculates snapshot totals', 
   assert.equal(losses.length, 0);
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
+
+test('scoped Jira planning keeps numeric snapshot field references when custom fields are selected', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const sprint = { id: '45', name: 'Previous', state: 'closed',
+    startDate: '2026-09-01T10:00:00.000Z', completeDate: '2026-09-10T11:00:00.000Z' };
+  const doc = { issues: [{ key: 'TEST-1', fields: { summary: 'Story', status: { name: 'Todo' }, customfield_12: 8 } }],
+    names: { customfield_12: 'Story points' }, schema: { customfield_12: { type: 'number' } },
+    wekanScrumMapping: { estimateFieldId: 'customfield_12', estimateUnit: 'points' }, jiraProjectSprints: [sprint] };
+  const snapshot = at => ({ at, unit: 'points', estimateSource: 'customField', estimateCustomFieldId: 'jira-estimate',
+    completionPolicy: 'dueComplete', cards: [{ cardId: 'TEST-1', listId: 'Todo', estimate: 3.5, done: true, archived: false }],
+    missingEstimates: 0, totalEstimate: 3.5 });
+  doc.wekanSprintSnapshots = [{ id: '45', startSnapshot: snapshot(sprint.startDate), closeSnapshot: snapshot(sprint.completeDate) }];
+  const scoped = scopedExternalDocument(doc);
+  assert.deepEqual(scoped.cards[0].customFields, [{ _id: 'jira-estimate', value: 8 }]);
+  assert.equal(scoped.scrumTransfer.sprints[0].closeSnapshot.totalEstimate, 3.5);
+  assert.equal(scoped.customFields[0].settings.jiraEstimateFieldId, 'customfield_12');
+  const excluded = scopedExternalDocument(doc, { includeCustomFields: false });
+  assert.equal(excluded.scrumTransfer.sprints[0].closeSnapshot.estimateCustomFieldId, null);
+});
