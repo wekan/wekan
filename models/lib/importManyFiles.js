@@ -47,6 +47,20 @@ function isWekanBoardArchive(bytes) {
   return native && boardCount <= 1;
 }
 
+const isBoardZip = name => !/[\\/]/.test(name) && extensionOf(name) === 'zip';
+
+function containsOnlyBoardZips(bytes) {
+  let boardCount = 0;
+  let otherEntries = false;
+  unzipSync(bytes, { filter: ({ name }) => {
+    if (isNoise(name) || name === 'skipped.txt') return false;
+    if (isBoardZip(name)) boardCount++;
+    else otherEntries = true;
+    return false;
+  } });
+  return boardCount > 0 && !otherEntries;
+}
+
 function toBase64(bytes) {
   if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
   let binary = '';
@@ -69,35 +83,41 @@ export function expandFiles(source, files) {
   };
   for (const file of files || []) {
     const name = String(file.name || 'file');
-    const bulkZip = ZIP_EXPORT_SOURCES.includes(source) && source !== 'wekan' &&
-      name.toLowerCase() === massExportFilename(source);
-    if (extensionOf(name) === 'zip' && (source === 'wekan' || bulkZip || !ZIP_EXPORT_SOURCES.includes(source))) {
-      let entries;
-      try {
-        if (source === 'wekan' && isWekanBoardArchive(file.bytes)) {
+    if (extensionOf(name) !== 'zip') {
+      take(name, file.bytes);
+      continue;
+    }
+    let entries;
+    let bulkZip = false;
+    try {
+      if (source === 'wekan' && isWekanBoardArchive(file.bytes)) {
+        take(name, file.bytes);
+        continue;
+      }
+      if (source !== 'wekan' && ZIP_EXPORT_SOURCES.includes(source)) {
+        bulkZip = name.toLowerCase() === massExportFilename(source) || containsOnlyBoardZips(file.bytes);
+        if (!bulkZip) {
           take(name, file.bytes);
           continue;
         }
-        // Sizes are checked before inflating: an entry's declared size is
-        // what fflate's filter sees.
-        let declared = 0;
-        entries = unzipSync(file.bytes, { filter: entry => {
-          if (isNoise(entry.name) || (source === 'wekan' && !isBoardJson(entry.name))) return false;
-          if (bulkZip && (/[\\/]/.test(entry.name) || extensionOf(entry.name) !== 'zip')) return false;
-          declared += entry.originalSize || 0;
-          return declared <= MAX_MANY_BYTES;
-        } });
-      } catch (error) {
-        skipped.push(`${name}: not a readable .zip`);
-        continue;
       }
-      const paths = Object.keys(entries).sort();
-      if (bulkZip && !paths.length) skipped.push(`${name}: no board ZIP files`);
-      if (source === 'wekan' && !paths.length) skipped.push(`${name}: no board JSON files`);
-      paths.forEach(path => take(`${name}/${path}`, entries[path]));
-    } else {
-      take(name, file.bytes);
+      // Sizes are checked before inflating: an entry's declared size is
+      // what fflate's filter sees.
+      let declared = 0;
+      entries = unzipSync(file.bytes, { filter: entry => {
+        if (isNoise(entry.name) || (source === 'wekan' && !isBoardJson(entry.name))) return false;
+        if (bulkZip && !isBoardZip(entry.name)) return false;
+        declared += entry.originalSize || 0;
+        return declared <= MAX_MANY_BYTES;
+      } });
+    } catch (error) {
+      skipped.push(`${name}: not a readable .zip`);
+      continue;
     }
+    const paths = Object.keys(entries).sort();
+    if (bulkZip && !paths.length) skipped.push(`${name}: no board ZIP files`);
+    if (source === 'wekan' && !paths.length) skipped.push(`${name}: no board JSON files`);
+    paths.forEach(path => take(`${name}/${path}`, entries[path]));
   }
   return { files: out, skipped };
 }

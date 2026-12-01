@@ -2106,30 +2106,44 @@ def many_import_files(source, paths):
     import os, zipfile
     files = []
     for path in paths:
-        bulk_zip = (source in ZIP_IMPORT_SOURCES and source != 'wekan'
-                    and os.path.basename(path).lower() == 'wekan-boards-{}.zip'.format(source))
         if os.path.isdir(path):
             for root, _, names in os.walk(path):
                 files.extend(os.path.join(root, name) for name in sorted(names) if not name.startswith('.'))
-        elif path.lower().endswith('.zip') and (source == 'wekan' or bulk_zip or source not in ZIP_IMPORT_SOURCES):
+        elif path.lower().endswith('.zip'):
             import tempfile
-            with zipfile.ZipFile(path) as archive:
+            try:
+                opened = zipfile.ZipFile(path)
+            except zipfile.BadZipFile:
+                if source != 'wekan' and source in ZIP_IMPORT_SOURCES:
+                    files.append(path)
+                    continue
+                raise
+            with opened as archive:
                 def board_json(info):
                     name = info.filename
                     return (not info.is_dir() and '/' not in name and '\\' not in name
                             and not name.startswith('.') and name.lower().endswith('.json'))
 
                 entries = archive.infolist()
+                if source != 'wekan' and source in ZIP_IMPORT_SOURCES:
+                    visible = [info for info in entries if not info.is_dir()
+                               and not any(part.startswith('.') or part == '__MACOSX'
+                                           for part in info.filename.split('/'))
+                               and info.filename != 'skipped.txt']
+                    board_zips = [info for info in visible if '/' not in info.filename
+                                  and '\\' not in info.filename and info.filename.lower().endswith('.zip')]
+                    bulk_zip = (os.path.basename(path).lower() == 'wekan-boards-{}.zip'.format(source)
+                                or bool(visible) and len(visible) == len(board_zips))
+                    if not bulk_zip:
+                        files.append(path)
+                        continue
+                    entries = board_zips
                 if source == 'wekan':
                     boards = [info for info in entries if board_json(info)]
                     if len(boards) <= 1 and any(info.filename.split('/')[-1] == 'wekan.json' for info in entries):
                         files.append(path)
                         continue
                     entries = boards
-                if bulk_zip:
-                    entries = [info for info in entries if not info.is_dir()
-                               and '/' not in info.filename and '\\' not in info.filename
-                               and info.filename.lower().endswith('.zip')]
                 target = tempfile.mkdtemp(prefix='wekan-import-')
                 for info in entries:
                     name = info.filename

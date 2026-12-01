@@ -52,6 +52,10 @@ async function main() {
     const result = many.expandFiles('vikunja', [{ name: 'wekan-boards-vikunja.zip', bytes: archive }]);
     assert.deepEqual(result.files.map(file => file.name), ['wekan-boards-vikunja.zip/Ready.zip', 'wekan-boards-vikunja.zip/進行中.zip']);
     assert.deepEqual(result.skipped, []);
+    const renamed = many.expandFiles('vikunja', [{ name: 'Backup (1).zip', bytes: archive }]);
+    assert.deepEqual(renamed.files.map(file => file.name), ['Backup (1).zip/Ready.zip', 'Backup (1).zip/進行中.zip']);
+    const standalone = zipSync({ 'data.json': strToU8('{}'), 'attachment.zip': native });
+    assert.equal(many.expandFiles('vikunja', [{ name: 'native.zip', bytes: standalone }]).files[0].name, 'native.zip');
     assert.deepEqual(many.documentForFile('vikunja', result.files[1].name, result.files[1].bytes),
       { zipBase64: Buffer.from(native).toString('base64') });
   });
