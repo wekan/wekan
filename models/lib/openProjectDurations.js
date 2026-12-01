@@ -81,5 +81,26 @@ function validOpenProjectWorkValue(value, duration) {
     (duration ? Number.isSafeInteger(Math.round(value * 3600)) : Number.isInteger(value) && value <= 100);
 }
 
-module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
+function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
+  const out = {};
+  const journal = comment.openProjectJournal;
+  const details = journal?.details;
+  if (Array.isArray(details) && details.length &&
+      details.every(detail => typeof detail === 'string' && detail.trim())) {
+    out.openProjectJournal = {
+      details,
+      ...(typeof journal.id === 'string' && /^[1-9]\d{0,15}$/.test(journal.id) ? { id: journal.id } : {}),
+      ...(includeAuthor && typeof journal.author === 'string' ? { author: journal.author } : {}),
+      ...(typeof journal.comment === 'string' ? { comment: journal.comment } : {}),
+    };
+  }
+  const lengths = comment.openProjectActivityDetailLengths;
+  if (Array.isArray(lengths) && lengths.length &&
+      lengths.every(length => Number.isSafeInteger(length) && length > 0)) {
+    out.openProjectActivityDetailLengths = lengths;
+  }
+  return out;
+}
+
+module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
   OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue };

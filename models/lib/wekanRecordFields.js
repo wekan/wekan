@@ -1,5 +1,7 @@
 'use strict';
 
+import { importedOpenProjectJournal } from './openProjectDurations.js';
+
 // The fields of a WeKan board's lists, swimlanes, checklists, checklist items,
 // custom fields and comments that a WeKan JSON import writes besides the ones
 // models/wekanCreator.js sets itself - as models/lib/wekanCardFields.js does
@@ -44,6 +46,9 @@ export const RECORDS = {
     notCopied: {
       syncCommentId: SYNC,
       todoistSendStartedAt: SYNC,
+      jiraCommentSendStartedAt: SYNC, jiraCommentDeliveryId: SYNC,
+      jiraSentCommentId: SYNC, jiraCommentSentBaseline: SYNC,
+      openProjectCommentSendStartedAt: SYNC, openProjectSentCommentId: SYNC,
       webhookResponsePending: 'a webhook answer of the exporting WeKan', webhookResponseRevision: 'a webhook answer of the exporting WeKan',
     },
   },
@@ -87,7 +92,10 @@ export function wekanRecordFields(kind, doc, { members = {}, cards = {}, comment
     if (doc.assigneeId && members[doc.assigneeId]) out.assigneeId = members[doc.assigneeId];
     if (doc.linkedCardId && cards[doc.linkedCardId]) out.linkedCardId = cards[doc.linkedCardId];
   }
-  if (kind === 'cardComments' && doc.parentId && comments[doc.parentId]) out.parentId = comments[doc.parentId];
+  if (kind === 'cardComments') {
+    if (doc.parentId && comments[doc.parentId]) out.parentId = comments[doc.parentId];
+    Object.assign(out, importedOpenProjectJournal(doc));
+  }
   return out;
 }
 
@@ -98,5 +106,5 @@ export const SPECIAL = {
   checklists: ['finishedAt', 'lastResetAt'],
   checklistItems: ['assigneeId', 'linkedCardId'],
   customFields: [],
-  cardComments: ['parentId'],
+  cardComments: ['parentId', 'openProjectJournal', 'openProjectActivityDetailLengths'],
 };

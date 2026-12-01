@@ -365,7 +365,7 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
   }
 });
 
-test('OpenProject public journal changes round-trip through cards', async ({ request, user }) => {
+test('OpenProject public journal changes round-trip through cards', async ({ request, user, loggedInPage: page }) => {
   const source = { id: 1, subject: 'Work package journal', _embedded: { activities: [
     { id: 10, createdAt: '2028-02-29T12:00:00.000Z', details: [{ raw: 'Status changed to Ready' }] },
     { id: 11, internal: true, details: [{ raw: 'Hidden change' }] },
@@ -377,6 +377,7 @@ test('OpenProject public journal changes round-trip through cards', async ({ req
   expect(response.status()).toBe(200);
   const { _id: boardId } = await response.json();
   expect(boardId).toBeTruthy();
+  let restoredId;
   try {
     const card = db.findOne('cards', { boardId, title: source.subject });
     const notes = db.find('card_comments', { boardId, cardId: card._id });
@@ -393,6 +394,20 @@ test('OpenProject public journal changes round-trip through cards', async ({ req
       _type: 'Activity', comment: { raw: '' },
       details: [{ format: 'custom', raw: 'Status changed to Ready' }],
     })]);
+    const nativeResponse = await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(nativeResponse.status()).toBe(200);
+    const document = await nativeResponse.json();
+    const [backupNote] = document.comments;
+    backupNote.openProjectSentCommentId = '123';
+    backupNote.jiraCommentDeliveryId = 'old-delivery';
+    restoredId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { membersMode: 'me' }, 'wekan'), document);
+    const [restoredNote] = db.find('card_comments', { boardId: restoredId });
+    expect(restoredNote).toMatchObject({
+      openProjectJournal: { id: '10', details: ['Status changed to Ready'] },
+      openProjectActivityDetailLengths: ['Status changed to Ready'.length],
+    });
+    expect(restoredNote).not.toHaveProperty('openProjectSentCommentId');
+    expect(restoredNote).not.toHaveProperty('jiraCommentDeliveryId');
     db.updateOne('card_comments', { _id: notes[0]._id }, { $set: { text: 'Edited in WeKan' } });
     const edited = await request.get(url);
     expect(edited.status()).toBe(200);
@@ -401,7 +416,7 @@ test('OpenProject public journal changes round-trip through cards', async ({ req
     expect(entry).toMatchObject({ _type: 'Activity::Comment', comment: { raw: 'Edited in WeKan' } });
     expect(entry.details).toBeUndefined();
   } finally {
-    db.cleanup({ boardIds: [boardId] });
+    db.cleanup({ boardIds: [boardId, restoredId].filter(Boolean) });
   }
 });
 

@@ -1,3 +1,4 @@
+import { importedOpenProjectJournal } from '/models/lib/openProjectDurations';
 import { createHash } from 'node:crypto';
 import { writeImportedEntity } from '/models/lib/importPipeline';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -722,24 +723,12 @@ class ScopedImporter {
       const cardId = this._cardIdMap[comment.cardId];
       if (!cardId) continue;
       if (!byCard.has(cardId)) byCard.set(cardId, []);
-      const journal = comment.openProjectJournal;
-      const details = journal?.details;
-      const structuredJournal = Array.isArray(details) && details.length &&
-        details.every(detail => typeof detail === 'string' && detail.trim())
-        ? { details,
-          ...(typeof journal.id === 'string' && /^[1-9]\d{0,15}$/.test(journal.id) ? { id: journal.id } : {}),
-          ...(typeof journal.author === 'string' && this.hasField('people') ? { author: journal.author } : {}),
-          ...(typeof journal.comment === 'string' ? { comment: journal.comment } : {}),
-        } : null;
       byCard.get(cardId).push({
         text: comment.text || '',
         createdAt: importedDate(comment.createdAt),
         ref: this._externalSource ? comment.ref : comment._id,
         replyTo: this._externalSource ? comment.replyTo : comment.parentId,
-        ...(structuredJournal ? { openProjectJournal: structuredJournal } : {}),
-        ...(Array.isArray(comment.openProjectActivityDetailLengths) &&
-            comment.openProjectActivityDetailLengths.every(length => Number.isSafeInteger(length) && length > 0)
-          ? { openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths } : {}),
+        ...importedOpenProjectJournal(comment, { includeAuthor: this.hasField('people') }),
       });
     }
     for (const [cardId, comments] of byCard) {

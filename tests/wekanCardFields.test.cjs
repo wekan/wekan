@@ -175,6 +175,11 @@ async function main() {
     // Negative: an unmapped user, card or comment is left out, not kept as a dangling id.
     assert.deepEqual(records.wekanRecordFields('checklistItems', { assigneeId: 'stranger', linkedCardId: 'gone' }), {});
     assert.deepEqual(records.wekanRecordFields('cardComments', { parentId: 'gone' }), {});
+    assert.deepEqual(records.wekanRecordFields('cardComments', {
+      openProjectJournal: { id: 'bad', details: ['Updated'], internal: true },
+      openProjectActivityDetailLengths: [0],
+      jiraSentCommentId: '123', openProjectSentCommentId: '456',
+    }), { openProjectJournal: { details: ['Updated'] } });
   });
 
   test('the WeKan import writes them in each create step, and links a reply whose comment comes later', () => {
