@@ -492,9 +492,9 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
   }
 });
 
-test('OpenProject board JSON preserves planning records with no work package assignments', async ({ request, user }) => {
+test('OpenProject board JSON preserves planning records with no work package assignments', async ({ request, user, loggedInPage: page }) => {
   const boardIds = [];
-  const source = { _embedded: {
+  const source = { planningCatalogUnavailable: ['sprints'], _embedded: {
     elements: [{ id: 1, subject: 'Unassigned work package' }],
     versions: [{ id: 2, name: 'Unassigned version', status: 'open' }],
     sprints: [{ id: 3, name: 'Unassigned sprint', _links: {
@@ -512,6 +512,14 @@ test('OpenProject board JSON preserves planning records with no work package ass
   };
   try {
     const boardId = await importBoard(source);
+    const readReport = id => page.evaluate(boardId => Meteor.callAsync('importReportForBoard', boardId), id);
+    expect(JSON.stringify(await readReport(boardId))).toContain("did not allow reading the project's sprints catalog");
+    const omittedId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+      { importFields: ['dates'], membersMode: 'me' }, 'openproject'), source);
+    boardIds.push(omittedId);
+    expect(db.find('scrumSprints', { boardId: omittedId })).toEqual([]);
+    expect(db.find('scrumReleases', { boardId: omittedId })).toEqual([]);
+    expect(await readReport(omittedId)).toEqual([]);
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
     const restoredId = await importBoard(await exported.json());

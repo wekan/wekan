@@ -14,6 +14,10 @@ test('OpenProject lists projects and imports all pages of the selected project',
     assert.equal(headers.Authorization, 'Basic ' + Buffer.from('apikey:test-key').toString('base64'));
     assert.ok(!url.includes('test-key'));
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Selected project' };
+    if (pathname.endsWith('/projects/1/versions')) return { total: 1, _embedded: { elements: [
+      { id: 19, name: 'Project version', status: 'open' },
+    ] } };
+    if (pathname.endsWith('/sprints')) throw Object.assign(new Error('Unavailable'), { status: 404 });
     const page = Number(searchParams.get('offset'));
     if (pathname.endsWith('/time_entries')) {
       assert.deepEqual(JSON.parse(searchParams.get('sortBy')), [['id', 'asc']]);
@@ -42,6 +46,9 @@ test('OpenProject lists projects and imports all pages of the selected project',
   ]);
   const board = parseOpenProject(await client.fetch(credentials, '1', request));
   assert.equal(board.board.name, 'Selected project');
+  assert.equal(board.scrumTransfer.releases[0].name, 'Project version');
+  assert.deepEqual(board.scrumLosses, [{ path: '/_embedded/sprints',
+    reason: "OpenProject did not allow reading the project's sprints catalog." }]);
   assert.deepEqual(board.tasks.map(task => task.title), ['Task 1', 'Task 2']);
   assert.equal(board.tasks[0].spent_hours, 1.5);
   assert.deepEqual(board.tasks[0].worklogs, [{ seconds: 5400, day: '2026-11-30', note: 'Work', author: 'Alice' }]);
@@ -55,6 +62,8 @@ test('OpenProject lists projects and imports all pages of the selected project',
   const filtered = parseOpenProject(await client.fetch(credentials, '1', request, ['dates']));
   assert.deepEqual(filtered.tasks[0].comments, []);
   assert.equal(filtered.tasks[0].attachments, undefined);
+  assert.equal(filtered.scrumTransfer, undefined);
+  assert.equal(filtered.scrumLosses, undefined);
 });
 
 test('OpenProject scopes time entries to work package batches and checks the response', async () => {

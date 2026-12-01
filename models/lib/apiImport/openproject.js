@@ -160,6 +160,7 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
       return typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/(\d+)\/?$/.exec(href)?.[1] === projectId;
     }),
     versions: versions || [],
+    unavailable: [sprints === undefined ? 'sprints' : null, versions === undefined ? 'versions' : null].filter(Boolean),
   };
 }
 
@@ -260,14 +261,15 @@ export async function fetch(credentials, id, request, fields) {
   const [versions, sprints, catalog] = await Promise.all([
     planning ? readOpenProjectPlanning(get, elements, 'version') : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
-    fields?.includes('scrum') ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases']) : {},
+    planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases']) : {},
   ]);
   const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]
     .map(record => [String(record.id), record])).values()];
   const allVersions = mergeCatalog(versions, catalog.versions);
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
-    ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}), _embedded: {
+    ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
+    ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),
     ...(timeEntries ? { timeEntries } : {}),

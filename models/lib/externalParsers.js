@@ -681,6 +681,9 @@ export function parseOpenProject(data) {
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
   const scrum = openProjectScrumPlanning(data, elements);
+  const unavailable = Array.isArray(data.planningCatalogUnavailable) ? data.planningCatalogUnavailable : [];
+  const scrumLosses = [...scrum.losses, ...['sprints', 'versions'].filter(kind => unavailable.includes(kind))
+    .map(kind => ({ path: `/_embedded/${kind}`, reason: `OpenProject did not allow reading the project's ${kind} catalog.` }))];
   return {
     board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject' },
     columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
@@ -690,7 +693,7 @@ export function parseOpenProject(data) {
     unsupported,
     // Applied by the creator only when Scrum is part of the import selection.
     ...(scrum.transfer ? { scrumTransfer: scrum.transfer } : {}),
-    ...(scrum.losses.length ? { scrumLosses: scrum.losses } : {}),
+    ...(scrumLosses.length ? { scrumLosses } : {}),
   };
 }
 
