@@ -65,10 +65,10 @@ test('async swimlane lookup bypasses a stale server cache after creation', () =>
 
 test('async default-swimlane self-heal returns the inserted document', () => {
   const fn = extract('ensureDefaultSwimlaneIdAsync');
-  assert.ok(fn.includes('await Swimlanes.upsertAsync('));
+  assert.ok(fn.includes('await Swimlanes.insertAsync('));
   assert.ok(
     fn.includes('await Swimlanes.findOneAsync(defaultId)'),
-    'a cache miss immediately after upsert must fall back to the collection',
+    'the created lane must be read from the collection',
   );
 });
 

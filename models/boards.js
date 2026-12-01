@@ -2820,15 +2820,24 @@ Boards.helpers({
   },
 
   async ensureDefaultSwimlaneIdAsync() {
-    const defaultId = this.defaultSwimlaneId();
-    await Swimlanes.upsertAsync(
-      { _id: defaultId },
-      { $setOnInsert: this.defaultSwimlaneFields() },
-    );
-    return (
-      (await ReactiveCache.getSwimlane({ _id: defaultId })) ||
-      (Meteor.isServer ? await Swimlanes.findOneAsync(defaultId) : undefined)
-    );
+    const { isDuplicateKeyError } = require('./lib/sandstormUsername');
+    const baseId = this.defaultSwimlaneId();
+    const fields = this.defaultSwimlaneFields();
+    for (let index = 0; ; index++) {
+      // A previous default can be archived or moved to another board. Leave it
+      // there and use the next deterministic ID so concurrent repairs agree.
+      const defaultId = index === 0 ? baseId : `${baseId}-${index}`;
+      let lane = await Swimlanes.findOneAsync(defaultId);
+      if (!lane) {
+        try {
+          await Swimlanes.insertAsync({ ...fields, _id: defaultId });
+        } catch (error) {
+          if (!isDuplicateKeyError(error)) throw error;
+        }
+        lane = await Swimlanes.findOneAsync(defaultId);
+      }
+      if (lane?.boardId === this._id && !lane.archived) return lane;
+    }
   },
 
   // Fields for an upsert-inserted default swimlane. archived/type must be set

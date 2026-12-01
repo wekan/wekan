@@ -84,8 +84,8 @@ test('the synchronous getter does not await, and cannot throw at its caller', ()
 
 test('a caller that needs the swimlane in the same tick has an async twin', () => {
   const async = bodyOf(boards, 'ensureDefaultSwimlaneIdAsync');
-  assert.ok(/await Swimlanes\.upsertAsync\(/.test(async),
-    'the awaited version is what makes the non-awaited one acceptable');
+  assert.ok(/await Swimlanes\.insertAsync\(/.test(async),
+    'the async helper must await creation before returning the lane');
 });
 
 // ── 2. moving a list that has no title ──────────────────────────────────────

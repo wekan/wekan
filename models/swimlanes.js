@@ -370,8 +370,16 @@ Swimlanes.helpers({
       },
     });
 
-    // make sure there is a default swimlane
-    (await this.board()).getDefaultSwimline();
+    if (toBoardId !== this.boardId) {
+      const remaining = await Swimlanes.findOneAsync(
+        { boardId: this.boardId, archived: false },
+        { fields: { _id: 1 } },
+      );
+      if (!remaining) {
+        const sourceBoard = await this.board();
+        await sourceBoard.ensureDefaultSwimlaneIdAsync();
+      }
+    }
   },
 
   cards() {
