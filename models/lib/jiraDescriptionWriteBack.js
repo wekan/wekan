@@ -225,7 +225,10 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiHardBreak') return '\\\\';
     let text = node.text;
     if (table && text.includes('|')) unsupported();
-    if (!node.marks?.some(mark => mark.type === 'code') && /[{}\[\]\\]/.test(text)) unsupported();
+    if (!node.marks?.some(mark => mark.type === 'code')) {
+      if (/[{}\\]/.test(text)) unsupported();
+      text = text.replace(/[\[\]]/g, '\\$&');
+    }
     let link;
     for (const mark of node.marks || []) {
       if (mark.type === 'link') link = mark.attrs.href;
