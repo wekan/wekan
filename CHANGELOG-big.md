@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d79f4458378c346b2929fbdde32e0fedea0c961f">Preserve OpenProject work package priorities through List Sync</a>. Thanks to xet7.</summary>
+
+With Labels selected, mirror the work package's priority as a card label.
+Include an unambiguous priority in OpenProject JSON exports.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/719c959af6c4cfe2f66510e0245fd56be7f5a247">Mirror legacy OpenProject single categories in List Sync</a>. Thanks to xet7.</summary>
 
 With Labels selected, mirror category assignments from older
