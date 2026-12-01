@@ -78,7 +78,7 @@ async function main() {
     // watchers, worklogs and remoteLinks since 2026-11-28 (OpenProject's Jira
     // Migrator brings them; tests/jiraServerImport.test.cjs) - empty here too.
     { attachments: [], tags: [], comments: [], parentKey: undefined, checklists: [], custom_fields: {}, unsupported: [],
-      watchers: [], worklogs: [], remoteLinks: [] });
+      watchers: [], voters: [], worklogs: [], remoteLinks: [] });
   assert.deepEqual(jiraIssueExtras(null).tags, []);
 
   // The creator uses all of it, in search order.

@@ -212,7 +212,17 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       projectPlanning = { jiraProjectVersions: versions };
     }
   }
-  return { issues: historyIssues, names, schema, ...projectPlanning };
+  let projectLabels = {};
+  if (fields?.includes('labels')) {
+    const components = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/components`);
+    if (components === undefined) projectLabels = { jiraProjectComponentsUnavailable: true };
+    else {
+      if (!Array.isArray(components) || components.length > MAX_ISSUES) throw new Error('Invalid Jira project components');
+      projectLabels = { board: { labels: [...new Set(components
+        .map(component => typeof component?.name === 'string' ? component.name.trim() : '').filter(Boolean))] } };
+    }
+  }
+  return { issues: historyIssues, names, schema, ...projectPlanning, ...projectLabels };
 }
 
 async function readOptionalIssueDetail(get, path) {

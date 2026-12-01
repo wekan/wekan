@@ -272,6 +272,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     };
   });
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
+    ...(format === 'jira' && want('labels') && !cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
     ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
     ...(planning ? { scrumSprints: planning.sprints, scrumReleases: planning.releases } : {}),
     ...(workflowRules ? { workflowRules } : {}),

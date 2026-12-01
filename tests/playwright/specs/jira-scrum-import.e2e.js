@@ -127,3 +127,25 @@ test('Jira project release without issue assignments survives board import and J
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira unassigned component labels survive board import and JSON export', async ({ loggedInPage: page, request, user }) => {
+  const source = { board: { name: 'Jira components', labels: ['API', 'Unassigned component', 'API'] },
+    issues: [{ key: 'COMP-1', fields: { summary: 'API issue', status: { name: 'Todo' }, components: [{ name: 'API' }] } }] };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['labels'] }, 'jira'), source);
+  try {
+    const labels = db.findOne('boards', { _id: boardId }).labels;
+    expect(labels.map(label => label.name)).toEqual(['API', 'Unassigned component']);
+    const card = db.findOne('cards', { boardId });
+    expect(card.labelIds).toEqual([labels[0]._id]);
+    const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const exported = await request.get(url);
+    expect(exported.status()).toBe(200);
+    expect((await exported.json()).board.labels).toEqual(['API', 'Unassigned component']);
+    const withoutLabels = await request.get(`${url}&fields=dates`);
+    expect(withoutLabels.status()).toBe(200);
+    expect((await withoutLabels.json()).board).not.toHaveProperty('labels');
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

@@ -66,6 +66,7 @@ export class JiraCreator {
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
+    this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
     this.includeProjectVersions = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
@@ -151,7 +152,8 @@ export class JiraCreator {
     }
 
     // Jira labels, priorities, components and fix versions => board labels.
-    const labelNames = new Set();
+    const labelNames = new Set(this.includeBoardLabels && Array.isArray(data.board?.labels)
+      ? data.board.labels.filter(name => typeof name === 'string' && name.trim()).map(name => name.trim()) : []);
     for (const issue of this._issues(data)) {
       const labels = (issue.fields && issue.fields.labels) || [];
       labels.forEach(l => labelNames.add(l));
@@ -497,7 +499,8 @@ export class JiraCreator {
     const issues = this._issues(board);
     await recordImportLosses({
       source: 'jira',
-      warnings: jiraPageWarnings(board),
+      warnings: [...jiraPageWarnings(board), ...(this.includeBoardLabels && board.jiraProjectComponentsUnavailable === true
+        ? [{ path: 'board/labels', reason: 'Jira did not allow reading project components.' }] : [])],
       unsupported: [
         ...issues.flatMap(issue => this._extras(board, issue).unsupported),
         ...this.planning.losses,

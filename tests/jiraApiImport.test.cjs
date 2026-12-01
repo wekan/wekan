@@ -318,3 +318,28 @@ test('Jira project versions include releases with no issue assignments when Scru
     assert.equal(fallback.losses[0].path, 'jiraProjectVersions');
   }
 });
+
+test('Jira imports component names independently of issue assignments when Labels is selected', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  for (const cloud of [true, false]) {
+    const credentials = cloud ? { url: 'https://jira.atlassian.net', username: 'test@example.test', token: 'test' }
+      : { url: 'https://jira.example.test/jira', token: 'test' };
+    let denied = false;
+    let componentCalls = 0;
+    const request = async url => {
+      const { pathname } = new URL(url);
+      if (pathname.endsWith('/components')) {
+        assert.ok(pathname.endsWith(`/rest/api/${cloud ? 3 : 2}/project/DEMO/components`));
+        componentCalls += 1;
+        if (denied) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return [{ name: 'API' }, { name: 'Unassigned' }, { name: 'API' }, { name: ' ' }];
+      }
+      return { isLast: true, startAt: 0, total: 0, issues: [] };
+    };
+    assert.deepEqual((await client.fetch(credentials, 'DEMO', request, ['labels'])).board.labels, ['API', 'Unassigned']);
+    assert.equal((await client.fetch(credentials, 'DEMO', request, ['dates'])).board, undefined);
+    assert.equal(componentCalls, 1);
+    denied = true;
+    assert.equal((await client.fetch(credentials, 'DEMO', request, ['labels'])).jiraProjectComponentsUnavailable, true);
+  }
+});
