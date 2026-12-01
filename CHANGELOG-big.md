@@ -759,6 +759,18 @@ fields. Settings retain only the fields supported by the selected service.
 
 </details>
 
+**Export tests**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bdaeb3feecc888b18e99f58986e0beac05645078">Verify scoped exports and dependency directions</a>. Thanks to xet7.</summary>
+
+Check export scope through pagination and the direction of Jira and
+OpenProject dependencies. Browser tests also check the Excel filename
+from the server and custom field columns in the streaming workbook.
+[Excel browser tests](https://github.com/wekan/wekan/commit/fe7072413d63b68faf3b5fc552982254b4759ca7).
+
+</details>
+
 **OpenProject import and Sync**
 
 <details>
@@ -782,6 +794,7 @@ preserve the OpenProject source creation time.
 
 Keep the budget name through import, List Sync and JSON export. Sync retains
 the name when the source omits it and clears it when the budget is removed.
+[Browser coverage for import and custom-field export](https://github.com/wekan/wekan/commit/2c7fa630adbf9e5e18d657392572057676ef4715).
 
 </details>
 
