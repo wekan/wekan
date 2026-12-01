@@ -29,7 +29,7 @@ import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
 import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
-import { mergeOpenProjectHierarchyChoices } from '/server/lib/openProjectHierarchyChoices';
+import { mergeOpenProjectHierarchyChoices, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
@@ -541,16 +541,20 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
             option.openProjectHref?.startsWith('/api/v3/custom_field_items/')));
         const definitions = await CustomFields.find({ boardIds: [list.boardId], adminOnly: { $ne: true },
           name: { $in: incoming.map(field => field.name) } }).fetchAsync();
-        let refreshed = 0;
+        const refreshed = new Map();
         for (const field of incoming) {
           const refs = new Set(field.settings.dropdownItems.map(option => option.openProjectHref));
           const matches = definitions.filter(candidate => candidate.name === field.name && candidate.type === field.type &&
             candidate.settings?.dropdownItems?.some(option => refs.has(option.openProjectHref)));
           if (matches.length !== 1) continue;
-          await mergeOpenProjectHierarchyChoices(list.boardId, field, matches[0], assertHierarchyAccess);
-          refreshed++;
+          const destination = await mergeOpenProjectHierarchyChoices(list.boardId, field, matches[0], assertHierarchyAccess);
+          if (destination?.settings?.dropdownItems?.every(option =>
+            option.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) refreshed.set(field.name, destination);
         }
-        return refreshed;
+        result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({
+          list, sourceKey, tasks: parsed.tasks, definitions: refreshed, assertCurrent: assertHierarchyAccess,
+        }) };
+        return refreshed.size;
       }, 'OpenProject hierarchy choices did not finish. Retry Sync.']);
     }
     if (openProjectEntries) {

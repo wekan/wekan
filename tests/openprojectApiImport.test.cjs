@@ -734,3 +734,16 @@ test('OpenProject resolves mixed titled and untitled hierarchy selections withou
   assert.deepEqual(task.custom_fields.customField1, ['#99', 'Motor (M)', 'Housing']);
   assert.deepEqual(task.custom_field_choice_links.customField1.map(choice => choice.href), [self(99).href, self(2).href, self(3).href]);
 });
+
+test('OpenProject hierarchy selections distinguish explicit clears from absent or unresolved links', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const self = id => ({ href: `/api/v3/custom_field_items/${id}` });
+  const doc = { _embedded: {
+    schemas: [{ customField1: { type: '[]CustomField::Hierarchy::Item', name: 'Components' } }],
+    elements: [[self(1), self(2)], [], undefined, [self(1), { href: 'urn:undisclosed' }]].map((value, index) => ({
+      id: index + 1, subject: 'Task', _links: value === undefined ? {} : { customField1: value },
+    })),
+  } };
+  assert.deepEqual(parseOpenProject(doc).tasks.map(task => task.openProjectHierarchySelections?.Components),
+    [[self(1).href, self(2).href], [], undefined, undefined]);
+});

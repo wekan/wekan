@@ -646,6 +646,7 @@ export function parseOpenProject(data) {
     const custom = Object.create(null);
     const customTypes = Object.create(null);
     const choiceLinks = Object.create(null);
+    const hierarchySelections = Object.create(null);
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
@@ -672,13 +673,20 @@ export function parseOpenProject(data) {
     });
     customKeys(links).forEach(key => {
       const link = links[key];
+      const isHierarchy = ['CustomField::Hierarchy::Item', '[]CustomField::Hierarchy::Item'].includes(schema?.[key]?.type);
+      const selectedLinks = Array.isArray(link) ? link : [link];
+      const references = selectedLinks.map(choiceReference);
+      const paths = references.map(choice => choice.href);
+      if (paths.length && paths.every(path => path?.startsWith('/api/v3/custom_field_items/'))) {
+        hierarchySelections[resolvedFieldName(key)] = paths;
+      } else if (isHierarchy && ((Array.isArray(link) && link.length === 0) || link?.href === null)) {
+        hierarchySelections[resolvedFieldName(key)] = [];
+      }
       if (Array.isArray(link)) {
-        const references = link.map(choiceReference).filter(choice => choice.title);
-        if (references.length) {
-          addField(key, references.map(choice => choice.title), 'dropdownMultiSelect', references);
-        }
+        const choices = references.filter(choice => choice.title);
+        if (choices.length) addField(key, choices.map(choice => choice.title), 'dropdownMultiSelect', choices);
       } else {
-        const reference = choiceReference(link);
+        const [reference] = references;
         addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
@@ -784,6 +792,7 @@ export function parseOpenProject(data) {
       tags,
       ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
       custom_fields: { ...custom },
+      ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
