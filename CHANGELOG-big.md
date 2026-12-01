@@ -737,6 +737,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5dfe390e05fbdaf5e6f2b5abb57b380e66b56028">Mirror work package milestone type</a>. Thanks to xet7.</summary>
+
+Map milestone status to the board's OpenProject milestone checkbox. Undated
+milestones are checked, and regular work packages clear the checkbox.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/db091b3c18ccb53fe81f168fb488c2457efb5acd">Mirror manual scheduling and non-working day settings</a>. Thanks to xet7.</summary>
 
 Map the two work package flags to board-visible checkboxes. Sync preserves
