@@ -123,7 +123,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {
     const TimeEntries = require('/models/timeEntries').default;
-    const entries = await TimeEntries.find({ boardId, cardId: { $in: cardIds }, date: { $type: 'string' }, hours: { $gt: 0, $lte: 1000 } },
+    const entries = await TimeEntries.find({ boardId, openProjectTimeRemovedAt: { $exists: false }, cardId: { $in: cardIds }, date: { $type: 'string' }, hours: { $gt: 0, $lte: 1000 } },
       { fields: { cardId: 1, date: 1, hours: 1, userId: 1, note: 1 }, sort: { date: 1, _id: 1 } }).fetchAsync();
     for (const entry of entries) {
       if (!timeEntriesByCard.has(entry.cardId)) timeEntriesByCard.set(entry.cardId, []);

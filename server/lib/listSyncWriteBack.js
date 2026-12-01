@@ -27,7 +27,7 @@ import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -441,7 +441,7 @@ async function writeOpenProjectTimeEntries({ source, scope, cards, targets, asse
   if (!activeCards.size) return;
   const unsent = { boardId: scope.boardId, cardId: { $in: [...activeCards.keys()] }, source: 'manual',
     createdAt: { $gte: source.openProjectTimeSince }, openProjectSentTimeEntryId: { $exists: false } };
-  const unclaimed = { ...unsent, openProjectSendStartedAt: { $exists: false } };
+  const unclaimed = { ...unsent, openProjectTimeRemovedAt: { $exists: false }, openProjectSendStartedAt: { $exists: false } };
   const entries = await TimeEntries.find(unclaimed, {
     sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN,
   }).fetchAsync();
@@ -462,16 +462,47 @@ async function writeOpenProjectTimeEntries({ source, scope, cards, targets, asse
     const remoteId = await send(targets.get(card.syncExternalId), entry, claim);
     if (!remoteId) continue;
     // Confirm against the original claim even if the card moved during the HTTP request.
-    await TimeEntries.updateAsync({ _id: entry._id, openProjectSendStartedAt: startedAt },
-      { $set: { openProjectSentTimeEntryId: remoteId }, $unset: { openProjectSendStartedAt: '' } });
+    await TimeEntries.updateAsync({ _id: entry._id, openProjectSendStartedAt: startedAt }, {
+      $set: {
+        openProjectSentTimeEntryId: remoteId,
+        openProjectTimeSourceKey: scope.syncSourceKey,
+        openProjectTimeWorkPackageId: card.syncExternalId,
+        openProjectTimeSentActivityId: source.openProjectTimeActivityId,
+      },
+      $unset: { openProjectSendStartedAt: '' },
+    });
   }
   if (await TimeEntries.findOneAsync({ ...unsent, openProjectSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
     throw new Error('An OpenProject time entry delivery is unconfirmed. Check the source before sending it again.');
   }
 }
 
+async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurrent, remove }) {
+  const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  if (!active.size) return;
+  const pending = { boardId: scope.boardId, cardId: { $in: [...active.keys()] },
+    openProjectTimeSourceKey: scope.syncSourceKey, openProjectTimeRemovedAt: { $exists: true },
+    openProjectSentTimeEntryId: { $exists: true } };
+  const entries = await TimeEntries.find(pending, {
+    sort: { openProjectTimeRemovedAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN,
+  }).fetchAsync();
+  for (const entry of entries) {
+    const card = active.get(entry.cardId);
+    if (card.syncExternalId !== entry.openProjectTimeWorkPackageId) continue;
+    const claim = { ...pending, _id: entry._id, cardId: card._id,
+      openProjectSentTimeEntryId: entry.openProjectSentTimeEntryId };
+    const removed = await remove(targets.get(card.syncExternalId), entry, async () => {
+      await assertCurrent();
+      const current = await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+        archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } });
+      return !!current && !!await TimeEntries.findOneAsync(claim, { fields: { _id: 1 } });
+    });
+    if (removed) await TimeEntries.removeAsync(claim);
+  }
+}
+
 export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping,
-  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
+  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
@@ -518,6 +549,9 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     });
   }
   if (sendTimeEntries) {
+    await removeOpenProjectTimeEntries({ scope, cards, targets: byId, assertCurrent,
+      remove: (item, entry, checkCurrent) => removeTimeEntry(source, credential, item, entry, checkCurrent),
+    });
     await writeOpenProjectTimeEntries({ source, scope, cards, targets: byId, assertCurrent,
       send: (item, entry, claim) => sendTimeEntry(source, credential, item, entry, source.openProjectTimeActivityId, claim),
     });

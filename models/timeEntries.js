@@ -28,6 +28,10 @@ TimeEntries.attachSchema(new SimpleSchema({
   // Server-only delivery state. An unconfirmed request is never resent automatically.
   openProjectSendStartedAt: { type: Date, optional: true },
   openProjectSentTimeEntryId: { type: String, optional: true },
+  openProjectTimeRemovedAt: { type: Date, optional: true },
+  openProjectTimeSourceKey: { type: String, optional: true },
+  openProjectTimeWorkPackageId: { type: String, optional: true },
+  openProjectTimeSentActivityId: { type: SimpleSchema.Integer, optional: true, min: 1 },
   createdAt: { type: Date, optional: true, autoValue: createdAtAutoValue },
   modifiedAt: { type: Date, optional: true, autoValue: modifiedAtAutoValue },
 }));

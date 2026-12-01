@@ -120,7 +120,7 @@ async function memberNames(board) {
 }
 
 async function draftFor(boardId, money, period, profile) {
-  const entries = await TimeEntries.find({ boardId, invoiceId: { $exists: false } }, { limit: MAX_ENTRIES }).fetchAsync();
+  const entries = await TimeEntries.find({ boardId, openProjectTimeRemovedAt: { $exists: false }, invoiceId: { $exists: false } }, { limit: MAX_ENTRIES }).fetchAsync();
   return draftInvoiceLines({ ...money, entries, period, billTime: !profile || profile.billTime !== false,
     approveTime: !!(profile && profile.approveTime), today: today() });
 }
@@ -205,7 +205,7 @@ function quoteSummary(quote) {
 // The time waiting for a board admin's approval, with its card and person.
 async function pendingTime(boardId, cards, names) {
   const titles = new Map(cards.map(c => [c._id, c]));
-  const entries = await TimeEntries.find({ boardId, invoiceId: { $exists: false }, approval: { $exists: false } },
+  const entries = await TimeEntries.find({ boardId, openProjectTimeRemovedAt: { $exists: false }, invoiceId: { $exists: false }, approval: { $exists: false } },
     { sort: { date: 1 }, limit: MAX_PENDING * 4 }).fetchAsync();
   return entries.filter(e => e.date && titles.has(e.cardId) && titles.get(e.cardId).billable !== false).slice(0, MAX_PENDING)
     .map(e => ({ _id: e._id, date: e.date, hours: e.hours, note: e.note || '', cardId: e.cardId, title: titles.get(e.cardId).title || '',
@@ -385,7 +385,7 @@ Meteor.methods({
       return doc;
     });
     // The entries and expenses are now on this invoice, and are not billed again.
-    await TimeEntries.updateAsync({ _id: { $in: draft.entryIds }, invoiceId: { $exists: false } }, { $set: { invoiceId: id } }, { multi: true });
+    await TimeEntries.updateAsync({ _id: { $in: draft.entryIds }, invoiceId: { $exists: false }, openProjectTimeRemovedAt: { $exists: false } }, { $set: { invoiceId: id } }, { multi: true });
     if (draft.expenseIds.length) {
       await BillingExpenses.updateAsync({ _id: { $in: draft.expenseIds }, invoiceId: { $exists: false } }, { $set: { invoiceId: id } }, { multi: true });
     }
@@ -560,7 +560,7 @@ Meteor.methods({
     const userId = await signedIn(this.userId);
     await managedBoard(userId, boardId);
     const value = validated(() => normalizeApproval(approval));
-    const selector = { _id: { $in: value.entryIds }, boardId, invoiceId: { $exists: false } };
+    const selector = { _id: { $in: value.entryIds }, boardId, invoiceId: { $exists: false }, openProjectTimeRemovedAt: { $exists: false } };
     const count = await TimeEntries.find(selector).countAsync();
     if (value.decision === 'pending') {
       await TimeEntries.updateAsync(selector, { $unset: { approval: '', approvalNote: '', approvedBy: '', approvedAt: '' } }, { multi: true });

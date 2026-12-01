@@ -178,7 +178,7 @@ Meteor.methods({
 
     // The time logged in the weeks, on these boards, for utilization; billable
     // unless its card is marked not billable.
-    const logged = await TimeEntries.find({ boardId: { $in: boardIds }, userId: { $in: ids }, date: { $gte: from, $lte: to } },
+    const logged = await TimeEntries.find({ boardId: { $in: boardIds }, openProjectTimeRemovedAt: { $exists: false }, userId: { $in: ids }, date: { $gte: from, $lte: to } },
       { fields: { userId: 1, cardId: 1, date: 1, hours: 1 }, limit: MAX_TIME_ENTRIES }).fetchAsync();
     const notBillable = new Set((await Cards.find({ _id: { $in: [...new Set(logged.map(e => e.cardId))] }, billable: false },
       { fields: { _id: 1 } }).fetchAsync()).map(c => c._id));

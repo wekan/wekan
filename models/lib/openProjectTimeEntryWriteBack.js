@@ -25,15 +25,20 @@ function openProjectTimeEntryPayload(entry, since, workPackageId, activityId) {
   };
 }
 
+function matchesOpenProjectTimeEntry(saved, payload) {
+  return saved?._type === 'TimeEntry' && Number.isSafeInteger(saved.id) && saved.id > 0 &&
+    saved.spentOn === payload.spentOn &&
+    Math.abs((isoDurationHours(saved.hours) ?? -1) - isoDurationHours(payload.hours)) <= 1e-8 &&
+    saved._links?.entity?.href === payload._links.entity.href &&
+    saved._links?.activity?.href === payload._links.activity.href &&
+    (saved.comment?.raw ?? '') === (payload.comment?.raw ?? '');
+}
+
 function confirmedOpenProjectTimeEntry(saved, payload) {
-  if (saved?._type !== 'TimeEntry' || !Number.isSafeInteger(saved.id) || saved.id < 1 ||
-      saved.spentOn !== payload.spentOn ||
-      Math.abs((isoDurationHours(saved.hours) ?? -1) - isoDurationHours(payload.hours)) > 1e-8 ||
-      saved._links?.entity?.href !== payload._links.entity.href ||
-      saved._links?.activity?.href !== payload._links.activity.href) {
+  if (!matchesOpenProjectTimeEntry(saved, payload)) {
     throw new Error('OpenProject did not confirm the time entry.');
   }
   return String(saved.id);
 }
 
-module.exports = { openProjectTimeEntryPayload, confirmedOpenProjectTimeEntry };
+module.exports = { openProjectTimeEntryPayload, confirmedOpenProjectTimeEntry, matchesOpenProjectTimeEntry };

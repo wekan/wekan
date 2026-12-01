@@ -16,7 +16,7 @@ let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
-let openProjectTimePosts, loseOpenProjectTimeResponse;
+let openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
@@ -80,6 +80,21 @@ test.beforeAll(async () => {
           ...(id === 2 && openProjectParent !== undefined ? { parent: { href: openProjectParent } } : {}) } }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/time_entries/401' && openProjectTimePosts) {
+      if (req.method === 'DELETE') {
+        removedOpenProjectTimeEntries.push('401');
+        res.writeHead(204).end();
+        return;
+      }
+      const body = openProjectTimePosts[0];
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        _type: 'TimeEntry', id: 401, ...body,
+        ...(changedOpenProjectTimeNote ? { comment: { raw: 'Edited remotely' } } : {}),
+        _links: { ...body._links, project: { href: '/api/v3/projects/927' },
+          delete: { href: url.pathname, method: 'delete' } },
+      }));
       return;
     }
     if (url.pathname === '/api/v3/time_entries' && req.method === 'POST' && openProjectTimePosts) {
@@ -623,6 +638,7 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   openProjectTimeMode = 'scoped';
   openProjectTimePosts = [];
+  removedOpenProjectTimeEntries = [];
   const config = { type: 'openproject', url: base, projectKey: '927', statusId: '7', token: 'fixture',
     fields: ['title', 'timeEntries'], writeBack: true };
   const entry = { date: '2026-11-30', hours: 1.25, note: 'Work in WeKan' };
@@ -641,7 +657,12 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
     const sent = await call(page, 'timeEntryAdd', card._id, entry);
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
-    expect(db.findOne('timeEntries', { _id: sent }).openProjectSentTimeEntryId).toBe('401');
+    expect(db.findOne('timeEntries', { _id: sent })).toMatchObject({
+      openProjectSentTimeEntryId: '401',
+      openProjectTimeSourceKey: card.syncSourceKey,
+      openProjectTimeWorkPackageId: '1',
+      openProjectTimeSentActivityId: 3,
+    });
     expect(openProjectTimePosts).toEqual([{ spentOn: entry.date, hours: 'PT1.25H', comment: { raw: entry.note },
       _links: { entity: { href: '/api/v3/work_packages/1' }, activity: { href: '/api/v3/time_entries/activities/3' } } }]);
     await call(page, 'syncListNow', listId);
@@ -654,8 +675,24 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unconfirmed');
     expect(openProjectTimePosts).toHaveLength(2);
+    expect(await call(page, 'timeEntryRemove', sent)).toBe(true);
+    expect(db.findOne('timeEntries', { _id: sent }).openProjectTimeRemovedAt).toBeTruthy();
+    expect((await call(page, 'timeEntriesOfCard', card._id)).entries.some(row => row._id === sent)).toBe(false);
+    expect(await call(page, 'timeEntryRemove', sent)).toBe(false);
+    changedOpenProjectTimeNote = true;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('changed since it was sent');
+    expect(removedOpenProjectTimeEntries).toEqual([]);
+    changedOpenProjectTimeNote = false;
+    await call(page, 'syncListNow', listId);
+    expect(removedOpenProjectTimeEntries).toEqual(['401']);
+    expect(db.findOne('timeEntries', { _id: sent })).toBeFalsy();
+    await call(page, 'syncListNow', listId);
+    expect(removedOpenProjectTimeEntries).toEqual(['401']);
   } finally {
     openProjectTimePosts = undefined;
+    removedOpenProjectTimeEntries = undefined;
+    changedOpenProjectTimeNote = false;
     loseOpenProjectTimeResponse = false;
     openProjectTimeMode = undefined;
     db.deleteMany('listSyncCredentials', { listId });

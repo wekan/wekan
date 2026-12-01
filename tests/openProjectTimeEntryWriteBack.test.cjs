@@ -27,9 +27,9 @@ test('OpenProject time entry write-back ignores historical and generated rows', 
 test('OpenProject time entry confirmation checks the target, date and duration', () => {
   const { confirmedOpenProjectTimeEntry } = require('../models/lib/openProjectTimeEntryWriteBack');
   const payload = openProjectTimeEntryPayload(entry, since, 42, 3);
-  const saved = { _type: 'TimeEntry', id: 8, spentOn: payload.spentOn, hours: 'PT1H15M', _links: payload._links };
+  const saved = { _type: 'TimeEntry', id: 8, spentOn: payload.spentOn, hours: 'PT1H15M', comment: payload.comment, _links: payload._links };
   assert.equal(confirmedOpenProjectTimeEntry(saved, payload), '8');
-  for (const change of [{ id: 0 }, { hours: 'PT1H' }, { hours: 'bad' }, { spentOn: '2026-12-01' },
+  for (const change of [{ id: 0 }, { hours: 'PT1H' }, { hours: 'bad' }, { comment: { raw: 'Edited remotely' } }, { spentOn: '2026-12-01' },
     { _links: { ...saved._links, entity: { href: '/api/v3/work_packages/43' } } }]) {
     assert.throws(() => confirmedOpenProjectTimeEntry({ ...saved, ...change }, payload), /did not confirm/);
   }

@@ -398,12 +398,12 @@ export async function gitlabWrite(syncSource, credential, method, path, body) {
 async function writeSyncJson(url, method, auth, body, expectNoContent = false) {
   const origin = new URL(url).origin;
   const headers = { ...auth, 'Content-Type': 'application/json', Accept: 'application/json' };
-  const payload = JSON.stringify(body);
+  const payload = body === undefined ? undefined : JSON.stringify(body);
   let response;
   try {
     response = operatorAllowedHost(url)
       ? await fetch(url, { method, headers, body: payload, redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
-      : await fetchSafe(url, { method, headers: { ...headers, 'Content-Length': String(Buffer.byteLength(payload)) }, body: payload,
+      : await fetchSafe(url, { method, headers: { ...headers, 'Content-Length': String(payload === undefined ? 0 : Buffer.byteLength(payload)) }, body: payload,
         timeoutMs: FETCH_TIMEOUT_MS, totalTimeoutMs: FETCH_TIMEOUT_MS, maxRedirects: 0, maxResponseBytes: MAX_RESPONSE_BYTES,
         recordBlocked: false });
   } catch (error) {
@@ -490,6 +490,36 @@ export async function addOpenProjectTimeEntry(source, credential, item, entry, a
   if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
   const saved = await writeSyncJson(`${base}/api/v3/time_entries`, 'POST', auth, payload);
   return confirmedOpenProjectTimeEntry(saved, payload);
+}
+
+export async function removeOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
+  const { openProjectTimeEntryPayload, matchesOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
+  const remoteId = entry.openProjectSentTimeEntryId;
+  if (typeof remoteId !== 'string' || !/^[1-9]\d{0,15}$/.test(remoteId) ||
+      !Number.isSafeInteger(Number(remoteId)) || entry.openProjectTimeWorkPackageId !== String(item?.id)) {
+    throw new Error('Invalid OpenProject time entry identity.');
+  }
+  const payload = openProjectTimeEntryPayload(entry, entry.createdAt, item.id, entry.openProjectTimeSentActivityId);
+  if (!payload) throw new Error('The original OpenProject time entry could not be verified.');
+  const projectHref = item._links?.project?.href;
+  if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) {
+    throw new Error('Invalid OpenProject work package project.');
+  }
+  const base = source.url.replace(/\/+$/, '');
+  const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
+  const path = `/api/v3/time_entries/${remoteId}`;
+  const { body: current } = await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' });
+  if (String(current?.id) !== remoteId || current._links?.project?.href !== projectHref ||
+      !matchesOpenProjectTimeEntry(current, payload)) {
+    throw new Error('The OpenProject time entry changed since it was sent.');
+  }
+  if (current._links?.delete?.href !== path || current._links.delete.method?.toLowerCase() !== 'delete') {
+    throw new Error('OpenProject does not allow removal of this time entry.');
+  }
+  if (!await assertCurrent()) return false;
+  await writeSyncJson(base + path, 'DELETE', auth, undefined, true);
+  return true;
 }
 
 export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {

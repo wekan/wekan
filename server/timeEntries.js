@@ -62,7 +62,7 @@ async function boardAdmin(userId, boardId) {
 // Bring the entries of a card in step with its spentTime.
 export async function reconcileCardEntries(card, previous, userId) {
   if (!card || !card._id) return [];
-  const entries = await TimeEntries.find({ cardId: card._id }, { fields: { hours: 1, source: 1 } }).fetchAsync();
+  const entries = await TimeEntries.find({ cardId: card._id, openProjectTimeRemovedAt: { $exists: false } }, { fields: { hours: 1, source: 1 } }).fetchAsync();
   const add = reconcile(previous, card.spentTime, entries, today());
   for (const entry of add) {
     const doc = { cardId: card._id, boardId: card.boardId, hours: entry.hours, source: entry.source };
@@ -127,7 +127,16 @@ Meteor.methods({
     if (entry.invoiceId) invalid(new Error('This time is on an invoice'));
     // Approved time is what the board will bill: it stays as it was approved.
     if (entry.approval === 'approved') invalid(new Error('This time is approved'));
-    await TimeEntries.removeAsync(entryId);
+    const removable = { _id: entryId, cardId: card._id, boardId: card.boardId,
+      invoiceId: { $exists: false }, approval: { $ne: 'approved' }, openProjectTimeRemovedAt: { $exists: false } };
+    // A row whose delivery may have started must retain its remote identity.
+    // The local removal and the delivery claim both update the same record.
+    const removed = await TimeEntries.removeAsync({
+      ...removable, openProjectSendStartedAt: { $exists: false }, openProjectSentTimeEntryId: { $exists: false },
+    }) || await TimeEntries.updateAsync({
+      ...removable, $or: [{ openProjectSendStartedAt: { $exists: true } }, { openProjectSentTimeEntryId: { $exists: true } }],
+    }, { $set: { openProjectTimeRemovedAt: new Date() } });
+    if (!removed) return false;
     await Cards.updateAsync(card._id, { $inc: { spentTime: -entry.hours } });
     return true;
   },
@@ -139,7 +148,7 @@ Meteor.methods({
     if (!userId) denied();
     const card = await realCard(cardId);
     if (!(await mayRead(userId, card))) denied();
-    const entries = await TimeEntries.find({ cardId: card._id }, { sort: { date: -1, createdAt: -1 }, limit: 500 }).fetchAsync();
+    const entries = await TimeEntries.find({ cardId: card._id, openProjectTimeRemovedAt: { $exists: false } }, { sort: { date: -1, createdAt: -1 }, limit: 500 }).fetchAsync();
     const ids = [...new Set(entries.map(e => e.userId).filter(Boolean))];
     const users = await Meteor.users.find({ _id: { $in: ids } }, { fields: { username: 1, 'profile.fullname': 1 } }).fetchAsync();
     const name = new Map(users.map(u => [u._id, (u.profile && u.profile.fullname) || u.username || u._id]));
