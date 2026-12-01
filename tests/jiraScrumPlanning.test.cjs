@@ -208,3 +208,26 @@ test('Jira export preserves past sprint links without inferring snapshot members
   assert.deepEqual(transfer.sprints[0].closeSnapshot.cards, []);
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
+
+test('Jira JSON preserves scoped sprint rows and recalculates snapshot totals', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const sprint = { id: '45', name: 'Previous', state: 'closed',
+    startDate: '2026-09-01T10:00:00.000Z', completeDate: '2026-09-10T11:00:00.000Z' };
+  const makeSnapshot = at => ({ at, unit: 'points', estimateSource: 'poker',
+    completionPolicy: 'dueComplete', cards: [
+      { cardId: 'visible', listId: 'todo', estimate: 5, done: true, archived: false },
+      { cardId: 'outside', listId: 'todo', estimate: 3, done: false, archived: false },
+    ], missingEstimates: 0, totalEstimate: 8 });
+  const doc = formatters.jira({ board: { title: 'Board' }, lists: [{ _id: 'todo', title: 'Todo' }],
+    jiraSprintSnapshots: [{ id: '45', startSnapshot: makeSnapshot(sprint.startDate), closeSnapshot: makeSnapshot(sprint.completeDate) }],
+    items: [{ cardId: 'visible', title: 'Card', listTitle: 'Todo', jiraPastSprints: [sprint] }],
+  });
+  const { transfer, losses } = P.jiraScrumPlanning(doc);
+  assert.deepEqual(transfer.sprints[0].closeSnapshot.cards, [
+    { cardId: 'WEKAN-1', listId: 'Todo', estimate: 5, done: true, archived: false },
+  ]);
+  assert.equal(transfer.sprints[0].closeSnapshot.totalEstimate, 5);
+  assert.equal(transfer.sprints[0].closeSnapshot.partial, true);
+  assert.equal(losses.length, 0);
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});

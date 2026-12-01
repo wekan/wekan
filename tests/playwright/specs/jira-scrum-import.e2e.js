@@ -206,7 +206,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const moved = db.findOne('cards', { boardId, title: '[SPRINT-1] Moved card' });
     expect(moved).toMatchObject({ scrum: { pastSprintIds: [sprint._id] } });
     expect(moved.scrum).not.toHaveProperty('sprintId');
-    const response = await request.get(`/api/boards/${boardId}/export/jira?cardId=${moved._id}&fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    const response = await request.get(`/api/boards/${boardId}/export/jira?cardId=${moved._id}&fields=scrum,custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.issues[0].wekanPastSprints).toMatchObject([{ id: '45', state: 'closed' }]);
@@ -215,7 +215,9 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const restoredSprint = db.findOne('scrumSprints', { boardId: restoredBoardId });
     const restoredCard = db.findOne('cards', { boardId: restoredBoardId });
     expect(restoredCard.scrum.pastSprintIds).toEqual([restoredSprint._id]);
-    expect(restoredSprint.startSnapshot.rowCount).toBe(0);
+    expect(restoredSprint.startSnapshot).toMatchObject({ partial: true, rowCount: 1 });
+    expect(db.findOne('scrumSnapshotRows', { sprintId: restoredSprint._id, kind: 'start' }).rows)
+      .toMatchObject([{ cardId: restoredCard._id, done: false }]);
     expect(restoredSprint.closeSnapshot.rowCount).toBe(0);
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {

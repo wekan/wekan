@@ -683,9 +683,28 @@ export const formatters = {
   // The issue keys and custom field names are counted over the whole board,
   // whichever page is written (models/lib/exportPaging.js).
   jira: collected => {
-    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, jiraProjectSprints, jiraProjectComponents } = collected;
+    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, jiraProjectSprints, jiraProjectComponents, jiraSprintSnapshots } = collected;
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
+    const listNames = new Map((collected.lists || []).map(list => [list._id, list.title]));
+    const exportedListNames = new Set(all.map(item => item.listTitle));
+    const exportSnapshot = snapshot => {
+      const cards = snapshot.cards.flatMap(row => {
+        const cardId = keys.get(row.cardId), listId = listNames.get(row.listId);
+        return cardId && exportedListNames.has(listId) ? [{ ...row, cardId, listId }] : [];
+      });
+      return { ...snapshot, cards,
+        estimateCustomFieldId: snapshot.estimateSource === 'customField' ? 'jira-estimate' : null,
+        missingEstimates: cards.filter(row => row.estimate === null).length,
+        totalEstimate: cards.reduce((sum, row) => sum + (row.estimate ?? 0), 0),
+        ...(cards.length !== snapshot.cards.length ? { partial: true } : {}),
+      };
+    };
+    const referenced = new Set((jiraProjectSprints || []).map(sprint => sprint.id));
+    for (const item of all) for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
+    const snapshots = (jiraSprintSnapshots || []).filter(sprint => referenced.has(sprint.id)).map(sprint => ({
+      id: sprint.id, startSnapshot: exportSnapshot(sprint.startSnapshot), closeSnapshot: exportSnapshot(sprint.closeSnapshot),
+    }));
     const isVoteCount = (name, value) => name === JIRA_VOTES_FIELD && Number.isSafeInteger(value) && value > 0;
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) => !isVoteCount(name, value));
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
@@ -706,6 +725,7 @@ export const formatters = {
       wekanTextFormat: 'markdown',
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
+      ...(snapshots.length ? { wekanSprintSnapshots: snapshots } : {}),
       ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },

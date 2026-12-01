@@ -114,7 +114,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const jiraSprints = format === 'jira' && want('scrum')
     ? await require('/models/scrumSprints').default.find({ boardId, 'provenance.system': 'jira',
       state: { $in: ['planned', 'active', 'closed'] } }, {
-      fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, startedAt: 1, completedAt: 1, provenance: 1 },
+      fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, startedAt: 1, completedAt: 1, startSnapshot: 1, closeSnapshot: 1, provenance: 1 },
       sort: { name: 1, _id: 1 },
     }).fetchAsync() : [];
   const jiraSprintsById = new Map(jiraSprints
@@ -129,6 +129,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         ...(sprint.completedAt ? { completeDate: iso(sprint.completedAt) } : {}),
       }];
     }));
+  const jiraSprintSnapshots = [];
+  if (!pageCardIds) {
+    for (const sprint of jiraSprints) {
+      if (!jiraSprintsById.has(sprint._id) || !sprint.startSnapshot || !sprint.closeSnapshot) continue;
+      if ([sprint.startSnapshot, sprint.closeSnapshot].some(snapshot =>
+        snapshot.estimateSource === 'customField' && snapshot.estimateCustomFieldId !== estimateMapping?.localFieldId)) continue;
+      const { withSnapshotRows } = require('/server/lib/scrumSnapshotStore');
+      const { startSnapshot, closeSnapshot } = await withSnapshotRows(sprint);
+      jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });
+    }
+  }
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;
   // A Wrike status group comes from the board's move-and-complete rules
   // (models/lib/wrikeWorkflow.js), so both Wrike exports read them.
@@ -346,7 +357,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   });
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
-  return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
+  return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
     ...(format === 'jira' && want('labels') ? {
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
@@ -374,6 +385,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   const { secureTransfer } = require('/server/lib/secureTransfer');
   const context = { direction: 'export', source: `export:${format}` };
   let all = null;
+  let jiraSprintSnapshots;
   let ids;
   // The board's, lists' and swimlanes' titles pass the boundary as the cards
   // do, on every page as in buildExternalExport below.
@@ -384,6 +396,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   if (options.paged) {
     const light = await collect(boardId, fields, format, null, true, options.cardSelector);
     all = secureTransfer(light.items, context);
+    jiraSprintSnapshots = light.jiraSprintSnapshots;
     const paging = require('./exportPaging');
     // `order`: a format's own order of the cards (Teamwork's task tree).
     if (options.order) all = options.order(all);
@@ -409,7 +422,7 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     // A page is in the order of its ids (the board's order, or list by list).
     const rank = new Map(pageIds.map((id, i) => [id, i]));
     const items = secureTransfer(collected.items, context).sort((a, b) => rank.get(a.cardId) - rank.get(b.cardId));
-    yield { ...collected, ...safeParts(collected), items, scoped: Boolean(options.cardSelector),
+    yield { ...collected, ...safeParts(collected), items, jiraSprintSnapshots: n === 0 ? jiraSprintSnapshots : undefined, scoped: Boolean(options.cardSelector),
       ...(all ? { page: { all, offset: n * pageSize, first: n === 0, last: n === pages - 1 } } : {}) };
   }
 }

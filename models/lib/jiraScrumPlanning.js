@@ -244,6 +244,22 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
   const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
+  if (includeProjectPlanning && Array.isArray(data?.wekanSprintSnapshots)) {
+    const snapshots = new Map(data.wekanSprintSnapshots.map(row => [String(row?.id), row]));
+    const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
+    for (const sprint of done) {
+      const row = snapshots.get(sprint.provenance.recordId);
+      if (!row || !sprint.startSnapshot || !sprint.closeSnapshot) continue;
+      const pair = [row.startSnapshot, row.closeSnapshot];
+      if (!pair.every(snapshot => Array.isArray(snapshot?.cards) &&
+          snapshot.cards.every(card => keys.has(card?.cardId) && statuses.has(card?.listId)) &&
+          (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId))) continue;
+      [sprint.startSnapshot, sprint.closeSnapshot] = pair;
+      const path = `sprint/${sprint.provenance.recordId}`;
+      const lossIndex = losses.findIndex(loss => loss.path === path);
+      if (lossIndex !== -1) losses.splice(lossIndex, 1);
+    }
+  }
   const importedClosed = new Set(done.map(sprint => sprint._id));
   const historicalSprintsByCard = new Map();
   for (const sprint of done) {
