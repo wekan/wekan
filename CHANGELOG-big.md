@@ -1558,6 +1558,15 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/0243626ef817eea795b376631f31b9c285b8ee91">Sync task reminder dates in both directions</a>. Thanks to xet7.</summary>
+
+Select Microsoft To Do · Reminder in List Sync. Explicitly disabled
+reminders clear the stored timestamp, and write-back can enable or
+disable the alert in Microsoft To Do.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/daa2bf7ffb9a2f29ca4798cb903e5ddb828cc4e7">Preserve active task reminder dates on import</a>. Thanks to xet7.</summary>
 
 Active reminders keep their timestamp separately from the due date.
