@@ -2583,6 +2583,16 @@ existing OpenProject importer uses that data to create a board.
 
 and fixes the following bugs:
 
+**Bulk export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9a7d7e87faef18fcd63fa1f6c5594cad42ea6b17">Hide the single-board Trello archive from Export all boards</a>. Thanks to xet7.</summary>
+
+Bulk export still offers Trello JSON. Use a board's export menu for a
+Trello archive that includes attachment files.
+
+</details>
+
 **Card auto-archive**
 
 <details>
