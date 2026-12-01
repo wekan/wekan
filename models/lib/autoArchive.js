@@ -15,7 +15,7 @@ const AUTO_ARCHIVE_BATCH = 200;
 
 // A whole number of days from 1 to 3650, or null (off).
 function normalizeAutoArchiveDays(value) {
-  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
   const days = Number(value);
   if (!Number.isInteger(days) || days < 1 || days > AUTO_ARCHIVE_MAX_DAYS) return null;
   return days;

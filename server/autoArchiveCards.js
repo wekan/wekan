@@ -9,7 +9,7 @@ import Cards from '/models/cards';
 import { SyncedCron } from '/server/cron/syncedCron';
 
 const {
-  AUTO_ARCHIVE_BATCH, AUTO_ARCHIVE_BOARD_SELECTOR, normalizeAutoArchiveDays, autoArchiveCardSelector,
+  AUTO_ARCHIVE_BATCH, AUTO_ARCHIVE_BOARD_SELECTOR, normalizeAutoArchiveDays, autoArchiveCardSelector, autoArchiveCutoff,
 } = require('/models/lib/autoArchive');
 
 // The archive is recorded as the board creator's, the same attribution the
@@ -25,16 +25,21 @@ async function asUser(userId, fn) {
 export async function autoArchiveBoard(board, now = new Date()) {
   const days = normalizeAutoArchiveDays(board.autoArchiveInactiveDays);
   if (!days) return 0;
-  const cards = await Cards.find(autoArchiveCardSelector(board._id, days, now), {
+  const selector = autoArchiveCardSelector(board._id, days, now);
+  const cutoff = autoArchiveCutoff(days, now);
+  const cards = await Cards.find(selector, {
     sort: { dateLastActivity: 1 }, limit: AUTO_ARCHIVE_BATCH,
   }).fetchAsync();
   let archived = 0;
   for (const card of cards) {
     try {
-      // card.archive() also archives its subtasks and records archivedCard.
-      // eslint-disable-next-line no-await-in-loop
-      await asUser(require('/models/lib/boardActor').boardActorId(board), () => card.archive());
-      archived += 1;
+      // Check the actual date even if the database matched an array value.
+      if (!(card.dateLastActivity instanceof Date) || !(card.dateLastActivity < cutoff)) continue;
+      // Guard the write against edits, moves and manual archives since the scan.
+      // Each subtask has its own activity date and must qualify independently.
+      archived += await asUser(require('/models/lib/boardActor').boardActorId(board), () =>
+        Cards.updateAsync({ ...selector, _id: card._id, dateLastActivity: card.dateLastActivity },
+          { $set: { archived: true, archivedAt: now } }));
     } catch (e) {
       // One card that cannot be archived must not stop the rest.
       // eslint-disable-next-line no-console

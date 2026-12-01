@@ -18,7 +18,7 @@ assert.equal(normalizeAutoArchiveDays(30), 30);
 assert.equal(normalizeAutoArchiveDays('14'), 14);
 assert.equal(normalizeAutoArchiveDays(AUTO_ARCHIVE_MAX_DAYS), AUTO_ARCHIVE_MAX_DAYS);
 // Negative: anything else is off, never "archive everything now".
-for (const off of [null, undefined, '', 0, -1, 1.5, 'x', AUTO_ARCHIVE_MAX_DAYS + 1, NaN, Infinity, {}]) {
+for (const off of [null, undefined, '', 0, -1, 1.5, 'x', AUTO_ARCHIVE_MAX_DAYS + 1, NaN, Infinity, {}, true, [1]]) {
   assert.equal(normalizeAutoArchiveDays(off), null, String(off));
 }
 const now = new Date('2026-09-29T12:00:00Z');
@@ -33,7 +33,8 @@ const job = read('server/autoArchiveCards.js');
 assert.match(job, /name: 'wekan-card-auto-archive',[\s\S]*?parser\.text\('every 1 hour'\)/);
 assert.match(job, /const days = normalizeAutoArchiveDays\(board\.autoArchiveInactiveDays\);\s*if \(!days\) return 0;/);
 // As the board's own actor: boards have no createdBy (models/lib/boardActor.js).
-assert.match(job, /await asUser\(require\('\/models\/lib\/boardActor'\)\.boardActorId\(board\), \(\) => card\.archive\(\)\);/, 'archived with its subtasks and activity');
+assert.match(job, /Cards\.updateAsync\(\{ \.\.\.selector, _id: card\._id, dateLastActivity: card\.dateLastActivity \}/);
+assert.doesNotMatch(job, /card\.archive\(/, 'scheduled archives do not cascade to active subtasks');
 assert.match(job, /limit: AUTO_ARCHIVE_BATCH/);
 assert.match(read('server/imports.js'), /import '\/server\/autoArchiveCards';/);
 const boards = read('models/boards.js');
