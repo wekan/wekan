@@ -22,7 +22,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
@@ -725,7 +725,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
-      (payload.duration && isoDurationHours(updated.duration, 3600) !== isoDurationHours(payload.duration, 3600)) ||
+      (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');

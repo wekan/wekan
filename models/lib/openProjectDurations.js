@@ -12,6 +12,14 @@ function isoDurationHours(value, precision = 100) {
   return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
 }
 
+function sameOpenProjectDuration(left, right) {
+  if (left === right) return true;
+  const integral = /^P(?:\d+D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+S)?)?$/;
+  if (typeof left !== 'string' || typeof right !== 'string' || !integral.test(left) || !integral.test(right)) return false;
+  const hours = isoDurationHours(left, 3600);
+  return Number.isSafeInteger(hours) && hours <= 1e12 && hours % 24 === 0 && hours === isoDurationHours(right, 3600);
+}
+
 const OPENPROJECT_PROGRESS_FIELD = { remote: 'percentageDone', name: 'Progress (%)' };
 
 // Read-only OpenProject totals include the work package's descendants.
@@ -107,4 +115,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

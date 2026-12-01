@@ -244,3 +244,12 @@ test('OpenProject display identifiers remain text and do not replace the stable 
   assert.equal(parse({}).displayId, undefined);
   assert.throws(() => parse({ displayId: 5 }), /Invalid OpenProject work package identifier/);
 });
+
+test('OpenProject normalizes equivalent whole-day durations without hiding genuine conflicts', () => {
+  const local = { _id: 'card', syncExternalId: '5', duration: 'P2D', syncLastSource: { duration: 'P1D' } };
+  const equivalent = planSyncTextMerge([{ externalId: '5', duration: 'PT48H' }], [local]);
+  assert.deepEqual(equivalent.conflicts, []);
+  assert.equal(equivalent.baselines.get('card').duration, 'PT48H');
+  const different = planSyncTextMerge([{ externalId: '5', duration: 'PT49H' }], [local]);
+  assert.equal(different.conflicts[0].field, 'duration');
+});

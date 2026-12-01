@@ -1,5 +1,6 @@
 'use strict';
 const { MAPPED_FIELDS } = require('./listSyncTimeEstimates');
+const { sameOpenProjectDuration } = require('./openProjectDurations');
 const { exactFieldSelector } = require('./exactFieldSelector');
 
 // All workers protect the same first mapping, independent of cursor order.
@@ -34,10 +35,11 @@ function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = 
       if (task[field] === undefined) continue;
       const incoming = task[field], local = card[field];
       const known = Object.prototype.hasOwnProperty.call(baseline, field);
-      if (local === incoming) baseline[field] = incoming;
-      else if (known && local === baseline[field]) baseline[field] = incoming;
+      const same = field === 'duration' ? sameOpenProjectDuration : (a, b) => a === b;
+      if (same(local, incoming)) baseline[field] = incoming;
+      else if (known && same(local, baseline[field])) baseline[field] = incoming;
       else if (!known && field === 'reminderDate' && local === '') baseline[field] = incoming;
-      else if (known && incoming === baseline[field]) result[field] = local;
+      else if (known && same(incoming, baseline[field])) result[field] = local;
       else conflicts.push({ cardId: card._id, externalId: String(task.externalId), field });
     }
     if (JSON.stringify(baseline) !== JSON.stringify(card.syncLastSource || {})) baselines.set(card._id, baseline);

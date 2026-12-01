@@ -1,4 +1,5 @@
 'use strict';
+const { sameOpenProjectDuration } = require('./openProjectDurations');
 
 // #2698: List Sync's write-back to GitLab (syncSource.writeBack). Before a
 // GitLab list is synced, what members changed on its cards in WeKan goes to
@@ -136,10 +137,11 @@ function planTaskTextWriteBack({ tasks, cards, fields, timeMappings = {} }) {
       body.spentTime = card.spentTime;
     }
     for (const [field, mapping] of Object.entries(timeMappings)) {
+      const same = field === 'duration' ? sameOpenProjectDuration : (a, b) => a === b;
       if (selected.has(field) && Object.hasOwn(baseline, field) &&
-          baseline[`${field}Mapping`] === mapping.identity && task[field] === baseline[field] &&
+          baseline[`${field}Mapping`] === mapping.identity && same(task[field], baseline[field]) &&
           card[field] !== undefined && (mapping.unit !== 'boolean' || typeof card[field] === 'boolean') &&
-          card[field] !== baseline[field]) body[field] = card[field];
+          !same(card[field], baseline[field])) body[field] = card[field];
     }
     if (Object.keys(body).length) writes.push({ card, body });
   }

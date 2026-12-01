@@ -242,6 +242,7 @@ test.beforeAll(async () => {
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
         }
+        if (body.duration === 'P2D') writablePackage.duration = 'PT48H';
         writablePackage.lockVersion++;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(writablePackage));
@@ -929,7 +930,8 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
       body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04', estimatedTime: 'PT5400S', remainingTime: null, storyPoints: null, scheduleManually: false, ignoreNonWorkingDays: false, duration: 'P2D' },
       authorization: `Basic ${Buffer.from('apikey:fixture').toString('base64')}`,
     }]);
-    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null, estimate: null, scheduleManually: false, ignoreNonWorkingDays: false, duration: 'P2D' });
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null, estimate: null, scheduleManually: false, ignoreNonWorkingDays: false, duration: 'PT48H' });
+    expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fields[5]._id, value: 'PT48H' });
     expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
