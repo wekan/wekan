@@ -149,3 +149,15 @@ activity history. Do a full refresh if the previous sync predates that history.
 These GET responses and the existing list and swimlane card collections
 return an `ETag`. Send its value in `If-None-Match` on a subsequent request to
 the same URL to receive HTTP 304 when the response is unchanged.
+
+## Per-assignee effort
+
+A board with per-assignee estimates enabled includes `assigneeEffort` in card
+and card-list responses. It contains the board's `unit` (`hours` or `days`),
+an `assignees` array with `userId`, `estimated` and `remaining`, and `totals`
+with the two sums. A day represents eight hours.
+
+Send `PUT /api/boards/:boardId/cards/:cardId/assignee-effort/:assigneeId`
+with `{"estimated":15,"remaining":4}` in the board's unit, or
+`{"clear":true}` to clear the row. The person must be assigned to the card.
+The board chooses which users with card write access can save an entry.

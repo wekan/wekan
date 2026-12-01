@@ -344,11 +344,18 @@ function computeWorkload(input) {
       }
       continue;
     }
-    const perPersonHours = hours === null ? 0 : hours / carriers.length;
+    const effort = new Map((card.assigneeEffortRows || []).map(row => [row.userId, row.remainingHours]));
+    const allCarriers = cardPeople(card);
+    const explicitHours = [...effort.values()].reduce((total, value) => total + value, 0);
+    const fallbackCount = allCarriers.filter(id => !effort.has(id)).length;
+    const fallbackHours = effort.size && fallbackCount
+      ? Math.max((hours ?? 0) - explicitHours, 0) / fallbackCount
+      : (hours ?? 0) / carriers.length;
     const perPersonPoints = points === null ? 0 : points / carriers.length;
     for (const userId of carriers) {
       const row = people.get(userId);
-      if (hours === null && points === null) { row.unestimatedCards += 1; continue; }
+      if (!effort.has(userId) && hours === null && points === null) { row.unestimatedCards += 1; continue; }
+      const perPersonHours = effort.get(userId) ?? fallbackHours;
       if (!span) { row.unscheduledHours += perPersonHours; row.unscheduledPoints += perPersonPoints; continue; }
       if (span.overdue) row.overdueCards += 1;
       // Spread over the days of the span the person works, in proportion to

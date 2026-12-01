@@ -31,6 +31,7 @@ const {
   computeWorkload, normalizeCapacity, normalizeAbsence, normalizeHoliday, normalizeAllocation, capacityOf,
   parseDay, addDays, dayKey, weekStart, MAX_WEEKS,
 } = require('/models/lib/workload');
+const { activeAssigneeEffort } = require('/models/lib/assigneeEffort');
 const { DEFAULT_SCRUM_SETTINGS, getCardEstimate } = require('/models/lib/scrum');
 const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
 import { featureOnFor } from '/server/lib/assistGate';
@@ -80,7 +81,7 @@ async function reportBoards(userId, { allBoards, boardIds }, isAdmin) {
   if (!(allBoards && isAdmin)) selector.members = { $elemMatch: { userId, isActive: true } };
   if (boardIds && boardIds.length) selector._id = { $in: boardIds };
   const boards = await Boards.find(selector, {
-    fields: { _id: 1, title: 1, slug: 1, members: 1, scrum: 1, archived: 1, type: 1 },
+    fields: { _id: 1, title: 1, slug: 1, members: 1, scrum: 1, assigneeEffortSettings: 1, archived: 1, type: 1 },
     limit: MAX_BOARDS,
   }).fetchAsync();
   // On a board where the viewer may only see the cards assigned to them, the
@@ -141,7 +142,7 @@ Meteor.methods({
     const cardOptions = {
       fields: {
         _id: 1, boardId: 1, title: 1, assignees: 1, members: 1, startAt: 1, receivedAt: 1, dueAt: 1, endAt: 1,
-        dueComplete: 1, archived: 1, estimatedHours: 1, spentTime: 1, poker: 1, customFields: 1,
+        dueComplete: 1, archived: 1, estimatedHours: 1, spentTime: 1, assigneeEffort: 1, poker: 1, customFields: 1,
       },
       limit: MAX_CARDS + 1,
     };
@@ -152,6 +153,7 @@ Meteor.methods({
     const truncatedCards = carried.length > MAX_CARDS || unassigned.length > MAX_CARDS;
 
     const settingsByBoard = new Map(boards.map(b => [b._id, { ...DEFAULT_SCRUM_SETTINGS, ...(b.scrum || {}) }]));
+    const effortBoards = new Set(boards.filter(board => board.assigneeEffortSettings?.enabled).map(board => board._id));
     const units = new Set();
     const inputCards = cards.slice(0, MAX_CARDS).map(card => {
       const settings = settingsByBoard.get(card.boardId);
@@ -168,7 +170,10 @@ Meteor.methods({
           }
         }
       }
-      return { ...card, estimatedHours, points, customFields: undefined, poker: undefined };
+      return {
+        ...card, estimatedHours, points, customFields: undefined, poker: undefined,
+        assigneeEffortRows: effortBoards.has(card.boardId) ? activeAssigneeEffort(card) : [],
+      };
     });
 
     // The time logged in the weeks, on these boards, for utilization; billable

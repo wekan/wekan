@@ -556,6 +556,7 @@ import '/server/moveBoardObjects';
 import '/server/scrum';
 // Workload and capacity (docs/Features/Workload/README.md).
 import '/server/workload';
+import '/server/assigneeEffort';
 // Budget and billing (docs/Features/Billing/README.md).
 import '/server/billing';
 // Board View / Shop: Board Settings / Shop and the orders (models/lib/shop.js).

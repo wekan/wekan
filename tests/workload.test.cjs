@@ -293,3 +293,15 @@ test('a refresh after a save keeps the planning form (the spinner is only for th
 });
 
 console.log(`\nworkload: ${passed} tests passed`);
+
+test('load: explicit remaining effort follows each person, including zero and filtered reports', () => {
+  const people = [{ userId: 'a' }, { userId: 'b' }, { userId: 'c' }];
+  const card = {
+    _id: 'c1', assignees: ['a', 'b', 'c'], dueAt: MON, estimatedHours: 40,
+    assigneeEffortRows: [{ userId: 'a', remainingHours: 32 }, { userId: 'b', remainingHours: 0 }],
+  };
+  const report = W.computeWorkload(base({ people, cards: [card] }));
+  assert.deepEqual(['a', 'b', 'c'].map(userId => week(report, userId).loadHours), [32, 0, 8]);
+  const filtered = W.computeWorkload(base({ people: [people[2]], cards: [card] }));
+  assert.equal(week(filtered, 'c').loadHours, 8);
+});

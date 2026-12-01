@@ -82,6 +82,7 @@ const Boards = new Mongo.Collection('boards');
 Boards.attachSchema(
   new SimpleSchema({
     // Scrum metadata is optional and hidden by default; only validated methods write it.
+    assigneeEffortSettings: { type: Object, optional: true, blackbox: true },
     scrum: { type: Object, optional: true, blackbox: true },
     scrumRevision: { type: Number, optional: true, min: 0 },
     scrumImportLosses: { type: Array, optional: true },
@@ -3818,9 +3819,9 @@ export default Boards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Boards.deny({
-    insert(userId, doc) { return doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.scrumImportLosses !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffortSettings !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.scrumImportLosses !== undefined; },
     update(userId, doc, fields) {
-      return fields.some(field => field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision' || field === 'scrumImportLosses' || field.startsWith('scrumImportLosses.'));
+      return fields.some(field => field === 'assigneeEffortSettings' || field.startsWith('assigneeEffortSettings.') || field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision' || field === 'scrumImportLosses' || field.startsWith('scrumImportLosses.'));
     },
   });
 }

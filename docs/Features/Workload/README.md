@@ -40,6 +40,16 @@ before anybody is named.
    with a headcount for a placeholder, a percent and a period. An administrator
    adds **Public holidays** (**Add public holiday**).
 
+### Estimate work per assignee
+
+A board admin can enable assignee estimates in **Board Settings → Card**,
+choose hours or eight-hour days, and set editing access to the assignee,
+board admins, or all board members with write access. Open a card and enter
+each person's estimate and remaining effort in **Set Estimation**. The card
+shows the sums, and Workload uses each person's remaining effort, including
+an explicit zero. Where an assignee has no entry, Workload can distribute
+the balance of the general card estimate among the assignees without entries.
+
 ### What is counted
 
 - **Hours.** Each card can have **Estimated hours**, set in the card's *Time*

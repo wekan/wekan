@@ -1,0 +1,44 @@
+template(name="assigneeEffortBoardSettings")
+  if allowed
+    form.js-assignee-effort-settings
+      h3 {{_ 'set-estimation'}}
+      label
+        input(name="enabled" type="checkbox" checked=settings.enabled)
+        |  {{_ 'assignees'}}
+      label
+        | {{_ 'scrum-estimate-unit'}}
+        select(name="unit")
+          option(value="hours" selected="{{$eq settings.unit 'hours'}}") {{_ 'hours'}}
+          option(value="days" selected="{{$eq settings.unit 'days'}}") {{_ 'days'}}
+      label
+        | {{_ 'edit'}}
+        select(name="writers")
+          option(value="self" selected="{{$eq settings.writers 'self'}}") {{_ 'assignee'}}
+          option(value="admins" selected="{{$eq settings.writers 'admins'}}") {{_ 'board-admin'}}
+          option(value="members" selected="{{$eq settings.writers 'members'}}") {{_ 'all-board-members'}}
+      if error
+        p.warning(role="alert")= error
+      button.primary(type="submit" disabled=busy) {{_ 'save'}}
+
+template(name="assigneeEffortEditor")
+  with effort
+    section.card-details-section.assignee-effort
+      h3 {{_ 'set-estimation'}}
+      p
+        | {{_ 'scrum-estimate'}} {{estimated}} {{unit}}
+        |  · {{_ 'estimated-time-remaining'}} {{remaining}} {{unit}}
+      each row in rows
+        form.js-assignee-effort-row(data-assignee-id=row.id)
+          strong= row.name
+          label
+            | {{_ 'scrum-estimate'}} ({{unit}})
+            input(type="number" name="estimated" min="0" step="any" value=row.estimated required disabled=row.readOnly)
+          label
+            | {{_ 'estimated-time-remaining'}} ({{unit}})
+            input(type="number" name="remaining" min="0" step="any" value=row.remaining required disabled=row.readOnly)
+          if row.editable
+            button.primary(type="submit" disabled=busy) {{_ 'save'}}
+            if row.hasValues
+              button(type="submit" value="clear" formnovalidate disabled=busy) {{_ 'delete'}}
+      if error
+        p.warning(role="alert")= error

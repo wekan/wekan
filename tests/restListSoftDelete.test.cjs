@@ -22,6 +22,7 @@ const context = {
   Authentication: { checkBoardAccess: async () => {} },
   ReactiveCache: {
     getLists: find,
+    getBoard: () => ({}),
     getList: selector => find(selector)[0],
     getCards: find,
     getCard: selector => find(selector)[0],
@@ -31,6 +32,8 @@ const context = {
   cardWithChecklists: card => card,
   restCardListItem: card => card,
   restCardRelatedCounts: () => new Map(),
+  restAssigneeEffort: () => ({}),
+  restCardWithAssigneeEffort: card => card,
 };
 
 for (const [file, names] of [

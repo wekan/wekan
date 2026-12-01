@@ -738,6 +738,7 @@ body.sidebar-resizing-active {
 /* Keep native filter controls visible despite the application's custom inputs. */
 .filter-native-choice input[type="checkbox"],
 .filter-native-choice input[type="radio"],
+.js-assignee-effort-settings input[type="checkbox"],
 .js-card-date-range input[type="checkbox"] {
   display: inline-block;
   visibility: visible;

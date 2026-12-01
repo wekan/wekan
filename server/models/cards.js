@@ -1,3 +1,4 @@
+import { restAssigneeEffort, restCardWithAssigneeEffort } from '/server/lib/assigneeEffort';
 import { parseModifiedSince, removedBoardCardIds } from '/server/lib/restBoardCardChanges';
 import { restCardRelatedCounts } from '/server/lib/restCardRelatedCounts';
 import { cardWithChecklists } from '/server/lib/checklistDeadlines';
@@ -1471,11 +1472,14 @@ WebApp.handlers.get(
       },
       { sort: ['sort'] },
     );
+    const board = await ReactiveCache.getBoard(paramBoardId);
     const relatedCounts = await restCardRelatedCounts(cards);
     sendJsonResult(res, {
       code: 200,
       etag: true,
-      data: cards.map(doc => ({ ...restCardListItem(doc, 'swimlane'), ...relatedCounts.get(doc._id) })),
+      data: cards.map(doc => ({
+        ...restCardListItem(doc, 'swimlane'), ...relatedCounts.get(doc._id), ...restAssigneeEffort(doc, board),
+      })),
     });
   },
 );
@@ -1508,11 +1512,14 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(r
     },
     { sort: ['sort'] },
   );
+  const board = await ReactiveCache.getBoard(paramBoardId);
   const relatedCounts = await restCardRelatedCounts(cards);
   sendJsonResult(res, {
     code: 200,
     etag: true,
-    data: cards.map(doc => ({ ...restCardListItem(doc, 'list'), ...relatedCounts.get(doc._id) })),
+    data: cards.map(doc => ({
+      ...restCardListItem(doc, 'list'), ...relatedCounts.get(doc._id), ...restAssigneeEffort(doc, board),
+    })),
   });
 });
 
@@ -1534,6 +1541,7 @@ WebApp.handlers.get('/api/boards/:boardId/cards', async function(req, res) {
     ReactiveCache.getCards(selector, { sort: { sort: 1, _id: 1 } }),
     since ? removedBoardCardIds(ReactiveCache, boardId, since) : [],
   ]);
+  const board = await ReactiveCache.getBoard(boardId);
   const relatedCounts = await restCardRelatedCounts(cards);
   const items = cards.map(doc => ({
     ...restCardListItem(doc, 'list'),
@@ -1541,6 +1549,7 @@ WebApp.handlers.get('/api/boards/:boardId/cards', async function(req, res) {
     createdAt: doc.createdAt,
     userId: doc.userId,
     ...relatedCounts.get(doc._id),
+    ...restAssigneeEffort(doc, board),
   }));
   const present = new Set(items.map(item => item._id));
   return sendJsonResult(res, {
@@ -1563,7 +1572,7 @@ WebApp.handlers.get('/api/cards/:cardId', async function(req, res) {
   await Authentication.checkBoardAccess(req.userId, card.boardId);
   sendJsonResult(res, {
     code: 200,
-    data: await cardWithChecklists(card, ReactiveCache),
+    data: await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)),
   });
 });
 
@@ -1590,7 +1599,7 @@ WebApp.handlers.get(
     }
     sendJsonResult(res, {
       code: 200,
-      data: await cardWithChecklists(card, ReactiveCache),
+      data: await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)),
     });
   },
 );

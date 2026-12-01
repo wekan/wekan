@@ -165,6 +165,7 @@ template(name="cardDetails")
     .card-details-left
 
       .card-details-items
+        +assigneeEffortEditor(cardId=_id)
         //- ONE SECTION MODEL (2026-10-28): the opened card draws Card Settings'
           sections (models/lib/cardSettingsSections.js) in the board's
           `cardSettingsSectionOrder` - the order Card Settings' Card pane shows
