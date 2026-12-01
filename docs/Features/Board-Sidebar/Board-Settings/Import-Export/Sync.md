@@ -140,7 +140,12 @@ and description changes on active tasks. Use an OAuth token with the
 mirrors task notes and can include links that Google manages separately.
 Keep those source links in the description when editing the notes.
 Select **Due date** to synchronize the UTC calendar day. Google Tasks
-stores a date without a time of day.
+stores a date without a time of day. Select **Subtasks** to synchronize
+child tasks as cards with their own notes and dates. WeKan links each
+child to its synced parent and updates links when they change in Google
+Tasks. Disabling **Subtasks** preserves the child cards already synced.
+With write-back enabled, selected text and dates can be written back on
+child cards as on other cards.
 The separate archive and restore option completes tasks when a member
 archives the card and reopens a task that WeKan completed. An archive
 applied by List Sync stays local.

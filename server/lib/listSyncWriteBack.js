@@ -228,7 +228,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       targets.set(task.id, { listId: taskList.id, task });
     }
   }
-  const { tasks } = parseGoogleTasksApi(raw);
+  const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks') });
   const syncDue = source.fields?.includes('dueDate');
   if (syncDue) {
     for (const { task } of targets.values()) {

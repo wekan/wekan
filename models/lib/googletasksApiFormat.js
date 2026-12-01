@@ -42,7 +42,7 @@ function readInput(input) {
   return input;
 }
 
-export function parseGoogleTasksApi(input) {
+export function parseGoogleTasksApi(input, { syncSubtasks = false } = {}) {
   const data = readInput(input);
   if (!isObject(data) || data.googletasks !== true || !Array.isArray(data.lists)) {
     throw new Error('Google Tasks data must be an object with googletasks: true and a lists array');
@@ -76,13 +76,13 @@ export function parseGoogleTasksApi(input) {
     const ids = new Set(items.map(({ task }) => text(task.id)).filter(Boolean));
     const isSubtask = ({ task }) => text(task.parent) && ids.has(text(task.parent)) && text(task.parent) !== text(task.id);
     const children = new Map();
-    items.filter(isSubtask).sort((a, b) => byPosition(a.task, b.task)).forEach(item => {
+    if (!syncSubtasks) items.filter(isSubtask).sort((a, b) => byPosition(a.task, b.task)).forEach(item => {
       const parent = text(item.task.parent);
       if (!children.has(parent)) children.set(parent, []);
       children.get(parent).push(item);
     });
 
-    items.filter(item => !isSubtask(item)).sort((a, b) => byPosition(a.task, b.task)).forEach(({ task, at: taskAt }) => {
+    items.filter(item => syncSubtasks || !isSubtask(item)).sort((a, b) => byPosition(a.task, b.task)).forEach(({ task, at: taskAt }) => {
       const card = {
         title: text(task.title).trim() || 'Untitled',
         description: [text(task.notes), ...linkLines(task.links)].filter(Boolean).join('\n'),
@@ -91,8 +91,11 @@ export function parseGoogleTasksApi(input) {
       };
       // The task's id: what List Sync matches its card by (models/lib/apiSyncSources.js).
       if (text(task.id)) { card.ref = text(task.id); card.externalId = card.ref; }
-      if (text(task.parent)) {
-        unsupported.push({ path: `${taskAt}/parent`, reason: `the parent of Google task "${card.title}" is not in the data; it is imported as its own card` });
+      if (syncSubtasks && (isSubtask({ task }) || task.parent == null)) {
+        card.parent_ref = text(task.parent) || null;
+      }
+      if (text(task.parent) && (!syncSubtasks || !isSubtask({ task }))) {
+        unsupported.push({ path: `${taskAt}/parent`, reason: `the parent of Google task "${card.title}" is not in the data; it is kept as its own card` });
       }
       const due = dueDate(task.due);
       if (due) card.date_due = due;

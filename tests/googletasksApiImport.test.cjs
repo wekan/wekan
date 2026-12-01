@@ -264,3 +264,23 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
+
+require('node:test').test('Google Tasks List Sync keeps child task IDs and details when subtasks are selected', async () => {
+  const { parseGoogleTasksApi } = await import('../models/lib/googletasksApiFormat.js');
+  const { listSyncFields } = require('../models/lib/apiSyncSources');
+  const raw = { googletasks: true, lists: [{ id: 'list', title: 'Tasks', tasks: [
+    { id: 'parent', title: 'Parent' },
+    { id: 'child', title: 'Child', parent: 'parent', notes: 'Keep my notes', due: '2026-12-01T00:00:00Z' },
+    { id: 'orphan', title: 'Orphan', parent: 'missing' },
+  ] }] };
+  assert.ok(listSyncFields('googletasks').includes('subtasks'));
+  const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: true });
+  assert.deepEqual(tasks.map(task => [task.externalId, task.parent_ref]),
+    [['parent', null], ['child', 'parent'], ['orphan', undefined]]);
+  assert.equal(tasks[1].description, 'Keep my notes');
+  assert.equal(tasks[1].date_due, '2026-12-01T00:00:00.000Z');
+  assert.equal(tasks[0].checklists, undefined);
+  const original = parseGoogleTasksApi(raw).tasks;
+  assert.equal(original.some(task => task.externalId === 'child'), false);
+  assert.equal(original[0].checklists[0].items[0].title, 'Child');
+});
