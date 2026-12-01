@@ -2168,6 +2168,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f9dbb80cfbb75bacbcb66613fc5b84a137f990c6">Preserve component IDs and descriptions on board labels</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira imports retain component IDs and descriptions.
+Card label tooltips show the description, and full-board Jira JSON export
+preserves the metadata for reimport.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2c6bb622ef2740f8e3e5262edfee082fe0b73e04">Round-trip Jira sprint definitions and assignments</a>. Thanks to xet7.</summary>
 
 With Scrum selected, full-board Jira JSON export includes planned and
