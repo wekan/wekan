@@ -116,7 +116,10 @@ This release adds the following new features:
 
 With Custom Fields selected, board administrators can refresh available
 OpenProject hierarchy choices and metadata in matching board dropdowns.
-WeKan keeps local option IDs, display labels, and card selections.
+WeKan keeps local option IDs and display labels. Matching card fields
+follow explicit OpenProject selections and clears. Missing or unmatched
+choices leave the card value in place.
+[Selection sync](https://github.com/wekan/wekan/commit/dd31661fb033570d1fe382ef703a8831f99e6717).
 
 </details>
 
