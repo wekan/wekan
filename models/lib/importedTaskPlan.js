@@ -125,6 +125,7 @@ export function importedComment(comment, members = {}) {
     userId,
     createdAt: importedDate(comment.date),
     ...(detailLengths.length ? { openProjectActivityDetailLengths: detailLengths } : {}),
+    ...(comment.openProjectJournal ? { openProjectJournal: comment.openProjectJournal } : {}),
     ...(reactions.length ? { reactions } : {}),
     ...(unknown ? { reactionsUnknown: unknown } : {}),
     ...(unmapped ? { reactionsUnmapped: unmapped } : {}),

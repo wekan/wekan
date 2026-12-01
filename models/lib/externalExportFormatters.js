@@ -13,7 +13,7 @@
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -136,6 +136,21 @@ function jiraWorklogs(item) {
 
 function openProjectActivity(comment) {
   const original = typeof comment.text === 'string' ? comment.text : '';
+  const journal = comment.openProjectJournal;
+  if (journal?.details?.length) {
+    const raw = journal.comment || '';
+    // Keep an independently edited local note intact.
+    if (matchesOpenProjectJournalText(original, journal)) {
+      const id = Number(journal.id);
+      return {
+        _type: raw ? 'Activity::Comment' : 'Activity',
+        ...(Number.isSafeInteger(id) && id > 0 ? { id } : {}),
+        comment: { raw }, createdAt: comment.date,
+        _links: { user: { title: comment.includeJournalAuthor === false ? undefined : journal.author || comment.author } },
+        details: journal.details.map(detail => ({ format: 'custom', raw: detail })),
+      };
+    }
+  }
   const lengths = list(comment.openProjectActivityDetailLengths);
   const heading = OPENPROJECT_ACTIVITY_HEADING;
   const details = [];

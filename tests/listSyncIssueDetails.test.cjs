@@ -137,3 +137,15 @@ test('OpenProject repairs missing detail boundaries and clears them when the sou
 });
 
 console.log(`# ${passed} passed`);
+
+test('OpenProject journal metadata backfills, updates and clears with the source note', () => {
+  const prior = { _id: 'note', syncCommentId: '4', text: 'Public note' };
+  const journal = { id: '4', comment: 'Public note', details: ['Changed status'] };
+  const task = { comments: [{ externalId: 4, text: prior.text, openProjectJournal: journal }] };
+  assert.deepStrictEqual(d.planIssueComments(task, [prior], 'openproject').updateComments,
+    [{ _id: 'note', text: prior.text, openProjectJournal: journal }]);
+  const stored = { ...prior, openProjectJournal: { details: journal.details, comment: journal.comment, id: journal.id } };
+  assert.deepStrictEqual(d.planIssueComments(task, [stored], 'openproject').updateComments, []);
+  assert.deepStrictEqual(d.planIssueComments({ comments: [{ externalId: 4, text: prior.text }] },
+    [stored], 'openproject').updateComments, [{ _id: 'note', text: prior.text, openProjectJournal: null }]);
+});

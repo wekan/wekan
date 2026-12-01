@@ -128,8 +128,17 @@ function planIssueComments(task, comments = [], sourceType) {
     const detailsChanged = sourceType === 'openproject' &&
       JSON.stringify(existing?.openProjectActivityDetailLengths || []) !== JSON.stringify(detailLengths);
     const details = detailLengths.length || detailsChanged ? { openProjectActivityDetailLengths: detailLengths } : {};
-    if (!existing) insertComments.push({ syncCommentId: String(comment.externalId), text, date: comment.date, ...details });
-    else if (existing.text !== text || detailsChanged) updateComments.push({ _id: existing._id, text, ...details });
+    const journal = sourceType === 'openproject' ? comment.openProjectJournal : undefined;
+    const priorJournal = existing?.openProjectJournal;
+    const journalChanged = sourceType === 'openproject' && (
+      !!priorJournal !== !!journal || priorJournal?.id !== journal?.id || priorJournal?.author !== journal?.author ||
+      (priorJournal?.comment || '') !== (journal?.comment || '') ||
+      JSON.stringify(priorJournal?.details || []) !== JSON.stringify(journal?.details || [])
+    );
+    if (!existing) insertComments.push({ syncCommentId: String(comment.externalId), text, date: comment.date, ...details,
+      ...(journal ? { openProjectJournal: journal } : {}) });
+    else if (existing.text !== text || detailsChanged || journalChanged) updateComments.push({ _id: existing._id, text, ...details,
+      ...(journalChanged ? { openProjectJournal: journal || null } : {}) });
   }
 
   const owned = MIRRORED_COMMENT_IDS[sourceType];

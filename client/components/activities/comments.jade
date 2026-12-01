@@ -49,8 +49,22 @@ template(name="comment")
             i.fa.fa-times-thin
       else
         .comment-text
-          +viewer
-            = text
+          with visibleOpenProjectJournal
+            if comment
+              +viewer
+                = comment
+            details.openproject-journal(open)
+              summary OpenProject · {{_ 'activity'}}
+              if author
+                span.openproject-journal-author {{author}}
+              ul
+                each details
+                  li
+                    +viewer
+                      = this
+          else
+            +viewer
+              = text
         +commentReactions(reactions=reactions commentId=_id)
         span(title=createdAt).comment-meta
           //- Issue #4757: the timestamp is a real permalink (card URL +

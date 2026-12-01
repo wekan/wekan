@@ -173,7 +173,12 @@ function commentPermalinkFor(comment) {
   return url ? `${url}#comment-${comment._id}` : '';
 }
 
+const { matchesOpenProjectJournalText } = require('/models/lib/openProjectDurations');
+
 Template.comment.helpers({
+  visibleOpenProjectJournal() {
+    return matchesOpenProjectJournalText(this.text, this.openProjectJournal) ? this.openProjectJournal : null;
+  },
   // The element id `comments.jade` anchors this comment to, so a permalink's
   // `#comment-<id>` fragment has something to scroll to.
   commentDomId() {

@@ -1279,7 +1279,11 @@ test('OpenProject List Sync mirrors public comments and journal changes by activ
     expect(original).toMatchObject({ syncCommentId: '91', text: 'Public note' });
     expect(comments().find(comment => comment.syncCommentId === '93')).toMatchObject({
       text: '**OpenProject activity**\n\nStatus changed', openProjectActivityDetailLengths: [14],
+      openProjectJournal: { id: '93', details: ['Status changed'] },
     });
+    await page.evaluate(() => Popup.close());
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${cardId}`);
+    await expect(page.locator('.openproject-journal li')).toContainText('Status changed');
     const exported = await request.get(`/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
     const { _embedded: { elements } } = await exported.json();

@@ -69,7 +69,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }, { jiraCommentDeliveryId: { $exists: true } },
       { openProjectSentCommentId: { $exists: true } }] },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, jiraCommentDeliveryId: 1,
-      openProjectSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1 } }).fetchAsync() : [];
+      openProjectSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync() : [];
   const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
@@ -122,6 +122,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       await CardComments.insertAsync({
         boardId: list.boardId, cardId: card._id, text: comment.text, userId: actorId, syncCommentId: comment.syncCommentId,
         createdAt,
+        ...(comment.openProjectJournal ? { openProjectJournal: comment.openProjectJournal } : {}),
         ...(comment.openProjectActivityDetailLengths?.length ? {
           openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths,
         } : {}),
@@ -139,10 +140,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           _id: previous._id, boardId: list.boardId, cardId: card._id, syncCommentId: previous.syncCommentId, text: previous.text,
           ...(source.type === 'openproject' ? {
             openProjectActivityDetailLengths: previous.openProjectActivityDetailLengths ?? { $exists: false },
+            openProjectJournal: previous.openProjectJournal ? { $eq: previous.openProjectJournal } : { $exists: false },
           } : {}),
         }, { $set: { text: comment.text, ...(comment.openProjectActivityDetailLengths ? {
           openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths,
-        } : {}) } });
+        } : {}), ...(comment.openProjectJournal ? { openProjectJournal: comment.openProjectJournal } : {}) },
+        ...(comment.openProjectJournal === null ? { $unset: { openProjectJournal: '' } } : {}) });
         continue;
       }
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });

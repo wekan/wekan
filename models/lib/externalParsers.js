@@ -445,21 +445,28 @@ function embeddedElements(owner, key) {
   return (value && Array.isArray(value.elements) && value.elements) || [];
 }
 
-function openProjectActivityNotes(workPackage) {
+function openProjectJournal(workPackage) {
   return embeddedElements(workPackage, 'activities').flatMap(activity => {
     if (!activity || (activity.internal !== undefined && activity.internal !== false)) return [];
     const comment = typeof activity.comment?.raw === 'string' && activity.comment.raw.trim() ? activity.comment.raw : '';
     const details = Array.isArray(activity.details) ? activity.details
       .map(detail => typeof detail?.raw === 'string' ? detail.raw.trim() : '').filter(Boolean) : [];
-    const changes = details.length ? [OPENPROJECT_ACTIVITY_HEADING, ...details].join('\n\n') : '';
-    if (!comment && !changes) return [];
+    if (!comment && !details.length) return [];
     return [{
-      text: [comment, changes].filter(Boolean).join('\n\n'),
-      author: halTitle(activity._links?.user), date: activity.createdAt,
-      ...(details.length ? { openProjectActivityDetails: details } : {}),
+      comment, details, author: halTitle(activity._links?.user), date: activity.createdAt,
       ...(Number.isSafeInteger(activity.id) && activity.id > 0 ? { externalId: activity.id } : {}),
     }];
   });
+}
+
+function openProjectActivityNotes(journal) {
+  return journal.map(({ comment, details, author, date, externalId }) => ({
+    text: [comment, details.length ? [OPENPROJECT_ACTIVITY_HEADING, ...details].join('\n\n') : ''].filter(Boolean).join('\n\n'),
+    author, date,
+    ...(details.length ? { openProjectActivityDetails: details,
+      openProjectJournal: { ...(comment ? { comment } : {}), details, ...(externalId ? { id: String(externalId) } : {}), ...(author ? { author } : {}) } } : {}),
+    ...(externalId ? { externalId } : {}),
+  }));
 }
 
 const OPENPROJECT_RELATIONS = {
@@ -634,6 +641,7 @@ export function parseOpenProject(data) {
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
       ...observedLabels,
     ].filter(Boolean);
+    const journal = openProjectJournal(wp);
     return {
       ...(files.length ? { attachments: files } : {}),
       // The work package's id: what List Sync matches a card by.
@@ -660,7 +668,7 @@ export function parseOpenProject(data) {
       custom_fields: { ...custom },
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(watchers.length ? { watchers } : {}),
-      comments: openProjectActivityNotes(wp),
+      comments: openProjectActivityNotes(journal),
     };
   });
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);

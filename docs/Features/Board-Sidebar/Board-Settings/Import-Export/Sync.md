@@ -55,6 +55,11 @@ The Jira votes count has its own setting, and WeKan votes stay independent.
 A confirmed empty voter list clears the names. An unavailable or incomplete
 list leaves the previous names in place.
 
+For OpenProject, **Comments** also mirrors public journal changes. On the
+card, each journal groups its field changes under **OpenProject · Activity**.
+An OpenProject JSON export keeps those changes and the accompanying note
+in separate fields.
+
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
 posted under the configured OpenProject credential. Changing the activity
