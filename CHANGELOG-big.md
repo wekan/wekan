@@ -1656,6 +1656,15 @@ the description, and edits on both sides remain Sync conflicts.
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c789d7b9df9a6ae15d2286cd46950d91183bb9d9">Write parent task changes back</a>. Thanks to xet7.</summary>
+
+With Subtasks and write-back enabled, List Sync can move a task to one
+mapped parent in its Google Tasks list or back to the top level. Sync
+checks the last agreed parent before sending a move.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/eb2d6fd0dd86c29af71f47c0ac00847a66686943">Apply sibling order in List Sync</a>. Thanks to xet7.</summary>
 
 Select Sort to arrange synced siblings in the same source list and
