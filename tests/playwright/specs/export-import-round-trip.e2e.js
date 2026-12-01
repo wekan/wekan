@@ -184,7 +184,7 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 
 test('OpenProject work package values survive import and export', async ({ request, user }) => {
   const source = {
-    id: 24, subject: 'OpenProject totals', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
+    id: 24, subject: 'OpenProject totals', updatedAt: '2028-02-29T13:14:15.123456+02:00', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
@@ -204,6 +204,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     ]));
     expect(values).toMatchObject({
       'OpenProject scheduled duration': 'P2D',
+      'OpenProject last updated': source.updatedAt,
       'OpenProject manual scheduling': false, 'OpenProject allow non-working days': true,
       'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
@@ -212,16 +213,23 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(card.dueAt).toBe('2028-03-04T00:00:00.000Z');
     expect(values['Derived start date']).toBe('2028-02-29T00:00:00.000Z');
     expect(values['Derived due date']).toBe('2028-03-02T00:00:00.000Z');
+    db.updateOne('cards', { _id: card._id }, { $set: { modifiedAt: new Date('2029-01-01T00:00:00Z') } });
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
     const { _embedded: { elements } } = await exported.json();
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
-      scheduleManually: false, ignoreNonWorkingDays: true, duration: 'P2D',
+      scheduleManually: false, ignoreNonWorkingDays: true, duration: 'P2D', updatedAt: source.updatedAt,
       estimatedTime: 'PT3601S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     });
+    const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
+    expect(datesOnly.status()).toBe(200);
+    expect((await datesOnly.json())._embedded.elements[0].updatedAt).toBe(source.updatedAt);
+    const customOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);
+    expect(customOnly.status()).toBe(200);
+    expect((await customOnly.json())._embedded.elements[0]).not.toHaveProperty('updatedAt');
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });
     db.cleanup({ boardIds: [boardId] });

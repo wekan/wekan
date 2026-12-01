@@ -191,7 +191,7 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.equal(task.date_modified, undefined);
   const [dates] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['dates'], 'openproject')).tasks;
   assert.equal(dates.date_modified, '2026-11-29T12:00:00Z');
-  assert.deepEqual(dates.custom_fields, {});
+  assert.deepEqual(dates.custom_fields, { 'OpenProject last updated': dates.date_modified });
   const [custom] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['custom-fields'], 'openproject')).tasks;
   assert.equal(custom.date_modified, undefined);
   assert.equal(custom.custom_fields['Derived start date'], '2026-11-28');

@@ -3,6 +3,7 @@ import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters'
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
+const { OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -115,10 +116,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       { fields: { _id: 1, name: 1, size: 1, type: 1, 'meta.cardId': 1 } }) : [];
   const checklistItems = checklists.length
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
-  const definitions = want('custom-fields')
-    ? (await ReactiveCache.getCustomFields({ boardIds: boardId }))
+  const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
+  const timestampField = { name: OPENPROJECT_TEXT_FIELDS.updatedAt.name, type: 'text' };
+  const definitions = want('custom-fields') || wantsOpenProjectTimestamp
+    ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? timestampField : {}) }))
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
+      .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
+        d.name !== timestampField.name || d.type !== timestampField.type)
     : [];
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {

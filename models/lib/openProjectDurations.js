@@ -42,6 +42,19 @@ function validOpenProjectScheduledDuration(value) {
     Number.isFinite(isoDurationHours(value, 3600));
 }
 
+const { isCalendarDate } = require('./listSyncIssueDueDates');
+
+function validOpenProjectUpdatedAt(value) {
+  return typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+
+const OPENPROJECT_TEXT_FIELDS = {
+  duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
+  updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectUpdatedAt },
+};
+
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
 
 const OPENPROJECT_BOOLEAN_FIELDS = {
@@ -69,5 +82,4 @@ function validOpenProjectWorkValue(value, duration) {
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_SCHEDULED_DURATION,
-  validOpenProjectScheduledDuration, isoDurationHours, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue };

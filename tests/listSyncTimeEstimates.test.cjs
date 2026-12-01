@@ -194,6 +194,7 @@ test('OpenProject scheduled duration preserves calendar units and explicit clear
     { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
   const task = parse({ duration: 'P2D' });
   assert.equal(task.duration, 'P2D');
+  assert.equal(mappings.duration.identity, JSON.stringify(['schedule', 'duration', 'duration']));
   assert.equal(time.syncTimeBaseline(task, mappings).duration, 'P2D');
   const written = time.syncValueChanges({ duration: task.duration }, {}, null, mappings);
   assert.deepEqual(time.cardSyncTimes(written, mappings), { duration: 'P2D' });
@@ -201,4 +202,21 @@ test('OpenProject scheduled duration preserves calendar units and explicit clear
     { customFields: [] });
   assert.equal(parse({}).duration, undefined);
   assert.throws(() => parse({ duration: 'P2DT' }), /Invalid OpenProject scheduled duration/);
+});
+
+
+test('OpenProject source modification timestamps mirror without changing the local card date', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['updatedAt'] }, [
+    { _id: 'changed', name: 'OpenProject last updated', type: 'text' },
+  ]);
+  const parse = row => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
+  const updatedAt = '2028-02-29T13:14:15.123456+02:00';
+  const task = parse({ updatedAt });
+  assert.equal(time.syncTimeBaseline(task, mappings).updatedAt, updatedAt);
+  const changes = time.syncValueChanges({ updatedAt: task.updatedAt }, {}, null, mappings);
+  assert.deepEqual(changes, { customFields: [{ _id: 'changed', value: updatedAt }] });
+  assert.deepEqual(time.cardSyncTimes(changes, mappings), { updatedAt });
+  assert.equal(parse({}).updatedAt, undefined);
+  assert.throws(() => parse({ updatedAt: '2028-02-30T12:00:00Z' }), /Invalid OpenProject last updated/);
 });

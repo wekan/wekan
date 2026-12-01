@@ -2,7 +2,7 @@ import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_SCHEDULED_DURATION, validOpenProjectScheduledDuration, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -590,9 +590,11 @@ export function parseOpenProject(data) {
         delete customTypes[name];
       }
     }
-    if (validOpenProjectScheduledDuration(wp.duration)) {
-      custom[OPENPROJECT_SCHEDULED_DURATION] = wp.duration;
-      delete customTypes[OPENPROJECT_SCHEDULED_DURATION];
+    for (const [remote, { name, valid }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
+      if (valid(wp[remote])) {
+        custom[name] = wp[remote];
+        delete customTypes[name];
+      }
     }
     const milestone = Object.hasOwn(wp, 'date');
     if (milestone) {
@@ -661,7 +663,7 @@ export function parseOpenProject(data) {
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       date_started: wp.startDate,
       date_creation: wp.createdAt,
-      date_modified: wp.updatedAt,
+      date_modified: OPENPROJECT_TEXT_FIELDS.updatedAt.valid(wp.updatedAt) ? wp.updatedAt : undefined,
       spent_hours: spentHours,
       ...(spentHours !== undefined ? { spentTime: spentHours } : {}),
       ...(worklogs.length ? { worklogs } : {}),

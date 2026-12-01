@@ -101,7 +101,7 @@ const SOURCE_PLANNING = {
 const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject', ...API_SYNC_TYPES];
 const WRITE_BACK_SOURCES = ['gitlab', 'todoistapi', 'googletasks', 'mstodo', 'trellolist', 'openproject', 'jira', 'planka'];
 
-const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS } = require('./openProjectDurations');
+const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
 
 function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
@@ -110,7 +110,7 @@ function listSyncFields(type) {
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
     'dependencies', 'subtasks', 'comments', 'labels', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
-    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), 'openProjectMilestone', 'duration', 'estimate'];
+    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), ...Object.keys(OPENPROJECT_TEXT_FIELDS), 'openProjectMilestone', 'estimate'];
   return [
     'title', 'description',
     ...(type === 'gitlab' ? ['estimate'] : []),

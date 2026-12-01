@@ -459,6 +459,8 @@ Cards.attachSchema(
     'syncLastSource.scheduleManually': { type: Boolean, optional: true },
     'syncLastSource.ignoreNonWorkingDays': { type: Boolean, optional: true },
     'syncLastSource.scheduleManuallyMapping': { type: String, optional: true },
+    'syncLastSource.updatedAt': { type: String, optional: true },
+    'syncLastSource.updatedAtMapping': { type: String, optional: true },
     'syncLastSource.duration': { type: String, optional: true },
     'syncLastSource.durationMapping': { type: String, optional: true },
     'syncLastSource.readonly': { type: Boolean, optional: true },
