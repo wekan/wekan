@@ -771,6 +771,14 @@ their original cards and report unconfirmed sends without repeating them.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cd58155219c4611a3f63e75cb84071de4ae635a5">Keep inline citations in Jira Data Center text</a>. Thanks to xet7.</summary>
+
+WeKan displays inline Jira wiki citations and preserves them when
+writing descriptions and comments back to Data Center.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9d32594f155046922079150dd9cad2c46eb21565">Keep inline underlines in Jira text</a>. Thanks to xet7.</summary>
 
 Jira Cloud underline marks and Data Center wiki underlines become

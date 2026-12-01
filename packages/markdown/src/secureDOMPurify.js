@@ -58,7 +58,7 @@ export function getSecureDOMPurifyConfig(urlSchemes = []) {
     // ("- [ ] Task") survives sanitization as a real, disabled <input
     // type="checkbox">; the onlyTaskCheckboxes hook below still restricts it to
     // exactly that shape (a disabled checkbox with no name/value/form).
-    ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'input', ...MATHML_TAGS],
+    ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'input', ...MATHML_TAGS],
     // Allow safe attributes including href for anchor tags, plus MathML presentation attributes.
     // 'type', 'checked', 'disabled' are for the task-list checkbox above (#2419).
     ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'type', 'checked', 'disabled', ...MATHML_ATTR],
