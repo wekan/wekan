@@ -328,24 +328,32 @@ export function planImportedCustomFields(tasks) {
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
       hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :
         Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string')))) {
-      const choices = [...new Set(hints.flatMap(({ rawValue }) => rawValue))].filter(Boolean);
-      const links = new Map();
-      for (const { choiceLinks } of hints) {
-        for (const choice of Array.isArray(choiceLinks) ? choiceLinks : []) {
-          const title = choice?.title;
-          if (typeof title !== 'string') continue;
-          const path = openProjectChoicePath(choice.href);
-          links.set(title, links.has(title) && links.get(title) !== path ? undefined : path);
+      const choices = new Map();
+      for (const { rawValue, choiceLinks } of hints) {
+        for (const choice of importedDropdownChoices(rawValue, choiceLinks)) {
+          choices.set(dropdownChoiceKey(choice), choice);
         }
       }
-      return { name, type, settings: { dropdownItems: choices.map((name, index) => ({
-        _id: String(index + 1), name, ...(links.get(name) ? { openProjectHref: links.get(name) } : {}),
+      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href }, index) => ({
+        _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
       })) } };
     }
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
       : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text' };
   });
   return { fields, unsupported };
+}
+
+function importedDropdownChoices(rawValue, links) {
+  const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+  return values.map((title, index) => {
+    const link = Array.isArray(links) ? links[index] : undefined;
+    return { title, href: link?.title === title ? openProjectChoicePath(link.href) : undefined };
+  }).filter(({ title }) => typeof title === 'string' && title);
+}
+
+function dropdownChoiceKey({ title, href }) {
+  return JSON.stringify([title, href]);
 }
 
 // The [{ name, value }] a card stores for its task, given the planned fields.
@@ -361,9 +369,12 @@ export function importedCustomFieldValues(task, fields) {
     if (field.type === 'text') value = String(value);
     if (field.type === 'date') value = importedDate(rawValue);
     if (field.type === 'dropdown' || field.type === 'dropdownMultiSelect') {
-      const itemId = name => field.settings.dropdownItems.find(item => item.name === name)?._id;
-      value = field.type === 'dropdown' ? itemId(rawValue)
-        : Array.isArray(rawValue) ? rawValue.map(itemId).filter(Boolean) : undefined;
+      const items = new Map(field.settings.dropdownItems.map(item =>
+        [dropdownChoiceKey({ title: item.name, href: item.openProjectHref }), item._id]));
+      const ids = importedDropdownChoices(rawValue, task.custom_field_choice_links?.[rawName])
+        .map(choice => items.get(dropdownChoiceKey(choice)))
+        .filter(Boolean);
+      value = field.type === 'dropdown' ? ids[0] : Array.isArray(rawValue) ? [...new Set(ids)] : undefined;
     }
     if (value === undefined) continue;
     out.push({ name: field.name, value });

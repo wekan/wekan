@@ -364,7 +364,7 @@ test('OpenProject disambiguates custom fields with the same display name', async
 test('OpenProject linked custom fields keep individual user and version choices through JSON', async () => {
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
-  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const { importedCustomFieldValues, planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
   const source = { _embedded: {
     schemas: [{ customField1: { name: 'Reviewers', type: '[]User' }, customField2: { name: 'Affected versions', type: '[]Version' } }],
     elements: [{ id: 1, subject: 'Task', _links: {
@@ -381,8 +381,12 @@ test('OpenProject linked custom fields keep individual user and version choices 
   const duplicate = parseOpenProject({ ...source, _embedded: { ...source._embedded, elements: [{ id: 2, _links: {
     customField1: [{ href: '/api/v3/users/9', title: 'Doe, Jane' }],
   } }] } }).tasks[0];
-  const ambiguous = planImportedCustomFields([task, duplicate]).fields.find(field => field.name === 'Reviewers');
-  assert.equal(ambiguous.settings.dropdownItems.find(item => item.name === 'Doe, Jane').openProjectHref, undefined);
+  const sharedFields = planImportedCustomFields([task, duplicate]).fields;
+  const reviewers = sharedFields.find(field => field.name === 'Reviewers');
+  assert.deepEqual(reviewers.settings.dropdownItems.filter(item => item.name === 'Doe, Jane').map(item => item.openProjectHref),
+    ['/api/v3/users/1', '/api/v3/users/9']);
+  assert.deepEqual(importedCustomFieldValues(task, sharedFields).find(field => field.name === 'Reviewers').value, ['1', '2']);
+  assert.deepEqual(importedCustomFieldValues(duplicate, sharedFields), [{ name: 'Reviewers', value: ['3'] }]);
   const doc = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
   assert.deepEqual(parseOpenProject(doc).tasks[0].custom_fields, task.custom_fields);
