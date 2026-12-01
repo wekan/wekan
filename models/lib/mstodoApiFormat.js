@@ -134,6 +134,22 @@ function readInput(input) {
   return input;
 }
 
+export function microsoftTodoSyncDates(fields) {
+  return [
+    { field: 'dueDate', remote: 'dueDateTime', source: 'date_due', local: 'dueAt' },
+    { field: 'startDate', remote: 'startDateTime', source: 'date_started', local: 'startAt' },
+  ].filter(({ field }) => fields?.includes(field));
+}
+
+export function addMicrosoftTodoSyncDates(raw, tasks, dates) {
+  for (const { field, remote, source } of dates) {
+    if (raw.lists.some(list => list.tasks.some(task => mstodoDate(task[remote]) === undefined))) {
+      throw new Error(`Microsoft To Do returned an invalid or ambiguous ${field === 'startDate' ? 'start' : 'due'} date.`);
+    }
+    for (const task of tasks) task[field] = task[source] || '';
+  }
+}
+
 export function parseMicrosoftTodoApi(input) {
   const data = readInput(input);
   if (!isObject(data) || data.mstodo !== true || !Array.isArray(data.lists)) {

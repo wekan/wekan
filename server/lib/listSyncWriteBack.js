@@ -15,7 +15,7 @@ import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComme
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask } from '/models/lib/apiImport/mstodo';
-import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate } from '/models/lib/mstodoApiFormat';
+import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
 import { addPlankaSyncDueComplete, addPlankaSyncDueDates, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
@@ -289,18 +289,14 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     }
   }
   const { tasks } = parseMicrosoftTodoApi(raw);
-  const syncDue = source.fields?.includes('dueDate');
-  if (syncDue) {
-    for (const { task } of targets.values()) {
-      if (mstodoDate(task.dueDateTime) === undefined) throw new Error('Microsoft To Do returned an invalid or ambiguous due date.');
-    }
-    for (const task of tasks) task.dueDate = task.date_due || '';
-  }
+  const dates = microsoftTodoSyncDates(source.fields);
+  addMicrosoftTodoSyncDates(raw, tasks, dates);
+  const localDates = dates.map(({ local }) => local);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
-      syncArchivedFromSourceAt: 1, syncMsTodoPreviousStatus: 1, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
-    .map(card => syncDue ? { ...card, dueDate: card.dueAt?.toISOString() || '' } : card);
+      syncArchivedFromSourceAt: 1, syncMsTodoPreviousStatus: 1, ...Object.fromEntries(localDates.map(local => [local, 1])) } }).fetchAsync())
+    .map(card => ({ ...card, ...Object.fromEntries(dates.map(({ field, local }) => [field, card[local]?.toISOString() || ''])) }));
   let writes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields: source.fields })) {
     const { listId, task } = targets.get(card.syncExternalId);
@@ -317,11 +313,13 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
       if (content !== undefined) payload.body = { contentType: 'html', content: content
         .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/\r?\n/g, '<br>') };
     }
-    if (body.dueDate !== undefined) payload.dueDateTime = body.dueDate
-      ? { dateTime: body.dueDate.slice(0, -1), timeZone: 'UTC' } : null;
+    for (const { field, remote } of dates) {
+      if (body[field] !== undefined) payload[remote] = body[field]
+        ? { dateTime: body[field].slice(0, -1), timeZone: 'UTC' } : null;
+    }
     if (!Object.keys(payload).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource', ...(syncDue ? ['dueAt'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource', ...localDates]) };
     await assertCurrent();
     if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
     await assertCurrent();
@@ -332,9 +330,10 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     const baseline = { ...card.syncLastSource };
     if (payload.title !== undefined && parsed.title === card.title) baseline.title = parsed.title;
     if (payload.body !== undefined && parsed.description === card.description) baseline.description = parsed.description;
-    if (Object.hasOwn(payload, 'dueDateTime')) {
-      const updatedDue = mstodoDate(updated.dueDateTime);
-      if (updatedDue !== undefined && (updatedDue || '') === card.dueDate) baseline.dueDate = card.dueDate;
+    for (const { field, remote } of dates) {
+      if (!Object.hasOwn(payload, remote) || !Object.hasOwn(updated, remote)) continue;
+      const date = mstodoDate(updated[remote]);
+      if (date !== undefined && (date || '') === card[field]) baseline[field] = card[field];
     }
     await assertCurrent();
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });

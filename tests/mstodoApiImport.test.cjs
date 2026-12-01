@@ -273,6 +273,63 @@ async function main() {
     assert.match(read('releases/live-tests/mstodo-import.mjs'), /WEKAN_LIVE_MSTODO_TOKEN/);
   });
 
+  await test('Microsoft To Do List Sync only maps selected start dates and rejects invalid timestamps', async () => {
+    const { addMicrosoftTodoSyncDates, microsoftTodoSyncDates, parseMicrosoftTodoApi } =
+      await import('../models/lib/mstodoApiFormat.js');
+    const { listSyncFields } = require('../models/lib/apiSyncSources');
+    assert.ok(listSyncFields('mstodo').includes('startDate'));
+    const raw = { mstodo: true, lists: [{ id: 'list-1', tasks: [
+      graphTask({ id: 'one', startDateTime: { dateTime: '2026-10-15T16:30:00', timeZone: 'Pacific Standard Time' } }),
+      graphTask({ id: 'two', startDateTime: null }),
+    ] }] };
+    const tasks = parseMicrosoftTodoApi(raw).tasks;
+    const dates = microsoftTodoSyncDates(['startDate']);
+    addMicrosoftTodoSyncDates(raw, tasks, dates);
+    assert.deepEqual(tasks.map(task => task.startDate), ['2026-10-15T23:30:00.000Z', '']);
+    assert.ok(tasks.every(task => !Object.hasOwn(task, 'dueDate')));
+    raw.lists[0].tasks[1].startDateTime = { dateTime: 'unreadable', timeZone: 'UTC' };
+    assert.throws(() => addMicrosoftTodoSyncDates(raw, tasks, dates), /invalid or ambiguous start date/);
+  });
+
+  await test('Microsoft To Do writes back changed start dates and records confirmed clears', async () => {
+    const format = await import('../models/lib/mstodoApiFormat.js');
+    const { planTaskTextWriteBack } = require('../models/lib/listSyncWriteBack');
+    const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
+    const code = read('server/lib/listSyncWriteBack.js').split('export async function writeBackToMicrosoftToDo')[1]
+      .split('export async function writeBackToTrello')[0];
+    const old = '2026-10-15T00:00:00.000Z';
+    const newDate = '2026-10-16T19:30:00.000Z';
+    const raw = { mstodo: true, lists: [{ id: 'list-1', tasks: [
+      graphTask({ id: 'set' }), graphTask({ id: 'clear' }),
+    ] }] };
+    const cards = ['set', 'clear'].map(id => ({
+      _id: id, syncExternalId: id, title: 'Write the report', archived: false,
+      startAt: id === 'set' ? new Date(newDate) : null, syncLastSource: { startDate: old },
+    }));
+    const patches = [];
+    const baselines = [];
+    const writer = require('node:vm').runInNewContext(`(async function writeBackToMicrosoftToDo${code})`, {
+      ...format, planTaskTextWriteBack, exactFieldSelector, isSandstormServer: () => false,
+      fetchMicrosoftToDo: async () => raw,
+      patchMicrosoftTask: async (credential, listId, task, request, payload) => {
+        patches.push(JSON.parse(JSON.stringify(payload)));
+        return { ...task, ...payload };
+      },
+      Cards: {
+        find: () => ({ fetchAsync: async () => cards }),
+        findOneAsync: async () => true,
+        updateAsync: async (selector, update) => { baselines.push(update.$set.syncLastSource.startDate); },
+      },
+    });
+    await writer({ list: { boardId: 'board', _id: 'list' }, sourceKey: 'key',
+      source: { type: 'mstodo', writeBack: true, writeBackSince: new Date(), fields: ['startDate'] },
+      request: () => {}, assertCurrent: async () => {} });
+    assert.deepEqual(patches, [
+      { startDateTime: { dateTime: newDate.slice(0, -1), timeZone: 'UTC' } }, { startDateTime: null },
+    ]);
+    assert.deepEqual(baselines, [newDate, '']);
+  });
+
   console.log(`\nmstodoApiImport: ${passed} checks passed`);
 }
 

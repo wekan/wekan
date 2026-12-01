@@ -114,7 +114,7 @@ for (const [service, type, projectKey, field] of [
   ['ClickUp', 'clickupapi', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
-  ['Microsoft To Do', 'mstodo', 'L1', 'dueDate'],
+  ['Microsoft To Do', 'mstodo', 'L1', 'startDate'],
   ['Trello', 'trellolist', '111111111111111111111111', 'dueDate'],
 ]) {
   test(`${service} List Sync offers the saved ${field} field`, async ({ page, user, board }) => {
@@ -161,6 +161,7 @@ for (const [service, type, projectKey, field] of [
         await expect(state.locator('.materialCheckBox')).toHaveClass(/is-checked/);
       }
       if (type === 'mstodo') {
+        await expect(page.locator('[data-field="startDate"] .materialCheckBox')).toHaveClass(/is-checked/);
         const writeBack = page.locator('[data-operation="writeBack"]');
         await expect(writeBack).toContainText('WeKan → Microsoft To Do');
         await expect(writeBack.locator('.materialCheckBox')).toHaveClass(/is-checked/);
