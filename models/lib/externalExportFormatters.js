@@ -573,7 +573,8 @@ export const formatters = {
             if (isMilestoneMarker(name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
-              workPackageFields[textField] = value;
+              if (OPENPROJECT_TEXT_FIELDS[textField].linked) customLinks[textField] = { title: value };
+              else workPackageFields[textField] = value;
               continue;
             }
             const workField = workFieldOf(i, name, value);

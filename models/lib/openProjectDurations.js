@@ -62,10 +62,19 @@ const OPENPROJECT_TEXT_FIELDS = {
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
   createdAt: { name: 'OpenProject source creation time', valid: validOpenProjectTimestamp },
   updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectTimestamp },
+  budget: { name: 'OpenProject budget name', linked: true,
+    valid: value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value) },
   displayId: { name: 'OpenProject work package identifier',
     valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
 };
+
+function openProjectTextValue(workPackage, field) {
+  if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
+  const link = workPackage?._links?.[field];
+  if (link === null || link?.href === null) return null;
+  return typeof link?.title === 'string' ? link.title : undefined;
+}
 
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
 
@@ -116,4 +125,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

@@ -253,3 +253,18 @@ test('OpenProject normalizes equivalent whole-day durations without hiding genui
   const different = planSyncTextMerge([{ externalId: '5', duration: 'PT49H' }], [local]);
   assert.equal(different.conflicts[0].field, 'duration');
 });
+
+test('OpenProject budget sync distinguishes an omitted title from an explicitly cleared link', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['budget'] }, [
+    { _id: 'budget-field', name: 'OpenProject budget name', type: 'text' },
+  ]);
+  const parse = links => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, _links: links }] } }, mappings)[0];
+  const budget = parse({ budget: { href: '/api/v3/budgets/1', title: 'Operating budget' } }).budget;
+  const changes = time.syncValueChanges({ budget }, {}, null, mappings);
+  assert.deepEqual(changes, { customFields: [{ _id: 'budget-field', value: 'Operating budget' }] });
+  assert.equal(parse({}).budget, undefined);
+  assert.equal(parse({ budget: { href: '/api/v3/budgets/1' } }).budget, undefined);
+  assert.deepEqual(time.syncValueChanges({ budget: parse({ budget: { href: null } }).budget }, changes, null, mappings),
+    { customFields: [] });
+});

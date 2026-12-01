@@ -844,3 +844,16 @@ test('OpenProject project phase title round-trips separately from priority label
   assert.deepEqual(output._embedded.elements[0]._links.projectPhase, { title: 'Planning' });
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
 });
+
+test('OpenProject budget names round-trip without carrying the remote budget URL', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const input = { id: 17, subject: 'Task', _links: { budget: { href: '/api/v3/budgets/1', title: 'Operating budget' } } };
+  const task = parseOpenProject({ _embedded: { elements: [input] } }).tasks[0];
+  assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: '17', title: 'Task', customFields: task.custom_fields },
+  ] });
+  assert.deepEqual(output._embedded.elements[0]._links.budget, { title: 'Operating budget' });
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject budget name'], 'Operating budget');
+});
