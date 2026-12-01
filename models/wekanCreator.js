@@ -1,5 +1,5 @@
 import { importedAssigneeEffort } from '/models/lib/assigneeEffort';
-import { jiraComponentMetadata } from '/models/lib/jiraProjectComponents';
+import { jiraComponentMetadata, mapJiraComponentPeople } from '/models/lib/jiraProjectComponents';
 import { storedNumber } from '/models/lib/spentTime';
 import { wekanCardFields } from '/models/lib/wekanCardFields';
 import { wekanRecordFields } from '/models/lib/wekanRecordFields';
@@ -375,12 +375,15 @@ export class WekanCreator {
 
     if (boardToImport.labels) {
       boardToImport.labels.forEach(label => {
-        const jiraComponent = jiraComponentMetadata(label.jiraComponent);
+        const jiraComponent = {
+          ...jiraComponentMetadata(label.jiraComponent),
+          ...(this.membersMode === 'map' ? mapJiraComponentPeople(label.jiraComponent, this.members, 'wekan') : {}),
+        };
         const labelToCreate = {
           _id: Random.id(6),
           color: label.color,
           name: label.name,
-          ...(jiraComponent ? { jiraComponent } : {}),
+          ...(Object.keys(jiraComponent).length ? { jiraComponent } : {}),
         };
         // We need to remember them by Wekan ID, as this is the only ref we have
         // when importing cards.

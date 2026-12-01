@@ -1,4 +1,4 @@
-import { jiraProjectComponents } from '../jiraProjectComponents.js';
+import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
 const MAX_PAGES = 200;
@@ -255,8 +255,15 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     else {
       if (!Array.isArray(components) || components.length > MAX_ISSUES) throw new Error('Invalid Jira project components');
       const projectComponents = jiraProjectComponents(components);
+      const peopleByName = new Map();
+      if (!fields?.length || fields.includes('people')) {
+        for (const component of components) {
+          const name = typeof component?.name === 'string' ? component.name.trim() : '';
+          if (name && !peopleByName.has(name)) peopleByName.set(name, Object.fromEntries(jiraComponentPeople(component)));
+        }
+      }
       projectLabels = { board: { labels: [...projectComponents.keys()] },
-        jiraProjectComponents: [...projectComponents].map(([name, metadata]) => ({ name, ...metadata })) };
+        jiraProjectComponents: [...projectComponents].map(([name, metadata]) => ({ name, ...metadata, ...peopleByName.get(name) })) };
     }
   }
   return { issues: historyIssues, names, schema, ...projectPlanning, ...projectLabels };

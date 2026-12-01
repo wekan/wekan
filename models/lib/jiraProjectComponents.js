@@ -11,6 +11,27 @@ function jiraProjectComponents(records) {
   return components;
 }
 
+const JIRA_COMPONENT_ROLES = ['lead', 'assignee', 'realAssignee'];
+
+function jiraComponentPeople(record) {
+  return JIRA_COMPONENT_ROLES.flatMap(role => {
+    const person = record?.[role];
+    const accountId = typeof person?.accountId === 'string' ? person.accountId : '';
+    const name = typeof person?.name === 'string' ? person.name : '';
+    const key = accountId || name;
+    return key && key.length <= 256 ? [[role, { ...(accountId ? { accountId } : { name }),
+      ...(displayName(person.displayName) ? { displayName: displayName(person.displayName) } : {}) }]] : [];
+  });
+}
+
+function mapJiraComponentPeople(record, members, source) {
+  return Object.fromEntries(JIRA_COMPONENT_ROLES.flatMap(role => {
+    const key = source === 'wekan' ? record?.[role + 'UserId'] : record?.[role]?.accountId || record?.[role]?.name;
+    const userId = typeof key === 'string' && Object.hasOwn(members, key) ? members[key] : undefined;
+    return typeof userId === 'string' && userId.length <= 256 ? [[role + 'UserId', userId]] : [];
+  }));
+}
+
 function displayName(value) {
   return typeof value === 'string' ? value.trim().slice(0, 256) : '';
 }
@@ -35,4 +56,4 @@ function jiraComponentMetadata(record) {
   return Object.keys(metadata).length ? metadata : undefined;
 }
 
-module.exports = { jiraProjectComponents, jiraComponentMetadata, JIRA_COMPONENT_ASSIGNEE_TYPES };
+module.exports = { jiraComponentPeople, mapJiraComponentPeople, jiraProjectComponents, jiraComponentMetadata, JIRA_COMPONENT_ASSIGNEE_TYPES };

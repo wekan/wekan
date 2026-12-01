@@ -379,8 +379,13 @@ test('Jira imports component names independently of issue assignments when Label
         realAssigneeType: 'PROJECT_LEAD', isAssigneeTypeValid: false, leadDisplayName: 'Component Lead',
         assigneeDisplayName: 'Default Assignee', realAssigneeDisplayName: 'Effective Assignee' }, { id: '19', name: 'Unassigned' },
     ]);
+    const withPeople = await client.fetch(credentials, 'DEMO', request, ['labels', 'people']);
+    assert.deepEqual(withPeople.jiraProjectComponents[0].lead, { accountId: 'private', displayName: 'Component Lead' });
+    assert.deepEqual(withPeople.jiraProjectComponents[0].assignee, { name: 'private', displayName: 'Default Assignee' });
+    const { jiraGetMembersToMap } = await import('../models/lib/jiraMembersMapper.js');
+    assert.deepEqual(jiraGetMembersToMap(withPeople).map(person => person.id), ['private']);
     assert.equal((await client.fetch(credentials, 'DEMO', request, ['dates'])).board, undefined);
-    assert.equal(componentCalls, 1);
+    assert.equal(componentCalls, 2);
     denied = true;
     assert.equal((await client.fetch(credentials, 'DEMO', request, ['labels'])).jiraProjectComponentsUnavailable, true);
   }

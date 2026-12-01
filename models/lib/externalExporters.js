@@ -1,3 +1,4 @@
+import { jiraComponentMetadata } from './jiraProjectComponents.js';
 import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
@@ -344,7 +345,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
       jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent &&
         (!scopedLabelIds || scopedLabelIds.has(label._id)))
-        .map(({ name, jiraComponent }) => ({ name, ...jiraComponent })),
+        .map(({ name, jiraComponent }) => ({ name, ...jiraComponentMetadata(jiraComponent) })),
     } : {}),
     ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
     ...(!cardSelector && jiraSprintsById.size ? { jiraProjectSprints: [...jiraSprintsById.values()] } : {}),

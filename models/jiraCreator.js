@@ -11,7 +11,7 @@ import CustomFields from '/models/customFields';
 const { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } = require('./lib/jiraTimeTracking');
 const { jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
 const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEstimateMapping');
-const { jiraProjectComponents } = require('./lib/jiraProjectComponents');
+const { jiraProjectComponents, mapJiraComponentPeople } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 import Lists from '/models/lists';
@@ -161,6 +161,15 @@ export class JiraCreator {
       this._extras(data, issue).tags.forEach(t => labelNames.add(t));
     }
     const components = jiraProjectComponents(this.includeBoardLabels ? data.jiraProjectComponents : []);
+    if (this.includeVoters && this.membersMode === 'map' && Array.isArray(data.jiraProjectComponents)) {
+      const handled = new Set();
+      for (const record of data.jiraProjectComponents) {
+        const name = typeof record?.name === 'string' ? record.name.trim() : '';
+        if (!components.has(name) || handled.has(name)) continue;
+        handled.add(name);
+        Object.assign(components.get(name), mapJiraComponentPeople(record, this.members, 'jira'));
+      }
+    }
     for (const name of components.keys()) labelNames.add(name);
     for (const name of labelNames) {
       const component = components.get(name);
