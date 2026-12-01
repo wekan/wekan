@@ -1558,6 +1558,16 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/012f9c37aa78a939dbfed15b302f43920910a245">Write task categories and importance from card labels</a>. Thanks to xet7.</summary>
+
+With Labels and write-back enabled, List Sync can send category and
+importance changes after the first sync establishes a comparison state.
+Service-side importance edits take precedence in a conflict. Category
+changes merge with edits already made in Microsoft To Do.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bcfb74acdc7a90ecdb6e59f4cd087a4cc512832e">Mirror task categories and importance as card labels</a>. Thanks to xet7.</summary>
 
 Select Labels to mirror task categories and high or low importance.
