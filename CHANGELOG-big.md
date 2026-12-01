@@ -2583,6 +2583,18 @@ existing OpenProject importer uses that data to create a board.
 
 and fixes the following bugs:
 
+**Swimlanes**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8f73afad54a449939a2a6ed02ad453b367b6df57">Avoid extra default swimlanes when moving a swimlane</a>. Thanks to AhmedLukman and xet7.</summary>
+
+Reordering lanes keeps the same lanes. A move to another board creates
+a replacement only if the source has no active lanes left. The server
+also checks the board when resolving the default lane after a move.
+[Default swimlane lookup](https://github.com/wekan/wekan/commit/3471961cd8d8026f9abc9ea9d6a5559a5af40d96).
+
+</details>
+
 **File export**
 
 <details>
