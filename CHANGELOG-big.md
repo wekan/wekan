@@ -112,29 +112,29 @@ This release adds the following new features:
 **OpenProject List Sync**
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/f3a84b18ad9e6f3f71582cf622b8317d9bd70714">Refresh hierarchy dropdown choices</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/ea3eca25d68190675a2ad64c7244a649d97eaa65">Refresh hierarchy dropdown choices</a>. Thanks to xet7.</summary>
 
 With Custom Fields selected, board administrators can refresh available
 OpenProject hierarchy choices and metadata in matching board dropdowns.
 WeKan keeps local option IDs and display labels. Matching card fields
 follow explicit OpenProject selections and clears. Missing or unmatched
 choices leave the card value in place.
-[Selection sync](https://github.com/wekan/wekan/commit/dd31661fb033570d1fe382ef703a8831f99e6717).
+[Selection sync](https://github.com/wekan/wekan/commit/080fdf9ad7cc7c27a75dbb300d97cdd5f90666a4).
 Preview shows cards that will receive or clear those selections.
-[Preview hierarchy selections](https://github.com/wekan/wekan/commit/2c41ba8541786244279284aea252bcff39ea6b5d).
+[Preview hierarchy selections](https://github.com/wekan/wekan/commit/a4a43e5e9401c9cd4c805653a8478d760fcf12f3).
 Preview also counts dropdowns whose choices or metadata will change, even
 when no card will change.
-[Preview dropdown changes](https://github.com/wekan/wekan/commit/efe2db7e52857bd471237eb120674ba8ed29cb0e).
+[Preview dropdown changes](https://github.com/wekan/wekan/commit/9943248ed40c159bef79645d9c10fe7acd595e12).
 The coverage report identifies hierarchy selections and clears as supported.
-[Hierarchy coverage](https://github.com/wekan/wekan/commit/487e5d35415d31e483d6f750e86a1cd984452734).
+[Hierarchy coverage](https://github.com/wekan/wekan/commit/1e9d0d2a10c82bbb300d0ab5fb6fcd229d01976d).
 When OpenProject denies access to choice metadata, Sync still resolves
 options already on the board by their OpenProject reference.
-[Regression test](https://github.com/wekan/wekan/commit/c6cc5565544a2ca2ad0a3ae8783581a5d7539fb8).
+[Regression test](https://github.com/wekan/wekan/commit/8b4a219d9e45cff5d323c7a532ea3795fa8a2772).
 
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/8f2c83233904dc56c1cdaff79e1083ac7fb4494c">Identify unmapped custom fields in Sync coverage</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/b1e73d57111b45f9a957a837db5870513de0e391">Identify unmapped custom fields in Sync coverage</a>. Thanks to xet7.</summary>
 
 The coverage report identifies field values, linked choices and field
 comments as custom fields and omits their contents from diagnostics.
@@ -468,7 +468,7 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/7c0e9b17c9eb0224b9df76d238b8b771e03a52bd">Round-trip custom-field comments</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/9c4201fbd601387ed315e85224972d1624eb0253">Round-trip custom-field comments</a>. Thanks to xet7.</summary>
 
 OpenProject field comments import as editable companion fields. JSON
 export pairs each comment with its custom field, even when field numbers
@@ -477,7 +477,7 @@ change.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/9b1ec16fdd275c47f08baa18cb321f1aec30859a">Keep plain-text custom fields typed on export</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/f0254b69cde444f1247625026a4e5a6a8ee69925">Keep plain-text custom fields typed on export</a>. Thanks to xet7.</summary>
 
 OpenProject JSON export keeps the String schema type of imported
 plain-text fields. Reference codes such as 0042 keep their leading zeros.
@@ -485,17 +485,17 @@ plain-text fields. Reference codes such as 0042 keep their leading zeros.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/300bfb8e347df6999eb3358ea5d2cb5d5a279e2d">Keep date-only custom fields as calendar days</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/4bb9e3e30d2bfa9fad1b2eebef4f6de38709d04e">Keep date-only custom fields as calendar days</a>. Thanks to xet7.</summary>
 
 OpenProject JSON export keeps imported Date fields as calendar days and
 DateTime fields as timestamps. The date-only picker keeps the selected day
 across time zones.
-[Picker change](https://github.com/wekan/wekan/commit/c34fc4aaeb4f23f45fb1be156a9c255195523095).
+[Picker change](https://github.com/wekan/wekan/commit/ca1d39d126a5b1b481c9d4064b39471e1b4a5dba).
 
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/4b49b28246fd738e11c062b75e31f6d8caf72e95">Keep numeric and boolean field types on export</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/bc78cfb8c53973e2801059810be8291e02a2ca0a">Keep numeric and boolean field types on export</a>. Thanks to xet7.</summary>
 
 OpenProject JSON retains the declared Integer, Float and Boolean types
 of imported fields, including floats with whole-number values and false
@@ -504,7 +504,7 @@ checkbox values.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/27264f4f10c5e3207526b4972c9ccdc4b65d0f66">Preserve URL custom fields</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/c4882e511653e0b3c4235114956e0a8c38ae7c5d">Preserve URL custom fields</a>. Thanks to xet7.</summary>
 
 OpenProject URL fields import as editable text in WeKan and retain their
 Link schema type and URL when exported back to OpenProject JSON.
@@ -512,7 +512,7 @@ Link schema type and URL when exported back to OpenProject JSON.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/b51f99da8eed4b098aad4d3ea39c41954f7e4d57">Round-trip long-text fields as Markdown</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/6e4953b91d6b7b825b4cc64fdc000f6cc64cb76c">Round-trip long-text fields as Markdown</a>. Thanks to xet7.</summary>
 
 OpenProject long-text fields retain editable multiline Markdown in WeKan.
 JSON export writes the current text as a Formattable value.
@@ -520,7 +520,7 @@ JSON export writes the current text as a Formattable value.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/85bbb7ccaed20f85bee44a516068bbd886c92dd3">Preserve group and placeholder-user choices</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/e942637a19f7b8960f591210502e4051c2fe3267">Preserve group and placeholder-user choices</a>. Thanks to xet7.</summary>
 
 OpenProject user custom fields retain group and placeholder-user
 references. Exports omit these references when anonymizing or when People
@@ -529,28 +529,28 @@ is turned off for OpenProject export.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/42f96f2ec3487dfef513021bf773a528feeb60b0">Keep choices with the same label distinct</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/53c268a30cc06364d2036a27a781967c5fb3dc1a">Keep choices with the same label distinct</a>. Thanks to xet7.</summary>
 
 Choices with matching labels and different source references keep their
 own selections through import and JSON export. The export schema identifies
 user and version choices. User field types remain when People is off or
 anonymization removes the source references.
-[People-off export change](https://github.com/wekan/wekan/commit/62bdcbf8c9553ce4d360633a3689900d1eaa1b76).
-[Choice schema change](https://github.com/wekan/wekan/commit/ae79dc29fff0bd0f4708fd49b2b50c4b5a015c16).
+[People-off export change](https://github.com/wekan/wekan/commit/03eb27ab7525eb3e578020171e2006fc27601c0f).
+[Choice schema change](https://github.com/wekan/wekan/commit/7d9f0fae0b573b92c3dd51fd0ee9510ff4791cab).
 Imports into an existing list match available choices by their references.
-[Scoped import change](https://github.com/wekan/wekan/commit/71672d0761c2d27f3189d074105e3c8a47801396).
+[Scoped import change](https://github.com/wekan/wekan/commit/f009caf77dc79b5fbde2019362bca148b948726e).
 Scoped imports report when the destination board lacks a selected option.
-[Import warning change](https://github.com/wekan/wekan/commit/8eecfec6dfc885963e14a842d074072a97fc055b).
+[Import warning change](https://github.com/wekan/wekan/commit/88d1d169281530a93e8bb37d3c69e169c618dd62).
 Cross-board moves, copies and linked fields also match OpenProject
 references when the boards have separate field definitions.
-[Cross-board change](https://github.com/wekan/wekan/commit/9eedc3f33b3e28f0224e582ef6dd2a7c5cf86b89). The card picker now
+[Cross-board change](https://github.com/wekan/wekan/commit/d427516c8ca0e6ab3b8d5e110219a91e3eb11efe). The card picker now
 numbers matching labels so each choice can be selected individually.
-[Picker change](https://github.com/wekan/wekan/commit/9420d869f28c4aab7a23c3b7582a833f387518fe).
+[Picker change](https://github.com/wekan/wekan/commit/2610642bda236aa870d1036a17816b44a13e6299).
 
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/3148d2455f5c2f670d2a303d53218cc0f9fef3c8">Preserve hierarchy and weighted-list choices</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/ad218c29b788d6c38801870717fb37e4a90bd298">Preserve hierarchy and weighted-list choices</a>. Thanks to xet7.</summary>
 
 Selected hierarchy and weighted-list items import as dropdown choices.
 OpenProject JSON export keeps their display labels and source references.
@@ -564,37 +564,37 @@ to board-local hierarchy dropdowns and preserve existing selections.
 Matching choices refresh their source metadata while keeping their WeKan IDs
 and display labels. Re-imports clear a saved weight when OpenProject
 explicitly marks the choice as unweighted.
-[Weight clearing change](https://github.com/wekan/wekan/commit/214a404b54cc46cf7bbc43182b9fbd0b5340a49e).
-[Catalog metadata refresh](https://github.com/wekan/wekan/commit/d88019d24bc87600bb9f0bf5739a74ac6a51094a).
-[Catalog re-import change](https://github.com/wekan/wekan/commit/265003576bb16a5fc10f8ed21ce05e7c929518db).
-[Scoped catalog import](https://github.com/wekan/wekan/commit/cc9a62f46d9319c59a3de30b9b2dca5867efc9ff).
-[Empty board change](https://github.com/wekan/wekan/commit/9bc539871a59a70335a14d8ea39ed3f6f278e01a).
+[Weight clearing change](https://github.com/wekan/wekan/commit/b61aa2a9a02a43346e108e26027e6e5932f94f5a).
+[Catalog metadata refresh](https://github.com/wekan/wekan/commit/0e7900cfe5e18b8ceccc3ac1748b1f90018c7e64).
+[Catalog re-import change](https://github.com/wekan/wekan/commit/636cb2450965dcdec32701ef7fd9677597810d9d).
+[Scoped catalog import](https://github.com/wekan/wekan/commit/ca62a5bce570b9bb3e1619fafa534c804617586d).
+[Empty board change](https://github.com/wekan/wekan/commit/c6fcba33a2e0e0c780f833373f052111135c5d16).
 Card dropdowns place child choices directly below their parent and indent
 them to show the hierarchy.
-[Hierarchy picker change](https://github.com/wekan/wekan/commit/25e0483bf57679763894cfa711a8d87d7838e7bd).
-[Choice catalog export](https://github.com/wekan/wekan/commit/712cfa64cae10de42b0c717f3943d05a7445e8df).
-[Available choices change](https://github.com/wekan/wekan/commit/a06eb45d571951a7362c1d9870d05406d2751a56).
+[Hierarchy picker change](https://github.com/wekan/wekan/commit/f91d591d3539a65ffcc3ef1b0df9b3bae74d744c).
+[Choice catalog export](https://github.com/wekan/wekan/commit/1e46db79e924a4794cb8b6a5b8c350d323a0eadb).
+[Available choices change](https://github.com/wekan/wekan/commit/671237b36d10f934d10d2317afdf698e1d16a152).
 Imports recover missing choice titles from hierarchy item metadata, or
 show the item number if the label is unavailable.
-[Untitled choice change](https://github.com/wekan/wekan/commit/b9885d9f12afe0812bc07118f5b7e0439892589b).
-[Choice title recovery](https://github.com/wekan/wekan/commit/d724f25e08352da5dccf387956ecdb6b8bd07b68).
+[Untitled choice change](https://github.com/wekan/wekan/commit/06e642d04b47fc67cfbe66f7df847a2a91c8bc2a).
+[Choice title recovery](https://github.com/wekan/wekan/commit/03f2342c5457c2e8ffcb598c61e951a35861c109).
 Selected hierarchy items retain their parent references, original labels,
 and short codes.
-[Label and short-code change](https://github.com/wekan/wekan/commit/3eade608eb820c811bb5a99ba922089074648760).
-[Parent reference change](https://github.com/wekan/wekan/commit/d843e1f9a35f194397a3e4399bf07e94585a15bb).
+[Label and short-code change](https://github.com/wekan/wekan/commit/7bf0e8ab00b3421b943957e26025d4a7a4ccf645).
+[Parent reference change](https://github.com/wekan/wekan/commit/99db892cd4e5964a5c4af42d4c94d2dbb54a4027).
 API import reads the exact decimal weights of selected weighted-list items
 when available. JSON export preserves them for re-import. When metadata
 is unavailable, import keeps the choices and reports a warning.
-[Weight warning change](https://github.com/wekan/wekan/commit/c820a534e58de881cfe1554bc66a8ff2d98df760).
-[Weight metadata change](https://github.com/wekan/wekan/commit/eb3e85771dafeb9fad0f8a76ec8d6e81a8060046).
+[Weight warning change](https://github.com/wekan/wekan/commit/16018ea13e62c16ef55146531d8c0beee200efed).
+[Weight metadata change](https://github.com/wekan/wekan/commit/5264ee0a7235b251e8b481b0ba24bc13b855d6a6).
 The export schema identifies hierarchy-item choices, including multi-select
 fields.
-[Schema change](https://github.com/wekan/wekan/commit/4743865a0ceae49d88947a9f329d739ccab7ef30).
+[Schema change](https://github.com/wekan/wekan/commit/f9d95f1760286aa5fa903ad155c70b61fa7d78da).
 
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/64bd23bad554167586d52f259be4fabc4028c1fa">Keep single-choice linked custom fields selectable</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/59e8b89c16a52f1a48bde6220224865f99e0c803">Keep single-choice linked custom fields selectable</a>. Thanks to xet7.</summary>
 
 Single-user, version and list-option links import as dropdown choices.
 OpenProject JSON export preserves their source references when available.
@@ -602,7 +602,7 @@ OpenProject JSON export preserves their source references when available.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/3b45470c2792581749d4a1095ec4de516a9dcb78">Keep source references for linked custom-field choices</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/aef47a4a13f2f9062fc3a826eff53eb27e1698db">Keep source references for linked custom-field choices</a>. Thanks to xet7.</summary>
 
 OpenProject JSON round trips retain source references for selected users,
 versions and custom options when the choice identifies a single record.
@@ -739,7 +739,7 @@ The API import form and List Sync project picker read the same service
 registry. Services marked as Sync-only are available for project lookup.
 The format index lists the ClickUp, Linear, Redmine and Todoist API imports
 with links to their setup instructions.
-[API import format index](https://github.com/wekan/wekan/commit/b9999157e72fa603733db3d3ff9a8e10adb5aa1b).
+[API import format index](https://github.com/wekan/wekan/commit/8fb86f5f7dac4d6348eeb71a85e4560110ad7edf).
 
 </details>
 
@@ -1967,10 +1967,10 @@ Scoped import and export share the list of supported external JSON
 formats. The file chooser identifies ZIP imports as WeKan archives.
 The same file catalog supplies the chooser labels and accepted file types
 and the WeKan JSON and ZIP download options.
-[Native file catalog](https://github.com/wekan/wekan/commit/449abbae6d1c74aba6a71d2d3a85b92361caa8ca).
+[Native file catalog](https://github.com/wekan/wekan/commit/b7ab2d17a9e89d08075a50818408cf2b89e93714).
 External export routes reject unsupported scopes with HTTP 400. A request
 for one card can no longer fall back to a full-board download.
-[Validate external export scopes](https://github.com/wekan/wekan/commit/f8d8d263952c606a09efd4532b825fb6c4e26b4b).
+[Validate external export scopes](https://github.com/wekan/wekan/commit/aaa57d75b7867255c1c47ba51c4d7a765360f47b).
 
 </details>
 
@@ -2586,7 +2586,7 @@ and fixes the following bugs:
 **File export**
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/b50ad53b19da6fd57ff0798a67f0de40b07b17d7">Give external downloads the correct file extension</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/999ad6ec4f7dd6ce44c923fc97512421eb2d878b">Give external downloads the correct file extension</a>. Thanks to xet7.</summary>
 
 Downloads from the export menu use the same file extensions as entries in
 bulk export archives. The filename includes the board, list, swimlane or
@@ -2597,50 +2597,50 @@ card title when available.
 **Bulk export**
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/9a7d7e87faef18fcd63fa1f6c5594cad42ea6b17">Hide the single-board Trello archive from Export all boards</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/3fb0e0378bcccdbe5f1b4f5b0e3c3da65240e42e">Hide the single-board Trello archive from Export all boards</a>. Thanks to xet7.</summary>
 
 Bulk export still offers Trello JSON. Use a board's export menu for a
 Trello archive that includes attachment files.
 The bulk export menu and API use the same workbook and archive filenames.
-[Share bulk download filenames](https://github.com/wekan/wekan/commit/6ac7564a767f41ee1620ea26aa1c17fc733419fd).
+[Share bulk download filenames](https://github.com/wekan/wekan/commit/c2612f3be8fe40687ee313a3ff48941f9d6172ca).
 ZIP entries preserve Unicode letters and numbers from board titles.
-[Preserve Unicode board names](https://github.com/wekan/wekan/commit/43324070269a1daf7784c0538828352d38a480ab).
+[Preserve Unicode board names](https://github.com/wekan/wekan/commit/4e7bef8b89257b56b7b07d15b2155d6531488b2d).
 Import many boards and the CLI can reopen a bulk WeKan ZIP and import
 each JSON board separately. Single-board archives still keep attachments.
-[Import bulk WeKan ZIP files](https://github.com/wekan/wekan/commit/de1ea75bafb6255b2990cc9fc3d8657d07894eb4).
+[Import bulk WeKan ZIP files](https://github.com/wekan/wekan/commit/ea925cd30745d0fad53cfee7db84be7a6bd1fcf5).
 The matching import source can also reopen bulk archives for providers
 such as Vikunja that use one ZIP per board. Renamed downloads are
 recognized by their entries.
-[Recognize renamed archives](https://github.com/wekan/wekan/commit/4b2efcfd25b726dc92e59bdcee8c7495b9d17b80).
+[Recognize renamed archives](https://github.com/wekan/wekan/commit/967ef1fbaaeb27c9ae046fad3ba939e63aaff18f).
 Import many boards lists ZIP entries skipped by its size or file-count
 limits. A skipped large entry leaves room for smaller files.
-[Report skipped ZIP entries](https://github.com/wekan/wekan/commit/7cc120d22d7fff5fa475614051ffaf4444648d52).
+[Report skipped ZIP entries](https://github.com/wekan/wekan/commit/c31f8a25f855b142798746db7e779880acbf83fc).
 A selected file that cannot be read is reported while the other files
 continue importing.
-[Continue after file read errors](https://github.com/wekan/wekan/commit/f224cb8cac019e657e078bb59961cd6b2e443bd2).
+[Continue after file read errors](https://github.com/wekan/wekan/commit/ce05c3969f800ca39cf7af5c61f132ea99d80cd1).
 Successful file and API batch import results link to the new board.
-[Open an imported board](https://github.com/wekan/wekan/commit/eeabd92cb7cebe33f210ad1052324012b59f4bc5).
+[Open an imported board](https://github.com/wekan/wekan/commit/76603311998b939d100313957ba99ad533280a6d).
 The CLI also reports unreadable ZIPs and continues importing other files.
-[Continue CLI bulk imports](https://github.com/wekan/wekan/commit/a7ba33976c2b2f1f87a702951164b7910a6cbd29).
+[Continue CLI bulk imports](https://github.com/wekan/wekan/commit/837a343e1dec36722efcfe60e4ef9f718130cf35).
 The CLI removes temporary extraction files when the import command ends.
-[Clean up extracted imports](https://github.com/wekan/wekan/commit/48c24b17bdf2bfd2a1911b7cee1b93daee7ade56).
+[Clean up extracted imports](https://github.com/wekan/wekan/commit/3dbac468242026b602057228156e14ea3c25532b).
 CLI imports read WordPress XML and Blogger Atom files as text, matching
 the browser import catalog.
-[Read website exports in the CLI](https://github.com/wekan/wekan/commit/33983901ec4a55c1750908886f60bd930cbb78e7).
+[Read website exports in the CLI](https://github.com/wekan/wekan/commit/b63c38ea24ff76ce1ca6cd7ce489c839309ae120).
 Browser and CLI CSV imports ignore commas, semicolons and tabs inside
 quoted headings when detecting the separator.
-[Detect CSV separators](https://github.com/wekan/wekan/commit/af4dfe872f032b4cc6ee3a2a21ba0f05f4a2c504).
+[Detect CSV separators](https://github.com/wekan/wekan/commit/e3746631882f0564fb94f2db59fcbc20bfb29365).
 Leading blank lines are skipped when detecting the separator.
-[Skip leading blank lines](https://github.com/wekan/wekan/commit/783ba11389f4992cb4d08a9e9ed303c11147d2df).
+[Skip leading blank lines](https://github.com/wekan/wekan/commit/a458e67801c136333f7bfb3285301a4b6e451836).
 WeKan CSV and TSV round trips preserve hyphens in custom field names
 and slashes in dropdown option names.
-[Round-trip CSV custom field headers](https://github.com/wekan/wekan/commit/85cffff14ca0b3c3a4deaad58bab75fdca3f4db7).
+[Round-trip CSV custom field headers](https://github.com/wekan/wekan/commit/44781f9df52555084d1566ff034d423cfda435b9).
 Multi-select choices containing commas also retain their selected values.
-[Round-trip multi-select choices](https://github.com/wekan/wekan/commit/525be8d39d4b7b2debf334890bbca2d9be9512fb).
+[Round-trip multi-select choices](https://github.com/wekan/wekan/commit/6b94274c2d2930d5cf3a1f0775b1d15b28530e4d).
 Excel table exports, including bulk workbooks, include selected custom
 fields and use the same encoding for names and dropdown choices.
-[Include custom fields in Excel tables](https://github.com/wekan/wekan/commit/f6857c2dbf3b6f2a48a38b45911b8f68e96ba0d1).
-[Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
+[Include custom fields in Excel tables](https://github.com/wekan/wekan/commit/77abf2f3c5e385b5c0c147442e053b302e20966a).
+[Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/7f410ab91c37a022e88de6deef7c8ddef382cbd5).
 
 </details>
 
