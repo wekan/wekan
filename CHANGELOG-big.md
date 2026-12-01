@@ -532,6 +532,9 @@ numbers matching labels so each choice can be selected individually.
 
 Selected hierarchy and weighted-list items import as dropdown choices.
 OpenProject JSON export keeps their display labels and source references.
+API import reads the exact decimal weights of selected weighted-list items
+when available. JSON export preserves them for re-import.
+[Weight metadata change](https://github.com/wekan/wekan/commit/eb3e85771dafeb9fad0f8a76ec8d6e81a8060046).
 The export schema identifies hierarchy-item choices, including multi-select
 fields.
 [Schema change](https://github.com/wekan/wekan/commit/4743865a0ceae49d88947a9f329d739ccab7ef30).
