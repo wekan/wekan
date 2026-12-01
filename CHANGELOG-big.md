@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/522b2bb9011f55510748b1223f649c6b6489dafa">Preserve past sprint links in Jira JSON round trips</a>. Thanks to xet7.</summary>
+
+With Scrum selected, Jira JSON exports keep historical card-to-sprint
+links. WeKan restores the links when reimporting the file.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/036bcf0eae7ca9c28d6168e8531bc9f56256d42a">Link Jira cards to recovered past sprint snapshots</a>. Thanks to xet7.</summary>
 
 Keep a historical sprint reference on cards whose membership at start
