@@ -114,8 +114,8 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Todoist** still needs recurring task completion from WeKan.
   - **Google Tasks** still needs additional fields in Sync and write-back.
-    **Microsoft To Do** still needs additional fields, such as task
-    importance and reminders.
+    **Microsoft To Do** still needs category and importance write-back
+    and support for task reminders.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.

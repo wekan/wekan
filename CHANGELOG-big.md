@@ -1558,6 +1558,15 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bcfb74acdc7a90ecdb6e59f4cd087a4cc512832e">Mirror task categories and importance as card labels</a>. Thanks to xet7.</summary>
+
+Select Labels to mirror task categories and high or low importance.
+Sync removes labels it previously added when they are cleared in
+Microsoft To Do and keeps labels added independently in WeKan.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/06c4a9efdc2fc4e8aeb5448640835395ff3080c3">Sync start dates in both directions</a>. Thanks to xet7.</summary>
 
 Select Start Date to sync task start times in UTC, including clears.
