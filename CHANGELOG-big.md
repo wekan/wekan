@@ -2168,6 +2168,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2032e3d41a8a6905d13f1a739b4ebe3e1242d815">Preserve component assignment defaults</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira import and board JSON export retain a
+component's configured assignment mode, effective mode and validity.
+WeKan keeps these settings as label metadata.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f9dbb80cfbb75bacbcb66613fc5b84a137f990c6">Preserve component IDs and descriptions on board labels</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira imports retain component IDs and descriptions.
