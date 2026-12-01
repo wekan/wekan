@@ -44,13 +44,14 @@ export function uniqueSheetNames(titles) {
   });
 }
 
-// File names in the .zip: the board's title as the single board export names
-// its file (letters, digits, . _ -), unique regardless of case.
+// Keep board titles recognizable in the ZIP while using one path component
+// per board. Normalize Unicode before checking for case-insensitive collisions.
 export function uniqueFileNames(titles, extension) {
   const used = new Set();
   return (titles || []).map(title => {
-    const base = String(title || '').replace(/[^a-z0-9._-]+/gi, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '')
-      .slice(0, 80) || 'board';
+    const safeTitle = String(title || '').normalize('NFC')
+      .replace(/[^\p{L}\p{M}\p{N}._-]+/gu, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    const base = Array.from(safeTitle).slice(0, 80).join('') || 'board';
     let name = `${base}.${extension}`;
     for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${base}-${n}.${extension}`;
     used.add(name.toLowerCase());

@@ -32,6 +32,11 @@ async function main() {
   test('zip file names are the board titles, unique, with the format\'s extension', () => {
     assert.deepEqual(lib.uniqueFileNames(['Launch plan', 'launch plan', '../etc', ''], 'csv'),
       ['Launch-plan.csv', 'launch-plan-2.csv', 'etc.csv', 'board.csv']);
+    const names = lib.uniqueFileNames(['Työpöytä', 'TYÖPÖYTÄ', 'Työpöytä', '進行中', '../進行中\\次'], 'json');
+    assert.deepEqual(names, ['Työpöytä.json', 'TYÖPÖYTÄ-2.json', 'Työpöytä-3.json', '進行中.json', '進行中-次.json']);
+    const { zipSync, unzipSync } = require('fflate');
+    const entries = Object.fromEntries(names.map(name => [name, new Uint8Array()]));
+    assert.deepEqual(Object.keys(unzipSync(zipSync(entries))), names);
     assert.equal(lib.extensionOf('wrike'), 'xlsx');
     assert.equal(lib.extensionOf('vikunja'), 'zip');
     assert.equal(lib.extensionOf('trello'), 'json');
