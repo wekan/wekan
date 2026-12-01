@@ -743,6 +743,15 @@ Sync reports a conflict and leaves the Jira comment in place.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/831c7166b463adbd12147a457682e88c99678176">Sync edits to public Service Management replies</a>. Thanks to xet7.</summary>
+
+With public replies enabled, List Sync can edit replies it sent and
+confirmed. It checks public visibility and preserves conflicting changes
+made in Jira.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e9db455d769383901707495aabdb221533044069">Send public Service Management request comments</a>. Thanks to xet7.</summary>
 
 With public replies explicitly enabled, new top-level WeKan comments on
