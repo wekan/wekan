@@ -1,4 +1,4 @@
-import { openProjectChoicePath } from './openProjectVersions.js';
+import { openProjectChoicePath, openProjectChoiceWeight } from './openProjectVersions.js';
 'use strict';
 
 // What KanboardCreator writes for one normalized task, decided without a
@@ -352,11 +352,13 @@ export function planImportedCustomFields(tasks) {
       const choices = new Map();
       for (const { rawValue, choiceLinks } of hints) {
         for (const choice of importedDropdownChoices(rawValue, choiceLinks)) {
-          choices.set(dropdownChoiceKey(choice), choice);
+          const key = dropdownChoiceKey(choice);
+          if (!choices.has(key) || choice.weight !== undefined) choices.set(key, choice);
         }
       }
-      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href }, index) => ({
+      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
+        ...(weight !== undefined ? { openProjectWeight: weight } : {}),
       })) } };
     }
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
@@ -376,7 +378,8 @@ function importedDropdownChoices(rawValue, links) {
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
   return values.map((title, index) => {
     const link = Array.isArray(links) ? links[index] : undefined;
-    return { title, href: link?.title === title ? openProjectChoicePath(link.href) : undefined };
+    const href = link?.title === title ? openProjectChoicePath(link.href) : undefined;
+    return { title, href, weight: openProjectChoiceWeight(href, link?.weight) };
   }).filter(({ title }) => typeof title === 'string' && title);
 }
 

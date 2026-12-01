@@ -1,6 +1,7 @@
 import { Mongo } from 'meteor/mongo';
 import Cards from '/models/cards';
 import { createdAtAutoValue, modifiedAtAutoValue } from '/models/lib/schemaTimestamps';
+const { OPENPROJECT_WEIGHT_PATTERN } = require('/models/lib/openProjectVersions');
 const { SimpleSchema } = require('/imports/simpleSchema');
 
 const CustomFields = new Mongo.Collection('customFields');
@@ -76,6 +77,7 @@ CustomFields.attachSchema(
            */
           type: String,
         },
+        openProjectWeight: { type: String, optional: true, regEx: OPENPROJECT_WEIGHT_PATTERN },
         openProjectHref: { type: String, optional: true, regEx: /^\/api\/v3\/(?:users|groups|placeholder_users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}$/ },
         name: {
           /**

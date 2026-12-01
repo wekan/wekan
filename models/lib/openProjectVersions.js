@@ -31,4 +31,11 @@ function isOpenProjectPrincipalPath(path) {
   return typeof path === 'string' && /^\/api\/v3\/(?:users|groups|placeholder_users)\//.test(path);
 }
 
-module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath };
+const OPENPROJECT_WEIGHT_PATTERN = /^[+-]?\d{1,40}(?:\.\d{1,40})?(?:e[+-]?\d{1,4})?$/i;
+
+function openProjectChoiceWeight(href, value) {
+  return href?.startsWith('/api/v3/custom_field_items/') &&
+    typeof value === 'string' && OPENPROJECT_WEIGHT_PATTERN.test(value) ? value : undefined;
+}
+
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight };

@@ -543,7 +543,9 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   const date = '/api/v3/work_packages/schemas/1-3';
   const auditNotes = '**Reviewed**\n\n- First check\n- Second check';
   const reviewUrl = 'https://example.test/review?check=1#notes';
+  const selectionWeight = '16.70000000000000000001';
   const source = { _embedded: {
+    customFieldItems: [{ weight: selectionWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } }],
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
         customComment7: { name: 'Review explanation', type: 'String' },
@@ -625,6 +627,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     expect(schema[notesKey].type).toBe('Formattable');
     expect(exportedCard[notesKey]).toEqual({ raw: auditNotes });
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
+    expect(document._embedded.customFieldItems[0].weight).toBe(selectionWeight);
     expect(exportedCard._links[impactKey]).toEqual({ title: 'High (16.7)', href: '/api/v3/custom_field_items/30' });
     expect(exportedCard._links[leadKey]).toEqual({ title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' });
     const withoutPeople = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);

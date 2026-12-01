@@ -1,4 +1,4 @@
-import { openProjectVersionLinks, openProjectEmbeddedVersions } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -9,6 +9,36 @@ function reader(credentials, request) {
     Accept: 'application/hal+json',
   };
   return path => request(credentials.url + path, { method: 'GET', headers });
+}
+
+async function readSelectedCustomFieldWeights(get, workPackages) {
+  const paths = new Set();
+  for (const workPackage of workPackages) {
+    for (const [key, value] of Object.entries(workPackage._links || {})) {
+      if (!/^customField\d+$/.test(key)) continue;
+      for (const choice of Array.isArray(value) ? value : [value]) {
+        const path = openProjectChoicePath(choice?.href);
+        if (path?.startsWith('/api/v3/custom_field_items/')) paths.add(path);
+      }
+    }
+  }
+  const items = [];
+  const selected = [...paths];
+  for (let at = 0; at < selected.length; at += 4) {
+    const rows = await Promise.all(selected.slice(at, at + 4).map(async path => {
+      try {
+        const item = await get(path);
+        const weight = openProjectChoiceWeight(path, item?.weight);
+        if (weight !== undefined && openProjectChoicePath(item?._links?.self?.href) === path) {
+          return { weight, _links: { self: { href: path } } };
+        }
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+      }
+    }));
+    items.push(...rows.filter(Boolean));
+  }
+  return items;
 }
 
 async function collection(get, path, filters = [], onPage, sortBy) {
@@ -248,6 +278,7 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
+  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldWeights(get, elements) : [];
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
@@ -274,6 +305,7 @@ export async function fetch(credentials, id, request, fields) {
     ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
       .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
+    ...(customFieldItems.length ? { customFieldItems } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),
   } };

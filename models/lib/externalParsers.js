@@ -3,7 +3,7 @@ import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath } from './openProjectVersions.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -547,6 +547,13 @@ export function parseOpenProject(data) {
     const path = openProjectSchemaPath(wp._links?.schema);
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
   };
+  const hierarchyWeights = new Map(embeddedElements(data, 'customFieldItems').map(item =>
+    [openProjectChoicePath(item?._links?.self?.href), item?.weight]));
+  const choiceReference = link => {
+    const href = openProjectChoicePath(link?.href);
+    const weight = openProjectChoiceWeight(href, hierarchyWeights.get(href));
+    return { title: halTitle(link), href, ...(weight !== undefined ? { weight } : {}) };
+  };
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
   const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));
   const associatedFields = new Set(elements.flatMap(wp => commentKeys(wp).map(key => key.replace('Comment', 'Field'))));
@@ -628,14 +635,13 @@ export function parseOpenProject(data) {
       if (Array.isArray(link)) {
         const choices = link.map(halTitle).filter(Boolean);
         if (choices.length) {
-          const references = link.map(choice => ({ title: halTitle(choice), href: openProjectChoicePath(choice?.href) }))
+          const references = link.map(choiceReference)
             .filter(choice => choice.title);
           addField(key, choices, 'dropdownMultiSelect', references);
         }
       } else {
-        const title = halTitle(link);
-        const href = openProjectChoicePath(link?.href);
-        addField(key, title, href ? 'dropdown' : fieldType(key), href ? [{ title, href }] : undefined);
+        const reference = choiceReference(link);
+        addField(key, reference.title, reference.href ? 'dropdown' : fieldType(key), reference.href ? [reference] : undefined);
       }
     });
     for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {

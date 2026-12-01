@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX } from './openProjectVersions.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -508,6 +508,7 @@ export const formatters = {
       ['custom_options', 'CustomOption'],
     ]);
     const linkedTypesByField = new Map();
+    const weightedItems = new Map();
     const noteLinkType = (name, type) => {
       if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
       linkedTypesByField.get(name).add(type);
@@ -515,11 +516,16 @@ export const formatters = {
     for (const item of all) {
       for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
-        for (const { href } of links) {
+        for (const { href, title, weight } of links) {
           if (href) noteLinkType(name, linkedTypes.get(href.split('/')[3]));
+          const decimal = openProjectChoiceWeight(href, weight);
+          if (decimal !== undefined && !weightedItems.has(href)) {
+            weightedItems.set(href, { _type: 'HierarchyItem', label: title, weight: decimal, _links: { self: { href } } });
+          }
         }
       }
     }
+    const choiceLink = ({ title, href }) => ({ title, ...(href ? { href } : {}) });
     const schemas = Object.fromEntries(fieldNames.map(name => {
       const fieldType = fieldTypes.get(name);
       const candidates = linkedTypesByField.get(name);
@@ -532,6 +538,7 @@ export const formatters = {
     return {
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
+        ...(weightedItems.size ? { customFieldItems: [...weightedItems.values()] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),
         elements: items.map(i => {
@@ -563,8 +570,8 @@ export const formatters = {
             }
             const key = fieldKeys.get(name);
             const type = fieldTypes.get(name);
-            if (type === 'dropdown') customLinks[key] = i.openProjectChoiceLinks?.[name]?.[0] || { title: value };
-            else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name] || value.map(title => ({ title }));
+            if (type === 'dropdown') customLinks[key] = choiceLink(i.openProjectChoiceLinks?.[name]?.[0] || { title: value });
+            else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name]?.map(choiceLink) || value.map(title => ({ title }));
             else if (type === 'openProjectDate') {
               if (Number.isFinite(new Date(value).getTime())) customValues[key] = day(value);
             } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
