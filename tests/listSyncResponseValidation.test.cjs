@@ -5,10 +5,9 @@ const fs=require('node:fs');const vm=require('node:vm');
 const {syncSourceKey}=require('../models/lib/listSyncSourceIdentity');
 const sourceConfig={type:'jira',url:'https://jira.example',projectKey:'TEST'};
 const sourceKey=syncSourceKey(sourceConfig);
-const asModule=file=>import(`data:text/javascript;base64,${Buffer.from(fs.readFileSync(file,'utf8')).toString('base64')}`);
 async function run(raw,parser,existing,updateCount=1,child=null,fields,operations={},credentialKey=sourceKey,currentConfig=true,createError,options={},targets={findOneAsync:async()=>null},scheduled={}){
- const {validateImportSourceShape}=await asModule('models/lib/importSourceShape.js');
- const {planListSyncReconcile,validateListSyncTasks}=await asModule('models/lib/listSyncReconcile.js');
+ const {validateImportSourceShape}=await import('../models/lib/importSourceShape.js');
+ const {planListSyncReconcile,validateListSyncTasks}=await import('../models/lib/listSyncReconcile.js');
  const actor=new AsyncLocalStorage();const authors=[];
  const cardWrites=[],listWrites=[];let parsed=0,fetches=0;const cardQueries=[];
  const source=fs.readFileSync('server/listSync.js','utf8').replace(/^import .*;\n/gm,'').replace(/export async function/g,'async function');

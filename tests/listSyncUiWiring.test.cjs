@@ -115,7 +115,7 @@ test('Meteor.call sites match the EXISTING listSync method names and arities '
 
 test('the source-type picker only offers SYNC_CAPABLE_SOURCES '
   + '(models/lib/externalParsers.js), not an invented list', () => {
-  assert.ok(/import\s*\{\s*SYNC_CAPABLE_SOURCES\s*\}\s*from\s*'\/models\/lib\/externalParsers'/.test(js),
+  assert.ok(/import\s*\{[^}]*\bSYNC_CAPABLE_SOURCES\b[^}]*\}\s*from\s*'\/models\/lib\/apiSyncSources'/.test(js),
     'must import the existing SYNC_CAPABLE_SOURCES rather than hard-coding a duplicate list');
   assert.ok(/listSyncSourceTypes\(\)\s*\{\s*return SYNC_CAPABLE_SOURCES;/.test(js.replace(/\s+/g, ' ')),
     'the picker helper must return SYNC_CAPABLE_SOURCES directly');
