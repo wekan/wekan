@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1c69e0d3ffcb3133f7c5b4961f4759a06bcf8e82">Map Jira component people during board import</a>. Thanks to xet7.</summary>
+
+With Labels and People selected, the board import can map Jira component
+leads and default assignees to selected WeKan users. Jira JSON exports
+retain display names and omit local user IDs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bf045706cde882214ab4a8b5da7ff0827470244d">Preserve Jira component lead and assignee display names</a>. Thanks to xet7.</summary>
 
 Keep the source display names for a component's lead, default assignee
