@@ -146,6 +146,23 @@ export async function readOpenProjectRelations(get, workPackages, { optional = f
   });
 }
 
+export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
+  if (!/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject catalog project ID');
+  const [sprints, versions] = await Promise.all([
+    fields.includes('sprint')
+      ? optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }])
+      : [],
+    fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`) : [],
+  ]);
+  return {
+    sprints: (sprints || []).filter(sprint => {
+      const href = sprint._links?.definingWorkspace?.href;
+      return typeof href === 'string' && /\/api\/v3\/(?:projects|workspaces)\/(\d+)\/?$/.exec(href)?.[1] === projectId;
+    }),
+    versions: versions || [],
+  };
+}
+
 export async function readOpenProjectPlanning(get, workPackages, kind) {
   const records = new Map();
   const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);

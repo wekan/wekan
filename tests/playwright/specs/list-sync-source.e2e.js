@@ -191,6 +191,19 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
+    if (url.pathname === '/api/v3/projects/811/work_packages') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: 0, _embedded: { elements: [] } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/sprints') {
+      const versions = url.pathname.endsWith('/versions');
+      const elements = versions ? [{ id: 81, name: 'Unassigned OpenProject version' }] : [
+        { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
+        { id: 83, name: 'Foreign sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
+      ];
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
     if (url.pathname === '/api/v3/projects/writeback/work_packages') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [writablePackage] } }));
@@ -2370,6 +2383,37 @@ test('Jira project sprints and releases sync without issue assignments on an unf
       state: 'planned', provenance: { system: 'jira', recordId: '32' } }]);
     expect(releases).toMatchObject([{ name: 'Unassigned Jira release', notes: 'Project notes',
       plannedEnd: '2028-03-01T00:00:00.000Z', provenance: { system: 'jira', recordId: '701' } }]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
+    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+  } finally {
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('scrumSprints', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject catalog Sync creates sprints and releases without work packages on an unfiltered list', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const config = { type: 'openproject', url: base, projectKey: '811', token: 'fixture', fields: ['title', 'sprint', 'releases'] };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { ...config, statusId: '7' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
+    expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    const releases = db.find('scrumReleases', { boardId: board.boardId });
+    const sprints = db.find('scrumSprints', { boardId: board.boardId });
+    expect(sprints).toMatchObject([{ name: 'Unassigned OpenProject sprint',
+      state: 'planned', provenance: { system: 'openproject', recordId: '82' } }]);
+    expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version', provenance: { system: 'openproject', recordId: '81' } }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);

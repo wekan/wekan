@@ -162,7 +162,7 @@ test('OpenProject Sync carries sprint and version planning only when selected', 
     { body: { id: 2, name: 'Sprint', startDate: '2026-11-30', finishDate: '2026-12-07' } },
     { body: { id: 3, name: 'Version', endDate: '2026-12-10' } },
   ], { readOpenProjectPlanning });
-  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields, statusId: '4' }, { token: 'test' });
   const selected = planning.syncPlanningFields({ type: 'openproject', fields });
   const records = planning.sourcePlanning('openproject', raw, selected);
   assert.equal(records.get('1').sprint.name, 'Sprint');
@@ -341,4 +341,26 @@ test('OpenProject sends and confirms whole-number story points including zero', 
   assert.equal(calls.length, 0);
   await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { estimate: 0 });
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, storyPoints: 0 });
+});
+
+
+test('OpenProject reads work package independent planning from the selected project', async () => {
+  const { readOpenProjectPlanningCatalog, readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
+  const planning = require('../models/lib/listSyncPlanning');
+  const collection = elements => ({ body: { total: elements.length, _embedded: { elements } } });
+  const { context, calls } = harness([
+    { body: { id: 12 } }, collection([]),
+    collection([
+      { id: 8, name: 'Owned sprint', _links: { definingWorkspace: { href: '/api/v3/projects/12' } } },
+      { id: 9, name: 'Other sprint', _links: { definingWorkspace: { href: '/api/v3/workspaces/13' } } },
+    ]),
+    collection([{ id: 90, name: 'Available version', status: 'closed' }]),
+  ], { readOpenProjectPlanningCatalog, readOpenProjectPlanning });
+  const fields = ['sprint', 'releases'];
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields }, { token: 'test' });
+  assert.equal(new URL(calls[3].url).pathname, '/api/v3/projects/12/versions');
+  assert.deepEqual(JSON.parse(new URL(calls[2].url).searchParams.get('filters')),
+    [{ definingWorkspace: { operator: '=', values: ['12'] } }]);
+  assert.deepEqual(planning.sourceProjectPlanning('openproject', raw, fields)
+    .map(({ kind, recordId }) => [kind, recordId]), [['sprint', '8'], ['release', '90']]);
 });

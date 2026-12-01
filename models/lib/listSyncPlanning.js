@@ -88,6 +88,23 @@ function jiraVersionRelease(version) {
 }
 
 function sourceProjectPlanning(type, raw, fields) {
+  if (type === 'openproject') {
+    const { sprints = [], versions = [] } = raw?.openProjectPlanningCatalog || {};
+    const records = [];
+    if (fields.includes('sprint')) {
+      for (const sprint of sprints) {
+        const record = openProjectSprintRecord(String(sprint.id), sprint);
+        if (record) records.push(record);
+      }
+    }
+    if (fields.includes('releases')) {
+      for (const version of versions) {
+        const record = openProjectReleaseRecord(String(version.id), version);
+        if (record) records.push(record);
+      }
+    }
+    return records;
+  }
   if (type !== 'jira') return [];
   const records = [];
   if (fields.includes('releases') && Array.isArray(raw?.jiraProjectVersions)) {
@@ -186,6 +203,22 @@ function issuesPlanning(issue, fields) {
   return result;
 }
 
+function openProjectReleaseRecord(id, record, title) {
+  return releaseRecord(id, nameOf(record?.name || title), record?.status === 'closed', {
+    notes: text(record?.description?.raw ?? record?.description),
+    ...plannedDates(record?.startDate, record?.endDate),
+  });
+}
+
+function openProjectSprintRecord(id, record, title) {
+  const state = record?._links?.status?.href;
+  if (typeof state === 'string' && state.endsWith(':completed')) return null;
+  return sprintRecord(id, nameOf(record?.name || title), true, {
+    goal: text(record?.description?.raw ?? record?.description),
+    ...plannedDates(record?.startDate, record?.finishDate),
+  });
+}
+
 function openProjectReleases(issue, records) {
   const links = openProjectVersionLinks(issue);
   if (!links) return undefined;
@@ -195,10 +228,7 @@ function openProjectReleases(issue, records) {
     const id = typeof link?.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
     if (!id) return undefined;
     const record = records.get(id) || embedded.find(version => String(version?.id) === id);
-    const release = releaseRecord(id, nameOf(record?.name || link.title), record?.status === 'closed', {
-      notes: text(record?.description?.raw ?? record?.description),
-      ...plannedDates(record?.startDate, record?.endDate),
-    });
+    const release = openProjectReleaseRecord(id, record, link.title);
     // A partial list must not clear existing assignments in WeKan.
     if (!release) return undefined;
     releases.set(id, release);
@@ -220,12 +250,7 @@ function openProjectIssuePlanning(issue, fields, records) {
   const id = typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
   if (!id) return out;
   const record = records.sprint.get(id) || issue._embedded?.sprint;
-  const state = record?._links?.status?.href;
-  if (typeof state === 'string' && state.endsWith(':completed')) return out;
-  const sprint = sprintRecord(id, nameOf(record?.name || link.title), true, {
-    goal: text(record?.description?.raw ?? record?.description),
-    ...plannedDates(record?.startDate, record?.finishDate),
-  });
+  const sprint = openProjectSprintRecord(id, record, link.title);
   return sprint ? { ...out, sprint } : out;
 }
 

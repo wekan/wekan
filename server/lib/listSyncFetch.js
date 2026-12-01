@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
@@ -726,8 +726,11 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   if (filterId && statusId) throw new Error('Use the saved OpenProject query or a status ID');
   const projectPath = `/api/v3/projects/${encodeURIComponent(project)}`;
   const get = async path => (await fetchJson(base + path, headers)).body;
-  const needsTimeEntries = syncSource.fields?.includes('timeEntries');
-  const projectId = (!filterId && !needsTimeEntries) || /^\d+$/.test(project) ? project : String((await get(projectPath))?.id || '');
+  const fields = syncSource.fields || [];
+  const needsTimeEntries = fields.includes('timeEntries');
+  const catalogEligible = !filterId && !statusId && (fields.includes('sprint') || fields.includes('releases'));
+  const needsProjectId = filterId || needsTimeEntries || catalogEligible;
+  const projectId = needsProjectId && !/^\d+$/.test(project) ? String((await get(projectPath))?.id || '') : project;
   if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   const elements = [];
@@ -753,16 +756,17 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     elements.push(...rows);
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
-      const fields = syncSource.fields || [];
-      const [sprints, versions, workPackages, timeEntries] = await Promise.all([
+      const [sprints, versions, workPackages, timeEntries, openProjectPlanningCatalog] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
         fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
         needsTimeEntries ? readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id)) : undefined,
+        catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
       ]);
       const withComments = fields.includes('comments')
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
-      return { _type: 'WorkPackageCollection', total, count: total, ...(timeEntries ? { timeEntries } : {}), _embedded: {
+      return { _type: 'WorkPackageCollection', total, count: total, ...(timeEntries ? { timeEntries } : {}),
+        ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}), _embedded: {
         elements: withComments, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }
