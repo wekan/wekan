@@ -91,6 +91,19 @@ async function main() {
     assert.throws(() => many.documentForFile('trello', 'b.json', strToU8('{nope')));
   });
 
+  test('entries rejected by bulk ZIP limits are reported and smaller files still import', () => {
+    const earlier = { name: 'earlier.md', bytes: { length: many.MAX_MANY_BYTES - 2 } };
+    const archive = zipSync({ 'oversize.md': strToU8('big'), 'small.md': strToU8('ok') });
+    const sized = many.expandFiles('markdown', [earlier, { name: 'limits.zip', bytes: archive }]);
+    assert.deepEqual(sized.files.map(file => file.name), ['earlier.md', 'limits.zip/small.md']);
+    assert.deepEqual(sized.skipped, ['limits.zip/oversize.md: more than 200 MB in all']);
+
+    const prior = Array.from({ length: many.MAX_MANY_FILES - 1 }, (_, index) => file(`earlier-${index}.md`, ''));
+    const counted = many.expandFiles('markdown', [...prior, { name: 'limits.zip', bytes: archive }]);
+    assert.equal(counted.files.length, many.MAX_MANY_FILES);
+    assert.deepEqual(counted.skipped, ['limits.zip/small.md: more than 500 files']);
+  });
+
   test('which sources may split, and the lists agree with the import method', () => {
     for (const source of ['wekan', 'trello', 'csv', 'excel', 'jira']) assert.equal(many.isGeneralizedSource(source), false, source);
     for (const source of ['vikunja', 'plane', 'clickup', 'kanri', 'leo', 'opml']) assert.equal(many.isGeneralizedSource(source), true, source);

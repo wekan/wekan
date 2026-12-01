@@ -75,10 +75,15 @@ export function expandFiles(source, files) {
   const out = [];
   const skipped = [];
   let total = 0;
+  const limitReason = (count, bytes) => {
+    if (count > MAX_MANY_FILES) return `more than ${MAX_MANY_FILES} files`;
+    if (bytes > MAX_MANY_BYTES) return `more than ${MAX_MANY_BYTES / 1024 / 1024} MB in all`;
+    return '';
+  };
   const take = (name, bytes) => {
-    if (out.length >= MAX_MANY_FILES) { skipped.push(`${name}: more than ${MAX_MANY_FILES} files`); return; }
+    const reason = limitReason(out.length + 1, total + bytes.length);
+    if (reason) { skipped.push(`${name}: ${reason}`); return; }
     total += bytes.length;
-    if (total > MAX_MANY_BYTES) { skipped.push(`${name}: more than ${MAX_MANY_BYTES / 1024 / 1024} MB in all`); return; }
     out.push({ name, bytes });
   };
   for (const file of files || []) {
@@ -88,6 +93,7 @@ export function expandFiles(source, files) {
       continue;
     }
     let entries;
+    const archiveSkipped = [];
     let bulkZip = false;
     try {
       if (source === 'wekan' && isWekanBoardArchive(file.bytes)) {
@@ -103,20 +109,29 @@ export function expandFiles(source, files) {
       }
       // Sizes are checked before inflating: an entry's declared size is
       // what fflate's filter sees.
-      let declared = 0;
+      let count = out.length;
+      let declared = total;
       entries = unzipSync(file.bytes, { filter: entry => {
         if (isNoise(entry.name) || (source === 'wekan' && !isBoardJson(entry.name))) return false;
         if (bulkZip && !isBoardZip(entry.name)) return false;
-        declared += entry.originalSize || 0;
-        return declared <= MAX_MANY_BYTES;
+        const size = entry.originalSize || 0;
+        const reason = limitReason(count + 1, declared + size);
+        if (reason) {
+          archiveSkipped.push(`${name}/${entry.name}: ${reason}`);
+          return false;
+        }
+        count++;
+        declared += size;
+        return true;
       } });
     } catch (error) {
       skipped.push(`${name}: not a readable .zip`);
       continue;
     }
     const paths = Object.keys(entries).sort();
-    if (bulkZip && !paths.length) skipped.push(`${name}: no board ZIP files`);
-    if (source === 'wekan' && !paths.length) skipped.push(`${name}: no board JSON files`);
+    for (const reason of archiveSkipped) skipped.push(reason);
+    if (bulkZip && !paths.length && !archiveSkipped.length) skipped.push(`${name}: no board ZIP files`);
+    if (source === 'wekan' && !paths.length && !archiveSkipped.length) skipped.push(`${name}: no board JSON files`);
     paths.forEach(path => take(`${name}/${path}`, entries[path]));
   }
   return { files: out, skipped };
