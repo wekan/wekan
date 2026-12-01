@@ -333,15 +333,17 @@ test('Jira imports component names independently of issue assignments when Label
         assert.ok(pathname.endsWith(`/rest/api/${cloud ? 3 : 2}/project/DEMO/components`));
         componentCalls += 1;
         if (denied) throw Object.assign(new Error('Forbidden'), { status: 403 });
-        return [{ id: '18', name: 'API', description: 'Public API', lead: { emailAddress: 'omitted@example.test' } },
-          { id: 19, name: 'Unassigned' }, { name: 'API' }, { name: ' ' }];
+        return [{ id: '18', name: 'API', description: 'Public API', assigneeType: 'COMPONENT_LEAD',
+          realAssigneeType: 'PROJECT_LEAD', isAssigneeTypeValid: false, lead: { emailAddress: 'omitted@example.test' } },
+          { id: 19, name: 'Unassigned', assigneeType: 'UNKNOWN', isAssigneeTypeValid: 'false' }, { name: 'API' }, { name: ' ' }];
       }
       return { isLast: true, startAt: 0, total: 0, issues: [] };
     };
     const document = await client.fetch(credentials, 'DEMO', request, ['labels']);
     assert.deepEqual(document.board.labels, ['API', 'Unassigned']);
     assert.deepEqual(document.jiraProjectComponents, [
-      { id: '18', name: 'API', description: 'Public API' }, { id: '19', name: 'Unassigned' },
+      { id: '18', name: 'API', description: 'Public API', assigneeType: 'COMPONENT_LEAD',
+        realAssigneeType: 'PROJECT_LEAD', isAssigneeTypeValid: false }, { id: '19', name: 'Unassigned' },
     ]);
     assert.equal((await client.fetch(credentials, 'DEMO', request, ['dates'])).board, undefined);
     assert.equal(componentCalls, 1);

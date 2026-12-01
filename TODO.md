@@ -185,7 +185,7 @@ OpenProject to a WeKan list. What is left:
     Mapped Jira Scrum estimates support write-back.
 - **More Jira project records**: preserve closed sprints whose history
   cannot be reconstructed from imported issues, Jira component lead and
-  assignment settings, and other project-wide records.
+  assignee account mappings, and other project-wide records.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board

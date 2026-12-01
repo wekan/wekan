@@ -1,3 +1,4 @@
+import { JIRA_COMPONENT_ASSIGNEE_TYPES } from './lib/jiraProjectComponents';
 import { normalizeBoardCopyOptions } from '/models/lib/boardCopyOptions';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
@@ -207,6 +208,9 @@ Boards.attachSchema(
     'labels.$.jiraComponent': { type: Object, optional: true },
     'labels.$.jiraComponent.id': { type: String, optional: true, max: 16 },
     'labels.$.jiraComponent.description': { type: String, optional: true, max: 4000 },
+    'labels.$.jiraComponent.assigneeType': { type: String, optional: true, allowedValues: JIRA_COMPONENT_ASSIGNEE_TYPES },
+    'labels.$.jiraComponent.realAssigneeType': { type: String, optional: true, allowedValues: JIRA_COMPONENT_ASSIGNEE_TYPES },
+    'labels.$.jiraComponent.isAssigneeTypeValid': { type: Boolean, optional: true },
     'labels.$.color': {
       /**
        * color of a label.
