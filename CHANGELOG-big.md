@@ -2043,6 +2043,8 @@ existing OpenProject importer uses that data to create a board.
 
 - [List comment timestamps and create threaded replies](https://github.com/wekan/wekan/commit/4d7e6e06cb27786e081781817d5e31666aed588b). Thanks to rmb82 and xet7.
 
+- [Include comment, checklist item and attachment counts in card lists](https://github.com/wekan/wekan/commit/249e777947a4ca1cd6468fe23b77aab15b67e5ef). Thanks to rmb82 and xet7.
+
 and fixes the following bugs:
 
 **Checklists**
