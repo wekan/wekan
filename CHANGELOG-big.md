@@ -2635,6 +2635,8 @@ Leading blank lines are skipped when detecting the separator.
 WeKan CSV and TSV round trips preserve hyphens in custom field names
 and slashes in dropdown option names.
 [Round-trip CSV custom field headers](https://github.com/wekan/wekan/commit/85cffff14ca0b3c3a4deaad58bab75fdca3f4db7).
+Multi-select choices containing commas also retain their selected values.
+[Round-trip multi-select choices](https://github.com/wekan/wekan/commit/525be8d39d4b7b2debf334890bbca2d9be9512fb).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
