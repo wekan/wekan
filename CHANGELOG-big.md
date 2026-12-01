@@ -528,6 +528,9 @@ numbers matching labels so each choice can be selected individually.
 
 Selected hierarchy and weighted-list items import as dropdown choices.
 OpenProject JSON export keeps their display labels and source references.
+The export schema identifies hierarchy-item choices, including multi-select
+fields.
+[Schema change](https://github.com/wekan/wekan/commit/4743865a0ceae49d88947a9f329d739ccab7ef30).
 
 </details>
 
