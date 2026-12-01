@@ -168,7 +168,7 @@ function adfMarkedText(text, marks) {
   const scriptTag = ['sub', 'sup'].includes(script) ? script : null;
   const body = text.trim();
   if (!body) return text;
-  const href = marks.find(mark => mark?.type === 'link')?.attrs?.href;
+  const { href, title } = marks.find(mark => mark?.type === 'link')?.attrs || {};
   const safeLink = typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) &&
     !/[\s<>\\\x00-\x1f\x7f]/.test(href);
   if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
@@ -178,7 +178,12 @@ function adfMarkedText(text, marks) {
   if (types.has('strike')) result = `~~${result}~~`;
   if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
-  if (safeLink) result = `[${result}](<${href}>)`;
+  if (safeLink) {
+    const titleEntities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\\': '&#92;' };
+    const suffix = typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title)
+      ? ` "${title.replace(/[&"<>\\]/g, character => titleEntities[character])}"` : '';
+    result = `[${result}](<${href}>${suffix})`;
+  }
   const start = text.indexOf(body);
   return text.slice(0, start) + result + text.slice(start + body.length);
 }

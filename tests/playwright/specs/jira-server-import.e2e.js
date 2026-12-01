@@ -19,6 +19,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
       paragraph('Build'), paragraph('Check the logs.'),
+      { type: 'paragraph', content: [{ type: 'text', text: 'Runbook', marks: [
+        { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } },
+      ] }] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
     ] }] }],
   } } }] };
@@ -33,6 +36,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item).toContainText('Build');
     await expect(item).toContainText('Check the logs.');
+    await expect(item.getByRole('link', { name: 'Runbook' })).toHaveAttribute('title', 'Review "today" & deploy');
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

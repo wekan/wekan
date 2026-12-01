@@ -17,6 +17,10 @@ function supportedLink(href) {
   return typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) && !/[\s<>\\]/.test(href);
 }
 
+function supportedLinkTitle(title) {
+  return typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title);
+}
+
 // Replacing a structured description with only its readable text would lose
 // information from Jira, even when the readable text matches the baseline.
 function assertEditableAdf(value) {
@@ -77,7 +81,8 @@ function assertEditableBlock(block) {
         if (!['strong', 'em', 'strike', 'link', 'code', 'subsup', 'underline'].includes(mark?.type) ||
             (mark.type === 'underline' && mark.attrs !== undefined) ||
             (mark.type === 'subsup' && (!['sub', 'sup'].includes(mark.attrs?.type) || Object.keys(mark.attrs).length !== 1)) ||
-            (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => attr !== 'href')))) unsupported();
+            (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => !['href', 'title'].includes(attr)) ||
+              (mark.attrs.title !== undefined && !supportedLinkTitle(mark.attrs.title))))) unsupported();
       }
     }
   }
@@ -103,8 +108,9 @@ function inlineContent(tokens, wiki) {
     } else if (type && token.nesting === 1) {
       if (type === 'link') {
         const href = token.attrGet('href');
-        if (!supportedLink(href) || token.attrGet('title')) unsupported();
-        active.push({ type, attrs: { href } });
+        const title = token.attrGet('title');
+        if (!supportedLink(href) || (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
+        active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
       if (active.pop()?.type !== type) unsupported();
