@@ -275,6 +275,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(format === 'jira' && !light && !anonymized && want('comments') && c.jiraIssueHistory?.length
         ? { jiraIssueHistory: want('people') ? c.jiraIssueHistory : c.jiraIssueHistory.map(({ author, ...event }) => event) } : {}),
       ...(jiraSprintsById.has(c.scrum?.sprintId) ? { jiraSprint: jiraSprintsById.get(c.scrum.sprintId) } : {}),
+      ...(jiraSprintsById.size && c.scrum?.pastSprintIds?.length ? {
+        jiraPastSprints: c.scrum.pastSprintIds.map(id => jiraSprintsById.get(id)).filter(sprint => sprint?.state === 'closed'),
+      } : {}),
       ...(format === 'jira' ? { jiraScrum: jiraScrumMetadataExport(c, listRecords.get(c.listId), wanted, releases) } : {}),
       ...(planning && c.scrum ? { scrum: { sprintId: c.scrum.sprintId || undefined,
         releaseIds: require('./scrum').cardReleaseIds(c.scrum), backlogRank: c.scrum.backlogRank ?? undefined } } : {}),

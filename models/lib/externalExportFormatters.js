@@ -714,6 +714,7 @@ export const formatters = {
       ...(Object.keys(names).length ? { names } : {}),
       issues: items.map(i => ({
         key: keys.get(i.cardId),
+        ...(list(i.jiraPastSprints).length ? { wekanPastSprints: i.jiraPastSprints } : {}),
         ...(list(i.jiraIssueHistory).length ? { changelog: {
           histories: i.jiraIssueHistory.map(({ id, created, author, changes }) => ({
             id, created, ...(author ? { author: { displayName: author } } : {}), items: changes,

@@ -179,7 +179,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
   }
 });
 
-test('Jira Scrum-only import reconstructs a sprint commitment after a card moved out', async ({ loggedInPage: page }) => {
+test('Jira Scrum-only import reconstructs a sprint commitment after a card moved out', async ({ loggedInPage: page, request, user }) => {
   const document = {
     board: { name: 'Jira historical sprint' },
     names: { customfield_11: 'Sprint', customfield_12: 'Story points' },
@@ -195,6 +195,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
 
   };
   const boardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { importFields: ['scrum'] }, 'jira'), document);
+  let restoredBoardId;
   try {
     const sprint = db.findOne('scrumSprints', { boardId });
     expect(sprint).toMatchObject({
@@ -205,11 +206,23 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     const moved = db.findOne('cards', { boardId, title: '[SPRINT-1] Moved card' });
     expect(moved).toMatchObject({ scrum: { pastSprintIds: [sprint._id] } });
     expect(moved.scrum).not.toHaveProperty('sprintId');
+    const response = await request.get(`/api/boards/${boardId}/export/jira?cardId=${moved._id}&fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.issues[0].wekanPastSprints).toMatchObject([{ id: '45', state: 'closed' }]);
+    expect(exported.issues[0].fields.customfield_90000).toBeUndefined();
+    restoredBoardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { importFields: ['scrum'] }, 'jira'), exported);
+    const restoredSprint = db.findOne('scrumSprints', { boardId: restoredBoardId });
+    const restoredCard = db.findOne('cards', { boardId: restoredBoardId });
+    expect(restoredCard.scrum.pastSprintIds).toEqual([restoredSprint._id]);
+    expect(restoredSprint.startSnapshot.rowCount).toBe(0);
+    expect(restoredSprint.closeSnapshot.rowCount).toBe(0);
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {
-    db.deleteMany('scrumSnapshotRows', { boardId });
-    db.deleteMany('scrumSprints', { boardId });
-    db.cleanup({ boardIds: [boardId] });
+    const boardIds = [boardId, restoredBoardId].filter(Boolean);
+    db.deleteMany('scrumSnapshotRows', { boardId: { $in: boardIds } });
+    db.deleteMany('scrumSprints', { boardId: { $in: boardIds } });
+    db.cleanup({ boardIds });
   }
 });
 

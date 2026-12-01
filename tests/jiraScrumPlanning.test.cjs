@@ -193,3 +193,18 @@ test('closed Jira project sprints retain dates even without issue history', () =
   assert.ok(losses.some(loss => loss.reason.includes('Undated')));
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
+
+test('Jira export preserves past sprint links without inferring snapshot membership', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const sprint = { id: '45', name: 'Previous', state: 'closed',
+    startDate: '2026-09-01T10:00:00Z', completeDate: '2026-09-10T11:00:00Z' };
+  const doc = formatters.jira({ board: { title: 'Board' }, items: [
+    { cardId: '1', title: 'Moved card', jiraPastSprints: [sprint, { id: '46', name: 'Future', state: 'future' }] },
+  ] });
+  const { transfer } = P.jiraScrumPlanning(doc);
+  assert.deepEqual(transfer.cards[0].scrum, { pastSprintIds: ['jira-sprint-45'] });
+  assert.equal(transfer.sprints.length, 1);
+  assert.deepEqual(transfer.sprints[0].startSnapshot.cards, []);
+  assert.deepEqual(transfer.sprints[0].closeSnapshot.cards, []);
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});

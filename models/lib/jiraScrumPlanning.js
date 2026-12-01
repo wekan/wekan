@@ -173,6 +173,16 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       open = sprint;
     }
     if (open) scrum.sprintId = sprintId(open.id);
+    // WeKan's Jira export keeps past links separate from the Sprint field,
+    // where a recovered link would otherwise look like current membership.
+    for (const value of Array.isArray(issue.wekanPastSprints) ? issue.wekanPastSprints : []) {
+      const sprint = parseJiraSprint(value);
+      if (sprint?.state !== 'closed') continue;
+      if (!sprints.has(sprint.id)) sprints.set(sprint.id, null);
+      if (!closed.has(sprint.id)) closed.set(sprint.id, sprint);
+      if (!scrum.pastSprintIds) scrum.pastSprintIds = [];
+      scrum.pastSprintIds.push(sprintId(sprint.id));
+    }
     // Fix versions.
     const versions = (Array.isArray(f.fixVersions) ? f.fixVersions : [])
       .filter(version => version && version.id !== undefined && typeof version.name === 'string' && version.name.trim());
