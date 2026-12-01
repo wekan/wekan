@@ -63,7 +63,6 @@ async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
         const parent = openProjectChoiceParent(path, item._links?.parent?.href);
         const label = openProjectChoiceText(path, item.label);
         const short = openProjectChoiceText(path, item.short);
-        if (weight === undefined && !parent && !label && !short) return null;
         return { weight: weight ?? null, label, short, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;

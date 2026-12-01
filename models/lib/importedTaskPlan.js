@@ -359,7 +359,7 @@ export function planImportedCustomFields(tasks) {
         for (const choice of importedDropdownChoices(rawValue, choiceLinks)) {
           const key = dropdownChoiceKey(choice);
           const previous = choices.get(key);
-          choices.set(key, { ...choice, weight: choice.weight ?? previous?.weight, parent: choice.parent ?? previous?.parent,
+          choices.set(key, { ...choice, weight: choice.weight === undefined ? previous?.weight : choice.weight, parent: choice.parent ?? previous?.parent,
             label: choice.label ?? previous?.label, short: choice.short ?? previous?.short });
         }
       }
@@ -376,7 +376,7 @@ export function planImportedCustomFields(tasks) {
       }
       return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
-        ...(weight !== undefined ? { openProjectWeight: weight } : {}),
+        ...(weight === null ? { openProjectUnweighted: true } : weight !== undefined ? { openProjectWeight: weight } : {}),
         ...(parent ? { openProjectParentHref: parent } : {}),
         ...(label ? { openProjectLabel: label } : {}), ...(short ? { openProjectShort: short } : {}),
       })) } };
@@ -399,7 +399,8 @@ function importedDropdownChoices(rawValue, links) {
   return values.map((title, index) => {
     const link = Array.isArray(links) ? links[index] : undefined;
     const href = link?.title === title ? openProjectChoicePath(link?.href) : undefined;
-    return { title, href, weight: openProjectChoiceWeight(href, link?.weight), parent: openProjectChoiceParent(href, link?.parent),
+    return { title, href, weight: href?.startsWith('/api/v3/custom_field_items/') && link?.weight === null
+      ? null : openProjectChoiceWeight(href, link?.weight), parent: openProjectChoiceParent(href, link?.parent),
       label: openProjectChoiceText(href, link?.label), short: openProjectChoiceText(href, link?.short) };
   }).filter(({ title }) => typeof title === 'string' && title);
 }

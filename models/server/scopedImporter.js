@@ -684,10 +684,14 @@ class ScopedImporter {
       const set = Object.fromEntries(metadataKeys
         .filter(key => remote[key] !== undefined && remote[key] !== option[key])
         .map(key => [`${path}.${key}`, remote[key]]));
-      if (Object.keys(set).length) {
+      const unset = {};
+      if (remote.openProjectUnweighted && option.openProjectWeight !== undefined) unset[`${path}.openProjectWeight`] = '';
+      if (remote.openProjectUnweighted && !option.openProjectUnweighted) set[`${path}.openProjectUnweighted`] = true;
+      if (remote.openProjectWeight !== undefined && option.openProjectUnweighted) unset[`${path}.openProjectUnweighted`] = '';
+      if (Object.keys(set).length || Object.keys(unset).length) {
         await CustomFields.direct.updateAsync({
           ...field, [`${path}._id`]: option._id, [`${path}.openProjectHref`]: option.openProjectHref,
-        }, { $set: set });
+        }, { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) });
       }
     }
     const known = new Set(current.map(option => option.openProjectHref));

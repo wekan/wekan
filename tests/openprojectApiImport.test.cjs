@@ -644,6 +644,10 @@ test('OpenProject warns once for unavailable weight metadata and keeps the selec
   assert.deepEqual(parsed.tasks[0].custom_fields.customField1, choices.map(choice => choice.title));
   assert.equal(parsed.tasks[0].custom_field_choice_links.customField1[1].parent, '/api/v3/custom_field_items/99');
   assert.equal(parsed.tasks[0].custom_field_choice_links.customField1[1].short, 'UW');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const [unavailable, unweighted] = planImportedCustomFields(parsed.tasks).fields[0].settings.dropdownItems;
+  assert.equal(unavailable.openProjectUnweighted, undefined);
+  assert.equal(unweighted.openProjectUnweighted, true);
   assert.deepEqual(parsed.warnings, [{
     path: '/_embedded/customFieldItems', reason: 'OpenProject did not provide weight metadata for 2 selected items.',
   }]);

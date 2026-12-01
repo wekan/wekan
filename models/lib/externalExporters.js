@@ -17,7 +17,7 @@ function hierarchyChoiceDetails(href, option) {
   const parent = openProjectChoiceParent(href, option?.openProjectParentHref);
   const label = openProjectChoiceText(href, option?.openProjectLabel);
   const short = openProjectChoiceText(href, option?.openProjectShort);
-  return { ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}),
+  return { ...(weight !== undefined || option?.openProjectUnweighted ? { weight: weight ?? null } : {}), ...(parent ? { parent } : {}),
     ...(label ? { label } : {}), ...(short ? { short } : {}) };
 }
 

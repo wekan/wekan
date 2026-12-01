@@ -562,7 +562,7 @@ export function parseOpenProject(data) {
       (label && suffix ? `${label} (${suffix})` : label) ||
       (href?.startsWith('/api/v3/custom_field_items/') ? `#${href.split('/').pop()}` : undefined);
     return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),
-      ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
+      ...(weight !== undefined || item?.weight === null ? { weight: weight ?? null } : {}), ...(parent ? { parent } : {}) };
   };
   const hierarchyCatalog = new Map(Object.entries(catalogs).flatMap(([key, items]) => {
     if (!Array.isArray(items) || !/^customField\d+$/.test(key)) return [];

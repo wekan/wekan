@@ -750,6 +750,14 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
         destinationHierarchy.settings.dropdownItems[1],
       ]);
       expect(updatedHierarchy.settings.dropdownItems.slice(2).map(item => item.name)).toEqual(['New option']);
+      expandedCatalog._embedded.customFieldItems[0].weight = null;
+      expect(await loggedInPage.evaluate(({ emptyScope, expandedCatalog }) =>
+        Meteor.callAsync('importScoped', emptyScope, expandedCatalog, ['custom-fields']), { emptyScope, expandedCatalog }))
+        .toMatchObject({ cards: 0 });
+      const unweighted = db.findOne('customFields', { _id: destinationHierarchy._id }).settings.dropdownItems[0];
+      expect(unweighted._id).toBe(destinationHierarchy.settings.dropdownItems[0]._id);
+      expect(unweighted.openProjectWeight).toBeUndefined();
+      expect(unweighted.openProjectUnweighted).toBe(true);
     } finally {
       db.deleteMany('customFields', { _id: destinationHierarchy._id });
     }

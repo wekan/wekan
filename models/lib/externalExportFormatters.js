@@ -525,10 +525,12 @@ export const formatters = {
           const parentHref = openProjectChoiceParent(href, parent);
           const itemLabel = openProjectChoiceText(href, label);
           const shortCode = openProjectChoiceText(href, short);
-          if (decimal !== undefined || parentHref || itemLabel || shortCode) {
+          if (decimal !== undefined || weight === null || parentHref || itemLabel || shortCode) {
             const previous = hierarchyItems.get(href);
             hierarchyItems.set(href, { _type: 'HierarchyItem', label: itemLabel ?? previous?.label ?? title,
-              short: shortCode ?? previous?.short ?? null, weight: decimal ?? previous?.weight ?? null,
+              short: shortCode ?? previous?.short ?? null,
+              ...((decimal !== undefined || weight === null || previous?.weight !== undefined)
+                ? { weight: weight === null ? null : decimal ?? previous?.weight } : {}),
               _links: { self: { href }, ...previous?._links, ...(parentHref ? { parent: { href: parentHref } } : {}) } });
           }
         }
@@ -537,7 +539,7 @@ export const formatters = {
     const customFieldCatalogs = Object.fromEntries(choiceCatalogs.map(({ name, choices }) => {
       noteLinkType(name, 'CustomField::Hierarchy::Item');
       return [fieldKeys.get(name), choices.map(({ href, title, label, short, weight, parent }) => ({
-        _type: 'HierarchyItem', label: label || title, short: short ?? null, weight: weight ?? null,
+        _type: 'HierarchyItem', label: label || title, short: short ?? null, ...(weight !== undefined ? { weight } : {}),
         _links: { self: { href, title }, ...(parent ? { parent: { href: parent } } : {}) },
       }))];
     }));
