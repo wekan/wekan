@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/71742c2412791d72dddad85c94850a72aa31c393">Import unassigned project sprints and versions</a>. Thanks to xet7.</summary>
+
+With Scrum selected, OpenProject API import also reads the project's
+planning catalogs. Full-board OpenProject JSON keeps those sprints and
+versions through reimport, including records with no work package assignments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/79b141ca4e71888e5e85f45c19f523798b85ee17">Restore structured journal comments from board backups</a>. Thanks to xet7.</summary>
 
 Native board imports retain structured OpenProject journal comments and
