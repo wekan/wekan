@@ -214,6 +214,13 @@ function parseTask(item, at, column, unsupported) {
     const name = text(category).trim();
     if (name && !task.tags.some(tag => tag.name === name)) task.tags.push({ name });
   }
+  if (Array.isArray(item.categories) && item.categories.every(category => typeof category === 'string') &&
+      ['high', 'normal', 'low'].includes(item.importance)) {
+    const names = task.tags.map(tag => tag.name);
+    if (item.importance === 'high') names.push(HIGH_IMPORTANCE.name);
+    if (item.importance === 'low') names.push('Low importance');
+    task.microsoftTodoLabels = [...new Set(names)];
+  }
   if (item.importance === 'high') task.tags.push({ ...HIGH_IMPORTANCE });
   if (STATUS_TAGS[item.status]) task.tags.push({ ...STATUS_TAGS[item.status] });
   if (item.status === 'completed') {

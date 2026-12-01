@@ -330,6 +330,28 @@ async function main() {
     assert.deepEqual(baselines, [newDate, '']);
   });
 
+  await test('Microsoft To Do category and importance sync preserves independent labels', async () => {
+    const { parseMicrosoftTodoApi } = await import('../models/lib/mstodoApiFormat.js');
+    const { listSyncFields } = require('../models/lib/apiSyncSources');
+    const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails');
+    assert.ok(listSyncFields('mstodo').includes('labels'));
+    const raw = { mstodo: true, lists: [{ id: 'list-1', tasks: [
+      graphTask({ id: 'one', categories: [' Work ', 'Work'], importance: 'high' }),
+      graphTask({ id: 'two', categories: [], importance: 'low' }),
+      graphTask({ id: 'three', categories: [], importance: 'normal' }),
+      graphTask({ id: 'partial', categories: undefined }),
+    ] }] };
+    const tasks = parseMicrosoftTodoApi(raw).tasks;
+    const names = tasks.map(task => selectedIssueLabelNames(task, 'mstodo'));
+    assert.deepEqual(names, [['Work', 'High importance'], ['Low importance'], [], undefined]);
+    const labels = new Map([['Work', 'work'], ['High importance', 'high'], ['Low importance', 'low']]);
+    const card = { labelIds: ['local', 'work', 'high'], syncLabelIds: ['work', 'high'] };
+    assert.deepEqual(planIssueLabels(card, names[1], labels, true), {
+      labelIds: ['local', 'low'], syncLabelIds: ['low'],
+    });
+    assert.deepEqual(planIssueLabels(card, names[2], labels, true), { labelIds: ['local'], syncLabelIds: [] });
+  });
+
   console.log(`\nmstodoApiImport: ${passed} checks passed`);
 }
 

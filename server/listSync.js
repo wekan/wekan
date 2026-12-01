@@ -53,7 +53,7 @@ const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require(
 const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewIssueLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
 const { MIRRORED_COMMENT_IDS } = require('/models/lib/listSyncIssueDetails');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
@@ -312,7 +312,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   };
   await assertCurrent();
   const externalTasks = selectSyncTextFields(parsed.tasks, source.fields);
-  const selectedSourceLabels = ['jira', 'openproject'].includes(source.type) && source.fields?.includes('labels');
+  const selectedSourceLabels = LABEL_SYNC_SOURCES.includes(source.type) && source.fields?.includes('labels');
 
   // A response fetched for a previous configuration must not start a new
   // reconcile after a source switch or disconnect. Card writes below still

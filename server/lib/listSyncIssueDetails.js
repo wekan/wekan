@@ -10,7 +10,7 @@
 // repeated run writes nothing that is already there.
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
-const { COMMENT_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import Cards from '/models/cards';
 import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
@@ -48,7 +48,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
-  const selectedLabels = ['jira', 'openproject'].includes(source?.type) && source.fields?.includes('labels');
+  const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
   if (!commentsOnly && !fullDetails && !selectedLabels) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));

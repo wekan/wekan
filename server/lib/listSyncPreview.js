@@ -54,7 +54,8 @@ function syncCoverage(parsed, source) {
       if (field === 'externalId' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && source.type === 'jira') ||
-        (field === 'observedVersionLabels' && source.type === 'openproject');
+        (field === 'observedVersionLabels' && source.type === 'openproject') ||
+        (field === 'microsoftTodoLabels' && source.type === 'mstodo');
       const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs'].includes(field);
       const part = hierarchy ? 'openProjectHierarchy' : sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'
         : START_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_started' ? 'startDate' : field;
