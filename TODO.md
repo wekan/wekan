@@ -86,14 +86,9 @@ details; WeKan's are below.
   WeKan's Card Settings specs toggle them in desktop Chromium and pass; it
   needs the reporter's details to reproduce - which popup, whether as a board
   admin, and the browser console's error. The comment's spacing is fixed.)
-- The WebKit stage cannot run in the Flatpak sandbox: MiniBrowser needs its own
-  sandbox, and turning that off is not allowed there. Run it on a host.
-- Firefox cannot run in the Flatpak sandbox either: Playwright's Firefox 159
-  needs NSS 3.126, newer than the runtime's, and with a newer NSS supplied it
-  still crashes, as its own sandbox cannot create a user namespace there -
-  the same as WebKit, and turning that sandbox off is not allowed. Run the Firefox stage on a host -
-  in particular the Shop, webhooks, Admin Panel addresses and accessibility
-  (47) specs, which pass in Chromium.
+- Run the full Firefox and WebKit Playwright stages with the Docker backend
+  on the host. Native Firefox and WebKit need their own browser sandboxes,
+  which cannot start inside Flatpak.
 
 ## Feature requests: Import, Export and Sync with other programs
 

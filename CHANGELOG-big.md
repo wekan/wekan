@@ -183,6 +183,14 @@ remaining hours for mapped card assignees.
 **Admin Panel Problems**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/5b15b4210dee46daee1a6274ebe2cb16bc3f9343">Enlarge Admin Panel report link targets</a>. Thanks to xet7.</summary>
+
+Give the data health CSV, backup runs CSV and backup settings links
+a 24 × 24 CSS pixel minimum target to meet WCAG 2.2 criterion 2.5.8.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ca40854013ed8d1f47ca86c99b5552c8c4ee7640">Group Data Health detail CSV downloads</a>. Thanks to xet7.</summary>
 
 The Data Health section groups live detail CSVs under Details (CSV) and
@@ -761,6 +769,11 @@ the source picker against the shared capability catalog. The OpenProject
 dependency test uses the board ID returned by import to verify and clean up
 its own data.
 [OpenProject browser test](https://github.com/wekan/wekan/commit/eb9572ce1b064c835b04b09272c5c6bd8685251e).
+The capability and import tests also cover the current field selections and
+preserve the OpenProject source creation time.
+[OpenProject round trip](https://github.com/wekan/wekan/commit/92a03876e050ee12e79638ebe35b96cf757e13a8).
+[API import registry tests](https://github.com/wekan/wekan/commit/80033c02d2dd31fc236cd3b50d694fea4b077e34).
+[Import and capability tests](https://github.com/wekan/wekan/commit/d7db2c942207c96546fbf4dc7edf10257baca2e8).
 
 </details>
 
@@ -8777,34 +8790,6 @@ from pacman (or dnf) instead of the apt-only `--with-deps`, with WebKit in the
 Playwright Docker image on Arch. `tests/archOmarchyScripts.test.cjs` drives
 the helpers offline, and its negative test fails if any shell script does a
 `pacman -Sy` partial upgrade or installs p7zip.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.96 2026-11-05 WeKan ® release
-
-**In short:** The release **bundle starts again**: v12.95's build stopped on
-boot because the **nodemailer** 10 raised inside Meteor's email package no
-longer had the files that package was built against.
-
-This release fixes the following bug:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/5a21b074d4">The bundle starts again, with nodemailer 10 inside Meteor's email package</a>. Thanks to xet7.</summary>
-
-v12.95 raised the nodemailer in `meteor/email` from 8.0.3 to 10.3.1, and
-nodemailer 10 moved `lib/` to `dist/cjs/`. `packages/email.js`, compiled
-against 8.0.3, links `lib/nodemailer.js` and `lib/well-known/index.js` and
-`Npm.require`s `lib/mail-composer` by path, so build-amd64 failed its smoke
-boot. `releases/bundle-npm-security-bumps.json` now shims nodemailer as it
-already shims uuid 11: `lib/nodemailer.js` and every `lib/<name>` directory the
-exports map lists are written back, forwarding to `dist/cjs`, with a
-`lib/package.json` marking them CommonJS because nodemailer is `"type":
-"module"`. A fresh local bundle taken through build-amd64's install, bump, trim
-and prune steps passes `releases/bundle-smoke-boot.sh`.
-`tests/bundleNpmSecurityBumps.test.cjs` requires the recorded paths through the
-shim, checks every exported `lib/<name>`, and fails without the CommonJS marker.
 
 </details>
 
