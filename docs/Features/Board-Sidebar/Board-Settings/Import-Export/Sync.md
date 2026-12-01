@@ -879,8 +879,10 @@ by Sync. The default is to create records needed by card assignments. For an
 unfiltered Jira list, **Releases** also creates missing releases from the
 project version catalog, and **Sprint** creates missing future and active
 sprints from the project's Scrum boards as planned WeKan sprints. These
-records can be created even without issue assignments. A preview creates
-nothing.
+records can be created even without issue assignments. An unfiltered
+OpenProject list also creates missing sprints defined by its project and
+releases for versions available to that project, including records with no
+work package assignments. A preview creates nothing.
 
 The card's planning is compared with the planning Sync last applied, stored in
 the card's source baseline (`syncLastSource.sprint`, an empty string for no

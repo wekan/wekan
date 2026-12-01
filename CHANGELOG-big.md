@@ -109,6 +109,17 @@ assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
 
 This release adds the following new features:
 
+**OpenProject List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/92900310fc3c3aef035ba1a39bbea3de0a59f3fb">Sync unassigned project sprints and versions</a>. Thanks to xet7.</summary>
+
+With Sprint or Releases selected on an unfiltered OpenProject list,
+Sync creates missing Scrum records from the project's planning catalogs,
+including records with no work package assignments.
+
+</details>
+
 **Jira List Sync**
 
 <details>
