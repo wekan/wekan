@@ -218,33 +218,14 @@ OpenProject to a WeKan list. What is left:
   an individual card are still pending as described above.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
-- **The rest of their data shown in WeKan**: from Jira the issue history
-  (`changelog.histories`) - WeKan's History rows are hash-chained and undoable,
-  so how an imported row behaves under undo needs a decision first. Jira
-  import can keep mapped voters as a closed vote and Jira JSON export carries
-  public voters. List Sync can mirror the count into the numeric Jira votes
-  field. Mirroring voter identities in List Sync remains open. From OpenProject,
-  journal history as structured activity records and time entry write-back.
-  Imported public journal details appear as source-labelled card notes.
-  List Sync can write new top-level comments to OpenProject work packages.
-  Older imports without detail boundaries still export as plain comments.
-  List Sync can
-  mirror visible time entries for the selected work packages on cards in a
-  read-only section separate from WeKan billing, with a count when older entries
-  exceed the display limit. Older entries can be browsed on the card or
-  downloaded as CSV. Other work package fields in Sync and custom field
-  types without a WeKan equivalent remain open. Linked OpenProject sprints and versions,
-  total spent time, work package estimates, progress and story points are
-  available in List Sync. The work estimates and story points can also be
-  written back to OpenProject. Jira and OpenProject Sync
-  can also mirror selected due dates. OpenProject can mirror start dates.
-  Both can mirror dependencies
-  within the synced list. Both can also mirror parent-child hierarchy.
-  Each remaining record is
-  imported, shown on the card or board, exported back, and kept by Sync.
-  Watchers, affected versions, worklog entries, web links, votes and the
-  markup's images came in on 2026-11-28 for Jira, and OpenProject is a Sync
-  source.
+- **The rest of their data shown in WeKan**: import Jira issue history
+  (`changelog.histories`) once there is a decision on how imported events
+  participate in WeKan's hash-chained, undoable History. Add voter identities
+  to Jira List Sync. For OpenProject, keep journal history as structured
+  activity records and add time entry write-back. Other work package fields
+  in Sync and custom field types without a WeKan equivalent remain open.
+  Each remaining record is imported, shown on the card or board, exported
+  back, and kept by Sync.
 
 ## Need accounts on the tools, or a running copy of one
 
