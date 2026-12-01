@@ -2622,6 +2622,9 @@ The CLI also reports unreadable ZIPs and continues importing other files.
 [Continue CLI bulk imports](https://github.com/wekan/wekan/commit/a7ba33976c2b2f1f87a702951164b7910a6cbd29).
 The CLI removes temporary extraction files when the import command ends.
 [Clean up extracted imports](https://github.com/wekan/wekan/commit/48c24b17bdf2bfd2a1911b7cee1b93daee7ade56).
+CLI imports read WordPress XML and Blogger Atom files as text, matching
+the browser import catalog.
+[Read website exports in the CLI](https://github.com/wekan/wekan/commit/33983901ec4a55c1750908886f60bd930cbb78e7).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
