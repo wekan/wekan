@@ -441,7 +441,9 @@ number of cards whose OpenProject time entries changed.
 <summary><a href="https://github.com/wekan/wekan/commit/42f96f2ec3487dfef513021bf773a528feeb60b0">Keep choices with the same label distinct</a>. Thanks to xet7.</summary>
 
 Choices with matching labels and different source references keep their
-own selections through import and JSON export.
+own selections through import and JSON export. The card picker now
+numbers matching labels so each choice can be selected individually.
+[Picker change](https://github.com/wekan/wekan/commit/9420d869f28c4aab7a23c3b7582a833f387518fe).
 
 </details>
 
