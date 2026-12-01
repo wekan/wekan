@@ -191,6 +191,11 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const richWiki = '{quote}\nSteps\n\n# Build\n#* Verify\n\n{code:js}\nconst ready = true;\n{code}\n{quote}';
   assertEquivalentDescription(richQuote, jiraWikiToMarkdown(richWiki));
   assert.equal(jiraDataCenterDescription(richQuote, richWiki, jiraWikiToMarkdown), richWiki);
+  const quotedBlocks = '> ## Review\n>\n> ---\n>\n> | Result |\n> | --- |\n> | Pass |';
+  const quotedBlocksWiki = '{quote}\nh2. Review\n\n----\n\n||Result||\n|Pass|\n{quote}';
+  assert.equal(jiraDataCenterDescription(quotedBlocks, quotedBlocksWiki, jiraWikiToMarkdown), quotedBlocksWiki);
+  assertEquivalentDescription(quotedBlocks, jiraWikiToMarkdown(quotedBlocksWiki));
+  assert.throws(() => jiraCloudDescription(quotedBlocks, null), /does not support/);
   assert.throws(() => jiraDataCenterDescription('Replace', '{quote}\n{include:original}\n{quote}', jiraWikiToMarkdown), /does not support/);
 
   const separated = 'Before\n\n---\n\nAfter';

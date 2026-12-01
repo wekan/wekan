@@ -5,6 +5,7 @@ const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
+const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 
@@ -180,7 +181,8 @@ function markdownToAdf(markdown, { wiki = false } = {}) {
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
         const children = readBlocks('blockquote_close');
-        if (!children.length || children.some(child => !quoteBlocks.includes(child.type))) unsupported();
+        const allowed = wiki ? wikiQuoteBlocks : quoteBlocks;
+        if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
         content.push({ type: 'blockquote', content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
