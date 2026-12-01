@@ -227,7 +227,9 @@ What the current code does (`models/lib/mstodoApiFormat.js`):
 
 Imported reminder timestamps are preserved as data and can be synchronized
 through List Sync. View or edit a timestamp under **Date → Notifications**
-on the card. Delivery of WeKan reminder notifications still needs support.
+on the card. WeKan checks for reminders every minute and uses the board
+and member notification settings for delivery. It catches up on reminders
+up to five minutes late after a brief interruption.
 
 ### What is not kept
 

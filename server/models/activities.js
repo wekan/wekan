@@ -22,7 +22,7 @@ import { getFeatureFlags } from '/models/lib/featureFlags';
 import { ACTIVITY_NOTIFICATION_TITLE } from '/server/lib/activityNotificationTitle';
 import { isDueReminderDescription } from '/models/lib/dueNotificationConfig';
 const { webhookActivitySelection, webhookDescriptionFor, webhookParamsFor } = require('/models/lib/editCardWebhook');
-const { activityTitleParams } = require('/models/lib/activityFeed');
+const { CARD_REMINDER_ACTIVITY, activitySentenceKey, activityTitleParams } = require('/models/lib/activityFeed');
 const {
   boardNotificationRecipients,
 } = require('/models/lib/boardNotificationRecipients');
@@ -51,7 +51,7 @@ Activities.before.insert(async (userId, doc) => {
   // recreated under the same _id with the same values is not taken for the
   // original. Sync-planned activities return above: their deterministic id
   // is their identity, and a replay must match the plan exactly.
-  doc.incarnation = Random.id();
+  doc.incarnation = doc.activityType === CARD_REMINDER_ACTIVITY ? doc._id : Random.id();
   if (getFeatureFlags().disableActivities || getFeatureFlags().disableNotifications) return;
   if (!doc._id) doc._id = Random.id();
   await captureActivityNotificationIntent(doc, userId);
@@ -102,7 +102,7 @@ export async function prepareActivityNotification(userId, doc) {
   const board = activity.boardId
     ? (await ReactiveCache.getBoard(activity.boardId)) || (await Boards.findOneAsync(activity.boardId))
     : null;
-  const description = `act-${activity.activityType}`;
+  const description = activitySentenceKey(activity.activityType);
   const params = {
     activityId: activity._id,
   };

@@ -93,7 +93,8 @@ Activities.before.insert((userId, doc) => {
     const { deferSyncActivity } = require('/server/lib/syncActivityScope');
     if (deferSyncActivity('timestamps', doc)) return;
   }
-  doc.createdAt = new Date();
+  const { CARD_REMINDER_ACTIVITY } = require('./lib/activityFeed');
+  doc.createdAt = doc.activityType === CARD_REMINDER_ACTIVITY ? doc.timeValue : new Date();
   doc.modifiedAt = doc.createdAt;
 });
 

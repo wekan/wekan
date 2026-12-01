@@ -8,11 +8,12 @@
 // in it. Pure: tests/activityFeed.test.cjs.
 
 const MAX_LIMIT = 100;
+const CARD_REMINDER_ACTIVITY = 'cardReminder';
 
 // The sentence of an activity: act-<activityType>, the same key the
 // notifications and the outgoing webhooks use.
 function activitySentenceKey(activityType) {
-  return `act-${activityType}`;
+  return activityType === CARD_REMINDER_ACTIVITY ? 'notifications' : `act-${activityType}`;
 }
 
 // Names an activity carries itself: a rename or a restore stores the new
@@ -112,5 +113,5 @@ function cleanLimit(limit) {
   return Number.isFinite(n) ? Math.max(1, Math.min(MAX_LIMIT, Math.floor(n))) : 50;
 }
 
-module.exports = { feedEntry, feedParams, visibleActivities, cleanLimit, MAX_LIMIT, activitySentenceKey,
+module.exports = { CARD_REMINDER_ACTIVITY, feedEntry, feedParams, visibleActivities, cleanLimit, MAX_LIMIT, activitySentenceKey,
   activityTitleParams, withoutUnfilledPlaceholders, humanActivityType };

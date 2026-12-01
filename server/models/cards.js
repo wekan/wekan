@@ -3,6 +3,7 @@ import { parseModifiedSince, removedBoardCardIds } from '/server/lib/restBoardCa
 import { restCardRelatedCounts } from '/server/lib/restCardRelatedCounts';
 import { cardWithChecklists } from '/server/lib/checklistDeadlines';
 import { canWriteSubtaskDeposit, recordSubtaskDepositDenial } from '/server/lib/subtaskDepositAccess';
+import { getFeatureFlags } from '/models/lib/featureFlags';
 import { recordLinkedWriteDenial } from '/models/lib/linkedWritePolicy';
 const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
 const { restCardListItem } = require('/models/lib/restCardListItem');
@@ -1046,8 +1047,27 @@ Meteor.startup(async () => {
   // the same way activities indexes commentId and attachmentId.
   await ensureIndex(Cards, { recurrenceInterval: 1 },
     { partialFilterExpression: { recurrenceInterval: { $exists: true } } });
+  await ensureIndex(Cards, { reminderAt: 1 },
+    { partialFilterExpression: { reminderAt: { $exists: true } } });
   Meteor.defer(() => {
     addCronJob();
+    const { SCAN_INTERVAL_MS, scanCardReminders } = require('/models/lib/cardReminderScan');
+    const scan = async () => {
+      try {
+        if (!getFeatureFlags().disableNotifications && !getFeatureFlags().disableActivities) {
+          await scanCardReminders({
+            cards: Cards.rawCollection(),
+            activities: Activities.rawCollection(),
+            insertActivity: activity => Activities.insertAsync(activity),
+          });
+        }
+      } catch (error) {
+        console.error('Card reminder scan failed:', error);
+      } finally {
+        Meteor.setTimeout(scan, SCAN_INTERVAL_MS);
+      }
+    };
+    void scan();
   });
 });
 

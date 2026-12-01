@@ -299,3 +299,19 @@ test('textarea editing preserves Markdown and emoji without executing pasted HTM
   await pencil.click();
   await expect(cp.root.locator('.js-card-description textarea.editor')).toHaveValue(markdown);
 });
+
+test('a scheduled card reminder reaches the watching member’s notification tray', async ({ boardPage: page, user, board }) => {
+  test.setTimeout(100_000);
+  db.updateOne('boards', { _id: board.boardId }, {
+    $set: { watchers: [{ userId: user.id, level: 'watching' }], notifyOverrideTray: true, notifyOverrideEmail: false },
+  });
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const indicator = page.locator('#notifications .notifications-drawer-toggle');
+  await expect(indicator).not.toHaveClass(/alert/);
+  db.updateOne('cards', { _id: card._id }, { $set: { reminderAt: new Date() } });
+  await expect(indicator).toHaveClass(/alert/, { timeout: 75_000 });
+  await indicator.click();
+  const drawer = page.locator('#notifications-drawer');
+  await expect(drawer.locator('.notification', { hasText: 'Alpha Card' })).toHaveCount(1);
+  expect(db.find('activities', { cardId: card._id, activityType: 'cardReminder' })).toHaveLength(1);
+});

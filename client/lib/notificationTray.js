@@ -92,7 +92,8 @@ export function trayClearItemHtml(activity) {
   if (!activity || !activity.activityType) return '';
   const delivery = trayDeliveryFor(activity.boardId);
   if (delivery.layout !== 'clear') return '';
-  const description = `act-${activity.activityType}`;
+  const { activitySentenceKey } = require('/models/lib/activityFeed');
+  const description = activitySentenceKey(activity.activityType);
   // An activity with no sentence of its own keeps the classic line.
   if (TAPi18n.__(description) === description) return '';
   return renderNotificationItem({

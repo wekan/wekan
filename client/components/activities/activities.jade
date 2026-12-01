@@ -192,7 +192,10 @@ template(name="activity")
 
 
       //- I don't understand this part ----------------------------------------
-      if(currentData.timeKey)
+      if($eq activity.activityType 'cardReminder')
+        | {{_ 'notifications'}} · {{{cardLink}}}
+        i.activity-meta {{ displayDate currentData.timeValue 'LLL' }}
+      else if(currentData.timeKey)
         | {{_ activity.activityType }}
         = ' '
         //- A date cleared has no new value (server/lib/timingChangeActivity.js):
