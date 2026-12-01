@@ -182,9 +182,8 @@ OpenProject to a WeKan list. What is left:
     Management request comments, and can mirror Jira issue labels. Jira
     writes back new top-level comments on unrestricted Software and Business
     issues. Jira Cloud confirms interrupted sends through comment properties.
-    Comment edits for Service Management and for Jira deliveries recovered
-    after a lost response remain open. Mapped Jira Scrum estimates support
-    write-back.
+    Comment edits for Service Management remain open. Mapped Jira Scrum
+    estimates support write-back.
 - **Mass import from the service itself**, not only from a file: on Add Board
   / Import / Jira and / OpenProject, give the address and the API key (Jira
   Cloud's email and API token, a Data Center personal access token, an

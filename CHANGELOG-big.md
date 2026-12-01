@@ -726,6 +726,14 @@ the card's existing comment copies and continue with the other issues.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/843a25b1b0a8234f874b35afc5013649bd4b9def">Sync edits after recovering comment delivery</a>. Thanks to xet7.</summary>
+
+When Jira Cloud confirms a comment after a lost response, WeKan records
+the recovered comment ID so later edits reach the same comment.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fea574a4eda43543781a212ea3c29b50d7ad1ba4">Sync edits to delivered Jira comments</a>. Thanks to xet7.</summary>
 
 With write-back enabled, List Sync updates unrestricted Software and
