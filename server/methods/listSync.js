@@ -125,7 +125,10 @@ Meteor.methods({
     return withListSyncLease(listId, async ({ assertCurrent }) => {
       const list = await Lists.findOneAsync(listId);
       if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-      await assertWriteAccess(this.userId, list.boardId);
+      const board = await assertWriteAccess(this.userId, list.boardId);
+      if (config?.type === 'openproject' && config.fields?.includes('openProjectHierarchy') && !board.hasAdmin(this.userId)) {
+        throw new Meteor.Error('not-authorized');
+      }
       let source, sourceKey, oldKey;
       try {
         source = config === null ? null : normalizeSyncSource(config);

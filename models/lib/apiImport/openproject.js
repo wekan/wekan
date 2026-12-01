@@ -74,6 +74,33 @@ async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
   return { items, unavailable };
 }
 
+export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map()) {
+  for (const workPackage of workPackages) {
+    const path = openProjectSchemaPath(workPackage._links?.schema);
+    if (!path || schemas.has(path)) continue;
+    try {
+      schemas.set(path, workPackage._embedded?.schema || await get(path));
+    } catch (error) {
+      if (![403, 404].includes(error.status)) throw error;
+      schemas.set(path, null);
+    }
+  }
+  const hierarchy = await readCustomFieldCatalogs(get, projectId,
+    [...schemas.values(), ...workPackages.map(item => item._embedded?.schema)]);
+  const catalogItems = Object.values(hierarchy.catalogs).flat();
+  const selected = await readSelectedCustomFieldItems(get, workPackages, catalogItems);
+  return {
+    ...(hierarchy.unavailable ? { customFieldCatalogsUnavailable: hierarchy.unavailable } : {}),
+    ...(selected.unavailable ? { customFieldWeightsUnavailable: selected.unavailable } : {}),
+    _embedded: {
+      ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
+        .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
+      ...(catalogItems.length ? { customFieldCatalogs: hierarchy.catalogs } : {}),
+      ...(selected.items.length ? { customFieldItems: selected.items } : {}),
+    },
+  };
+}
+
 async function collection(get, path, filters = [], onPage, sortBy) {
   const elements = [];
   const seen = new Set();
@@ -286,22 +313,6 @@ export async function fetch(credentials, id, request, fields) {
     }
   };
   const workPackages = await collection(get, `${path}/work_packages`, [], includeCustomFields ? rememberSchemas : undefined);
-  if (includeCustomFields) {
-    for (const workPackage of workPackages) {
-      const path = openProjectSchemaPath(workPackage._links?.schema);
-      if (!path || schemas.has(path)) continue;
-      if (workPackage._embedded?.schema) {
-        schemas.set(path, workPackage._embedded.schema);
-        continue;
-      }
-      try {
-        schemas.set(path, await get(path));
-      } catch (error) {
-        if (![403, 404].includes(error.status)) throw error;
-        schemas.set(path, null);
-      }
-    }
-  }
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     return workPackage._links?.relations?.href && !Array.isArray(embedded) &&
@@ -311,10 +322,8 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const hierarchy = includeCustomFields ? await readCustomFieldCatalogs(get, id,
-    [...schemas.values(), ...elements.map(item => item._embedded?.schema)]) : null;
-  const catalogItems = Object.values(hierarchy?.catalogs || {}).flat();
-  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldItems(get, elements, catalogItems) : null;
+  const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
+    ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
@@ -336,15 +345,10 @@ export async function fetch(credentials, id, request, fields) {
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
-    ...(hierarchy?.unavailable ? { customFieldCatalogsUnavailable: hierarchy.unavailable } : {}),
-    ...(customFieldItems?.unavailable ? { customFieldWeightsUnavailable: customFieldItems.unavailable } : {}),
+    ...hierarchyWarnings,
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
-    elements,
-    ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
-      .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
+    elements, ...hierarchyEmbedded,
     ...(timeEntries ? { timeEntries } : {}),
-    ...(catalogItems.length ? { customFieldCatalogs: hierarchy.catalogs } : {}),
-    ...(customFieldItems?.items.length ? { customFieldItems: customFieldItems.items } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),
   } };

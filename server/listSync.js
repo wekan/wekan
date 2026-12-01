@@ -28,6 +28,8 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
+import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
+import { mergeOpenProjectHierarchyChoices } from '/server/lib/openProjectHierarchyChoices';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
@@ -526,6 +528,31 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
     const steps = [];
+    if (source.type === 'openproject' && source.fields?.includes('openProjectHierarchy')) {
+      steps.push(['hierarchyFieldsRefreshed', async () => {
+        const assertHierarchyAccess = async () => {
+          await assertCurrent();
+          const currentBoard = await Boards.findOneAsync(list.boardId);
+          if (!runActor || !currentBoard?.hasAdmin(runActor)) throw new Meteor.Error('not-authorized');
+        };
+        await assertHierarchyAccess();
+        const incoming = planImportedCustomFields(parsed.tasks).fields.filter(field =>
+          field.settings?.dropdownItems?.length && field.settings.dropdownItems.every(option =>
+            option.openProjectHref?.startsWith('/api/v3/custom_field_items/')));
+        const definitions = await CustomFields.find({ boardIds: [list.boardId], adminOnly: { $ne: true },
+          name: { $in: incoming.map(field => field.name) } }).fetchAsync();
+        let refreshed = 0;
+        for (const field of incoming) {
+          const refs = new Set(field.settings.dropdownItems.map(option => option.openProjectHref));
+          const matches = definitions.filter(candidate => candidate.name === field.name && candidate.type === field.type &&
+            candidate.settings?.dropdownItems?.some(option => refs.has(option.openProjectHref)));
+          if (matches.length !== 1) continue;
+          await mergeOpenProjectHierarchyChoices(list.boardId, field, matches[0], assertHierarchyAccess);
+          refreshed++;
+        }
+        return refreshed;
+      }, 'OpenProject hierarchy choices did not finish. Retry Sync.']);
+    }
     if (openProjectEntries) {
       steps.push(['timeEntriesUpdated', async () => {
         let updated = 0;

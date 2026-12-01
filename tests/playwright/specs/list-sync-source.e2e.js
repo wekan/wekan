@@ -17,6 +17,7 @@ let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
+let hierarchyWeight;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -231,6 +232,21 @@ test.beforeAll(async () => {
       });
       return;
     }
+    if (url.pathname === '/api/v3/projects/12/work_packages') {
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Hierarchy', _embedded: { schema: {
+        customField7: { name: 'Impact', type: 'CustomField::Hierarchy::Item' },
+      } } }] } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/custom_fields/7/items') {
+      if (url.searchParams.get('project') !== '12') { res.statusCode = 400; res.end('{}'); return; }
+      res.end(JSON.stringify({ total: 2, _embedded: { elements: [
+        { label: 'High', weight: hierarchyWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } },
+        { label: 'Low', weight: '1', _links: { self: { href: '/api/v3/custom_field_items/31' } } },
+      ] } }));
+      return;
+    }
+
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
       const date = {
         ...(dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {}),
@@ -1004,6 +1020,32 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(denied).toBe('not-authorized');
   } finally {
     openProjectTimeMode = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-hierarchy');
+  const existing = { _id: 'local-choice', name: 'Custom display label',
+    openProjectHref: '/api/v3/custom_field_items/30', openProjectWeight: '10' };
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'dropdown', name: 'Impact',
+    settings: { dropdownItems: [existing] } });
+  try {
+    hierarchyWeight = '17.75';
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '12',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyFieldsRefreshed: 1 });
+    const field = () => db.findOne('customFields', { _id: fieldId }).settings.dropdownItems;
+    expect(field()[0]).toMatchObject({ ...existing, openProjectWeight: '17.75' });
+    expect(field().map(option => option.name)).toEqual(['Custom display label', 'Low (1)']);
+    hierarchyWeight = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyFieldsRefreshed: 1 });
+    expect(field()[0].openProjectWeight).toBeUndefined();
+    expect(field()).toHaveLength(2);
+  } finally {
+    hierarchyWeight = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

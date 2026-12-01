@@ -79,6 +79,12 @@ card, each journal groups its field changes under **OpenProject · Activity**.
 An OpenProject JSON export keeps those changes and the accompanying note
 in separate fields.
 
+For OpenProject, a board administrator can select **Custom Fields** to refresh
+the hierarchy choices of an existing board-local dropdown. Sync matches the
+field by name and type and requires at least one shared OpenProject choice
+reference. It appends available choices and refreshes source metadata while
+keeping WeKan option IDs, display labels, and card selections.
+
 For OpenProject, select **OpenProject manual scheduling** and enable
 write-back to send changes to the mapped checkbox. OpenProject applies its
 scheduling rules, including the predecessor or child requirement for
