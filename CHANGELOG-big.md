@@ -786,6 +786,15 @@ can still browse the time entries on the card.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ef47ced9d3b6aaa49125f6fec53cbeee7cbc2c18">Keep public journal changes as structured records</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve OpenProject journal changes separately from
+their notes. Cards display the grouped changes, and OpenProject JSON exports
+write them back as distinct activity fields.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bcd7388623a989dacb709fc0af524a2b60a420c8">Edit and sync manual time entries</a>. Thanks to xet7.</summary>
 
 Edit a manual entry's date, hours or note in the card's time log.
