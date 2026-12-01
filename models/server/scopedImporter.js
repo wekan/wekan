@@ -20,6 +20,7 @@ import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
 const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
 const { sumHours } = require('/models/lib/timeEntries');
+const { openProjectChoicePath } = require('/models/lib/openProjectVersions');
 const { isCalendarDate } = require('/models/lib/listSyncIssueDueDates');
 const { importPlacementError } = require('/models/lib/importPlacement');
 
@@ -671,7 +672,18 @@ class ScopedImporter {
     const sourceOptions = Array.isArray(source.settings?.dropdownItems) ? source.settings.dropdownItems : [];
     const optionId = id => {
       const sourceOption = sourceOptions.find(option => option?._id === id);
-      return options.find(option => sourceOption ? option.name === sourceOption.name : option._id === id)?._id;
+      if (!sourceOption) return options.find(option => option._id === id)?._id;
+      const href = openProjectChoicePath(sourceOption.openProjectHref);
+      const matchingNames = options.filter(option => option.name === sourceOption.name);
+      if (href) {
+        const matchingLinks = options.filter(option => option.openProjectHref === href);
+        if (matchingLinks.length === 1) return matchingLinks[0]._id;
+        const matchingLabel = matchingLinks.find(option => option.name === sourceOption.name);
+        if (matchingLabel) return matchingLabel._id;
+      }
+      const [match] = matchingNames;
+      if (!href && matchingNames.every(option => !option.openProjectHref)) return match?._id;
+      if (matchingNames.length === 1 && (!href || !match.openProjectHref)) return match._id;
     };
     if (destination.type === 'dropdown') return optionId(value);
     return Array.isArray(value) ? value.map(optionId).filter(Boolean) : undefined;

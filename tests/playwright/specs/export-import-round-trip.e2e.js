@@ -662,6 +662,24 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
       'Doe, Jane (#1)', 'Doe, Jane (#2)',
     ]);
 
+    const scopedSource = { ...source, _embedded: { ...source._embedded, elements: [{
+      id: 3, subject: 'Scoped reviewer', _links: { schema: { href: numeric },
+        customField9: [{ title: 'Doe, Jane', href: '/api/v3/groups/2' }] },
+    }, {
+      id: 4, subject: 'Unknown reviewer', _links: { schema: { href: numeric },
+        customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/99' }] },
+    }] } };
+    const scope = { boardId, listId: numericCard.listId };
+    expect(await loggedInPage.evaluate(({ scope, scopedSource }) =>
+      Meteor.callAsync('importScoped', scope, scopedSource, ['custom-fields']), { scope, scopedSource }))
+      .toMatchObject({ cards: 2 });
+    const scopedCard = db.findOne('cards', { boardId, title: 'Scoped reviewer' });
+    expect(scopedCard.customFields).toContainEqual({ _id: reviewers._id, value: [
+      reviewers.settings.dropdownItems.find(item => item.openProjectHref === '/api/v3/groups/2')._id,
+    ] });
+    const unknownReviewer = db.findOne('cards', { boardId, title: 'Unknown reviewer' });
+    expect(unknownReviewer.customFields).toContainEqual({ _id: reviewers._id, value: [] });
+
     await openBoard(loggedInPage, boardId, board.slug);
     const dateCard = db.findOne('cards', { boardId, title: 'Date schema' });
     await new BoardPage(loggedInPage).clickCard(dateCard.listId, dateCard.title);
