@@ -147,6 +147,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
     await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck, Kanboard), ZIP (WeKan)');
+    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });

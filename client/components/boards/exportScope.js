@@ -1,4 +1,4 @@
-import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS } from '/models/lib/exportFields';
+import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -108,22 +108,13 @@ importState.set('busy', false);
 importState.set('error', '');
 importState.set('done', '');
 
-// A WeKan export is either the document itself or a .zip with the document
-// inside it. Reading the .zip in the BROWSER is what keeps the server out of it:
-// the method takes the same object either way, so there is one import path and
-// not two.
-async function readExportFile(file) {
-  const name = String(file.name || '').toLowerCase();
-  if (!name.endsWith('.zip')) {
-    // A .json already carries its attachments as base64 under `file`, which is
-    // what the importer reads.
-    return JSON.parse(await file.text());
-  }
+function isArchiveImport(file) {
+  return String(file.name || '').toLowerCase().endsWith('.zip');
+}
 
-  // ZIP imports are dispatched to the streaming server route before this
-  // helper is called. Refuse a future accidental browser-side unpack instead
-  // of pulling a second ZIP implementation into every board chunk.
-  throw new Error('import-zip-must-stream-to-server');
+async function readExportFile(file) {
+  if (isArchiveImport(file)) throw new Error('import-zip-must-stream-to-server');
+  return JSON.parse(await file.text());
 }
 
 // A .json is small enough to travel as a document: it is parsed here and sent
@@ -148,7 +139,7 @@ async function uploadZipImport(file, target) {
   }
   const response = await fetch(`/api/import/zip?${params.toString()}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/zip' },
+    headers: { 'Content-Type': SCOPED_FILE_FORMATS.zip.mimeType },
     body: file,
   });
   const answer = await response.json().catch(() => ({}));
@@ -222,13 +213,13 @@ const EXPORT_FORMAT_GROUPS = [
     key: 'json',
     heading: 'JSON',
     entries: [
-      { key: 'json', icon: 'fa-file-code-o', label: 'JSON', path: 'export', ext: 'json' },
+      { key: 'json', icon: 'fa-file-code-o', label: SCOPED_FILE_FORMATS.json.label, path: SCOPED_FILE_FORMATS.json.path, ext: 'json' },
       {
         key: 'json-no-attachments',
         icon: 'fa-file-code-o',
         labelKey: 'export-board-without-attachments',
         labelPrefix: 'JSON',
-        path: 'export',
+        path: SCOPED_FILE_FORMATS.json.path,
         ext: 'json',
         query: { attachments: 'false' },
       },
@@ -239,7 +230,7 @@ const EXPORT_FORMAT_GROUPS = [
         icon: 'fa-file-code-o',
         labelKey: 'export-board-without-archive',
         labelPrefix: 'JSON',
-        path: 'export',
+        path: SCOPED_FILE_FORMATS.json.path,
         ext: 'json',
         query: { archived: 'false' },
       },
@@ -248,7 +239,7 @@ const EXPORT_FORMAT_GROUPS = [
         icon: 'fa-file-archive-o',
         labelKey: 'attachments',
         labelPrefix: '.zip',
-        path: 'exportZip',
+        path: SCOPED_FILE_FORMATS.zip.path,
         ext: 'zip',
       },
       // Straight into Trello through its API (server/trelloApiExport.js), not
@@ -412,6 +403,13 @@ const scopeHelpers = {
   importBusy() { return importState.get('busy'); },
   importError() { return importState.get('error'); },
   importDone() { return importState.get('done'); },
+  scopedImportFileLabels() {
+    return Object.values(SCOPED_FILE_FORMATS)
+      .map(({ label, providers }) => `${label} (${providers.join(', ')})`).join(', ');
+  },
+  scopedImportFileAccept() {
+    return Object.entries(SCOPED_FILE_FORMATS).flatMap(([extension, { mimeType }]) => [`.${extension}`, mimeType]).join(',');
+  },
   scopedJsonFormatNames() { return SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label).join(', '); },
   exportFields() {
     return BOARD_EXPORT_FIELDS.map(({ field, label }) => ({
@@ -542,7 +540,7 @@ Template.exportScopeBody.events({
       token,
     } : null;
     try {
-      if (String(file.name || '').toLowerCase().endsWith('.zip')) {
+      if (isArchiveImport(file)) {
         // A .zip goes to the server AS A FILE. Unpacking it here and sending
         // base64 over DDP is what made a large archive expensive: 2 GB of
         // attachments became 2.7 GB in one message. The route streams it to

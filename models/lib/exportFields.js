@@ -88,6 +88,12 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
     Array.isArray(document.tasks) && (Array.isArray(document.columns) || Array.isArray(document.swimlanes)) },
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key);
+const SCOPED_FILE_FORMATS = {
+  json: { label: 'JSON', path: 'export', mimeType: 'application/json',
+    providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label)] },
+  zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
+    providers: ['WeKan'] },
+};
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
 
 // A Mongo id is [A-Za-z0-9] and short; anything else is not one, and a query
@@ -154,6 +160,7 @@ export {
   applyMask,
   SCOPED_EXTERNAL_EXPORT_FORMATS,
   SCOPED_EXTERNAL_JSON_FORMATS,
+  SCOPED_FILE_FORMATS,
   EXPORT_SCOPE_KEYS,
   parseExportScope,
   CARD_EXPORT_FIELDS,

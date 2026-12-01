@@ -82,8 +82,8 @@ template(name="exportScopeBody")
             li
               label.js-import-file-label
                 i.fa.fa-download
-                | {{_ 'import'}} / JSON (WeKan, {{scopedJsonFormatNames}}), ZIP (WeKan)
-                input.js-import-file(type="file" accept=".json,application/json,.zip,application/zip" disabled=importBusy hidden)
+                | {{_ 'import'}} / {{scopedImportFileLabels}}
+                input.js-import-file(type="file" accept=scopedImportFileAccept disabled=importBusy hidden)
           if importedPeople.length
             form.js-scoped-import-people
               each importedPeople
