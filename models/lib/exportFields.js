@@ -108,6 +108,9 @@ const EXPORT_FILE_EXTENSIONS = {
 };
 const exportFileExtension = format => EXPORT_FILE_EXTENSIONS[format] || 'json';
 
+// Bulk exports use a workbook or a ZIP with one file per board.
+const massExportFilename = format => format === 'excel' ? 'wekan-boards.xlsx' : `wekan-boards-${format}.zip`;
+
 // These formats need the single-board streaming download route.
 const SINGLE_BOARD_STREAMING_FORMATS = ['trellozip'];
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
@@ -190,6 +193,7 @@ export {
   SINGLE_BOARD_STREAMING_FORMATS,
   externalExportScope,
   exportFileExtension,
+  massExportFilename,
   EXPORT_SCOPE_KEYS,
   parseExportScope,
   CARD_EXPORT_FIELDS,

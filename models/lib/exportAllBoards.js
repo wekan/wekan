@@ -8,7 +8,7 @@
 import { SINGLE_BOARD_STREAMING_FORMATS } from './exportFields.js';
 import { EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters.js';
 
-export { exportFileExtension as extensionOf } from './exportFields.js';
+export { exportFileExtension as extensionOf, massExportFilename } from './exportFields.js';
 
 // The formats "Export all boards" offers: WeKan's own JSON, CSV/TSV, Excel and
 // every tool format. PDF, HTML, iCalendar and the dependency graph are
@@ -57,6 +57,3 @@ export function uniqueFileNames(titles, extension) {
     return name;
   });
 }
-
-// The download's own name.
-export const massExportFilename = format => (format === 'excel' ? 'wekan-boards.xlsx' : `wekan-boards-${format}.zip`);

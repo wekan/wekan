@@ -37,6 +37,8 @@ async function main() {
     assert.equal(lib.extensionOf('trello'), 'json');
     assert.equal(lib.massExportFilename('excel'), 'wekan-boards.xlsx');
     assert.equal(lib.massExportFilename('trello'), 'wekan-boards-trello.zip');
+    assert.match(read('client/components/boards/allBoardsSidebar.js'), /filename: massExportFilename\(format.key\)/);
+    assert.match(read('server/routes/exportAllBoards.js'), /attachmentDisposition\(massExportFilename\(format\)\)/);
   });
 
   test('every tool format, WeKan JSON, CSV/TSV and Excel are offered; one-board documents are not', () => {

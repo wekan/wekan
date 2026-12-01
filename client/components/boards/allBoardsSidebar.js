@@ -9,6 +9,7 @@ const {
 } = require('/models/lib/allBoardsUrls');
 import { TAPi18n } from '/imports/i18n';
 import { BoardMultiSelection } from '/client/lib/boardMultiSelection';
+import { massExportFilename } from '/models/lib/exportFields';
 import { massExportFormats, massExportUrl } from '/client/components/boards/exportScope';
 import { allBoardsSearchVar, allBoardsMenuVar } from '/client/lib/allBoardsView';
 import {
@@ -194,7 +195,7 @@ Template.exportAllBoardsPopup.helpers({
     return massExportFormats().map(format => ({
       label: format.label,
       url: massExportUrl(format.key, boardIds),
-      filename: format.key === 'excel' ? 'wekan-boards.xlsx' : `wekan-boards-${format.key}.zip`,
+      filename: massExportFilename(format.key),
     }));
   },
 });
