@@ -257,14 +257,21 @@ export async function fetch(credentials, id, request, fields) {
     }
   }
   const planning = !fields?.length || fields.includes('scrum');
-  const [versions, sprints] = planning
-    ? await Promise.all(['version', 'sprint'].map(kind => readOpenProjectPlanning(get, elements, kind))) : [[], []];
+  const [versions, sprints, catalog] = await Promise.all([
+    planning ? readOpenProjectPlanning(get, elements, 'version') : [],
+    planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
+    fields?.includes('scrum') ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases']) : {},
+  ]);
+  const mergeCatalog = (linked, records = []) => [...new Map([...linked, ...records]
+    .map(record => [String(record.id), record])).values()];
+  const allVersions = mergeCatalog(versions, catalog.versions);
+  const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
-    ...(versions.length ? { versions } : {}),
-    ...(sprints.length ? { sprints } : {}),
+    ...(allVersions.length ? { versions: allVersions } : {}),
+    ...(allSprints.length ? { sprints: allSprints } : {}),
   } };
 }

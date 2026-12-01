@@ -491,3 +491,39 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
     }
   }
 });
+
+test('OpenProject board JSON preserves planning records with no work package assignments', async ({ request, user }) => {
+  const boardIds = [];
+  const source = { _embedded: {
+    elements: [{ id: 1, subject: 'Unassigned work package' }],
+    versions: [{ id: 2, name: 'Unassigned version', status: 'open' }],
+    sprints: [{ id: 3, name: 'Unassigned sprint', _links: {
+      status: { href: 'urn:openproject-org:api:v3:sprints:status:in_planning' },
+    } }],
+  } };
+  const importBoard = async document => {
+    const response = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board: document, membersMode: 'me' },
+    });
+    expect(response.status()).toBe(200);
+    const { _id } = await response.json();
+    boardIds.push(_id);
+    return _id;
+  };
+  try {
+    const boardId = await importBoard(source);
+    const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(exported.status()).toBe(200);
+    const restoredId = await importBoard(await exported.json());
+    expect(db.find('scrumSprints', { boardId: restoredId }).map(row => row.name)).toEqual(['Unassigned sprint']);
+    expect(db.find('scrumReleases', { boardId: restoredId }).map(row => row.name)).toEqual(['Unassigned version']);
+    expect(db.findOne('cards', { boardId: restoredId }).scrum?.sprintId).toBeFalsy();
+    expect(db.findOne('cards', { boardId: restoredId }).scrum?.releaseId).toBeFalsy();
+  } finally {
+    for (const boardId of boardIds) {
+      db.deleteMany('scrumSprints', { boardId });
+      db.deleteMany('scrumReleases', { boardId });
+    }
+    db.cleanup({ boardIds });
+  }
+});
