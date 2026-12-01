@@ -2168,6 +2168,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/26acde56d6f9434cf93ba5ee31b943f8add078fe">Import project versions as Scrum releases</a>. Thanks to xet7.</summary>
+
+With Scrum selected, Jira Cloud and Data Center import project versions as
+board releases, including versions with no issue assignments. Board-level
+Jira JSON export retains their names, notes, dates and released status.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7a35afe7e21d9dc6f342cdfc2086b719421ebc63">Fetch a selected Jira Cloud or Data Center project through the API</a>. Thanks to xet7.</summary>
 
 Add Board / Import / Jira lists projects visible to the account and reads
