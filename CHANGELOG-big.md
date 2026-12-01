@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d5558d79f2bd96f2ef2d466b53668674e9cba327">Preserve dated closed Jira sprints with unavailable history</a>. Thanks to xet7.</summary>
+
+Keep the sprint, its goal and lifecycle dates in Jira project imports
+and board JSON exports. Mark reconstructed snapshots as partial and
+report when imported issues establish neither commitment nor close.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cbf732c59349cebd1c3f2523db0927a1cd57a54c">Map Jira component people during scoped import</a>. Thanks to xet7.</summary>
 
 With Labels and People selected, map Jira component leads and assignees
