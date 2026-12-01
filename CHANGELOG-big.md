@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4b49b28246fd738e11c062b75e31f6d8caf72e95">Keep numeric and boolean field types on export</a>. Thanks to xet7.</summary>
+
+OpenProject JSON retains the declared Integer, Float and Boolean types
+of imported fields, including floats with whole-number values and false
+checkbox values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/27264f4f10c5e3207526b4972c9ccdc4b65d0f66">Preserve URL custom fields</a>. Thanks to xet7.</summary>
 
 OpenProject URL fields import as editable text in WeKan and retain their
