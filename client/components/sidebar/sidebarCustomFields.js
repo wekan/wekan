@@ -393,6 +393,9 @@ Template.createCustomFieldPopup.events({
       if (data.type === 'date' && editing.settings?.openProjectDateOnly) {
         data.settings.openProjectDateOnly = true;
       }
+      if (editing.settings?.openProjectCommentKey) {
+        data.settings.openProjectCommentKey = editing.settings.openProjectCommentKey;
+      }
       CustomFields.update(currentData._id, { $set: data });
     }
 

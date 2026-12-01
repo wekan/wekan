@@ -203,6 +203,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }));
     const customFields = Object.create(null);
     const customFieldTypes = Object.create(null);
+    const openProjectCommentKeys = Object.create(null);
     const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       const value = field.trueValue;
@@ -217,6 +218,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         customFieldTypes[name] = 'openProjectLink';
       } else if (format === 'openproject' && settings?.openProjectScalarType) {
         customFieldTypes[name] = settings.openProjectScalarType;
+      }
+      if (format === 'openproject' && settings?.openProjectCommentKey) {
+        openProjectCommentKeys[name] = settings.openProjectCommentKey;
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
@@ -300,6 +304,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         messageId: String(c.email.messageId || '').replace(/^<|>$/g, ''), at: iso(c.email.at),
       } } : {}),
       ...(Object.keys(customFields).length ? { customFields } : {}),
+      ...(Object.keys(openProjectCommentKeys).length ? { openProjectCommentKeys } : {}),
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
       ...(Object.keys(openProjectChoiceLinks).length ? { openProjectChoiceLinks } : {}),
     };

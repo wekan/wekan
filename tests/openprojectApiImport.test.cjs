@@ -196,7 +196,7 @@ test('OpenProject field selection filters embedded data from an export before pa
   const { pruneImportDocument } = await import('../models/lib/importParts.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const doc = { _embedded: { schemas: [{ customField7: { name: 'Effort' } }], elements: [{
-    id: 1, subject: 'Task', customField7: 3, duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
+    id: 1, subject: 'Task', customField7: 3, customComment7: 'Review reason', duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
     updatedAt: '2026-11-29T12:00:00Z', derivedStartDate: '2026-11-28',
     derivedEstimatedTime: 'PT2H', derivedPercentageDone: 50, scheduleManually: false, readonly: true,
     _links: { customField8: { title: 'Option' } },
@@ -216,6 +216,7 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.deepEqual(dates.custom_fields, { 'OpenProject last updated': dates.date_modified });
   const [custom] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['custom-fields'], 'openproject')).tasks;
   assert.equal(custom.date_modified, undefined);
+  assert.equal(custom.custom_fields.customComment7, 'Review reason');
   assert.equal(custom.custom_fields['Derived start date'], '2026-11-28');
   assert.equal(custom.custom_fields['Total estimated time (hours)'], 2);
   assert.equal(custom.custom_fields['Total progress (%)'], 50);
@@ -534,4 +535,22 @@ test('OpenProject date-only custom fields export as calendar days alongside time
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, {
     Day: '2028-02-29', Moment: '2028-03-01T00:15:00.000Z',
   });
+});
+
+test('OpenProject field comments keep their pairing when exported field numbers change', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [{ customField17: { name: 'Score', type: 'Integer' }, customComment17: { name: 'Rationale', type: 'String' } }],
+    elements: [{ id: 1, subject: 'Task', customField17: 3, customComment17: 'Reviewed' }],
+  } }).tasks;
+  assert.deepEqual(planImportedCustomFields([task]).fields.map(field => [field.type, field.settings.openProjectCommentKey]),
+    [['number', 'customField17'], ['text', 'customComment17']]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+    openProjectCommentKeys: task.openProjectCommentKeys }] });
+  assert.equal(output._embedded.elements[0].customField1, 3);
+  assert.equal(output._embedded.elements[0].customComment1, 'Reviewed');
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Score: 3, Rationale: 'Reviewed' });
 });

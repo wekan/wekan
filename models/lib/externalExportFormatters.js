@@ -484,7 +484,21 @@ export const formatters = {
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
       .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
       .map(([name]) => name)))];
-    const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
+    const commentKeys = new Map(all.flatMap(item => Object.entries(item.openProjectCommentKeys || {})));
+    const fieldKeys = new Map();
+    const pairs = new Map();
+    const usedKeys = new Set();
+    let nextFieldId = 1;
+    for (const name of fieldNames) {
+      const match = /^custom(Field|Comment)([1-9]\d{0,15})$/.exec(commentKeys.get(name));
+      const sourceId = match?.[2];
+      const id = pairs.get(sourceId) || nextFieldId++;
+      if (sourceId) pairs.set(sourceId, id);
+      let key = `custom${match?.[1] || 'Field'}${id}`;
+      if (usedKeys.has(key)) key = `customField${nextFieldId++}`;
+      usedKeys.add(key);
+      fieldKeys.set(name, key);
+    }
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);

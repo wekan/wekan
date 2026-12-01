@@ -54,7 +54,7 @@ function pruneOpenProject(doc, wanted) {
     if (!wanted.has('custom-fields')) {
       if (details) delete details.schema;
       for (const values of [row, row._links]) {
-        for (const key of Object.keys(values || {})) if (/^customField\d+$/.test(key)) delete values[key];
+        for (const key of Object.keys(values || {})) if (/^custom(?:Field|Comment)\d+$/.test(key)) delete values[key];
       }
       for (const key of OPENPROJECT_CUSTOM_PROPERTIES) delete row[key];
     }

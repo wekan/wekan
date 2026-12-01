@@ -546,6 +546,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   const source = { _embedded: {
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
+        customComment7: { name: 'Review explanation', type: 'String' },
         customField9: { name: 'Reviewers', type: '[]User' }, customField10: { name: 'Lead reviewer', type: 'User' },
         customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' },
         customField13: { name: 'Review link', type: 'Link' },
@@ -554,7 +555,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
       { _links: { self: { href: date } }, customField8: { name: 'Review example', type: 'Date' } },
     ],
     elements: [
-      { id: 1, subject: 'Numeric schema', customField7: 3,
+      { id: 1, subject: 'Numeric schema', customField7: 3, customComment7: 'Checked by QA',
         customField13: reviewUrl, customField14: 1.25, customField15: false, customField16: '0042',
         customField12: { raw: auditNotes, format: 'markdown', html: '<p>Ignored rendering</p>' }, _links: {
         schema: { href: numeric }, customField11: { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' },
@@ -613,6 +614,10 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
       expect(schema[fieldKey].type).toBe(type);
       expect(exportedCard[fieldKey]).toBe(value);
     }
+    const effortKey = Object.keys(schema).find(key => schema[key].name === 'Review example (customField7)');
+    const commentKey = effortKey.replace('Field', 'Comment');
+    expect(schema[commentKey]).toEqual({ name: 'Review explanation', type: 'String' });
+    expect(exportedCard[commentKey]).toBe('Checked by QA');
     const linkKey = Object.keys(schema).find(key => schema[key].name === 'Review link');
     expect(schema[linkKey].type).toBe('Link');
     expect(exportedCard[linkKey]).toBe(reviewUrl);

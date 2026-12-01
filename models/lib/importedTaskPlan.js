@@ -323,7 +323,7 @@ export function planImportedCustomFields(tasks) {
       values.get(name).push(value);
       const hint = task.custom_field_types?.[rawName];
       if (!fieldHints.has(name)) fieldHints.set(name, []);
-      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName] });
+      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], commentKey: task.openProjectCommentKeys?.[rawName] });
     }
   });
   const fields = [...values.entries()].map(([name, list]) => {
@@ -362,6 +362,13 @@ export function planImportedCustomFields(tasks) {
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
       : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text' };
   });
+  for (const field of fields) {
+    const keys = new Set(fieldHints.get(field.name).map(({ commentKey }) => commentKey).filter(Boolean));
+    const [key] = keys;
+    if (keys.size === 1 && typeof key === 'string' && /^custom(?:Field|Comment)[1-9]\d{0,15}$/.test(key)) {
+      field.settings = { ...field.settings, openProjectCommentKey: key };
+    }
+  }
   return { fields, unsupported };
 }
 

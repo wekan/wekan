@@ -546,13 +546,15 @@ export function parseOpenProject(data) {
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
   };
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
+  const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));
+  const associatedFields = new Set(elements.flatMap(wp => commentKeys(wp).map(key => key.replace('Comment', 'Field'))));
   const fieldName = (schema, key) => typeof schema?.[key]?.name === 'string' && schema[key].name.trim()
     ? schema[key].name.trim().slice(0, MAX_CUSTOM_FIELD_NAME) : key;
   const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
   const definitions = new Map();
   for (const wp of elements) {
     const schema = schemaFor(wp);
-    for (const key of [...customKeys(wp), ...customKeys(wp._links)]) {
+    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp)]) {
       const name = fieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);
@@ -596,6 +598,7 @@ export function parseOpenProject(data) {
     const custom = Object.create(null);
     const customTypes = Object.create(null);
     const choiceLinks = Object.create(null);
+    const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
     const addField = (key, value, type = fieldType(key), references) => {
@@ -605,6 +608,7 @@ export function parseOpenProject(data) {
       custom[name] = value;
       if (type) customTypes[name] = type;
       if (references?.length) choiceLinks[name] = references;
+      if (associatedFields.has(key) || /^customComment/.test(key)) commentKeysByName[name] = key;
     };
     customKeys(wp).forEach(key => {
       const value = wp[key];
@@ -613,6 +617,9 @@ export function parseOpenProject(data) {
       } else {
         addField(key, value);
       }
+    });
+    commentKeys(wp).forEach(key => {
+      if (typeof wp[key] === 'string') addField(key, wp[key], 'String');
     });
     customKeys(links).forEach(key => {
       const link = links[key];
@@ -732,6 +739,7 @@ export function parseOpenProject(data) {
       ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
       custom_fields: { ...custom },
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
+      ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
       ...(Object.keys(choiceLinks).length ? { custom_field_choice_links: choiceLinks } : {}),
       ...(watchers.length ? { watchers } : {}),
       comments: openProjectActivityNotes(journal),
