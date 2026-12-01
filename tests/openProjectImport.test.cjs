@@ -67,7 +67,7 @@ async function main() {
   const { fields } = planImportedCustomFields(parsed.tasks);
   assert.deepEqual(fields, [
     { name: 'Audit text field', type: 'text' },
-    { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B' }] } },
+    { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B', openProjectHref: '/api/v3/custom_options/9' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
   ]);
   assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40]);

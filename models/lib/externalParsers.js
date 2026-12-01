@@ -539,7 +539,8 @@ export function parseOpenProject(data) {
     else Object.assign(fallbackSchema, schema);
   }
   const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'],
-    ['CustomOption', 'dropdown'], ['[]CustomOption', 'dropdownMultiSelect']]);
+    ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
+    ['[]CustomOption', 'dropdownMultiSelect']]);
   const schemaFor = wp => {
     const path = openProjectSchemaPath(wp._links?.schema);
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
@@ -619,7 +620,9 @@ export function parseOpenProject(data) {
           addField(key, choices, 'dropdownMultiSelect', references);
         }
       } else {
-        addField(key, halTitle(link));
+        const title = halTitle(link);
+        const href = openProjectChoicePath(link?.href);
+        addField(key, title, href ? 'dropdown' : fieldType(key), href ? [{ title, href }] : undefined);
       }
     });
     for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {

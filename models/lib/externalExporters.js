@@ -211,16 +211,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
         customFieldTypes[name] = type;
       }
-      if (format === 'openproject' && type === 'dropdownMultiSelect' && Array.isArray(field.value)) {
+      const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
+      if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.
         const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
-        const links = field.value.map(id => {
+        const links = (multi ? field.value : [field.value]).map(id => {
           const option = options.get(id);
           const href = openProjectChoicePath(option?.openProjectHref);
           return { title: option?.name ?? id,
             ...(href && (!href.startsWith('/api/v3/users/') || (!anonymized && want('people'))) ? { href } : {}) };
         });
-        customFields[name] = links.map(link => link.title);
+        customFields[name] = multi ? links.map(link => link.title) : value;
         if (links.some(link => link.href)) openProjectChoiceLinks[name] = links;
       } else {
         customFields[name] = value;

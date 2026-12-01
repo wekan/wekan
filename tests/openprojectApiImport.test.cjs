@@ -387,3 +387,21 @@ test('OpenProject linked custom fields keep individual user and version choices 
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
   assert.deepEqual(parseOpenProject(doc).tasks[0].custom_fields, task.custom_fields);
 });
+
+test('OpenProject single linked fields keep version references and ignore unrelated link paths', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [{ customField1: { name: 'Release train', type: 'Version' } }],
+    elements: [{ id: 1, subject: 'Task', _links: {
+      customField1: { title: 'Winter', href: '/api/v3/versions/3' },
+      customField2: { title: 'Guide', href: 'https://example.test/guide' },
+    } }],
+  } }).tasks;
+  assert.deepEqual(planImportedCustomFields([task]).fields, [
+    { name: 'Release train', type: 'dropdown', settings: { dropdownItems: [
+      { _id: '1', name: 'Winter', openProjectHref: '/api/v3/versions/3' },
+    ] } },
+    { name: 'customField2', type: 'text' },
+  ]);
+});
