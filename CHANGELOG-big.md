@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ccefb1ae53b638522a123f2063c838e198b260e9">Keep closed Jira sprints without lifecycle dates</a>. Thanks to xet7.</summary>
+
+Preserve the sprint's state, goal and card references when Jira omits
+the dates needed to reconstruct its snapshots. Report the missing
+snapshots in the import report.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d5558d79f2bd96f2ef2d466b53668674e9cba327">Preserve dated closed Jira sprints with unavailable history</a>. Thanks to xet7.</summary>
 
 Keep the sprint, its goal and lifecycle dates in Jira project imports
