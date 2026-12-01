@@ -38,7 +38,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('This is *bold* and _italic_.'), 'This is **bold** and _italic_.');
   assert.equal(md('*a*'), '**a**');
   assert.equal(md('was -removed- now'), 'was ~~removed~~ now');
-  assert.equal(md('+underlined+ text'), 'underlined text');
+  assert.equal(md('+underlined+ text'), '<u>underlined</u> text');
   assert.equal(md('x^2^ and H~2~O'), 'x<sup>2</sup> and H<sub>2</sub>O');
   assert.equal(md('Use {{npm ci}} here'), 'Use `npm ci` here');
   assert.equal(md('See [the docs|https://example.com/a] now'), 'See [the docs](https://example.com/a) now');
@@ -116,6 +116,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.deepEqual(jiraCloudDescription(indices, adfIndices), adfIndices);
   assert.equal(jiraDataCenterDescription(indices, 'H~2~O and x^2^.', jiraWikiToMarkdown), 'H~2~O and x^2^.');
   for (const invalid of ['H<sub id="x">2</sub>', 'x<sup>2</sub>', 'x<sup>2', 'x<sup><sub>2</sub></sup>']) {
+    assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
+  }
+
+  const underlined = 'Use <u>underlined text</u> and C++.';
+  const underlinedAdf = jiraCloudDescription(underlined, null);
+  assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);
+  assertEquivalentDescription(underlined, jiraTextToMarkdown(underlinedAdf, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(underlined, underlinedAdf), underlinedAdf);
+  assert.equal(jiraDataCenterDescription(underlined, '+old text+', jiraWikiToMarkdown), 'Use +underlined text+ and C++.');
+  for (const invalid of ['<u id="x">text</u>', '<u>missing close', '<u>line\nnext</u>', '<u><u>nested</u></u>']) {
     assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
   }
 

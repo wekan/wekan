@@ -43,7 +43,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
   const source = { startAt: 0, maxResults: 50, total: 2, board: { name }, issues: [
     { key: 'OPS-7', fields: {
       summary: 'Rotate certificates', status: { name: 'In Progress' },
-      description: 'h2. Steps\n# Renew\n# Deploy *today*\n\nRun {{certbot renew}} or see [the runbook|https://wiki.invalid/runbook].',
+      description: 'h2. Steps\n# Renew\n# Deploy *today*\n\nRun {{certbot renew}} or see [the runbook|https://wiki.invalid/runbook]. +Verify the result+.',
       assignee: person('anna'), reporter: person('rita'), creator: person('rita'),
       comment: { comments: [
         { author: person('wendy'), body: 'Done with {{certbot}}, *thanks*', created: '2026-11-20T10:00:00.000+0000' },
@@ -71,7 +71,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     const cards = db.find('cards', { boardId });
     const server = cards.find(card => card.title.includes('OPS-7'));
     const cloud = cards.find(card => card.title.includes('OPS-8'));
-    expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook).');
+    expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook). <u>Verify the result</u>.');
     expect(server.requestedBy).toBe('Rita Example');
     // Negative: Cloud's ADF is plain text, its stars are no markup.
     expect(cloud.description).toBe('Literal *stars* stay');
@@ -87,6 +87,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     await expect(cp.root.locator('strong').filter({ hasText: 'today' })).toBeVisible();
     await expect(cp.root.locator('code').filter({ hasText: 'certbot renew' })).toBeVisible();
     await expect(cp.root.locator('a[href="https://wiki.invalid/runbook"]')).toHaveText('the runbook');
+    await expect(cp.root.locator('u')).toHaveText('Verify the result');
     // Negative: none of the markup is shown as typed.
     await expect(cp.root.getByText('h2. Steps')).toHaveCount(0);
     await expect(cp.root.getByText('{{certbot renew}}')).toHaveCount(0);

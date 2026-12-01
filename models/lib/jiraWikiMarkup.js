@@ -62,8 +62,8 @@ function inline(line, keep) {
   out = out.replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (all, pre, body) => `${pre}**${body}**`);
   // -deleted-  ->  ~~deleted~~ (never the - of a list, a range or a word)
   out = out.replace(/(^|[\s(])-(?=[^\s-])([^-\n]*?[^\s-])-(?=$|[\s).,;:!?])/g, (all, pre, body) => `${pre}~~${body}~~`);
-  // +inserted+ has no Markdown form: the text.
-  out = out.replace(/(^|[^\w+])\+(?=[^\s+])([^+\n]*?[^\s+])\+(?![\w+])/g, (all, pre, body) => `${pre}${body}`);
+  // +inserted+ becomes the safe Markdown inline underline tag.
+  out = out.replace(/(^|[^\w+])\+(?=[^\s+])([^+\n]*?[^\s+])\+(?![\w+])/g, (all, pre, body) => `${pre}<u>${body}</u>`);
   // ^superscript^ and ~subscript~ as HTML, as Markdown allows; Jira takes
   // them inside a word too (x^2^, H~2~O), but never across a space.
   out = out.replace(/(?<!\^)\^([^\s^]+)\^(?!\^)/g, (all, body) => `<sup>${body}</sup>`);
@@ -165,11 +165,12 @@ function adfMarkedText(text, marks) {
   const href = marks.find(mark => mark?.type === 'link')?.attrs?.href;
   const safeLink = typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) &&
     !/[\s<>\\\x00-\x1f\x7f]/.test(href);
-  if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike'].some(type => types.has(type))) return text;
+  if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
   if (types.has('em')) result = `*${result}*`;
   if (types.has('strong')) result = `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
+  if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
   if (safeLink) result = `[${result}](<${href}>)`;
   const start = text.indexOf(body);
