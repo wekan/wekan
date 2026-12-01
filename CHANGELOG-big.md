@@ -938,6 +938,15 @@ Markdown when reading Jira descriptions and comments.
 **Planka List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4493a966c342f259c34406c4c474b2a1d52c2f1c">Sync card label assignments in both directions</a>. Thanks to xet7.</summary>
+
+With Labels and write-back enabled, local additions and removals update
+matching card label assignments in Planka. Sync confirms assignments
+already applied during a retry without repeating the request.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2941ebf286890c3edf2eddb290929d6d9d09c261">Mirror card labels from Planka</a>. Thanks to xet7.</summary>
 
 Select Labels to mirror Planka card labels. WeKan preserves locally
