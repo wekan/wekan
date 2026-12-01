@@ -672,7 +672,11 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const scope = { boardId, listId: numericCard.listId };
     expect(await loggedInPage.evaluate(({ scope, scopedSource }) =>
       Meteor.callAsync('importScoped', scope, scopedSource, ['custom-fields']), { scope, scopedSource }))
-      .toMatchObject({ cards: 2 });
+      .toMatchObject({ cards: 2, warnings: 1 });
+    const warning = db.findOne('recoveryEvents', {
+      boardIds: boardId, source: 'import:openproject', type: 'import-completed-with-warnings',
+    });
+    expect(warning.detail).toContain('The destination board lacked 1 of the selected dropdown options.');
     const scopedCard = db.findOne('cards', { boardId, title: 'Scoped reviewer' });
     expect(scopedCard.customFields).toContainEqual({ _id: reviewers._id, value: [
       reviewers.settings.dropdownItems.find(item => item.openProjectHref === '/api/v3/groups/2')._id,

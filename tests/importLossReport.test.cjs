@@ -48,7 +48,7 @@ async function main() {
   assert.match(kanboard, /this\.losses\.push\(\.\.\.customFieldPlan\.unsupported\)/);
   assert.match(kanboard, /this\.losses\.push\(\.\.\.unsupported\)/);
   const jira = read('models/jiraCreator.js');
-  assert.match(jira, /await recordImportLosses\(\{\s*source: 'jira',\s*warnings: jiraPageWarnings\(board\)/);
+  assert.match(jira, /await recordImportLosses\(\{\s*source: 'jira',\s*warnings: \[\.\.\.jiraPageWarnings\(board\)/);
   const importJs = read('models/import.js');
   // kanboard, markdown, todotxt, taskwarrior, focalboard, todoist, planner (Microsoft Planner), meistertask, obsidian, linear, ticktick, clickup, nullboard, kanri, pivotal, redmine, tasksorg, monday, superproductivity, taiga, vikunja, fizzy, the Azure DevOps / Microsoft Lists / Microsoft Project branch, the OneNote / Teams branch, the Sandstorm grains branch, wrike, teamwork, businessmap, quire, notion, plane, orgmode, leo (the Leo outline), opml, the shared default branch, the parts of "One board per project" (models/lib/importSplit.js), and the six fetched from a service's API (planka ... googlekeep, one branch passing importSource), and the mail, calendar, chat and note sources (mail ... evernote, one branch passing importSource), and the websites (wordpress ... substack, one branch passing importSource).
   assert.equal((importJs.match(/new KanboardCreator\(data, /g) || []).length, 39, 'every KanboardCreator knows its source');

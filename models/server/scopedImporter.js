@@ -76,6 +76,7 @@ class ScopedImporter {
     this._cardSwimlaneId = {};
     this._listIdMap = {};
     this._swimlaneIdMap = {};
+    this._customFieldOptionsSkipped = 0;
     this._counts = {
       swimlanes: 0, lists: 0, cards: 0, checklists: 0, comments: 0, attachments: 0,
     };
@@ -118,6 +119,9 @@ class ScopedImporter {
     const unsupported = [...this._doc.importUnsupported];
     if (this._counts.attachmentsSkipped) unsupported.push({
       path: '/attachments', reason: `${this._counts.attachmentsSkipped} file(s) could not be imported.`,
+    });
+    if (this._customFieldOptionsSkipped) unsupported.push({
+      path: '/customFields', reason: `The destination board lacked ${this._customFieldOptionsSkipped} of the selected dropdown options.`,
     });
     if (this._counts.scrumSkipped) unsupported.push({
       path: '/scrum', reason: `${this._counts.scrumSkipped} planning warning(s) or skipped item(s).`,
@@ -403,6 +407,13 @@ class ScopedImporter {
             if (!match) return null;
             const { source, destination } = match;
             const value = this._mappedCustomFieldValue(source, destination, field.value);
+            if (this._externalSource && destination.type === 'dropdown' && field.value && value === undefined) {
+              this._customFieldOptionsSkipped++;
+            }
+            if (this._externalSource && destination.type === 'dropdownMultiSelect' && Array.isArray(field.value) &&
+                Array.isArray(value) && value.length < field.value.length) {
+              this._customFieldOptionsSkipped += field.value.length - value.length;
+            }
             return value === undefined ? null : { _id: destination._id, value };
           })
           .filter(Boolean);
