@@ -630,6 +630,8 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const withoutPeople = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);
     expect(withoutPeople.status()).toBe(200);
     const limited = await withoutPeople.json();
+    expect(limited._embedded.schemas[0][leadKey].type).toBe('User');
+    expect(limited._embedded.schemas[0][reviewersKey].type).toBe('[]User');
     expect(limited._embedded.elements.find(item => item.subject === 'Numeric schema')._links[reviewersKey])
       .toEqual([{ title: 'Doe, Jane' }, { title: 'Doe, Jane' }]);
     expect(limited._embedded.elements.find(item => item.subject === 'Numeric schema')._links[leadKey]).toEqual({ title: 'Doe, Jane' });

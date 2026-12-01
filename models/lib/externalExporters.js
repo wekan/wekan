@@ -204,6 +204,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const customFields = Object.create(null);
     const customFieldTypes = Object.create(null);
     const openProjectCommentKeys = Object.create(null);
+    const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       const value = field.trueValue;
@@ -226,13 +227,16 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.
         const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
+        let hiddenPrincipal = false;
         const links = (multi ? field.value : [field.value]).map(id => {
           const option = options.get(id);
           const href = openProjectChoicePath(option?.openProjectHref);
-          return { title: option?.name ?? id,
-            ...(href && (!isOpenProjectPrincipalPath(href) || (!anonymized && want('people'))) ? { href } : {}) };
+          const hideReference = isOpenProjectPrincipalPath(href) && (Boolean(anonymized) || !want('people'));
+          hiddenPrincipal ||= hideReference;
+          return { title: option?.name ?? id, ...(href && !hideReference ? { href } : {}) };
         });
         customFields[name] = multi ? links.map(link => link.title) : value;
+        if (hiddenPrincipal) openProjectHiddenPrincipalFields.push(name);
         if (links.some(link => link.href)) openProjectChoiceLinks[name] = links;
       } else {
         customFields[name] = value;
@@ -306,6 +310,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(Object.keys(customFields).length ? { customFields } : {}),
       ...(Object.keys(openProjectCommentKeys).length ? { openProjectCommentKeys } : {}),
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
+      ...(openProjectHiddenPrincipalFields.length ? { openProjectHiddenPrincipalFields } : {}),
       ...(Object.keys(openProjectChoiceLinks).length ? { openProjectChoiceLinks } : {}),
     };
   });

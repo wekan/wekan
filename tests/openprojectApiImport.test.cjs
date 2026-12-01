@@ -560,3 +560,20 @@ test('OpenProject field comments keep their pairing when exported field numbers 
   assert.equal(output._embedded.elements[0].customComment1, 'Reviewed');
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Score: 3, Rationale: 'Reviewed' });
 });
+
+test('OpenProject export keeps User schema types when principal references are hidden', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const output = formatters.openproject({ items: [{
+    cardId: 'card', title: 'Task',
+    customFields: { Reviewer: 'Sam', Approvers: ['Lee'], Mixed: ['Sam', '2.0'] },
+    customFieldTypes: { Reviewer: 'dropdown', Approvers: 'dropdownMultiSelect', Mixed: 'dropdownMultiSelect' },
+    openProjectHiddenPrincipalFields: ['Reviewer', 'Approvers', 'Mixed'],
+    openProjectChoiceLinks: { Mixed: [{ title: 'Sam' }, { title: '2.0', href: '/api/v3/versions/2' }] },
+  }] });
+  const [schema] = output._embedded.schemas;
+  assert.equal(schema.customField1.type, 'User');
+  assert.equal(schema.customField2.type, '[]User');
+  assert.equal(schema.customField3.type, '[]CustomOption');
+  assert.deepEqual(output._embedded.elements[0]._links.customField1, { title: 'Sam' });
+  assert.doesNotMatch(JSON.stringify(output), /openProjectHiddenPrincipalFields|api\/v3\/users/);
+});

@@ -508,12 +508,15 @@ export const formatters = {
       ['custom_options', 'CustomOption'],
     ]);
     const linkedTypesByField = new Map();
+    const noteLinkType = (name, type) => {
+      if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
+      linkedTypesByField.get(name).add(type);
+    };
     for (const item of all) {
+      for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
         for (const { href } of links) {
-          if (!href) continue;
-          if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
-          linkedTypesByField.get(name).add(linkedTypes.get(href.split('/')[3]));
+          if (href) noteLinkType(name, linkedTypes.get(href.split('/')[3]));
         }
       }
     }
