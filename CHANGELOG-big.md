@@ -754,6 +754,17 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2450fc5da7859a385e34302c9553438f0095d75f">Repair List Sync regression tests</a>. Thanks to xet7.</summary>
+
+Run the response validation tests against the current modules and check
+the source picker against the shared capability catalog. The OpenProject
+dependency test uses the board ID returned by import to verify and clean up
+its own data.
+[OpenProject browser test](https://github.com/wekan/wekan/commit/eb9572ce1b064c835b04b09272c5c6bd8685251e).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/974e6869bbd17f8862aad2b60b157c8492e102d6">Preserve OpenProject work package budget names</a>. Thanks to xet7.</summary>
 
 Keep the budget name through import, List Sync and JSON export. Sync retains
