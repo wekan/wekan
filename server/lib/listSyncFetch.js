@@ -24,6 +24,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments } from '/models/lib/apiImport/jira';
+import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
@@ -222,7 +223,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.releases) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
-  if (planning.comments) fields.push('security');
+  if (planning.comments || planning.voterIdentities) fields.push('security');
   if (planning.votes) fields.push('votes');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -271,17 +272,22 @@ export async function fetchJiraIssues(syncSource, credential) {
   const comments = fields.includes('comments');
   const cloud = isJiraCloud(base);
   const labels = fields.includes('labels');
-  const complete = result => {
+  const voterIdentities = fields.includes('jiraVoterIdentities');
+  const apiVersion = cloud ? 3 : 2;
+  const get = async path => (await fetchJson(base + path, headers)).body;
+  const complete = async result => {
     if (labels && result.issues.some(issue => !Array.isArray(issue?.fields?.labels) ||
         issue.fields.labels.some(label => typeof label !== 'string' || !label.trim()))) {
       throw new Error('Jira did not return complete issue labels');
     }
-    return comments
-      ? readJiraSyncComments(async path => (await fetchJson(base + path, headers)).body, cloud ? 3 : 2, syncSource.projectKey,
-        result, syncSource.writeBack === true)
+    const withComments = comments
+      ? await readJiraSyncComments(get, apiVersion, syncSource.projectKey, result, syncSource.writeBack === true)
       : result;
+    return voterIdentities
+      ? { ...withComments, jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) }
+      : withComments;
   };
-  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments,
+  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities,
     subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
@@ -289,7 +295,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
+  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {

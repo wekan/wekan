@@ -34,7 +34,7 @@ import ListSyncCredentials from '/models/listSyncCredentials';
 import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
 import { validateImportSourceShape } from '/models/lib/importSourceShape';
-import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked } from '/server/lib/listSyncFetch';
+import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { ensureIndex } from '/server/lib/mongoStartup';
@@ -55,6 +55,7 @@ const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCovera
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
+import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
 import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
@@ -147,6 +148,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   let openProjectEntries;
+  let jiraVoterSnapshots;
   try {
     sourceKey = syncSourceKey(source);
     if (!credential || credential.sourceKey !== sourceKey) {
@@ -193,6 +195,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source, credential);
     validateImportSourceShape(source.type, raw);
+    if (source.type === 'jira' && source.fields?.includes('jiraVoterIdentities')) {
+      jiraVoterSnapshots = raw.jiraVoterSnapshots;
+    }
     planningFields = syncPlanningFields(source);
     if (planningFields.length) {
       planningSkipped = await planningUnavailable(await Boards.findOneAsync(list.boardId));
@@ -535,6 +540,32 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         }
         return updated;
       }, 'OpenProject time entries did not finish; the next Sync tries again.']);
+    }
+    if (jiraVoterSnapshots?.size) {
+      steps.push(['jiraVotersUpdated', async () => {
+        const members = (await Boards.findOneAsync(list.boardId))?.members || [];
+        const memberIds = members.filter(member => member?.isActive === true).map(member => member.userId);
+        const users = await Meteor.users.find({ _id: { $in: memberIds } }, {
+          fields: { username: 1, emails: 1 },
+        }).fetchAsync();
+        const cloud = isJiraCloud(source.url);
+        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
+          syncSourceType: 'jira', archived: false, deletedAt: null };
+        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...jiraVoterSnapshots.keys()] } }, {
+          fields: { syncExternalId: 1, jiraSyncedVoterIds: 1 },
+        }).fetchAsync();
+        let updated = 0;
+        for (const card of cards) {
+          const ids = jiraSyncVoterMembers(jiraVoterSnapshots.get(card.syncExternalId), members, users, cloud);
+          if (JSON.stringify(ids) === JSON.stringify(card.jiraSyncedVoterIds || [])) continue;
+          await assertCurrent();
+          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
+            ids.length ? { $set: { jiraSyncedVoterIds: ids } } : { $unset: { jiraSyncedVoterIds: '' } });
+          if (!modified) throw new Error('The synced card moved.');
+          updated += 1;
+        }
+        return updated;
+      }, 'Jira voters did not finish; the next Sync tries again.']);
     }
     if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);

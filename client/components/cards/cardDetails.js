@@ -2089,6 +2089,25 @@ Template.cardSubtasksMenuPopup.events({
     Popup.open('boardSubtaskSettings')(event);
   },
 });
+Template.cardFieldSectionVote.helpers({
+  visibleJiraVoters() {
+    if (this.syncSourceType !== 'jira' || !this.jiraSyncedVoterIds?.length) return [];
+    const list = this.list?.();
+    const source = list?.syncSource;
+    if (list?.archived || source?.type !== 'jira' || source.enabled === false ||
+        !source.fields?.includes('jiraVoterIdentities')) return [];
+    try {
+      if (syncSourceKey(source) !== this.syncSourceKey) return [];
+    } catch {
+      return [];
+    }
+    const board = ReactiveCache.getBoard(this.boardId);
+    const active = new Set((board?.members || []).filter(member => member?.isActive === true).map(member => member.userId));
+    return this.jiraSyncedVoterIds.filter(id => active.has(id))
+      .map(id => ReactiveCache.getUser(id)).filter(Boolean);
+  },
+});
+
 Template.cardFieldSectionVote.events({
   'click .js-section-edit-voting': Popup.open('cardStartVoting'),
 });

@@ -942,7 +942,11 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
   // names a card whose planning changes.
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
 const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_SCHEDULE_FLAGS, openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
-const syncFieldText = field => field === 'jiraVotes' ? JIRA_VOTES_FIELD : openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
+function syncFieldText(field) {
+  if (field === 'jiraVotes') return JIRA_VOTES_FIELD;
+  if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
+  return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
+}
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
   const list = Template.currentData();

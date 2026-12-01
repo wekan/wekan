@@ -10,6 +10,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
+let jiraVoters;
 let jiraCommentPosts, failJiraCommentPost;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
@@ -180,6 +181,10 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/VOTERS-1/votes') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraVoters));
+      return;
+    }
     if (url.pathname === '/rest/api/2/issue/901') {
       if (req.method === 'GET') {
         if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
@@ -252,7 +257,7 @@ test.beforeAll(async () => {
     const project = url.searchParams.get('jql')?.replace('project=', '');
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
-    const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
+    const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK', 'VOTERS'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
@@ -893,6 +898,37 @@ test('Jira List Sync mirrors vote counts and leaves the card vote intact', async
   } finally {
     jiraVoteCount = undefined;
     db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync shows mapped voter identities and preserves local votes', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const username = db.findOne('users', { _id: user.id }).username;
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'VOTERS-1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'VOTERS', token: 'fixture',
+      fields: ['title', 'jiraVoterIdentities'] });
+    jiraVoters = { votes: 2, voters: [{ name: username }, { name: 'unknown-voter' }] };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraVotersUpdated: 1 });
+    expect(card().jiraSyncedVoterIds).toEqual([user.id]);
+    const vote = { question: 'Local vote', positive: [user.id], public: false };
+    db.updateOne('cards', { _id: card()._id }, { $set: { vote } });
+    jiraVoters = { votes: 2 };
+    await call(page, 'syncListNow', listId);
+    expect(card().jiraSyncedVoterIds).toEqual([user.id]);
+    await page.locator('.minicard-title').filter({ hasText: 'VOTERS-1' }).click();
+    const voterNames = page.locator('.jira-synced-voters');
+    await expect(voterNames).toContainText(username);
+    jiraVoters = { votes: 0, voters: [] };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraVotersUpdated: 1 });
+    expect(card().jiraSyncedVoterIds).toBeUndefined();
+    expect(card().vote).toEqual(vote);
+    await expect(voterNames).toHaveCount(0);
+  } finally {
+    jiraVoters = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

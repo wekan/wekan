@@ -48,6 +48,13 @@ every 15 minutes, fetches each synced list's current items
 - an external item that disappeared is **archived**, never deleted - "old
   entries are at list history", per the request this implements.
 
+For Jira, select **Jira · Show who voted what** to display mapped active board
+members under Voting on each synced card. Cloud matches visible Jira email
+addresses to verified WeKan addresses. Data Center can also match usernames.
+The Jira votes count has its own setting, and WeKan votes stay independent.
+A confirmed empty voter list clears the names. An unavailable or incomplete
+list leaves the previous names in place.
+
 For Linear and Redmine, select **Dependencies** in the list's Sync settings
 to mirror issue links such as blocking and duplicates. Both issues need a
 synced card in that list. If a link disappears upstream, Sync removes it

@@ -719,6 +719,14 @@ template(name="cardFieldSectionVote")
       else
         +cardSectionHeader(section="vote" icon="fa-thumbs-up" label="vote-question")
       if isSectionOpen "vote"
+        if visibleJiraVoters.length
+          .card-details-item.jira-synced-voters
+            h3.card-details-item-title Jira · {{_ 'voting'}}
+            ul
+              each visibleJiraVoters
+                li
+                  +userAvatar(userId=_id)
+                  span {{username}}
         if getVoteQuestion
           if getVoteEnd
             +voteEndDate

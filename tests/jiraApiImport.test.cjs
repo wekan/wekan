@@ -191,3 +191,51 @@ test('Jira voter lookup distinguishes an empty vote from unavailable identities'
   }
   await assert.rejects(lookup(async () => { throw Object.assign(new Error('Rate limited'), { status: 429 }); }), /Rate limited/);
 });
+
+test('Jira voter snapshot accepts only complete lists with distinct identities', async () => {
+  const { readJiraVoterSnapshot } = await import('../models/lib/jiraIssueVoters.js');
+  const lookup = result => readJiraVoterSnapshot(async () => result, 2, 'DEMO-1');
+  const voters = [{ accountId: 'id-1' }, { name: 'voter2' }];
+  assert.deepEqual(await lookup({ votes: 2, voters }), voters);
+  assert.deepEqual(await lookup({ votes: 0, voters: [] }), []);
+  for (const result of [{ votes: 0 }, { votes: 3, voters }, { voters }, { votes: 2, voters: [voters[0], voters[0]] },
+    { votes: 1, voters: [{ displayName: 'Name' }] }]) {
+    assert.equal(await lookup(result), undefined);
+  }
+});
+
+test('Jira voter sync checks issue scope before requesting unrestricted snapshots', async () => {
+  const { readJiraSyncVoters } = await import('../models/lib/jiraIssueVoters.js');
+  const issue = { key: 'DEMO-1', fields: {} };
+  const makeRequest = async path => {
+    assert.equal(path, '/rest/api/3/issue/DEMO-1/votes');
+    return { votes: 1, voters: [{ accountId: 'voter' }] };
+  };
+  assert.deepEqual(await readJiraSyncVoters(makeRequest, 3, 'DEMO',
+    [issue, { key: 'DEMO-2', fields: { security: { id: '1' } } }]),
+  new Map([['DEMO-1', [{ accountId: 'voter' }]]]));
+  for (const bad of [{ key: 'OTHER-1' }, { key: 'demo-1' }, { key: 'DEMO-2/../DEMO-1' }]) {
+    await assert.rejects(readJiraSyncVoters(() => assert.fail('Made request'), 3, 'DEMO', [issue, bad]), /Unexpected Jira voter/);
+  }
+});
+
+test('Jira voter sync maps only unambiguous active members', async () => {
+  const { jiraSyncVoterMembers } = await import('../models/lib/jiraSyncVoterMembers.js');
+  const members = ['a', 'b', 'c', 'd'].map(userId => ({ userId, isActive: userId !== 'd' }));
+  const users = [
+    { _id: 'a', username: 'alice', emails: [{ address: 'alice@example.test', verified: true }] },
+    { _id: 'b', username: 'bob', emails: [{ address: 'shared@example.test', verified: true }] },
+    { _id: 'c', username: 'carol', emails: [{ address: 'shared@example.test', verified: true },
+      { address: 'unverified@example.test' }] },
+    { _id: 'd', username: 'disabled', emails: [{ address: 'disabled@example.test', verified: true }] },
+    { _id: 'e', username: 'nonmember' },
+  ];
+  const unmappable = [{ displayName: 'alice' }, { accountId: 'alice' }, { emailAddress: 'unverified@example.test' },
+    { emailAddress: 'shared@example.test' }, { name: 'disabled' }, { name: 'nonmember' }];
+  assert.deepEqual(jiraSyncVoterMembers(unmappable, members, users, false), []);
+  assert.deepEqual(jiraSyncVoterMembers([{ name: 'alice', emailAddress: 'shared@example.test' }], members, users, false), []);
+  assert.deepEqual(jiraSyncVoterMembers([{ name: 'alice' }, { emailAddress: 'ALICE@example.test' }, { name: 'bob' }],
+    members, users, false), ['a', 'b']);
+  assert.deepEqual(jiraSyncVoterMembers([{ name: 'bob' }, { accountId: 'cloud-id', emailAddress: 'ALICE@example.test' }],
+    members, users, true), ['a']);
+});
