@@ -1968,6 +1968,9 @@ formats. The file chooser identifies ZIP imports as WeKan archives.
 The same file catalog supplies the chooser labels and accepted file types
 and the WeKan JSON and ZIP download options.
 [Native file catalog](https://github.com/wekan/wekan/commit/449abbae6d1c74aba6a71d2d3a85b92361caa8ca).
+External export routes reject unsupported scopes with HTTP 400. A request
+for one card can no longer fall back to a full-board download.
+[Validate external export scopes](https://github.com/wekan/wekan/commit/f8d8d263952c606a09efd4532b825fb6c4e26b4b).
 
 </details>
 
