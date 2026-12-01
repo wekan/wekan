@@ -173,3 +173,15 @@ test('OpenProject derived dates map to date fields and reject invalid calendar d
   assert.deepEqual(time.cardSyncTimes({ customFields: [{ _id: 'start', value: '' }] }, mappings), { derivedStartDate: null });
   assert.deepEqual(time.syncValueChanges({ derivedStartDate: null }, card, null, mappings).customFields, []);
 });
+
+test('OpenProject read-only status is mirrored as a checkbox', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['readonly'] }, [
+    { _id: 'read-only', name: 'OpenProject read-only status', type: 'checkbox' },
+  ]);
+  const parse = row => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
+  assert.deepEqual(parse({ readonly: false }), { externalId: '5', readonly: false });
+  assert.deepEqual(parse({ readonly: true }), { externalId: '5', readonly: true });
+  assert.deepEqual(parse({}), { externalId: '5' });
+  assert.throws(() => parse({ readonly: 'false' }), /expected a boolean/);
+});

@@ -37,9 +37,10 @@ function openProjectActivityDetailLengths(details) {
 
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
 
-const OPENPROJECT_SCHEDULE_FLAGS = {
+const OPENPROJECT_BOOLEAN_FIELDS = {
   scheduleManually: 'OpenProject manual scheduling',
   ignoreNonWorkingDays: 'OpenProject allow non-working days',
+  readonly: 'OpenProject read-only status',
 };
 
 const OPENPROJECT_DERIVED_DATES = {
@@ -61,4 +62,4 @@ function validOpenProjectWorkValue(value, duration) {
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };

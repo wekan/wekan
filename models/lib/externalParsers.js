@@ -2,7 +2,7 @@ import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -584,7 +584,7 @@ export function parseOpenProject(data) {
         customTypes[name] = 'date';
       }
     }
-    for (const [remote, name] of Object.entries(OPENPROJECT_SCHEDULE_FLAGS)) {
+    for (const [remote, name] of Object.entries(OPENPROJECT_BOOLEAN_FIELDS)) {
       if (typeof wp[remote] === 'boolean') {
         custom[name] = wp[remote];
         delete customTypes[name];

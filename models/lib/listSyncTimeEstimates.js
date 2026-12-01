@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
@@ -10,7 +10,7 @@ const TIME_FIELDS = {
 const OPENPROJECT_READ_ONLY_FIELDS = {
   ...Object.fromEntries(Object.entries(OPENPROJECT_DERIVED_DATES)
     .map(([remote, name]) => [remote, { remote, name, unit: 'date' }])),
-  ...Object.fromEntries(Object.entries(OPENPROJECT_SCHEDULE_FLAGS)
+  ...Object.fromEntries(Object.entries(OPENPROJECT_BOOLEAN_FIELDS)
     .map(([remote, name]) => [remote, { remote, name, unit: 'boolean' }])),
   openProjectMilestone: { remote: 'date', name: OPENPROJECT_MILESTONE_FIELD, unit: 'boolean' },
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
