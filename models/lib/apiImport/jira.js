@@ -240,7 +240,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
     : issues;
   let projectPlanning = {};
-  if (fields?.includes('scrum')) {
+  if (!fields?.length || fields.includes('scrum')) {
     const versions = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/versions`);
     if (versions === undefined) projectPlanning = { jiraProjectVersionsUnavailable: true };
     else {
@@ -250,7 +250,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
   }
   let projectLabels = {};
-  if (fields?.includes('labels')) {
+  if (!fields?.length || fields.includes('labels')) {
     const components = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/components`);
     if (components === undefined) projectLabels = { jiraProjectComponentsUnavailable: true };
     else {

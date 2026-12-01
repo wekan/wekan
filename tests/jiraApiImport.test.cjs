@@ -15,6 +15,14 @@ for (const cloud of [true, false]) {
       const project = { key: 'DEMO', name: 'Demo' };
       if (pathname.endsWith('/project/search')) return { values: [project], isLast: true, startAt: 0 };
       if (pathname.endsWith('/project')) return [project];
+      if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
+      if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
+      if (pathname.endsWith('/agile/1.0/board')) {
+        return { startAt: 0, isLast: true, values: [{ id: 8 }] };
+      }
+      if (pathname.endsWith('/board/8/sprint')) {
+        return { startAt: 0, isLast: true, values: [{ id: 82, originBoardId: 8, name: 'Future sprint', state: 'future' }] };
+      }
       if (pathname.endsWith('/remotelink')) return [{ object: { title: 'Build', url: 'https://ci.example.test/build' } }];
       if (pathname.endsWith('/watchers')) {
         if (pathname.includes('DEMO-2')) throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -33,6 +41,9 @@ for (const cloud of [true, false]) {
     };
     assert.deepEqual(await client.list(credentials, request), [{ id: 'DEMO', name: 'Demo' }]);
     const result = await client.fetch(credentials, 'DEMO', request);
+    assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
+    assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
+    assert.deepEqual(result.board.labels, ['Unassigned component']);
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
@@ -63,6 +74,9 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
       comment: { total: 2, comments: [{ id: '1' }] }, worklog: { total: 2, worklogs: [{ id: '1' }] },
       watches: { watchCount: 1 },
     } }] };
+    if (pathname.endsWith('/versions') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
+      throw Object.assign(new Error('Forbidden'), { status: 403 });
+    }
     if (pathname.endsWith('/watchers') || pathname.endsWith('/remotelink')) {
       calls.push(pathname.split('/').at(-1));
       throw Object.assign(new Error('Not found'), { status: 404 });
@@ -74,6 +88,9 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
   };
   const full = await client.fetch(credentials, 'DEMO', request);
   assert.equal(full.issues[0].fields.comment.comments.length, 2);
+  assert.equal(full.jiraProjectVersionsUnavailable, true);
+  assert.equal(full.jiraProjectSprintsUnavailable, true);
+  assert.equal(full.jiraProjectComponentsUnavailable, true);
   assert.equal(full.issues[0].fields.worklog.worklogs.length, 2);
   assert.deepEqual(calls, ['comments', 'comments', 'worklogs', 'worklogs', 'watchers', 'remotelink']);
   calls.length = 0;
