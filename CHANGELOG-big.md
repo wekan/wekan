@@ -2609,6 +2609,7 @@ Reordering lanes keeps the same lanes. A move to another board creates
 a replacement only if the source has no active lanes left. The server
 also checks the board when resolving the default lane after a move.
 [Default swimlane lookup](https://github.com/wekan/wekan/commit/3471961cd8d8026f9abc9ea9d6a5559a5af40d96).
+[A lane without an archived flag counts as active](https://github.com/wekan/wekan/commit/5602c3c589).
 
 </details>
 
