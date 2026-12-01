@@ -2168,6 +2168,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2c6bb622ef2740f8e3e5262edfee082fe0b73e04">Round-trip Jira sprint definitions and assignments</a>. Thanks to xet7.</summary>
+
+With Scrum selected, full-board Jira JSON export includes planned and
+active Jira sprint definitions even when no card is assigned. Exported
+cards keep their sprint assignments for reimport.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd369c19edcf1cdd8d020d8ce7c262071c977e61">Import unassigned Scrum board sprints</a>. Thanks to xet7.</summary>
 
 With Scrum selected, Jira API import reads sprints owned by Scrum boards
