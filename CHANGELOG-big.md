@@ -2632,6 +2632,9 @@ quoted headings when detecting the separator.
 [Detect CSV separators](https://github.com/wekan/wekan/commit/af4dfe872f032b4cc6ee3a2a21ba0f05f4a2c504).
 Leading blank lines are skipped when detecting the separator.
 [Skip leading blank lines](https://github.com/wekan/wekan/commit/783ba11389f4992cb4d08a9e9ed303c11147d2df).
+WeKan CSV and TSV round trips preserve hyphens in custom field names
+and slashes in dropdown option names.
+[Round-trip CSV custom field headers](https://github.com/wekan/wekan/commit/85cffff14ca0b3c3a4deaad58bab75fdca3f4db7).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
