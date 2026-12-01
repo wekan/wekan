@@ -299,8 +299,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(parseJira(own).tasks[0].description, markdownText, 'List Sync and import read the export back as it was');
   assert.equal(jiraIssueExtras(own.issues[0], { markdown: true }).comments[0].text, markdownText);
   assert.equal(parseJira({ issues: own.issues }).tasks[0].description, '1. Heading\n- item **em**', 'a Server export is converted');
-  const formatters = fs.readFileSync(path.join(root, 'models/lib/externalExportFormatters.js'), 'utf8');
-  assert.match(formatters, /board: \{ name: board\.title \},[\s\S]{0,200}wekanTextFormat: 'markdown'/, 'the Jira export says its text is Markdown');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const exported = formatters.jira({ board: { title: 'Board' }, items: [
+    { cardId: 'card', title: 'Issue', description: markdownText },
+  ] });
+  assert.equal(exported.wekanTextFormat, 'markdown');
+  assert.equal(parseJira(exported).tasks[0].description, markdownText);
 
   // --- Everywhere: no Jira text reaches a card unconverted ----------------------
   for (const rel of ['models/jiraCreator.js', 'models/lib/jiraIssueExtras.js', 'models/lib/externalParsers.js']) {

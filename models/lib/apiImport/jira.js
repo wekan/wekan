@@ -200,7 +200,6 @@ export async function readJiraProjectSprints(get, projectKey) {
 }
 
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
-  const includeHistory = fields?.includes('comments');
   const includeComments = !fields?.length || fields.includes('comments');
   const includeWatchers = !fields?.length || fields.includes('people');
   const includeLinks = !fields?.length || fields.includes('description');
@@ -236,7 +235,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (Array.isArray(result)) issue.remotelinks = result;
     }
   }
-  const historyIssues = includeHistory
+  const historyIssues = includeComments
     ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
     : issues;
   let projectPlanning = {};
@@ -278,7 +277,7 @@ export async function fetch(credentials, id, request, fields) {
   const tokens = new Set();
   const ids = new Set();
   const query = new URLSearchParams({ jql: `project = "${id}" ORDER BY key ASC`, maxResults: '100',
-    fields: '*all', expand: !cloud && fields?.includes('comments') ? 'names,schema,changelog' : 'names,schema' });
+    fields: '*all', expand: !cloud && (!fields?.length || fields.includes('comments')) ? 'names,schema,changelog' : 'names,schema' });
   const path = cloud ? '/rest/api/3/search/jql' : '/rest/api/2/search';
   let total, names, schema;
   for (let page = 0; page < MAX_PAGES; page += 1) {

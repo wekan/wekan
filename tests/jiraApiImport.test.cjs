@@ -278,21 +278,36 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
   assert.equal(unavailable[0].changelog, undefined);
 });
 
-test('Jira API import includes complete history when Comments is selected', async () => {
+test('Jira API import includes complete history in all-fields and Comments imports', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const event = { id: '32', items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
   for (const cloud of [true, false]) {
     const credentials = { url: cloud ? 'https://demo.atlassian.net' : 'https://jira.example.test', username: 'admin', token: 'test' };
-    const result = await fetch(credentials, 'DEMO', async url => {
-      const { pathname, searchParams } = new URL(url);
-      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 1, values: [event] };
-      const issue = { key: 'DEMO-1', fields: { security: null } };
-      if (cloud) return { issues: [issue], isLast: true };
-      assert.equal(searchParams.get('expand'), 'names,schema,changelog');
-      issue.changelog = { startAt: 0, total: 1, histories: [event] };
-      return { issues: [issue], startAt: 0, total: 1 };
-    }, ['comments']);
-    assert.deepEqual(result.issues[0].changelog.histories, [event]);
+    for (const fields of [undefined, [], ['comments'], ['dates']]) {
+      const expected = !fields?.length || fields.includes('comments');
+      let historyRequests = 0;
+      const result = await fetch(credentials, 'DEMO', async url => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname.endsWith('/versions') || pathname.endsWith('/components')) return [];
+        if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
+        if (pathname.endsWith('/remotelink')) return [];
+        if (pathname.endsWith('/changelog')) {
+          historyRequests += 1;
+          return { startAt: 0, total: 1, values: [event] };
+        }
+        const issues = [
+          { key: 'DEMO-1', fields: { security: null } },
+          { key: 'DEMO-2', fields: { security: { id: 'private' } } },
+        ];
+        if (cloud) return { issues, isLast: true };
+        assert.equal(searchParams.get('expand'), expected ? 'names,schema,changelog' : 'names,schema');
+        if (expected) for (const issue of issues) issue.changelog = { startAt: 0, total: 1, histories: [event] };
+        return { issues, startAt: 0, total: issues.length };
+      }, fields);
+      assert.deepEqual(result.issues[0].changelog?.histories, expected ? [event] : undefined);
+      assert.equal(result.issues[1].changelog, undefined);
+      assert.equal(historyRequests, cloud && expected ? 1 : 0);
+    }
   }
 });
 
