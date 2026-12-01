@@ -2236,6 +2236,14 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/65748fb1e8de9a0800c8467f0b9c9f37a4094a5f">Include issue history in all-fields API imports</a>. Thanks to xet7.</summary>
+
+Jira API imports with no explicit field selection now read complete
+history for unrestricted issues, as imports with Comments selected do.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/86d78c8c3d976c8f054e691c740e2bfc9246bb86">Include project catalogs in all-fields API imports</a>. Thanks to xet7.</summary>
 
 Jira Cloud and Data Center imports with no explicit field selection read
