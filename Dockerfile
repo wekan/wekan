@@ -563,6 +563,7 @@ COPY --chmod=644 releases/ferretdb/recovery-bridge.mjs /build/recovery-bridge.mj
 # serve the "waiting for database" page instead of leaving the web port unbound
 # for a reverse proxy to time out on.
 COPY --chmod=644 releases/ferretdb/db-ready.mjs /build/db-ready.mjs
+COPY --chmod=644 releases/ferretdb/healthcheck.mjs /build/healthcheck.mjs
 
 # UCS runs this same image with an explicit migration command,
 # `/usr/local/bin/node /opt/ucs-migration/start.mjs`. Only that temporary
@@ -575,6 +576,7 @@ COPY releases/nextcloud/capability.json /build/nextcloud-exapp-capability.json
 USER wekan
 ENV PORT=8080
 EXPOSE $PORT
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["/usr/local/bin/node", "/build/healthcheck.mjs"]
 STOPSIGNAL SIGKILL
 WORKDIR /build
 

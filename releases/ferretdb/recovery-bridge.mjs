@@ -143,6 +143,11 @@ const renderHTML = () => `<!DOCTYPE html><html lang="en"><head>
 </div></body></html>`;
 
 http.createServer((req, res) => {
+  if (/(?:^|\/)healthz\/?$/.test(req.url.split('?')[0])) {
+    res.writeHead(503, { 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   res.writeHead(503, {
     'Content-Type': 'text/html; charset=utf-8',
     'Retry-After': '60',
