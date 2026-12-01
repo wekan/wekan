@@ -759,6 +759,16 @@ fields. Settings retain only the fields supported by the selected service.
 
 </details>
 
+**Import tests**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/30693070e6b0a84e3e821983580826331d440b0a">Verify the global import setting for Scrum</a>. Thanks to xet7.</summary>
+
+Test that disabling imports prevents Scrum previews and imports into
+an existing board and leaves its sprints and releases untouched.
+
+</details>
+
 **Export tests**
 
 <details>
