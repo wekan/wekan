@@ -163,15 +163,26 @@ function wikiBlocks(text, keep) {
   return out.join('\n');
 }
 
-function adfMarkedText(text, marks) {
+function adfLink(marks) {
+  const { href, title } = marks?.find(mark => mark?.type === 'link')?.attrs || {};
+  if (typeof href !== 'string' || !/^(?:https?:\/\/|mailto:)/i.test(href) ||
+      /[\s<>\\\x00-\x1f\x7f]/.test(href)) return null;
+  return { href, title: typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title) ? title : undefined };
+}
+
+function markdownLink(body, { href, title }) {
+  const titleEntities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\\': '&#92;' };
+  const suffix = title === undefined ? '' : ` "${title.replace(/[&"<>\\]/g, character => titleEntities[character])}"`;
+  return `[${body}](<${href}>${suffix})`;
+}
+
+function adfMarkedText(text, marks, wrapLink = true) {
   const types = new Set(marks.map(mark => mark?.type));
   const script = marks.find(mark => mark?.type === 'subsup')?.attrs?.type;
   const scriptTag = ['sub', 'sup'].includes(script) ? script : null;
   const body = text.trim();
   if (!body) return text;
-  const { href, title } = marks.find(mark => mark?.type === 'link')?.attrs || {};
-  const safeLink = typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) &&
-    !/[\s<>\\\x00-\x1f\x7f]/.test(href);
+  const safeLink = adfLink(marks);
   if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
   if (types.has('em')) result = `*${result}*`;
@@ -179,12 +190,7 @@ function adfMarkedText(text, marks) {
   if (types.has('strike')) result = `~~${result}~~`;
   if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
-  if (safeLink) {
-    const titleEntities = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', '\\': '&#92;' };
-    const suffix = typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title)
-      ? ` "${title.replace(/[&"<>\\]/g, character => titleEntities[character])}"` : '';
-    result = `[${result}](<${href}>${suffix})`;
-  }
+  if (safeLink && wrapLink) result = markdownLink(result, safeLink);
   const start = text.indexOf(body);
   return text.slice(0, start) + result + text.slice(start + body.length);
 }
@@ -220,6 +226,33 @@ function adfTableToMarkdown(node, readText) {
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
 }
 
+function adfMarkdownContent(nodes, readText) {
+  const content = [];
+  let previousLink;
+  let linkedText = '';
+  const flush = () => {
+    if (!previousLink) return;
+    const label = linkedText.trim();
+    const offset = linkedText.indexOf(label);
+    const text = label ? linkedText.slice(0, offset) + markdownLink(label, previousLink) +
+      linkedText.slice(offset + label.length) : linkedText;
+    content.push({ type: 'text', text });
+    previousLink = undefined;
+    linkedText = '';
+  };
+  for (const node of nodes) {
+    const link = node?.type === 'text' && typeof node.text === 'string' &&
+      Array.isArray(node.marks) && adfLink(node.marks);
+    if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title) flush();
+    if (link) {
+      previousLink = link;
+      linkedText += adfMarkedText(node.text, node.marks, false);
+    } else content.push(adfWithMarkdown(node, readText));
+  }
+  flush();
+  return content;
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText) {
   if (!node || typeof node !== 'object') return node;
@@ -243,7 +276,7 @@ function adfWithMarkdown(node, readText) {
     const list = adfListToMarkdown(node, readText);
     return { type: 'text', text: `\n${list}\n\n` };
   }
-  const content = node.content.map(child => adfWithMarkdown(child, readText));
+  const content = adfMarkdownContent(node.content, readText);
   if (node.type === 'blockquote') {
     const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');
     const quote = body.split('\n').map(line => line ? '> ' + line : '>').join('\n');
