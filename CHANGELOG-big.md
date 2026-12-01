@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/eeb54f750b349d386b223cb7561471fbb6d7f4fb">Check Jira time estimate conflicts per field</a>. Thanks to xet7.</summary>
+
+Compare the selected time estimates by their numeric values before
+writing. Changes to other time-tracking totals no longer block a write.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/785983d8c0a6084772d8945b814b9629ceb7528c">Write Jira original and remaining time estimates from List Sync</a>. Thanks to xet7.</summary>
 
 With write-back enabled, send edits from selected numeric time estimate
