@@ -197,7 +197,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'planned',
         provenance: { system: 'jira', recordId: '41' } },
       { name: 'Closed without imported history', state: 'closed',
-        startSnapshot: { partial: true, cards: [] }, closeSnapshot: { partial: true, cards: [] } },
+        startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 } },
     ]);
     const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
     expect(JSON.stringify(report)).toContain('no imported issues establish its commitment or close');
@@ -213,7 +213,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { importFields: ['scrum'] }, 'jira'), document);
     expect(db.findOne('scrumSprints', { boardId: reimportedId, state: 'planned' })).toMatchObject({ name: 'Unassigned future sprint' });
     expect(db.findOne('scrumSprints', { boardId: reimportedId, state: 'closed' })).toMatchObject({
-      name: 'Closed without imported history', startSnapshot: { partial: true }, closeSnapshot: { partial: true },
+      name: 'Closed without imported history', startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 },
     });
     const withoutScrum = await request.get(`${url}&fields=dates`);
     expect(withoutScrum.status()).toBe(200);
