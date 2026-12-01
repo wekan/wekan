@@ -99,19 +99,12 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira** and **OpenProject** imports can load a selected project
-through its API. **List Sync** can look up projects, narrow them by status,
-and follow a Jira saved filter or an OpenProject saved query. **OpenProject**
-import, export and Sync carry more work-package and Scrum planning details.
-**Redmine**, **Asana**, **ClickUp** and **Linear** now support API imports
-with comments and files, and one-way List Sync. Linear imports also carry
-Scrum planning from cycles and project milestones. **Linear** and
-**Redmine** List Sync can mirror issue dependencies. **Asana** List Sync can
-mirror nested subtasks.
-**History** shows readable archive and restore statuses. **REST** hides
-soft-deleted lists and their cards and supports threaded comment replies.
-**Docker** checks application and database readiness. **LDAP** supports
-ordered fallback servers.
+**In short:** **Jira**, **OpenProject**, **Redmine**, **Asana**, **ClickUp**
+and **Linear** imports and List Sync carry more planning details, comments,
+files and dependencies. **REST** supports board-wide card sync and threaded
+comments, and hides deleted lists and cards. **History** shows archive and
+restore statuses, **Docker** checks application and database readiness, and
+**LDAP** supports ordered fallback servers.
 
 This release adds the following new features:
 
@@ -2045,6 +2038,7 @@ existing OpenProject importer uses that data to create a board.
 - [List comment timestamps and create threaded replies](https://github.com/wekan/wekan/commit/4d7e6e06cb27786e081781817d5e31666aed588b). Thanks to rmb82 and xet7.
 
 - [Include comment, checklist item and attachment counts in card lists](https://github.com/wekan/wekan/commit/249e777947a4ca1cd6468fe23b77aab15b67e5ef). Thanks to rmb82 and xet7.
+- [Sync a board’s cards in one request, including cards that left](https://github.com/wekan/wekan/commit/aa9d580694e82bffd1ace3b792a350f5e9cd7245). Thanks to rmb82 and xet7.
 
 **LDAP**
 
