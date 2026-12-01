@@ -1558,6 +1558,14 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/daa2bf7ffb9a2f29ca4798cb903e5ddb828cc4e7">Preserve active task reminder dates on import</a>. Thanks to xet7.</summary>
+
+Active reminders keep their timestamp separately from the due date.
+The timestamp survives WeKan JSON export and import.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/012f9c37aa78a939dbfed15b302f43920910a245">Write task categories and importance from card labels</a>. Thanks to xet7.</summary>
 
 With Labels and write-back enabled, List Sync can send category and
