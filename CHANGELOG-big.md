@@ -438,6 +438,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3148d2455f5c2f670d2a303d53218cc0f9fef3c8">Preserve hierarchy and weighted-list choices</a>. Thanks to xet7.</summary>
+
+Selected hierarchy and weighted-list items import as dropdown choices.
+OpenProject JSON export keeps their display labels and source references.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/64bd23bad554167586d52f259be4fabc4028c1fa">Keep single-choice linked custom fields selectable</a>. Thanks to xet7.</summary>
 
 Single-user, version and list-option links import as dropdown choices.
