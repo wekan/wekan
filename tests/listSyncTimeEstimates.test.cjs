@@ -185,3 +185,20 @@ test('OpenProject read-only status is mirrored as a checkbox', () => {
   assert.deepEqual(parse({}), { externalId: '5' });
   assert.throws(() => parse({ readonly: 'false' }), /expected a boolean/);
 });
+
+test('OpenProject scheduled duration preserves calendar units and explicit clears', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['duration'] }, [
+    { _id: 'schedule', name: 'OpenProject scheduled duration', type: 'text' },
+  ]);
+  const parse = row => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
+  const task = parse({ duration: 'P2D' });
+  assert.equal(task.duration, 'P2D');
+  assert.equal(time.syncTimeBaseline(task, mappings).duration, 'P2D');
+  const written = time.syncValueChanges({ duration: task.duration }, {}, null, mappings);
+  assert.deepEqual(time.cardSyncTimes(written, mappings), { duration: 'P2D' });
+  assert.deepEqual(time.syncValueChanges({ duration: parse({ duration: null }).duration }, written, null, mappings),
+    { customFields: [] });
+  assert.equal(parse({}).duration, undefined);
+  assert.throws(() => parse({ duration: 'P2DT' }), /Invalid OpenProject scheduled duration/);
+});

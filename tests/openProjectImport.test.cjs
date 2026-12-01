@@ -174,7 +174,7 @@ async function main() {
   }
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
-    const source = { id: 1, subject: 'Rollup', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
+    const source = { id: 1, subject: 'Rollup', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT2H1S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02', scheduleManually: false, ignoreNonWorkingDays: true, readonly: false };
     const { custom_fields: customFields, custom_field_types: customFieldTypes } = parseOpenProject([source]).tasks[0];
@@ -182,6 +182,8 @@ async function main() {
     assert.equal(customFields['Total remaining time (hours)'], 0);
     const document = formatters.openproject({ items: [{ cardId: 'card', title: source.subject, customFields, customFieldTypes }] });
     const [row] = document._embedded.elements;
+    assert.equal(customFields['OpenProject scheduled duration'], 'P2D');
+    assert.equal(row.duration, 'P2D');
     assert.equal(row.estimatedTime, 'PT3601S');
     assert.equal(row.remainingTime, 'PT0S');
     assert.equal(row.percentageDone, 25);
@@ -195,7 +197,7 @@ async function main() {
     assert.equal(row.derivedDueDate, '2028-03-02');
     assert.deepEqual(customFieldTypes, { 'Derived start date': 'date', 'Derived due date': 'date' });
     assert.deepEqual(parseOpenProject(document).tasks[0].custom_fields, customFields);
-    assert.deepEqual(parseOpenProject([{ ...source, estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid',
+    assert.deepEqual(parseOpenProject([{ ...source, duration: 'P2DT', estimatedTime: null, remainingTime: null, percentageDone: 101, derivedEstimatedTime: 'invalid',
       derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields, {});
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
   }

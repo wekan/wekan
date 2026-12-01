@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_SCHEDULED_DURATION, validOpenProjectScheduledDuration } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
@@ -13,6 +13,7 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
   ...Object.fromEntries(Object.entries(OPENPROJECT_BOOLEAN_FIELDS)
     .map(([remote, name]) => [remote, { remote, name, unit: 'boolean' }])),
   openProjectMilestone: { remote: 'date', name: OPENPROJECT_MILESTONE_FIELD, unit: 'boolean' },
+  duration: { remote: 'duration', name: OPENPROJECT_SCHEDULED_DURATION, unit: 'duration' },
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
@@ -43,7 +44,7 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     if (readOnly && source.type !== 'openproject') invalid(`Sync ${field} requires an OpenProject source.`);
     const openProject = source.type === 'openproject'
       ? (readOnly || OPENPROJECT_TIME_FIELDS[field]) : undefined;
-    const fieldType = { date: 'date', boolean: 'checkbox' }[readOnly?.unit] || 'number';
+    const fieldType = { date: 'date', boolean: 'checkbox', duration: 'text' }[readOnly?.unit] || 'number';
     const matches = definitions.filter(definition => definition.type === fieldType &&
       (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
     if (openProject && matches.length !== 1) {
@@ -102,6 +103,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
           result[field] = value;
           continue;
         }
+        if (mapping.unit === 'duration') {
+          if (value !== null && !validOpenProjectScheduledDuration(value)) invalid('Invalid OpenProject scheduled duration.');
+          result[field] = value;
+          continue;
+        }
         if (mapping.unit === 'date') {
           if (value !== null && !isCalendarDate(value)) invalid(`Invalid OpenProject ${mapping.remote}: expected a calendar date or null.`);
           result[field] = value;
@@ -134,9 +140,13 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
 }
 function cardSyncTimes(card, mappings) {
   return Object.fromEntries(Object.entries(mappings).map(([field, mapping]) => {
-    if (!['date', 'boolean'].includes(mapping.unit)) return [field, cardSyncEstimate(card, mapping)];
+    if (!['date', 'boolean', 'duration'].includes(mapping.unit)) return [field, cardSyncEstimate(card, mapping)];
     const values = (card.customFields || []).filter(entry => entry._id === mapping.localFieldId);
     const value = values[0]?.value === '' ? null : values[0]?.value ?? null;
+    if (mapping.unit === 'duration') {
+      if (values.length > 1 || (value !== null && !validOpenProjectScheduledDuration(value))) invalid('Invalid local OpenProject scheduled duration.');
+      return [field, value];
+    }
     if (mapping.unit === 'boolean') {
       if (values.length > 1 || (value !== null && typeof value !== 'boolean')) invalid(`Invalid local OpenProject ${field} checkbox.`);
       return [field, value];

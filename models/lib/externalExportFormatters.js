@@ -13,7 +13,7 @@
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_SCHEDULED_DURATION, validOpenProjectScheduledDuration, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -466,6 +466,7 @@ export const formatters = {
       const field = workFieldsByName.get(name);
       return field && !item.customFieldTypes?.[name] && validOpenProjectWorkValue(value, field.duration) ? field : null;
     };
+    const isScheduledDuration = (name, value) => name === OPENPROJECT_SCHEDULED_DURATION && validOpenProjectScheduledDuration(value);
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
     const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;
     const dateNames = new Map(Object.entries(OPENPROJECT_DERIVED_DATES).map(([remote, name]) => [name, remote]));
@@ -476,7 +477,7 @@ export const formatters = {
     };
     const isMilestoneMarker = (name, value) => name === OPENPROJECT_MILESTONE_FIELD && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !workFieldOf(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !isScheduledDuration(name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
       .map(([name]) => name)))];
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
@@ -493,6 +494,10 @@ export const formatters = {
           const workPackageFields = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
             if (isMilestoneMarker(name, value)) continue;
+            if (isScheduledDuration(name, value)) {
+              workPackageFields.duration = value;
+              continue;
+            }
             const workField = workFieldOf(i, name, value);
             if (workField) {
               workPackageFields[workField.remote] = workField.duration ? `PT${Math.round(value * 3600)}S` : value;

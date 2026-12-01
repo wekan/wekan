@@ -184,7 +184,7 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 
 test('OpenProject work package values survive import and export', async ({ request, user }) => {
   const source = {
-    id: 24, subject: 'OpenProject totals', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
+    id: 24, subject: 'OpenProject totals', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
@@ -203,6 +203,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       fields.find(field => field._id === _id).name, value,
     ]));
     expect(values).toMatchObject({
+      'OpenProject scheduled duration': 'P2D',
       'OpenProject manual scheduling': false, 'OpenProject allow non-working days': true,
       'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
@@ -216,7 +217,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     const { _embedded: { elements } } = await exported.json();
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
-      scheduleManually: false, ignoreNonWorkingDays: true,
+      scheduleManually: false, ignoreNonWorkingDays: true, duration: 'P2D',
       estimatedTime: 'PT3601S', remainingTime: 'PT0S', percentageDone: 25,
       derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',

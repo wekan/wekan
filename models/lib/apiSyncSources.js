@@ -110,7 +110,7 @@ function listSyncFields(type) {
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
     'dependencies', 'subtasks', 'comments', 'labels', 'timeEntries', 'originalEstimate', 'remainingEstimate', 'progress',
-    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), 'openProjectMilestone', 'estimate'];
+    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), 'openProjectMilestone', 'duration', 'estimate'];
   return [
     'title', 'description',
     ...(type === 'gitlab' ? ['estimate'] : []),

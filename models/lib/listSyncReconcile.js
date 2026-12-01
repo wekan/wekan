@@ -1,4 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { validOpenProjectScheduledDuration } from './openProjectDurations.js';
 import { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } from './listSyncTimeEstimates.js';
 // List sync reconcile (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md, #Priority-1 of the
 // import/export/sync audit): pure diff between the CURRENT items an external
@@ -50,6 +51,7 @@ export function validateListSyncTasks(tasks) {
       if (value == null) continue;
       const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
       const valid = unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
+        : unit === 'duration' ? validOpenProjectScheduledDuration(value)
         : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
       if (!valid || (field === 'jiraVotes' && !Number.isSafeInteger(value))) throw new Error(`Invalid sync ${field}`);
     }

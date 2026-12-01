@@ -35,6 +35,13 @@ function openProjectActivityDetailLengths(details) {
     ? details.map(detail => detail.length) : [];
 }
 
+const OPENPROJECT_SCHEDULED_DURATION = 'OpenProject scheduled duration';
+
+function validOpenProjectScheduledDuration(value) {
+  return typeof value === 'string' && value.length <= 64 && !value.endsWith('T') &&
+    Number.isFinite(isoDurationHours(value, 3600));
+}
+
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
 
 const OPENPROJECT_BOOLEAN_FIELDS = {
@@ -62,4 +69,5 @@ function validOpenProjectWorkValue(value, duration) {
 }
 
 module.exports = { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, isoDurationHours, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_SCHEDULED_DURATION,
+  validOpenProjectScheduledDuration, isoDurationHours, validOpenProjectWorkValue };

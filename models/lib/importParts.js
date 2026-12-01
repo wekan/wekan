@@ -48,7 +48,7 @@ function pruneOpenProject(doc, wanted) {
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^customField\d+$/.test(key)) delete values[key];
       }
-      for (const key of ['estimatedTime', 'remainingTime', 'percentageDone', 'storyPoints']) delete row[key];
+      for (const key of ['estimatedTime', 'remainingTime', 'percentageDone', 'storyPoints', 'duration']) delete row[key];
     }
   }
 }

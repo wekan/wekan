@@ -174,7 +174,7 @@ test('OpenProject field selection filters embedded data from an export before pa
   const { pruneImportDocument } = await import('../models/lib/importParts.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const doc = { _embedded: { schemas: [{ customField7: { name: 'Effort' } }], elements: [{
-    id: 1, subject: 'Task', customField7: 3, spentTime: 'PT1H', dueDate: '2026-11-30',
+    id: 1, subject: 'Task', customField7: 3, duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
     _links: { customField8: { title: 'Option' } },
     _embedded: { activities: [{ comment: { raw: 'Note' } }],
       attachments: [{ _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }] },
@@ -188,6 +188,7 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.equal(task.date_due, undefined);
   const [full] = parseOpenProject(pruneImportDocument(doc, [], 'openproject')).tasks;
   assert.equal(full.custom_fields.Effort, 3);
+  assert.equal(full.custom_fields['OpenProject scheduled duration'], 'P2D');
   assert.equal(full.spent_hours, 1);
 });
 
