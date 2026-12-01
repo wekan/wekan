@@ -1198,6 +1198,9 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
 
 test('OpenProject List Sync mirrors milestone type, scheduling and read-only status checkboxes', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const created = db.uid('op-created-at');
+  const sourceCreatedAt = '2028-02-29T13:14:15.123456+02:00';
+  db.insertOne('customFields', { _id: created, boardIds: [board.boardId], type: 'text', name: 'OpenProject source creation time' });
   const identifier = db.uid('op-display-id');
   db.insertOne('customFields', { _id: identifier, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package identifier' });
   const manual = db.uid('op-manual');
@@ -1213,21 +1216,26 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId'] });
+      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="displayId"] .materialCheckBox')).toHaveClass(/is-checked/);
-    openProjectScheduleFlags = { displayId: 'DEMO-17', scheduleManually: true, ignoreNonWorkingDays: false, date: null, readonly: true };
+    openProjectScheduleFlags = { createdAt: sourceCreatedAt, displayId: 'DEMO-17', scheduleManually: true, ignoreNonWorkingDays: false, date: null, readonly: true };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: true }, { _id: days, value: false }, { _id: milestone, value: true }, { _id: readonly, value: true }, { _id: identifier, value: 'DEMO-17' }]));
+    expect(card().customFields).toContainEqual({ _id: created, value: sourceCreatedAt });
+    expect(card().syncLastSource.createdAt).toBe(sourceCreatedAt);
+    const localCreatedAt = card().createdAt;
     openProjectScheduleFlags = { displayId: 'MOVED-17', scheduleManually: false, dueDate: null, readonly: false };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: false }, { _id: days, value: false }, { _id: milestone, value: false }, { _id: readonly, value: false }, { _id: identifier, value: 'MOVED-17' }]));
     expect(card().syncLastSource).toMatchObject({ scheduleManually: false, ignoreNonWorkingDays: false, openProjectMilestone: false, readonly: false, displayId: 'MOVED-17' });
     expect(card().syncExternalId).toBe('1');
+    expect(card().createdAt).toEqual(localCreatedAt);
+    expect(card().customFields).toContainEqual({ _id: created, value: sourceCreatedAt });
   } finally {
     openProjectScheduleFlags = undefined;
-    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier] } });
+    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier, created] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

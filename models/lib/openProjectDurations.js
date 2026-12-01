@@ -44,7 +44,7 @@ function validOpenProjectScheduledDuration(value) {
 
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 
-function validOpenProjectUpdatedAt(value) {
+function validOpenProjectTimestamp(value) {
   return typeof value === 'string' &&
     /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
     isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
@@ -52,7 +52,8 @@ function validOpenProjectUpdatedAt(value) {
 
 const OPENPROJECT_TEXT_FIELDS = {
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
-  updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectUpdatedAt },
+  createdAt: { name: 'OpenProject source creation time', valid: validOpenProjectTimestamp },
+  updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectTimestamp },
   displayId: { name: 'OpenProject work package identifier',
     valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },

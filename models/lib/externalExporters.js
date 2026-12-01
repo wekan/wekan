@@ -160,13 +160,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const checklistItems = checklists.length
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
-  const timestampField = { name: OPENPROJECT_TEXT_FIELDS.updatedAt.name, type: 'text' };
+  const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
   const definitions = want('custom-fields') || wantsOpenProjectTimestamp
-    ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? timestampField : {}) }))
+    ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: timestampNames }, type: 'text' } : {}) }))
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
-        d.name !== timestampField.name || d.type !== timestampField.type)
+        !timestampNames.includes(d.name) || d.type !== 'text')
     : [];
   const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields') && !cardSelector
     ? definitions.flatMap(field => {

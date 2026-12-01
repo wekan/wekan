@@ -761,3 +761,15 @@ test('OpenProject display identifiers round-trip separately from work package id
   assert.equal(output._embedded.elements[0].displayId, 'NEW-017');
   assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject work package identifier'], 'NEW-017');
 });
+
+test('OpenProject source creation time keeps precision through JSON round trips', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const createdAt = '2028-02-29T13:14:15.123456+02:00';
+  const parsed = parseOpenProject({ _embedded: { elements: [{ id: 17, subject: 'Task', createdAt }] } }).tasks[0];
+  assert.equal(parsed.custom_fields['OpenProject source creation time'], createdAt);
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: 'card', title: 'Task', createdAt: '2028-02-29T11:14:15.123Z', customFields: parsed.custom_fields },
+  ] });
+  assert.equal(output._embedded.elements[0].createdAt, createdAt);
+});
