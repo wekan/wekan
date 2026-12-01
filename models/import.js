@@ -852,6 +852,7 @@ Meteor.methods({
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),
         includePeople: selected('people'),
+        includeLabels: selected('labels'),
         includeDates: selected('dates'),
         mappedUserId,
         peopleMapping,

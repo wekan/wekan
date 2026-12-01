@@ -1,4 +1,4 @@
-import { jiraProjectComponents } from './jiraProjectComponents.js';
+import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
 import { parseJira, parseKanboard, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
@@ -86,7 +86,7 @@ const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: o
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const source = SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
@@ -94,9 +94,29 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document) : null;
   const parsed = jira ? null : scopedParsers[source.key](document);
   const tasks = jira ? jiraTasks(document, includeScrum, planning) : parsed.tasks;
-  if (previewPeople) return { people: includePeople
-    ? importedPeople(tasks.map(task => ({ ...task, comments: [] })), { includeWorklogs: includeDates })
-    : [] };
+  const componentPeople = new Map();
+  if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
+    const used = new Set(tasks.flatMap(task => task.tags.map(tag => {
+      const name = typeof tag === 'string' ? tag : tag?.name;
+      return typeof name === 'string' ? name.trim() : '';
+    })));
+    for (const component of document.jiraProjectComponents) {
+      const name = typeof component?.name === 'string' ? component.name.trim() : '';
+      if (used.has(name) && !componentPeople.has(name)) componentPeople.set(name, jiraComponentPeople(component));
+    }
+  }
+  if (previewPeople) {
+    if (!includePeople) return { people: [] };
+    const people = new Map(importedPeople(tasks.map(task => ({ ...task, comments: [] })), { includeWorklogs: includeDates })
+      .map(person => [person.key, person]));
+    for (const roles of componentPeople.values()) {
+      for (const [, person] of roles) {
+        const key = person.accountId || person.name;
+        if (!people.has(key)) people.set(key, { key, name: person.displayName || key });
+      }
+    }
+    return { people: [...people.values()] };
+  }
   const transfer = includeScrum && (jira ? planning?.transfer : parsed.scrumTransfer);
   const categories = jira && includeScrum && includeLists ? jiraScrumListCategories(document.issues) : new Map();
   const references = new Map();
@@ -151,10 +171,10 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const memberId = includePeople ? mappedUserId : undefined;
   const members = memberId ? membersMappingFor({ membersMode: 'me' }, () => memberId) : {};
   const mapping = new Map((includePeople ? peopleMapping || [] : []).map(row => [row.source, row.userId]));
+  const resolve = source => memberId || mapping.get(String(source).trim());
   for (const [index, task] of tasks.entries()) {
     const assignees = [task.owner_id || task.owner_username || task.owner_name, ...(task.assignees || [])].filter(Boolean);
     const watchers = task.watchers || [];
-    const resolve = source => memberId || mapping.get(String(source).trim());
     if (includePeople) {
       if (assignees.some(source => !resolve(source))) unsupported.push({
         path: `/tasks/${index}/assignees`, reason: 'Assignees require a mapping to members of the destination board.',
@@ -180,7 +200,13 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       const name = typeof value === 'string' ? value.trim() : '';
       if (!name) continue;
       if (!labels.has(name)) labels.set(name, { _id: `label-${labels.size + 1}`, name,
-        ...(components.has(name) ? { jiraComponent: components.get(name) } : {}),
+        ...(components.has(name) ? {
+          jiraComponent: components.get(name),
+          jiraComponentUserIds: Object.fromEntries((componentPeople.get(name) || []).flatMap(([role, person]) => {
+            const userId = resolve(person.accountId || person.name);
+            return userId ? [[role + 'UserId', userId]] : [];
+          })),
+        } : {}),
         color: typeof tag === 'object' && typeof tag.color === 'string' && /^[0-9a-f]{6}$/i.test(tag.color)
           ? `#${tag.color}` : tag?.color });
       labelIds.push(labels.get(name)._id);

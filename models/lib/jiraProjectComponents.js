@@ -56,4 +56,4 @@ function jiraComponentMetadata(record) {
   return Object.keys(metadata).length ? metadata : undefined;
 }
 
-module.exports = { jiraComponentPeople, mapJiraComponentPeople, jiraProjectComponents, jiraComponentMetadata, JIRA_COMPONENT_ASSIGNEE_TYPES };
+module.exports = { JIRA_COMPONENT_ROLES, jiraComponentPeople, mapJiraComponentPeople, jiraProjectComponents, jiraComponentMetadata, JIRA_COMPONENT_ASSIGNEE_TYPES };

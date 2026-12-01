@@ -45,3 +45,20 @@ test('scoped Jira conversion retains history and respects the People selection',
   assert.deepEqual(omitPeople.cards[0].jiraIssueHistory,
     [{ id: '32', changes: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] }]);
 });
+
+test('scoped Jira component mapping includes only used labels and selected people', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const document = {
+    issues: [{ key: 'TEST-1', fields: { summary: 'Test issue', components: [{ name: 'API' }] } }],
+    jiraProjectComponents: [
+      { name: 'API', id: '18', lead: { accountId: 'lead', displayName: 'API Lead' } },
+      { name: 'Unused', id: '19', lead: { accountId: 'unused' } },
+    ],
+  };
+  assert.deepEqual(scopedExternalDocument(document, { previewPeople: true }).people, [{ key: 'lead', name: 'API Lead' }]);
+  assert.deepEqual(scopedExternalDocument(document, { previewPeople: true, includeLabels: false }).people, []);
+  const peopleMapping = [{ source: 'lead', userId: 'member' }];
+  const mapped = scopedExternalDocument(document, { peopleMapping }).labels.find(label => label.name === 'API');
+  assert.deepEqual(mapped.jiraComponentUserIds, { leadUserId: 'member' });
+  assert.equal(mapped.jiraComponent.lead, undefined);
+});

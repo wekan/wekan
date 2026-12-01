@@ -466,7 +466,10 @@ class ScopedImporter {
       const key = JSON.stringify([name, color]);
       if (attempted.has(key)) continue;
       attempted.add(key);
-      await board.addLabel(name, color, undefined, { jiraComponent: label.jiraComponent });
+      await board.addLabel(name, color, undefined, {
+        jiraComponent: label.jiraComponent,
+        jiraComponentUserIds: this._externalSource === 'jira' ? label.jiraComponentUserIds : undefined,
+      });
     }
     const labels = attempted.size ? (await Boards.findOneAsync(board._id))?.labels || [] : board.labels || [];
     for (const label of source) {

@@ -254,10 +254,19 @@ test('scoped native import preserves metadata on new Jira component labels', asy
 
   db.updateOne('boards', { _id: board.boardId }, { $pull: { labels: { _id: imported._id } } });
   jira.issues[0].fields.summary = 'Restored scoped Jira labels';
-  expect(await page.evaluate(({ target, jira }) => Meteor.callAsync('importScoped', target, jira, ['labels']),
-    { target, jira })).toMatchObject({ cards: 1 });
+  jira.jiraProjectComponents[1].lead = { accountId: 'scoped-lead', displayName: 'Scoped Lead' };
+  jira.jiraProjectComponents[1].assignee = { accountId: 'inactive-assignee' };
+  const importWithPeople = (options, fields = ['labels', 'people']) =>
+    page.evaluate(({ target, jira, fields, options }) => Meteor.callAsync('importScoped', target, jira, fields, null, options),
+      { target, jira, fields, options });
+  expect(await importWithPeople({ preview: true }, ['people'])).toEqual([]);
+  expect(await importWithPeople({ preview: true })).toContainEqual({ key: 'scoped-lead', name: 'Scoped Lead' });
+  expect(await importWithPeople({ mapping: [
+    { source: 'scoped-lead', userId: user.id },
+    { source: 'inactive-assignee', userId: 'not-a-board-member' },
+  ] })).toMatchObject({ cards: 1 });
   const restored = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === added.name);
-  expect(restored.jiraComponent).toEqual(imported.jiraComponent);
+  expect(restored.jiraComponent).toEqual({ ...imported.jiraComponent, leadDisplayName: 'Scoped Lead', leadUserId: user.id });
   expect(db.findOne('cards', { boardId: board.boardId, title: `[${jira.issues[0].key}] Restored scoped Jira labels` }).labelIds)
     .toContain(restored._id);
 });
