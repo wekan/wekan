@@ -118,6 +118,19 @@ test('a dropdown value goes over by its item name; an item the other field lacks
   assert.deepEqual(lib.mapLinkedValue('x', def('a', 'A', 'text', B1), def('b', 'A', 'number', B2)), { ok: false });
 });
 
+test('OpenProject references distinguish same-label dropdown choices across boards', () => {
+  const old = dropdown('source', 'Reviewers', B1, [['a', 'Sam'], ['b', 'Sam']]);
+  const next = dropdown('target', 'Reviewers', B2, [['x', 'Sam'], ['y', 'Sam']]);
+  old.type = next.type = 'dropdownMultiSelect';
+  const [a, b] = old.settings.dropdownItems;
+  const [x, y] = next.settings.dropdownItems;
+  a.openProjectHref = y.openProjectHref = '/api/v3/users/1';
+  b.openProjectHref = x.openProjectHref = '/api/v3/users/2';
+  assert.deepEqual(lib.mapLinkedValue(['a', 'b'], old, next), { ok: true, value: ['y', 'x'] });
+  x.openProjectHref = '/api/v3/users/3';
+  assert.deepEqual(lib.mapLinkedValue(['b'], old, next), { ok: false });
+});
+
 test('a field on only one card, or on another board than the card, is left alone', () => {
   const writes = lib.planLinkedFieldWrites({
     sourceCard: card1({ op1: 'Weld' }),

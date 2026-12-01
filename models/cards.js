@@ -60,6 +60,7 @@ import Checklists from '/models/checklists';
 import Lists from '/models/lists';
 import { debounce } from '/imports/lib/collectionHelpers';
 const { SimpleSchema } = require('/imports/simpleSchema');
+const { mapLinkedValue } = require('/models/lib/customFieldLinks');
 const { formatCardKey } = require('/models/lib/boardKey');
 // A title or description cleared in the card details is the value '', not an
 // absence. collection2's default clean removes '' from $set, and a $set left
@@ -1296,9 +1297,14 @@ Cards.helpers({
         });
 
         if (newCf) {
-            // The destination board has its own definition of the same field:
-            // point the value at it.
-            result.push({ ...cf, _id: newCf._id });
+            const dropdown = oldCf.type === 'dropdown' || oldCf.type === 'dropdownMultiSelect';
+            const hasSourceReferences = field => field.settings?.dropdownItems?.some(item => item?.openProjectHref);
+            if (dropdown && oldCf._id !== newCf._id && (hasSourceReferences(oldCf) || hasSourceReferences(newCf))) {
+                const mapped = mapLinkedValue(cf.value, oldCf, newCf);
+                if (mapped.ok) result.push({ ...cf, _id: newCf._id, value: mapped.value });
+            } else {
+                result.push({ ...cf, _id: newCf._id });
+            }
             continue;
         }
 

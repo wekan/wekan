@@ -147,16 +147,24 @@ function valuesEqual(a, b) {
   return a === b;
 }
 
-// A dropdown value is the id of one of its items. The other card's field has
-// its own items, so the value goes over by the item's NAME.
+// Board-local option IDs differ. An imported OpenProject choice can have
+// the same label as another choice, so use its source reference when present.
 function dropdownItemFor(itemId, sourceDef, targetDef) {
   const items = def => (def && def.settings && Array.isArray(def.settings.dropdownItems)
     ? def.settings.dropdownItems : []);
   const item = items(sourceDef).find(entry => entry && entry._id === itemId);
   if (!item) return null;
   const name = normalizeFieldName(item.name);
-  const matches = items(targetDef).filter(entry => entry && normalizeFieldName(entry.name) === name);
-  return matches.length === 1 ? matches[0]._id : null;
+  const targetItems = items(targetDef).filter(Boolean);
+  if (item.openProjectHref) {
+    const linked = targetItems.filter(entry => entry.openProjectHref === item.openProjectHref);
+    if (linked.length === 1) return linked[0]._id;
+    const named = linked.filter(entry => normalizeFieldName(entry.name) === name);
+    if (named.length === 1) return named[0]._id;
+  }
+  const matches = targetItems.filter(entry => normalizeFieldName(entry.name) === name);
+  if (matches.length !== 1 || (item.openProjectHref && matches[0].openProjectHref)) return null;
+  return matches[0]._id;
 }
 
 // The value one field gives its counterpart: { ok: true, value } or

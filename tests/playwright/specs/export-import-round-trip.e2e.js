@@ -538,7 +538,7 @@ test('OpenProject board JSON preserves planning records with no work package ass
 
 
 const westernTimeZoneTest = test.extend({ timezoneId: 'America/Los_Angeles' });
-westernTimeZoneTest('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage }) => {
+westernTimeZoneTest('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage, board: destination }) => {
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
   const auditNotes = '**Reviewed**\n\n- First check\n- Second check';
@@ -677,6 +677,23 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     expect(scopedCard.customFields).toContainEqual({ _id: reviewers._id, value: [
       reviewers.settings.dropdownItems.find(item => item.openProjectHref === '/api/v3/groups/2')._id,
     ] });
+    const destinationFieldId = 'openproject-reviewers-' + destination.boardId;
+    db.insertOne('customFields', {
+      ...reviewers, _id: destinationFieldId, boardIds: [destination.boardId],
+      settings: { dropdownItems: reviewers.settings.dropdownItems.slice().reverse()
+        .map((option, index) => ({ ...option, _id: 'remote-' + index })) },
+    });
+    try {
+      const copy = await request.post(`/api/boards/${boardId}/lists/${scopedCard.listId}/cards/${scopedCard._id}/copy`, {
+        headers: headers(user.token),
+        data: { toBoardId: destination.boardId, toSwimlaneId: destination.swimlaneId, toListId: destination.listIds[0] },
+      });
+      expect(copy.status()).toBe(200);
+      const copied = db.getCard((await copy.json())._id);
+      expect(copied.customFields).toContainEqual({ _id: destinationFieldId, value: ['remote-0'] });
+    } finally {
+      db.deleteMany('customFields', { _id: destinationFieldId });
+    }
     const unknownReviewer = db.findOne('cards', { boardId, title: 'Unknown reviewer' });
     expect(unknownReviewer.customFields).toContainEqual({ _id: reviewers._id, value: [] });
 

@@ -67,8 +67,8 @@ function sliceFunction(name) {
 function loadMapper(ReactiveCache) {
   const body = sliceFunction('mapCustomFieldsToBoard');
   // eslint-disable-next-line no-new-func
-  return new Function('ReactiveCache', `return ({ ${body} }).mapCustomFieldsToBoard;`)(
-    ReactiveCache,
+  return new Function('ReactiveCache', 'mapLinkedValue', `return ({ ${body} }).mapCustomFieldsToBoard;`)(
+    ReactiveCache, require('../models/lib/customFieldLinks').mapLinkedValue,
   );
 }
 
@@ -133,6 +133,21 @@ for (const [label, cacheOf] of [['server (async)', asyncCache], ['client (sync)'
       'and that definition gains the destination board, so the value still resolves');
   });
 }
+
+test('moving an OpenProject dropdown remaps a colliding label by reference', async () => {
+  const world = makeWorld();
+  const old = world.fields.find(field => field._id === 'cfA');
+  const next = world.fields.find(field => field._id === 'cfB');
+  old.settings = { dropdownItems: [{ _id: 'same-local-id', name: 'Sam', openProjectHref: '/api/v3/users/1' }] };
+  next.settings = { dropdownItems: [
+    { _id: 'same-local-id', name: 'Sam', openProjectHref: '/api/v3/users/2' },
+    { _id: 'correct-local-id', name: 'Sam', openProjectHref: '/api/v3/users/1' },
+  ] };
+  const map = loadMapper(asyncCache(world));
+  const card = { customFields: [{ _id: 'cfA', value: 'same-local-id' }] };
+  assert.deepStrictEqual(await map.call(card, 'boardB'), [{ _id: 'cfB', value: 'correct-local-id' }]);
+  assert.deepStrictEqual(card.customFields, [{ _id: 'cfA', value: 'same-local-id' }]);
+});
 
 test('addBoard is awaited, so the sharing is done before the card is written', async () => {
   // addBoard() is async too. Until the lookups above were awaited its branch was
