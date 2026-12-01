@@ -32,7 +32,14 @@ test('CSV round-trips custom field names and dropdown options with separators', 
   const optionId = db.uid('csv-choice');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], name: 'Release-stage',
     type: 'dropdown', settings: { dropdownItems: [{ _id: optionId, name: 'Ready/Review' }] } });
-  db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: optionId }] } });
+  const multiFieldId = db.uid('csv-field');
+  const multiOptions = ['Ready, pending review', 'Done'].map(name => ({ _id: db.uid('csv-choice'), name }));
+  db.insertOne('customFields', { _id: multiFieldId, boardIds: [board.boardId], name: 'Release tags',
+    type: 'dropdownMultiSelect', settings: { dropdownItems: multiOptions } });
+  db.updateOne('cards', { _id: card._id }, { $set: { customFields: [
+    { _id: fieldId, value: optionId },
+    { _id: multiFieldId, value: multiOptions.map(option => option._id) },
+  ] } });
   let boardId;
   try {
     const response = await page.request.get(`/api/boards/${board.boardId}/export/csv`, {
@@ -51,6 +58,12 @@ test('CSV round-trips custom field names and dropdown options with separators', 
     expect(field).toMatchObject({ type: 'dropdown', settings: { dropdownItems: [{ name: 'Ready/Review' }] } });
     const imported = db.findOne('cards', { boardId, title: 'Alpha Card' });
     expect(imported.customFields).toContainEqual({ _id: field._id, value: field.settings.dropdownItems[0]._id });
+    const multiField = db.findOne('customFields', { boardIds: boardId, name: 'Release tags' });
+    expect(multiField.type).toBe('dropdownMultiSelect');
+    expect(multiField.settings.dropdownItems.map(option => option.name)).toEqual(multiOptions.map(option => option.name));
+    expect(imported.customFields).toContainEqual({
+      _id: multiField._id, value: multiField.settings.dropdownItems.map(option => option._id),
+    });
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
