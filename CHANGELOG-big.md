@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/dfcf9bb73063044a3da2d8c1a4e782d352cb7f51">Use Jira workflow statuses for historical sprint completion</a>. Thanks to xet7.</summary>
+
+Look up the category of a historical status by ID so an issue reopened
+after sprint closure can still count as completed in the close snapshot.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bcd9333f86e5762d3ceed8106ba3d1e0aef274b6">Reconstruct sprint history in Scrum-only Jira imports</a>. Thanks to xet7.</summary>
 
 Use eligible Sprint and Status changes when Scrum is selected without
