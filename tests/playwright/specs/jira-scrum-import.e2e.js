@@ -202,6 +202,9 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     });
     const close = db.findOne('scrumSnapshotRows', { sprintId: sprint._id, kind: 'close' });
     expect(close.rows).toMatchObject([{ done: true, estimate: 3.5 }]);
+    const moved = db.findOne('cards', { boardId, title: '[SPRINT-1] Moved card' });
+    expect(moved).toMatchObject({ scrum: { pastSprintIds: [sprint._id] } });
+    expect(moved.scrum).not.toHaveProperty('sprintId');
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {
     db.deleteMany('scrumSnapshotRows', { boardId });

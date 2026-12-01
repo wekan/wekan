@@ -130,6 +130,7 @@ test('a closed sprint: committed at its start, done at its close, from the chang
     'committed at the start: A-2 came later');
   assert.deepEqual(rows(closed.closeSnapshot), { 'A-1': ['Done', true], 'A-2': ['In Progress', false], 'A-4': ['In Progress', false], 'A-5': ['In Progress', false] },
     'at the close: A-3 was taken out, A-2 was not done yet');
+  assert.deepEqual(plan.transfer.cards.find(card => card._id === 'A-3').scrum.pastSprintIds, [closed._id]);
   assert.equal(closed.startSnapshot.partial, true, 'rebuilt, and says so');
   assert.doesNotThrow(() => normalizeScrumTransfer(plan.transfer), 'a valid native transfer');
 });

@@ -234,12 +234,22 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
   const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
-  // Keep only references to closed sprints included in the transfer.
   const importedClosed = new Set(done.map(sprint => sprint._id));
+  const historicalSprintsByCard = new Map();
+  for (const sprint of done) {
+    for (const snapshot of [sprint.startSnapshot, sprint.closeSnapshot]) {
+      for (const { cardId } of snapshot?.cards || []) {
+        if (!historicalSprintsByCard.has(cardId)) historicalSprintsByCard.set(cardId, new Set());
+        historicalSprintsByCard.get(cardId).add(sprint._id);
+      }
+    }
+  }
   for (const card of cards) {
-    if (!card.scrum.pastSprintIds) continue;
-    card.scrum.pastSprintIds = card.scrum.pastSprintIds.filter(id => importedClosed.has(id));
-    if (!card.scrum.pastSprintIds.length) delete card.scrum.pastSprintIds;
+    const past = (card.scrum.pastSprintIds || []).filter(id => importedClosed.has(id));
+    const historical = historicalSprintsByCard.get(card._id) || [];
+    const ids = [...new Set([...past, ...historical])];
+    if (ids.length) card.scrum.pastSprintIds = ids;
+    else delete card.scrum.pastSprintIds;
   }
   const any = planned.length > 0 || done.length > 0 || releases.size > 0 || ranks.length > 0;
   const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned, ...done], releases: [...releases.values()],
