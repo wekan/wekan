@@ -526,6 +526,14 @@ write-back comparison still rejects formatting it cannot preserve.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ce98b29a01163b76d3defa1b9d0069c8c99fd37e">Show Jira voter identities on synced cards</a>. Thanks to xet7.</summary>
+
+An optional field maps Jira voters to active board members and shows them
+under Voting. WeKan card votes stay independent.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/5dd7f965e1c4b108010a44a26d259ef5006b7f04">Mirror Jira vote counts through List Sync</a>. Thanks to xet7.</summary>
 
 Select Jira votes in List Sync to mirror the issue's count into the board's
