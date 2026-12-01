@@ -786,6 +786,15 @@ can still browse the time entries on the card.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cbba1c8a8b0bd828976092398ff39a4d5d7bce3a">Sync time-entry removals</a>. Thanks to xet7.</summary>
+
+When a delivered manual entry is removed in WeKan, Sync checks the original
+source and saved values before removing it from OpenProject. Remote edits
+produce a conflict and leave the remote entry in place.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/345f2926990325990b84e6d3d8fa71f985078d41">Send newly logged WeKan time entries</a>. Thanks to xet7.</summary>
 
 With write-back and a time-entry activity ID set, Sync sends new manual
