@@ -46,6 +46,7 @@ function fixture() {
     sendJsonResult: (res, result) => Object.assign(res, result),
     httpStatusForError: error => { throw error; },
   });
+  vm.runInContext(source.match(/function restComment\([\s\S]*?\n\}/)[0], context);
   vm.runInContext(model.match(/function resolveParentId\([\s\S]*?\n\}/)[0], context);
   for (const verb of ['get', 'post']) {
     const start = source.indexOf(`WebApp.handlers.${verb}('${route}'`);
