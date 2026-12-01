@@ -786,6 +786,15 @@ can still browse the time entries on the card.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bcd7388623a989dacb709fc0af524a2b60a420c8">Edit and sync manual time entries</a>. Thanks to xet7.</summary>
+
+Edit a manual entry's date, hours or note in the card's time log.
+OpenProject List Sync updates entries it created when the remote values
+still match the last confirmed delivery.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cbba1c8a8b0bd828976092398ff39a4d5d7bce3a">Sync time-entry removals</a>. Thanks to xet7.</summary>
 
 When a delivered manual entry is removed in WeKan, Sync checks the original
