@@ -190,6 +190,10 @@ selection needs one board-visible checkbox field with that name. Sync
 preserves both checked and unchecked values, and leaves the field alone when
 OpenProject omits the flag. Changes flow from OpenProject to WeKan.
 
+Select **OpenProject milestone** to mirror the work package type into the
+board-visible checkbox of that name. A milestone can be undated. If the
+response includes none of its date properties, Sync leaves the checkbox alone.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

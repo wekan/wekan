@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
@@ -12,6 +12,7 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
     .map(([remote, name]) => [remote, { remote, name, unit: 'date' }])),
   ...Object.fromEntries(Object.entries(OPENPROJECT_SCHEDULE_FLAGS)
     .map(([remote, name]) => [remote, { remote, name, unit: 'boolean' }])),
+  openProjectMilestone: { remote: 'date', name: OPENPROJECT_MILESTONE_FIELD, unit: 'boolean' },
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
@@ -84,7 +85,17 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         continue;
       }
       if (mapping.remote) {
-        const value = packages.get(String(task.externalId))?.[mapping.remote];
+        const item = packages.get(String(task.externalId));
+        if (field === 'openProjectMilestone') {
+          if (item && Object.hasOwn(item, 'date')) {
+            if (item.date !== null && !isCalendarDate(item.date)) invalid('Invalid OpenProject milestone date.');
+            result[field] = true;
+          } else if (item && (Object.hasOwn(item, 'dueDate') || Object.hasOwn(item, 'startDate'))) {
+            result[field] = false;
+          }
+          continue;
+        }
+        const value = item?.[mapping.remote];
         if (value === undefined) continue;
         if (mapping.unit === 'boolean') {
           if (typeof value !== 'boolean') invalid(`Invalid OpenProject ${mapping.remote}: expected a boolean.`);

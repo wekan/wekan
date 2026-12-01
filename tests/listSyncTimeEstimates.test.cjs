@@ -23,6 +23,18 @@ test('OpenProject scheduling maps false as a value and keeps missing flags disti
   const result = time.syncValueChanges({ ignoreNonWorkingDays: false }, { customFields: [{ _id: 'manual', value: true }] }, null, mapped);
   assert.deepEqual(time.cardSyncTimes(result, mapped), { scheduleManually: true, ignoreNonWorkingDays: false });
 });
+test('OpenProject milestones use the date field shape, including undated work packages', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['openProjectMilestone'] }, [
+    { _id: 'milestone', name: 'OpenProject milestone', type: 'checkbox' },
+  ]);
+  const parse = fields => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...fields }] } }, mappings)[0];
+  assert.equal(parse({ date: '2026-12-01' }).openProjectMilestone, true);
+  assert.equal(parse({ date: null }).openProjectMilestone, true);
+  assert.equal(parse({ dueDate: null }).openProjectMilestone, false);
+  assert.equal(parse({}).openProjectMilestone, undefined);
+  assert.throws(() => parse({ date: 'invalid' }), /Invalid OpenProject milestone date/);
+});
 test('Jira vote count maps separately from a card vote and preserves zero', () => {
   const selected = { type: 'jira', fields: ['jiraVotes'] };
   const field = { _id: 'votes', name: 'Jira votes', type: 'number' };

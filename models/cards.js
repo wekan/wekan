@@ -442,6 +442,8 @@ Cards.attachSchema(
     'syncLastSource.derivedDueDate': { type: String, optional: true },
     'syncLastSource.derivedStartDateMapping': { type: String, optional: true },
     'syncLastSource.derivedDueDateMapping': { type: String, optional: true },
+    'syncLastSource.openProjectMilestone': { type: Boolean, optional: true },
+    'syncLastSource.openProjectMilestoneMapping': { type: String, optional: true },
     'syncLastSource.scheduleManually': { type: Boolean, optional: true },
     'syncLastSource.ignoreNonWorkingDays': { type: Boolean, optional: true },
     'syncLastSource.scheduleManuallyMapping': { type: String, optional: true },
