@@ -1,3 +1,4 @@
+import { csvCustomFieldHeader } from '/models/lib/csvImportMapping';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 const { isOpenProjectPrincipalPath } = require('./lib/openProjectVersions');
@@ -852,23 +853,7 @@ export class Exporter {
         position: i,
         type: customField.type,
       };
-      if (customField.type === 'dropdown' || customField.type === 'dropdownMultiSelect') {
-        let options = '';
-        customField.settings.dropdownItems.forEach((item) => {
-          options = options === '' ? item.name : `${`${options}/${item.name}`}`;
-        });
-        columnHeaders.push(
-          `CustomField-${customField.name}-${customField.type}-${options}`,
-        );
-      } else if (customField.type === 'currency') {
-        columnHeaders.push(
-          `CustomField-${customField.name}-${customField.type}-${customField.settings.currencyCode}`,
-        );
-      } else {
-        columnHeaders.push(
-          `CustomField-${customField.name}-${customField.type}`,
-        );
-      }
+      columnHeaders.push(csvCustomFieldHeader(customField));
       i++;
     });
     //cardRows.push([[columnHeaders]]);
@@ -933,15 +918,7 @@ export class Exporter {
     const customFieldMap = {};
     lookup.customFields.forEach((cf, i) => {
       customFieldMap[cf._id] = { position: i, type: cf.type };
-      if (cf.type === 'dropdown' || cf.type === 'dropdownMultiSelect') {
-        let options = '';
-        cf.settings.dropdownItems.forEach(item => { options = options === '' ? item.name : `${options}/${item.name}`; });
-        columnHeaders.push(`CustomField-${cf.name}-${cf.type}-${options}`);
-      } else if (cf.type === 'currency') {
-        columnHeaders.push(`CustomField-${cf.name}-${cf.type}-${cf.settings.currencyCode}`);
-      } else {
-        columnHeaders.push(`CustomField-${cf.name}-${cf.type}`);
-      }
+      columnHeaders.push(csvCustomFieldHeader(cf));
     });
     const columnMask = csvColumnMask(columnKeys, lookup.customFields.length,
       this._fields ? [...this._fields] : null);

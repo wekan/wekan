@@ -336,6 +336,20 @@ export function resolveCsvMapping(header, mapping, translations = {}) {
   return guessCsvMapping(header, translations);
 }
 
+const ENCODED_CUSTOM_FIELD = 'CustomField-v2:';
+
+export function csvCustomFieldHeader({ name, type, settings }) {
+  const dropdown = type === 'dropdown' || type === 'dropdownMultiSelect';
+  const options = dropdown ? settings.dropdownItems.map(item => item.name) : [];
+  const currencyCode = type === 'currency' ? settings.currencyCode : '';
+  if (name.includes('-') || options.some(option => option.includes('/'))) {
+    return ENCODED_CUSTOM_FIELD + JSON.stringify({ name, type,
+      ...(dropdown ? { options } : {}), ...(type === 'currency' ? { currencyCode } : {}) });
+  }
+  const suffix = dropdown ? `-${options.join('/')}` : type === 'currency' ? `-${currencyCode}` : '';
+  return `CustomField-${name}-${type}${suffix}`;
+}
+
 // The CustomField-NAME-TYPE[-OPTIONS] columns WeKan's CSV export writes, and
 // the ordinary columns the mapping chose to import as text custom fields.
 export function customFieldsOf(header, mapping) {
@@ -344,6 +358,20 @@ export function customFieldsOf(header, mapping) {
   (header || []).forEach((cell, position) => {
     const text = typeof cell === 'string' ? cell.trim() : '';
     if (used.has(position) || !text.toLowerCase().startsWith('customfield')) return;
+    if (text.startsWith(ENCODED_CUSTOM_FIELD)) {
+      try {
+        const { name, type, options, currencyCode } = JSON.parse(text.slice(ENCODED_CUSTOM_FIELD.length));
+        if (typeof name === 'string' && typeof type === 'string') {
+          const dropdown = type === 'dropdown' || type === 'dropdownMultiSelect';
+          const optionNames = Array.isArray(options) ? options.filter(option => typeof option === 'string') : [];
+          fields.push({ name, type, position, ...(dropdown ? { options: optionNames } : {}),
+            ...(type === 'currency' ? { currencyCode: typeof currencyCode === 'string' ? currencyCode : '' } : {}) });
+          return;
+        }
+      } catch {
+        // Fall through for older headers whose names start with the marker.
+      }
+    }
     const parts = text.split('-');
     const name = parts[1] || text;
     const type = parts[2] || 'text';

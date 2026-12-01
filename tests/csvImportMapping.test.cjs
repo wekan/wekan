@@ -41,6 +41,22 @@ async function main() {
   const fi = translations.fi;
   const fieldOf = key => (m.CSV_IMPORT_FIELDS.find(f => f.exportKeys.includes(key)) || {}).field;
 
+  await test('CSV custom-field headers round-trip hyphenated names and slash-containing options', () => {
+    const header = ['Title',
+      m.csvCustomFieldHeader({ name: 'Release-stage', type: 'text' }),
+      m.csvCustomFieldHeader({ name: 'Status', type: 'dropdown', settings: { dropdownItems: [{ name: 'Ready/Review' }] } }),
+      m.csvCustomFieldHeader({ name: 'Estimate', type: 'number' })];
+    assert.equal(header[3], 'CustomField-Estimate-number');
+    const csv = require('papaparse');
+    const text = csv.unparse([header, ['Card', 'Beta', 'Ready/Review', '5']]);
+    const rows = csv.parse(text, { delimiter: m.csvSeparatorOf(text) }).data;
+    assert.deepEqual(m.customFieldsOf(rows[0], m.guessCsvMapping(rows[0])), [
+      { name: 'Release-stage', type: 'text', position: 1 },
+      { name: 'Status', type: 'dropdown', position: 2, options: ['Ready/Review'] },
+      { name: 'Estimate', type: 'number', position: 3 },
+    ]);
+  });
+
   await test('a confirmed mapping is used instead of the header names', () => {
     const rows = [
       ['Name', 'Column', 'Notes', 'Who'],
