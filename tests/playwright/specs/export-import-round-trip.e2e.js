@@ -734,6 +734,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const destinationHierarchy = db.findOne('customFields', { boardIds: destination.boardId, name: 'Impact' });
     expect(destinationHierarchy.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
     const expandedCatalog = structuredClone(catalogOnly);
+    expandedCatalog._embedded.customFieldItems[0].weight = '17.75';
     expandedCatalog._embedded.customFieldCatalogs[impactKey].push({
       label: 'New option', weight: null, _links: { self: { href: '/api/v3/custom_field_items/32' } },
     });
@@ -744,7 +745,10 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
           .toMatchObject({ cards: 0 });
       }
       const updatedHierarchy = db.findOne('customFields', { _id: destinationHierarchy._id });
-      expect(updatedHierarchy.settings.dropdownItems.slice(0, 2)).toEqual(destinationHierarchy.settings.dropdownItems);
+      expect(updatedHierarchy.settings.dropdownItems.slice(0, 2)).toEqual([
+        { ...destinationHierarchy.settings.dropdownItems[0], openProjectWeight: '17.75' },
+        destinationHierarchy.settings.dropdownItems[1],
+      ]);
       expect(updatedHierarchy.settings.dropdownItems.slice(2).map(item => item.name)).toEqual(['New option']);
     } finally {
       db.deleteMany('customFields', { _id: destinationHierarchy._id });
