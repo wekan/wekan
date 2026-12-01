@@ -185,7 +185,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo({ ...options, msTodoLabelSnapshots });
         else if (source.type === 'trellolist') await writeBackToTrello(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
-          ...options, estimateMapping, timeMappings: Object.fromEntries(Object.entries(timeMappings).filter(([field]) => field !== 'progress')),
+          ...options, estimateMapping, timeMappings,
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'jira') await writeBackToJira({

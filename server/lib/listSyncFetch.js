@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
@@ -657,7 +657,7 @@ export async function updateOpenProjectTimeEntry(source, credential, item, entry
   return true;
 }
 
-export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields) {
+export async function updateOpenProjectWorkPackage(source, credential, workPackage, fields, stillCurrent) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const { id, lockVersion } = workPackage;
   if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(lockVersion) || lockVersion < 0) {
@@ -665,6 +665,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const base = source.url.replace(/\/+$/, '');
   const dueField = Object.hasOwn(workPackage, 'date') ? 'date' : 'dueDate';
+  const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const payload = { lockVersion,
     ...(fields.title !== undefined ? { subject: fields.title } : {}),
     ...(fields.description !== undefined ? { description: { raw: fields.description } } : {}),
@@ -694,6 +695,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     payload.storyPoints = points;
   }
+  if (Object.hasOwn(fields, 'progress')) {
+    if (!Number.isInteger(fields.progress) || fields.progress < 0 || fields.progress > 100) {
+      throw new Error('OpenProject progress requires a whole percentage from 0 to 100.');
+    }
+    const path = openProjectSchemaPath(workPackage._links?.schema);
+    const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
+    if (schema?.percentageDone?.writable !== true) throw new Error('OpenProject does not report this progress field as writable.');
+    if (stillCurrent && !await stillCurrent()) return;
+    payload.percentageDone = fields.progress;
+  }
   const estimates = [];
   for (const field of ['originalEstimate', 'remainingEstimate']) {
     if (!Object.hasOwn(fields, field)) continue;
@@ -708,10 +719,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     estimates.push([remote, value]);
   }
   const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
-    { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
+    auth, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      ['startDate', dueField, 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
+      ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (payload.duration && isoDurationHours(updated.duration, 3600) !== isoDurationHours(payload.duration, 3600)) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {

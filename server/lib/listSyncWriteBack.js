@@ -644,7 +644,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
-    .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration'].includes(field)));
+    .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'progress'].includes(field)));
   const writableMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
@@ -676,9 +676,12 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
-    if (!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }))) continue;
-    await assertCurrent();
-    await writeOpenProject(source, credential, byId.get(card.syncExternalId), body);
+    const stillCurrent = async () => {
+      await assertCurrent();
+      return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
+    };
+    if (!await stillCurrent()) continue;
+    await writeOpenProject(source, credential, byId.get(card.syncExternalId), body, stillCurrent);
   }
   if (sendComments) {
     await writeNewSyncComments({ source, assertCurrent, scope, cards, targets: byId,

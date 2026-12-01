@@ -286,7 +286,10 @@ work package version. Concurrent changes appear as Sync conflicts.
 For OpenProject, select **Progress** to mirror percentage complete into the
 numeric board field `Progress (%)`. The field must be unique on the board
 and visible to board members. Sync keeps the current value when OpenProject
-omits progress and clears it when OpenProject sends an explicit null.
+omits progress and clears it when OpenProject sends an explicit null. With
+write-back enabled, Sync can also send a whole percentage from 0 to 100 if
+the work package schema marks that field writable. OpenProject applies its
+progress calculation rules.
 
 OpenProject's descendant totals also sync into board-visible number fields.
 Select **Total estimated time (hours)**, **Total remaining time (hours)** or

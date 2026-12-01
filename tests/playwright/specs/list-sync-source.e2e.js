@@ -7,6 +7,7 @@ const { loginWithToken, openBoard, navigateInApp } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
+let progressWritable;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
@@ -219,6 +220,12 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [writablePackage] } }));
       return;
     }
+    if (url.pathname === '/api/v3/work_packages/schemas/10-20') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        percentageDone: { writable: progressWritable },
+      }));
+      return;
+    }
     if (url.pathname === '/api/v3/work_packages/41' && req.method === 'PATCH') {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -232,7 +239,7 @@ test.beforeAll(async () => {
         if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
         if (body.subject !== undefined) writablePackage.subject = body.subject;
         if (body.description !== undefined) writablePackage.description = body.description;
-        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration']) {
+        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
         }
         writablePackage.lockVersion++;
@@ -852,6 +859,38 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
     expect(jiraWrites).toHaveLength(2);
   } finally {
     changeJiraEstimateBeforeWrite = undefined;
+    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync writes progress only when the work package schema permits it', async ({ page, user, board }) => {
+  const listId = db.findOne('lists', { boardId: board.boardId })._id;
+  const fieldId = db.uid('op-progress');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Progress (%)' });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Progress issue', percentageDone: 10,
+    _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } } };
+  openProjectWrites = [];
+  raceOpenProject = false;
+  progressWritable = false;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'progress'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '41' });
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 0 }] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(0);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('does not report this progress field as writable');
+    progressWritable = true;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, percentageDone: 0 }]);
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.progress).toBe(0);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+  } finally {
+    progressWritable = undefined;
     db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }

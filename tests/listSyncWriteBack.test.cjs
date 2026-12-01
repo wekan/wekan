@@ -173,3 +173,15 @@ require('node:test').test('OpenProject plans duration edits against the mapped s
   assert.deepEqual(writes('P3D'), []);
   assert.deepEqual(writes(undefined), []);
 });
+
+require('node:test').test('OpenProject progress treats zero as a changed value and keeps concurrent values', () => {
+  const mapping = { unit: 'percent', identity: 'progress-field' };
+  const writes = progress => planTaskTextWriteBack({
+    fields: ['progress'], timeMappings: { progress: mapping },
+    tasks: [{ externalId: '41', progress }],
+    cards: [{ syncExternalId: '41', progress: 0,
+      syncLastSource: { progress: 10, progressMapping: mapping.identity } }],
+  });
+  assert.deepEqual(writes(10).map(({ body }) => body), [{ progress: 0 }]);
+  assert.deepEqual(writes(20), []);
+});
