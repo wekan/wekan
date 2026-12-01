@@ -1,3 +1,4 @@
+import { dropdownPickerItems } from '/models/lib/customFieldsWD';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { TAPi18n } from '/imports/i18n';
 import {
@@ -510,8 +511,8 @@ Template['cardCustomField-dropdown'].onCreated(function () {
   const data = Template.currentData();
   this.card = getCurrentCardFromContext();
   this.customFieldId = data._id;
-  this._items = data.definition.settings.dropdownItems;
-  this.items = this._items.slice(0);
+  this._items = data.definition.settings.dropdownItems || [];
+  this.items = dropdownPickerItems(this._items);
   this.items.unshift({
     _id: '',
     name: TAPi18n.__('custom-field-dropdown-none'),
@@ -563,7 +564,7 @@ Template['cardCustomField-dropdownMultiSelect'].onCreated(function () {
 
 Template['cardCustomField-dropdownMultiSelect'].helpers({
   items() {
-    return Template.instance()._items;
+    return dropdownPickerItems(Template.instance()._items);
   },
   isChecked(itemId) {
     return Template.instance().checked.get().includes(itemId);

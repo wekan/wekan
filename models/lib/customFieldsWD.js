@@ -32,6 +32,24 @@ function resolveDropdownItemName(items, id) {
   return id;
 }
 
+// Distinguish imported choices only in the picker. Keep stored labels intact
+// for exports and use local ordinals so external account IDs stay out of labels.
+function dropdownPickerItems(items) {
+  const counts = new Map();
+  const linkedNames = new Set();
+  for (const item of items) {
+    counts.set(item.name, (counts.get(item.name) || 0) + 1);
+    if (item.openProjectHref) linkedNames.add(item.name);
+  }
+  const positions = new Map();
+  return items.map(item => {
+    if (!linkedNames.has(item.name) || counts.get(item.name) < 2) return item;
+    const position = (positions.get(item.name) || 0) + 1;
+    positions.set(item.name, position);
+    return { ...item, name: `${item.name} (#${position})` };
+  });
+}
+
 function resolveTrueValue(definition, value) {
   const items =
     definition && definition.settings && definition.settings.dropdownItems;
@@ -133,5 +151,6 @@ export {
   buildCustomFieldsWD,
   resolveTrueValue,
   resolveDropdownItemName,
+  dropdownPickerItems,
   filterAdminOnlyDefinitions,
 };

@@ -537,7 +537,7 @@ test('OpenProject board JSON preserves planning records with no work package ass
 });
 
 
-test('OpenProject import resolves custom fields with the same display name', async ({ request, user }) => {
+test('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage }) => {
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
   const source = { _embedded: {
@@ -598,6 +598,19 @@ test('OpenProject import resolves custom fields with the same display name', asy
     expect(limited._embedded.elements.find(item => item.subject === 'Numeric schema')._links[leadKey]).toEqual({ title: 'Doe, Jane' });
     expect(db.findOne('cards', { boardId, title: 'Date schema' }).customFields)
       .toEqual([{ _id: review._id, value: '2028-02-29T00:00:00.000Z' }]);
+    const { openBoard } = require('../helpers/auth');
+    const BoardPage = require('../pages/BoardPage');
+    const CardPage = require('../pages/CardPage');
+    const board = db.findOne('boards', { _id: boardId });
+    await openBoard(loggedInPage, boardId, board.slug);
+    await new BoardPage(loggedInPage).clickCard(numericCard.listId, numericCard.title);
+    const cardPage = new CardPage(loggedInPage);
+    await cardPage.waitForOpen();
+    const picker = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Reviewers' });
+    await picker.locator('a.js-edit-card-custom-field-value').click();
+    await expect(picker.locator('.js-card-customfield-dropdown-multi-item')).toHaveText([
+      'Doe, Jane (#1)', 'Doe, Jane (#2)',
+    ]);
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });
     db.cleanup({ boardIds: [boardId] });
