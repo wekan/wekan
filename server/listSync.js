@@ -134,8 +134,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     source.fields?.some(field => MAPPED_FIELDS.includes(field))
       ? await CustomFields.find({ boardIds: list.boardId, ...syncTimeFieldSelector(source.type) }).fetchAsync() : [], estimateMapping);
   const assertTimeMappings = async () => {
-    if (Object.keys(timeMappings).length &&
-        JSON.stringify(timeMappingIdentities(await readTimeMappings())) !== JSON.stringify(timeMappingIdentities(timeMappings))) {
+    if (!Object.keys(timeMappings).length) return;
+    const current = await readTimeMappings();
+    if (JSON.stringify(timeMappingIdentities(current)) !== JSON.stringify(timeMappingIdentities(timeMappings)) ||
+        Object.entries(timeMappings).some(([field, mapping]) => current[field]?.jiraReadOnly !== mapping.jiraReadOnly)) {
       throw new Meteor.Error('sync-time-estimate-changed', 'Time estimate mapping changed. Save Sync settings again.');
     }
   };
@@ -187,8 +189,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'jira') await writeBackToJira({
-          ...options, estimateMapping, jiraLabelSnapshots,
-          assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
+          ...options, estimateMapping, timeMappings, jiraLabelSnapshots,
+          assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'planka') await writeBackToPlanka({ ...options, plankaLabelSnapshots });
         else await writeBackToGitlab(options);

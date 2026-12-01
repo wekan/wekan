@@ -315,6 +315,10 @@ test.beforeAll(async () => {
         req.on('end', () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
           Object.assign(writableJiraIssue.fields, jiraWrites.at(-1).body.fields);
+          const edit = jiraWrites.at(-1).body.update?.timetracking?.[0]?.edit;
+          for (const [field, duration] of Object.entries(edit || {})) {
+            writableJiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
+          }
           res.writeHead(204).end();
         });
         return;
@@ -797,6 +801,38 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   } finally {
     db.deleteOne('customFields', { _id: fieldId });
     changeJiraBeforeWrite = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes only the selected mapped time estimate', async ({ page, user, board }) => {
+  const listId = db.findOne('lists', { boardId: board.boardId })._id;
+  const fieldId = `${listId}-original-time`;
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Jira original estimate',
+    settings: { jiraTimeField: 'original' } });
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Estimated issue',
+    timetracking: { originalEstimateSeconds: 3600, remainingEstimateSeconds: 1800 } } };
+  jiraWrites = [];
+  changeJiraBeforeWrite = false;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'originalEstimate'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+    expect(card.syncLastSource.originalEstimate).toBe(1);
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 1.25 }] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.map(write => write.body)).toEqual([
+      { update: { timetracking: [{ edit: { originalEstimate: '75m' } }] } },
+    ]);
+    expect(writableJiraIssue.fields.timetracking.remainingEstimateSeconds).toBe(1800);
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.originalEstimate).toBe(1.25);
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(1);
+  } finally {
+    db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

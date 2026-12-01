@@ -443,7 +443,7 @@ export function isJiraCloud(url) {
   return new URL(url).hostname.endsWith('.atlassian.net');
 }
 
-export async function updateJiraIssue(source, credential, issue, fields, assertCurrent) {
+export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
   const base = String(source.url || '').replace(/\/+$/, '');
@@ -451,12 +451,15 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const url = `${base}/rest/api/${version}/issue/${issue.id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const { isDeepStrictEqual } = require('node:util');
-  const selected = Object.keys(fields);
+  const selected = [...Object.keys(fields), ...(timetracking ? ['timetracking'] : [])];
   const { body: current } = await fetchJson(`${url}?fields=${selected.join(',')}`, { ...auth, Accept: 'application/json' });
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
       selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return false;
   if (!await assertCurrent()) return false;
-  await writeSyncJson(url, 'PUT', auth, { fields }, true);
+  await writeSyncJson(url, 'PUT', auth, {
+    ...(Object.keys(fields).length ? { fields } : {}),
+    ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
+  }, true);
   return true;
 }
 

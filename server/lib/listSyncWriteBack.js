@@ -699,12 +699,15 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
 }
 
-export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, jiraLabelSnapshots }) {
+export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, timeMappings = {}, jiraLabelSnapshots }) {
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const cloud = isJiraCloud(source.url);
+  const writableTimes = Object.fromEntries(Object.entries(timeMappings)
+    .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
+  const writableMappings = estimateMapping ? { ...writableTimes, estimate: estimateMapping } : writableTimes;
   const fields = (source.fields || ['title', 'description']).filter(field =>
-    ['title', 'description', 'dueDate'].includes(field) || (field === 'estimate' && estimateMapping));
+    ['title', 'description', 'dueDate'].includes(field) || Object.hasOwn(writableMappings, field));
   const sendComments = source.fields?.includes('comments');
   const sendLabels = source.fields?.includes('labels') && source.jiraLabelWriteBackSince instanceof Date && jiraLabelSnapshots;
   if (!fields.length && !sendComments && !sendLabels) return;
@@ -714,7 +717,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
   const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
-  let tasks = addSyncEstimates(parseJira(raw).tasks, raw, estimateMapping);
+  const { addSyncTimeEstimates, cardSyncTimes } = require('/models/lib/listSyncTimeEstimates');
+  let tasks = addSyncTimeEstimates(addSyncEstimates(parseJira(raw).tasks, raw, estimateMapping), raw, writableTimes);
   if (fields.includes('dueDate')) tasks = addIssueDueDates('jira', raw, tasks);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
@@ -739,10 +743,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations });
     }
   }
-  const datedCards = cards.map(card => ({ ...card, estimate: cardSyncEstimate(card, estimateMapping),
+  const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableTimes), estimate: cardSyncEstimate(card, estimateMapping),
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
-  const timeMappings = estimateMapping ? { estimate: estimateMapping } : {};
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings })) {
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
     const remoteFields = {};
@@ -763,14 +766,24 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     }
     if (body.dueDate !== undefined) remoteFields.duedate = body.dueDate || null;
     if (body.estimate !== undefined) remoteFields[estimateMapping.estimateFieldId] = body.estimate;
-    if (!Object.keys(remoteFields).length) continue;
+    const edit = {};
+    for (const field of Object.keys(writableTimes)) {
+      if (body[field] === undefined || !issue.fields?.timetracking) continue;
+      const minutes = Math.round(body[field] * 60);
+      if (body[field] === null || !Number.isSafeInteger(minutes) || minutes / 60 !== body[field]) {
+        throw new Error('Jira time estimate write-back requires a duration in whole minutes.');
+      }
+      edit[field] = `${minutes}m`;
+    }
+    const timetracking = Object.keys(edit).length ? edit : undefined;
+    if (!Object.keys(remoteFields).length && !timetracking) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'syncLastSource', ...(estimateMapping ? ['customFields'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     await assertCurrent();
     const updated = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
-    });
+    }, timetracking);
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;

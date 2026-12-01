@@ -220,3 +220,15 @@ test('OpenProject source modification timestamps mirror without changing the loc
   assert.equal(parse({}).updatedAt, undefined);
   assert.throws(() => parse({ updatedAt: '2028-02-30T12:00:00Z' }), /Invalid OpenProject last updated/);
 });
+
+test('Jira time estimates remain readable when their mapping is restricted for write-back', () => {
+  const restricted = time.syncTimeMappings(source, [
+    { ...definitions[0], adminOnly: true },
+    { ...definitions[1], readOnly: true },
+  ]);
+  assert.equal(restricted.originalEstimate.jiraReadOnly, true);
+  assert.equal(restricted.remainingEstimate.jiraReadOnly, true);
+  assert.deepEqual(time.timeMappingIdentities(restricted), time.timeMappingIdentities(mappings));
+  assert.equal(time.addSyncTimeEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields: { timeoriginalestimate: 5400 } }] }, restricted)[0].originalEstimate, 1.5);
+});
