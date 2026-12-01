@@ -210,8 +210,8 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
     const document = await exported.json();
     expect(document.jiraProjectSprints).toEqual([
       { ...source.jiraProjectSprints[1], id: '42' },
-      { ...source.jiraProjectSprints[2], id: '43' },
       { id: '41', name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
+      { ...source.jiraProjectSprints[2], id: '43' },
     ]);
     reimportedId = await page.evaluate(input => Meteor.callAsync('importBoard', input,
       { importFields: ['scrum'] }, 'jira'), document);
