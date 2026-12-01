@@ -77,7 +77,7 @@ Meteor.methods({
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
           { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
             ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, service, null);
-        result.push({ id, ok: Boolean(boardId) });
+        result.push({ id, ok: Boolean(boardId), ...(boardId ? { boardId } : {}) });
       } catch (error) {
         // Return only an error code; request details can contain private data.
         result.push({ id, ok: false, error: error instanceof Meteor.Error ? error.error : 'api-import-failed' });

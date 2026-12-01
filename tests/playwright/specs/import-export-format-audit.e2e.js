@@ -1412,6 +1412,10 @@ test('Import many boards: several files and a .zip of them become one board each
     const results = page.locator('.js-import-many-results li');
     await expect(results).toHaveCount(5, { timeout: 60_000 });
     await expect(page.locator('.js-import-many-results li.is-imported')).toHaveCount(3);
+    const boardId = db.findOne('boards', { title: titles[0] })._id;
+    await expect(results.filter({ hasText: 'a.md' }).getByRole('link', { name: 'Open the board' }))
+      .toHaveAttribute('href', `/b/${boardId}/board`);
+    await expect(page.locator('.js-import-many-results li.is-failed a')).toHaveCount(0);
     await expect(results.filter({ hasText: 'broken.md' })).toHaveClass(/is-failed/);
     const unreadable = results.filter({ hasText: 'unreadable.md' });
     await expect(unreadable).toHaveClass(/is-failed/);

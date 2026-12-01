@@ -514,8 +514,8 @@ Template.import.onCreated(function () {
         let doc;
         if (source === 'wekan' && /\.zip$/i.test(name)) {
           // Unpacked on the server, with its attachment files.
-          await postWekanZipAsNewBoard(bytes, membersMode);
-          results.push({ name, ok: true, error: '' });
+          const boardId = await postWekanZipAsNewBoard(bytes, membersMode);
+          results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
         if (source === 'wekan') {
@@ -533,7 +533,7 @@ Template.import.onCreated(function () {
           boardId = await Meteor.callAsync('importBoard', pruneImportDocument(doc, selectedFields()),
             { membersMapping: {}, membersMode, importFields: selectedFields(), ...auth, ...(split ? { splitBy: 'swimlane' } : {}) }, source, null);
         }
-        results.push({ name, ok: !!boardId, error: boardId ? '' : TAPi18n.__('error-json-malformed') });
+        results.push({ name, boardId, ok: !!boardId, error: boardId ? '' : TAPi18n.__('error-json-malformed') });
       } catch (e) {
         results.push({ name, ok: false, error: String((e && (e.reason || e.error || e.message)) || e) });
       }
@@ -689,7 +689,11 @@ Template.import.helpers({
     return Template.instance().manyProgress.get();
   },
   manyResults() {
-    return Template.instance().manyResults.get();
+    const rows = Template.instance().manyResults.get();
+    return rows?.map(row => ({
+      ...row,
+      boardUrl: row.ok && row.boardId ? FlowRouter.path('board', { id: row.boardId, slug: 'board' }) : '',
+    }));
   },
   importSources() {
     const setting = ReactiveCache.getCurrentSetting();
@@ -1594,7 +1598,7 @@ Template.apiImportFetch.events({
       const completed = new Set(result.filter(row => row.ok).map(row => row.id));
       tpl.items.set(tpl.items.get().filter(item => !completed.has(item.id)));
       parent.manyResults.set(result.map(row => ({
-        name: names.get(row.id), ok: row.ok, error: row.ok ? '' : TAPi18n.__(row.error || 'error-json-malformed'),
+        name: names.get(row.id), boardId: row.boardId, ok: row.ok, error: row.ok ? '' : TAPi18n.__(row.error || 'error-json-malformed'),
       })));
     } catch (error) {
       apiImportFailed(tpl, error);
