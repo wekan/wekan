@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bcd9333f86e5762d3ceed8106ba3d1e0aef274b6">Reconstruct sprint history in Scrum-only Jira imports</a>. Thanks to xet7.</summary>
+
+Use eligible Sprint and Status changes when Scrum is selected without
+Comments, including issues moved out of a sprint before it closed.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ccefb1ae53b638522a123f2063c838e198b260e9">Keep closed Jira sprints without lifecycle dates</a>. Thanks to xet7.</summary>
 
 Preserve the sprint's state, goal and card references when Jira omits
