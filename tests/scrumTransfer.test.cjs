@@ -157,9 +157,7 @@ test('import loss reports are bounded plain data with explicit known reasons',()
  assert.throws(()=>normalizeScrumTransferLosses([{...report[0],extra:'unexpected'}]),/unsupported/);
 });
 test('deselecting Scrum removes its native payload and metadata without removing other content',async()=>{
- const fs=require('node:fs');const path=require('node:path');
- const source=fs.readFileSync(path.join(__dirname,'../models/lib/importParts.js'),'utf8');
- const {pruneImportDocument}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+ const { pruneImportDocument } = await import('../models/lib/importParts.js');
  const doc={title:'Keep',scrum:{enabled:true},scrumTransfer:fixture(),scrumTransferLosses:[],cards:[{title:'Card',scrum:{issueType:'Story'}}],lists:[],swimlanes:[]};
  pruneImportDocument(doc,['description']);
  assert.equal(doc.title,'Keep');assert.equal(doc.cards[0].title,'Card');

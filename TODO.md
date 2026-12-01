@@ -183,9 +183,8 @@ OpenProject to a WeKan list. What is left:
     writes back new top-level comments on unrestricted Software and Business
     issues. Jira Cloud confirms interrupted sends through comment properties.
     Mapped Jira Scrum estimates support write-back.
-- **More Jira project records**: import project records beyond the issues
-  returned by search and their related comments, worklogs, watchers, remote
-  issue links and history.
+- **More Jira project records**: import project components and sprints
+  that have no matching issue, along with other project-wide records.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board

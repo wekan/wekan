@@ -112,7 +112,7 @@ const releaseId = id => `jira-version-${id}`;
 
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
-function jiraScrumPlanning(data, { estimate = null } = {}) {
+function jiraScrumPlanning(data, { estimate = null, includeProjectVersions = true } = {}) {
   const issues = (Array.isArray(data) ? data : (data && data.issues) || []).filter(issue => issue && issue.key);
   const fields = jiraPlanningFields(data);
   const keys = new Set(issues.map(issue => issue.key));
@@ -120,6 +120,29 @@ function jiraScrumPlanning(data, { estimate = null } = {}) {
   // Closed sprints, rebuilt from the issues (closedSprintRecords below).
   const closed = new Map();
   const lost = (path, reason) => losses.push({ path, reason });
+  const addRelease = version => {
+    const id = String(version.id);
+    if (releases.has(id)) return;
+    const date = typeof version.releaseDate === 'string' && Number.isFinite(new Date(version.releaseDate).getTime())
+      ? new Date(version.releaseDate) : null;
+    const start = typeof version.startDate === 'string' && Number.isFinite(new Date(version.startDate).getTime())
+      ? new Date(version.startDate) : null;
+    releases.set(id, { _id: releaseId(id), name: version.name.trim().slice(0, 200),
+      notes: typeof version.description === 'string' ? version.description : '',
+      state: version.released === true ? 'released' : 'planned',
+      ...(start && (!date || start <= date) ? { plannedStart: start } : {}),
+      ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
+      provenance: { system: 'jira', recordId: id } });
+  };
+  if (includeProjectVersions && data?.jiraProjectVersionsUnavailable === true) {
+    lost('jiraProjectVersions', 'Jira did not allow reading project versions. Versions attached to imported issues are still included.');
+  }
+  if (includeProjectVersions && Array.isArray(data?.jiraProjectVersions)) {
+    for (const version of data.jiraProjectVersions) {
+      if (version && /^[1-9]\d{0,15}$/.test(String(version.id)) &&
+          typeof version.name === 'string' && version.name.trim()) addRelease(version);
+    }
+  }
   const ranks = [];
   issues.forEach((issue, index) => {
     const f = issue.fields || {};
@@ -156,15 +179,7 @@ function jiraScrumPlanning(data, { estimate = null } = {}) {
     const cardReleases = [];
     versions.forEach(version => {
       const id = String(version.id);
-      if (!releases.has(id)) {
-        const date = typeof version.releaseDate === 'string' && Number.isFinite(new Date(version.releaseDate).getTime())
-          ? new Date(version.releaseDate) : null;
-        releases.set(id, { _id: releaseId(id), name: version.name.trim().slice(0, 200),
-          notes: typeof version.description === 'string' ? version.description : '',
-          state: version.released === true ? 'released' : 'planned',
-          ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
-          provenance: { system: 'jira', recordId: id } });
-      }
+      addRelease(version);
       cardReleases.push(releaseId(id));
     });
     // The file's portable form: one release as `releaseId` alone, several

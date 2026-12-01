@@ -66,6 +66,7 @@ export class JiraCreator {
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
+    this.includeProjectVersions = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
@@ -466,7 +467,8 @@ export class JiraCreator {
     // checked as a native Scrum transfer before anything is written.
     try {
       this.planning = jiraScrumPlanning(board, { estimate: this.estimateMapping
-        ? { sourceId: 'jira-estimate', unit: this.estimateMapping.estimateUnit, mapping: this.estimateMapping } : null });
+        ? { sourceId: 'jira-estimate', unit: this.estimateMapping.estimateUnit, mapping: this.estimateMapping } : null,
+      includeProjectVersions: this.includeProjectVersions });
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     if (Meteor.isServer && this.includeVoters && this.membersMode !== 'me') {

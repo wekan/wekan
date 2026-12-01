@@ -1,7 +1,7 @@
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
-const { jiraScrumMetadataExport } = require('./jiraScrumMetadata');
+const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
 const { OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
@@ -95,8 +95,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   // Each card's releases become its fix versions (jiraScrumMetadata.js).
   const releases = format === 'jira' && want('scrum')
     ? new Map((await require('/models/scrumReleases').default.find({ boardId }, { fields: { _id: 1, boardId: 1, name: 1,
-      state: 1, plannedEnd: 1, releasedAt: 1, notes: 1, provenance: 1 } }).fetchAsync()).map(release => [release._id, release]))
+      state: 1, plannedStart: 1, plannedEnd: 1, releasedAt: 1, notes: 1, provenance: 1 } }).fetchAsync()).map(release => [release._id, release]))
     : null;
+  const jiraProjectVersions = releases && !cardSelector ? [...releases.values()]
+    .filter(release => release.provenance?.system === 'jira' && /^[1-9]\d{0,15}$/.test(release.provenance.recordId))
+    .map(jiraFixVersion) : [];
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;
   // A Wrike status group comes from the board's move-and-complete rules
   // (models/lib/wrikeWorkflow.js), so both Wrike exports read them.
@@ -269,6 +272,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     };
   });
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
+    ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
     ...(planning ? { scrumSprints: planning.sprints, scrumReleases: planning.releases } : {}),
     ...(workflowRules ? { workflowRules } : {}),
     items: items.map(item => gateItem(item, wanted)) };

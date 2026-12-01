@@ -35,9 +35,11 @@ function jiraScrumListCategories(issues) {
 // WeKan id otherwise; released or not; its planned end as the release date.
 function jiraFixVersion(release) {
   const jiraId = release.provenance?.system === 'jira' && release.provenance.recordId;
+  const start = release.plannedStart && new Date(release.plannedStart);
   const end = release.plannedEnd || release.releasedAt;
   const date = end && Number.isFinite(new Date(end).getTime()) ? new Date(end).toISOString().slice(0, 10) : null;
   return { id: String(jiraId || release._id), name: release.name, released: release.state === 'released',
+    ...(start && Number.isFinite(start.getTime()) ? { startDate: start.toISOString().slice(0, 10) } : {}),
     ...(date ? { releaseDate: date } : {}), ...(release.notes ? { description: release.notes } : {}) };
 }
 
@@ -58,4 +60,4 @@ function jiraScrumMetadataExport(card, list, wanted = null, releases = null) {
   };
 }
 
-module.exports = { jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport };
+module.exports = { jiraScrumMetadata, jiraScrumListCategories, jiraScrumMetadataExport, jiraFixVersion };

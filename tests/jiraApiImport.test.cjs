@@ -278,3 +278,43 @@ test('Jira API import includes complete history when Comments is selected', asyn
     assert.deepEqual(result.issues[0].changelog.histories, [event]);
   }
 });
+
+test('Jira project versions include releases with no issue assignments when Scrum is selected', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const versions = [
+    { id: '1', name: 'Current release', description: 'Project notes', startDate: '2028-01-01', releaseDate: '2028-02-01' },
+    { id: '2', name: 'Unassigned release', released: true, releaseDate: '2028-03-01' },
+  ];
+  for (const cloud of [true, false]) {
+    const credentials = cloud ? { url: 'https://jira.atlassian.net', username: 'test@example.test', token: 'test' }
+      : { url: 'https://jira.example.test/jira', token: 'test' };
+    let versionRequests = 0;
+    let denied = false;
+    const request = async url => {
+      const { pathname } = new URL(url);
+      if (pathname.endsWith('/versions')) {
+        assert.ok(pathname.endsWith(`/rest/api/${cloud ? 3 : 2}/project/DEMO/versions`));
+        versionRequests += 1;
+        if (denied) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        return versions;
+      }
+      return { isLast: true, startAt: 0, total: 1, issues: [
+        { key: 'DEMO-1', fields: { fixVersions: [{ id: '1', name: 'Current release' }] } },
+      ] };
+    };
+    const document = await client.fetch(credentials, 'DEMO', request, ['scrum']);
+    const { transfer } = jiraScrumPlanning(document);
+    assert.deepEqual(transfer.releases.map(release => release.name), ['Current release', 'Unassigned release']);
+    assert.equal(transfer.releases[0].notes, 'Project notes');
+    assert.equal(transfer.releases[0].plannedStart.toISOString(), '2028-01-01T00:00:00.000Z');
+    assert.equal(transfer.releases[1].state, 'released');
+    assert.deepEqual(transfer.cards[0].scrum, { releaseId: 'jira-version-1' });
+    await client.fetch(credentials, 'DEMO', request, ['dates']);
+    assert.equal(versionRequests, 1);
+    denied = true;
+    const fallback = jiraScrumPlanning(await client.fetch(credentials, 'DEMO', request, ['scrum']));
+    assert.deepEqual(fallback.transfer.releases.map(release => release.name), ['Current release']);
+    assert.equal(fallback.losses[0].path, 'jiraProjectVersions');
+  }
+});

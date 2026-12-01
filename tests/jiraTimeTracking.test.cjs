@@ -39,9 +39,7 @@ test('Jira export does not infer field semantics from names or emit invalid or a
 });
 
 test('import selections remove nested and fallback Jira time fields before creation',async()=>{
- const fs=require('node:fs');
- const source=fs.readFileSync('models/lib/importParts.js','utf8');
- const {pruneImportDocument}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+ const { pruneImportDocument } = await import('../models/lib/importParts.js');
  const input=()=>({issues:[{fields:{summary:'Kept',timeoriginalestimate:7200,timeestimate:3600,timespent:1800,
   timetracking:{originalEstimateSeconds:7200,remainingEstimateSeconds:3600,timeSpentSeconds:1800}}}]});
  for(const [fields,expected] of [[['dates'],{spent:.5}],[['custom-fields'],{original:2,remaining:1}],[['description'],{}],[[],{original:2,remaining:1,spent:.5}]]){

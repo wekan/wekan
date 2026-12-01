@@ -100,3 +100,30 @@ test('invalid Jira issue types and conflicting categories fail before board crea
     expect(db.find('boards', { title: source.board.name })).toHaveLength(0);
   }
 });
+
+test('Jira project release without issue assignments survives board import and JSON export', async ({ loggedInPage: page, request, user }) => {
+  const source = { board: { name: 'Jira project releases' },
+    jiraProjectVersions: [{ id: '42', name: 'Unassigned release', startDate: '2028-01-01',
+      releaseDate: '2028-02-01', description: 'Project release notes' }],
+    issues: [{ key: 'RELEASE-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
+  };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['scrum'] }, 'jira'), source);
+  try {
+    expect(db.findOne('scrumReleases', { boardId })).toMatchObject({
+      name: 'Unassigned release', notes: 'Project release notes', provenance: { system: 'jira', recordId: '42' },
+    });
+    const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const exported = await request.get(url);
+    expect(exported.status()).toBe(200);
+    const document = await exported.json();
+    expect(document.jiraProjectVersions).toEqual([{ ...source.jiraProjectVersions[0], released: false }]);
+    expect(document.issues[0].fields).not.toHaveProperty('fixVersions');
+    const withoutScrum = await request.get(`${url}&fields=dates`);
+    expect(withoutScrum.status()).toBe(200);
+    expect(await withoutScrum.json()).not.toHaveProperty('jiraProjectVersions');
+  } finally {
+    db.deleteMany('scrumReleases', { boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

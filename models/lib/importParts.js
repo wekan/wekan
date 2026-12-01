@@ -69,6 +69,10 @@ function pruneImportDocument(doc, fields, source) {
   const wanted = new Set(fields);
   if (source === 'openproject') pruneOpenProject(doc, wanted);
   if (!wanted.has('scrum') || !wanted.has('custom-fields')) delete doc.wekanScrumMapping;
+  if (!wanted.has('scrum')) {
+    delete doc.jiraProjectVersions;
+    delete doc.jiraProjectVersionsUnavailable;
+  }
   // Jira time tracking is nested in issues rather than top-level customFields.
   // Prune both supported representations so fallback fields cannot restore a
   // value the user explicitly excluded in the existing import selector.

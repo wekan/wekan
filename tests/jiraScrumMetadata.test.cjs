@@ -38,9 +38,7 @@ test('imported categories affect completion only under the existing done-list po
   assert.equal(isScrumCardDone(card, { completionPolicy: 'dueComplete' }, [list]), false);
 });
 test('Scrum import selection prunes Jira fields before validation without removing status names', async () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync('models/lib/importParts.js', 'utf8');
-  const { pruneImportDocument } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
   const input = () => ({ issues: [{ fields: { issuetype: { name: 'Story' }, status: { name: 'Done', statusCategory: { key: 'done' } } } }] });
   const included = input();
   pruneImportDocument(included, ['scrum']);

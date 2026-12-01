@@ -203,7 +203,16 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   const historyIssues = includeHistory
     ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
     : issues;
-  return { issues: historyIssues, names, schema };
+  let projectPlanning = {};
+  if (fields?.includes('scrum')) {
+    const versions = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/versions`);
+    if (versions === undefined) projectPlanning = { jiraProjectVersionsUnavailable: true };
+    else {
+      if (!Array.isArray(versions) || versions.length > MAX_ISSUES) throw new Error('Invalid Jira project versions');
+      projectPlanning = { jiraProjectVersions: versions };
+    }
+  }
+  return { issues: historyIssues, names, schema, ...projectPlanning };
 }
 
 async function readOptionalIssueDetail(get, path) {
