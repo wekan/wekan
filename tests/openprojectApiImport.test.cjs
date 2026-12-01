@@ -175,6 +175,8 @@ test('OpenProject field selection filters embedded data from an export before pa
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const doc = { _embedded: { schemas: [{ customField7: { name: 'Effort' } }], elements: [{
     id: 1, subject: 'Task', customField7: 3, duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
+    updatedAt: '2026-11-29T12:00:00Z', derivedStartDate: '2026-11-28',
+    derivedEstimatedTime: 'PT2H', derivedPercentageDone: 50, scheduleManually: false, readonly: true,
     _links: { customField8: { title: 'Option' } },
     _embedded: { activities: [{ comment: { raw: 'Note' } }],
       attachments: [{ _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }] },
@@ -186,6 +188,17 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.deepEqual(task.custom_fields, {});
   assert.equal(task.spent_hours, undefined);
   assert.equal(task.date_due, undefined);
+  assert.equal(task.date_modified, undefined);
+  const [dates] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['dates'], 'openproject')).tasks;
+  assert.equal(dates.date_modified, '2026-11-29T12:00:00Z');
+  assert.deepEqual(dates.custom_fields, {});
+  const [custom] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['custom-fields'], 'openproject')).tasks;
+  assert.equal(custom.date_modified, undefined);
+  assert.equal(custom.custom_fields['Derived start date'], '2026-11-28');
+  assert.equal(custom.custom_fields['Total estimated time (hours)'], 2);
+  assert.equal(custom.custom_fields['Total progress (%)'], 50);
+  assert.equal(custom.custom_fields['OpenProject manual scheduling'], false);
+  assert.equal(custom.custom_fields['OpenProject read-only status'], true);
   const [full] = parseOpenProject(pruneImportDocument(doc, [], 'openproject')).tasks;
   assert.equal(full.custom_fields.Effort, 3);
   assert.equal(full.custom_fields['OpenProject scheduled duration'], 'P2D');

@@ -228,6 +228,34 @@ test('OpenProject work package values survive import and export', async ({ reque
   }
 });
 
+test('OpenProject selective import respects the Dates and Custom Fields selections', async ({ loggedInPage: page }) => {
+  const boardIds = [];
+  const doc = { _embedded: { elements: [{
+    id: 1, subject: 'Scheduling choice', dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
+    duration: 'P2D', derivedEstimatedTime: 'PT2H', readonly: false,
+  }] } };
+  try {
+    for (const field of ['dates', 'custom-fields']) {
+      const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
+        { importFields: [field], membersMode: 'me' }, 'openproject'), { doc, field });
+      boardIds.push(boardId);
+      const card = db.findOne('cards', { boardId, title: 'Scheduling choice' });
+      const names = db.find('customFields', { boardIds: boardId }).map(definition => definition.name);
+      if (field === 'dates') {
+        expect(card.dueAt).toBe('2028-03-04T00:00:00.000Z');
+        expect(names).toEqual([]);
+      } else {
+        expect(card.dueAt ?? null).toBeNull();
+        expect(names.sort()).toEqual(['Derived start date', 'OpenProject read-only status',
+          'OpenProject scheduled duration', 'Total estimated time (hours)']);
+      }
+    }
+  } finally {
+    for (const boardId of boardIds) db.deleteMany('customFields', { boardIds: boardId });
+    db.cleanup({ boardIds });
+  }
+});
+
 test('Jira and OpenProject export card watchers only with people selected', async ({ request, board, user, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('boards', { _id: board.boardId }, { $push: { members: { userId: user2.id, isActive: false } } });

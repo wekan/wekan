@@ -16,6 +16,14 @@
 // creators read `board.cards`, `board.checklists` and so on directly, and an
 // undefined array is a crash where an empty one is "there were none".
 
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS } from './openProjectDurations.js';
+const OPENPROJECT_CUSTOM_PROPERTIES = [
+  ...OPENPROJECT_WORK_FIELDS.map(({ remote }) => remote),
+  ...Object.keys(OPENPROJECT_DERIVED_DATES),
+  ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS),
+  'storyPoints', 'duration',
+];
+
 // selection key -> the arrays it covers, whatever the source calls them
 const PART_ARRAYS = {
   comments: ['comments', 'cardComments', 'actions'],
@@ -40,7 +48,7 @@ function pruneOpenProject(doc, wanted) {
     if (!wanted.has('dependencies') && details) delete details.relations;
     if (!wanted.has('people') && details) delete details.watchers;
     if (!wanted.has('dates')) {
-      for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'spentTime']) delete row[key];
+      for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'updatedAt', 'spentTime']) delete row[key];
       if (details) delete details.timeEntries;
     }
     if (!wanted.has('custom-fields')) {
@@ -48,7 +56,7 @@ function pruneOpenProject(doc, wanted) {
       for (const values of [row, row._links]) {
         for (const key of Object.keys(values || {})) if (/^customField\d+$/.test(key)) delete values[key];
       }
-      for (const key of ['estimatedTime', 'remainingTime', 'percentageDone', 'storyPoints', 'duration']) delete row[key];
+      for (const key of OPENPROJECT_CUSTOM_PROPERTIES) delete row[key];
     }
   }
 }
