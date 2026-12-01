@@ -438,6 +438,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/27264f4f10c5e3207526b4972c9ccdc4b65d0f66">Preserve URL custom fields</a>. Thanks to xet7.</summary>
+
+OpenProject URL fields import as editable text in WeKan and retain their
+Link schema type and URL when exported back to OpenProject JSON.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b51f99da8eed4b098aad4d3ea39c41954f7e4d57">Round-trip long-text fields as Markdown</a>. Thanks to xet7.</summary>
 
 OpenProject long-text fields retain editable multiline Markdown in WeKan.
