@@ -347,3 +347,16 @@ test('OpenProject API import resolves shared sprint and version links using the 
   assert.equal(paths.filter(path => path.endsWith('/sprints/3')).length, 1);
   assert.equal(paths.filter(path => path.endsWith('/versions/2')).length, 1);
 });
+
+test('OpenProject disambiguates custom fields with the same display name', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const schema = (key, type) => ({ [key]: { name: 'Review', type } });
+  const doc = { _embedded: { elements: [
+    { id: 1, subject: 'Numeric', customField7: 3, _embedded: { schema: schema('customField7', 'Integer') } },
+    { id: 2, subject: 'Date', customField8: '2028-02-29', _embedded: { schema: schema('customField8', 'Date') } },
+  ] } };
+  const [numeric, date] = parseOpenProject(doc).tasks;
+  assert.deepEqual(numeric.custom_fields, { 'Review (customField7)': 3 });
+  assert.deepEqual(date.custom_fields, { 'Review (customField8)': '2028-02-29' });
+  assert.deepEqual(date.custom_field_types, { 'Review (customField8)': 'date' });
+});

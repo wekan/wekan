@@ -1,3 +1,4 @@
+import { MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
 import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
@@ -539,6 +540,43 @@ export function parseOpenProject(data) {
   }
   const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'],
     ['CustomOption', 'dropdown'], ['[]CustomOption', 'dropdownMultiSelect']]);
+  const schemaFor = wp => {
+    const path = openProjectSchemaPath(wp._links?.schema);
+    return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
+  };
+  const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
+  const fieldName = (schema, key) => typeof schema?.[key]?.name === 'string' && schema[key].name.trim()
+    ? schema[key].name.trim().slice(0, MAX_CUSTOM_FIELD_NAME) : key;
+  const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
+  const definitions = new Map();
+  for (const wp of elements) {
+    const schema = schemaFor(wp);
+    for (const key of [...customKeys(wp), ...customKeys(wp._links)]) {
+      const name = fieldName(schema, key);
+      if (!definitions.has(name)) definitions.set(name, new Map());
+      definitions.get(name).set(fieldIdentity(schema, key), key);
+    }
+  }
+  const reservedNames = new Set([
+    ...OPENPROJECT_WORK_FIELDS.map(field => field.name), ...Object.values(OPENPROJECT_DERIVED_DATES),
+    ...Object.values(OPENPROJECT_BOOLEAN_FIELDS), ...Object.values(OPENPROJECT_TEXT_FIELDS).map(field => field.name),
+    OPENPROJECT_MILESTONE_FIELD, STORY_POINTS_FIELD,
+  ]);
+  const usedNames = new Set([...definitions.keys(), ...reservedNames]);
+  const distinctNames = new Map();
+  for (const [name, sources] of definitions) {
+    if (sources.size < 2 && !reservedNames.has(name)) continue;
+    const names = new Map();
+    for (const [identity, key] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
+      const withSuffix = suffix => `${name.slice(0, MAX_CUSTOM_FIELD_NAME - suffix.length)}${suffix}`;
+      const suffix = ` (${key})`;
+      let unique = withSuffix(suffix);
+      for (let index = 2; usedNames.has(unique); index += 1) unique = withSuffix(`${suffix} ${index}`);
+      usedNames.add(unique);
+      names.set(identity, unique);
+    }
+    distinctNames.set(name, names);
+  }
   const unsupported = [];
   const warnings = data.timeEntriesUnavailable === true ? [{
     path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
@@ -556,21 +594,21 @@ export function parseOpenProject(data) {
     const links = wp._links || {};
     const custom = Object.create(null);
     const customTypes = Object.create(null);
-    const schemaPath = openProjectSchemaPath(links.schema);
-    const schema = wp._embedded?.schema || (schemaPath ? schemas.get(schemaPath) : fallbackSchema);
+    const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
     const addField = (key, value) => {
       if (value === undefined || value === null || value === '') return;
-      const name = typeof schema?.[key]?.name === 'string' ? schema[key].name : key;
+      const title = fieldName(schema, key);
+      const name = distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
       custom[name] = value;
       const type = fieldType(key);
       if (type) customTypes[name] = type;
     };
-    Object.keys(wp).filter(k => /^customField\d+$/.test(k)).forEach(key => {
+    customKeys(wp).forEach(key => {
       const value = wp[key];
       addField(key, value && typeof value === 'object' && !Array.isArray(value) ? value.raw : value);
     });
-    Object.keys(links).filter(k => /^customField\d+$/.test(k)).forEach(key => {
+    customKeys(links).forEach(key => {
       const link = links[key];
       addField(key, fieldType(key) === 'dropdownMultiSelect' && Array.isArray(link)
         ? link.map(halTitle).filter(Boolean) : halTitle(link));
