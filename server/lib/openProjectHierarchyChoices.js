@@ -1,9 +1,29 @@
 import { createHash } from 'node:crypto';
 import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
+import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
+const isHierarchy = field => field.settings?.dropdownItems?.length &&
+  field.settings.dropdownItems.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'));
+
+function importedChoiceId(fieldId, href) {
+  return createHash('sha256').update(JSON.stringify([fieldId, href])).digest('hex');
+}
+
+export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
+  const incoming = planImportedCustomFields(tasks).fields.filter(isHierarchy);
+  if (!incoming.length) return [];
+  const definitions = await CustomFields.find({ boardIds: [boardId], adminOnly: { $ne: true },
+    name: { $in: incoming.map(field => field.name) } }).fetchAsync();
+  return incoming.flatMap(source => {
+    const refs = new Set(source.settings.dropdownItems.map(option => option.openProjectHref));
+    const matches = definitions.filter(candidate => candidate.name === source.name && candidate.type === source.type &&
+      candidate.settings?.dropdownItems?.some(option => refs.has(option?.openProjectHref)));
+    return matches.length === 1 && isHierarchy(matches[0]) ? [{ source, destination: matches[0] }] : [];
+  });
+}
 
 export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent = async () => {}) {
   const current = destination.settings?.dropdownItems;
@@ -35,12 +55,54 @@ export async function mergeOpenProjectHierarchyChoices(boardId, source, destinat
   for (const [href, option] of incoming) {
     if (known.has(href)) continue;
     // A conditional append retains concurrent edits and makes re-imports idempotent.
-    const id = createHash('sha256').update(JSON.stringify([destination._id, href])).digest('hex');
+    const id = importedChoiceId(destination._id, href);
     await assertCurrent();
     await CustomFields.direct.updateAsync({ ...field, 'settings.dropdownItems.openProjectHref': { $ne: href } },
       { $push: { 'settings.dropdownItems': { ...option, _id: id } } });
   }
   return CustomFields.findOneAsync(field);
+}
+
+function hierarchyCardFields(current, selections, definitions) {
+  const next = new Map(current.map(field => [field._id, field]));
+  for (const [name, refs] of Object.entries(selections || {})) {
+    const field = definitions.get(name);
+    if (!field) continue;
+    if (!refs.length) {
+      next.delete(field._id);
+      continue;
+    }
+    const options = field.settings.dropdownItems;
+    const ids = refs.map(href => options.find(option => option.openProjectHref === href)?._id);
+    if (ids.some(id => !id) || (field.type === 'dropdown' && ids.length !== 1)) continue;
+    const value = field.type === 'dropdown' ? ids[0] : [...new Set(ids)];
+    if (JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) next.set(field._id, { _id: field._id, value });
+  }
+  return [...next.values()];
+}
+
+export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan) {
+  const matches = await matchingOpenProjectHierarchyFields(boardId, tasks);
+  const definitions = new Map(matches.map(({ source, destination }) => {
+    const dropdownItems = destination.settings.dropdownItems.slice();
+    const known = new Set(dropdownItems.map(option => option.openProjectHref));
+    for (const option of source.settings.dropdownItems) {
+      if (known.has(option.openProjectHref)) continue;
+      known.add(option.openProjectHref);
+      dropdownItems.push({ ...option, _id: importedChoiceId(destination._id, option.openProjectHref) });
+    }
+    return [source.name, { ...destination, settings: { ...destination.settings, dropdownItems } }];
+  }));
+  const byId = new Map(tasks.map(task => [String(task.externalId), task.openProjectHierarchySelections]));
+  const archives = new Set(plan.toArchive);
+  const updates = cards.filter(card => {
+    if (card.archived || card.deletedAt != null || archives.has(card._id)) return false;
+    const current = card.customFields || [];
+    return JSON.stringify(hierarchyCardFields(current, byId.get(String(card.syncExternalId)), definitions)) !== JSON.stringify(current);
+  }).map(card => card._id);
+  const creations = new Set(plan.toCreate.filter(task =>
+    hierarchyCardFields([], byId.get(String(task.externalId)), definitions).length).map(task => String(task.externalId)));
+  return { updates, creations };
 }
 
 export async function syncOpenProjectHierarchySelections({ list, sourceKey, tasks, definitions, assertCurrent }) {
@@ -55,21 +117,7 @@ export async function syncOpenProjectHierarchySelections({ list, sourceKey, task
   let updated = 0;
   for (const card of cards) {
     const current = card.customFields || [];
-    const next = new Map(current.map(field => [field._id, field]));
-    for (const [name, refs] of Object.entries(byId.get(card.syncExternalId))) {
-      const field = definitions.get(name);
-      if (!field) continue;
-      if (!refs.length) {
-        next.delete(field._id);
-        continue;
-      }
-      const options = field.settings.dropdownItems;
-      const ids = refs.map(href => options.find(option => option.openProjectHref === href)?._id);
-      if (ids.some(id => !id) || (field.type === 'dropdown' && ids.length !== 1)) continue;
-      const value = field.type === 'dropdown' ? ids[0] : [...new Set(ids)];
-      if (JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) next.set(field._id, { _id: field._id, value });
-    }
-    const customFields = [...next.values()];
+    const customFields = hierarchyCardFields(current, byId.get(card.syncExternalId), definitions);
     if (JSON.stringify(customFields) === JSON.stringify(current)) continue;
     await assertCurrent();
     const modified = await fieldReadContext.exit(() => Cards.updateAsync({

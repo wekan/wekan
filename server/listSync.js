@@ -28,8 +28,7 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
-import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
-import { mergeOpenProjectHierarchyChoices, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
+import { matchingOpenProjectHierarchyFields, mergeOpenProjectHierarchyChoices, previewOpenProjectHierarchySelections, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
@@ -359,6 +358,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
     ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
+    deletedAt: c.deletedAt,
   }));
 
   const merge = planSyncTextMerge(externalTasks, existingCards, estimateMapping, timeMappings);
@@ -447,6 +447,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     planningCreate = create.filter(row => named.has(row.document._id));
   }
   if (dryRun) {
+    const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
+      (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor())
+      ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type)
@@ -462,7 +465,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, hierarchy,
       coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -536,20 +539,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           if (!runActor || !currentBoard?.hasAdmin(runActor)) throw new Meteor.Error('not-authorized');
         };
         await assertHierarchyAccess();
-        const incoming = planImportedCustomFields(parsed.tasks).fields.filter(field =>
-          field.settings?.dropdownItems?.length && field.settings.dropdownItems.every(option =>
-            option.openProjectHref?.startsWith('/api/v3/custom_field_items/')));
-        const definitions = await CustomFields.find({ boardIds: [list.boardId], adminOnly: { $ne: true },
-          name: { $in: incoming.map(field => field.name) } }).fetchAsync();
         const refreshed = new Map();
-        for (const field of incoming) {
-          const refs = new Set(field.settings.dropdownItems.map(option => option.openProjectHref));
-          const matches = definitions.filter(candidate => candidate.name === field.name && candidate.type === field.type &&
-            candidate.settings?.dropdownItems?.some(option => refs.has(option.openProjectHref)));
-          if (matches.length !== 1) continue;
-          const destination = await mergeOpenProjectHierarchyChoices(list.boardId, field, matches[0], assertHierarchyAccess);
-          if (destination?.settings?.dropdownItems?.every(option =>
-            option.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) refreshed.set(field.name, destination);
+        const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks);
+        for (const { source: field, destination } of matches) {
+          const merged = await mergeOpenProjectHierarchyChoices(list.boardId, field, destination, assertHierarchyAccess);
+          if (merged?.settings?.dropdownItems?.every(option =>
+            option.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) refreshed.set(field.name, merged);
         }
         result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({
           list, sourceKey, tasks: parsed.tasks, definitions: refreshed, assertCurrent: assertHierarchyAccess,

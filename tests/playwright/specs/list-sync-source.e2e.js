@@ -1038,8 +1038,12 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     hierarchySelection = '/api/v3/custom_field_items/31';
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '12',
       token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyFieldsRefreshed: 1, hierarchyCardsUpdated: 1 });
     const field = () => db.findOne('customFields', { _id: fieldId }).settings.dropdownItems;
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'create', fields: expect.arrayContaining(['openProjectHierarchy']),
+    }));
+    expect(field()).toEqual([existing]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyFieldsRefreshed: 1, hierarchyCardsUpdated: 1 });
     expect(field()[0]).toMatchObject({ ...existing, openProjectWeight: '17.75' });
     expect(field().map(option => option.name)).toEqual(['Custom display label', 'Low (1)']);
     const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
@@ -1051,6 +1055,10 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(field()[0].openProjectWeight).toBeUndefined();
     expect(field()).toHaveLength(2);
     hierarchySelection = null;
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'update', fields: expect.arrayContaining(['openProjectHierarchy']),
+    }));
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[1]._id });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
     expect(card().customFields || []).not.toContainEqual(expect.objectContaining({ _id: fieldId }));
   } finally {

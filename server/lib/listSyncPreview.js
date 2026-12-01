@@ -91,7 +91,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, hierarchy }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -116,6 +116,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const cardId of mirroredComments?.edited || []) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'comments']);
   }
+  for (const cardId of hierarchy?.updates || []) {
+    updates.set(cardId, [...(updates.get(cardId) || []), 'openProjectHierarchy']);
+  }
   summary.updated = updates.size;
   summary.archived = plan.toArchive.length;
   const append = item => { summary.total++; if (summary.items.length < 100) summary.items.push(item); };
@@ -125,6 +128,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
       ...(openProjectEntries?.get(String(task.externalId))?.entries.length ? ['timeEntries'] : []),
       ...(issueLabels?.byIssue.get(String(task.externalId))?.length ? ['labels'] : []),
       ...(mirroredComments?.added.has(String(task.externalId)) ? ['comments'] : []),
+      ...(hierarchy?.creations.has(String(task.externalId)) ? ['openProjectHierarchy'] : []),
     ] });
   for (const [cardId, fields] of updates) {
     const card = byId.get(cardId);
