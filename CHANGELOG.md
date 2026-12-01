@@ -12,7 +12,8 @@ and **Linear** imports and List Sync carry more planning details, comments,
 files and dependencies. **REST** supports board-wide card sync and threaded
 comments, and hides deleted lists and cards. **History** shows archive and
 restore statuses, **Docker** checks application and database readiness, and
-**LDAP** supports ordered fallback servers.
+**LDAP** supports ordered fallback servers. **Workload** uses each
+assignee’s remaining effort.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

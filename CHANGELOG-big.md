@@ -104,7 +104,8 @@ and **Linear** imports and List Sync carry more planning details, comments,
 files and dependencies. **REST** supports board-wide card sync and threaded
 comments, and hides deleted lists and cards. **History** shows archive and
 restore statuses, **Docker** checks application and database readiness, and
-**LDAP** supports ordered fallback servers.
+**LDAP** supports ordered fallback servers. **Workload** uses each
+assignee’s remaining effort.
 
 This release adds the following new features:
 
@@ -2044,6 +2045,10 @@ existing OpenProject importer uses that data to create a board.
 **LDAP**
 
 - [Try directory servers in order and show which answered](https://github.com/wekan/wekan/commit/f4713fb41978624839d75ecf4a57960a577956b6). Thanks to rmb82 and xet7.
+
+**Workload and capacity**
+
+- [Estimate each assignee’s effort and count their remaining hours](https://github.com/wekan/wekan/commit/de89d993238f6bac599997a284dab9c706f98705). Thanks to rmb82 and xet7.
 
 and fixes the following bugs:
 
