@@ -131,7 +131,16 @@ async function main() {
     assert.match(read('client/components/import/import.jade'), /input\.js-import-many-files\(id='import-many-files' type="file" multiple\)/);
     const api = read('api.py');
     assert.match(api, /sys\.argv\[1\] == 'importboardsfrom'/);
-    assert.match(api, /EXCEL_IMPORT_SOURCES = \{'excel', 'planner', 'monday', 'wrike', 'teamwork', 'businessmap'\}/);
+    for (const [kind, sources] of [
+      ['EXCEL', many.EXCEL_SOURCES],
+      ['TEXT', many.TEXT_SOURCES],
+      ['ZIP', many.ZIP_EXPORT_SOURCES.filter(source => source !== 'wekan')],
+    ]) {
+      const match = api.match(new RegExp(`^${kind}_IMPORT_SOURCES = \\{([^}]+)\\}`, 'm'));
+      assert.ok(match, kind);
+      const keys = [...match[1].matchAll(/'([^']+)'/g)].map(entry => entry[1]);
+      assert.deepEqual(keys.sort(), [...sources].sort(), kind);
+    }
     const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
     for (const key of ['import-many-boards', 'import-many-boards-hint', 'import-one-board-per-project', 'import-many-results-heading']) assert.ok(en[key], key);
     assert.ok(en['import-many-progress'].includes('__done__') && en['import-many-progress'].includes('__total__'));

@@ -2040,7 +2040,7 @@ TEXT_IMPORT_SOURCES = {'markdown', 'todotxt', 'taskwarrior', 'focalboard', 'todo
                        'linear', 'ticktick', 'clickup', 'nullboard', 'pivotal', 'redmine', 'superproductivity',
                        'quire', 'orgmode', 'leo', 'opml', 'vikunja', 'notion', 'plane',
                        'mail', 'ical', 'mattermost', 'whatsapp', 'evernote', 'slack', 'googletakeout', 'rocketchat', 'fizzy',
-                       'azuredevops', 'mslists', 'msproject'}
+                       'azuredevops', 'mslists', 'msproject', 'wordpress', 'blogger'}
 
 def import_document(source, filepath):
     import base64, csv, io, os
