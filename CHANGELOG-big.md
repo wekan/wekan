@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cbf732c59349cebd1c3f2523db0927a1cd57a54c">Map Jira component people during scoped import</a>. Thanks to xet7.</summary>
+
+With Labels and People selected, map Jira component leads and assignees
+to active members of the destination board. Keep the destination's
+metadata when an imported card reuses an existing label.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1c69e0d3ffcb3133f7c5b4961f4759a06bcf8e82">Map Jira component people during board import</a>. Thanks to xet7.</summary>
 
 With Labels and People selected, the board import can map Jira component
