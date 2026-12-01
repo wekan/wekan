@@ -175,10 +175,11 @@ test('list Sync uses the same supported fields in its picker, save method and sc
   const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = await load('models/lib/apiSyncSources.js');
   assert.deepEqual(listSyncFields('onenote'), []);
   assert.ok(listSyncFields('jira').includes('labels'));
-  assert.ok(!listSyncFields('openproject').includes('labels'));
+  assert.ok(listSyncFields('openproject').includes('labels'));
+  assert.ok(listSyncFields('openproject').includes('budget'));
   assert.ok(listSyncFields('openproject').includes('derivedDueDate'));
   assert.deepEqual(listSyncFields('trellolist'), ['title', 'description', 'startDate', 'dueDate']);
-  assert.deepEqual(listSyncFields('planka'), ['title', 'description', 'dueDate', 'dueComplete']);
+  assert.deepEqual(listSyncFields('planka'), ['title', 'description', 'labels', 'dueDate', 'dueComplete', 'spentTime']);
   assert.ok(WRITE_BACK_SOURCES.every(type => SYNC_CAPABLE_SOURCES.includes(type)));
   assert.deepEqual(LIST_SYNC_FIELDS, [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields))]);
 });
