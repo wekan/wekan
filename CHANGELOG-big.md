@@ -109,7 +109,8 @@ Scrum planning from cycles and project milestones. **Linear** and
 **Redmine** List Sync can mirror issue dependencies. **Asana** List Sync can
 mirror nested subtasks.
 **History** shows readable archive and restore statuses. **REST** hides
-soft-deleted lists and their cards.
+soft-deleted lists and their cards and supports threaded comment replies.
+**Docker** checks application and database readiness.
 
 This release adds the following new features:
 
@@ -2033,6 +2034,14 @@ and fetches all pages of work packages from the chosen project. The
 existing OpenProject importer uses that data to create a board.
 
 </details>
+
+**Docker**
+
+- [Check application and database readiness](https://github.com/wekan/wekan/commit/7a88abce860cade7f3d293af1c5a339d50d49389). Thanks to rmb82 and xet7.
+
+**REST API**
+
+- [List comment timestamps and create threaded replies](https://github.com/wekan/wekan/commit/4d7e6e06cb27786e081781817d5e31666aed588b). Thanks to rmb82 and xet7.
 
 and fixes the following bugs:
 

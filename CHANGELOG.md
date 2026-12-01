@@ -17,7 +17,8 @@ Scrum planning from cycles and project milestones. **Linear** and
 **Redmine** List Sync can mirror issue dependencies. **Asana** List Sync can
 mirror nested subtasks.
 **History** shows readable archive and restore statuses. **REST** hides
-soft-deleted lists and their cards.
+soft-deleted lists and their cards and supports threaded comment replies.
+**Docker** checks application and database readiness.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
