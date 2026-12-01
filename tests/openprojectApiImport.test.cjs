@@ -808,6 +808,10 @@ test('OpenProject multiple categories round-trip as a separate label collection'
   assert.deepEqual(parse({ categories: [] }).openProjectCategoryLabels, []);
   assert.equal(parse({ categories: [{ href: '/api/v3/categories/1' }] }).openProjectCategoryLabels, undefined);
   assert.ok(parse({ category: { title: 'Legacy' } }).tags.includes('Legacy'));
+  assert.deepEqual(parse({ category: { title: 'Legacy' } }).openProjectCategoryLabels, ['OpenProject category: Legacy']);
+  assert.deepEqual(parse({ category: { href: null } }).openProjectCategoryLabels, []);
+  assert.equal(parse({ category: { href: '/api/v3/categories/1' } }).openProjectCategoryLabels, undefined);
+  assert.deepEqual(parse({ categories: [], category: { title: 'Legacy' } }).openProjectCategoryLabels, []);
   const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
   assert.deepEqual(output._embedded.elements[0]._links.categories, [{ title: 'Docs' }, { title: 'Platform' }]);
 });

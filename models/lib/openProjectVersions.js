@@ -4,7 +4,7 @@ const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
 const OPENPROJECT_LABEL_COLLECTIONS = [
   { remote: 'observedInVersions', field: 'observedVersionLabels', prefix: OPENPROJECT_OBSERVED_VERSION_PREFIX },
   { remote: 'labels', field: 'openProjectLabels', prefix: OPENPROJECT_LABEL_PREFIX },
-  { remote: 'categories', field: 'openProjectCategoryLabels', prefix: 'OpenProject category: ' },
+  { remote: 'categories', legacy: 'category', field: 'openProjectCategoryLabels', prefix: 'OpenProject category: ' },
 ];
 
 // An empty targetVersions array explicitly removes all assignments. A missing

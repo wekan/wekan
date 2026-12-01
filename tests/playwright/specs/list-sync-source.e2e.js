@@ -17,7 +17,7 @@ let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
-let openProjectObservedVersions, openProjectLabels, openProjectCategories;
+let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory;
 let openProjectScheduleFlags;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -280,7 +280,8 @@ test.beforeAll(async () => {
       const links = { _links: { project: { href: '/api/v3/projects/10' },
         ...(openProjectObservedVersions === undefined ? {} : { observedInVersions: openProjectObservedVersions }),
         ...(openProjectLabels === undefined ? {} : { labels: openProjectLabels }),
-        ...(openProjectCategories === undefined ? {} : { categories: openProjectCategories }) } };
+        ...(openProjectCategories === undefined ? {} : { categories: openProjectCategories }),
+        ...(openProjectLegacyCategory === undefined ? {} : { category: openProjectLegacyCategory }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
@@ -1333,7 +1334,19 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     openProjectCategories = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
+    openProjectCategories = undefined;
+    openProjectLegacyCategory = { title: 'Legacy' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    const legacy = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject category: Legacy');
+    expect(card().labelIds).toContain(legacy._id);
+    openProjectLegacyCategory = undefined;
+    await call(page, 'syncListNow', listId);
+    expect(card().labelIds).toContain(legacy._id);
+    openProjectLegacyCategory = { href: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).toEqual([local._id]);
   } finally {
+    openProjectLegacyCategory = undefined;
     openProjectCategories = undefined;
     openProjectLabels = undefined;
     openProjectObservedVersions = undefined;

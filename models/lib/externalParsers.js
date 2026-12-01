@@ -761,7 +761,14 @@ export function parseOpenProject(data) {
 
     const labelCollections = {};
     const sourceLabels = [];
-    for (const { remote, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
+    for (const { remote, legacy, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
+      if (legacy && !Object.hasOwn(links, remote) && Object.hasOwn(links, legacy)) {
+        const link = links[legacy];
+        const title = typeof link?.title === 'string' ? link.title.trim() : '';
+        if (link === null || link?.href === null) labelCollections[field] = [];
+        else if (title) labelCollections[field] = [prefix + title];
+        continue;
+      }
       if (!Array.isArray(links[remote])) continue;
       const titles = links[remote].map(link => typeof link?.title === 'string' ? link.title.trim() : '');
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
@@ -771,7 +778,7 @@ export function parseOpenProject(data) {
     const tags = [
       halTitle(links.type),
       links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
-      ...(!labelCollections.openProjectCategoryLabels ? [halTitle(links.category)] : []),
+      ...(!Array.isArray(links.categories) ? [halTitle(links.category)] : []),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
       ...sourceLabels,
     ].filter(Boolean);
