@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/719c959af6c4cfe2f66510e0245fd56be7f5a247">Mirror legacy OpenProject single categories in List Sync</a>. Thanks to xet7.</summary>
+
+With Labels selected, mirror category assignments from older
+OpenProject responses. Remove the mirrored assignment on an explicit
+clear and keep it when category information is omitted.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cbb5d03728968e293cea08be9b8e780876679f82">Preserve multiple OpenProject categories through import and Sync</a>. Thanks to xet7.</summary>
 
 Keep the work package's categories as card labels through import,
