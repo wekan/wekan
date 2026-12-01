@@ -2103,7 +2103,7 @@ elif arguments >= 3 and sys.argv[1] == 'importboardfrom':
 # board per project (per swimlane) of each file, for the generalized importer.
 #   python3 api.py importboardsfrom SOURCE [--split] FILE_OR_DIR ...
 def many_import_files(source, paths):
-    import os, zipfile
+    import os, zipfile, zlib
     files = []
     for path in paths:
         if os.path.isdir(path):
@@ -2113,11 +2113,9 @@ def many_import_files(source, paths):
             import tempfile
             try:
                 opened = zipfile.ZipFile(path)
-            except zipfile.BadZipFile:
-                if source != 'wekan' and source in ZIP_IMPORT_SOURCES:
-                    files.append(path)
-                    continue
-                raise
+            except (OSError, zipfile.BadZipFile) as error:
+                print('{}: not imported: {}'.format(path, error))
+                continue
             with opened as archive:
                 def board_json(info):
                     name = info.filename
@@ -2151,7 +2149,11 @@ def many_import_files(source, paths):
                         continue
                     if os.path.isabs(name) or '..' in name.split('/'):
                         continue
-                    archive.extract(info, target)
+                    try:
+                        archive.extract(info, target)
+                    except (OSError, RuntimeError, zipfile.BadZipFile, zlib.error) as error:
+                        print('{}/{}: not imported: {}'.format(path, name, error))
+                        continue
                     files.append(os.path.join(target, name))
         else:
             files.append(path)
