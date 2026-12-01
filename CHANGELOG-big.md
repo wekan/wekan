@@ -112,6 +112,14 @@ This release adds the following new features:
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8f2c83233904dc56c1cdaff79e1083ac7fb4494c">Identify unmapped custom fields in Sync coverage</a>. Thanks to xet7.</summary>
+
+The coverage report identifies field values, linked choices and field
+comments as custom fields and omits their contents from diagnostics.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/92900310fc3c3aef035ba1a39bbea3de0a59f3fb">Sync unassigned project sprints and versions</a>. Thanks to xet7.</summary>
 
 With Sprint or Releases selected on an unfiltered OpenProject list,
