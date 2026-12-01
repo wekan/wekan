@@ -17,7 +17,7 @@ let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
-let hierarchyWeight, hierarchySelection;
+let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -240,7 +240,12 @@ test.beforeAll(async () => {
       } } }] } }));
       return;
     }
+    if (url.pathname.startsWith('/api/v3/custom_field_items/')) {
+      res.writeHead(403).end();
+      return;
+    }
     if (url.pathname === '/api/v3/custom_fields/7/items') {
+      if (hierarchyCatalogUnavailable) { res.statusCode = 403; res.end('{}'); return; }
       if (url.searchParams.get('project') !== '12') { res.statusCode = 400; res.end('{}'); return; }
       res.end(JSON.stringify({ total: 2, _embedded: { elements: [
         { label: 'High', weight: hierarchyWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } },
@@ -1061,7 +1066,20 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[1]._id });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
     expect(card().customFields || []).not.toContainEqual(expect.objectContaining({ _id: fieldId }));
+    hierarchyCatalogUnavailable = true;
+    hierarchySelection = '/api/v3/custom_field_items/30';
+    const choicesBeforeFallback = field();
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'update', fields: expect.arrayContaining(['openProjectHierarchy']),
+    }));
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: existing._id });
+    hierarchySelection = '/api/v3/custom_field_items/999';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 0 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: existing._id });
+    expect(field()).toEqual(choicesBeforeFallback);
   } finally {
+    hierarchyCatalogUnavailable = false;
     hierarchyWeight = undefined;
     hierarchySelection = undefined;
     db.deleteMany('customFields', { _id: fieldId });
