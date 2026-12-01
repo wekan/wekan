@@ -2618,6 +2618,8 @@ limits. A skipped large entry leaves room for smaller files.
 A selected file that cannot be read is reported while the other files
 continue importing.
 [Continue after file read errors](https://github.com/wekan/wekan/commit/f224cb8cac019e657e078bb59961cd6b2e443bd2).
+Successful file and API batch import results link to the new board.
+[Open an imported board](https://github.com/wekan/wekan/commit/eeabd92cb7cebe33f210ad1052324012b59f4bc5).
 The CLI also reports unreadable ZIPs and continues importing other files.
 [Continue CLI bulk imports](https://github.com/wekan/wekan/commit/a7ba33976c2b2f1f87a702951164b7910a6cbd29).
 The CLI removes temporary extraction files when the import command ends.
