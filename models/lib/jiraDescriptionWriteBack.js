@@ -82,15 +82,16 @@ function assertEditableBlock(block) {
   }
 }
 
-function inlineContent(tokens) {
+function inlineContent(tokens, wiki) {
   const active = [];
   const content = [];
   for (const token of tokens) {
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
-    const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u)>$/i.exec(token.content);
+    const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
     if (inlineTag) {
       const tag = inlineTag[2].toLowerCase();
-      const markType = tag === 'u' ? 'underline' : 'subsup';
+      if (tag === 'cite' && !wiki) unsupported();
+      const markType = tag === 'cite' ? 'citation' : tag === 'u' ? 'underline' : 'subsup';
       if (inlineTag[1]) {
         const mark = active.pop();
         if (mark?.type !== markType || (markType === 'subsup' && mark.attrs.type !== tag)) unsupported();
@@ -112,7 +113,7 @@ function inlineContent(tokens) {
       if (token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
-      if (active.some(mark => ['subsup', 'underline'].includes(mark.type))) unsupported();
+      if (active.some(mark => ['subsup', 'underline', 'citation'].includes(mark.type))) unsupported();
       content.push({ type: 'hardBreak' });
     } else unsupported();
   }
@@ -120,7 +121,7 @@ function inlineContent(tokens) {
   return content;
 }
 
-function markdownToAdf(markdown) {
+function markdownToAdf(markdown, { wiki = false } = {}) {
   if (!markdown.trim()) return null;
   const tokens = parser.parse(markdown, {});
   let index = 0;
@@ -138,7 +139,7 @@ function markdownToAdf(markdown) {
           if (tokens[index++].attrs?.length) unsupported();
           const inline = tokens[index++];
           if (inline?.type !== 'inline' || tokens[index++]?.type !== tag + '_close') unsupported();
-          const content = inlineContent(inline.children);
+          const content = inlineContent(inline.children, wiki);
           cells.push({ type, content: [{ type: 'paragraph', ...(content.length ? { content } : {}) }] });
         }
         if (tokens[index++]?.type !== 'tr_close') unsupported();
@@ -163,7 +164,7 @@ function markdownToAdf(markdown) {
         content.push({
           type,
           ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
-          content: inlineContent(inline.children),
+          content: inlineContent(inline.children, wiki),
         });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const language = token.info?.trim();
@@ -223,6 +224,9 @@ function wikiInline(nodes, { table = false } = {}) {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
         const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
         text = `${delimiter}${text}${delimiter}`;
+      } else if (mark.type === 'citation') {
+        if (!text.trim() || text !== text.trim() || /\?\?|\n/.test(text)) unsupported();
+        text = `??${text}??`;
       } else if (mark.type === 'underline') {
         if (!text.trim() || text !== text.trim() || /[+\n]/.test(text)) unsupported();
         text = `+${text}+`;
@@ -262,7 +266,7 @@ function wikiTable(table) {
 }
 
 function markdownToWiki(markdown) {
-  const adf = markdownToAdf(markdown);
+  const adf = markdownToAdf(markdown, { wiki: true });
   if (!adf) return null;
   return adf.content.map(wikiBlock).join('\n\n');
 }

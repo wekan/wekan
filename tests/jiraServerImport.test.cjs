@@ -129,6 +129,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
   }
 
+  const citation = 'Read <cite>Project handbook</cite>.';
+  const citationWiki = jiraDataCenterDescription(citation, 'See ??Old title??.', jiraWikiToMarkdown);
+  assert.equal(citationWiki, 'Read ??Project handbook??.');
+  assertEquivalentDescription(citation, jiraWikiToMarkdown(citationWiki));
+  const question = '<cite>Why?</cite>';
+  assertEquivalentDescription(question, jiraWikiToMarkdown(jiraDataCenterDescription(question, null, jiraWikiToMarkdown)));
+  assert.throws(() => jiraCloudDescription(citation, null), /does not support/);
+  assert.throws(() => jiraDataCenterDescription('<cite id="x">Title</cite>', null, jiraWikiToMarkdown), /does not support/);
+  assert.throws(() => jiraDataCenterDescription('<cite>Unclosed', null, jiraWikiToMarkdown), /does not support/);
+
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
   const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);
   assert.equal(wiki, 'h2. Status\n\nUse *bold*, _italic_, -old- and {{inline}}.');

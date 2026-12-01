@@ -175,7 +175,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
 
 test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
   const source = { issues: [
-    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+.' } },
+    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.' } },
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
       content: [{ type: 'paragraph', content: [
         { type: 'text', text: 'Read ' },
@@ -192,11 +192,13 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
     expect(cards).toHaveLength(2);
     for (const card of cards) {
       const text = card.title.includes('DC-1') ? 'the incident' : 'the report';
-      expect(card.description).toBe(`Read <u>${text}</u>.`);
+      const citation = card.title.includes('DC-1') ? ' See <cite>Project handbook</cite>.' : '';
+      expect(card.description).toBe(`Read <u>${text}</u>.${citation}`);
       await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
       const cp = new CardPage(page);
       await cp.waitForOpen();
       await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
+      if (citation) await expect(cp.root.locator('cite', { hasText: 'Project handbook' })).toBeVisible();
     }
   } finally {
     db.cleanup({ boardIds: [boardId] });
