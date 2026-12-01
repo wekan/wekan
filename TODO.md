@@ -220,8 +220,9 @@ OpenProject to a WeKan list. What is left:
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: import Jira issue history
   (`changelog.histories`) once there is a decision on how imported events
-  participate in WeKan's hash-chained, undoable History. For OpenProject, keep journal history as structured
-  activity records and add time entry write-back. Other work package fields
+  participate in WeKan's hash-chained, undoable History. For OpenProject, keep
+  journal history as structured activity records and sync edits and removals
+  of time entries after creation. Other work package fields
   in Sync and custom field types without a WeKan equivalent remain open.
   Each remaining record is imported, shown on the card or board, exported
   back, and kept by Sync.

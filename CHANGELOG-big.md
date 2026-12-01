@@ -786,6 +786,15 @@ can still browse the time entries on the card.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/345f2926990325990b84e6d3d8fa71f985078d41">Send newly logged WeKan time entries</a>. Thanks to xet7.</summary>
+
+With write-back and a time-entry activity ID set, Sync sends new manual
+entries to their work packages. It reports unconfirmed deliveries and
+keeps them from being sent twice.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/08b81dc57191e75edb966577452fb2572c9bbdeb">Browse older OpenProject time entries on the card</a>. Thanks to xet7.</summary>
 
 View All opens the entries beyond the card's display limit and lets
