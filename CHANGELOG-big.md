@@ -540,7 +540,9 @@ them to show the hierarchy.
 [Hierarchy picker change](https://github.com/wekan/wekan/commit/25e0483bf57679763894cfa711a8d87d7838e7bd).
 [Choice catalog export](https://github.com/wekan/wekan/commit/712cfa64cae10de42b0c717f3943d05a7445e8df).
 [Available choices change](https://github.com/wekan/wekan/commit/a06eb45d571951a7362c1d9870d05406d2751a56).
-Imports recover missing choice titles from hierarchy item metadata.
+Imports recover missing choice titles from hierarchy item metadata, or
+show the item number if the label is unavailable.
+[Untitled choice change](https://github.com/wekan/wekan/commit/b9885d9f12afe0812bc07118f5b7e0439892589b).
 [Choice title recovery](https://github.com/wekan/wekan/commit/d724f25e08352da5dccf387956ecdb6b8bd07b68).
 Selected hierarchy items retain their parent references, original labels,
 and short codes.
