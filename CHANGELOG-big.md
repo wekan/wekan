@@ -771,6 +771,15 @@ their original cards and report unconfirmed sends without repeating them.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9d32594f155046922079150dd9cad2c46eb21565">Keep inline underlines in Jira text</a>. Thanks to xet7.</summary>
+
+Jira Cloud underline marks and Data Center wiki underlines become
+inline underlines in WeKan and survive supported description and
+comment write-back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a43e538835b4d5e59653a6af7fa8fe1aa7b0d15d">Keep superscripts and subscripts</a>. Thanks to xet7.</summary>
 
 Preserve Jira Cloud's superscript and subscript marks when reading and

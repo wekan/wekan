@@ -43,7 +43,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
   const source = { startAt: 0, maxResults: 50, total: 2, board: { name }, issues: [
     { key: 'OPS-7', fields: {
       summary: 'Rotate certificates', status: { name: 'In Progress' },
-      description: 'h2. Steps\n# Renew\n# Deploy *today*\n\nRun {{certbot renew}} or see [the runbook|https://wiki.invalid/runbook]. +Verify the result+.',
+      description: 'h2. Steps\n# Renew\n# Deploy *today*\n\nRun {{certbot renew}} or see [the runbook|https://wiki.invalid/runbook].',
       assignee: person('anna'), reporter: person('rita'), creator: person('rita'),
       comment: { comments: [
         { author: person('wendy'), body: 'Done with {{certbot}}, *thanks*', created: '2026-11-20T10:00:00.000+0000' },
@@ -71,7 +71,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     const cards = db.find('cards', { boardId });
     const server = cards.find(card => card.title.includes('OPS-7'));
     const cloud = cards.find(card => card.title.includes('OPS-8'));
-    expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook). <u>Verify the result</u>.');
+    expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook).');
     expect(server.requestedBy).toBe('Rita Example');
     // Negative: Cloud's ADF is plain text, its stars are no markup.
     expect(cloud.description).toBe('Literal *stars* stay');
@@ -87,7 +87,6 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     await expect(cp.root.locator('strong').filter({ hasText: 'today' })).toBeVisible();
     await expect(cp.root.locator('code').filter({ hasText: 'certbot renew' })).toBeVisible();
     await expect(cp.root.locator('a[href="https://wiki.invalid/runbook"]')).toHaveText('the runbook');
-    await expect(cp.root.locator('u')).toHaveText('Verify the result');
     // Negative: none of the markup is shown as typed.
     await expect(cp.root.getByText('h2. Steps')).toHaveCount(0);
     await expect(cp.root.getByText('{{certbot renew}}')).toHaveCount(0);
@@ -171,5 +170,35 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       db.deleteMany('customFields', { boardIds: id });
       db.cleanup({ boardIds: [id] });
     }
+  }
+});
+
+test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
+  const source = { issues: [
+    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+.' } },
+    { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
+      content: [{ type: 'paragraph', content: [
+        { type: 'text', text: 'Read ' },
+        { type: 'text', text: 'the report', marks: [{ type: 'underline' }] },
+        { type: 'text', text: '.' },
+      ] }],
+    } } },
+  ] };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
+  expect(boardId).toBeTruthy();
+  try {
+    const board = db.findOne('boards', { _id: boardId });
+    const cards = db.find('cards', { boardId });
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      const text = card.title.includes('DC-1') ? 'the incident' : 'the report';
+      expect(card.description).toBe(`Read <u>${text}</u>.`);
+      await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
+      const cp = new CardPage(page);
+      await cp.waitForOpen();
+      await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
+    }
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
   }
 });
