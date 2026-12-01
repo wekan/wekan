@@ -1,3 +1,4 @@
+import { importedAssigneeEffort } from '/models/lib/assigneeEffort';
 import { jiraComponentMetadata } from '/models/lib/jiraProjectComponents';
 import { storedNumber } from '/models/lib/spentTime';
 import { wekanCardFields } from '/models/lib/wekanCardFields';
@@ -526,6 +527,8 @@ export class WekanCreator {
           cardToCreate.assignees = wekanAssignees;
         }
       }
+      const assigneeEffort = importedAssigneeEffort(card, this.members);
+      if (Object.keys(assigneeEffort).length) cardToCreate.assigneeEffort = assigneeEffort;
       // set color (only if it is a recognized card color, so an out-of-range
       // value from a foreign/old export cannot fail collection2 validation)
       if (card.color && CARD_COLORS.includes(card.color)) {

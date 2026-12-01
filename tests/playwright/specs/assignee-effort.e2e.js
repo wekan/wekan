@@ -77,3 +77,30 @@ test('board settings, card entry and REST agree on personal effort totals (#6959
     unit: 'hours', totals: { estimated: 40, remaining: 2 },
   });
 });
+
+test('native board backup restores per-assignee effort with the selected member mapping', async ({ boardPage: page, board, user, user2, request }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.addBoardMember({ boardId: board.boardId, userId: user2.id });
+  const settings = { enabled: true, unit: 'days', writers: 'admins' };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { assigneeEffortSettings: settings } });
+  db.updateOne('cards', { _id: card._id }, { $set: {
+    assignees: [user2.id],
+    assigneeEffort: { [Buffer.from(user2.id).toString('hex')]: { userId: user2.id, estimatedHours: 16, remainingHours: 0 } },
+  } });
+  let restoredId;
+  try {
+    const response = await request.get(`/api/boards/${board.boardId}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    restoredId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'wekan'),
+      await response.json());
+    const restoredBoard = db.findOne('boards', { _id: restoredId });
+    const restoredCard = db.findOne('cards', { boardId: restoredId, title: 'Alpha Card' });
+    expect(restoredBoard.assigneeEffortSettings).toEqual(settings);
+    expect(restoredCard.assignees).toEqual([user.id]);
+    expect(restoredCard.assigneeEffort).toEqual({
+      [Buffer.from(user.id).toString('hex')]: { userId: user.id, estimatedHours: 16, remainingHours: 0 },
+    });
+  } finally {
+    if (restoredId) db.cleanup({ boardIds: [restoredId] });
+  }
+});

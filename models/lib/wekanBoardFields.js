@@ -56,7 +56,7 @@ export const BOARD_COPIED = [
   'boardViewOrder', 'sameWidthForAllLists', 'sameWidthForAllListsValue', 'allowsReceivedDateOnMinicard',
   'dateFormatOverride', 'dateFormat', 'dueSoonHours', 'overdueAfterHours', 'allowsStartDate', 'allowsStartDateOnMinicard', 'allowsEndDate',
   'allowsEndDateOnMinicard', 'allowsDueDate', 'allowsDueDateOnMinicard', 'allowsDueComplete',
-  'allowsDueCompleteOnMinicard', 'showActivities', 'notificationDelivery'
+  'allowsDueCompleteOnMinicard', 'showActivities', 'notificationDelivery', 'assigneeEffortSettings'
 ];
 
 // A template board stays one. The user's own Templates board
@@ -78,6 +78,7 @@ export const NOT_COPIED = {
   allowsInstanceEditing: 'access: letting every signed-in user edit is a board admin\'s choice on the new board',
   emailToCard: 'opening the board to inbound email is a board admin\'s choice on the new board',
   syncEffectsEnabled: 'Sync is set up per board',
+  importSyncSource: 'an API import records its own source; a restored board configures Sync separately',
   importRunId: 'the import itself writes it',
   migrationVersion: 'the WeKan the board is imported into migrates it',
   mapImageAttachmentId: 'a board attachment, which the export does not carry',
@@ -105,6 +106,12 @@ export function wekanBoardFields(board, copied, { lists = {} } = {}) {
     if (value === undefined || value === null) continue;
     if (LIST_REFERENCES.includes(field)) {
       if (lists[value]) out[field] = lists[value];
+      continue;
+    }
+    if (field === 'assigneeEffortSettings') {
+      const { enabled, unit, writers } = value;
+      if (typeof enabled === 'boolean' && ['hours', 'days'].includes(unit) &&
+          ['self', 'admins', 'members'].includes(writers)) out[field] = { enabled, unit, writers };
       continue;
     }
     if (field === 'archivedAt') {

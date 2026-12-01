@@ -35,6 +35,25 @@ function assigneeEffortTotals(rows) {
   }), { estimatedHours: 0, remainingHours: 0 });
 }
 
+function importedAssigneeEffort(card, members) {
+  const rows = new Map();
+  for (const row of activeAssigneeEffort(card)) {
+    if (typeof row.userId !== 'string' || row.userId in Object.prototype) continue;
+    const userId = members[row.userId];
+    if (typeof userId !== 'string' || !userId) continue;
+    const estimated = assigneeEffortToHours(row.estimatedHours, 'hours');
+    const remaining = assigneeEffortToHours(row.remainingHours, 'hours');
+    if (estimated === null || remaining === null) continue;
+    const totals = rows.get(userId) || { userId, estimatedHours: 0, remainingHours: 0 };
+    totals.estimatedHours += estimated;
+    totals.remainingHours += remaining;
+    rows.set(userId, totals);
+  }
+  return Object.fromEntries([...rows.values()]
+    .filter(row => row.estimatedHours <= MAX_EFFORT_HOURS && row.remainingHours <= MAX_EFFORT_HOURS)
+    .map(row => [Buffer.from(row.userId).toString('hex'), row]));
+}
+
 module.exports = {
   MAX_EFFORT_HOURS,
   assigneeEffortSettings,
@@ -42,4 +61,5 @@ module.exports = {
   assigneeEffortFromHours,
   activeAssigneeEffort,
   assigneeEffortTotals,
+  importedAssigneeEffort,
 };
