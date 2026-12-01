@@ -795,6 +795,16 @@ Jira field values before sending changes, including due date removals.
 
 </details>
 
+**OpenProject import**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4c9b16ed4e1f1e8af4cf372f6f99a1c88a37aabd">Honor selected import fields</a>. Thanks to xet7.</summary>
+
+The Custom Fields selection controls scheduling flags, derived dates and work
+package totals. The Dates selection controls the source modification timestamp.
+
+</details>
+
 **OpenProject List Sync**
 
 <details>
