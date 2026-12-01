@@ -367,6 +367,12 @@ test.beforeAll(async () => {
       });
       return;
     }
+    if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
+        { id: '701', name: 'Unassigned Jira release', description: 'Project notes', releaseDate: '2028-03-01' },
+      ]));
+      return;
+    }
     if (url.pathname === '/rest/api/2/project/DESK') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'DESK', projectTypeKey: 'service_desk' }));
       return;
@@ -406,7 +412,7 @@ test.beforeAll(async () => {
     }
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
-    const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK', 'VOTERS'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
+    const issues = (emptyProjects.has(project) || project?.startsWith('"EMPTY" AND ')) ? [] : [{ key: ['COMMENTS', 'DESK', 'VOTERS'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
@@ -2318,5 +2324,31 @@ test('a Sync server on an internal address is refused when saved and when synced
   } finally {
     db.deleteMany('listSyncCredentials', { listId });
     db.updateOne('lists', { _id: listId }, { $unset: { syncSource: 1 } });
+  }
+});
+
+
+test('Jira project releases sync without issue assignments on an unfiltered list', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'releases'] };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { ...config, statusId: '7' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
+    expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    const releases = db.find('scrumReleases', { boardId: board.boardId });
+    expect(releases).toMatchObject([{ name: 'Unassigned Jira release', notes: 'Project notes',
+      plannedEnd: '2028-03-01T00:00:00.000Z', provenance: { system: 'jira', recordId: '701' } }]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
+  } finally {
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });

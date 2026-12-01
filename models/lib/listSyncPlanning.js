@@ -81,6 +81,17 @@ function releaseRecord(recordId, name, released, fields) {
 // Jira: the issue's sprint is its active sprint, otherwise the last future one
 // listed (as the Jira import chooses). Only closed sprints: the source names no
 // open sprint, which says nothing about the WeKan card - unchanged.
+function jiraVersionRelease(version) {
+  return version && typeof version === 'object' ? releaseRecord(idOf(version.id),
+    nameOf(version.name), version.released === true, { notes: text(version.description),
+      ...releaseDates(version.startDate, version.releaseDate, version.released === true) }) : null;
+}
+
+function sourceProjectPlanning(type, raw, fields) {
+  if (type !== 'jira' || !fields.includes('releases') || !Array.isArray(raw?.jiraProjectVersions)) return [];
+  return raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean);
+}
+
 function jiraIssuePlanning(issue, fields, sprintField) {
   const result = {};
   const f = issue.fields || {};
@@ -103,9 +114,7 @@ function jiraIssuePlanning(issue, fields, sprintField) {
     const versions = f.fixVersions;
     if (versions === null) result.releases = [];
     else if (Array.isArray(versions)) {
-      const records = versions.map(version => version && typeof version === 'object' ? releaseRecord(idOf(version.id),
-        nameOf(version.name), version.released === true, { notes: text(version.description),
-          ...releaseDates(version.startDate, version.releaseDate, version.released === true) }) : null);
+      const records = versions.map(jiraVersionRelease);
       if (records.every(Boolean)) result.releases = dedupe(records);
     }
   }
@@ -428,5 +437,5 @@ function validatePlanningChange(step, fail) {
 }
 
 module.exports = { PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
-  syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning,
+  syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

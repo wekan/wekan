@@ -287,9 +287,20 @@ export async function fetchJiraIssues(syncSource, credential) {
     const withHistory = history && cloud
       ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
-    return voterIdentities
-      ? { ...withHistory, jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) }
-      : withHistory;
+    let projectVersions;
+    if (fields.includes('releases') && !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey)) {
+      try {
+        projectVersions = await get(`/rest/api/${apiVersion}/project/${encodeURIComponent(syncSource.projectKey)}/versions`);
+        if (!Array.isArray(projectVersions) || projectVersions.length > MAX_SYNC_ITEMS) throw new Error('Invalid Jira project versions');
+      } catch (error) {
+        if (![403, 404].includes(error.status)) throw error;
+      }
+    }
+    return {
+      ...withHistory,
+      ...(projectVersions ? { jiraProjectVersions: projectVersions } : {}),
+      ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
+    };
   };
   const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
     subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),

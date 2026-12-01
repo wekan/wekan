@@ -43,7 +43,7 @@ import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
 const { planSyncTextMerge, syncTextSelector, selectSyncTextFields } = require('/models/lib/listSyncTextMerge');
 const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
-const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, localPlanning,
+const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning } = require('/models/lib/listSyncPlanning');
 import { planningUnavailable, readBoardPlanningRecords, createPlanningRecords, recordPlanningHistory } from '/server/lib/listSyncPlanning';
 const { readSyncCredential, sweepSyncCredentials } = require('/server/lib/listSyncConfiguration');
@@ -125,7 +125,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   let parsed, sourceKey, sourceCoverage, estimateMapping;
   // Planning (models/lib/listSyncPlanning.js): the selected fields, and the
   // issues' sprints and releases when the board can take them this run.
-  let planningFields = [], planningByIssue = new Map(), planningSkipped = null;
+  let planningFields = [], planningByIssue = new Map(), projectPlanning = [], planningSkipped = null;
   let timeMappings = {};
   const readTimeMappings = async () => syncTimeMappings(source,
     source.fields?.some(field => MAPPED_FIELDS.includes(field))
@@ -202,7 +202,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     planningFields = syncPlanningFields(source);
     if (planningFields.length) {
       planningSkipped = await planningUnavailable(await Boards.findOneAsync(list.boardId));
-      if (!planningSkipped) planningByIssue = sourcePlanning(source.type, raw, planningFields);
+      if (!planningSkipped) {
+        planningByIssue = sourcePlanning(source.type, raw, planningFields);
+        projectPlanning = sourceProjectPlanning(source.type, raw, planningFields);
+      }
     }
     const planningActive = planningFields.length > 0 && !planningSkipped;
     if (!planningActive) planningFields = [];
@@ -405,15 +408,15 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   prepareSyncWrites(plan, merge.baselines);
   // Planning: each issue's sprint and releases in this board's records, the
   // missing records planned with ids derived from their source, and each
-  // card's planning merged against its baseline. Only the records a planned
-  // card change names are made, and only when the run writes.
+  // card's planning merged against its baseline. An explicitly selected project
+  // catalog can also supply records independently of card assignments.
   const creationPlanning = new Map();
   let planningCreate = [];
   if (plan && !conflicts.length && planningFields.length) {
     const { resolved, create } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
-      origin: normalizeSyncSource(source).url, records: planningRecords(planningByIssue),
+      origin: normalizeSyncSource(source).url, records: [...projectPlanning, ...planningRecords(planningByIssue)],
       existing: await readBoardPlanningRecords(list.boardId) });
-    const named = new Set();
+    const named = new Set(projectPlanning.map(record => resolved.get(`${record.kind}:${record.recordId}`)._id));
     const nameRecords = scrum => {
       if (scrum.sprintId) named.add(scrum.sprintId);
       for (const id of scrum.releaseIds || []) named.add(id);
