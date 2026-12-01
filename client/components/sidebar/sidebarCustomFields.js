@@ -381,6 +381,9 @@ Template.createCustomFieldPopup.events({
         data.settings.jiraEstimateFieldId = editing.settings.jiraEstimateFieldId;
         data.settings.jiraEstimateUnit = editing.settings.jiraEstimateUnit;
       }
+      if (data.type === 'text' && editing.settings?.openProjectFormattable) {
+        data.settings.openProjectFormattable = true;
+      }
       CustomFields.update(currentData._id, { $set: data });
     }
 

@@ -211,6 +211,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
         customFieldTypes[name] = type;
       }
+      if (format === 'openproject' && type === 'text' && settings?.openProjectFormattable) {
+        customFieldTypes[name] = 'openProjectFormattable';
+      }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'openproject' && (type === 'dropdown' || multi)) {
         // Keep each choice intact, including names containing commas.

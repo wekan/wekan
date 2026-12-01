@@ -444,3 +444,24 @@ test('OpenProject group and placeholder-user links are recognized as people refe
   assert.equal(isOpenProjectPrincipalPath('/api/v3/versions/1'), false);
   assert.equal(openProjectChoicePath('/api/v3/groups/2/members'), undefined);
 });
+
+test('OpenProject long-text custom fields round-trip as raw Markdown', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const raw = '## Review\n\n- First\n- Second';
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [{ customField1: { name: 'Notes', type: 'Formattable' }, customField2: { name: 'Summary', type: 'String' } }],
+    elements: [{ id: 1, subject: 'Task', customField1: { raw, html: '<p>Rendered content</p>' }, customField2: 'Plain' }],
+  } }).tasks;
+  assert.deepEqual(planImportedCustomFields([task]).fields, [
+    { name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    { name: 'Summary', type: 'text' },
+  ]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
+  assert.equal(output._embedded.schemas[0].customField1.type, 'Formattable');
+  assert.deepEqual(output._embedded.elements[0].customField1, { raw });
+  assert.equal(output._embedded.elements[0].customField2, 'Plain');
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Notes: raw, Summary: 'Plain' });
+});

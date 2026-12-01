@@ -538,7 +538,7 @@ export function parseOpenProject(data) {
     if (path) schemas.set(path, schema);
     else Object.assign(fallbackSchema, schema);
   }
-  const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'],
+  const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'],
     ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
     ['[]CustomOption', 'dropdownMultiSelect']]);
   const schemaFor = wp => {
@@ -608,7 +608,11 @@ export function parseOpenProject(data) {
     };
     customKeys(wp).forEach(key => {
       const value = wp[key];
-      addField(key, value && typeof value === 'object' && !Array.isArray(value) ? value.raw : value);
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
+      } else {
+        addField(key, value);
+      }
     });
     customKeys(links).forEach(key => {
       const link = links[key];

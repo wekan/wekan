@@ -540,15 +540,17 @@ test('OpenProject board JSON preserves planning records with no work package ass
 test('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage }) => {
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
+  const auditNotes = '**Reviewed**\n\n- First check\n- Second check';
   const source = { _embedded: {
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
         customField9: { name: 'Reviewers', type: '[]User' }, customField10: { name: 'Lead reviewer', type: 'User' },
-        customField11: { name: 'Impact' } },
+        customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' } },
       { _links: { self: { href: date } }, customField8: { name: 'Review example', type: 'Date' } },
     ],
     elements: [
-      { id: 1, subject: 'Numeric schema', customField7: 3, _links: {
+      { id: 1, subject: 'Numeric schema', customField7: 3,
+        customField12: { raw: auditNotes, format: 'markdown', html: '<p>Ignored rendering</p>' }, _links: {
         schema: { href: numeric }, customField11: { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' },
         customField10: { title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' }],
       } },
@@ -564,9 +566,12 @@ test('OpenProject import resolves custom fields with the same display name', asy
     const fields = db.find('customFields', { boardIds: boardId });
     const effort = fields.find(field => field.name === 'Review example (customField7)');
     const review = fields.find(field => field.name === 'Review example (customField8)');
+    const notes = fields.find(field => field.name === 'Audit notes');
+    expect(notes.settings.openProjectFormattable).toBe(true);
     expect(effort.type).toBe('number');
     expect(review.type).toBe('date');
     const numericCard = db.findOne('cards', { boardId, title: 'Numeric schema' });
+    expect(numericCard.customFields).toContainEqual({ _id: notes._id, value: auditNotes });
     expect(numericCard.customFields).toContainEqual({ _id: effort._id, value: 3 });
     const reviewers = fields.find(field => field.name === 'Reviewers');
     expect(reviewers.type).toBe('dropdownMultiSelect');
@@ -587,6 +592,9 @@ test('OpenProject import resolves custom fields with the same display name', asy
     expect(exportedCard._links[reviewersKey]).toEqual([
       { title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' },
     ]);
+    const notesKey = Object.keys(schema).find(key => schema[key].name === 'Audit notes');
+    expect(schema[notesKey].type).toBe('Formattable');
+    expect(exportedCard[notesKey]).toEqual({ raw: auditNotes });
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
     expect(exportedCard._links[impactKey]).toEqual({ title: 'High (16.7)', href: '/api/v3/custom_field_items/30' });
     expect(exportedCard._links[leadKey]).toEqual({ title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' });
@@ -606,6 +614,19 @@ test('OpenProject import resolves custom fields with the same display name', asy
     await new BoardPage(loggedInPage).clickCard(numericCard.listId, numericCard.title);
     const cardPage = new CardPage(loggedInPage);
     await cardPage.waitForOpen();
+    const notesField = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Audit notes' });
+    await notesField.locator('a.js-edit-card-custom-field-value').click();
+    const noteEditor = notesField.locator('textarea');
+    await expect(noteEditor).toHaveValue(auditNotes);
+    const editedNotes = auditNotes + '\n- Third check';
+    await noteEditor.fill(editedNotes);
+    await notesField.locator('button[type="submit"]').click();
+    await expect.poll(() => db.getCard(numericCard._id).customFields.find(field => field._id === notes._id).value)
+      .toBe(editedNotes);
+    const editedExport = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(editedExport.status()).toBe(200);
+    expect((await editedExport.json())._embedded.elements.find(item => item.subject === 'Numeric schema')[notesKey])
+      .toEqual({ raw: editedNotes });
     const picker = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Reviewers' });
     await picker.locator('a.js-edit-card-custom-field-value').click();
     await expect(picker.locator('.js-card-customfield-dropdown-multi-item')).toHaveText([
