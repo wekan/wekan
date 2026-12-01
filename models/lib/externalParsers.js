@@ -557,17 +557,18 @@ export function parseOpenProject(data) {
     const parent = openProjectChoiceParent(href, item?._links?.parent?.href);
     const label = openProjectChoiceText(href, item?.label);
     const short = openProjectChoiceText(href, item?.short);
-    return { title: halTitle(link), href, ...(label ? { label } : {}), ...(short ? { short } : {}), ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
+    const suffix = short ?? openProjectChoiceText(href, item?.formattedWeight) ?? weight;
+    const title = halTitle(link) || halTitle(item?._links?.self) ||
+      (label && suffix ? `${label} (${suffix})` : label);
+    return { title, href, ...(label ? { label } : {}), ...(short ? { short } : {}),
+      ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
   };
   const hierarchyCatalog = new Map(Object.entries(catalogs).flatMap(([key, items]) => {
     if (!Array.isArray(items) || !/^customField\d+$/.test(key)) return [];
     return [[key, items.flatMap(item => {
       const href = openProjectChoicePath(item?._links?.self?.href);
-      const label = openProjectChoiceText(href, item?.label);
-      if (!label) return [];
-      const suffix = openProjectChoiceText(href, item.short ?? item.formattedWeight ?? item.weight);
-      const title = halTitle(item._links?.self) || (suffix ? `${label} (${suffix})` : label);
-      return [choiceReference({ href, title })];
+      const choice = choiceReference({ href });
+      return choice.label && choice.title ? [choice] : [];
     })]];
   }));
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
@@ -668,11 +669,9 @@ export function parseOpenProject(data) {
     customKeys(links).forEach(key => {
       const link = links[key];
       if (Array.isArray(link)) {
-        const choices = link.map(halTitle).filter(Boolean);
-        if (choices.length) {
-          const references = link.map(choiceReference)
-            .filter(choice => choice.title);
-          addField(key, choices, 'dropdownMultiSelect', references);
+        const references = link.map(choiceReference).filter(choice => choice.title);
+        if (references.length) {
+          addField(key, references.map(choice => choice.title), 'dropdownMultiSelect', references);
         }
       } else {
         const reference = choiceReference(link);

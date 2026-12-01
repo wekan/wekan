@@ -663,7 +663,7 @@ test('OpenProject board import brings unselected hierarchy choices without assig
     if (pathname === '/api/v3/projects/1') return { id: 1, name: 'Planning' };
     if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [
       { id: 1, subject: 'Unset', _links: { schema: { href: schemaHref } } },
-      { id: 2, subject: 'Set', _links: { schema: { href: schemaHref }, customField7: { ...self(3), title: 'Motor (M)' } } },
+      { id: 2, subject: 'Set', _links: { schema: { href: schemaHref }, customField7: self(3) } },
     ] } };
     if (pathname === schemaHref) return { customField7: { name: 'Component', type: 'CustomField::Hierarchy::Item' } };
     assert.equal(searchParams.get('project'), '1');
@@ -706,4 +706,18 @@ test('OpenProject board JSON round-trips hierarchy options even when the field i
     openProjectParentHref: parent, openProjectLabel: 'Motor', openProjectShort: 'M',
   }]);
   assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
+});
+
+test('OpenProject resolves mixed titled and untitled hierarchy selections without shifting references', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const self = id => ({ href: `/api/v3/custom_field_items/${id}` });
+  const doc = { _embedded: {
+    customFieldItems: [{ label: 'Motor', short: 'M', _links: { self: self(2) } }],
+    elements: [{ id: 1, subject: 'Task', _links: {
+      customField1: [self(99), self(2), { ...self(3), title: 'Housing' }],
+    } }],
+  } };
+  const [task] = parseOpenProject(doc).tasks;
+  assert.deepEqual(task.custom_fields.customField1, ['Motor (M)', 'Housing']);
+  assert.deepEqual(task.custom_field_choice_links.customField1.map(choice => choice.href), [self(2).href, self(3).href]);
 });
