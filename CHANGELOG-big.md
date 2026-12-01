@@ -438,6 +438,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b51f99da8eed4b098aad4d3ea39c41954f7e4d57">Round-trip long-text fields as Markdown</a>. Thanks to xet7.</summary>
+
+OpenProject long-text fields retain editable multiline Markdown in WeKan.
+JSON export writes the current text as a Formattable value.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/85bbb7ccaed20f85bee44a516068bbd886c92dd3">Preserve group and placeholder-user choices</a>. Thanks to xet7.</summary>
 
 OpenProject user custom fields retain group and placeholder-user
