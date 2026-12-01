@@ -371,8 +371,9 @@ Swimlanes.helpers({
     });
 
     if (toBoardId !== this.boardId) {
+      // Older active swimlanes may have no archived field.
       const remaining = await Swimlanes.findOneAsync(
-        { boardId: this.boardId, archived: false },
+        { boardId: this.boardId, archived: { $ne: true } },
         { fields: { _id: 1 } },
       );
       if (!remaining) {

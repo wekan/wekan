@@ -65,3 +65,22 @@ test('moving the last active swimlane preserves archived lanes and replaces a mo
     db.cleanup({ boardIds: [destination.boardId] });
   }
 });
+
+test('moving a swimlane keeps a legacy unarchived lane as the only source lane', async ({ request, user, board }) => {
+  const lane = db.findOne('swimlanes', { _id: board.swimlaneId });
+  delete lane.archived;
+  const legacyId = `${board.boardId}-legacy`;
+  db.insertOne('swimlanes', { ...lane, _id: legacyId });
+  const destination = db.seedBoard({ ownerId: user.id });
+  try {
+    const response = await request.post(`/api/boards/${board.boardId}/swimlanes/${board.swimlaneId}/move`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+      data: { toBoardId: destination.boardId },
+    });
+    expect(response.status()).toBe(200);
+    expect(db.findOne('swimlanes', { _id: board.swimlaneId }).boardId).toBe(destination.boardId);
+    expect(db.find('swimlanes', { boardId: board.boardId }).map(lane => lane._id)).toEqual([legacyId]);
+  } finally {
+    db.cleanup({ boardIds: [destination.boardId] });
+  }
+});
