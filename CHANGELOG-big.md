@@ -441,7 +441,9 @@ number of cards whose OpenProject time entries changed.
 <summary><a href="https://github.com/wekan/wekan/commit/300bfb8e347df6999eb3358ea5d2cb5d5a279e2d">Keep date-only custom fields as calendar days</a>. Thanks to xet7.</summary>
 
 OpenProject JSON export keeps imported Date fields as calendar days and
-DateTime fields as timestamps.
+DateTime fields as timestamps. The date-only picker keeps the selected day
+across time zones.
+[Picker change](https://github.com/wekan/wekan/commit/c34fc4aaeb4f23f45fb1be156a9c255195523095).
 
 </details>
 
