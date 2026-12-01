@@ -109,6 +109,17 @@ assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
 
 This release adds the following new features:
 
+**Jira List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c8788cda457ce7ac69fd381234933232bbdbf96d">Sync unassigned Jira project releases into Scrum</a>. Thanks to xet7.</summary>
+
+With Releases selected on an unfiltered Jira list, Sync creates missing
+Scrum releases from the project version catalog, even if the list has no
+matching issues.
+
+</details>
+
 **Workload**
 
 <details>
@@ -8687,105 +8698,6 @@ pins that no handler turns a typed character back into a key, and reads
 hotkeys-js's own rule; `tests/playwright/specs/keyboard-nonlatin-once.e2e.js`
 sends
 real key events for Latin, Farsi and Cyrillic and counts one run each.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.88 2026-11-03 WeKan ® release
-
-**In short:** **Every board theme** and **every color a member chooses** is
-readable: the dark themes' **Card Settings**, popups and sidebars, the header of
-eight themes, and a custom accent, text or label color made legible. A padded
-**REST label** name no longer creates a second label.
-
-This release fixes the following bugs:
-
-**Dark themes** - cleandark, moderndark, dark and exodark.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/a6b10e3592">Card Settings, popups, sidebars and the quiet text are readable in the dark themes</a>. Thanks to Samunosuke and xet7.</summary>
-
-[\#6863](https://github.com/wekan/wekan/issues/6863). Card Settings drew white
-text on light grey blocks (1.07:1 in cleandark); popup items, the board
-sidebar's Keyboard shortcuts row, "Add custom field" and its sister buttons and
-the sidebar's labels were black on dark (1.18 to 2.19:1); and a list header's
-`!important` light grey beat each theme's own and left its light text on it
-(1.09:1 in moderndark, 1.27:1 in exodark). Part of it was new: the accessibility
-audit made the quiet text greys dark for every theme, so the dark themes showed
-dark grey on dark; the rest was older, rules that never followed the dark
-themes. The quiet text is now a variable, `#595959` on the light themes and a
-light grey where the surface is dark (cleandark, moderndark, and dark and
-exodark on the board, the card and the sidebar); Card Settings' sections, its
-muted text, the popup items, the quiet buttons, the shortcuts row, the sidebar
-labels, dark's swimlane header and moderndark's selected minicard and primary
-buttons follow the theme; and the list header's `!important` is gone.
-`tests/playwright/specs/46-axe-theme-contrast.e2e.js` runs axe-core's colour
-contrast rule on the four themes (the board, the sidebar, Card Settings, an
-opened card and the custom fields popup) and finds nothing;
-`tests/darkThemeContrast6863.test.cjs` pins each rule. The header colours of
-relax, nephritis and modern, and a few lines of clearblue and cleanlight, are
-still below 4.5 and are listed in the accessibility audit.
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/8b2114cd0f">Every board theme, and every color a member chooses, is readable</a>. Thanks to Samunosuke and xet7.</summary>
-
-[\#6863](https://github.com/wekan/wekan/issues/6863) asked to check the other
-themes too, and the same scan was run on all 25. White text on the accent was
-2.1 to 4.3:1 in nephritis, pumpkin, moderatepink, strongcyan, limegreen, relax,
-corteza and modern, and their dark, hover and emphasis shades were as low: the
-accents are darkened, with the same hue, until white text and the header's
-`#f2f2f2` labels read at 4.5:1, and the hover and selected shades follow
-(limegreen
-is a forest green now, strongcyan a teal: white at 4.5:1 cannot be had on a
-bright
-accent). The colour-slide themes that end in the same colours read too. The
-filter sidebar's headings (`#808080`, in every theme), the clear themes' quiet
-text and cleanlight's add-dependency link are darker. No colour contrast failure
-is left on the board, the sidebars, Card Settings, an opened card and its popups
-in any theme. axe-core cannot measure text over a gradient, so the six
-colour-slide headers are not covered by it.
-
-A color a member chooses is one half of a pair, and the other half is worked out
-(`models/lib/contrastColor.js`). A custom theme accent, or the two ends of a
-custom
-slide, is darkened under the header's white text until it reads, and the
-picker's
-preview shows the color that will be drawn. The text color from Member Settings
-is
-moved, with its hue, until it reads at 4.5:1 on the surfaces of the theme in
-use,
-says so when it changed, and no longer reaches the header bars, labels and
-primary
-buttons, which sit on a color of their own (`#626262` was 1.18:1 on the blue
-header). A dependency line is drawn at 3:1 against the surface. Kanri's tag text
-is the better of dark and light, which the brightness test it replaces was not.
-A
-custom label, card, list or swimlane color already derived its text, black or
-white, and that is now pinned at 4.5:1 for every color.
-`tests/playwright/specs/46-axe-theme-contrast.e2e.js` scans every theme and four
-colors that do not read; `tests/customColorContrast.test.cjs` pins the rules.
-
-</details>
-
-**REST API** - board labels.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/0426c7741a">A padded label name finds the stored label instead of creating another</a>. Thanks to AhmedLukman and xet7.</summary>
-
-[\#6864](https://github.com/wekan/wekan/pull/6864). A label is looked up by name
-and color before one is added, and the lookup compared the name as it was sent
-while the schema stores it trimmed, so a padded " Bug " missed the stored "Bug"
-and every repeat of the request created another label with the same name and
-color. The pull request trimmed the name in the REST builder; the lookup is
-shared
-by the card's label form, the importers and the list sync, so it trims too, and
-a
-legacy label stored with padding is still found. A different color, letter case
-or inner space stays a different label. `tests/boardLabelLookup.test.cjs` pins
-it.
 
 </details>
 
