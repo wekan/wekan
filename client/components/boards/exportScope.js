@@ -1,4 +1,5 @@
-import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope } from '/models/lib/exportFields';
+import { cleanPart } from '/models/lib/exportFilename';
+import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -345,6 +346,7 @@ function entryApplies(entry) {
 // carries its URL; the response supplies its localized, scope-aware filename.
 // A group whose every entry is out of scope is dropped, heading and all.
 function resolvedFormatGroups() {
+  const ownerName = cleanPart(Template.currentData()?.title, 'WeKan');
   return EXPORT_FORMAT_GROUPS
     .filter(group => !group.scopes || group.scopes.includes('board') === isBoardScope())
     .map(group => ({
@@ -357,6 +359,8 @@ function resolvedFormatGroups() {
             ? `${entry.labelPrefix} (${TAPi18n.__(entry.labelKey)})`
             : TAPi18n.__(entry.labelKey))
           : entry.label,
+        downloadName: /^export\/[a-z]+$/.test(entry.path || '') && entry.path !== 'export/csv'
+          ? `${ownerName}-${entry.key}.${exportFileExtension(entry.key)}` : '',
         url: entry.path ? exportUrl(`/api/boards/:boardId/${entry.path}`, entry.query || {}) : '',
       })),
     }))

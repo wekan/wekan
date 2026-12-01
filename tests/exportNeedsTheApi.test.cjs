@@ -105,7 +105,7 @@ test('and the download link names a file, so a wrong answer gets that name', () 
   // anchor tells the browser what to call whatever comes back. It is right -
   // the answer is what has to be trustworthy.
   const jade = read('client/components/boards/exportScope.jade');
-  assert.ok(/a\(href="\{\{url\}\}" download\)/.test(jade),
+  assert.ok(/a\(href="\{\{url\}\}" download="\{\{downloadName\}\}"\)/.test(jade),
     'the format links request a download');
   const exporters = read('models/server/ExporterCardPDF.js')
     + read('models/server/ExporterExcelCard.js')

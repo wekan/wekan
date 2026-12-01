@@ -8,21 +8,7 @@
 import { SINGLE_BOARD_STREAMING_FORMATS } from './exportFields.js';
 import { EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters.js';
 
-// The extension of one board's file, per format key. The tool formats are
-// those of the board export menu (client/components/boards/exportScope.js);
-// a format not listed here is a JSON document.
-const EXTENSIONS = {
-  wekan: 'json', csv: 'csv', scsv: 'csv', tsv: 'tsv',
-  markdown: 'md', leo: 'leo', opml: 'opml', orgmode: 'org', todotxt: 'txt', taskwarrior: 'json', focalboard: 'jsonl',
-  todoist: 'csv', meistertask: 'csv', obsidian: 'md', linear: 'csv', ticktick: 'csv', clickup: 'csv', nullboard: 'nbx',
-  pivotal: 'csv', redmine: 'csv', notion: 'csv', quire: 'csv', superproductivity: 'json', vikunja: 'zip', fizzy: 'zip',
-  planner: 'xlsx', monday: 'xlsx', wrike: 'xlsx', teamwork: 'xlsx', businessmap: 'xlsx',
-  mbox: 'mbox', enex: 'enex', mattermost: 'jsonl', rocketchat: 'zip',
-  wordpress: 'xml', wordpressjson: 'json', ghost: 'json', blogger: 'xml', markdownsite: 'zip', htmlsite: 'zip',
-  sandstormprioritize: 'zip', sandstormyatl: 'zip', sandstormmutodo: 'zip', sandstormsandchat: 'zip', sandstormethercalc: 'zip', sandstormradicalecalendar: 'zip', sandstormradicalecontacts: 'zip', sandstormdavros: 'zip', sandstormhackercms: 'zip',
-  azuredevops: 'csv', mslists: 'csv', msproject: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
-};
-export const extensionOf = format => EXTENSIONS[format] || 'json';
+export { exportFileExtension as extensionOf } from './exportFields.js';
 
 // The formats "Export all boards" offers: WeKan's own JSON, CSV/TSV, Excel and
 // every tool format. PDF, HTML, iCalendar and the dependency graph are

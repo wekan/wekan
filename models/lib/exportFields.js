@@ -94,6 +94,20 @@ const SCOPED_FILE_FORMATS = {
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
 };
+// File extensions for the external board downloads and bulk archive entries.
+const EXPORT_FILE_EXTENSIONS = {
+  wekan: 'json', csv: 'csv', scsv: 'csv', tsv: 'tsv', trellozip: 'zip',
+  markdown: 'md', leo: 'leo', opml: 'opml', orgmode: 'org', todotxt: 'txt', taskwarrior: 'json', focalboard: 'jsonl',
+  todoist: 'csv', meistertask: 'csv', obsidian: 'md', linear: 'csv', ticktick: 'csv', clickup: 'csv', nullboard: 'nbx',
+  pivotal: 'csv', redmine: 'csv', notion: 'csv', quire: 'csv', superproductivity: 'json', vikunja: 'zip', fizzy: 'zip',
+  planner: 'xlsx', monday: 'xlsx', wrike: 'xlsx', teamwork: 'xlsx', businessmap: 'xlsx',
+  mbox: 'mbox', enex: 'enex', mattermost: 'jsonl', rocketchat: 'zip',
+  wordpress: 'xml', wordpressjson: 'json', ghost: 'json', blogger: 'xml', markdownsite: 'zip', htmlsite: 'zip',
+  sandstormprioritize: 'zip', sandstormyatl: 'zip', sandstormmutodo: 'zip', sandstormsandchat: 'zip', sandstormethercalc: 'zip', sandstormradicalecalendar: 'zip', sandstormradicalecontacts: 'zip', sandstormdavros: 'zip', sandstormhackercms: 'zip',
+  azuredevops: 'csv', mslists: 'csv', msproject: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
+};
+const exportFileExtension = format => EXPORT_FILE_EXTENSIONS[format] || 'json';
+
 // These formats need the single-board streaming download route.
 const SINGLE_BOARD_STREAMING_FORMATS = ['trellozip'];
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
@@ -175,6 +189,7 @@ export {
   SCOPED_FILE_FORMATS,
   SINGLE_BOARD_STREAMING_FORMATS,
   externalExportScope,
+  exportFileExtension,
   EXPORT_SCOPE_KEYS,
   parseExportScope,
   CARD_EXPORT_FIELDS,

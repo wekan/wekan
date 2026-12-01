@@ -1255,8 +1255,12 @@ test('Jira: the board menu exports issue fields and honors field selection', asy
   await page.locator('.js-pop-over .js-export-board').click();
   const anchor = page.locator('.js-pop-over a[href*="/export/jira?"]');
   await expect(anchor).toBeVisible();
-  const href = (await anchor.getAttribute('href')).split('?')[0];
-  const response = await page.request.get(`${href}?fields=description,dates,checklists`);
+  const downloaded = page.waitForEvent('download');
+  await anchor.click();
+  expect((await downloaded).suggestedFilename()).toMatch(/-jira\.json$/);
+  const href = new URL(await anchor.getAttribute('href'), page.url());
+  href.searchParams.set('fields', 'description,dates,checklists');
+  const response = await page.request.get(href.toString());
   expect(response.status()).toBe(200);
   const { issues } = await response.json();
   const { key, fields } = issues.find(issue => issue.fields.summary === 'Alpha Card');
@@ -1268,7 +1272,8 @@ test('Jira: the board menu exports issue fields and honors field selection', asy
   });
   expect(new Date(fields.duedate).toISOString().slice(0, 10)).toBe('2026-10-10');
   expect(fields.reporter).toBeUndefined();
-  const filtered = await page.request.get(`${href}?fields=description`);
+  href.searchParams.set('fields', 'description');
+  const filtered = await page.request.get(href.toString());
   expect(filtered.status()).toBe(200);
   const selected = (await filtered.json()).issues.find(issue => issue.key === key).fields;
   for (const name of ['timetracking', 'duedate', 'subtasks']) expect(selected).not.toHaveProperty(name);

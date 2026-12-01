@@ -114,8 +114,8 @@ template(name="exportScopeBody")
                     i.fa(class="{{icon}}")
                     | {{label}}
                 else
-                  //- The server supplies the localized, scope-aware filename.
-                  a(href="{{url}}" download)
+                  //- Server download names take precedence where supplied.
+                  a(href="{{url}}" download="{{downloadName}}")
                     i.fa(class="{{icon}}")
                     | {{label}}
 
