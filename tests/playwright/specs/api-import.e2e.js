@@ -78,6 +78,8 @@ const FETCHED = {
   ] },
   mstodo: { mstodo: true, lists: [{ id: 'l1', displayName: 'Errands', tasks: [
     { id: 't1', title: 'Buy milk', status: 'notStarted', importance: 'high', body: { content: 'Two litres', contentType: 'text' },
+      isReminderOn: true, reminderDateTime: { dateTime: '2026-10-04T08:30:00', timeZone: 'UTC' },
+      dueDateTime: { dateTime: '2026-10-05T00:00:00', timeZone: 'UTC' },
       checklistItems: [{ displayName: 'Check the fridge', isChecked: true }] },
     { id: 't2', title: 'Return books', status: 'completed', completedDateTime: { dateTime: '2026-10-01T10:00:00.0000000', timeZone: 'UTC' } },
   ] }] },
@@ -211,6 +213,8 @@ for (const [key, fetched] of Object.entries(FETCHED)) {
         expect(titles).toEqual(['Buy milk', 'Return books']);
         expect(cards.find(card => card.title === 'Return books').archived).toBe(true);
         const milk = cards.find(card => card.title === 'Buy milk');
+        expect(new Date(milk.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
+        expect(new Date(milk.dueAt).toISOString()).toBe('2026-10-05T00:00:00.000Z');
         expect(db.find('checklists', { cardId: milk._id }).map(c => c.title)).toEqual(['Steps']);
         expect(db.findOne('lists', { _id: milk.listId }).title).toBe('Errands');
       } else if (key === 'googletasks') {

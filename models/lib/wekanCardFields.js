@@ -26,9 +26,8 @@ export const COPIED = [
   'billable',
 ];
 
-// Written by models/wekanCreator.js createSubtasks, by the new parents' ids
-// (models/lib/cardParents.js parentFields).
-export const WRITTEN_ELSEWHERE = ['parentId', 'parentIds'];
+// Written by the creator's parent mapping and date conversion.
+export const WRITTEN_ELSEWHERE = ['parentId', 'parentIds', 'reminderAt'];
 
 // The card fields a WeKan import does not write, and why.
 export const NOT_COPIED = {

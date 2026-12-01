@@ -202,7 +202,11 @@ async function main() {
     assert.equal(deferred.date_due, undefined);
 
     const reasons = board.unsupported.map(u => `${u.path}: ${u.reason}`).join('\n');
-    assert.match(reasons, /\/lists\/0\/tasks\/0\/reminderDateTime: .*reminder .*2026-10-20T07:00:00\.000Z/);
+    assert.doesNotMatch(reasons, /tasks\/0\/reminder/);
+    assert.equal(first.date_reminder, '2026-10-20T07:00:00.000Z');
+    assert.equal(done.date_reminder, undefined);
+    const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+    assert.equal(planImportedTask(first).card.reminderAt.toISOString(), first.date_reminder);
     // A weekly repeat makes the card repeat now (models/lib/recurrenceMap.js), so it is not reported.
     assert.doesNotMatch(reasons, /\/lists\/0\/tasks\/0\/recurrence: /);
     assert.equal(first.recurrence, 'weekly');
@@ -211,6 +215,23 @@ async function main() {
     assert.match(reasons, /\/lists\/1\/tasks\/2: .*not an object/);
     assert.match(reasons, /\/lists\/2\/displayName: .*"Home \(2\)"/);
     assert.doesNotMatch(reasons, /tasks\/1\/reminder/, 'a reminder that is off is not reported');
+  });
+
+  await test('parse: reminders require an active flag and an unambiguous date', async () => {
+    const { parseMicrosoftTodoApi } = await import('../models/lib/mstodoApiFormat.js');
+    const raw = { mstodo: true, lists: [{ id: 'list', tasks: [
+      graphTask({ isReminderOn: true, reminderDateTime: null }),
+      graphTask({ isReminderOn: false }),
+      graphTask({ isReminderOn: true, reminderDateTime: { dateTime: '2026-10-20T08:30:00', timeZone: 'Pacific Standard Time' } }),
+    ] }] };
+    const { tasks, unsupported } = parseMicrosoftTodoApi(raw);
+    assert.deepEqual(tasks.map(task => task.date_reminder), [undefined, undefined, '2026-10-20T15:30:00.000Z']);
+    const { importedCardDates } = await import('../models/lib/importedCardDates.js');
+    assert.equal(importedCardDates({ reminderAt: tasks[2].date_reminder }).reminderAt.toISOString(),
+      '2026-10-20T15:30:00.000Z');
+    assert.equal(importedCardDates({ reminderAt: 'garbage' }).reminderAt, null);
+    assert.deepEqual(unsupported.filter(row => row.path.endsWith('/reminderDateTime')).map(row => row.path),
+      ['/lists/0/tasks/0/reminderDateTime']);
   });
 
   await test('parse: one list names the board; JSON text is read', async () => {

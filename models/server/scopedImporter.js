@@ -396,6 +396,8 @@ class ScopedImporter {
         for (const key of ['receivedAt', 'startAt', 'dueAt', 'endAt']) {
           if (card[key]) toCreate[key] = new Date(card[key]);
         }
+        const reminderAt = importedDate(card.reminderAt);
+        if (reminderAt) toCreate.reminderAt = reminderAt;
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
         if (this._externalSource && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
         if (this._externalSource === 'kanboard' && ['daily', 'weekly', 'monthly'].includes(card.recurrence)) {

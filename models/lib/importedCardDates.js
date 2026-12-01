@@ -30,7 +30,7 @@ function toValidDateOrNull(value) {
  *        export's `createCard` activity, when one exists (takes precedence,
  *        matching the importer's historical behaviour)
  * @param {Date} now fallback timestamp (the import operation's shared date)
- * @returns {{createdAt: Date, receivedAt: ?Date, startAt: ?Date, dueAt: ?Date, endAt: ?Date}}
+ * @returns {{createdAt: Date, receivedAt: ?Date, startAt: ?Date, dueAt: ?Date, endAt: ?Date, reminderAt: ?Date}}
  */
 function importedCardDates(card, activityCreatedAt, now) {
   const fallbackNow =
@@ -42,6 +42,7 @@ function importedCardDates(card, activityCreatedAt, now) {
   return {
     createdAt,
     receivedAt: toValidDateOrNull(card && card.receivedAt),
+    reminderAt: toValidDateOrNull(card && card.reminderAt),
     startAt: toValidDateOrNull(card && card.startAt),
     dueAt: toValidDateOrNull(card && card.dueAt),
     endAt: toValidDateOrNull(card && card.endAt),

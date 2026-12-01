@@ -18,8 +18,8 @@ import { windowsTimeZones } from './windowsTimeZones.js';
 // categories as labels, high importance as a red "High importance" label, a
 // status other than notStarted/completed as a label, and a completed task as
 // an archived card ended when it was completed. A daily, weekly or monthly
-// repeat makes the card repeat (models/lib/recurrenceMap.js); reminders,
-// other repeats and attachments have no WeKan place and are reported.
+// repeat makes the card repeat. Active reminders preserve their own timestamp.
+// Other repeats and attachments are reported.
 
 import { recurrenceFromMsTodo } from './recurrenceMap.js';
 
@@ -237,8 +237,9 @@ function parseTask(item, at, column, unsupported) {
 
   if (item.isReminderOn === true) {
     const when = mstodoDate(item.reminderDateTime);
-    unsupported.push({ path: `${at}/reminderDateTime`,
-      reason: `Microsoft To Do reminder of "${title}"${when ? ` at ${when}` : ''} is not imported; WeKan has no reminders` });
+    if (when) task.date_reminder = when;
+    else unsupported.push({ path: `${at}/reminderDateTime`,
+      reason: `Microsoft To Do reminder of "${title}" has no valid date` });
   }
   const recurrence = isObject(item.recurrence) ? recurrenceFromMsTodo(item.recurrence) : null;
   if (recurrence && item.status !== 'completed') task.recurrence = recurrence;

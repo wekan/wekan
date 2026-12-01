@@ -215,6 +215,7 @@ What the current code does (`models/lib/mstodoApiFormat.js`):
 | `body` | Card description, as plain text |
 | `dueDateTime` | Due date |
 | `startDateTime` | Start date |
+| `reminderDateTime` when `isReminderOn` is true | Separate timestamp in board JSON exports |
 | `createdDateTime` | Created date |
 | `completedDateTime` | End date |
 | `status: completed` | Archived card |
@@ -224,11 +225,14 @@ What the current code does (`models/lib/mstodoApiFormat.js`):
 | `checklistItems` (`displayName`, `isChecked`) | Checklist "Steps" |
 | `linkedResources` | Links in the description |
 
+Imported reminder timestamps are preserved as data. Notifications and
+List Sync for reminders still need support.
+
 ### What is not kept
 
 The import reports these on the loss report:
 
-- reminders (`isReminderOn`, `reminderDateTime`): WeKan has no reminders;
+- an enabled reminder with an invalid or missing timestamp;
 - repeats (`recurrence`): the card is imported once;
 - attachments (`hasAttachments`): they are not fetched;
 - a date that is not a date;

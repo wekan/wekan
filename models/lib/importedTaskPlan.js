@@ -193,6 +193,7 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
   const dates = {
     dueAt: task.date_due,
     startAt: task.date_started,
+    reminderAt: task.date_reminder,
     endAt: task.date_end,
     createdAt: task.date_creation,
     modifiedAt: task.date_modified,

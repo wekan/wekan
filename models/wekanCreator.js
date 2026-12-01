@@ -462,6 +462,7 @@ export class WekanCreator {
         isOvertime: card.isOvertime || false,
         receivedAt: cardDates.receivedAt,
         startAt: cardDates.startAt,
+        reminderAt: cardDates.reminderAt,
         dueAt: cardDates.dueAt,
         endAt: cardDates.endAt,
         // A Number, never null: time is added with $inc, which a stored null

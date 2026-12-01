@@ -581,6 +581,7 @@ Cards.attachSchema(
       optional: true,
       blackbox: true,
     },
+    reminderAt: { type: Date, optional: true },
     startAt: {
       /**
        * Date the card was started to be worked on
