@@ -191,7 +191,9 @@ test('#4158 wiring uses normalized LDAPS and STARTTLS modes', () => {
     __dirname, '..', 'packages', 'wekan-ldap', 'server', 'ldap.js',
   ), 'utf8');
   assert.match(source, /encryption\s*:\s*normalizeLdapEncryption\(/);
-  assert.match(source, /if \(this\.options\.encryption === 'tls'\) \{\s*url = `ldaps:\/\//);
+  assert.match(source, /ldapConnectionUrls\(this\.options\.host, this\.options\.port, this\.options\.encryption\)/);
+  const { ldapConnectionUrls } = require('../packages/wekan-ldap/server/connectionHosts');
+  assert.deepEqual(ldapConnectionUrls('directory.example', 636, 'tls'), ['ldaps://directory.example:636']);
   assert.match(source, /if \(this\.options\.encryption === 'starttls'\) \{[\s\S]*client\.startTLS/);
 });
 

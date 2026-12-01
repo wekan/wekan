@@ -36,7 +36,7 @@ Meteor.methods({
       if (ldap) {
         await ldap.disconnect();
       }
-      throw new Meteor.Error(error.message);
+      throw new Meteor.Error(error.name || error.message, error.message, ldap?.multipleHosts ? ldap.connectionAttempts : undefined);
     }
 
     // #6467/#6469: always disconnect the test connection (success or failure),
@@ -58,12 +58,14 @@ Meteor.methods({
       } catch (error) {
         // #6762: a refused certificate tells the admin what to do about it.
         const hint = ldapCertificateHint(error);
-        throw new Meteor.Error(error.name || error.message, hint ? `${error.message} ${hint}` : error.message);
+        throw new Meteor.Error(error.name || error.message, hint ? `${error.message} ${hint}` : error.message,
+          ldap.multipleHosts ? ldap.connectionAttempts : undefined);
       }
 
       return {
         message: 'Connection_success',
         params: [],
+        connectionAttempts: ldap.multipleHosts ? ldap.connectionAttempts : [],
       };
     });
   },

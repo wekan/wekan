@@ -5,6 +5,8 @@ import { Log } from 'meteor/logging';
 import { log_debug, log_info } from './logger';
 import { normalizeLdapEncryption } from './encryptionSetting';
 import { ldapCertificateHint } from './tlsCertificateHint';
+import { ldapConnectionUrls, connectToLdapHost } from './connectionHosts';
+import { anonymousSearchOptions } from './testConnectionProbe';
 import { buildUserIdFilter } from './userIdFilter';
 import {
   missingGroupLookupSettings,
@@ -208,43 +210,52 @@ export default class LDAP {
       normalizeLdapEncryption(this.constructor.settings_get('LDAP_ENCRYPTION')).warning,
     );
 
-    let url;
-    if (this.options.encryption === 'tls') {
-      url = `ldaps://${this.options.host}:${this.options.port}`;
-    } else {
-      url = `ldap://${this.options.host}:${this.options.port}`;
-    }
-
-    Log.info(`Connecting ${url}`);
-
-    const clientOptions = {
-      url,
-      timeout       : this.options.timeout,
-      connectTimeout: this.options.connect_timeout,
-      strictDN      : false,
-    };
-
-    if (this.options.encryption === 'tls') {
-      clientOptions.tlsOptions = tlsOptions;
-    }
-
-    log_debug('clientOptions', clientOptions);
-
-    // Registering LDAP accounts does not require loading the LDAP client.
+    const urls = ldapConnectionUrls(this.options.host, this.options.port, this.options.encryption);
     const { Client } = require('ldapts');
-    this.client = new Client(clientOptions);
+    this.connectionAttempts = [];
+    this.multipleHosts = urls.length > 1;
+    this.client = await connectToLdapHost(urls, async (url, multiple) => {
+      Log.info(`Connecting ${url}`);
+      const clientOptions = {
+        url,
+        timeout: this.options.timeout || (multiple ? 10000 : undefined),
+        connectTimeout: this.options.connect_timeout || (multiple ? 10000 : undefined),
+        strictDN: false,
+      };
+      if (this.options.encryption === 'tls') {
+        clientOptions.tlsOptions = tlsOptions;
+      }
 
-    if (this.options.encryption === 'starttls') {
-      // Set host parameter for tls.connect which is used by starttls. This shouldn't be needed in newer nodejs versions (e.g v5.6.0).
-      // https://github.com/RocketChat/Rocket.Chat/issues/2035
-      tlsOptions.host = this.options.host;
-
-      Log.info('Starting TLS');
-      log_debug('tlsOptions', tlsOptions);
-
-      await this.client.startTLS(tlsOptions);
-      Log.info('TLS connected');
-    }
+      const client = new Client(clientOptions);
+      try {
+        if (this.options.encryption === 'starttls') {
+          const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+          await client.startTLS({ ...tlsOptions, host });
+        } else if (multiple) {
+          // ldapts connects lazily. Probe the root DSE before any credentials
+          // are submitted. A directory can restrict anonymous root searches.
+          try {
+            await client.search('', anonymousSearchOptions());
+          } catch (error) {
+            if (!Number.isInteger(error.code) || [51, 52].includes(error.code)) throw error;
+          }
+        }
+        this.connectionAttempts.push({ url, answered: true });
+        return client;
+      } catch (error) {
+        try {
+          await client.unbind();
+        } catch (cleanupError) {
+          log_debug('Error during disconnect', cleanupError);
+        }
+        throw error;
+      }
+    }, (url, error) => {
+      this.connectionAttempts.push({ url, answered: false });
+      Log.warn(`LDAP connection failed for ${url}`);
+      const hint = ldapCertificateHint(error);
+      if (hint) Log.warn(hint);
+    });
 
     this.connected = true;
   }

@@ -133,18 +133,16 @@ Template.ldapTestConnection.events({
   // in effect, Admin Panel or environment variable.
   'click button.js-ldap-test-connection'(event, tpl) {
     tpl.result.set('...');
-    Meteor.call('ldap_test_connection', (err) => {
-      if (err) {
-        tpl.success.set(false);
-        tpl.result.set(
-          TAPi18n.__('ldap-test-connection-error', {
-            sprintf: [err.reason || err.message || ''],
-          }),
-        );
-      } else {
-        tpl.success.set(true);
-        tpl.result.set(TAPi18n.__('ldap-test-connection-success'));
-      }
+    Meteor.call('ldap_test_connection', (err, result) => {
+      const attempts = err?.details || result?.connectionAttempts;
+      const trace = Array.isArray(attempts) ? attempts.map(({ url, answered }) =>
+        `${url} ${answered ? '✓' : '✗'}`,
+      ).join(' · ') : '';
+      tpl.success.set(!err);
+      const message = err
+        ? TAPi18n.__('ldap-test-connection-error', { sprintf: [err.reason || err.message || ''] })
+        : TAPi18n.__('ldap-test-connection-success');
+      tpl.result.set([message, trace].filter(Boolean).join(' · '));
     });
   },
 });

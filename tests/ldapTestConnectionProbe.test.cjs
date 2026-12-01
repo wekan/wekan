@@ -50,7 +50,7 @@ test('the method runs the probe before it can answer success', () => {
   assert.match(src, /await ldap\.client\.search\(probe\.baseDN, anonymousSearchOptions\(\)\)/);
   // The directory's own message reaches the Admin Panel as the reason - with,
   // since #6762, what to do about a refused certificate appended to it.
-  assert.match(src, /throw new Meteor\.Error\(error\.name \|\| error\.message, hint \? `\$\{error\.message\} \$\{hint\}` : error\.message\)/);
+  assert.match(src, /throw new Meteor\.Error\(error\.name \|\| error\.message, hint \? `\$\{error\.message\} \$\{hint\}` : error\.message,/);
 });
 
 // The reported case, against the library WeKan ships: no directory listening.

@@ -8,7 +8,10 @@ LDAP_Enable: Self explanatory
 
 LDAP_Port: The port of the LDAP server
 
-LDAP_Host: The host server for the LDAP server
+LDAP_HOST: LDAP server hostname or an ordered comma-separated list such as
+`dc1.example.org,dc2.example.org`. Each host uses the configured LDAP port
+and encryption mode. WeKan tries the next server if the initial connection
+fails. The admin connection test shows which servers answered.
 
 LDAP_BaseDN: The base DN for the LDAP Tree
 

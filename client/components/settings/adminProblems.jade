@@ -24,6 +24,7 @@ template(name="adminProblems")
             +spinner
           else if isPane 'report-summary'
             +problemsSummary
+            +ldapTestConnection(diagnosticsOnly=true)
           else if isPane 'features-performance'
             +featuresPerformance
           else if isPane 'features-backup'
