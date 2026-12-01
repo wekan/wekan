@@ -109,6 +109,16 @@ function parseExportScope(query) {
   return scope;
 }
 
+// A scope sent for an external format must be supported. Rejecting invalid
+// scopes prevents a scoped request from falling back to a full-board export.
+function externalExportScope(format, query = {}) {
+  const requested = EXPORT_SCOPE_KEYS.filter(key => Object.hasOwn(query, key));
+  if (!requested.length) return {};
+  if (!SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) || requested.includes('checklistId')) return null;
+  const scope = parseExportScope(query);
+  return requested.every(key => Object.hasOwn(scope, key)) ? scope : null;
+}
+
 // WHICH SELECTION KEY EACH CSV COLUMN BELONGS TO.
 //
 // A CSV is one row per card, so the selection lands on COLUMNS: unticking
@@ -161,6 +171,7 @@ export {
   SCOPED_EXTERNAL_EXPORT_FORMATS,
   SCOPED_EXTERNAL_JSON_FORMATS,
   SCOPED_FILE_FORMATS,
+  externalExportScope,
   EXPORT_SCOPE_KEYS,
   parseExportScope,
   CARD_EXPORT_FIELDS,

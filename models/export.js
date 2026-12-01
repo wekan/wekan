@@ -3,8 +3,7 @@ import { Exporter } from './exporter';
 import { EXTERNAL_EXPORT_FORMATS } from './lib/externalExporters';
 import {
   BOARD_EXPORT_FIELD_KEYS,
-  EXPORT_SCOPE_KEYS,
-  SCOPED_EXTERNAL_EXPORT_FORMATS,
+  externalExportScope,
   parseExportFields,
   parseExportScope,
 } from './lib/exportFields';
@@ -369,17 +368,13 @@ if (Meteor.isServer) {
     const respond = async () => {
       await require('/server/lib/adminOnlyCustomFields').assertFieldExport(boardId, user?._id);
       const fields = parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS);
-      let cardSelector;
-      if (SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format)) {
-        const scope = parseExportScope(req.query);
-        const hasInvalidScope = EXPORT_SCOPE_KEYS.some(key => Object.hasOwn(req.query || {}, key) && !scope[key]);
-        if (hasInvalidScope || scope.checklistId) {
-          sendJsonResult(res, { code: 400, data: { error: 'Invalid export scope' } });
-          return;
-        }
-        const exporter = new Exporter(boardId, undefined, { scope });
-        if (exporter.hasScope()) cardSelector = await exporter._scopedCardSelector(boardId);
+      const scope = externalExportScope(format, req.query);
+      if (!scope) {
+        sendJsonResult(res, { code: 400, data: { error: 'Invalid export scope' } });
+        return;
       }
+      const exporter = new Exporter(boardId, undefined, { scope });
+      const cardSelector = exporter.hasScope() ? await exporter._scopedCardSelector(boardId) : undefined;
       // A format of independent parts is written a page of cards at a time.
       if (await require('/server/lib/renderExternalExport').streamExternalExport(res, boardId, format, fields, cardSelector)) return;
       // The bytes for this format (server/lib/renderExternalExport.js), shared

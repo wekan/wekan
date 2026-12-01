@@ -36,3 +36,23 @@ test('Kanboard and Asana exports carry comments and checklists, and the selectio
   expect(bare.comments).toBeUndefined();
   expect(bare.subtasks).toBeUndefined();
 });
+
+
+test('external export rejects unsupported scopes and honors a supported card scope', async ({ request, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const get = (format, scope) => request.get(`/api/boards/${board.boardId}/export/${format}`, {
+    params: { authToken: user.token, ...scope },
+  });
+  const scoped = await get('kanboard', { cardId: card._id });
+  expect(scoped.status()).toBe(200);
+  expect((await scoped.json()).tasks.map(task => task.title)).toEqual(['Alpha Card']);
+  for (const [format, scope] of [
+    ['asana', { cardId: card._id }],
+    ['kanboard', { checklistId: card._id }],
+    ['kanboard', { cardId: '' }],
+  ]) {
+    const rejected = await get(format, scope);
+    expect(rejected.status()).toBe(400);
+    expect(await rejected.json()).toMatchObject({ error: 'Invalid export scope' });
+  }
+});

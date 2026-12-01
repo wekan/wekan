@@ -1,4 +1,4 @@
-import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS } from '/models/lib/exportFields';
+import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, externalExportScope } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -333,7 +333,11 @@ function isBoardScope() {
 }
 
 function entryApplies(entry) {
-  if (SCOPED_EXTERNAL_EXPORT_FORMATS.includes(entry.key)) return !Template.currentData()?.checklistId;
+  if (SCOPED_EXTERNAL_EXPORT_FORMATS.includes(entry.key)) {
+    const { cardId, listId, swimlaneId, checklistId } = Template.currentData() || {};
+    const scope = Object.fromEntries(Object.entries({ cardId, listId, swimlaneId, checklistId }).filter(([, id]) => id));
+    return externalExportScope(entry.key, scope) !== null;
+  }
   return !entry.scopes || entry.scopes.includes('board') === isBoardScope();
 }
 
