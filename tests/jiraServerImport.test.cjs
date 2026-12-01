@@ -148,6 +148,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.throws(() => jiraDataCenterDescription('New text', '{noformat:borderStyle=dashed}\nold\n{noformat}', jiraWikiToMarkdown), /does not support/);
   assert.throws(() => jiraDataCenterDescription('```noformat\n{noformat}\n```', null, jiraWikiToMarkdown), /does not support/);
 
+  const forcedBreak = 'first\\\\second';
+  const forcedBreakMarkdown = 'first  \nsecond';
+  assert.equal(jiraDataCenterDescription(forcedBreakMarkdown, forcedBreak, jiraWikiToMarkdown), forcedBreak);
+  assertEquivalentDescription(forcedBreakMarkdown, jiraWikiToMarkdown(forcedBreak));
+  assert.equal(jiraDataCenterDescription('first\nsecond', null, jiraWikiToMarkdown), 'first\nsecond');
+  assert.equal(jiraCloudDescription(forcedBreakMarkdown, null).content[0].content[1].type, 'hardBreak');
+
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
   const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);
   assert.equal(wiki, 'h2. Status\n\nUse *bold*, _italic_, -old- and {{inline}}.');

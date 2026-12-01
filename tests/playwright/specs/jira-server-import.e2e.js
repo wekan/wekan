@@ -175,7 +175,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
 
 test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
   const source = { issues: [
-    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\n\n{noformat}\n  *literal log*\n{noformat}' } },
+    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat}\n  *literal log*\n{noformat}' } },
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
       content: [{ type: 'paragraph', content: [
         { type: 'text', text: 'Read ' },
@@ -201,6 +201,8 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
       if (citation) {
         await expect(cp.root.locator('cite', { hasText: 'Project handbook' })).toBeVisible();
+        const paragraph = cp.root.locator('p', { hasText: 'Continue here.' });
+        await expect(paragraph.locator('br')).toHaveCount(1);
         await expect(cp.root.locator('pre code', { hasText: '*literal log*' })).toBeVisible();
       }
     }

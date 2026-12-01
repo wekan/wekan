@@ -114,7 +114,7 @@ function inlineContent(tokens, wiki) {
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
       if (active.some(mark => ['subsup', 'underline', 'citation'].includes(mark.type))) unsupported();
-      content.push({ type: 'hardBreak' });
+      content.push({ type: wiki && token.type === 'hardbreak' ? 'wikiHardBreak' : 'hardBreak' });
     } else unsupported();
   }
   if (active.length) unsupported();
@@ -214,6 +214,7 @@ function jiraCloudDescription(markdown, previous) {
 function wikiInline(nodes, { table = false } = {}) {
   return nodes.map(node => {
     if (node.type === 'hardBreak') return '\n';
+    if (node.type === 'wikiHardBreak') return '\\\\';
     let text = node.text;
     if (table && text.includes('|')) unsupported();
     if (!node.marks?.some(mark => mark.type === 'code') && /[{}\[\]\\]/.test(text)) unsupported();

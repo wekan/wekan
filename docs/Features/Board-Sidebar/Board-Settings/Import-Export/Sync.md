@@ -214,7 +214,8 @@ field needs Jira’s wiki renderer to display formatting. WeKan supports
 paragraphs, headings, code blocks, nested lists, block quotes, horizontal rules and common inline formatting.
 Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
-string `noformat` writes back as a literal `{noformat}` block.
+string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
+line breaks write back as Jira wiki forced line breaks.
 Both formats support basic tables with a header row and one paragraph per
 cell. Cloud also supports ordered lists that start above one. Sync reports a write-back error when conversion would
 lose formatting from an existing Jira description or a WeKan edit.
