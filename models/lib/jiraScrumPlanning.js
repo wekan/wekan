@@ -112,7 +112,7 @@ const releaseId = id => `jira-version-${id}`;
 
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
-function jiraScrumPlanning(data, { estimate = null, includeProjectVersions = true } = {}) {
+function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true } = {}) {
   const issues = (Array.isArray(data) ? data : (data && data.issues) || []).filter(issue => issue && issue.key);
   const fields = jiraPlanningFields(data);
   const keys = new Set(issues.map(issue => issue.key));
@@ -134,10 +134,10 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectVersions = tru
       ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
       provenance: { system: 'jira', recordId: id } });
   };
-  if (includeProjectVersions && data?.jiraProjectVersionsUnavailable === true) {
+  if (includeProjectPlanning && data?.jiraProjectVersionsUnavailable === true) {
     lost('jiraProjectVersions', 'Jira did not allow reading project versions. Versions attached to imported issues are still included.');
   }
-  if (includeProjectVersions && Array.isArray(data?.jiraProjectVersions)) {
+  if (includeProjectPlanning && Array.isArray(data?.jiraProjectVersions)) {
     for (const version of data.jiraProjectVersions) {
       if (version && /^[1-9]\d{0,15}$/.test(String(version.id)) &&
           typeof version.name === 'string' && version.name.trim()) addRelease(version);
@@ -196,6 +196,23 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectVersions = tru
     }
     cards.push({ _id: issue.key, scrum });
   });
+  if (includeProjectPlanning && data?.jiraProjectSprintsUnavailable === true) {
+    lost('jiraProjectSprints', 'Some Jira board sprints could not be read. Sprints attached to imported issues are still included.');
+  }
+  if (includeProjectPlanning && Array.isArray(data?.jiraProjectSprints)) {
+    for (const value of data.jiraProjectSprints) {
+      const sprint = parseJiraSprint(value);
+      if (!sprint || sprints.has(sprint.id)) continue;
+      if (sprint.state === 'closed') {
+        lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" has no imported issues to reconstruct its history`);
+        continue;
+      }
+      if (sprint.state === 'active') {
+        lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
+      }
+      sprints.set(sprint.id, sprint);
+    }
+  }
   // Rank: LexoRank strings order lexicographically.
   ranks.sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : a.index - b.index))
     .forEach(({ index }, i) => { cards[index].scrum.backlogRank = i + 1; });

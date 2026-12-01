@@ -67,7 +67,7 @@ export class JiraCreator {
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
     this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
-    this.includeProjectVersions = !data?.importFields?.length || data.importFields.includes('scrum');
+    this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
@@ -470,7 +470,7 @@ export class JiraCreator {
     try {
       this.planning = jiraScrumPlanning(board, { estimate: this.estimateMapping
         ? { sourceId: 'jira-estimate', unit: this.estimateMapping.estimateUnit, mapping: this.estimateMapping } : null,
-      includeProjectVersions: this.includeProjectVersions });
+      includeProjectPlanning: this.includeProjectPlanning });
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     if (Meteor.isServer && this.includeVoters && this.membersMode !== 'me') {

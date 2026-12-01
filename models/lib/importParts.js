@@ -72,6 +72,8 @@ function pruneImportDocument(doc, fields, source) {
   if (!wanted.has('scrum')) {
     delete doc.jiraProjectVersions;
     delete doc.jiraProjectVersionsUnavailable;
+    delete doc.jiraProjectSprints;
+    delete doc.jiraProjectSprintsUnavailable;
   }
   // Jira time tracking is nested in issues rather than top-level customFields.
   // Prune both supported representations so fallback fields cannot restore a

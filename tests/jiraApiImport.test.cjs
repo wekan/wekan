@@ -293,6 +293,7 @@ test('Jira project versions include releases with no issue assignments when Scru
     let denied = false;
     const request = async url => {
       const { pathname } = new URL(url);
+      if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
       if (pathname.endsWith('/versions')) {
         assert.ok(pathname.endsWith(`/rest/api/${cloud ? 3 : 2}/project/DEMO/versions`));
         versionRequests += 1;
@@ -342,4 +343,34 @@ test('Jira imports component names independently of issue assignments when Label
     denied = true;
     assert.equal((await client.fetch(credentials, 'DEMO', request, ['labels'])).jiraProjectComponentsUnavailable, true);
   }
+});
+
+test('Jira Scrum import reads owned sprints across Agile pages and reports missing history', async () => {
+  const client = await import('../models/lib/apiImport/jira.js');
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const credentials = { url: 'https://jira.example.test/jira', token: 'test' };
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    const startAt = Number(searchParams.get('startAt'));
+    if (pathname.endsWith('/versions')) return [];
+    if (pathname.endsWith('/board')) {
+      assert.equal(searchParams.get('projectKeyOrId'), 'DEMO');
+      assert.equal(searchParams.get('type'), 'scrum');
+      return { startAt, isLast: startAt === 1, values: [{ id: startAt + 1 }] };
+    }
+    if (pathname.endsWith('/board/2/sprint')) throw Object.assign(new Error('Forbidden'), { status: 403 });
+    if (pathname.endsWith('/board/1/sprint')) {
+      return { startAt, isLast: startAt === 2, values: startAt === 0
+        ? [{ id: 21, originBoardId: 1, name: 'Unassigned future', state: 'future' },
+          { id: 22, originBoardId: 99, name: 'Foreign sprint', state: 'future' }]
+        : [{ id: 23, originBoardId: 1, name: 'Closed without issues', state: 'closed' }] };
+    }
+    return { startAt: 0, total: 0, issues: [] };
+  };
+  const document = await client.fetch(credentials, 'DEMO', request, ['scrum']);
+  assert.deepEqual(document.jiraProjectSprints.map(sprint => sprint.id), [21, 23]);
+  const { transfer, losses } = jiraScrumPlanning(document);
+  assert.deepEqual(transfer.sprints.map(({ name, state }) => [name, state]), [['Unassigned future', 'planned']]);
+  assert.deepEqual(losses.map(loss => loss.path), ['jiraProjectSprints', 'sprint/23']);
+  assert.equal(jiraScrumPlanning(document, { includeProjectPlanning: false }).transfer, null);
 });

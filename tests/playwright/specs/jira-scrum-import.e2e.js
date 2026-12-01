@@ -149,3 +149,26 @@ test('Jira unassigned component labels survive board import and JSON export', as
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira unassigned future sprint imports as a planned board sprint', async ({ loggedInPage: page }) => {
+  const source = { board: { name: 'Jira board sprints' },
+    jiraProjectSprints: [
+      { id: 41, name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
+      { id: 42, name: 'Closed without imported history', state: 'closed' },
+    ],
+    issues: [{ key: 'SPRINT-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
+  };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['scrum'] }, 'jira'), source);
+  try {
+    expect(db.find('scrumSprints', { boardId })).toMatchObject([
+      { name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'planned',
+        provenance: { system: 'jira', recordId: '41' } },
+    ]);
+    const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
+    expect(JSON.stringify(report)).toContain('has no imported issues to reconstruct its history');
+  } finally {
+    db.deleteMany('scrumSprints', { boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

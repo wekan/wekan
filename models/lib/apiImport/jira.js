@@ -163,6 +163,41 @@ export async function readJiraSyncComments(get, version, projectKey, result, exp
   return { ...result, issues, commentProjectType: project.projectTypeKey };
 }
 
+async function agilePages(get, path, parameters) {
+  const rows = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const query = new URLSearchParams({ ...parameters, startAt: String(rows.length), maxResults: '100' });
+    const result = await readOptionalIssueDetail(get, `${path}?${query}`);
+    if (result === undefined) return null;
+    if (!Array.isArray(result?.values) || result.startAt !== rows.length ||
+        rows.length + result.values.length > MAX_ISSUES) throw new Error('Invalid Jira Agile page');
+    rows.push(...result.values);
+    if (result.isLast === true || rows.length === result.total) return rows;
+    if (!result.values.length) break;
+  }
+  throw new Error('Incomplete Jira Agile pagination');
+}
+
+async function projectSprints(get, projectKey) {
+  const boards = await agilePages(get, '/rest/agile/1.0/board', { projectKeyOrId: projectKey, type: 'scrum' });
+  if (boards === null) return { jiraProjectSprintsUnavailable: true };
+  const sprints = new Map();
+  let unavailable = false;
+  const boardIds = new Set(boards.map(board => board?.id));
+  for (const id of boardIds) {
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid Jira Agile board ID');
+    const page = await agilePages(get, `/rest/agile/1.0/board/${id}/sprint`, {});
+    if (page === null) { unavailable = true; continue; }
+    for (const sprint of page) {
+      // Jira boards can display sprints owned by other boards.
+      if (sprint?.originBoardId !== id || !Number.isSafeInteger(sprint.id) || sprint.id < 1) continue;
+      sprints.set(sprint.id, sprint);
+      if (sprints.size > MAX_ISSUES) throw new Error('Jira project sprint limit exceeded');
+    }
+  }
+  return { jiraProjectSprints: [...sprints.values()], ...(unavailable ? { jiraProjectSprintsUnavailable: true } : {}) };
+}
+
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
   const includeHistory = fields?.includes('comments');
   const includeComments = !fields?.length || fields.includes('comments');
@@ -211,6 +246,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (!Array.isArray(versions) || versions.length > MAX_ISSUES) throw new Error('Invalid Jira project versions');
       projectPlanning = { jiraProjectVersions: versions };
     }
+    Object.assign(projectPlanning, await projectSprints(get, projectKey));
   }
   let projectLabels = {};
   if (fields?.includes('labels')) {
