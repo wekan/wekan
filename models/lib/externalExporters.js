@@ -1,3 +1,4 @@
+import { openProjectChoicePath } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
@@ -202,6 +203,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }));
     const customFields = Object.create(null);
     const customFieldTypes = Object.create(null);
+    const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       const value = field.trueValue;
       if (value === undefined || value === null || value === '') continue;
@@ -211,8 +213,15 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       if (format === 'openproject' && type === 'dropdownMultiSelect' && Array.isArray(field.value)) {
         // Keep each choice intact, including names containing commas.
-        const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item.name]));
-        customFields[name] = field.value.map(id => options.get(id) ?? id);
+        const options = new Map((settings?.dropdownItems || []).map(item => [item._id, item]));
+        const links = field.value.map(id => {
+          const option = options.get(id);
+          const href = openProjectChoicePath(option?.openProjectHref);
+          return { title: option?.name ?? id,
+            ...(href && (!href.startsWith('/api/v3/users/') || (!anonymized && want('people'))) ? { href } : {}) };
+        });
+        customFields[name] = links.map(link => link.title);
+        if (links.some(link => link.href)) openProjectChoiceLinks[name] = links;
       } else {
         customFields[name] = value;
       }
@@ -284,6 +293,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       } } : {}),
       ...(Object.keys(customFields).length ? { customFields } : {}),
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
+      ...(Object.keys(openProjectChoiceLinks).length ? { openProjectChoiceLinks } : {}),
     };
   });
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector

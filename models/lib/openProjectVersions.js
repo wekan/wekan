@@ -21,4 +21,10 @@ function openProjectEmbeddedVersions(workPackage) {
   return legacy && !versions.some(version => String(version?.id) === String(legacy.id)) ? [...versions, legacy] : versions;
 }
 
-module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions };
+function openProjectChoicePath(href) {
+  if (typeof href !== 'string') return undefined;
+  return /(?:^|\/)api\/v3\/(?:users|versions|custom_options)\/[1-9]\d{0,15}\/?$/
+    .exec(href)?.[0].replace(/^api/, '/api').replace(/\/$/, '');
+}
+
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath };

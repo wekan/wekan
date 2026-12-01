@@ -522,7 +522,7 @@ export const formatters = {
             const key = fieldKeys.get(name);
             const type = fieldTypes.get(name);
             if (type === 'dropdown') customLinks[key] = { title: value };
-            else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = value.map(title => ({ title }));
+            else if (type === 'dropdownMultiSelect' && Array.isArray(value)) customLinks[key] = i.openProjectChoiceLinks?.[name] || value.map(title => ({ title }));
             else customValues[key] = value;
           }
           return {

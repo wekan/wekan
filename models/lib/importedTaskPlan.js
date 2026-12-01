@@ -1,3 +1,4 @@
+import { openProjectChoicePath } from './openProjectVersions.js';
 'use strict';
 
 // What KanboardCreator writes for one normalized task, decided without a
@@ -315,7 +316,7 @@ export function planImportedCustomFields(tasks) {
       values.get(name).push(value);
       const hint = task.custom_field_types?.[rawName];
       if (!fieldHints.has(name)) fieldHints.set(name, []);
-      fieldHints.get(name).push({ hint, rawValue });
+      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName] });
     }
   });
   const fields = [...values.entries()].map(([name, list]) => {
@@ -328,7 +329,18 @@ export function planImportedCustomFields(tasks) {
       hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :
         Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string')))) {
       const choices = [...new Set(hints.flatMap(({ rawValue }) => rawValue))].filter(Boolean);
-      return { name, type, settings: { dropdownItems: choices.map((name, index) => ({ _id: String(index + 1), name })) } };
+      const links = new Map();
+      for (const { choiceLinks } of hints) {
+        for (const choice of Array.isArray(choiceLinks) ? choiceLinks : []) {
+          const title = choice?.title;
+          if (typeof title !== 'string') continue;
+          const path = openProjectChoicePath(choice.href);
+          links.set(title, links.has(title) && links.get(title) !== path ? undefined : path);
+        }
+      }
+      return { name, type, settings: { dropdownItems: choices.map((name, index) => ({
+        _id: String(index + 1), name, ...(links.get(name) ? { openProjectHref: links.get(name) } : {}),
+      })) } };
     }
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
       : list.every(v => typeof v === 'boolean') ? 'checkbox' : 'text' };

@@ -71,6 +71,7 @@ CustomFields.attachSchema(
            */
           type: String,
         },
+        openProjectHref: { type: String, optional: true, regEx: /^\/api\/v3\/(?:users|versions|custom_options)\/[1-9]\d{0,15}$/ },
         name: {
           /**
            * name of the drop down item

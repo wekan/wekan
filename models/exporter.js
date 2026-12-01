@@ -17,6 +17,16 @@ import { TAPi18n } from '/imports/i18n';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { add, format, now } from '/imports/lib/dateUtils';
 
+function stripOpenProjectUserReferences(field) {
+  if (!Array.isArray(field.settings?.dropdownItems)) return field;
+  const dropdownItems = field.settings.dropdownItems.map(item => {
+    if (typeof item?.openProjectHref !== 'string' || !item.openProjectHref.startsWith('/api/v3/users/')) return item;
+    const { openProjectHref, ...option } = item;
+    return option;
+  });
+  return { ...field, settings: { ...field.settings, dropdownItems } };
+}
+
 //const stringify = require('csv-stringify');
 
 //const stringify = require('csv-stringify');
@@ -456,6 +466,7 @@ export class Exporter {
       const map = buildUserAnonymizationMap(result.users, word);
       result.users.forEach(u => anonymizeUserDoc(u, map));
       anonymizeBoardTextInPlace(result, map.byUsername);
+      result.customFields = result.customFields.map(stripOpenProjectUserReferences);
     }
     return require('/server/lib/secureTransfer').secureTransfer(result, {
       direction: 'export', source: 'export:wekan-json',
@@ -682,7 +693,9 @@ export class Exporter {
     });
     await streamArray('customFields', customFieldsRaw,
       this.hasField('custom-fields') ? { boardIds: boardId } : { _id: '__none__' },
-      { projection: { boardIds: 0 } });
+      { projection: { boardIds: 0 } }, d => {
+        if (security.anonymizeExportUsers) Object.assign(d, stripOpenProjectUserReferences(d));
+      });
 
     // Cards (non-linked, like build()) — collect ids + userIds as we go, and
     // (when anonymizing) rewrite @mentions + requestedBy/assignedBy in each card.
