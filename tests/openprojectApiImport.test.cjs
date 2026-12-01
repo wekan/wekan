@@ -747,3 +747,17 @@ test('OpenProject hierarchy selections distinguish explicit clears from absent o
   assert.deepEqual(parseOpenProject(doc).tasks.map(task => task.openProjectHierarchySelections?.Components),
     [[self(1).href, self(2).href], [], undefined, undefined]);
 });
+
+test('OpenProject display identifiers round-trip separately from work package identity', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const input = { _embedded: { elements: [{ id: 17, subject: 'Moved task', displayId: 'NEW-017' }] } };
+  const task = parseOpenProject(input).tasks[0];
+  assert.equal(task.externalId, '17');
+  assert.equal(task.custom_fields['OpenProject work package identifier'], 'NEW-017');
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: 'card', title: 'Moved task', customFields: task.custom_fields },
+  ] });
+  assert.equal(output._embedded.elements[0].displayId, 'NEW-017');
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject work package identifier'], 'NEW-017');
+});

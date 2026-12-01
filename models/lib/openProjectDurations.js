@@ -53,6 +53,9 @@ function validOpenProjectUpdatedAt(value) {
 const OPENPROJECT_TEXT_FIELDS = {
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
   updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectUpdatedAt },
+  displayId: { name: 'OpenProject work package identifier',
+    valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
+      value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
 };
 
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';

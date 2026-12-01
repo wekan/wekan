@@ -232,3 +232,15 @@ test('Jira time estimates remain readable when their mapping is restricted for w
   assert.equal(time.addSyncTimeEstimates([{ externalId: 'A' }],
     { issues: [{ key: 'A', fields: { timeoriginalestimate: 5400 } }] }, restricted)[0].originalEstimate, 1.5);
 });
+
+test('OpenProject display identifiers remain text and do not replace the stable task ID', () => {
+  const mappings = time.syncTimeMappings({ type: 'openproject', fields: ['displayId'] }, [
+    { _id: 'identifier', name: 'OpenProject work package identifier', type: 'text' },
+  ]);
+  const parse = row => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...row }] } }, mappings)[0];
+  assert.deepEqual(parse({ displayId: 'MOVED-005' }), { externalId: '5', displayId: 'MOVED-005' });
+  assert.equal(parse({ displayId: null }).displayId, null);
+  assert.equal(parse({}).displayId, undefined);
+  assert.throws(() => parse({ displayId: 5 }), /Invalid OpenProject work package identifier/);
+});
