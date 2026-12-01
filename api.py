@@ -2043,7 +2043,7 @@ TEXT_IMPORT_SOURCES = {'markdown', 'todotxt', 'taskwarrior', 'focalboard', 'todo
                        'azuredevops', 'mslists', 'msproject', 'wordpress', 'blogger'}
 
 def import_document(source, filepath):
-    import base64, csv, io, os
+    import base64, csv, io, os, re
     ext = os.path.splitext(filepath)[1].lower()
     if source in EXCEL_IMPORT_SOURCES or (source == 'plane' and ext == '.xlsx'):
         with open(filepath, 'rb') as f:
@@ -2062,7 +2062,8 @@ def import_document(source, filepath):
         quoted = False
         commas = semicolons = 0
         delimiter = ','
-        for char in text:
+        records = re.sub(r'^(?:[ \t]*(?:\r\n|\n|\r))+', '', text)
+        for char in records:
             if char == '"':
                 quoted = not quoted
             if quoted:
@@ -2078,7 +2079,8 @@ def import_document(source, filepath):
                 semicolons += 1
         if delimiter != '\t' and semicolons > commas:
             delimiter = ';'
-        return [row for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
+        return [row for row in csv.reader(io.StringIO(records), delimiter=delimiter)
+                if any(cell.strip() for cell in row)]
     if source in TEXT_IMPORT_SOURCES:
         return text
     return json.loads(text)

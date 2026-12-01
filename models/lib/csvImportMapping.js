@@ -81,7 +81,8 @@ export function csvSeparatorOf(text) {
   let quoted = false;
   let commas = 0;
   let semicolons = 0;
-  for (const char of String(text ?? '')) {
+  const records = String(text ?? '').replace(/^(?:\uFEFF)?(?:[ \t]*(?:\r\n|\n|\r))+/, '');
+  for (const char of records) {
     if (char === '"') quoted = !quoted;
     if (quoted) continue;
     if (char === '\n' || char === '\r') break;

@@ -155,6 +155,9 @@ async function main() {
     assert.equal(m.csvSeparatorOf('Title\tList\nA, b\tDoing'), '\t');
     assert.equal(m.csvSeparatorOf('Title;List\nA;B'), ';');
     assert.equal(m.csvSeparatorOf('Title,List'), ',');
+    assert.equal(m.csvSeparatorOf('\uFEFF\r\n \t\r\nTitle;List\r\nA;B'), ';');
+    assert.equal(m.csvSeparatorOf('\nTitle\tList\nA\tB'), '\t');
+    assert.equal(m.csvSeparatorOf('\tTitle\nA\tB'), '\t');
     assert.equal(m.csvSeparatorOf('"Title, notes, details";List\nA;B'), ';');
     assert.equal(m.csvSeparatorOf('"Title\twith ""quotes""",List\nA,B'), ',');
     assert.equal(m.csvSeparatorOf('"Title\nwith notes, details"\tList\nA\tB'), '\t');
