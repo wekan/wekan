@@ -120,6 +120,8 @@ WeKan keeps local option IDs and display labels. Matching card fields
 follow explicit OpenProject selections and clears. Missing or unmatched
 choices leave the card value in place.
 [Selection sync](https://github.com/wekan/wekan/commit/dd31661fb033570d1fe382ef703a8831f99e6717).
+Preview shows cards that will receive or clear those selections.
+[Preview hierarchy selections](https://github.com/wekan/wekan/commit/2c41ba8541786244279284aea252bcff39ea6b5d).
 
 </details>
 
