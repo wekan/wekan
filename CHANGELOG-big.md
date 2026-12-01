@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d7a4c8b66e9fe49300e41e5e01572fcd67a9ea53">Write OpenProject progress when the schema allows edits</a>. Thanks to xet7.</summary>
+
+With write-back enabled, send whole percentages from the mapped
+Progress field when OpenProject reports the work package field writable.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b826b3b5ed1eab81d7e524943413fe1db2049e2b">Write OpenProject scheduled duration through List Sync</a>. Thanks to xet7.</summary>
 
 With write-back enabled, send whole-day scheduled durations from the
