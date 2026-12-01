@@ -40,6 +40,7 @@ export const NOT_COPIED = {
   jiraLabelBaseline: 'last confirmed Jira label mirror used for write-back',
   syncIssueState: 'external sync bookkeeping',
   syncLastSource: 'external sync bookkeeping',
+  syncTodoistOccurrence: 'last confirmed Todoist occurrence for write-back',
   syncClosedByWeKan: 'external sync bookkeeping',
   syncExternalId: 'external sync bookkeeping',
   syncParentId: 'external sync bookkeeping',

@@ -191,3 +191,90 @@ test('Todoist Sync dates map deadlines and preserve floating calendar dates', ()
   Object.assign(raw.tasks[0], { deadline: null, due: { date: '2028-02-30' } });
   assert.throws(() => addTodoistSyncDates(raw, tasks, fields), /invalid scheduled date/);
 });
+
+test('recurring completion uses the same Todoist command UUID after a lost response', async () => {
+  const { completeRecurringOccurrence } = await import('../models/lib/apiImport/todoistapi.js');
+  const commandId = 'c5888360-96b1-46be-aaac-b49b1135feab';
+  const occurrence = '2026-12-01T10:00:00';
+  const task = { id: 'Task1', project_id: 'P1', checked: false, due: { datetime: occurrence, is_recurring: true } };
+  const commands = [];
+  let reserved = false;
+  const options = {
+    id: task.id, projectId: task.project_id, occurrence, commandId,
+    credentials: { token: 'fixture' },
+    assertCurrent: async () => { reserved = true; },
+    request: async (url, options) => {
+      if (options.method === 'GET') return task;
+      assert.equal(url, 'https://api.todoist.com/api/v1/sync');
+      assert.equal(reserved, true);
+      reserved = false;
+      commands.push(JSON.parse(options.body.get('commands')));
+      if (commands.length === 1) throw new Error('lost response');
+      return { sync_status: { [commandId]: 'ok' } };
+    },
+  };
+  await assert.rejects(completeRecurringOccurrence(options), /lost response/);
+  assert.equal(await completeRecurringOccurrence(options), true);
+  assert.deepEqual(commands, Array.from({ length: 2 }, () => [
+    { type: 'item_close', uuid: commandId, args: { id: task.id } },
+  ]));
+  task.due.datetime = '2026-12-02T10:00:00';
+  assert.equal(await completeRecurringOccurrence(options), false);
+  assert.equal(commands.length, 2);
+  task.project_id = 'other';
+  await assert.rejects(completeRecurringOccurrence(options), /selected task state/);
+});
+
+test('Todoist List Sync completes the recorded occurrence then restores the card for the next one', async () => {
+  const { recurringOccurrence, completeRecurringOccurrence } = await import('../models/lib/apiImport/todoistapi.js');
+  const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const since = new Date('2026-11-30T00:00:00Z');
+  const card = { _id: 'card', syncExternalId: 'Task1', archived: false };
+  const task = { id: 'Task1', project_id: 'P1', checked: false, due: { is_recurring: true, date: '2026-12-01' } };
+  const raw = { tasks: [task] };
+  const commands = [];
+  const Cards = {
+    find: () => ({ fetchAsync: async () => [card] }),
+    findOneAsync: async () => card,
+    updateAsync: async (selector, modifier) => {
+      Object.assign(card, modifier.$set);
+      for (const key of Object.keys(modifier.$unset || {})) delete card[key];
+      return 1;
+    },
+  };
+  const request = async (url, options) => {
+    if (options.method === 'GET') return task;
+    const [command] = JSON.parse(options.body.get('commands'));
+    commands.push(command);
+    task.due.date = '2026-12-02';
+    return { sync_status: { [command.uuid]: 'ok' } };
+  };
+  const options = { list: { boardId: 'board', _id: 'list' }, sourceKey: 'key',
+    source: { type: 'todoistapi', projectKey: 'P1', writeBack: true, writeBackSince: since, todoistStateSince: since },
+    credential: { token: 'fixture' }, request, assertCurrent: async () => {} };
+  const read = path => fs.readFileSync(require.resolve(path), 'utf8');
+  const reader = vm.runInNewContext(`(async function syncTodoistOccurrences${read('../server/lib/listSyncTodoistOccurrences.js')
+    .split('export async function syncTodoistOccurrences')[1]})`,
+  { Cards, recurringOccurrence, exactFieldSelector });
+  const writer = vm.runInNewContext(`(async function writeBackToTodoist${read('../server/lib/listSyncWriteBack.js')
+    .split('export async function writeBackToTodoist')[1].split('export async function')[0]})`, {
+    Cards, recurringOccurrence, completeRecurringOccurrence, exactFieldSelector,
+    createHash: require('node:crypto').createHash, MAX_WRITES_PER_RUN: 50, isSandstormServer: () => false,
+    fetchTodoist: async () => raw, parseTodoistApi: () => ({ tasks: [{ externalId: task.id }] }),
+    planTodoistTextWriteBack: () => [], todoistDiscussionId: () => 'discussion',
+  });
+  await reader({ ...options, sourceTasks: raw.tasks });
+  assert.equal(card.syncTodoistOccurrence.date, '2026-12-01');
+  card.archived = true;
+  card.archivedAt = new Date('2026-12-01T10:00:00Z');
+  await writer(options);
+  await writer(options);
+  assert.equal(commands.length, 1);
+  assert.equal(commands[0].type, 'item_close');
+  await reader({ ...options, sourceTasks: raw.tasks });
+  assert.equal(card.archived, false);
+  assert.equal(card.archivedAt, undefined);
+  assert.equal(card.syncTodoistOccurrence.date, '2026-12-02');
+});

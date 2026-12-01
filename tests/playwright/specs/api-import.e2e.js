@@ -134,6 +134,7 @@ for (const [service, type, projectKey, field] of [
       const saved = db.findOne('lists', { _id: list._id });
       expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels', 'reminderDate'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])]);
       if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
+      if (type === 'todoistapi') expect(saved.syncSource.todoistStateSince).toBeTruthy();
       if (type === 'mstodo') {
         expect(saved.syncSource.writeBack).toBe(true);
         expect(saved.syncSource.msTodoLabelWriteBackSince).toBeTruthy();

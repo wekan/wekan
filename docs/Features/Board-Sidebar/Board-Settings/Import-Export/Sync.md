@@ -127,8 +127,12 @@ With **Comments** selected, new WeKan comments also go to the matching
 task or project. Todoist's command ID prevents duplicates if a reply is
 lost. An unconfirmed send older than 14 days is reported for review.
 The separate **WeKan → Todoist (Archive card, Restore)** option sends
-new local archive and restore actions. Completing a recurring task or a
-task with active subtasks must be done in Todoist.
+new local archive and restore actions. Run Sync with that option enabled
+before archiving a recurring task so WeKan records its current occurrence.
+Archiving then completes that occurrence. When Todoist reports the next
+occurrence, WeKan restores the card. If the scheduled occurrence changed
+upstream before the completion, the new occurrence stays open. Tasks
+with active subtasks must be completed in Todoist.
 
 For Google Tasks, **WeKan → Google Tasks** writes back selected title
 and description changes on active tasks. Use an OAuth token with the

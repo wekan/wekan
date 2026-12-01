@@ -11,7 +11,7 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // the plan read it. A write that GitLab took but WeKan could not record is
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
-import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed } from '/models/lib/apiImport/todoistapi';
+import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed, completeRecurringOccurrence, recurringOccurrence } from '/models/lib/apiImport/todoistapi';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
@@ -106,7 +106,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   const taskIds = tasks.map(task => task.externalId);
   const cards = await Cards.find({ ...scope, $or: [{ syncExternalId: { $in: [...taskIds, discussionId] } }, { syncClosedByWeKan: true }] },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1,
-      syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1 } }).fetchAsync();
+      syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
   const textWrites = planTodoistTextWriteBack({ tasks, cards, fields: source.fields });
   for (const { card, body } of textWrites) {
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
@@ -132,9 +132,32 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
     const id = card.syncExternalId;
     if (!id || id === discussionId) continue;
     const task = active.get(id);
-    const close = card.archived === true && !!task && card.archivedAt >= stateSince &&
-      card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime() &&
-      !task.due?.is_recurring && !parents.has(id);
+    const localClose = card.archived === true && card.archivedAt >= stateSince &&
+      card.archivedAt?.getTime() !== card.syncArchivedFromSourceAt?.getTime();
+    const occurrence = card.syncTodoistOccurrence;
+    if (localClose && !parents.has(id) && occurrence?.since?.getTime() === stateSince.getTime() &&
+        recurringOccurrence(task) === occurrence.date) {
+      const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
+        ['syncExternalId', 'archived', 'archivedAt', 'syncArchivedFromSourceAt', 'syncTodoistOccurrence']) };
+      // The archived timestamp marks this particular user action. The UUID
+      // remains stable across retries, even after a lost response.
+      const hex = createHash('sha256').update(JSON.stringify([
+        'todoist-recurring-close', sourceKey, card._id, card.archivedAt, occurrence.date,
+      ])).digest('hex');
+      const commandId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+      await completeRecurringOccurrence({ credentials: credential, request, id, projectId,
+        occurrence: occurrence.date, commandId, assertCurrent: async () => {
+          await assertCurrent();
+          if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) {
+            throw new Error('Sync card changed while completing a Todoist occurrence.');
+          }
+          await assertCurrent();
+        },
+      });
+      writes += 1;
+      continue;
+    }
+    const close = localClose && !!task && !task.due?.is_recurring && !parents.has(id) && !occurrence;
     const reopen = card.archived !== true && card.syncClosedByWeKan === true;
     if (!close && !reopen) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,

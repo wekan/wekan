@@ -58,6 +58,7 @@ import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
+import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
 // Empty/whitespace source text is a real comparison baseline. Keep schema
 // validation and hooks, but do not clean these values into missing/trimmed data.
@@ -150,6 +151,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   let openProjectEntries;
   let jiraVoterSnapshots;
+  let todoistOccurrenceTasks;
   const jiraLabelSnapshots = new Map();
   const msTodoLabelSnapshots = new Map();
   try {
@@ -221,6 +223,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       parsed.tasks = addJiraSyncDependencies(raw.issues, parsed.tasks);
     }
     if (source.type === 'todoistapi') {
+      if (source.writeBack && source.todoistStateSince) todoistOccurrenceTasks = raw.tasks;
       const { addTodoistSyncDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addTodoistSyncDates(raw, parsed.tasks, source.fields);
     }
@@ -625,6 +628,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'Jira voters did not finish; the next Sync tries again.']);
     }
+    if (todoistOccurrenceTasks) steps.push(['todoistOccurrencesUpdated',
+      ({ list, sourceKey, assertCurrent }) => syncTodoistOccurrences({
+        list, sourceKey, source, sourceTasks: todoistOccurrenceTasks, assertCurrent,
+      }), 'Todoist occurrences did not finish; the next Sync tries again.']);
     if (dependencies) steps.push(['dependenciesUpdated', syncDependencies, 'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks) steps.push(['subtasksUpdated', syncSubtasks, 'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     for (const [field, run, error] of steps) {

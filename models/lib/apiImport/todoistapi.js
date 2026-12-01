@@ -143,14 +143,18 @@ export async function updateTask(credentials, id, projectId, request, body) {
   return task;
 }
 
-export async function addComment(credentials, request, commandId, target, content) {
+async function sendSyncCommand(credentials, request, command) {
   const token = credentials?.token?.trim();
   if (!token) throw new Error('A Todoist API token is required');
-  const command = { type: 'note_add', uuid: commandId, temp_id: commandId, args: { ...target, content } };
-  const result = await request(`${API}/sync`, {
+  return request(`${API}/sync`, {
     method: 'POST', headers: { Authorization: `Bearer ${token}` },
     body: new URLSearchParams({ commands: JSON.stringify([command]) }),
   });
+}
+
+export async function addComment(credentials, request, commandId, target, content) {
+  const command = { type: 'note_add', uuid: commandId, temp_id: commandId, args: { ...target, content } };
+  const result = await sendSyncCommand(credentials, request, command);
   const id = result?.temp_id_mapping?.[commandId];
   if (result?.sync_status?.[commandId] !== 'ok' || typeof id !== 'string' || !id) {
     throw new Error('Todoist did not confirm the comment');
@@ -180,4 +184,34 @@ export async function setTaskClosed(credentials, id, projectId, request, closed,
   await request(`${API}/tasks/${id}/${closed ? 'close' : 'reopen'}`, {
     method: 'POST', headers: { Authorization: `Bearer ${credentials.token.trim()}` },
   });
+}
+
+
+export function recurringOccurrence(task) {
+  const date = task?.due?.datetime || task?.due?.date;
+  return task?.checked === false && task.due?.is_recurring === true && typeof date === 'string' && date
+    ? date : undefined;
+}
+
+// Todoist derives the next occurrence from its own recurrence rule. The
+// caller must reuse the same UUID when retrying an unconfirmed completion.
+export async function completeRecurringOccurrence({
+  credentials, request, id, projectId, occurrence, commandId, assertCurrent,
+}) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]+$/.test(id)) throw new Error('Invalid Todoist task ID');
+  if (typeof commandId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(commandId)) {
+    throw new Error('Invalid Todoist command UUID');
+  }
+  if (typeof occurrence !== 'string' || !occurrence) throw new Error('Missing Todoist recurring occurrence');
+  const task = await get(credentials, request, `/tasks/${id}`);
+  if (task?.id !== id || task.project_id !== projectId || task.is_deleted || typeof task.checked !== 'boolean') {
+    throw new Error('Todoist did not return the selected task state');
+  }
+  if (recurringOccurrence(task) !== occurrence) return false;
+  await assertCurrent();
+  const result = await sendSyncCommand(credentials, request, {
+    type: 'item_close', uuid: commandId, args: { id },
+  });
+  if (result?.sync_status?.[commandId] !== 'ok') throw new Error('Todoist did not confirm the recurring completion');
+  return true;
 }
