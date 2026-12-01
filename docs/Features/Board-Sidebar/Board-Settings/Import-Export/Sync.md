@@ -53,6 +53,13 @@ removals made after the first successful label pull. Sync sends individual
 changes and preserves other labels already in Jira. Disabling and
 re-enabling the field starts with a fresh pull.
 
+For Jira Service Management, select **Comments**, enable write-back, then
+enable **WeKan → Jira Service Management (Comments · Public)**. New
+top-level WeKan comments on eligible customer requests become public replies
+visible to the request participants. Comments written before activation stay
+in WeKan. If delivery is unconfirmed, check the Jira request before
+sending the comment again.
+
 For Jira, select **Jira · Show who voted what** to display mapped active board
 members under Voting on each synced card. Cloud matches visible Jira email
 addresses to verified WeKan addresses. Data Center can also match usernames.

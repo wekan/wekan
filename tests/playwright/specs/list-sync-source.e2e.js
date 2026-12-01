@@ -13,6 +13,7 @@ let jiraVoteCount;
 let jiraVoters;
 let jiraCommentPosts, failJiraCommentPost;
 let jiraLabelWriteFixture;
+let jiraServicePosts;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -305,6 +306,28 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt, total: jiraComments.length, comments }));
       return;
     }
+    if (jiraServicePosts && url.pathname === '/rest/api/2/issue/903') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        id: '903', key: 'DESK-1', fields: { project: { key: 'DESK' }, security: null },
+      }));
+      return;
+    }
+    if (jiraServicePosts && url.pathname === '/rest/servicedeskapi/request/903') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ issueId: '903', issueKey: 'DESK-1' }));
+      return;
+    }
+    if (jiraServicePosts && req.method === 'POST' && url.pathname === '/rest/servicedeskapi/request/903/comment') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const payload = JSON.parse(raw);
+        jiraServicePosts.push(payload);
+        const row = { ...payload, id: '240' };
+        jiraServiceComments.push(row);
+        res.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+      });
+      return;
+    }
     if (url.pathname === '/rest/api/2/project/DESK') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ key: 'DESK', projectTypeKey: 'service_desk' }));
       return;
@@ -348,6 +371,10 @@ test.beforeAll(async () => {
         customfield_12345: { value: 'private-custom-value' },
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
+    if (project === 'DESK' && jiraServicePosts) {
+      issues[0].id = '903';
+      issues[0].fields.security = null;
+    }
     if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
     if (project === 'COMMENTS') {
       issues[0].id = '880';
@@ -1290,6 +1317,46 @@ test('Jira List Sync mirrors public Service Management comments', async ({ page,
   } finally {
     jiraServiceComments = undefined;
     secondJiraServiceRequestMissing = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira Service Management sends new comments only after public opt-in', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const config = { type: 'jira', url: base, projectKey: 'DESK', token: 'fixture',
+    fields: ['title', 'comments'], writeBack: true };
+  jiraServicePosts = [];
+  jiraServiceComments = [{ id: '239', body: 'Existing reply', public: true }];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, config);
+    await call(page, 'syncListNow', listId);
+    const cardId = db.findOne('cards', { listId, syncExternalId: 'DESK-1' })._id;
+    const insert = (text, createdAt = new Date()) => {
+      const _id = db.uid('service-note');
+      db.insertOne('card_comments', { _id, boardId: board.boardId, cardId, userId: user.id, text, createdAt });
+      return _id;
+    };
+    const older = insert('Older WeKan comment', new Date(0));
+    await openSync(page, listId);
+    const optIn = page.locator('[data-operation="jiraServicePublicComments"]');
+    await expect(optIn.locator('.materialCheckBox')).not.toHaveClass(/is-checked/);
+    await optIn.click();
+    await page.locator('.js-list-sync-save').click();
+    await expect.poll(() => db.findOne('lists', { _id: listId }).syncSource.jiraServicePublicCommentsSince).toBeTruthy();
+    const newer = insert('New public reply');
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+    expect(jiraServicePosts).toEqual([{ body: 'New public reply', public: true }]);
+    expect(db.findOne('card_comments', { _id: older }).jiraSentCommentId).toBeUndefined();
+    expect(db.findOne('card_comments', { _id: newer }).jiraSentCommentId).toBe('jira:240');
+    expect(db.findOne('card_comments', { cardId, syncCommentId: 'jira:240' })).toBeFalsy();
+    await call(page, 'syncListNow', listId);
+    expect(jiraServicePosts).toHaveLength(1);
+  } finally {
+    jiraServicePosts = undefined;
+    jiraServiceComments = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

@@ -979,6 +979,7 @@ Template.listSyncPopup.onCreated(function () {
     archiveCards: list?.syncSource?.archiveCards !== false,
     issueDetails: list?.syncSource?.issueDetails === true,
     writeBack: list?.syncSource?.writeBack === true,
+    jiraServicePublicComments: !!list?.syncSource?.jiraServicePublicCommentsSince,
     writeBackState: !!(list?.syncSource?.todoistStateSince || list?.syncSource?.googleTasksStateSince || list?.syncSource?.mstodoStateSince || list?.syncSource?.trelloStateSince),
   });
   tpl.hasCredential = new ReactiveVar(false);
@@ -1077,6 +1078,10 @@ Template.listSyncPopup.helpers({
           : type === 'openproject' ? `WeKan → OpenProject (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('card-start')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('sync-original-time')}, ${TAPi18n.__('sync-remaining-time')}, ${TAPi18n.__('scrum-estimate')})`
           : type === 'jira' ? `WeKan → Jira (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('scrum-estimate')})`
           : type === 'planka' ? `WeKan → Planka (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('due-complete')})` : '',
+      }] : []),
+      ...(type === 'jira' && selected.writeBack && Template.instance().selectedSyncFields.get().includes('comments') ? [{
+        operation: 'jiraServicePublicComments', checked: selected.jiraServicePublicComments,
+        text: `WeKan → Jira Service Management (${TAPi18n.__('comments')} · ${TAPi18n.__('public')})`,
       }] : []),
       ...(['todoistapi', 'googletasks', 'mstodo', 'trellolist'].includes(type) && selected.writeBack ? [{
         operation: 'writeBackState', checked: selected.writeBackState,

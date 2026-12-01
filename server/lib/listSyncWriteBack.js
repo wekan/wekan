@@ -28,7 +28,7 @@ import Cards from '/models/cards';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -689,6 +689,21 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         return body;
       },
       send: (issue, body, claim, deliveryId) => addJiraIssueComment(source, credential, issue, body, claim, deliveryId),
+    });
+  }
+  if (sendComments && raw.commentProjectType === 'service_desk' && source.jiraServicePublicCommentsSince instanceof Date) {
+    const targets = new Map([...byKey].filter(([, issue]) =>
+      issue.fields?.security === null && Array.isArray(issue.syncComments)));
+    const { jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
+    const { jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
+    await writeNewSyncComments({ source: { ...source, writeBackSince: source.jiraServicePublicCommentsSince },
+      assertCurrent, scope, cards, targets, prepareBody: text => {
+        // The customer request API accepts a string on both Cloud and Data Center.
+        const body = jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
+        assertEquivalentDescription(text, jiraWikiToMarkdown(body));
+        return body;
+      },
+      send: (issue, body, claim) => addJiraServiceRequestComment(source, credential, issue, body, claim),
     });
   }
 }

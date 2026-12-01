@@ -477,6 +477,30 @@ export async function addJiraIssueComment(source, credential, issue, body, claim
   return `jira:${comment.id}`;
 }
 
+export async function addJiraServiceRequestComment(source, credential, issue, body, claim) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  const id = String(issue?.id);
+  if (!/^[1-9]\d{0,19}$/.test(id)) throw new Error('Invalid Jira request ID.');
+  const base = source.url.replace(/\/+$/, '');
+  const version = isJiraCloud(base) ? 3 : 2;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const headers = { ...auth, Accept: 'application/json' };
+  const issueUrl = `${base}/rest/api/${version}/issue/${id}?fields=project,security`;
+  const { body: current } = await fetchJson(issueUrl, headers);
+  if (String(current?.id) !== id || current.key !== issue.key || current.fields?.security !== null ||
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) return null;
+
+  const requestUrl = `${base}/rest/servicedeskapi/request/${id}`;
+  const { body: request } = await fetchJson(requestUrl, headers);
+  if (String(request?.issueId) !== id || request.issueKey !== issue.key || !await claim()) return null;
+  const comment = await writeSyncJson(`${requestUrl}/comment`, 'POST', auth, { body, public: true });
+  if (comment?.public !== true || comment.body !== body ||
+      typeof comment.id !== 'string' || !/^[1-9]\d{0,19}$/.test(comment.id)) {
+    throw new Error('Jira Service Management did not confirm the public comment.');
+  }
+  return `jira:${comment.id}`;
+}
+
 export async function addOpenProjectComment(source, credential, item, text, claim) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   if (!Number.isSafeInteger(item?.id) || item.id < 1) throw new Error('Invalid OpenProject work package ID.');

@@ -107,6 +107,7 @@ Meteor.methods({
       // #2698: supported providers can receive changes from WeKan.
       writeBack: Match.Optional(Boolean),
       writeBackState: Match.Optional(Boolean),
+      jiraServicePublicComments: Match.Optional(Boolean),
       openProjectTimeActivityId: Match.Optional(String),
       estimateCustomFieldId: Match.Optional(String),
       estimateSourceField: Match.Optional(Match.OneOf('weight', 'time_estimate')),
@@ -207,6 +208,11 @@ Meteor.methods({
         ...(config.writeBack === true && WRITE_BACK_SOURCES.includes(source.type) ? { writeBack: true,
           writeBackSince: list.syncSource?.writeBack === true && list.syncSource.writeBackSince && oldKey === sourceKey
             ? list.syncSource.writeBackSince : new Date() } : {}),
+        ...(source.type === 'jira' && config.enabled !== false && config.writeBack === true &&
+            config.jiraServicePublicComments === true && config.fields?.includes('comments') ? {
+          jiraServicePublicCommentsSince: oldKey === sourceKey && list.syncSource?.jiraServicePublicCommentsSince
+            ? list.syncSource.jiraServicePublicCommentsSince : new Date(),
+        } : {}),
         ...(source.type === 'jira' && config.enabled !== false && config.writeBack === true && config.fields?.includes('labels') ? {
           jiraLabelWriteBackSince: oldKey === sourceKey && list.syncSource?.jiraLabelWriteBackSince
             ? list.syncSource.jiraLabelWriteBackSince : new Date(),
