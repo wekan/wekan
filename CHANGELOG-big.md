@@ -438,6 +438,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9b1ec16fdd275c47f08baa18cb321f1aec30859a">Keep plain-text custom fields typed on export</a>. Thanks to xet7.</summary>
+
+OpenProject JSON export keeps the String schema type of imported
+plain-text fields. Reference codes such as 0042 keep their leading zeros.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/300bfb8e347df6999eb3358ea5d2cb5d5a279e2d">Keep date-only custom fields as calendar days</a>. Thanks to xet7.</summary>
 
 OpenProject JSON export keeps imported Date fields as calendar days and
