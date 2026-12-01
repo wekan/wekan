@@ -2109,11 +2109,23 @@ def many_import_files(source, paths):
         if os.path.isdir(path):
             for root, _, names in os.walk(path):
                 files.extend(os.path.join(root, name) for name in sorted(names) if not name.startswith('.'))
-        elif path.lower().endswith('.zip') and source not in ZIP_IMPORT_SOURCES and source != 'wekan':
+        elif path.lower().endswith('.zip') and (source == 'wekan' or source not in ZIP_IMPORT_SOURCES):
             import tempfile
-            target = tempfile.mkdtemp(prefix='wekan-import-')
             with zipfile.ZipFile(path) as archive:
-                for info in archive.infolist():
+                def board_json(info):
+                    name = info.filename
+                    return (not info.is_dir() and '/' not in name and '\\' not in name
+                            and not name.startswith('.') and name.lower().endswith('.json'))
+
+                entries = archive.infolist()
+                if source == 'wekan':
+                    boards = [info for info in entries if board_json(info)]
+                    if len(boards) <= 1 and any(info.filename.split('/')[-1] == 'wekan.json' for info in entries):
+                        files.append(path)
+                        continue
+                    entries = boards
+                target = tempfile.mkdtemp(prefix='wekan-import-')
+                for info in entries:
                     name = info.filename
                     if info.is_dir() or name.startswith('__MACOSX/') or os.path.basename(name).startswith('.'):
                         continue

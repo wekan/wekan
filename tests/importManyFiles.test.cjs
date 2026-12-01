@@ -27,11 +27,23 @@ async function main() {
 
   test('a .zip that is itself one export stays one board', () => {
     const zip = zipSync({ 'data.json': strToU8('{}') });
-    for (const source of ['vikunja', 'notion', 'plane', 'wekan']) {
+    for (const source of ['vikunja', 'notion', 'plane']) {
       const { files } = many.expandFiles(source, [{ name: 'export.zip', bytes: zip }]);
       assert.deepEqual(files.map(f => f.name), ['export.zip'], source);
     }
     assert.deepEqual(many.documentForFile('vikunja', 'export.zip', zip), { zipBase64: Buffer.from(zip).toString('base64') });
+  });
+
+  test('WeKan keeps attachment archives intact and expands bulk JSON exports', () => {
+    const native = zipSync({ 'wekan.json': strToU8('{}'), 'attachments/file.json': strToU8('{}') });
+    const bulk = zipSync({ 'wekan.json': strToU8('{}'), '進行中.json': strToU8('{"title":"進行中"}'),
+      'skipped.txt': strToU8('unavailable board') });
+    assert.equal(many.expandFiles('wekan', [{ name: 'native.zip', bytes: native }]).files[0].name, 'native.zip');
+    const result = many.expandFiles('wekan', [{ name: 'bulk.zip', bytes: bulk }]);
+    assert.deepEqual(result.files.map(file => file.name), ['bulk.zip/wekan.json', 'bulk.zip/進行中.json']);
+    const { name, bytes } = result.files[1];
+    assert.deepEqual(many.documentForFile('wekan', name, bytes), { title: '進行中' });
+    assert.deepEqual(result.skipped, []);
   });
 
   test('every source gets the document a single import sends, and it passes the shape check', () => {

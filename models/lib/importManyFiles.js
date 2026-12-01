@@ -33,6 +33,19 @@ const extensionOf = name => {
 };
 const isNoise = path => /(^|\/)(__MACOSX\/|\.)/.test(path) || /\/$/.test(path);
 
+const isBoardJson = name => !/[\\/]/.test(name) && !isNoise(name) && extensionOf(name) === 'json';
+
+function isWekanBoardArchive(bytes) {
+  let native = false;
+  let boardCount = 0;
+  unzipSync(bytes, { filter: ({ name }) => {
+    if (/(^|\/)wekan\.json$/.test(name)) native = true;
+    if (isBoardJson(name)) boardCount++;
+    return false;
+  } });
+  return native && boardCount <= 1;
+}
+
 function toBase64(bytes) {
   if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
   let binary = '';
@@ -55,14 +68,18 @@ export function expandFiles(source, files) {
   };
   for (const file of files || []) {
     const name = String(file.name || 'file');
-    if (extensionOf(name) === 'zip' && !ZIP_EXPORT_SOURCES.includes(source)) {
+    if (extensionOf(name) === 'zip' && (source === 'wekan' || !ZIP_EXPORT_SOURCES.includes(source))) {
       let entries;
       try {
+        if (source === 'wekan' && isWekanBoardArchive(file.bytes)) {
+          take(name, file.bytes);
+          continue;
+        }
         // Sizes are checked before inflating: an entry's declared size is
         // what fflate's filter sees.
         let declared = 0;
         entries = unzipSync(file.bytes, { filter: entry => {
-          if (isNoise(entry.name)) return false;
+          if (isNoise(entry.name) || (source === 'wekan' && !isBoardJson(entry.name))) return false;
           declared += entry.originalSize || 0;
           return declared <= MAX_MANY_BYTES;
         } });
@@ -70,7 +87,9 @@ export function expandFiles(source, files) {
         skipped.push(`${name}: not a readable .zip`);
         continue;
       }
-      Object.keys(entries).sort().forEach(path => take(`${name}/${path}`, entries[path]));
+      const paths = Object.keys(entries).sort();
+      if (source === 'wekan' && !paths.length) skipped.push(`${name}: no board JSON files`);
+      paths.forEach(path => take(`${name}/${path}`, entries[path]));
     } else {
       take(name, file.bytes);
     }
