@@ -550,7 +550,7 @@ test('OpenProject import resolves custom fields with the same display name', asy
     elements: [
       { id: 1, subject: 'Numeric schema', customField7: 3, _links: {
         schema: { href: numeric }, customField11: { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' },
-        customField10: { title: 'Doe, Jane', href: '/api/v3/users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/users/2' }],
+        customField10: { title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' }],
       } },
       { id: 2, subject: 'Date schema', customField8: '2028-02-29', _links: { schema: { href: date } } },
     ],
@@ -585,11 +585,11 @@ test('OpenProject import resolves custom fields with the same display name', asy
     const leadKey = Object.keys(schema).find(key => schema[key].name === 'Lead reviewer');
     const exportedCard = document._embedded.elements.find(item => item.subject === 'Numeric schema');
     expect(exportedCard._links[reviewersKey]).toEqual([
-      { title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/users/2' },
+      { title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' },
     ]);
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
     expect(exportedCard._links[impactKey]).toEqual({ title: 'High (16.7)', href: '/api/v3/custom_field_items/30' });
-    expect(exportedCard._links[leadKey]).toEqual({ title: 'Doe, Jane', href: '/api/v3/users/1' });
+    expect(exportedCard._links[leadKey]).toEqual({ title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' });
     const withoutPeople = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);
     expect(withoutPeople.status()).toBe(200);
     const limited = await withoutPeople.json();

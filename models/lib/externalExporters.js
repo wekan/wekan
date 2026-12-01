@@ -1,4 +1,4 @@
-import { openProjectChoicePath } from './openProjectVersions.js';
+import { isOpenProjectPrincipalPath, openProjectChoicePath } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
@@ -219,7 +219,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           const option = options.get(id);
           const href = openProjectChoicePath(option?.openProjectHref);
           return { title: option?.name ?? id,
-            ...(href && (!href.startsWith('/api/v3/users/') || (!anonymized && want('people'))) ? { href } : {}) };
+            ...(href && (!isOpenProjectPrincipalPath(href) || (!anonymized && want('people'))) ? { href } : {}) };
         });
         customFields[name] = multi ? links.map(link => link.title) : value;
         if (links.some(link => link.href)) openProjectChoiceLinks[name] = links;

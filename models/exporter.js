@@ -1,5 +1,6 @@
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
+const { isOpenProjectPrincipalPath } = require('./lib/openProjectVersions');
 const Papa = require('papaparse');
 const { buildCsvCardRow } = require('./lib/exporterCsvRow');
 const { csvColumnMask, applyMask } = require('./lib/exportFields');
@@ -20,7 +21,7 @@ import { add, format, now } from '/imports/lib/dateUtils';
 function stripOpenProjectUserReferences(field) {
   if (!Array.isArray(field.settings?.dropdownItems)) return field;
   const dropdownItems = field.settings.dropdownItems.map(item => {
-    if (typeof item?.openProjectHref !== 'string' || !item.openProjectHref.startsWith('/api/v3/users/')) return item;
+    if (!isOpenProjectPrincipalPath(item?.openProjectHref)) return item;
     const { openProjectHref, ...option } = item;
     return option;
   });

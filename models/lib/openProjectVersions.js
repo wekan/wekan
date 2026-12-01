@@ -23,8 +23,12 @@ function openProjectEmbeddedVersions(workPackage) {
 
 function openProjectChoicePath(href) {
   if (typeof href !== 'string') return undefined;
-  return /(?:^|\/)api\/v3\/(?:users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}\/?$/
+  return /(?:^|\/)api\/v3\/(?:users|groups|placeholder_users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}\/?$/
     .exec(href)?.[0].replace(/^api/, '/api').replace(/\/$/, '');
 }
 
-module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath };
+function isOpenProjectPrincipalPath(path) {
+  return typeof path === 'string' && /^\/api\/v3\/(?:users|groups|placeholder_users)\//.test(path);
+}
+
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath };

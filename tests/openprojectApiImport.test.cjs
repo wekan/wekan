@@ -432,3 +432,15 @@ test('OpenProject preserves selected hierarchy and weighted list items through J
   assert.deepEqual(output._embedded.elements[0]._links.customField2, impact);
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_choice_links, task.custom_field_choice_links);
 });
+
+test('OpenProject group and placeholder-user links are recognized as people references', () => {
+  const { openProjectChoicePath, isOpenProjectPrincipalPath } = require('../models/lib/openProjectVersions.js');
+  const group = openProjectChoicePath('https://openproject.example.test/api/v3/groups/2/');
+  const placeholder = openProjectChoicePath('/api/v3/placeholder_users/1');
+  assert.equal(group, '/api/v3/groups/2');
+  assert.equal(placeholder, '/api/v3/placeholder_users/1');
+  assert.equal(isOpenProjectPrincipalPath(group), true);
+  assert.equal(isOpenProjectPrincipalPath(placeholder), true);
+  assert.equal(isOpenProjectPrincipalPath('/api/v3/versions/1'), false);
+  assert.equal(openProjectChoicePath('/api/v3/groups/2/members'), undefined);
+});
