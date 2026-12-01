@@ -2756,67 +2756,17 @@ Boards.helpers({
   },
 
   getDefaultSwimline() {
-    // Issue #1971: pick a NON-archived swimlane so a card added in List view
-    // never lands in an archived (invisible-in-swimlane-view) swimlane. The pure
-    // pickDefaultSwimlane helper prefers the first active swimlane, falling back
-    // to the first one only when every swimlane is archived (so callers reading
-    // ._id never crash).
+    // ReactiveCache reads are asynchronous on the server. Use the same
+    // board-scoped lookup and repair as callers that use the async helper.
+    if (Meteor.isServer) return this.getDefaultSwimlineAsync();
     const { pickDefaultSwimlane } = require('./lib/defaultSwimlane');
-    let result = pickDefaultSwimlane(ReactiveCache.getSwimlanes({ boardId: this._id }));
-    if (result === undefined && Meteor.isServer && this._id) {
-      // Issue #6382: only the server may auto-create the default swimlane. On
-      // the client this getter runs inside reactive render contexts; when a
-      // board's swimlanes are not yet loaded/subscribed (e.g. the default
-      // subtasks board viewed via "All boards"), getSwimlanes() is transiently
-      // empty and every re-render would insert another empty swimlane —
-      // producing thousands of them and freezing the browser. The server
-      // creates the default swimlane at board creation and self-heals here.
-      // Issue #6429: self-heal via a DETERMINISTIC _id so concurrent/repeated
-      // calls are idempotent (see ensureDefaultSwimlaneId).
-      result = this.ensureDefaultSwimlaneId();
-    }
-    return result;
+    return pickDefaultSwimlane(ReactiveCache.getSwimlanes({ boardId: this._id }));
   },
 
-  // Deterministic _id for a board's auto-created default swimlane. Because _id
-  // carries a unique index, an upsert on it can create AT MOST ONE default
-  // swimlane per board, no matter how many times (or how concurrently) the
-  // self-heal runs — the fix for #6429 (a check-then-insert race in the getters
-  // below produced 30 000+ empty "Default" swimlanes on some boards).
+  // Deterministic base ID for the server's default swimlane repair (#6429).
   defaultSwimlaneId() {
     const { defaultSwimlaneId } = require('./lib/defaultSwimlane');
     return defaultSwimlaneId(this._id);
-  },
-
-  ensureDefaultSwimlaneId() {
-    const defaultId = this.defaultSwimlaneId();
-    // Upsert keyed on the deterministic _id: concurrent self-heals collide on
-    // the _id unique index, so only one insert wins instead of racing the
-    // check-then-insert and each inserting a new swimlane.
-    //
-    // It must be the ASYNC upsert. Meteor 3 removed the synchronous one on the
-    // server, and calling it threw
-    //   Error: update is not available on the server. Please use updateAsync()
-    // out of every `moveSwimlane` that reached this self-heal - the failure an
-    // admin kept seeing in Admin Panel / Problems / Database problems. This
-    // getter is SYNCHRONOUS and cannot await, so the upsert is started and not
-    // waited for: the self-heal still happens, and this call returns whatever
-    // is in the cache, which the caller already had to handle (it was undefined
-    // before the self-heal existed too). A caller that needs the swimlane back
-    // in the same tick uses ensureDefaultSwimlaneIdAsync().
-    try {
-      const p = Swimlanes.upsertAsync(
-        { _id: defaultId },
-        { $setOnInsert: this.defaultSwimlaneFields() },
-      );
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    } catch (e) {
-      if (process.env.DEBUG === 'true') {
-        // eslint-disable-next-line no-console
-        console.warn('default swimlane self-heal failed:', e && e.message);
-      }
-    }
-    return ReactiveCache.getSwimlane({ _id: defaultId });
   },
 
   async ensureDefaultSwimlaneIdAsync() {
@@ -2840,9 +2790,7 @@ Boards.helpers({
     }
   },
 
-  // Fields for an upsert-inserted default swimlane. archived/type must be set
-  // explicitly: their schema autoValue/defaultValue only fire on isInsert, not
-  // on the isUpsert path used here, so omitting them fails required validation.
+  // Fields for a replacement default swimlane.
   defaultSwimlaneFields() {
     const { defaultSwimlaneFields } = require('./lib/defaultSwimlane');
     // Use fallback title if i18n is not available (e.g., during migration).
@@ -2862,8 +2810,7 @@ Boards.helpers({
     if (result === undefined && Meteor.isServer && this._id) {
       // Issue #6382: never auto-create swimlanes from the client (see
       // getDefaultSwimline) — only the server may insert the default one.
-      // Issue #6429: idempotent deterministic-_id upsert instead of a racy
-      // check-then-insert that produced thousands of empty swimlanes.
+      // Issue #6429: deterministic IDs keep concurrent repairs idempotent.
       result = await this.ensureDefaultSwimlaneIdAsync();
     }
     return result;

@@ -57,29 +57,39 @@ function bodyOf(source, name) {
   throw new Error(`could not read the body of ${name}`);
 }
 
-test('the default-swimlane self-heal uses the async upsert, which is the only one there is', () => {
-  const body = bodyOf(boards, 'ensureDefaultSwimlaneId');
-  assert.ok(/Swimlanes\.upsertAsync\(/.test(body),
-    'Meteor 3 removed the synchronous upsert on the server; calling it threw out of '
-    + 'every move that reached this self-heal');
-  assert.ok(!/Swimlanes\.upsert\(/.test(body.replace(/upsertAsync\(/g, '')),
-    'and the synchronous one must not come back');
-});
+require('node:test').test('legacy server getter repairs a moved default without returning the foreign lane', async () => {
+  const { pickDefaultSwimlane } = await import('../models/lib/defaultSwimlane.js');
+  const vm = require('node:vm');
+  const original = { _id: 'source-default', boardId: 'other', archived: false };
+  const lanes = new Map([[original._id, original]]);
+  const context = {
+    Meteor: { isServer: true },
+    ReactiveCache: { getSwimlanes: () => { throw new Error('server lookup must bypass cache'); } },
+    Swimlanes: {
+      find: ({ boardId }) => ({ fetchAsync: async () => [...lanes.values()].filter(lane => lane.boardId === boardId) }),
+      findOneAsync: async id => lanes.get(id),
+      insertAsync: async lane => { lanes.set(lane._id, lane); },
+    },
+    require: name => name === './lib/defaultSwimlane' ? { pickDefaultSwimlane } : { isDuplicateKeyError: () => false },
+  };
+  const helpers = ['getDefaultSwimline', 'getDefaultSwimlineAsync', 'ensureDefaultSwimlaneIdAsync']
+    .map(name => bodyOf(boards, name)).join(',\n');
+  const board = {
+    ...vm.runInNewContext(`({ ${helpers} })`, context),
+    _id: 'source',
+    defaultSwimlaneId: () => original._id,
+    defaultSwimlaneFields: () => ({ boardId: 'source', archived: false }),
+  };
 
-test('the synchronous getter does not await, and cannot throw at its caller', () => {
-  // It is a getter: it cannot await, and a rejected promise nobody is holding
-  // would take the process down instead of the operation.
-  const body = bodyOf(boards, 'ensureDefaultSwimlaneId');
-  assert.ok(!/await /.test(body), 'a synchronous getter cannot await');
-  assert.ok(/catch\(\(\) => \{\}\)|catch\(\s*\(\)\s*=>/.test(body),
-    'the promise it starts has to have its rejection handled, or a self-heal '
-    + 'failure becomes an unhandled rejection');
-  assert.ok(/try \{/.test(body) && /catch \(e\)/.test(body),
-    'and a throw from the call itself must not escape a getter that every board '
-    + 'read goes through');
-  assert.ok(/return ReactiveCache\.getSwimlane/.test(body),
-    'it returns what is in the cache - which callers already had to handle, '
-    + 'because it was undefined before the self-heal existed at all');
+  const repaired = await board.getDefaultSwimline();
+  assert.equal(repaired._id, 'source-default-1');
+  assert.equal(repaired.boardId, board._id);
+  assert.equal(lanes.get(original._id), original);
+  assert.equal(await board.getDefaultSwimline(), repaired);
+
+  context.Meteor.isServer = false;
+  context.ReactiveCache.getSwimlanes = () => [repaired];
+  assert.equal(board.getDefaultSwimline(), repaired, 'the client still returns a swimlane synchronously');
 });
 
 test('a caller that needs the swimlane in the same tick has an async twin', () => {
