@@ -487,7 +487,7 @@ export const formatters = {
     const fieldKeys = new Map(fieldNames.map((name, index) => [name, `customField${index + 1}`]));
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
-      ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean']]);
+      ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
     return {
       _embedded: {
         ...(fieldNames.length ? { schemas: [Object.fromEntries(fieldNames.map(name => [fieldKeys.get(name), { name, ...(schemaTypes.has(fieldTypes.get(name)) ? { type: schemaTypes.get(fieldTypes.get(name)) } : {}) }]))] } : {}),

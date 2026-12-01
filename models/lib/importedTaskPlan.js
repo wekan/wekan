@@ -276,6 +276,13 @@ export const MAX_CUSTOM_FIELD_NAME = 100;
 const MAX_CUSTOM_FIELD_TEXT = 10000;
 const DEPENDENCY_TYPES = ['related-to', 'blocks', 'is-blocked-by', 'fixes', 'is-fixed-by', 'duplicates', 'is-duplicated-by'];
 
+const openProjectScalarTypes = new Map([
+  ['Integer', { fieldType: 'number', valueType: 'number' }],
+  ['Float', { fieldType: 'number', valueType: 'number' }],
+  ['Boolean', { fieldType: 'checkbox', valueType: 'boolean' }],
+  ['String', { fieldType: 'text', valueType: 'string' }],
+]);
+
 function customFieldValue(value) {
   if (value === undefined || value === null || value === '') return undefined;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
@@ -334,10 +341,10 @@ export function planImportedCustomFields(tasks) {
       return { name, type: 'text', settings: { openProjectLink: true } };
     }
     const type = hints[0].hint;
-    if (['Integer', 'Float', 'Boolean'].includes(type) &&
-        hints.every(({ hint }) => hint === type) &&
-        list.every(value => typeof value === (type === 'Boolean' ? 'boolean' : 'number'))) {
-      return { name, type: type === 'Boolean' ? 'checkbox' : 'number', settings: { openProjectScalarType: type } };
+    const scalar = openProjectScalarTypes.get(type);
+    if (scalar && hints.every(({ hint, rawValue }) =>
+      hint === type && typeof rawValue === scalar.valueType)) {
+      return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
       hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :

@@ -456,7 +456,7 @@ test('OpenProject long-text custom fields round-trip as raw Markdown', async () 
   } }).tasks;
   assert.deepEqual(planImportedCustomFields([task]).fields, [
     { name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
-    { name: 'Summary', type: 'text' },
+    { name: 'Summary', type: 'text', settings: { openProjectScalarType: 'String' } },
   ]);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
@@ -477,14 +477,14 @@ test('OpenProject Link fields retain their URL and schema type through JSON', as
   } }).tasks;
   assert.deepEqual(planImportedCustomFields([task]).fields, [
     { name: 'Review link', type: 'text', settings: { openProjectLink: true } },
-    { name: 'Plain URL', type: 'text' },
+    { name: 'Plain URL', type: 'text', settings: { openProjectScalarType: 'String' } },
   ]);
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
   assert.equal(output._embedded.schemas[0].customField1.type, 'Link');
-  assert.equal(output._embedded.schemas[0].customField2.type, undefined);
+  assert.equal(output._embedded.schemas[0].customField2.type, 'String');
   assert.equal(output._embedded.elements[0].customField1, url);
-  assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_types, { 'Review link': 'openProjectLink' });
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_types, { 'Review link': 'openProjectLink', 'Plain URL': 'String' });
 });
 
 test('OpenProject preserves declared scalar types even for zero and false', async () => {

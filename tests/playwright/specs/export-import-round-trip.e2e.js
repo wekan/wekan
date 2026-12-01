@@ -549,12 +549,13 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
         customField9: { name: 'Reviewers', type: '[]User' }, customField10: { name: 'Lead reviewer', type: 'User' },
         customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' },
         customField13: { name: 'Review link', type: 'Link' },
-        customField14: { name: 'Confidence', type: 'Float' }, customField15: { name: 'Approved', type: 'Boolean' } },
+        customField14: { name: 'Confidence', type: 'Float' }, customField15: { name: 'Approved', type: 'Boolean' },
+        customField16: { name: 'Reference code', type: 'String' } },
       { _links: { self: { href: date } }, customField8: { name: 'Review example', type: 'Date' } },
     ],
     elements: [
       { id: 1, subject: 'Numeric schema', customField7: 3,
-        customField13: reviewUrl, customField14: 1.25, customField15: false,
+        customField13: reviewUrl, customField14: 1.25, customField15: false, customField16: '0042',
         customField12: { raw: auditNotes, format: 'markdown', html: '<p>Ignored rendering</p>' }, _links: {
         schema: { href: numeric }, customField11: { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' },
         customField10: { title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' }],
@@ -606,6 +607,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     ]);
     for (const [name, type, value] of [
       ['Review example (customField7)', 'Integer', 3], ['Confidence', 'Float', 1.25], ['Approved', 'Boolean', false],
+      ['Reference code', 'String', '0042'],
     ]) {
       const fieldKey = Object.keys(schema).find(key => schema[key].name === name);
       expect(schema[fieldKey].type).toBe(type);

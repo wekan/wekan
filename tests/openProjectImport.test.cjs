@@ -66,7 +66,7 @@ async function main() {
   // Custom fields use source types where available and infer the rest from values.
   const { fields } = planImportedCustomFields(parsed.tasks);
   assert.deepEqual(fields, [
-    { name: 'Audit text field', type: 'text' },
+    { name: 'Audit text field', type: 'text', settings: { openProjectScalarType: 'String' } },
     { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B', openProjectHref: '/api/v3/custom_options/9' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
   ]);
