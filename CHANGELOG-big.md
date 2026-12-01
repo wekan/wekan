@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6b302ad53ddef8ec872f28871ee811b825733fc7">Preserve choices in linked custom fields</a>. Thanks to xet7.</summary>
+
+OpenProject imports retain the individual names in multi-value linked
+fields, such as users and versions, as selectable choices. Board JSON
+export keeps commas inside choice names.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f4cb20f04fe999cf6d3e851f16631fbed9857639">Keep same-named custom fields distinct</a>. Thanks to xet7.</summary>
 
 OpenProject import adds source field IDs to conflicting names so the
