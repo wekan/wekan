@@ -451,10 +451,20 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const url = `${base}/rest/api/${version}/issue/${issue.id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const { isDeepStrictEqual } = require('node:util');
-  const selected = [...Object.keys(fields), ...(timetracking ? ['timetracking'] : [])];
-  const { body: current } = await fetchJson(`${url}?fields=${selected.join(',')}`, { ...auth, Accept: 'application/json' });
+  const selected = Object.keys(fields);
+  const requested = timetracking ? [...selected, 'timetracking'] : selected;
+  const { body: current } = await fetchJson(`${url}?fields=${requested.join(',')}`, { ...auth, Accept: 'application/json' });
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
       selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return false;
+  if (timetracking) {
+    const previous = issue.fields?.timetracking;
+    const latest = current.fields?.timetracking;
+    const changed = Object.keys(timetracking).some(field => {
+      const seconds = field + 'Seconds';
+      return !Object.hasOwn(previous || {}, seconds) || !Object.hasOwn(latest || {}, seconds) || latest[seconds] !== previous[seconds];
+    });
+    if (changed) return false;
+  }
   if (!await assertCurrent()) return false;
   await writeSyncJson(url, 'PUT', auth, {
     ...(Object.keys(fields).length ? { fields } : {}),

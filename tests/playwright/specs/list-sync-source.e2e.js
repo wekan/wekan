@@ -8,6 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
+let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
 let jiraVoters;
@@ -306,6 +307,11 @@ test.beforeAll(async () => {
     if (url.pathname === '/rest/api/2/issue/901') {
       if (req.method === 'GET') {
         if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
+        if (changeJiraEstimateBeforeWrite) {
+          const [field, seconds] = changeJiraEstimateBeforeWrite;
+          writableJiraIssue.fields.timetracking[field] = seconds;
+          changeJiraEstimateBeforeWrite = undefined;
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue));
         return;
       }
@@ -823,15 +829,22 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
     expect(card.syncLastSource.originalEstimate).toBe(1);
     db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 1.25 }] } });
+    changeJiraEstimateBeforeWrite = ['remainingEstimateSeconds', 2400];
     await call(page, 'syncListNow', listId);
     expect(jiraWrites.map(write => write.body)).toEqual([
       { update: { timetracking: [{ edit: { originalEstimate: '75m' } }] } },
     ]);
-    expect(writableJiraIssue.fields.timetracking.remainingEstimateSeconds).toBe(1800);
+    expect(writableJiraIssue.fields.timetracking.remainingEstimateSeconds).toBe(2400);
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.originalEstimate).toBe(1.25);
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toHaveLength(1);
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 2 }] } });
+    changeJiraEstimateBeforeWrite = ['originalEstimateSeconds', 10800];
+    const conflict = await call(page, 'syncListNow', listId);
+    expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'originalEstimate', local: 2, incoming: 3 }));
+    expect(jiraWrites).toHaveLength(1);
   } finally {
+    changeJiraEstimateBeforeWrite = undefined;
     db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }

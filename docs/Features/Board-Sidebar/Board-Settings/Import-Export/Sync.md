@@ -222,7 +222,9 @@ to WeKan administrators cannot be sent.
 With write-back enabled, **Original estimate** and **Remaining estimate**
 send edits to the corresponding Jira time-tracking fields. Edits use whole
 minutes, including zero. The mapped WeKan number fields store hours.
-Jira must expose Time Tracking for editing on the issue.
+Jira must expose Time Tracking for editing on the issue. WeKan supports
+setting an estimate to zero. Clearing an estimate in WeKan has no supported
+write-back operation.
 
 Selecting **Description** sends supported Markdown back as ADF on
 Jira Cloud and as wiki markup on Data Center. The Data Center description
