@@ -671,9 +671,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ...(fields.startDate !== undefined && dueField !== 'date' ? { startDate: fields.startDate || null } : {}),
     ...(fields.dueDate !== undefined ? { [dueField]: fields.dueDate || null } : {}),
   };
-  if (Object.hasOwn(fields, 'scheduleManually')) {
-    if (typeof fields.scheduleManually !== 'boolean') throw new Error('OpenProject manual scheduling requires a boolean.');
-    payload.scheduleManually = fields.scheduleManually;
+  for (const field of ['scheduleManually', 'ignoreNonWorkingDays']) {
+    if (!Object.hasOwn(fields, field)) continue;
+    if (typeof fields[field] !== 'boolean') throw new Error(`OpenProject ${field} requires a boolean.`);
+    payload[field] = fields[field];
   }
   if (Object.hasOwn(fields, 'estimate')) {
     const points = fields.estimate;
@@ -699,7 +700,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` }, payload);
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
-      ['startDate', dueField, 'storyPoints', 'scheduleManually'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
+      ['startDate', dueField, 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');

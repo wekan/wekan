@@ -232,7 +232,7 @@ test.beforeAll(async () => {
         if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
         if (body.subject !== undefined) writablePackage.subject = body.subject;
         if (body.description !== undefined) writablePackage.description = body.description;
-        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually']) {
+        for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
         }
         writablePackage.lockVersion++;
@@ -863,12 +863,13 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     _id: `${listId}-estimate-${index}`, boardIds: [board.boardId], type: 'number', name,
   }));
   fields.push({ _id: `${listId}-manual`, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject manual scheduling' });
+  fields.push({ _id: `${listId}-days`, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject allow non-working days' });
   fields.forEach(field => db.insertOne('customFields', field));
-  writablePackage = { scheduleManually: true, storyPoints: 5, estimatedTime: 'PT2H', remainingTime: 'PT1H', id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
+  writablePackage = { scheduleManually: true, ignoreNonWorkingDays: true, storyPoints: 5, estimatedTime: 'PT2H', remainingTime: 'PT1H', id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
   openProjectWrites = [];
   raceOpenProject = false;
   const config = { type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
-    fields: ['title', 'description', 'startDate', 'dueDate', 'originalEstimate', 'remainingEstimate', 'estimate', 'scheduleManually'], estimateCustomFieldId: fields[2]._id, writeBack: true };
+    fields: ['title', 'description', 'startDate', 'dueDate', 'originalEstimate', 'remainingEstimate', 'estimate', 'scheduleManually', 'ignoreNonWorkingDays'], estimateCustomFieldId: fields[2]._id, writeBack: true };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
   await call(page, 'setListSyncSource', listId, config);
@@ -877,17 +878,17 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z'), customFields: [{ _id: fields[0]._id, value: 1.5 }, { _id: fields[3]._id, value: false }] }, $unset: { startAt: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z'), customFields: [{ _id: fields[0]._id, value: 1.5 }, { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }] }, $unset: { startAt: '' } });
     const result = await call(page, 'syncListNow', listId);
     const writeError = db.findOne('lists', { _id: listId }).syncWriteBackError;
     expect(writeError).toBeFalsy();
     expect(result.error).toBeFalsy();
     expect(result.conflicts || []).toEqual([]);
     expect(openProjectWrites).toEqual([{
-      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04', estimatedTime: 'PT5400S', remainingTime: null, storyPoints: null, scheduleManually: false },
+      body: { lockVersion: 7, subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04', estimatedTime: 'PT5400S', remainingTime: null, storyPoints: null, scheduleManually: false, ignoreNonWorkingDays: false },
       authorization: `Basic ${Buffer.from('apikey:fixture').toString('base64')}`,
     }]);
-    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null, estimate: null, scheduleManually: false });
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource).toMatchObject({ originalEstimate: 1.5, remainingEstimate: null, estimate: null, scheduleManually: false, ignoreNonWorkingDays: false });
     expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
@@ -901,7 +902,7 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     writablePackage.estimatedTime = 'PT3H';
     writablePackage.storyPoints = 8;
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Concurrent remote title',
-      customFields: [{ _id: fields[0]._id, value: 0 }, { _id: fields[2]._id, value: 0 }, { _id: fields[3]._id, value: false }] } });
+      customFields: [{ _id: fields[0]._id, value: 0 }, { _id: fields[2]._id, value: 0 }, { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }] } });
     const conflicting = await call(page, 'syncListNow', listId);
     expect(conflicting.conflicts).toHaveLength(2);
     expect(conflicting.conflicts).toEqual(expect.arrayContaining([

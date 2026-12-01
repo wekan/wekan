@@ -88,10 +88,10 @@ OpenProject selection replaces the card's selection, and an explicit clear
 removes it. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value.
 
-For OpenProject, select **OpenProject manual scheduling** and enable
-write-back to send changes to the mapped checkbox. OpenProject applies its
-scheduling rules, including the predecessor or child requirement for
-automatic scheduling.
+For OpenProject, select **OpenProject manual scheduling** or **OpenProject
+allow non-working days** and enable write-back to send changes to the
+mapped checkboxes. OpenProject applies its scheduling rules and can reject
+changes that the work package does not allow.
 
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
@@ -300,7 +300,8 @@ For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** to mirror the corresponding work package flag. Each
 selection needs one board-visible checkbox field with that name. Sync
 preserves both checked and unchecked values, and leaves the field alone when
-OpenProject omits the flag. Changes flow from OpenProject to WeKan.
+OpenProject omits the flag. With write-back enabled, local checkbox edits
+can also flow to OpenProject.
 
 Select **OpenProject milestone** to mirror the work package type into the
 board-visible checkbox of that name. A milestone can be undated. If the

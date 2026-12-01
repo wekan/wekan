@@ -144,18 +144,19 @@ const BEFORE = '2026-10-14T09:00:00Z';
 })().catch(error => { console.error(error); process.exit(1); });
 
 
-require('node:test').test('OpenProject manual scheduling writes real checkbox values from a matching source baseline', () => {
-  const field = 'scheduleManually';
-  const mapping = { unit: 'boolean', identity: 'manual-checkbox' };
-  const writes = (local, remote, baselineMapping = mapping.identity) => planTaskTextWriteBack({
-    fields: [field], timeMappings: { [field]: mapping },
-    tasks: [{ externalId: '41', [field]: remote }],
-    cards: [{ syncExternalId: '41', [field]: local,
-      syncLastSource: { [field]: true, scheduleManuallyMapping: baselineMapping } }],
+for (const field of ['scheduleManually', 'ignoreNonWorkingDays']) {
+  require('node:test').test(`OpenProject ${field} writes checkbox values from a matching source baseline`, () => {
+    const mapping = { unit: 'boolean', identity: 'manual-checkbox' };
+    const writes = (local, remote, baselineMapping = mapping.identity) => planTaskTextWriteBack({
+      fields: [field], timeMappings: { [field]: mapping },
+      tasks: [{ externalId: '41', [field]: remote }],
+      cards: [{ syncExternalId: '41', [field]: local,
+        syncLastSource: { [field]: true, [field + 'Mapping']: baselineMapping } }],
+    });
+    assert.deepEqual(writes(false, true).map(({ body }) => body), [{ [field]: false }]);
+    assert.deepEqual(writes(null, true), []);
+    assert.deepEqual(writes(false, undefined), []);
+    assert.deepEqual(writes(false, false), []);
+    assert.deepEqual(writes(false, true, 'old-checkbox'), []);
   });
-  assert.deepEqual(writes(false, true).map(({ body }) => body), [{ [field]: false }]);
-  assert.deepEqual(writes(null, true), []);
-  assert.deepEqual(writes(false, undefined), []);
-  assert.deepEqual(writes(false, false), []);
-  assert.deepEqual(writes(false, true, 'old-checkbox'), []);
-});
+}
