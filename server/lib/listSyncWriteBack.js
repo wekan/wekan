@@ -745,6 +745,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableTimes), estimate: cardSyncEstimate(card, estimateMapping),
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
+  let invalidTimeEstimates = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
@@ -771,7 +772,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       if (body[field] === undefined || !issue.fields?.timetracking) continue;
       const minutes = Math.round(body[field] * 60);
       if (body[field] === null || !Number.isSafeInteger(minutes) || minutes / 60 !== body[field]) {
-        throw new Error('Jira time estimate write-back requires a duration in whole minutes.');
+        invalidTimeEstimates += 1;
+        continue;
       }
       edit[field] = `${minutes}m`;
     }
@@ -837,6 +839,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       },
       send: (issue, body, claim) => addJiraServiceRequestComment(source, credential, issue, body, claim),
     });
+  }
+  if (invalidTimeEstimates) {
+    throw new Error(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
 }
 

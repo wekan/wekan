@@ -838,11 +838,18 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.originalEstimate).toBe(1.25);
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toHaveLength(1);
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      title: 'Edited despite invalid duration', customFields: [{ _id: fieldId, value: 1.251 }],
+    } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[1].body).toEqual({ fields: { summary: 'Edited despite invalid duration' } });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Enter a duration in whole minutes');
+    expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 1.251 });
     db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 2 }] } });
     changeJiraEstimateBeforeWrite = ['originalEstimateSeconds', 10800];
     const conflict = await call(page, 'syncListNow', listId);
     expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'originalEstimate', local: 2, incoming: 3 }));
-    expect(jiraWrites).toHaveLength(1);
+    expect(jiraWrites).toHaveLength(2);
   } finally {
     changeJiraEstimateBeforeWrite = undefined;
     db.deleteOne('customFields', { _id: fieldId });
