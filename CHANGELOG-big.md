@@ -737,6 +737,9 @@ from an entry with an invalid calendar date and report the missing date.
 
 The API import form and List Sync project picker read the same service
 registry. Services marked as Sync-only are available for project lookup.
+The format index lists the ClickUp, Linear, Redmine and Todoist API imports
+with links to their setup instructions.
+[API import format index](https://github.com/wekan/wekan/commit/b9999157e72fa603733db3d3ff9a8e10adb5aa1b).
 
 </details>
 
