@@ -808,6 +808,15 @@ package totals. The Dates selection controls the source modification timestamp.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8c788b37f36e3147ced162e889d90fea34b4edd3">Write manual scheduling changes back</a>. Thanks to xet7.</summary>
+
+With write-back enabled, List Sync sends changes to the mapped manual
+scheduling checkbox when the source still matches the previous sync.
+OpenProject confirms the new value using the work package's versioned update.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/96071956d965b0236cdee8e7103322b745b1fa3c">Preserve work package scheduled duration</a>. Thanks to xet7.</summary>
 
 Import and List Sync preserve the scheduled duration in a card text field.
