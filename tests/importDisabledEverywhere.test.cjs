@@ -37,6 +37,8 @@ const NOT_AN_IMPORT = {
   'trelloCancelImport': 'stops a running import',
   'trelloClearImportJob': 'clears a finished import job',
   'importReportForBoard': 'reads the report of an import already made',
+  'listSyncImportSource': 'reads the source of a previous import for the Sync form',
+  'listSyncImportProjects': 'lists remote projects for the Sync form without importing them',
   'csvImportGuessMapping': 'guesses CSV columns; asks assertImportEnabled anyway',
   'excelImportPreview': 'previews a file; asks assertImportEnabled anyway',
   'rules.importWrikeWorkflow': 'adds rules to an existing board from Rules / Import; a board admin\'s rules, not board data',
@@ -92,7 +94,7 @@ test('every import method and route asks assertImportEnabled, or says why it is 
   for (const rel of sources()) {
     const src = read(rel);
     // File-local helpers that ask it (server/apiImport.js prepare()).
-    const helpers = [...src.matchAll(/^(?:async )?function (\w+)\s*\(/gm)]
+    const helpers = [...src.matchAll(/^(?:export )?(?:async )?function (\w+)\s*\(/gm)]
       .filter(h => ASKS.test(blockAt(src, src.indexOf(')', h.index)))).map(h => h[1]);
     const asks = body => ASKS.test(body) || helpers.some(name => new RegExp(`\\b${name}\\(`).test(body));
     for (const m of src.matchAll(/^\s*async '?([A-Za-z.]*[iI]mport[A-Za-z.]*)'?\s*\(/gm)) {
@@ -123,7 +125,10 @@ test('the three that did not ask, ask now, after their argument checks', () => {
   assert.match(blockAt(ics, ics.indexOf(')', ics.indexOf('  async importIcsToBoard('))), /assertImportEnabled\(\)/);
   assert.match(ics, /res\.end\(JSON\.stringify\(\{ error: 'import-disabled' \}\)\);/);
   const scrum = read('server/scrum.js');
-  assert.match(blockAt(scrum, scrum.indexOf(')', scrum.indexOf("  async 'scrum.importIntoBoard'("))), /assertImportEnabled\(\)/);
+  assert.match(blockAt(scrum, scrum.indexOf(')', scrum.indexOf("  async 'scrum.importIntoBoard'("))),
+    /return mergeScrumImport\(this\.userId, boardId, file, options\)/);
+  assert.match(blockAt(scrum, scrum.indexOf(')', scrum.indexOf('async function mergeScrumImport('))),
+    /^\{\s*await require\('\/models\/lib\/importExportSecurity'\)\.assertImportEnabled\(\);/);
 });
 
 console.log(`\nimportDisabledEverywhere: ${passed} passed`);

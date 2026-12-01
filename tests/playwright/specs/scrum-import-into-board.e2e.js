@@ -36,6 +36,21 @@ test(`Scrum planning imports into an existing board once, matching its cards in 
     const exported = await response.json();
     expect(exported.scrumTransfer.format).toBe('wekan-scrum-2');
 
+    if (language === 'en') {
+      const settings = db.findOne('settings', {});
+      try {
+        db.updateOne('settings', { _id: settings._id }, { $set: { disableAllImport: true } });
+        for (const dryRun of [true, false]) {
+          await expect(call(page, 'scrum.importIntoBoard', destination.boardId, exported, { dryRun }))
+            .rejects.toThrow(/import-disabled/);
+        }
+        expect(db.find('scrumSprints', { boardId: destination.boardId })).toHaveLength(0);
+        expect(db.find('scrumReleases', { boardId: destination.boardId })).toHaveLength(0);
+      } finally {
+        db.updateOne('settings', { _id: settings._id }, { $set: { disableAllImport: !!settings.disableAllImport } });
+      }
+    }
+
     // Not an administrator of the destination: refused, nothing written.
     db.addBoardMember({ boardId: destination.boardId, userId: member.id });
     const context = await browser.newContext();
