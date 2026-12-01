@@ -112,6 +112,15 @@ This release adds the following new features:
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6e0aeca6e659caba7acab8bcf1a13b39b17d3742">Sync unassigned Jira Scrum board sprints</a>. Thanks to xet7.</summary>
+
+With Sprint selected on an unfiltered Jira list, Sync creates planned
+WeKan sprints from future and active Jira Scrum board sprints, including
+sprints with no issue assignments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c8788cda457ce7ac69fd381234933232bbdbf96d">Sync unassigned Jira project releases into Scrum</a>. Thanks to xet7.</summary>
 
 With Releases selected on an unfiltered Jira list, Sync creates missing

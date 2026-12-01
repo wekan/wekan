@@ -876,9 +876,11 @@ record has an id derived from the board and its source, so a retried or replayed
 run finds it instead of making another; it is recorded in Scrum History like a
 sprint or release made by hand. Existing records are not renamed or redated
 by Sync. The default is to create records needed by card assignments. For an
-unfiltered Jira list with **Releases** selected, Sync also creates missing
-releases from the project version catalog, including versions with no issue
-assignments. A preview creates nothing.
+unfiltered Jira list, **Releases** also creates missing releases from the
+project version catalog, and **Sprint** creates missing future and active
+sprints from the project's Scrum boards as planned WeKan sprints. These
+records can be created even without issue assignments. A preview creates
+nothing.
 
 The card's planning is compared with the planning Sync last applied, stored in
 the card's source baseline (`syncLastSource.sprint`, an empty string for no
