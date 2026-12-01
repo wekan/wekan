@@ -533,7 +533,9 @@ numbers matching labels so each choice can be selected individually.
 Selected hierarchy and weighted-list items import as dropdown choices.
 OpenProject JSON export keeps their display labels and source references.
 API board import adds available hierarchy choices to the dropdown even
-when no imported card selected them.
+when no imported card selected them. Whole-board JSON export carries
+these choices so they are available after re-import.
+[Choice catalog export](https://github.com/wekan/wekan/commit/712cfa64cae10de42b0c717f3943d05a7445e8df).
 [Available choices change](https://github.com/wekan/wekan/commit/a06eb45d571951a7362c1d9870d05406d2751a56).
 Selected hierarchy items retain their parent references, original labels,
 and short codes.
