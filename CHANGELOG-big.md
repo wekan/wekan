@@ -2187,6 +2187,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ff8d419844d204fd7a3986bc5aa9675167875481">Round-trip component metadata in scoped Jira JSON</a>. Thanks to xet7.</summary>
+
+With Labels selected, scoped Jira exports include component metadata for
+labels used by the exported cards. Scoped imports retain the metadata
+when they create the corresponding labels.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8b944d75a94a66859b8f162373a336ae92a79df6">Preserve component labels in scoped native imports</a>. Thanks to xet7.</summary>
 
 When a native card or list import creates a component label, the new label
