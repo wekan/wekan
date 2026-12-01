@@ -771,6 +771,14 @@ their original cards and report unconfirmed sends without repeating them.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/49b9431b70f53a8659e14b3189e1af19e78d9fec">Keep Jira Data Center forced line breaks</a>. Thanks to xet7.</summary>
+
+Explicit Markdown line breaks round-trip as forced wiki line breaks
+when writing Jira descriptions and comments back.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8a9d1e8466d8e445f8d312d3ec0b275a471321c3">Preserve Jira Data Center literal blocks</a>. Thanks to xet7.</summary>
 
 WeKan renders plain Jira wiki noformat blocks as literal text and
