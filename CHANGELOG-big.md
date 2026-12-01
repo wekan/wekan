@@ -536,6 +536,9 @@ API board import adds available hierarchy choices to the dropdown even
 when no imported card selected them. Whole-board JSON export carries
 these choices so they are available after re-import.
 Boards with zero cards also retain their hierarchy dropdown definitions.
+Board administrators can import these dropdown definitions into an existing
+board, including from a file with no cards.
+[Scoped catalog import](https://github.com/wekan/wekan/commit/cc9a62f46d9319c59a3de30b9b2dca5867efc9ff).
 [Empty board change](https://github.com/wekan/wekan/commit/9bc539871a59a70335a14d8ea39ed3f6f278e01a).
 Card dropdowns place child choices directly below their parent and indent
 them to show the hierarchy.
