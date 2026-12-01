@@ -364,3 +364,24 @@ require('node:test').test('Planka sends stopped stopwatch changes and skips a st
   await writeCardChanges(credentials, 'board', request, plan);
   assert.deepEqual(writes, [body]);
 });
+
+require('node:test').test('Planka sync removes only its own labels and ignores incomplete label snapshots', async () => {
+  const { addPlankaSyncLabels, parsePlankaApi } = await import('../models/lib/plankaApiFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails');
+  const planka = {
+    item: { id: 'board' },
+    included: { lists: [{ id: 'list', name: 'Work' }], cards: [{ id: 'card', listId: 'list', name: 'Card' }],
+      labels: [{ id: 'label', name: 'New' }], cardLabels: [{ cardId: 'card', labelId: 'label' }] },
+  };
+  const names = () => selectedIssueLabelNames(addPlankaSyncLabels(planka, parsePlankaApi({ planka }).tasks)[0], 'planka');
+  const card = { labelIds: ['local', 'old'], syncLabelIds: ['old'] };
+  const ids = new Map([['New', 'new']]);
+  assert.deepEqual(names(), ['New']);
+  assert.deepEqual(planIssueLabels(card, names(), ids, true), { labelIds: ['local', 'new'], syncLabelIds: ['new'] });
+  planka.included.cardLabels = [];
+  assert.deepEqual(planIssueLabels(card, names(), ids, true), { labelIds: ['local'], syncLabelIds: [] });
+  planka.included.cardLabels = [{ cardId: 'card', labelId: 'unknown' }];
+  assert.equal(names(), undefined);
+  delete planka.included.cardLabels;
+  assert.equal(names(), undefined);
+});

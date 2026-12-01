@@ -82,6 +82,20 @@ export function addPlankaSyncDueComplete(board, tasks) {
   });
 }
 
+export function addPlankaSyncLabels(board, tasks) {
+  const { labels, cardLabels, cards } = board.included;
+  if (!Array.isArray(labels) || !Array.isArray(cardLabels) || !Array.isArray(cards)) return tasks;
+  const labelIds = new Set(labels.map(label => id(label?.id)));
+  const cardIds = new Set(cards.map(card => id(card?.id)));
+  if (labelIds.has('') || labelIds.size !== labels.length ||
+      labels.some(label => !text(label?.name).trim() && !text(label?.color).trim()) ||
+      cardIds.has('') || cardIds.size !== cards.length ||
+      cardLabels.some(link => !labelIds.has(id(link?.labelId)) || !cardIds.has(id(link?.cardId)))) return tasks;
+  return tasks.map(task => ({
+    ...task, plankaLabels: task.tags.map(tag => tag.name),
+  }));
+}
+
 // A running stopwatch or an unrecognized response cannot serve as a
 // comparison baseline for a local spent-time edit.
 export function plankaStoppedSeconds(stopwatch) {

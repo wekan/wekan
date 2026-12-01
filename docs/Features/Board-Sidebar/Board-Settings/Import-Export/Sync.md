@@ -200,6 +200,9 @@ With write-back enabled, local spent time can update the stopwatch
 when the remote total still matches the last synced value and the
 local duration is representable in whole seconds. A running Planka
 stopwatch is skipped.
+Select **Labels** to mirror the labels assigned to a Planka card. If an
+assignment disappears in Planka, Sync removes its mirrored label from
+the card and preserves independently added WeKan labels.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

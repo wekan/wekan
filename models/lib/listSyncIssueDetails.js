@@ -59,6 +59,7 @@ function jiraIssueLabelNames(task) {
 function selectedIssueLabelNames(task, type) {
   if (type === 'openproject') return task.observedVersionLabels;
   if (type === 'mstodo') return task.microsoftTodoLabels;
+  if (type === 'planka') return task.plankaLabels;
   return jiraIssueLabelNames(task);
 }
 
