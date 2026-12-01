@@ -502,9 +502,29 @@ export const formatters = {
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
+    const hierarchyFields = new Set();
+    const ordinaryChoiceFields = new Set();
+    for (const item of all) {
+      for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
+        for (const { href } of links) {
+          if (!href) continue;
+          if (href.startsWith('/api/v3/custom_field_items/')) hierarchyFields.add(name);
+          else ordinaryChoiceFields.add(name);
+        }
+      }
+    }
+    const schemas = Object.fromEntries(fieldNames.map(name => {
+      const fieldType = fieldTypes.get(name);
+      let type = schemaTypes.get(fieldType);
+      if (hierarchyFields.has(name) && !ordinaryChoiceFields.has(name)) {
+        if (fieldType === 'dropdown') type = 'CustomField::Hierarchy::Item';
+        if (fieldType === 'dropdownMultiSelect') type = '[]CustomField::Hierarchy::Item';
+      }
+      return [fieldKeys.get(name), { name, ...(type ? { type } : {}) }];
+    }));
     return {
       _embedded: {
-        ...(fieldNames.length ? { schemas: [Object.fromEntries(fieldNames.map(name => [fieldKeys.get(name), { name, ...(schemaTypes.has(fieldTypes.get(name)) ? { type: schemaTypes.get(fieldTypes.get(name)) } : {}) }]))] } : {}),
+        ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),
         elements: items.map(i => {

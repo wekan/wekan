@@ -429,6 +429,8 @@ test('OpenProject preserves selected hierarchy and weighted list items through J
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
     openProjectChoiceLinks: task.custom_field_choice_links }] });
+  assert.equal(output._embedded.schemas[0].customField1.type, '[]CustomField::Hierarchy::Item');
+  assert.equal(output._embedded.schemas[0].customField2.type, 'CustomField::Hierarchy::Item');
   assert.deepEqual(output._embedded.elements[0]._links.customField1, [component, branch]);
   assert.deepEqual(output._embedded.elements[0]._links.customField2, impact);
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_choice_links, task.custom_field_choice_links);

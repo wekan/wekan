@@ -540,6 +540,7 @@ export function parseOpenProject(data) {
   }
   const fieldTypes = new Map([['Date', 'openProjectDate'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'], ['Link', 'openProjectLink'],
     ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
+    ['CustomField::Hierarchy::Item', 'dropdown'], ['[]CustomField::Hierarchy::Item', 'dropdownMultiSelect'],
     ['[]CustomOption', 'dropdownMultiSelect'], ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
   const schemaFor = wp => {
     const path = openProjectSchemaPath(wp._links?.schema);
