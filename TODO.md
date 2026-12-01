@@ -183,23 +183,9 @@ OpenProject to a WeKan list. What is left:
     writes back new top-level comments on unrestricted Software and Business
     issues. Jira Cloud confirms interrupted sends through comment properties.
     Mapped Jira Scrum estimates support write-back.
-- **Mass import from the service itself**, not only from a file: on Add Board
-  / Import / Jira and / OpenProject, give the address and the API key (Jira
-  Cloud's email and API token, a Data Center personal access token, an
-  OpenProject API key), choose projects, and import everything or what is
-  selected - the same parts as the import page and its popups already choose
-  (description, comments, checklists, custom fields, dates, people,
-  attachments), with one board per project. OpenProject can fetch one selected
-  project per import. Jira Cloud and Data Center can also fetch one selected
-  project. Both also support selecting multiple projects to import, one board
-  per project. OpenProject also fetches comments, attachment metadata, time entries,
-  custom field names, work package relations, watchers and linked Scrum
-  sprints and versions. OpenProject's multiple target versions are preserved
-  by Scrum import, JSON export and List Sync. Import and Sync also read
-  version details embedded on individual work packages. Observed versions
-  round-trip by name as card labels and can be mirrored by List Sync.
-  Jira also fetches truncated comment and worklog lists, watchers and remote
-  issue links. Other Jira records beyond issue search results remain.
+- **More Jira project records**: import project records beyond the issues
+  returned by search and their related comments, worklogs, watchers, remote
+  issue links and history.
 - **Export to the service**: the board's Jira and OpenProject JSON exist; a
   board, list or card is not written to a Jira or OpenProject project yet.
 - **Sync more than a list**: one Jira or OpenProject list (a status, a board

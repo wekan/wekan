@@ -15,10 +15,14 @@ test('batch API import creates one board per unique project and continues after 
     if (id === 'BAD') throw new Error(auth.token);
     return { issues: [{ key: id }] };
   } };
-  const clientNames = 'planka mstodo onenote teams kanbanflow basecamp googletasks googlekeep trellolist todoistapi openproject redmineapi asana clickupapi linearapi'.split(' ');
+  const openproject = { async fetch(auth, id) {
+    if (id === '404') throw new Error(auth.token);
+    return { _embedded: { elements: [{ id: Number(id) }] } };
+  } };
+  const clientNames = 'planka mstodo onenote teams kanbanflow basecamp googletasks googlekeep trellolist todoistapi redmineapi asana clickupapi linearapi'.split(' ');
   const sandbox = {
     ...Object.fromEntries(clientNames.map(name => [name, {}])),
-    jira, apiImportRequest() {}, check() {}, Match: { Optional() {}, OneOf() {} },
+    jira, openproject, apiImportRequest() {}, check() {}, Match: { Optional() {}, OneOf() {} },
     require: () => require('../models/lib/apiImportServices.js'),
     assertImportEnabled: async () => {},
     pruneImportDocument: (document, fields) => ({ ...document, fields }),
@@ -43,5 +47,17 @@ test('batch API import creates one board per unique project and continues after 
     [method, document.issues[0].key, document.fields, options.membersMode, options.attachmentAuth.token, service, destination]), [
     ['importBoard', 'A', ['labels'], 'me', 'secret', 'jira', null],
     ['importBoard', 'B', ['labels'], 'me', 'secret', 'jira', null],
+  ]);
+  calls.length = 0;
+  const openProjectResult = await methods.apiImportProjects.call({ userId: 'u' },
+    'openproject', input, ['1', '404', '2'], ['dates'], 'placeholder');
+  assert.deepEqual(JSON.parse(JSON.stringify(openProjectResult)), [
+    { id: '1', ok: true }, { id: '404', ok: false, error: 'api-import-failed' }, { id: '2', ok: true },
+  ]);
+  assert.deepEqual(calls.map(([method, document, options, service, destination]) => [
+    method, document._embedded.elements[0].id, document.fields, options.apiImportProject, options.membersMode, service, destination,
+  ]), [
+    ['importBoard', 1, ['dates'], '1', 'placeholder', 'openproject', null],
+    ['importBoard', 2, ['dates'], '2', 'placeholder', 'openproject', null],
   ]);
 });
