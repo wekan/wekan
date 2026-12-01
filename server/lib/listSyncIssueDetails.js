@@ -90,9 +90,19 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
     for (const { comment, remoteId } of plan.confirmedDeliveries || []) {
       await assertCurrent();
-      await CardComments.updateAsync({ _id: comment._id, boardId: list.boardId, cardId: card._id,
-        jiraCommentDeliveryId: comment.jiraCommentDeliveryId, jiraSentCommentId: { $exists: false } },
-      { $set: { jiraSentCommentId: remoteId }, $unset: { jiraCommentDeliveryId: '', jiraCommentSendStartedAt: '' } });
+      const filter = { _id: comment._id, boardId: list.boardId, cardId: card._id,
+        jiraCommentDeliveryId: comment.jiraCommentDeliveryId, jiraSentCommentId: { $exists: false } };
+      const privateRow = await CardComments.rawCollection().findOne(filter, { projection: { jiraCommentSentBaseline: 1 } });
+      if (!privateRow) continue;
+      const baseline = privateRow.jiraCommentSentBaseline;
+      const canBindEdit = baseline?.sourceKey === sourceKey && baseline.issueKey === card.syncExternalId &&
+        typeof baseline.text === 'string' && !baseline.remoteId;
+      await assertCurrent();
+      const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+      await CardComments.updateAsync({ ...filter, ...exactFieldSelector(privateRow, ['jiraCommentSentBaseline']) }, {
+        $set: { jiraSentCommentId: remoteId, ...(canBindEdit ? { 'jiraCommentSentBaseline.remoteId': remoteId } : {}) },
+        $unset: { jiraCommentDeliveryId: '', jiraCommentSendStartedAt: '' },
+      });
     }
     const sourceNames = selectedLabels ? namesForCard(card) : undefined;
     const labelSnapshot = jiraLabelSnapshots?.get(card._id);

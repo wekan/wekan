@@ -296,8 +296,8 @@ test.beforeAll(async () => {
       });
       return;
     }
-    if (url.pathname === '/rest/api/2/issue/880/comment/190' && jiraCommentEdits) {
-      const row = jiraComments.find(comment => comment.id === '190');
+    if (/^\/rest\/api\/2\/issue\/880\/comment\/19[01]$/.test(url.pathname) && jiraCommentEdits) {
+      const row = jiraComments.find(comment => comment.id === url.pathname.split('/').pop());
       if (req.method === 'PUT') {
         let raw = '';
         req.on('data', chunk => { raw += chunk; });
@@ -1305,6 +1305,10 @@ test('Jira List Sync sends new unrestricted comments once', async ({ page, user,
     jiraComments.push({ id: '191', body: 'Second note', properties: [{ key: 'wekan.comment.delivery', value: { id } }] });
     await call(page, 'syncListNow', listId);
     expect(db.findOne('card_comments', { _id: unconfirmedId })).toMatchObject({ jiraSentCommentId: 'jira:191', text: 'Second note' });
+    expect(db.findOne('card_comments', { _id: unconfirmedId }).jiraCommentSentBaseline.remoteId).toBe('jira:191');
+    db.updateOne('card_comments', { _id: unconfirmedId }, { $set: { text: 'Recovered comment edited' } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraCommentEdits).toEqual(['Edited *note*', 'Recovered comment edited']);
     expect(db.find('card_comments', { cardId })).toHaveLength(2);
     await call(page, 'syncListNow', listId);
     expect(jiraCommentPosts).toHaveLength(2);
