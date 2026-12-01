@@ -438,6 +438,14 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/42f96f2ec3487dfef513021bf773a528feeb60b0">Keep choices with the same label distinct</a>. Thanks to xet7.</summary>
+
+Choices with matching labels and different source references keep their
+own selections through import and JSON export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3148d2455f5c2f670d2a303d53218cc0f9fef3c8">Preserve hierarchy and weighted-list choices</a>. Thanks to xet7.</summary>
 
 Selected hierarchy and weighted-list items import as dropdown choices.
