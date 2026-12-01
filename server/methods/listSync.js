@@ -232,6 +232,10 @@ Meteor.methods({
           todoistStateSince: oldKey === sourceKey && list.syncSource?.todoistStateSince
             ? list.syncSource.todoistStateSince : new Date(),
         } : {}),
+        ...(source.type === 'googletasks' && config.enabled !== false && config.writeBack === true && config.fields?.includes('taskOrder') ? {
+          googleTaskOrderWriteBackSince: oldKey === sourceKey && list.syncSource?.googleTaskOrderWriteBackSince
+            ? list.syncSource.googleTaskOrderWriteBackSince : new Date(),
+        } : {}),
         ...(source.type === 'googletasks' && config.enabled !== false && config.writeBack === true && config.fields?.includes('subtasks') ? {
           googleTaskParentWriteBackSince: oldKey === sourceKey && list.syncSource?.googleTaskParentWriteBackSince
             ? list.syncSource.googleTaskParentWriteBackSince : new Date(),

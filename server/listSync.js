@@ -651,7 +651,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       options => syncSubtasks({ ...options, googleTaskParentSince: source.googleTaskParentWriteBackSince }),
       'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     if (source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
-      steps.push(['taskOrderUpdated', syncGoogleTaskOrder, 'Task order did not finish; the next Sync tries again.']);
+      steps.push(['taskOrderUpdated',
+        options => syncGoogleTaskOrder({ ...options, since: source.googleTaskOrderWriteBackSince }),
+        'Task order did not finish; the next Sync tries again.']);
     }
     for (const [field, run, error] of steps) {
       try {

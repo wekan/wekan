@@ -44,6 +44,7 @@ export const NOT_COPIED = {
   syncClosedByWeKan: 'external sync bookkeeping',
   syncExternalId: 'external sync bookkeeping',
   syncParentId: 'external sync bookkeeping',
+  googleTaskOrderBaseline: 'last confirmed Google Tasks order for write-back',
   googleTaskParentBaseline: 'last confirmed Google Tasks parent for write-back',
   syncDependencyKeys: 'external sync bookkeeping',
   syncMsTodoPreviousStatus: 'external sync bookkeeping',

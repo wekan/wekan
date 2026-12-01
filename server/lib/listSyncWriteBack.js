@@ -12,6 +12,7 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // not lost: the next run sees GitLab and WeKan agreeing (text), the issue
 // closed (close) - only a comment could be sent a second time.
 import { fetchForSync as fetchTodoist, updateTask as updateTodoistTask, addComment as addTodoistComment, setTaskClosed as setTodoistTaskClosed, completeRecurringOccurrence, recurringOccurrence } from '/models/lib/apiImport/todoistapi';
+import { writeGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrderWriteBack';
 import { fetch as fetchGoogleTasks, patchTask as patchGoogleTask, moveTask as moveGoogleTask } from '/models/lib/apiImport/googletasks';
 import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasksApiFormat';
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
@@ -229,10 +230,13 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       targets.set(task.id, { listId: taskList.id, task });
     }
   }
-  const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks') });
+  const orderSince = source.googleTaskOrderWriteBackSince;
+  const syncOrder = orderSince instanceof Date && source.fields?.includes('taskOrder');
+  const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks'), syncOrder });
   const parentSince = source.googleTaskParentWriteBackSince;
   const syncParent = parentSince instanceof Date && source.fields?.includes('subtasks');
-  const parentFields = syncParent ? { parentId: 1, parentIds: 1, googleTaskParentBaseline: 1, deletedAt: 1 } : {};
+  const orderFields = syncOrder ? { sort: 1, swimlaneId: 1, syncSourceKey: 1, googleTaskOrderBaseline: 1 } : {};
+  const parentFields = syncParent || syncOrder ? { parentId: 1, parentIds: 1, googleTaskParentBaseline: 1, deletedAt: 1 } : {};
   const syncDue = source.fields?.includes('dueDate');
   if (syncDue) {
     for (const { task } of targets.values()) {
@@ -243,7 +247,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
-      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...parentFields, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
+      syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...parentFields, ...orderFields, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
     .map(card => syncDue ? { ...card, dueDate: card.dueAt?.toISOString().slice(0, 10) || '' } : card);
 
   let writes = 0;
@@ -296,6 +300,10 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       targets.set(task.id, { listId: move.listId, task });
       writes += 1;
     }
+  }
+  if (syncOrder && writes < MAX_WRITES_PER_RUN) {
+    writes += await writeGoogleTaskOrder({ scope, sourceKey, since: orderSince, cards, tasks, targets, credential,
+      request, assertCurrent, remaining: MAX_WRITES_PER_RUN - writes });
   }
   const stateSince = source.googleTasksStateSince;
   for (const card of stateSince ? cards : []) {

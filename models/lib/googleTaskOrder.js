@@ -1,3 +1,5 @@
+const { createHash } = require('node:crypto');
+
 const compare = (left, right) => left < right ? -1 : left > right ? 1 : 0;
 
 function orderedSlots(cards) {
@@ -53,4 +55,79 @@ function planGoogleTaskOrder(cards, tasks, sourceKey) {
   return changes;
 }
 
-module.exports = { planGoogleTaskOrder };
+/**
+ * Return moves only when both sides still describe the same set of
+ * siblings and Google's order equals the last agreed order.
+ */
+function planGoogleTaskOrderMoves(baseline, remote, local) {
+  if (baseline.length !== remote.length || local.length !== remote.length ||
+      baseline.some((id, index) => id !== remote[index])) return [];
+  const ids = new Set(remote);
+  if (ids.size !== remote.length || ids.has('') || new Set(local).size !== ids.size ||
+      local.some(id => !ids.has(id))) return [];
+
+  // Track neighbors as each move changes the order. The empty ID is the
+  // position before the first task, so first-place moves omit previous.
+  const next = new Map([['', remote[0]]]);
+  const previous = new Map();
+  remote.forEach((id, index) => {
+    previous.set(id, remote[index - 1] || '');
+    next.set(id, remote[index + 1]);
+  });
+  const moves = [];
+  let predecessor = '';
+  for (const id of local) {
+    const current = previous.get(id);
+    if (current !== predecessor) {
+      const successor = next.get(id);
+      next.set(current, successor);
+      if (successor) previous.set(successor, current);
+
+      const following = next.get(predecessor);
+      next.set(predecessor, id);
+      previous.set(id, predecessor);
+      next.set(id, following);
+      if (following) previous.set(following, id);
+      moves.push({ id, previous: predecessor });
+    }
+    predecessor = id;
+  }
+  return moves;
+}
+
+// Write-back requires every active Google sibling to be represented once in
+// the same WeKan swimlane. Otherwise the board view cannot express their
+// full Google ordering.
+function googleTaskOrderGroups(cards, tasks, sourceKey) {
+  const localByExternalId = new Map();
+  for (const card of cards) {
+    if (card.syncSourceKey !== sourceKey || !card.syncExternalId || card.archived || card.deletedAt) continue;
+    const id = card.syncExternalId;
+    localByExternalId.set(id, localByExternalId.has(id) ? null : card);
+  }
+  const groups = new Map();
+  for (const task of tasks) {
+    if (task.archived || !task.googleTaskOrder) continue;
+    const { listId, parent, position } = task.googleTaskOrder;
+    const key = JSON.stringify([listId, parent]);
+    if (!groups.has(key)) groups.set(key, { listId, parent, rows: [] });
+    groups.get(key).rows.push({ id: task.externalId, position, card: localByExternalId.get(task.externalId) });
+  }
+  return [...groups.values()].flatMap(({ listId, parent, rows }) => {
+    if (rows.length < 2 || rows.some(({ card }) => !Number.isFinite(card?.sort)) ||
+        new Set(rows.map(({ card }) => card.swimlaneId)).size !== 1 ||
+        new Set(rows.map(({ position }) => position)).size !== rows.length ||
+        new Set(rows.map(({ id }) => id)).size !== rows.length) return [];
+    const remote = [...rows].sort((a, b) => compare(a.position, b.position)).map(row => row.id);
+    const siblings = rows.map(row => row.card).sort((a, b) => a.sort - b.sort || compare(a._id, b._id));
+    return [{ listId, parent, remote, siblings }];
+  });
+}
+
+function googleTaskOrderSignature(group) {
+  return createHash('sha256').update(JSON.stringify([
+    group.listId, group.parent, group.siblings[0].swimlaneId, group.remote,
+  ])).digest('hex');
+}
+
+module.exports = { planGoogleTaskOrder, planGoogleTaskOrderMoves, googleTaskOrderGroups, googleTaskOrderSignature };

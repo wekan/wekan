@@ -135,7 +135,10 @@ for (const [service, type, projectKey, field] of [
       expect(saved.syncSource.fields).toEqual(['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels', 'reminderDate'] : []), ...(type === 'googletasks' ? ['subtasks', 'taskOrder'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])]);
       if (type === 'todoistapi' || type === 'googletasks') expect(saved.syncSource.writeBack).toBe(true);
       if (type === 'todoistapi') expect(saved.syncSource.todoistStateSince).toBeTruthy();
-      if (type === 'googletasks') expect(saved.syncSource.googleTaskParentWriteBackSince).toBeTruthy();
+      if (type === 'googletasks') {
+        expect(saved.syncSource.googleTaskParentWriteBackSince).toBeTruthy();
+        expect(saved.syncSource.googleTaskOrderWriteBackSince).toBeTruthy();
+      }
       if (type === 'mstodo') {
         expect(saved.syncSource.writeBack).toBe(true);
         expect(saved.syncSource.msTodoLabelWriteBackSince).toBeTruthy();

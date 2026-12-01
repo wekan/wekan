@@ -152,8 +152,11 @@ list or move the task to the top level. A concurrent Google Tasks parent
 change takes precedence for the remote task. Select **Sort** to apply the order from
 Google Tasks among siblings from the same source list and in the same
 WeKan swimlane. WeKan rearranges the synced cards in their existing
-positions and leaves unrelated cards' sort values alone. This is a
-pull operation.
+positions and leaves unrelated cards' sort values alone. With write-back
+enabled, save settings and run Sync before reordering cards. WeKan can
+send a new order when all active siblings are mapped in the same
+swimlane and Google still matches the last agreed order. If Google
+has reordered those siblings, Sync applies the Google order.
 The separate archive and restore option completes tasks when a member
 archives the card and reopens a task that WeKan completed. An archive
 applied by List Sync stays local.
