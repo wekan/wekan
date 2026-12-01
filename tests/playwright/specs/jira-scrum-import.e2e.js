@@ -191,7 +191,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
       changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } },
     { key: 'SPRINT-2', fields: { summary: 'Reopened card', customfield_12: 8, status: { id: '10', name: 'Todo' },
       customfield_11: [{ id: 45, name: 'Completed sprint', state: 'closed' }] },
-      changelog: { histories: [{ created: '2026-09-11T10:00:00Z', items: [{ field: 'status', from: '18', fromString: 'Released' }, { fieldId: 'customfield_12', fromString: '3.5' }] }] } }],
+      changelog: { histories: [{ created: '2026-09-11T10:00:00Z', items: [{ field: 'status', from: '18', fromString: 'Released' }, { field: 'Story points', fieldtype: 'custom', fromString: '3.5' }] }] } }],
 
   };
   const boardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { importFields: ['scrum'] }, 'jira'), document);

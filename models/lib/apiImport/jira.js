@@ -1,3 +1,4 @@
+import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
@@ -203,14 +204,15 @@ function includeScrumHistory(fields) {
   return !fields?.length || fields.includes('scrum');
 }
 
-function scrumIssueHistory(issue, numericFields) {
+function scrumIssueHistory(issue, numericFields, numericNames) {
   const { changelog, ...row } = issue;
   if (issue.fields?.security !== null || !Array.isArray(changelog?.histories)) return row;
   const histories = changelog.histories.flatMap(history => {
     const items = (Array.isArray(history?.items) ? history.items : []).flatMap(item => {
       const field = typeof item?.field === 'string' ? item.field.toLowerCase() : '';
-      if (['sprint', 'status'].includes(field)) return [{ field, from: item.from, fromString: item.fromString }];
-      return numericFields.has(item?.fieldId) ? [{ fieldId: item.fieldId, from: item.from, fromString: item.fromString }] : [];
+      const fieldId = jiraNumericHistoryId(item, numericNames);
+      if (numericFields.has(fieldId)) return [{ fieldId, from: item.from, fromString: item.fromString }];
+      return ['sprint', 'status'].includes(field) ? [{ field, from: item.from, fromString: item.fromString }] : [];
     });
     return items.length ? [{ created: history.created, items }] : [];
   });
@@ -259,7 +261,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   if (!includeComments && includeScrumHistory(fields)) {
     const numericFields = new Set(Object.keys(schema || {}).filter(id =>
       /^customfield_\d{1,20}$/.test(id) && schema[id]?.type === 'number'));
-    historyIssues = historyIssues.map(issue => scrumIssueHistory(issue, numericFields));
+    const numericNames = jiraNumericHistoryNames({ names, schema });
+    historyIssues = historyIssues.map(issue => scrumIssueHistory(issue, numericFields, numericNames));
   }
   let projectPlanning = {};
   if (!fields?.length || fields.includes('scrum')) {

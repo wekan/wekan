@@ -36,6 +36,24 @@ function jiraEstimateCandidates(data) {
 }
 // Without an explicit mapping: the one field of the story points type, in
 // points. Two or none - nothing is chosen for the user.
+// Older Jira changelogs identify custom fields by display name. A duplicate
+// name anywhere in the export makes that name insufficient for matching.
+function jiraNumericHistoryNames(data) {
+  const names = new Map();
+  for (const [id, name] of Object.entries(data?.names || {})) {
+    if (typeof name !== 'string' || !name.trim()) continue;
+    const key = name.trim().toLowerCase();
+    names.set(key, names.has(key) || !/^customfield_\d{1,20}$/.test(id) || data?.schema?.[id]?.type !== 'number' ? null : id);
+  }
+  return names;
+}
+
+function jiraNumericHistoryId(item, names) {
+  if (typeof item?.fieldId === 'string' && item.fieldId) return item.fieldId;
+  return item?.fieldtype === 'custom' && typeof item.field === 'string'
+    ? names?.get(item.field.trim().toLowerCase()) : undefined;
+}
+
 function discoveredJiraEstimateMapping(data) {
   const points = jiraEstimateCandidates(data).filter(candidate => candidate.storyPoints);
   return points.length === 1 ? { estimateFieldId: points[0].fieldId, estimateUnit: 'points' } : null;
@@ -74,5 +92,5 @@ function jiraEstimateExportValue(card, mapping) {
   } catch (_) { return {}; }
 }
 module.exports = { normalizeJiraEstimateMapping, validateJiraEstimateMapping, jiraEstimateValue,
-  jiraEstimateCandidates, discoveredJiraEstimateMapping, JIRA_STORY_POINTS_SCHEMA: STORY_POINTS,
+  jiraEstimateCandidates, jiraNumericHistoryNames, jiraNumericHistoryId, discoveredJiraEstimateMapping, JIRA_STORY_POINTS_SCHEMA: STORY_POINTS,
   jiraEstimateExportMapping, jiraEstimateExportValue };

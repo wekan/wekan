@@ -64,3 +64,14 @@ test('export uses markers, requires both sections and omits ambiguous mapping', 
   assert.match(jade, /list='jira-estimate-fields'\)\n\s*datalist#jira-estimate-fields\n\s*each jiraEstimateCandidates/);
   console.log('  ok - estimate fields are discovered from the schema, never from names');
 }
+
+test('legacy Jira estimate history requires a unique numeric field name', () => {
+  const { jiraNumericHistoryNames, jiraNumericHistoryId } = require('../models/lib/jiraEstimateMapping');
+  const item = { field: 'Story points', fieldtype: 'custom' };
+  const names = { customfield_12: 'Story points' };
+  const schema = { customfield_12: { type: 'number' } };
+  assert.equal(jiraNumericHistoryId(item, jiraNumericHistoryNames({ names, schema })), 'customfield_12');
+  const ambiguous = jiraNumericHistoryNames({ names: { ...names, customfield_13: 'STORY POINTS' }, schema });
+  assert.equal(jiraNumericHistoryId(item, ambiguous), null);
+  assert.equal(jiraNumericHistoryId({ ...item, fieldId: 'customfield_12' }, ambiguous), 'customfield_12');
+});

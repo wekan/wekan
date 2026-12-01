@@ -1,4 +1,5 @@
 'use strict';
+const { jiraEstimateValue, jiraNumericHistoryId, jiraNumericHistoryNames } = require('./jiraEstimateMapping');
 // Jira sprints, fix versions, rank and epic links as WeKan Scrum planning data
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
 // "Jira mappings use the supplied field schema and explicit user choices, not
@@ -89,7 +90,7 @@ function parseJiraSprint(value) {
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
-function jiraValueAt(issue, fieldName, at, current) {
+function jiraValueAt(issue, fieldName, at, current, numericNames) {
   const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
   if (!histories) return undefined;
   let value = current;
@@ -99,7 +100,7 @@ function jiraValueAt(issue, fieldName, at, current) {
     .sort((a, b) => b.created - a.created);
   for (const history of later) {
     for (const item of history.items) {
-      if (item && (fieldName.startsWith('customfield_') ? item.fieldId === fieldName : String(item.field).toLowerCase() === fieldName)) {
+      if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : String(item.field).toLowerCase() === fieldName)) {
         value = { id: item.from, name: item.fromString };
       }
     }
@@ -231,7 +232,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     provenance: { system: 'jira', recordId: sprint.id } }));
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
-  const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses });
+  const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
+    numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   // Keep only references to closed sprints included in the transfer.
   const importedClosed = new Set(done.map(sprint => sprint._id));
   for (const card of cards) {
@@ -263,7 +265,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses }) {
+function closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses, numericNames }) {
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
     && issue.fields.status.statusCategory && issue.fields.status.statusCategory.key === 'done').map(issue => issue.fields.status.name));
@@ -282,8 +284,8 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
   }
   const estimateOf = (issue, at) => {
     if (!estimate?.mapping) return null;
-    const current = require('./jiraEstimateMapping').jiraEstimateValue(issue.fields || {}, estimate.mapping);
-    const previous = jiraValueAt(issue, estimate.mapping.estimateFieldId, at, { name: current });
+    const current = jiraEstimateValue(issue.fields || {}, estimate.mapping);
+    const previous = jiraValueAt(issue, estimate.mapping.estimateFieldId, at, { name: current }, numericNames);
     const raw = previous === undefined ? current : previous.name ?? previous.id;
     const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : raw;
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
