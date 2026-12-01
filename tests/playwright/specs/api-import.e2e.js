@@ -116,6 +116,7 @@ for (const [service, type, projectKey, field] of [
   ['ClickUp', 'clickupapi', '20', 'subtasks'],
   ['Todoist', 'todoistapi', 'P1', 'comments'],
   ['Google Tasks', 'googletasks', 'L1', 'dueDate'],
+  ['Planka', 'planka', 'P1', 'spentTime'],
   ['Microsoft To Do', 'mstodo', 'L1', 'startDate'],
   ['Trello', 'trellolist', '111111111111111111111111', 'dueDate'],
 ]) {
@@ -125,6 +126,7 @@ for (const [service, type, projectKey, field] of [
     await openBoard(page, board.boardId, board.slug);
     await page.evaluate(({ listId, type, projectKey, field }) => Meteor.callAsync('setListSyncSource', listId, {
       type, projectKey, token: 'fixture', fields: ['title', field, ...(type === 'linearapi' ? ['subtasks', 'dueDate'] : []), ...(type === 'todoistapi' ? ['subtasks', 'startDate', 'dueDate'] : []), ...(type === 'trellolist' ? ['startDate'] : []), ...(type === 'mstodo' ? ['labels', 'reminderDate'] : []), ...(type === 'googletasks' ? ['subtasks', 'taskOrder'] : []), ...(['asana', 'clickupapi'].includes(type) ? ['startDate', 'dueDate'] : [])],
+      ...(type === 'planka' ? { url: 'https://planka.example.com', username: 'fixture', writeBack: true } : {}),
       ...(type === 'todoistapi' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'googletasks' ? { writeBack: true, writeBackState: true } : {}),
       ...(type === 'mstodo' ? { writeBack: true, writeBackState: true } : {}),

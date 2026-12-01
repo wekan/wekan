@@ -82,6 +82,32 @@ export function addPlankaSyncDueComplete(board, tasks) {
   });
 }
 
+// A running stopwatch or an unrecognized response cannot serve as a
+// comparison baseline for a local spent-time edit.
+export function plankaStoppedSeconds(stopwatch) {
+  if (stopwatch === null) return 0;
+  if (!isObject(stopwatch) || stopwatch.startedAt !== null ||
+      !Number.isSafeInteger(stopwatch.total) || stopwatch.total < 0) return undefined;
+  return stopwatch.total;
+}
+
+export function addPlankaSyncSpentTime(board, tasks) {
+  const values = new Map(board.included.cards.map(card => [id(card.id), plankaStoppedSeconds(card.stopwatch)]));
+  return tasks.map(task => {
+    const seconds = values.get(task.externalId);
+    return seconds === undefined ? task : { ...task, spentTime: seconds / 3600 };
+  });
+}
+
+export function plankaStopwatchForHours(local) {
+  if (!Number.isFinite(local) || local < 0) return undefined;
+  const total = Math.round(local * 3600);
+  // Preserve the local value when this provider cannot represent it exactly
+  // enough to reconcile the acknowledgement as the same edit.
+  if (!Number.isSafeInteger(total) || total / 3600 !== local) return undefined;
+  return { startedAt: null, total };
+}
+
 function readInput(input) {
   if (typeof input === 'string') {
     try { return JSON.parse(input); } catch (error) { throw new Error('Planka data is not valid JSON'); }

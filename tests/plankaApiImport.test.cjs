@@ -318,3 +318,49 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
+
+require('node:test').test('Planka sync uses exact stopped seconds and leaves running or missing stopwatches alone', async () => {
+  const { addPlankaSyncSpentTime, plankaStopwatchForHours } = await import('../models/lib/plankaApiFormat.js');
+  const board = { included: { cards: [
+    { id: 'stopped', stopwatch: { startedAt: null, total: 3601 } },
+    { id: 'running', stopwatch: { startedAt: '2026-12-01T10:00:00Z', total: 3600 } },
+    { id: 'disabled', stopwatch: null }, { id: 'missing' },
+  ] } };
+  const [stopped, running, disabled, missing] = addPlankaSyncSpentTime(board, board.included.cards.map(({ id }) => ({ externalId: id })));
+  assert.equal(stopped.spentTime, 3601 / 3600);
+  assert.equal(disabled.spentTime, 0);
+  assert.equal(running.spentTime, undefined);
+  assert.equal(missing.spentTime, undefined);
+  assert.deepEqual(plankaStopwatchForHours(1.5), { startedAt: null, total: 5400 });
+  assert.equal(plankaStopwatchForHours(1.0001), undefined);
+  const { planTaskTextWriteBack } = require('../models/lib/listSyncWriteBack');
+  const card = { syncExternalId: 'stopped', spentTime: 1.5, syncLastSource: { spentTime: 3601 / 3600 } };
+  assert.deepEqual(planTaskTextWriteBack({ tasks: [stopped], cards: [card], fields: ['spentTime'] })[0].body,
+    { spentTime: 1.5 });
+  assert.deepEqual(planTaskTextWriteBack({ tasks: [{ ...stopped, spentTime: 2 }], cards: [card], fields: ['spentTime'] }), []);
+});
+
+require('node:test').test('Planka sends stopped stopwatch changes and skips a stopwatch started since the board read', async () => {
+  const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+  const stored = { id: 'card', boardId: 'board', listId: 'list', stopwatch: { startedAt: null, total: 3600 } };
+  const writes = [];
+  let startedAt = null;
+  const credentials = { url: 'https://planka.example.com', username: 'test', password: 'fixture' };
+  const request = async (url, options) => {
+    const { pathname } = new URL(url);
+    if (pathname === '/api/access-tokens') return { item: 'session' };
+    if (pathname === '/api/access-tokens/me') return {};
+    if (pathname === '/api/boards/board') return { item: { id: 'board' }, included: { cards: [stored] } };
+    assert.equal(pathname, '/api/cards/card');
+    if (options.method === 'GET') return { item: { ...stored, stopwatch: { ...stored.stopwatch, startedAt } } };
+    writes.push(options.body);
+    return { item: { ...stored, stopwatch: { ...options.body.stopwatch } } };
+  };
+  const body = { stopwatch: { startedAt: null, total: 5400 } };
+  const plan = async () => [{ id: 'card', body, stillCurrent: async () => true }];
+  await writeCardChanges(credentials, 'board', request, plan);
+  assert.deepEqual(writes, [body]);
+  startedAt = '2026-12-01T10:00:00Z';
+  await writeCardChanges(credentials, 'board', request, plan);
+  assert.deepEqual(writes, [body]);
+});

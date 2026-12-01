@@ -124,7 +124,7 @@ function listSyncFields(type) {
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),
-    ...(type === 'planka' ? ['dueComplete'] : []),
+    ...(type === 'planka' ? ['dueComplete', 'spentTime'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
     ...(type === 'googletasks' ? ['taskOrder'] : []),
   ];

@@ -256,6 +256,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addPlankaSyncDueDates } = require('/models/lib/plankaApiFormat');
       parsed.tasks = addPlankaSyncDueDates(raw.planka, parsed.tasks);
     }
+    if (source.type === 'planka' && source.fields?.includes('spentTime')) {
+      const { addPlankaSyncSpentTime } = require('/models/lib/plankaApiFormat');
+      parsed.tasks = addPlankaSyncSpentTime(raw.planka, parsed.tasks);
+    }
     if (source.type === 'planka' && source.fields?.includes('dueComplete')) {
       const { addPlankaSyncDueComplete } = require('/models/lib/plankaApiFormat');
       parsed.tasks = addPlankaSyncDueComplete(raw.planka, parsed.tasks);

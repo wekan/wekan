@@ -131,6 +131,10 @@ function planTaskTextWriteBack({ tasks, cards, fields, timeMappings = {} }) {
           typeof card[local] === (local === 'dueComplete' ? 'boolean' : 'string') && card[local] !== baseline[local] &&
           (local !== 'title' || card.title.trim())) body[local] = card[local];
     }
+    if (selected.has('spentTime') && Number.isFinite(task.spentTime) && task.spentTime === baseline.spentTime &&
+        Number.isFinite(card.spentTime) && card.spentTime >= 0 && card.spentTime !== baseline.spentTime) {
+      body.spentTime = card.spentTime;
+    }
     for (const [field, mapping] of Object.entries(timeMappings)) {
       if (selected.has(field) && Object.hasOwn(baseline, field) &&
           baseline[`${field}Mapping`] === mapping.identity && task[field] === baseline[field] &&

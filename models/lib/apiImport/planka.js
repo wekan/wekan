@@ -107,6 +107,10 @@ async function cardComments(session, cardId, request, state) {
 
 function sameCardField(field, value, expected) {
   if (value === expected) return true;
+  if (field === 'stopwatch') {
+    return value?.startedAt === null && expected?.startedAt === null &&
+      Number.isSafeInteger(value.total) && value.total === expected.total;
+  }
   return field === 'dueDate' && typeof value === 'string' && typeof expected === 'string' &&
     Date.parse(value) === Date.parse(expected);
 }
@@ -131,7 +135,7 @@ export async function writeCardChanges(credentials, id, request, plan) {
       const { item: current } = await get(session, path, request);
       if (idOf(current?.id) !== cardId || idOf(current.boardId) !== boardId ||
           idOf(current.listId) !== idOf(original.listId) ||
-          Object.keys(body).some(field => !Object.hasOwn(current, field) || current[field] !== original[field])) continue;
+          Object.keys(body).some(field => !Object.hasOwn(current, field) || !sameCardField(field, current[field], original[field]))) continue;
       if (!await stillCurrent()) continue;
       const answer = await request(`${session.url}${path}`, { method: 'PATCH', headers: session.headers, body });
       if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => !sameCardField(field, answer.item[field], body[field]))) {

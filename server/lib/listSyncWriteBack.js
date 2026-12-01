@@ -20,7 +20,7 @@ import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminde
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
-import { addPlankaSyncDueComplete, addPlankaSyncDueDates, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
+import { addPlankaSyncDueComplete, addPlankaSyncDueDates, addPlankaSyncSpentTime, plankaStopwatchForHours, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
 import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
 import { apiSyncCredentials } from '/models/lib/apiSyncSources';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
@@ -907,7 +907,7 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
 export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
   if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
-  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete'].includes(field));
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete', 'spentTime'].includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
@@ -916,28 +916,31 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
     let tasks = parsePlankaApi({ planka }).tasks.filter(task => task.externalId && !task.archived);
     if (fields.includes('dueDate')) tasks = addPlankaSyncDueDates(planka, tasks);
     if (fields.includes('dueComplete')) tasks = addPlankaSyncDueComplete(planka, tasks);
+    if (fields.includes('spentTime')) tasks = addPlankaSyncSpentTime(planka, tasks);
     const upstream = new Map(planka.included.cards.map(card => [String(card.id).trim(), card]));
     const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
-      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1 },
+      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1 },
     }).fetchAsync();
     const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString() || '' }));
-    return planTaskTextWriteBack({ tasks, cards: datedCards, fields }).map(({ card, body }) => {
+    return planTaskTextWriteBack({ tasks, cards: datedCards, fields }).flatMap(({ card, body }) => {
+      const stopwatch = plankaStopwatchForHours(body.spentTime);
       const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-        ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'dueComplete', 'syncLastSource']) };
+        ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'dueComplete', 'syncLastSource', ...(fields.includes('spentTime') ? ['spentTime'] : [])]) };
       const dueCompleteField = plankaDueCompleteField(upstream.get(card.syncExternalId));
-      return {
-        id: card.syncExternalId,
-        body: {
-          ...(body.title !== undefined ? { name: body.title } : {}),
-          ...(body.description !== undefined ? { description: body.description || null } : {}),
-          ...(body.dueDate !== undefined ? { dueDate: body.dueDate || null } : {}),
-          ...(dueCompleteField && body.dueComplete !== undefined ? { [dueCompleteField]: body.dueComplete } : {}),
-        },
+      const patch = {
+        ...(body.title !== undefined ? { name: body.title } : {}),
+        ...(body.description !== undefined ? { description: body.description || null } : {}),
+        ...(stopwatch ? { stopwatch } : {}),
+        ...(body.dueDate !== undefined ? { dueDate: body.dueDate || null } : {}),
+        ...(dueCompleteField && body.dueComplete !== undefined ? { [dueCompleteField]: body.dueComplete } : {}),
+      };
+      if (!Object.keys(patch).length) return [];
+      return [{ id: card.syncExternalId, body: patch,
         async stillCurrent() {
           await assertCurrent();
           return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
         },
-      };
+      }];
     });
   });
 }
