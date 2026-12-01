@@ -177,3 +177,17 @@ test('Jira Sync reads only explicitly public Service Management request comments
   await assert.rejects(readJiraSyncComments(async path => path.includes('/project/') ? getProject :
     { start: 0, isLastPage: false, values: [] }, 2, 'DESK', scope), /Incomplete/);
 });
+
+test('Jira voter lookup distinguishes an empty vote from unavailable identities', async () => {
+  const { readJiraIssueVoters } = await import('../models/lib/jiraIssueVoters.js');
+  const lookup = get => readJiraIssueVoters(get, 3, 'DEMO-1');
+  assert.deepEqual(await lookup(async path => {
+    assert.equal(path, '/rest/api/3/issue/DEMO-1/votes');
+    return { votes: 0, voters: [] };
+  }), []);
+  assert.equal(await lookup(async () => ({ votes: 2 })), undefined);
+  for (const status of [403, 404]) {
+    assert.equal(await lookup(async () => { throw Object.assign(new Error('Unavailable'), { status }); }), undefined);
+  }
+  await assert.rejects(lookup(async () => { throw Object.assign(new Error('Rate limited'), { status: 429 }); }), /Rate limited/);
+});

@@ -1,3 +1,5 @@
+import { readJiraIssueVoters } from '../jiraIssueVoters.js';
+
 const MAX_PAGES = 200;
 const MAX_ISSUES = 20000;
 
@@ -126,7 +128,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   const includeComments = !fields?.length || fields.includes('comments');
   const includeWatchers = !fields?.length || fields.includes('people');
   const includeLinks = !fields?.length || fields.includes('description');
-  const base = `/rest/api/${cloud ? 3 : 2}/issue`;
+  const apiVersion = cloud ? 3 : 2;
+  const base = `/rest/api/${apiVersion}/issue`;
   for (const issue of issues) {
     const issuePath = `${base}/${encodeURIComponent(issue.key)}`;
     for (const [field, key] of [['comment', 'comments'], ['worklog', 'worklogs']]) {
@@ -149,8 +152,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
     const votes = issue.fields?.votes;
     if (includeWatchers && votes?.votes > 0 && !Array.isArray(votes.voters)) {
-      const result = await readOptionalIssueDetail(get, `${issuePath}/votes`);
-      if (Array.isArray(result?.voters)) votes.voters = result.voters;
+      const voters = await readJiraIssueVoters(get, apiVersion, issue.key);
+      if (voters !== undefined) votes.voters = voters;
     }
     if (includeLinks && !Array.isArray(issue.remotelinks) && !Array.isArray(issue.remoteLinks)) {
       const result = await readOptionalIssueDetail(get, `${issuePath}/remotelink`);
