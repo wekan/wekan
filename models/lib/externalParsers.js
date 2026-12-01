@@ -1,3 +1,4 @@
+import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
@@ -527,18 +528,17 @@ export function parseOpenProject(data) {
     (data._embedded && data._embedded.elements) ||
     data.elements ||
     (Array.isArray(data) ? data : []);
-  // customFieldN -> its name, from any embedded schema.
-  const fieldNames = {};
-  const fieldTypes = new Map();
-  const schemas = embeddedElements(data, 'schemas');
-  elements.forEach(wp => { if (wp && wp._embedded && wp._embedded.schema) schemas.push(wp._embedded.schema); });
-  schemas.forEach(schema => {
-    Object.keys(schema || {}).filter(k => /^customField\d+$/.test(k)).forEach(key => {
-      if (schema[key] && typeof schema[key].name === 'string') fieldNames[key] = schema[key].name;
-      const type = { Date: 'date', DateTime: 'date', CustomOption: 'dropdown', '[]CustomOption': 'dropdownMultiSelect' }[schema[key]?.type];
-      if (type) fieldTypes.set(key, type);
-    });
-  });
+  // The same custom field ID can have different schemas across work package types.
+  const schemas = new Map();
+  const fallbackSchema = Object.create(null);
+  for (const schema of embeddedElements(data, 'schemas')) {
+    if (!schema || typeof schema !== 'object') continue;
+    const path = openProjectSchemaPath(schema._links?.self);
+    if (path) schemas.set(path, schema);
+    else Object.assign(fallbackSchema, schema);
+  }
+  const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'],
+    ['CustomOption', 'dropdown'], ['[]CustomOption', 'dropdownMultiSelect']]);
   const unsupported = [];
   const warnings = data.timeEntriesUnavailable === true ? [{
     path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
@@ -556,11 +556,15 @@ export function parseOpenProject(data) {
     const links = wp._links || {};
     const custom = Object.create(null);
     const customTypes = Object.create(null);
+    const schemaPath = openProjectSchemaPath(links.schema);
+    const schema = wp._embedded?.schema || (schemaPath ? schemas.get(schemaPath) : fallbackSchema);
+    const fieldType = key => fieldTypes.get(schema?.[key]?.type);
     const addField = (key, value) => {
       if (value === undefined || value === null || value === '') return;
-      const name = fieldNames[key] || key;
+      const name = typeof schema?.[key]?.name === 'string' ? schema[key].name : key;
       custom[name] = value;
-      if (fieldTypes.has(key)) customTypes[name] = fieldTypes.get(key);
+      const type = fieldType(key);
+      if (type) customTypes[name] = type;
     };
     Object.keys(wp).filter(k => /^customField\d+$/.test(k)).forEach(key => {
       const value = wp[key];
@@ -568,7 +572,7 @@ export function parseOpenProject(data) {
     });
     Object.keys(links).filter(k => /^customField\d+$/.test(k)).forEach(key => {
       const link = links[key];
-      addField(key, fieldTypes.get(key) === 'dropdownMultiSelect' && Array.isArray(link)
+      addField(key, fieldType(key) === 'dropdownMultiSelect' && Array.isArray(link)
         ? link.map(halTitle).filter(Boolean) : halTitle(link));
     });
     for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {

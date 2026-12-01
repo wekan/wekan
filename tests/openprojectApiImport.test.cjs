@@ -162,21 +162,34 @@ test('OpenProject uses one schema request per work package type and preserves na
     const { origin, pathname } = new URL(url);
     assert.equal(origin, 'https://example.test');
     if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Project' };
-    if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [1, 2].map(id => ({
-      id, customField7: id * 2, _links: { schema: { href: 'https://ignored.test/api/v3/work_packages/schemas/1-2' } },
+    if (pathname.endsWith('/work_packages')) return { total: 4, _embedded: { elements: [1, 2, 3, 4].map(id => ({
+      id, customField7: id === 3 ? '2028-02-29' : id * 2,
+      _links: { schema: { href: `https://ignored.test/api/v3/work_packages/schemas/1-${Math.max(id, 2)}` } },
     })) } };
     if (pathname.endsWith('/schemas/1-2')) {
       schemaRequests += 1;
       return { customField7: { name: 'Effort', type: 'Integer' } };
     }
+    if (pathname.endsWith('/schemas/1-3')) {
+      schemaRequests += 1;
+      return { customField7: { name: 'Review date', type: 'Date' } };
+    }
+    if (pathname.endsWith('/schemas/1-4')) {
+      schemaRequests += 1;
+      throw Object.assign(new Error('Forbidden'), { status: 403 });
+    }
     if (pathname.endsWith('/time_entries')) return { total: 0, _embedded: { elements: [] } };
     assert.fail(pathname);
   };
   const result = await client.fetch(credentials, '1', request, ['custom-fields']);
-  assert.deepEqual(parseOpenProject(result).tasks.map(task => task.custom_fields), [{ Effort: 2 }, { Effort: 4 }]);
-  assert.equal(schemaRequests, 1);
+  const tasks = parseOpenProject(result).tasks;
+  assert.deepEqual(tasks.map(task => task.custom_fields), [
+    { Effort: 2 }, { Effort: 4 }, { 'Review date': '2028-02-29' }, { customField7: 8 },
+  ]);
+  assert.deepEqual(tasks[2].custom_field_types, { 'Review date': 'date' });
+  assert.equal(schemaRequests, 3);
   await client.fetch(credentials, '1', request, ['dates']);
-  assert.equal(schemaRequests, 1);
+  assert.equal(schemaRequests, 3);
 });
 
 test('OpenProject field selection filters embedded data from an export before parsing', async () => {

@@ -535,3 +535,37 @@ test('OpenProject board JSON preserves planning records with no work package ass
     db.cleanup({ boardIds });
   }
 });
+
+
+test('OpenProject import resolves custom fields against each work package schema', async ({ request, user }) => {
+  const numeric = '/api/v3/work_packages/schemas/1-2';
+  const date = '/api/v3/work_packages/schemas/1-3';
+  const source = { _embedded: {
+    schemas: [
+      { _links: { self: { href: numeric } }, customField7: { name: 'Effort example', type: 'Integer' } },
+      { _links: { self: { href: date } }, customField7: { name: 'Review example', type: 'Date' } },
+    ],
+    elements: [
+      { id: 1, subject: 'Numeric schema', customField7: 3, _links: { schema: { href: numeric } } },
+      { id: 2, subject: 'Date schema', customField7: '2028-02-29', _links: { schema: { href: date } } },
+    ],
+  } };
+  const response = await request.post('/api/boards/import/openproject', {
+    headers: headers(user.token), data: { board: source, membersMode: 'me' },
+  });
+  expect(response.status()).toBe(200);
+  const { _id: boardId } = await response.json();
+  try {
+    const fields = db.find('customFields', { boardIds: boardId });
+    const effort = fields.find(field => field.name === 'Effort example');
+    const review = fields.find(field => field.name === 'Review example');
+    expect(effort.type).toBe('number');
+    expect(review.type).toBe('date');
+    expect(db.findOne('cards', { boardId, title: 'Numeric schema' }).customFields).toEqual([{ _id: effort._id, value: 3 }]);
+    expect(db.findOne('cards', { boardId, title: 'Date schema' }).customFields)
+      .toEqual([{ _id: review._id, value: '2028-02-29T00:00:00.000Z' }]);
+  } finally {
+    db.deleteMany('customFields', { boardIds: boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

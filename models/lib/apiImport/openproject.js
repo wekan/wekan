@@ -197,7 +197,7 @@ export async function list(credentials, request) {
   return projects.map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
 }
 
-function schemaPath(link) {
+export function openProjectSchemaPath(link) {
   // Resolve only the documented schema path on the configured instance.
   const href = link?.href;
   return typeof href === 'string' && /\/api\/v3\/work_packages\/schemas\/\d+-\d+$/.exec(href)?.[0];
@@ -218,14 +218,14 @@ export async function fetch(credentials, id, request, fields) {
     const rows = Array.isArray(embedded) ? embedded : embedded?._embedded?.elements || embedded?.elements;
     if (!Array.isArray(rows)) return;
     for (const schema of rows) {
-      const path = schemaPath(schema?._links?.self);
+      const path = openProjectSchemaPath(schema?._links?.self);
       if (path) schemas.set(path, schema);
     }
   };
   const workPackages = await collection(get, `${path}/work_packages`, [], includeCustomFields ? rememberSchemas : undefined);
   if (includeCustomFields) {
     for (const workPackage of workPackages) {
-      const path = schemaPath(workPackage._links?.schema);
+      const path = openProjectSchemaPath(workPackage._links?.schema);
       if (!path || schemas.has(path)) continue;
       if (workPackage._embedded?.schema) {
         schemas.set(path, workPackage._embedded.schema);
@@ -271,7 +271,8 @@ export async function fetch(credentials, id, request, fields) {
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements,
-    ...(schemas.size ? { schemas: [...schemas.values()].filter(Boolean) } : {}),
+    ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
+      .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),
