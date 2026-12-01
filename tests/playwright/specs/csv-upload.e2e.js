@@ -10,12 +10,13 @@ test('a CSV file is uploaded, mapped from the server\'s preview, and imported', 
   let boardId;
   try {
     await navigateInApp(page, '/import/csv');
-    const csv = 'Title,List,Description\nUploaded card,To Do,From the disk\nSecond,Done,\n';
+    const csv = 'Title;List;Description;"Notes, tags, owners, dates"\nUploaded card;To Do;From the disk;ignored\nSecond;Done;;\n';
     await page.locator('.js-import-file').setInputFiles({ name: 'cards.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await page.locator('.js-import-without-mapping').click();
     // The mapping step, with the file's header read on the server.
     await expect(page.locator('.js-csv-mapping-import')).toBeVisible();
     await expect(page.getByText('Description', { exact: true }).first()).toBeVisible();
+    await expect(page.locator('.js-csv-map-custom-column')).toContainText('Notes, tags, owners, dates');
     await page.locator('.js-csv-mapping-import').click();
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
