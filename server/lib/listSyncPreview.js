@@ -51,7 +51,7 @@ function syncCoverage(parsed, source) {
   const counts = new Map();
   for (const task of parsed.tasks) {
     for (const [field, value] of Object.entries(task)) {
-      if (field === 'externalId' || field === 'googleTaskOrder' || !hasValue(value)) continue;
+      if (field === 'externalId' || field === 'googleTaskOrder' || field === 'plankaLabelState' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && source.type === 'jira') ||
         (field === 'observedVersionLabels' && source.type === 'openproject') ||

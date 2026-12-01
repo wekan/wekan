@@ -156,6 +156,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const omittedGoogleSubtasks = new Set();
   const jiraLabelSnapshots = new Map();
   const msTodoLabelSnapshots = new Map();
+  const plankaLabelSnapshots = new Map();
   try {
     sourceKey = syncSourceKey(source);
     if (!credential || credential.sourceKey !== sourceKey) {
@@ -189,7 +190,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           ...options, estimateMapping, jiraLabelSnapshots,
           assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
         });
-        else if (source.type === 'planka') await writeBackToPlanka(options);
+        else if (source.type === 'planka') await writeBackToPlanka({ ...options, plankaLabelSnapshots });
         else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.
         if (list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });
@@ -681,7 +682,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots });
       return { ...result, details };
     } catch (e) {
       if (selectedComments || selectedLabels) {

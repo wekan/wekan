@@ -202,7 +202,10 @@ local duration is representable in whole seconds. A running Planka
 stopwatch is skipped.
 Select **Labels** to mirror the labels assigned to a Planka card. If an
 assignment disappears in Planka, Sync removes its mirrored label from
-the card and preserves independently added WeKan labels.
+the card and preserves independently added WeKan labels. With **WeKan → Planka**
+enabled, adding or removing a card label also updates its assignment in
+Planka when exactly one label on each board has that name. The first
+sync after enabling this option records the starting assignments.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

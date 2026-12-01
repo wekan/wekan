@@ -20,7 +20,7 @@ import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminde
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
-import { addPlankaSyncDueComplete, addPlankaSyncDueDates, addPlankaSyncSpentTime, plankaStopwatchForHours, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
+import { addPlankaSyncDueComplete, addPlankaSyncDueDates, addPlankaSyncSpentTime, plankaSyncLabelState, plankaStopwatchForHours, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
 import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
 import { apiSyncCredentials } from '/models/lib/apiSyncSources';
 import { parseTodoistApi } from '/models/lib/todoistApiFormat';
@@ -38,6 +38,7 @@ const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTe
 const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+const { planPlankaLabelChanges } = require('/models/lib/plankaLabelWriteBack');
 const { planGoogleTaskParentMove } = require('/models/lib/googleTaskParentWriteBack');
 
 /**
@@ -904,11 +905,13 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
   }
 }
 
-export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, plankaLabelSnapshots, request = apiImportRequest }) {
   if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete', 'spentTime'].includes(field));
-  if (!fields.length) return;
+  const since = source.plankaLabelWriteBackSince;
+  const sendLabels = plankaLabelSnapshots && since instanceof Date && source.fields?.includes('labels');
+  if (!fields.length && !sendLabels) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   await assertCurrent();
@@ -917,15 +920,34 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
     if (fields.includes('dueDate')) tasks = addPlankaSyncDueDates(planka, tasks);
     if (fields.includes('dueComplete')) tasks = addPlankaSyncDueComplete(planka, tasks);
     if (fields.includes('spentTime')) tasks = addPlankaSyncSpentTime(planka, tasks);
+    const labelState = sendLabels ? plankaSyncLabelState(planka) : undefined;
+    const board = labelState ? await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }) : undefined;
     const upstream = new Map(planka.included.cards.map(card => [String(card.id).trim(), card]));
     const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
-      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1 },
+      transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1, ...(labelState ? { labelIds: 1, plankaLabelBaseline: 1 } : {}) },
     }).fetchAsync();
     const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString() || '' }));
-    return planTaskTextWriteBack({ tasks, cards: datedCards, fields }).flatMap(({ card, body }) => {
+    const textChanges = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields })
+      .map(({ card, body }) => [card._id, body]));
+    let labelWrites = 0;
+    return datedCards.flatMap(card => {
+      const body = textChanges.get(card._id) || {};
+      let labelChanges = [];
+      if (labelState && card.plankaLabelBaseline?.since?.getTime() === since.getTime()) {
+        if (!card.archived) {
+          labelChanges = planPlankaLabelChanges(card, board?.labels || [], labelState.catalog,
+            labelState.attached.get(card.syncExternalId));
+        }
+        if (labelWrites + labelChanges.length > MAX_WRITES_PER_RUN) labelChanges = [];
+        else {
+          plankaLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations: labelChanges });
+          labelWrites += labelChanges.length;
+        }
+      }
       const stopwatch = plankaStopwatchForHours(body.spentTime);
       const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-        ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'dueComplete', 'syncLastSource', ...(fields.includes('spentTime') ? ['spentTime'] : [])]) };
+        ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'dueComplete', 'syncLastSource',
+          ...(fields.includes('spentTime') ? ['spentTime'] : []), ...(labelChanges.length ? ['labelIds', 'plankaLabelBaseline'] : [])]) };
       const dueCompleteField = plankaDueCompleteField(upstream.get(card.syncExternalId));
       const patch = {
         ...(body.title !== undefined ? { name: body.title } : {}),
@@ -934,8 +956,8 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
         ...(body.dueDate !== undefined ? { dueDate: body.dueDate || null } : {}),
         ...(dueCompleteField && body.dueComplete !== undefined ? { [dueCompleteField]: body.dueComplete } : {}),
       };
-      if (!Object.keys(patch).length) return [];
-      return [{ id: card.syncExternalId, body: patch,
+      if (!Object.keys(patch).length && !labelChanges.length) return [];
+      return [{ id: card.syncExternalId, body: patch, labelChanges,
         async stillCurrent() {
           await assertCurrent();
           return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });

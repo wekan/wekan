@@ -115,6 +115,27 @@ function sameCardField(field, value, expected) {
     Date.parse(value) === Date.parse(expected);
 }
 
+async function writeCardLabel(session, path, cardId, change, request) {
+  const labelId = idOf(change?.labelId);
+  if (!labelId || !['add', 'remove'].includes(change?.action)) throw new Error('Invalid Planka label change');
+  const label = encodeURIComponent(labelId);
+  const add = change.action === 'add';
+  const options = { method: add ? 'POST' : 'DELETE', headers: session.headers,
+    ...(add ? { body: { labelId } } : {}) };
+  const modern = `${path}/card-labels${add ? '' : `/labelId:${label}`}`;
+  const legacy = `${path}/labels${add ? '' : `/${label}`}`;
+  let answer;
+  try {
+    answer = await request(session.url + modern, options);
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    answer = await request(session.url + legacy, options);
+  }
+  if (idOf(answer?.item?.cardId) !== cardId || idOf(answer?.item?.labelId) !== labelId) {
+    throw new Error('Planka did not confirm the requested label change');
+  }
+}
+
 export async function writeCardChanges(credentials, id, request, plan) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
@@ -128,18 +149,35 @@ export async function writeCardChanges(credentials, id, request, plan) {
     if (cards.has('') || cards.size !== board.included.cards.length) {
       throw new Error('Planka returned invalid or repeated card IDs');
     }
-    for (const { id: cardId, body, stillCurrent } of await plan(board)) {
+    for (const { id: cardId, body = {}, labelChanges = [], stillCurrent } of await plan(board)) {
       const original = cards.get(cardId);
       if (!original) continue;
       const path = `/api/cards/${encodeURIComponent(cardId)}`;
-      const { item: current } = await get(session, path, request);
+      const currentAnswer = await get(session, path, request);
+      const current = currentAnswer?.item;
       if (idOf(current?.id) !== cardId || idOf(current.boardId) !== boardId ||
           idOf(current.listId) !== idOf(original.listId) ||
           Object.keys(body).some(field => !Object.hasOwn(current, field) || !sameCardField(field, current[field], original[field]))) continue;
-      if (!await stillCurrent()) continue;
-      const answer = await request(`${session.url}${path}`, { method: 'PATCH', headers: session.headers, body });
-      if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => !sameCardField(field, answer.item[field], body[field]))) {
-        throw new Error('Planka did not confirm the card update');
+      if (Object.keys(body).length) {
+        if (!await stillCurrent()) continue;
+        const answer = await request(`${session.url}${path}`, { method: 'PATCH', headers: session.headers, body });
+        if (idOf(answer?.item?.id) !== cardId || Object.keys(body).some(field => !sameCardField(field, answer.item[field], body[field]))) {
+          throw new Error('Planka did not confirm the card update');
+        }
+      }
+      if (!labelChanges.length) continue;
+      const links = currentAnswer?.included?.cardLabels;
+      if (!Array.isArray(links) || links.some(link => idOf(link?.cardId) !== cardId || !idOf(link?.labelId))) {
+        throw new Error('Planka did not return the current card labels');
+      }
+      const currentLabels = new Set(links.map(link => idOf(link.labelId)));
+      for (const change of labelChanges) {
+        const labelId = idOf(change.labelId);
+        if (currentLabels.has(labelId) === (change.action === 'add')) continue;
+        if (!await stillCurrent()) break;
+        await writeCardLabel(session, path, cardId, change, request);
+        if (change.action === 'add') currentLabels.add(labelId);
+        else currentLabels.delete(labelId);
       }
     }
   } finally {

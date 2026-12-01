@@ -82,17 +82,29 @@ export function addPlankaSyncDueComplete(board, tasks) {
   });
 }
 
-export function addPlankaSyncLabels(board, tasks) {
+export function plankaSyncLabelState(board) {
   const { labels, cardLabels, cards } = board.included;
-  if (!Array.isArray(labels) || !Array.isArray(cardLabels) || !Array.isArray(cards)) return tasks;
-  const labelIds = new Set(labels.map(label => id(label?.id)));
+  if (!Array.isArray(labels) || !Array.isArray(cardLabels) || !Array.isArray(cards)) return;
+  const byId = new Map(labels.map(label => [id(label?.id), text(label?.name).trim() || text(label?.color).trim()]));
   const cardIds = new Set(cards.map(card => id(card?.id)));
-  if (labelIds.has('') || labelIds.size !== labels.length ||
-      labels.some(label => !text(label?.name).trim() && !text(label?.color).trim()) ||
+  if (byId.has('') || byId.size !== labels.length || [...byId.values()].some(name => !name) ||
       cardIds.has('') || cardIds.size !== cards.length ||
-      cardLabels.some(link => !labelIds.has(id(link?.labelId)) || !cardIds.has(id(link?.cardId)))) return tasks;
+      cardLabels.some(link => !byId.has(id(link?.labelId)) || !cardIds.has(id(link?.cardId)))) return;
+  const catalog = [...byId].map(([id, name]) => ({ id, name }));
+  const attached = new Map([...cardIds].map(cardId => [cardId, []]));
+  for (const link of cardLabels) {
+    const labelId = id(link.labelId);
+    attached.get(id(link.cardId)).push({ id: labelId, name: byId.get(labelId) });
+  }
+  return { catalog, attached };
+}
+
+export function addPlankaSyncLabels(board, tasks) {
+  const state = plankaSyncLabelState(board);
+  if (!state) return tasks;
   return tasks.map(task => ({
-    ...task, plankaLabels: task.tags.map(tag => tag.name),
+    ...task, plankaLabelState: state.attached.get(task.externalId),
+    plankaLabels: task.tags.map(tag => tag.name),
   }));
 }
 

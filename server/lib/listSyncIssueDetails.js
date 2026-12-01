@@ -44,7 +44,7 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -55,7 +55,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
     syncExternalId: { $in: [...byExternalId.keys()] },
-  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
+  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
   if (selectedLabels) await assertCurrent();
@@ -121,7 +121,15 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           msTodoLabelSnapshot.patch.importance !== labelState?.importance) ||
         (msTodoLabelSnapshot.patch.categories !== undefined &&
           !same(new Set(msTodoLabelSnapshot.patch.categories), new Set(labelState?.categories))));
-    if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit) {
+    const plankaLabelSince = source.type === 'planka' && source.writeBack && source.plankaLabelWriteBackSince;
+    const plankaSnapshot = plankaLabelSnapshots?.get(card._id);
+    const attached = task?.plankaLabelState;
+    const attachedIds = new Set((attached || []).map(label => label.id));
+    const pendingPlankaEdit = plankaLabelSince instanceof Date &&
+      card.plankaLabelBaseline?.since?.getTime() === plankaLabelSince.getTime() &&
+      (!plankaSnapshot || !same(plankaSnapshot.localIds, card.labelIds || []) ||
+        plankaSnapshot.operations.some(operation => attachedIds.has(operation.labelId) !== (operation.action === 'add')));
+    if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
         const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], sourceNames, labelIdByName, source.jiraLabelWriteBackSince);
@@ -142,12 +150,24 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         const baseline = { since: msTodoLabelSince, localNames, ...labelState };
         if (!same(card.msTodoLabelBaseline, baseline)) changes.msTodoLabelBaseline = baseline;
       }
+      if (plankaLabelSnapshots && plankaLabelSince instanceof Date && attached) {
+        const accepted = (plankaSnapshot?.operations || []).filter(operation => operation.action === 'add')
+          .map(operation => operation.localId);
+        if (accepted.length) changes.syncLabelIds = [...new Set([...(changes.syncLabelIds || card.syncLabelIds || []), ...accepted])];
+        const localIds = changes.labelIds || card.labelIds || [];
+        const remote = attached.flatMap(({ id, name }) => {
+          const localId = labelIdByName.get(name);
+          return localIds.includes(localId) ? [{ id, localId, name }] : [];
+        }).sort((a, b) => a.id.localeCompare(b.id));
+        const baseline = { since: plankaLabelSince, localIds, remote };
+        if (!same(card.plankaLabelBaseline, baseline)) changes.plankaLabelBaseline = baseline;
+      }
       if (Object.keys(changes).length) {
         await assertCurrent();
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const updated = await Cards.updateAsync({
           _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
-          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline', 'msTodoLabelBaseline']),
+          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline', 'msTodoLabelBaseline', 'plankaLabelBaseline']),
         }, { $set: changes });
         if (!updated) throw new Error('Card labels changed during Sync.');
         if (changes.labelIds) counts.labels += 1;

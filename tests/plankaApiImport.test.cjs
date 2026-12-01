@@ -385,3 +385,68 @@ require('node:test').test('Planka sync removes only its own labels and ignores i
   delete planka.included.cardLabels;
   assert.equal(names(), undefined);
 });
+
+require('node:test').test('Planka updates only changed card-label associations and supports the legacy routes', async () => {
+  const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+  const card = { id: 'card', boardId: 'board', listId: 'list' };
+  const board = { item: { id: 'board' }, included: { cards: [card] } };
+  const writes = [];
+  let legacy = false;
+  const request = async (url, options) => {
+    const { pathname } = new URL(url);
+    if (pathname === '/api/access-tokens') return { item: 'session' };
+    if (pathname === '/api/access-tokens/me') return {};
+    if (pathname === '/api/boards/board') return board;
+    if (pathname === '/api/cards/card') return { item: card, included: {
+      cardLabels: [{ cardId: 'card', labelId: 'old' }, { cardId: 'card', labelId: 'unchanged' }],
+    } };
+    writes.push([options.method, pathname, options.body]);
+    if (legacy && pathname.includes('card-labels')) throw Object.assign(new Error('missing route'), { status: 404 });
+    return { item: { cardId: 'card', labelId: options.body?.labelId || 'old' } };
+  };
+  const credentials = { url: 'https://planka.example.com', username: 'test', password: 'fixture' };
+  const plan = async () => [{ id: 'card', stillCurrent: async () => true, labelChanges: [
+    { action: 'add', labelId: 'unchanged' }, { action: 'add', labelId: 'new' }, { action: 'remove', labelId: 'old' },
+  ] }];
+  await writeCardChanges(credentials, 'board', request, plan);
+  assert.deepEqual(writes.splice(0), [
+    ['POST', '/api/cards/card/card-labels', { labelId: 'new' }],
+    ['DELETE', '/api/cards/card/card-labels/labelId:old', undefined],
+  ]);
+  legacy = true;
+  await writeCardChanges(credentials, 'board', request, plan);
+  assert.deepEqual(writes.filter(([, path]) => !path.includes('card-labels')), [
+    ['POST', '/api/cards/card/labels', { labelId: 'new' }],
+    ['DELETE', '/api/cards/card/labels/old', undefined],
+  ]);
+});
+
+require('node:test').test('Planka label planning keeps independent assignments and skips renamed or ambiguous labels', () => {
+  const { planPlankaLabelChanges } = require('../models/lib/plankaLabelWriteBack');
+  const card = { labelIds: ['added', 'local'], plankaLabelBaseline: {
+    localIds: ['old', 'local'], remote: [{ id: 'remote-old', localId: 'old', name: 'Old' }],
+  } };
+  const labels = [{ _id: 'added', name: 'New' }, { _id: 'old', name: 'Old' }, { _id: 'local', name: 'Local' }];
+  const catalog = [{ id: 'remote-new', name: 'New' }, { id: 'remote-old', name: 'Old' }, { id: 'untouched', name: 'Someone else' }];
+  const attached = catalog.slice(1);
+  assert.deepEqual(planPlankaLabelChanges(card, labels, catalog, attached), [
+    { action: 'add', labelId: 'remote-new', localId: 'added', name: 'New' },
+    { action: 'remove', labelId: 'remote-old', localId: 'old', name: 'Old' },
+  ]);
+  assert.deepEqual(planPlankaLabelChanges(card, labels, [
+    ...catalog.map(label => label.id === 'remote-old' ? { ...label, name: 'Renamed' } : label),
+    { id: 'duplicate', name: 'New' },
+  ], attached), []);
+});
+
+require('node:test').test('Planka acknowledges a local addition already present on the remote card', () => {
+  const { planPlankaLabelChanges } = require('../models/lib/plankaLabelWriteBack');
+  const card = { labelIds: ['local'], plankaLabelBaseline: { localIds: [], remote: [] } };
+  const labels = [{ _id: 'local', name: 'Ready' }];
+  const catalog = [{ id: 'remote', name: 'Ready' }, { id: 'unrelated', name: 'Other' }];
+  assert.deepEqual(planPlankaLabelChanges(card, labels, catalog, catalog), [
+    { action: 'add', labelId: 'remote', localId: 'local', name: 'Ready' },
+  ]);
+  card.plankaLabelBaseline.localIds.push('local');
+  assert.deepEqual(planPlankaLabelChanges(card, labels, catalog, catalog), []);
+});
