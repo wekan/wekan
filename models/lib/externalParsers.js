@@ -596,12 +596,11 @@ export function parseOpenProject(data) {
     const customTypes = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
-    const addField = (key, value) => {
+    const addField = (key, value, type = fieldType(key)) => {
       if (value === undefined || value === null || value === '') return;
       const title = fieldName(schema, key);
       const name = distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
       custom[name] = value;
-      const type = fieldType(key);
       if (type) customTypes[name] = type;
     };
     customKeys(wp).forEach(key => {
@@ -610,8 +609,12 @@ export function parseOpenProject(data) {
     });
     customKeys(links).forEach(key => {
       const link = links[key];
-      addField(key, fieldType(key) === 'dropdownMultiSelect' && Array.isArray(link)
-        ? link.map(halTitle).filter(Boolean) : halTitle(link));
+      if (Array.isArray(link)) {
+        const choices = link.map(halTitle).filter(Boolean);
+        if (choices.length) addField(key, choices, 'dropdownMultiSelect');
+      } else {
+        addField(key, halTitle(link));
+      }
     });
     for (const { remote, name, duration } of OPENPROJECT_WORK_FIELDS) {
       const value = duration ? isoDurationHours(wp[remote], 3600) : wp[remote];

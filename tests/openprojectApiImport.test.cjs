@@ -360,3 +360,21 @@ test('OpenProject disambiguates custom fields with the same display name', async
   assert.deepEqual(date.custom_fields, { 'Review (customField8)': '2028-02-29' });
   assert.deepEqual(date.custom_field_types, { 'Review (customField8)': 'date' });
 });
+
+test('OpenProject linked custom fields keep individual user and version choices through JSON', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const source = { _embedded: {
+    schemas: [{ customField1: { name: 'Reviewers', type: '[]User' }, customField2: { name: 'Affected versions', type: '[]Version' } }],
+    elements: [{ id: 1, subject: 'Task', _links: {
+      customField1: [{ href: '/api/v3/users/1', title: 'Doe, Jane' }, { href: '/api/v3/users/2', title: 'Taylor' }],
+      customField2: [{ href: '/api/v3/versions/1', title: '1.0, beta' }, { href: '/api/v3/versions/2', title: '2.0' }],
+    } }],
+  } };
+  const [task] = parseOpenProject(source).tasks;
+  assert.deepEqual(task.custom_fields, { Reviewers: ['Doe, Jane', 'Taylor'], 'Affected versions': ['1.0, beta', '2.0'] });
+  assert.deepEqual(task.custom_field_types, { Reviewers: 'dropdownMultiSelect', 'Affected versions': 'dropdownMultiSelect' });
+  const doc = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
+  assert.deepEqual(parseOpenProject(doc).tasks[0].custom_fields, task.custom_fields);
+});

@@ -542,11 +542,14 @@ test('OpenProject import resolves custom fields with the same display name', asy
   const date = '/api/v3/work_packages/schemas/1-3';
   const source = { _embedded: {
     schemas: [
-      { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' } },
+      { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
+        customField9: { name: 'Reviewers', type: '[]User' } },
       { _links: { self: { href: date } }, customField8: { name: 'Review example', type: 'Date' } },
     ],
     elements: [
-      { id: 1, subject: 'Numeric schema', customField7: 3, _links: { schema: { href: numeric } } },
+      { id: 1, subject: 'Numeric schema', customField7: 3, _links: {
+        schema: { href: numeric }, customField9: [{ title: 'Doe, Jane' }, { title: 'Taylor' }],
+      } },
       { id: 2, subject: 'Date schema', customField8: '2028-02-29', _links: { schema: { href: date } } },
     ],
   } };
@@ -561,7 +564,18 @@ test('OpenProject import resolves custom fields with the same display name', asy
     const review = fields.find(field => field.name === 'Review example (customField8)');
     expect(effort.type).toBe('number');
     expect(review.type).toBe('date');
-    expect(db.findOne('cards', { boardId, title: 'Numeric schema' }).customFields).toEqual([{ _id: effort._id, value: 3 }]);
+    const numericCard = db.findOne('cards', { boardId, title: 'Numeric schema' });
+    expect(numericCard.customFields).toContainEqual({ _id: effort._id, value: 3 });
+    const reviewers = fields.find(field => field.name === 'Reviewers');
+    expect(reviewers.type).toBe('dropdownMultiSelect');
+    expect(reviewers.settings.dropdownItems.map(item => item.name)).toEqual(['Doe, Jane', 'Taylor']);
+    const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(exported.status()).toBe(200);
+    const document = await exported.json();
+    const [schema] = document._embedded.schemas;
+    const reviewersKey = Object.keys(schema).find(key => schema[key].name === 'Reviewers');
+    const exportedCard = document._embedded.elements.find(item => item.subject === 'Numeric schema');
+    expect(exportedCard._links[reviewersKey]).toEqual([{ title: 'Doe, Jane' }, { title: 'Taylor' }]);
     expect(db.findOne('cards', { boardId, title: 'Date schema' }).customFields)
       .toEqual([{ _id: review._id, value: '2028-02-29T00:00:00.000Z' }]);
   } finally {
