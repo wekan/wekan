@@ -1,3 +1,4 @@
+import { parseModifiedSince, removedBoardCardIds } from '/server/lib/restBoardCardChanges';
 import { restCardRelatedCounts } from '/server/lib/restCardRelatedCounts';
 import { cardWithChecklists } from '/server/lib/checklistDeadlines';
 import { canWriteSubtaskDeposit, recordSubtaskDepositDenial } from '/server/lib/subtaskDepositAccess';
@@ -1473,6 +1474,7 @@ WebApp.handlers.get(
     const relatedCounts = await restCardRelatedCounts(cards);
     sendJsonResult(res, {
       code: 200,
+      etag: true,
       data: cards.map(doc => ({ ...restCardListItem(doc, 'swimlane'), ...relatedCounts.get(doc._id) })),
     });
   },
@@ -1509,7 +1511,42 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(r
   const relatedCounts = await restCardRelatedCounts(cards);
   sendJsonResult(res, {
     code: 200,
+    etag: true,
     data: cards.map(doc => ({ ...restCardListItem(doc, 'list'), ...relatedCounts.get(doc._id) })),
+  });
+});
+
+WebApp.handlers.get('/api/boards/:boardId/cards', async function(req, res) {
+  const { boardId } = req.params;
+  await Authentication.checkBoardAccess(req.userId, boardId);
+  const requested = req.query.modifiedSince;
+  const since = requested === undefined ? undefined : parseModifiedSince(requested);
+  if (since === null) {
+    return sendJsonResult(res, { code: 400, data: { error: 'modifiedSince must be an ISO timestamp with a time zone' } });
+  }
+
+  const selector = { boardId, archived: false, deletedAt: null };
+  if (since) {
+    selector.$or = ['modifiedAt', 'dateLastActivity', 'createdAt']
+      .map(field => ({ [field]: { $gte: since } }));
+  }
+  const [cards, removedIds] = await Promise.all([
+    ReactiveCache.getCards(selector, { sort: { sort: 1, _id: 1 } }),
+    since ? removedBoardCardIds(ReactiveCache, boardId, since) : [],
+  ]);
+  const relatedCounts = await restCardRelatedCounts(cards);
+  const items = cards.map(doc => ({
+    ...restCardListItem(doc, 'list'),
+    listId: doc.listId,
+    createdAt: doc.createdAt,
+    userId: doc.userId,
+    ...relatedCounts.get(doc._id),
+  }));
+  const present = new Set(items.map(item => item._id));
+  return sendJsonResult(res, {
+    code: 200,
+    etag: true,
+    data: since ? { cards: items, removedIds: removedIds.filter(id => !present.has(id)) } : items,
   });
 });
 

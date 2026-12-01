@@ -2,6 +2,7 @@
 // Replaces communitypackages:json-routes middleware chain.
 // Must be imported before model files that register API routes.
 
+const { createHash } = require('node:crypto');
 const { Meteor } = require('meteor/meteor');
 const { WebApp } = require('meteor/webapp');
 const { safeJsonStringify } = require('/server/lib/apiResponseHelpers');
@@ -223,7 +224,22 @@ function writeJsonResult(res, options) {
     // Use a crash-proof serializer: some error payloads (e.g. a circular
     // SimpleSchema validation error) would otherwise throw inside
     // JSON.stringify and surface as a generic HTTP 500. See #5804.
-    res.write(safeJsonStringify(options.data, spacer));
+    const body = safeJsonStringify(options.data, spacer);
+    if (options.etag && res.statusCode === 200) {
+      // Only hash the representation the requesting user is allowed to see.
+      const tag = `"${createHash('sha256').update(body).digest('base64url')}"`;
+      res.setHeader('ETag', tag);
+      res.setHeader('Cache-Control', 'private, no-cache');
+      res.removeHeader('Pragma');
+      const validators = (res.req?.headers?.['if-none-match'] || '').split(',');
+      if (validators.some(value => ['*', tag, `W/${tag}`].includes(value.trim()))) {
+        res.statusCode = 304;
+        res.removeHeader('Content-Type');
+        res.end();
+        return;
+      }
+    }
+    res.write(body);
   }
 
   res.end();

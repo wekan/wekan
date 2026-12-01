@@ -880,6 +880,7 @@ WebApp.handlers.get('/api/boards/:boardId/lists', async function(req, res) {
 
     sendJsonResult(res, {
       code: 200,
+      etag: true,
       data: lists.map(doc => ({
         _id: doc._id,
         title: doc.title,
