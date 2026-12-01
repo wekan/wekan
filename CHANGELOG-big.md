@@ -2168,6 +2168,14 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8df042398ae3844b7adcbe457db01fa3614b677e">Restore component labels from native board backups</a>. Thanks to xet7.</summary>
+
+WeKan board JSON reimport retains Jira component IDs, descriptions and
+assignment defaults as it remaps the labels to the new board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2032e3d41a8a6905d13f1a739b4ebe3e1242d815">Preserve component assignment defaults</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira import and board JSON export retain a
