@@ -124,6 +124,9 @@ Preview shows cards that will receive or clear those selections.
 [Preview hierarchy selections](https://github.com/wekan/wekan/commit/2c41ba8541786244279284aea252bcff39ea6b5d).
 The coverage report identifies hierarchy selections and clears as supported.
 [Hierarchy coverage](https://github.com/wekan/wekan/commit/487e5d35415d31e483d6f750e86a1cd984452734).
+When OpenProject denies access to choice metadata, Sync still resolves
+options already on the board by their OpenProject reference.
+[Regression test](https://github.com/wekan/wekan/commit/c6cc5565544a2ca2ad0a3ae8783581a5d7539fb8).
 
 </details>
 
