@@ -95,7 +95,7 @@
     "file-type": "^22.2.0",
     "filesize": "^11.0.30",
     "frappe-gantt": "^1.2.2",
-    "glob": "^14.0.3",
+    "glob": "^14.0.6",
     "highlight.js": "^11.12.0",
     "hotkeys-js": "^4.0.8",
     "htmlparser2": "^12.0.0",
@@ -128,6 +128,8 @@
     "yjs": "13.6.33"
   },
   "overrides": {
+    "cross-spawn": "^7.1.0",
+    "engine.io": "^6.6.12",
     "sourcemap-codec": "npm:@jridgewell/sourcemap-codec@^1.4.15",
     "elliptic": "^6.6.1",
     "archiver-utils": {
