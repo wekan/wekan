@@ -2583,6 +2583,17 @@ existing OpenProject importer uses that data to create a board.
 
 and fixes the following bugs:
 
+**File export**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b50ad53b19da6fd57ff0798a67f0de40b07b17d7">Give external downloads the correct file extension</a>. Thanks to xet7.</summary>
+
+Downloads from the export menu use the same file extensions as entries in
+bulk export archives. The filename includes the board, list, swimlane or
+card title when available.
+
+</details>
+
 **Bulk export**
 
 <details>
