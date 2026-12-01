@@ -132,7 +132,7 @@ template(name="problemsSummary")
     h2 {{_ 'data-health'}}
     p.quiet {{_ 'last-run'}}: {{dataHealthStatus}}
     each dataHealthCsvLinks
-      a.js-data-health-csv(href=url) {{_ labelKey}}
+      a.admin-report-action.js-data-health-csv(href=url) {{_ labelKey}}
     details.js-data-health-finding-csv
       summary {{_ 'details'}} (CSV)
       ul

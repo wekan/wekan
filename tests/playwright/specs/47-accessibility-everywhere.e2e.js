@@ -53,6 +53,23 @@ test.describe('accessibility everywhere', () => {
     expect(failures, failures.join('\n')).toEqual([]);
   });
 
+  test('Admin report actions have 24 px targets', async ({ page, adminUser }) => {
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    for (const [pane, selectors] of [
+      ['summary', ['.js-data-health-csv']],
+      ['backup', ['.js-backup-runs-csv', '.js-open-backup-settings']],
+    ]) {
+      await page.goto(adminPath('problems', pane));
+      for (const selector of selectors) {
+        const action = page.locator(selector).first();
+        await expect(action).toBeVisible();
+        const { width, height } = await action.boundingBox();
+        expect(width, selector).toBeGreaterThanOrEqual(24);
+        expect(height, selector).toBeGreaterThanOrEqual(24);
+      }
+    }
+  });
+
   test('the popups people open most pass the WCAG 2.2 AA rules', async ({ boardPage }) => {
     const failures = [];
     const popups = [

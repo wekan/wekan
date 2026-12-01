@@ -1048,3 +1048,12 @@ a.js-team-feature-all {
   min-height: 24px;
   vertical-align: middle;
 }
+
+/* Keep the report links large enough for WCAG 2.5.8 target size. */
+.admin-report-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
