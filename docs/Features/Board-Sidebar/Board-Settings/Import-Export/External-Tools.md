@@ -64,9 +64,12 @@ sources of the format.
 | [Teamwork.com](./Teamwork/README.md) | The Excel template of its task import | Teamwork.com task import template (`.xlsx`) |
 | [Businessmap (Kanbanize)](./Businessmap/README.md) | Advanced Search Excel export, or its import tool's workbook | Businessmap Excel workbook (`.xlsx`) |
 | [ClickUp](./ClickUp/README.md) | Workspace export CSV, or its Spreadsheets importer CSV | ClickUp CSV |
+| [ClickUp (API)](./ClickUp/README.md) | Choose a list with an API token | — |
 | [Linear](./Linear/README.md) | Issues CSV export | Linear CSV |
+| [Linear (API)](./Linear/README.md) | Choose a team with a personal API key | — |
 | [Notion](./Notion/README.md) | *Markdown & CSV* export `.zip`, or one database CSV | Notion database CSV |
 | [Redmine](./Redmine/README.md) | Issues list *Also available in: CSV* | Redmine issues CSV |
+| [Redmine (API)](./Redmine/README.md) | Choose a project with an API key | — |
 | [Fizzy](./Fizzy/README.md) | Account export or personal data export `.zip`, or one card's `.json` | Fizzy account export `.zip` (its account import reads it) |
 | [Plane](./Plane/README.md) | Workspace Settings → Exports `.zip` (CSV, JSON or XLSX inside), or one file from it | — (Plane has no file import) |
 | [Taiga](./Taiga/README.md) | Project export (dump) JSON | Taiga project dump JSON, with sprints |
@@ -74,6 +77,7 @@ sources of the format.
 | [MeisterTask](./MeisterTask/README.md) | Project CSV | MeisterTask CSV |
 | [Quire](./Quire/README.md) | Export CSV, or its Import CSV shape | Quire Import CSV |
 | [Todoist](./Todoist/README.md) | Project template CSV | Todoist CSV |
+| [Todoist (API)](./Todoist/README.md) | Choose a project with an API token | — |
 | [TickTick](./TickTick/README.md) | Backup CSV | TickTick backup CSV |
 | [Tasks.org](./Tasks-org/README.md) | Backup JSON | Tasks.org backup JSON |
 | [Super Productivity](./Super-Productivity/README.md) | Backup JSON | Super Productivity backup JSON |

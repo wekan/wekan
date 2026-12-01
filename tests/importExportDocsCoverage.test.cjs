@@ -15,6 +15,7 @@ const doc = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Exter
 // The import page's sources are the one list it reads (models/lib/importSources.js).
 const importPage = read('models/lib/importSources.js');
 const exportMenu = read('client/components/boards/exportScope.js');
+const { SCOPED_EXTERNAL_JSON_FORMATS } = require('../models/lib/exportFields');
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log('  ok -', name); };
 
@@ -30,6 +31,7 @@ test('every import source is on the page', () => {
 
 test('every export format is on the page', () => {
   const labels = [
+    ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ label }) => label),
     ...[...exportMenu.matchAll(/key: '[a-z-]+', icon: '[^']+', label: '([^']+)', path: 'export\//g)].map(m => m[1]),
     ...[...exportMenu.matchAll(/\['[a-z]+', '([^']+)'\]/g)].map(m => m[1]),
   ];
@@ -52,9 +54,9 @@ const DIRECTORY = {
   excel: 'Excel', pdf: 'PDF', html: 'HTML', ical: 'iCalendar', 'dep-json': 'Dependencies', 'dep-svg': 'Dependencies', jira: 'Jira',
   kanboard: 'Kanboard', deck: 'Nextcloud-Deck', openproject: 'OpenProject', github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea',
   forgejo: 'Forgejo', asana: 'Asana', zenkit: 'ZenKit', markdown: 'Markdown', leo: 'Leo', opml: 'OPML', orgmode: 'Org-mode',
-  todotxt: 'Todo-txt', taskwarrior: 'Taskwarrior', focalboard: 'Focalboard', todoist: 'Todoist', planner: 'Microsoft-Planner',
-  meistertask: 'MeisterTask', obsidian: 'Obsidian-Kanban', linear: 'Linear', ticktick: 'TickTick', clickup: 'ClickUp',
-  nullboard: 'Nullboard', kanri: 'Kanri', pivotal: 'Pivotal-Tracker', redmine: 'Redmine', tasksorg: 'Tasks-org',
+  todotxt: 'Todo-txt', taskwarrior: 'Taskwarrior', focalboard: 'Focalboard', todoist: 'Todoist', todoistapi: 'Todoist', planner: 'Microsoft-Planner',
+  meistertask: 'MeisterTask', obsidian: 'Obsidian-Kanban', linear: 'Linear', linearapi: 'Linear', ticktick: 'TickTick', clickup: 'ClickUp', clickupapi: 'ClickUp',
+  nullboard: 'Nullboard', kanri: 'Kanri', pivotal: 'Pivotal-Tracker', redmine: 'Redmine', redmineapi: 'Redmine', tasksorg: 'Tasks-org',
   monday: 'monday-com', superproductivity: 'Super-Productivity', taiga: 'Taiga', vikunja: 'Vikunja', wrike: 'Wrike',
   wrikeworkflow: 'Wrike', teamwork: 'Teamwork', businessmap: 'Businessmap', quire: 'Quire', notion: 'Notion', plane: 'Plane',
   planka: 'Planka', mstodo: 'Microsoft-To-Do', kanbanflow: 'KanbanFlow', basecamp: 'Basecamp', googletasks: 'Google-Tasks',
@@ -84,6 +86,7 @@ const HEADINGS = ['## What it is', '## Read more', '## How to use it', '### How 
 
 test('every import source and export format has its own page, with the steps and details, linked from the index', () => {
   const keys = [
+    ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key),
     ...[...importPage.matchAll(/\{ key: '([a-z]+)', (?:name: '[^']+'|product: true)/g)].map(m => m[1]),
     ...[...exportMenu.matchAll(/\{ key: '([a-z-]+)', icon: '[^']+'/g)].map(m => m[1]),
     ...[...exportMenu.matchAll(/\['([a-z]+)', '[^']+'\]/g)].map(m => m[1]),
