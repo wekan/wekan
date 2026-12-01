@@ -661,10 +661,31 @@ class ScopedImporter {
       if (!destination && this._externalSource && !existing.some(field => field.name === source.name)) {
         destination = await this._createExternalField(board._id, source);
         if (destination) existing.push(destination);
+      } else if (destination && hierarchyCatalog) {
+        destination = await this._appendHierarchyChoices(board._id, source, destination);
       }
       if (destination) map.set(source._id, { source, destination });
     }
     return map;
+  }
+
+  async _appendHierarchyChoices(boardId, source, destination) {
+    const current = destination.settings?.dropdownItems;
+    if (destination.boardIds?.length !== 1 || !current?.length ||
+        !current.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) return destination;
+
+    const field = { _id: destination._id, boardIds: [boardId], type: destination.type, name: destination.name };
+    const known = new Set(current.map(option => option.openProjectHref));
+    for (const option of source.settings.dropdownItems) {
+      const href = option.openProjectHref;
+      if (known.has(href)) continue;
+      known.add(href);
+      // A conditional append retains concurrent edits and makes re-imports idempotent.
+      const id = createHash('sha256').update(JSON.stringify([destination._id, href])).digest('hex');
+      await CustomFields.direct.updateAsync({ ...field, 'settings.dropdownItems.openProjectHref': { $ne: href } },
+        { $push: { 'settings.dropdownItems': { ...option, _id: id } } });
+    }
+    return CustomFields.findOneAsync(field);
   }
 
   async _createExternalField(boardId, source) {

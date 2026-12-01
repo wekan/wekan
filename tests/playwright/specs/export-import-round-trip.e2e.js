@@ -733,7 +733,22 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
       .toMatchObject({ cards: 0 });
     const destinationHierarchy = db.findOne('customFields', { boardIds: destination.boardId, name: 'Impact' });
     expect(destinationHierarchy.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
-    db.deleteMany('customFields', { _id: destinationHierarchy._id });
+    const expandedCatalog = structuredClone(catalogOnly);
+    expandedCatalog._embedded.customFieldCatalogs[impactKey].push({
+      label: 'New option', weight: null, _links: { self: { href: '/api/v3/custom_field_items/32' } },
+    });
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        expect(await loggedInPage.evaluate(({ emptyScope, expandedCatalog }) =>
+          Meteor.callAsync('importScoped', emptyScope, expandedCatalog, ['custom-fields']), { emptyScope, expandedCatalog }))
+          .toMatchObject({ cards: 0 });
+      }
+      const updatedHierarchy = db.findOne('customFields', { _id: destinationHierarchy._id });
+      expect(updatedHierarchy.settings.dropdownItems.slice(0, 2)).toEqual(destinationHierarchy.settings.dropdownItems);
+      expect(updatedHierarchy.settings.dropdownItems.slice(2).map(item => item.name)).toEqual(['New option']);
+    } finally {
+      db.deleteMany('customFields', { _id: destinationHierarchy._id });
+    }
     const destinationFieldId = 'openproject-reviewers-' + destination.boardId;
     db.insertOne('customFields', {
       ...reviewers, _id: destinationFieldId, boardIds: [destination.boardId],
