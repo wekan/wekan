@@ -2168,6 +2168,15 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d81f06d1f2876f11b1eacd7bd1bbce900bb162eb">Import unassigned component names as board labels</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira Cloud and Data Center import project component
+names even when no issue uses them. Full-board Jira JSON export includes
+board label names so the unused names survive reimport.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/26acde56d6f9434cf93ba5ee31b943f8add078fe">Import project versions as Scrum releases</a>. Thanks to xet7.</summary>
 
 With Scrum selected, Jira Cloud and Data Center import project versions as
