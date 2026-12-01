@@ -20,13 +20,10 @@ async function main() {
   test('every source is described once, with what its file is sent as', () => {
     const keys = reg.IMPORT_SOURCES.map(s => s.key);
     assert.equal(new Set(keys).size, keys.length, 'no source twice');
-    // 44 with Fizzy, the six fetched from a service's API
-    // (models/lib/apiImportServices.js), and the ten mail, calendar, chat and
-    // note sources (mail ... evernote, Rocket.Chat among them); 2026-11-21 six
-    // more of Microsoft's: Azure DevOps Boards, Lists, Project, Outlook, Teams
-    // and OneNote; and twelve Sandstorm apps' grain backups.
-    // And seven websites (server/lib/websiteImport.js).
-    assert.equal(keys.length, 85, "every source the import page offers");
+    assert.equal(keys.length, 89, "every source the import page offers");
+    for (const key of ['redmineapi', 'asana', 'clickupapi', 'linearapi']) {
+      assert.ok(reg.isApiImport(key), `${key} is available for API import`);
+    }
     for (const source of reg.IMPORT_SOURCES) {
       assert.ok(source.product || source.name, source.key);
       assert.ok(['text', 'json', 'excel', 'rows', 'binary', 'zip'].includes(source.send), `${source.key} send`);
