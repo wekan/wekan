@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -111,11 +111,14 @@ function openProjectTimeEntries(item) {
   }));
 }
 
-function openProjectObservedVersions(item) {
-  const titles = new Set(list(item.labels)
-    .filter(label => typeof label === 'string' && label.startsWith(OPENPROJECT_OBSERVED_VERSION_PREFIX))
-    .map(label => label.slice(OPENPROJECT_OBSERVED_VERSION_PREFIX.length).trim()).filter(Boolean));
-  return titles.size ? { observedInVersions: [...titles].map(title => ({ title })) } : {};
+function openProjectLabelLinks(item) {
+  const links = {};
+  for (const [field, prefix] of [['observedInVersions', OPENPROJECT_OBSERVED_VERSION_PREFIX], ['labels', OPENPROJECT_LABEL_PREFIX]]) {
+    const titles = new Set(list(item.labels).filter(label => typeof label === 'string' && label.startsWith(prefix))
+      .map(label => label.slice(prefix.length).trim()).filter(Boolean));
+    if (titles.size) links[field] = [...titles].map(title => ({ title }));
+  }
+  return links;
 }
 
 function jiraWorklogs(item) {
@@ -613,7 +616,7 @@ export const formatters = {
             _links: {
               status: { title: i.listTitle },
               ...customLinks,
-              ...openProjectObservedVersions(i),
+              ...openProjectLabelLinks(i),
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
               ...(itemReleaseIds(i).length ? { targetVersions: itemReleaseIds(i)

@@ -65,6 +65,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   };
   const labelIdByName = fullDetails || selectedLabels
     ? await ensureLabels(list.boardId, cards.flatMap(card => namesForCard(card) || [])) : new Map();
+  const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ boardId: list.boardId, cardId: { $in: cardIds },
     $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }, { jiraCommentDeliveryId: { $exists: true } },
@@ -104,7 +105,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         $unset: { jiraCommentDeliveryId: '', jiraCommentSendStartedAt: '' },
       });
     }
-    const sourceNames = selectedLabels ? namesForCard(card) : undefined;
+    const sourceNames = selectedLabels ? selectedIssueLabelNames(task, source.type,
+      source.type === 'openproject' ? (card.syncLabelIds || []).map(id => labelNameById.get(id)).filter(Boolean) : undefined) : undefined;
     const labelSnapshot = jiraLabelSnapshots?.get(card._id);
     const pendingJiraEdit = source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date &&
       card.jiraLabelBaseline?.since?.getTime() === source.jiraLabelWriteBackSince.getTime() &&

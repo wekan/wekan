@@ -3,7 +3,7 @@ import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -764,12 +764,17 @@ export function parseOpenProject(data) {
       : undefined;
     const observedLabels = [...new Set((observedVersions || []).filter(Boolean))]
       .map(title => `${OPENPROJECT_OBSERVED_VERSION_PREFIX}${title}`);
+    const labelTitles = Array.isArray(links.labels) ? links.labels.map(link =>
+      typeof link?.title === 'string' ? link.title.trim() : '') : undefined;
+    const sourceLabels = labelTitles?.every(Boolean)
+      ? [...new Set(labelTitles)].map(title => OPENPROJECT_LABEL_PREFIX + title) : undefined;
     const tags = [
       halTitle(links.type),
       links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
       halTitle(links.category),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
       ...observedLabels,
+      ...(sourceLabels || []),
     ].filter(Boolean);
     const journal = openProjectJournal(wp);
     return {
@@ -795,6 +800,7 @@ export function parseOpenProject(data) {
       requested_by: halTitle(links.author),
       tags,
       ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
+      ...(sourceLabels ? { openProjectLabels: sourceLabels } : {}),
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),

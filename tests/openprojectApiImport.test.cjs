@@ -785,3 +785,16 @@ test('OpenProject project attribute availability round-trips both boolean values
     ({ cardId: String(index), title: 'Task', customFields: task.custom_fields })) });
   assert.deepEqual(output._embedded.elements.map(row => row.hasProjectAttributes), [true, false, undefined]);
 });
+
+test('OpenProject labels round-trip independently from observed versions', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const parse = links => parseOpenProject({ _embedded: { elements: [{ id: 1, subject: 'Task', _links: links }] } }).tasks[0];
+  const task = parse({ labels: [{ title: 'Urgent' }], observedInVersions: [{ title: 'Release' }] });
+  assert.deepEqual(task.openProjectLabels, ['OpenProject label: Urgent']);
+  assert.deepEqual(parse({ labels: [] }).openProjectLabels, []);
+  assert.equal(parse({ labels: [{ href: '/api/v3/labels/1' }] }).openProjectLabels, undefined);
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
+  assert.deepEqual(output._embedded.elements[0]._links.labels, [{ title: 'Urgent' }]);
+  assert.deepEqual(output._embedded.elements[0]._links.observedInVersions, [{ title: 'Release' }]);
+});
