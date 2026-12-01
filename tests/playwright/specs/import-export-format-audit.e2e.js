@@ -1421,6 +1421,8 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
     await settings.click();
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]')).toBeVisible();
     await expect(page.locator('a.export-all-boards-format[href$="/api/export-all-boards/wrike"], a.export-all-boards-format[href*="/api/export-all-boards/wrike?"]')).toBeVisible();
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/trello?"]')).toBeVisible();
+    await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/trellozip"]')).toHaveCount(0);
     const wrike = await page.request.get(`/api/export-all-boards/wrike?boardIds=${board.boardId}`);
     expect(wrike.status()).toBe(200);
     const [wrikeFile] = Object.values(unzipSync(new Uint8Array(await wrike.body())));

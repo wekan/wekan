@@ -5,6 +5,7 @@
 //   - Excel: ONE workbook, a sheet per board, the sheet named after the board.
 //   - Every other format: a .zip with one file per board, named after it.
 
+import { SINGLE_BOARD_STREAMING_FORMATS } from './exportFields.js';
 import { EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters.js';
 
 // The extension of one board's file, per format key. The tool formats are
@@ -28,7 +29,7 @@ export const extensionOf = format => EXTENSIONS[format] || 'json';
 // documents of one board and are not among them.
 // The Trello .zip streams a board's files and is not one of them: "Export all
 // boards" makes each board's file whole (server/lib/renderExternalExport.js).
-export const MASS_EXPORT_FORMATS = ['wekan', 'csv', 'scsv', 'tsv', 'excel', ...EXTERNAL_EXPORT_FORMATS.filter(format => format !== 'trellozip')];
+export const MASS_EXPORT_FORMATS = ['wekan', 'csv', 'scsv', 'tsv', 'excel', ...EXTERNAL_EXPORT_FORMATS.filter(format => !SINGLE_BOARD_STREAMING_FORMATS.includes(format))];
 export const MAX_MASS_EXPORT_BOARDS = 1000;
 
 // ?boardIds=a,b,c -> ['a', 'b', 'c'], or null for every board. Ids are

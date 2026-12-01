@@ -94,6 +94,8 @@ const SCOPED_FILE_FORMATS = {
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
 };
+// These formats need the single-board streaming download route.
+const SINGLE_BOARD_STREAMING_FORMATS = ['trellozip'];
 const EXPORT_SCOPE_KEYS = ['swimlaneId', 'listId', 'cardId', 'checklistId'];
 
 // A Mongo id is [A-Za-z0-9] and short; anything else is not one, and a query
@@ -171,6 +173,7 @@ export {
   SCOPED_EXTERNAL_EXPORT_FORMATS,
   SCOPED_EXTERNAL_JSON_FORMATS,
   SCOPED_FILE_FORMATS,
+  SINGLE_BOARD_STREAMING_FORMATS,
   externalExportScope,
   EXPORT_SCOPE_KEYS,
   parseExportScope,

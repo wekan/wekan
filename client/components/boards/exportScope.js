@@ -1,4 +1,4 @@
-import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, externalExportScope } from '/models/lib/exportFields';
+import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -612,7 +612,10 @@ function massExportFormats() {
   EXPORT_FORMAT_GROUPS.forEach(group => group.entries.forEach(entry => {
     if (entry.key === 'excel') out.push({ key: 'excel', label: 'Excel' });
     else if (['csv', 'scsv', 'tsv'].includes(entry.key)) out.push({ key: entry.key, label: entry.key === 'tsv' ? 'TSV' : `CSV ${entry.label}` });
-    else if (/^export\/[a-z]+$/.test(entry.path || '') && entry.path !== 'export/csv') out.push({ key: entry.path.slice(7), label: entry.label });
+    else if (/^export\/[a-z]+$/.test(entry.path || '') && entry.path !== 'export/csv') {
+      const key = entry.path.slice(7);
+      if (!SINGLE_BOARD_STREAMING_FORMATS.includes(key)) out.push({ key, label: entry.label });
+    }
   }));
   return out;
 }
