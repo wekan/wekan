@@ -2603,6 +2603,8 @@ Bulk export still offers Trello JSON. Use a board's export menu for a
 Trello archive that includes attachment files.
 The bulk export menu and API use the same workbook and archive filenames.
 [Share bulk download filenames](https://github.com/wekan/wekan/commit/6ac7564a767f41ee1620ea26aa1c17fc733419fd).
+ZIP entries preserve Unicode letters and numbers from board titles.
+[Preserve Unicode board names](https://github.com/wekan/wekan/commit/43324070269a1daf7784c0538828352d38a480ab).
 
 </details>
 
