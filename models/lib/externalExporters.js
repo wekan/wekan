@@ -113,18 +113,22 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     .map(jiraFixVersion) : [];
   const jiraSprints = format === 'jira' && want('scrum')
     ? await require('/models/scrumSprints').default.find({ boardId, 'provenance.system': 'jira',
-      state: { $in: ['planned', 'active'] } }, {
-      fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, provenance: 1 },
+      state: { $in: ['planned', 'active', 'closed'] } }, {
+      fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, startedAt: 1, completedAt: 1, provenance: 1 },
       sort: { name: 1, _id: 1 },
     }).fetchAsync() : [];
   const jiraSprintsById = new Map(jiraSprints
     .filter(sprint => /^\d+$/.test(sprint.provenance?.recordId))
-    .map(sprint => [sprint._id, {
-      id: sprint.provenance.recordId, name: sprint.name, goal: sprint.goal || '',
-      state: sprint.state === 'active' ? 'active' : 'future',
-      ...(sprint.plannedStart ? { startDate: iso(sprint.plannedStart) } : {}),
-      ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
-    }]));
+    .map(sprint => {
+      const start = sprint.state === 'closed' ? sprint.startedAt || sprint.plannedStart : sprint.plannedStart;
+      return [sprint._id, {
+        id: sprint.provenance.recordId, name: sprint.name, goal: sprint.goal || '',
+        state: sprint.state === 'planned' ? 'future' : sprint.state,
+        ...(start ? { startDate: iso(start) } : {}),
+        ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
+        ...(sprint.completedAt ? { completeDate: iso(sprint.completedAt) } : {}),
+      }];
+    }));
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;
   // A Wrike status group comes from the board's move-and-complete rules
   // (models/lib/wrikeWorkflow.js), so both Wrike exports read them.

@@ -202,11 +202,18 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   if (includeProjectPlanning && Array.isArray(data?.jiraProjectSprints)) {
     for (const value of data.jiraProjectSprints) {
       const sprint = parseJiraSprint(value);
-      if (!sprint || sprints.has(sprint.id)) continue;
+      if (!sprint) continue;
       if (sprint.state === 'closed') {
-        lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" has no imported issues to reconstruct its history`);
+        const previous = closed.get(sprint.id);
+        closed.set(sprint.id, { ...sprint,
+          startDate: sprint.startDate || previous?.startDate,
+          endDate: sprint.endDate || previous?.endDate,
+          completeDate: sprint.completeDate || previous?.completeDate,
+        });
+        sprints.set(sprint.id, null);
         continue;
       }
+      if (sprints.has(sprint.id)) continue;
       if (sprint.state === 'active') {
         lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
       }
@@ -299,13 +306,17 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost 
     const named = issues.filter(issue => issue.fields && fields.sprint
       && [].concat(issue.fields[fields.sprint] || []).map(parseJiraSprint).some(s => s && s.id === sprint.id));
     const candidates = issues.filter(issue => issue.fields && (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }) !== undefined));
+    const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
+    const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
       plannedStart: startedAt, ...(sprint.endDate && sprint.endDate >= startedAt ? { plannedEnd: sprint.endDate } : {}),
       startedAt, completedAt,
-      startSnapshot: snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt))),
-      closeSnapshot: snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt))),
+      startSnapshot, closeSnapshot,
       provenance: { system: 'jira', recordId: sprint.id } });
-    lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" is imported with its commitment and close rebuilt from the issues (partial): Jira's sprint report has no documented API`);
+    const history = startSnapshot.cards.length || closeSnapshot.cards.length
+      ? "is imported with its commitment and close rebuilt from the issues (partial): Jira's sprint report has no documented API"
+      : 'is imported with partial snapshots: no imported issues establish its commitment or close';
+    lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" ${history}`);
   }
   return records;
 }

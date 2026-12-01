@@ -163,3 +163,25 @@ test('Jira board JSON preserves assigned and unassigned sprint definitions', asy
   assert.deepEqual(transfer.cards[0].scrum, { sprintId: 'jira-sprint-41' });
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
+
+test('closed Jira project sprints retain dates even without issue history', () => {
+  const { transfer, losses } = P.jiraScrumPlanning({
+    issues: [{ key: 'TEST-1', fields: { summary: 'Unassigned' } }],
+    jiraProjectSprints: [
+      { id: 42, name: 'Previous release', state: 'closed', startDate: '2026-09-01T10:00:00.000Z',
+        endDate: '2026-09-10T10:00:00.000Z', completeDate: '2026-09-10T11:00:00.000Z' },
+      { id: 43, name: 'Undated', state: 'closed' },
+    ],
+  });
+  assert.equal(transfer.sprints.length, 1);
+  const sprint = transfer.sprints[0];
+  assert.equal(sprint.state, 'closed');
+  assert.equal(sprint.completedAt.toISOString(), '2026-09-10T11:00:00.000Z');
+  for (const snapshot of [sprint.startSnapshot, sprint.closeSnapshot]) {
+    assert.equal(snapshot.partial, true);
+    assert.deepEqual(snapshot.cards, []);
+  }
+  assert.ok(losses.some(loss => loss.reason.includes('no imported issues establish its commitment or close')));
+  assert.ok(losses.some(loss => loss.reason.includes('Undated')));
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});
