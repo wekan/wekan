@@ -2541,6 +2541,34 @@ function vikunjaExportZip() {
   return Buffer.from(zipSync({ 'data.json': strToU8(JSON.stringify([project])), 'filters.json': strToU8('[]'), VERSION: strToU8('v1.0.0') }));
 }
 
+test('Vikunja: a renamed bulk ZIP imports each board', async ({ boardPage: page, board, user }) => {
+  const title = `進行中-${db.uid('bulk')}`;
+  const extra = db.seedBoard({ ownerId: user.id, title, cardTitlesPerList: [['Alpha Card']] });
+  const originalIds = [board.boardId, extra.boardId];
+  const before = db.find('boards', { 'members.userId': user.id }).map(item => item._id);
+  const imports = () => db.find('boards', { 'members.userId': user.id, _id: { $nin: before } });
+  try {
+    const response = await page.request.get('/api/export-all-boards/vikunja', {
+      params: { authToken: user.token, boardIds: originalIds.join(',') },
+    });
+    expect(response.status()).toBe(200);
+    await navigateInApp(page, '/import/vikunja');
+    await page.locator('.js-import-many-files').setInputFiles({
+      name: 'Renamed backup.zip', mimeType: 'application/zip', buffer: await response.body(),
+    });
+    await page.locator('.js-import-without-mapping').click();
+    const results = page.locator('.js-import-many-results li.is-imported');
+    await expect(results).toHaveCount(2, { timeout: 60_000 });
+    await expect(results.filter({ hasText: `${title}.zip` })).toBeVisible();
+    expect(imports()).toHaveLength(2);
+    for (const imported of imports()) {
+      expect(db.find('cards', { boardId: imported._id }).map(card => card.title)).toContain('Alpha Card');
+    }
+  } finally {
+    db.cleanup({ boardIds: [extra.boardId, ...imports().map(imported => imported._id)] });
+  }
+});
+
 test('Vikunja: an export .zip imports through the page with its buckets, checklist, comment, fields and parent', async ({ loggedInPage: page }) => {
   let boardId;
   try {
