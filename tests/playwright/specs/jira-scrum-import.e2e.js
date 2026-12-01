@@ -179,6 +179,28 @@ test('Jira unassigned component labels survive board import and JSON export', as
   }
 });
 
+test('Jira Scrum-only import reconstructs a sprint commitment after a card moved out', async ({ loggedInPage: page }) => {
+  const document = {
+    board: { name: 'Jira historical sprint' },
+    names: { customfield_11: 'Sprint' },
+    jiraProjectSprints: [{ id: 45, name: 'Completed sprint', state: 'closed',
+      startDate: '2026-09-01T10:00:00Z', completeDate: '2026-09-10T11:00:00Z' }],
+    issues: [{ key: 'SPRINT-1', fields: { summary: 'Moved card', status: { name: 'Todo' }, customfield_11: [] },
+      changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } }],
+  };
+  const boardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { importFields: ['scrum'] }, 'jira'), document);
+  try {
+    expect(db.findOne('scrumSprints', { boardId })).toMatchObject({
+      name: 'Completed sprint', startSnapshot: { partial: true, rowCount: 1 }, closeSnapshot: { partial: true, rowCount: 0 },
+    });
+    expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
+  } finally {
+    db.deleteMany('scrumSnapshotRows', { boardId });
+    db.deleteMany('scrumSprints', { boardId });
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('Jira unassigned future and closed sprints survive board JSON round trip', async ({ loggedInPage: page, request, user }) => {
   const source = { board: { name: 'Jira board sprints' },
     jiraProjectSprints: [

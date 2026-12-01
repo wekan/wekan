@@ -199,6 +199,23 @@ export async function readJiraProjectSprints(get, projectKey) {
   return { jiraProjectSprints: [...sprints.values()], ...(unavailable ? { jiraProjectSprintsUnavailable: true } : {}) };
 }
 
+function includeScrumHistory(fields) {
+  return !fields?.length || fields.includes('scrum');
+}
+
+function scrumIssueHistory(issue) {
+  const { changelog, ...row } = issue;
+  if (issue.fields?.security !== null || !Array.isArray(changelog?.histories)) return row;
+  const histories = changelog.histories.flatMap(history => {
+    const items = (Array.isArray(history?.items) ? history.items : []).flatMap(item => {
+      const field = typeof item?.field === 'string' ? item.field.toLowerCase() : '';
+      return ['sprint', 'status'].includes(field) ? [{ field, from: item.from, fromString: item.fromString }] : [];
+    });
+    return items.length ? [{ created: history.created, items }] : [];
+  });
+  return { ...row, changelog: { histories } };
+}
+
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
   const includeComments = !fields?.length || fields.includes('comments');
   const includeWatchers = !fields?.length || fields.includes('people');
@@ -235,9 +252,10 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (Array.isArray(result)) issue.remotelinks = result;
     }
   }
-  const historyIssues = includeComments
+  let historyIssues = includeComments || includeScrumHistory(fields)
     ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
     : issues;
+  if (!includeComments && includeScrumHistory(fields)) historyIssues = historyIssues.map(scrumIssueHistory);
   let projectPlanning = {};
   if (!fields?.length || fields.includes('scrum')) {
     const versions = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/versions`);
@@ -284,7 +302,7 @@ export async function fetch(credentials, id, request, fields) {
   const tokens = new Set();
   const ids = new Set();
   const query = new URLSearchParams({ jql: `project = "${id}" ORDER BY key ASC`, maxResults: '100',
-    fields: '*all', expand: !cloud && (!fields?.length || fields.includes('comments')) ? 'names,schema,changelog' : 'names,schema' });
+    fields: '*all', expand: !cloud && (includeScrumHistory(fields) || fields.includes('comments')) ? 'names,schema,changelog' : 'names,schema' });
   const path = cloud ? '/rest/api/3/search/jql' : '/rest/api/2/search';
   let total, names, schema;
   for (let page = 0; page < MAX_PAGES; page += 1) {

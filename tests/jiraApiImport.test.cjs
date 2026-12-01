@@ -278,13 +278,16 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
   assert.equal(unavailable[0].changelog, undefined);
 });
 
-test('Jira API import includes complete history in all-fields and Comments imports', async () => {
+test('Jira API import includes complete history in all-fields and Comments imports, and limits Scrum-only history', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
-  const event = { id: '32', items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
+  const event = { id: '32', created: '2026-09-10T10:00:00Z', author: { displayName: 'Private history author' },
+    items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }, { field: 'summary', fromString: 'Previous title' }] };
   for (const cloud of [true, false]) {
     const credentials = { url: cloud ? 'https://demo.atlassian.net' : 'https://jira.example.test', username: 'admin', token: 'test' };
-    for (const fields of [undefined, [], ['comments'], ['dates']]) {
-      const expected = !fields?.length || fields.includes('comments');
+    for (const fields of [undefined, [], ['comments'], ['scrum'], ['dates']]) {
+      const full = !fields?.length || fields.includes('comments');
+      const scrumOnly = fields?.includes('scrum');
+      const expected = full || scrumOnly;
       let historyRequests = 0;
       const result = await fetch(credentials, 'DEMO', async url => {
         const { pathname, searchParams } = new URL(url);
@@ -304,7 +307,8 @@ test('Jira API import includes complete history in all-fields and Comments impor
         if (expected) for (const issue of issues) issue.changelog = { startAt: 0, total: 1, histories: [event] };
         return { issues, startAt: 0, total: issues.length };
       }, fields);
-      assert.deepEqual(result.issues[0].changelog?.histories, expected ? [event] : undefined);
+      assert.deepEqual(result.issues[0].changelog?.histories, full ? [event] : scrumOnly ? [{ created: event.created,
+        items: [{ field: 'status', from: undefined, fromString: 'To Do' }] }] : undefined);
       assert.equal(result.issues[1].changelog, undefined);
       assert.equal(historyRequests, cloud && expected ? 1 : 0);
     }
@@ -416,7 +420,7 @@ test('Jira Scrum import reads owned sprints across Agile pages and reports missi
   const document = await client.fetch(credentials, 'DEMO', request, ['scrum']);
   assert.deepEqual(document.jiraProjectSprints.map(sprint => sprint.id), [21, 23]);
   const { transfer, losses } = jiraScrumPlanning(document);
-  assert.deepEqual(transfer.sprints.map(({ name, state }) => [name, state]), [['Unassigned future', 'planned']]);
+  assert.deepEqual(transfer.sprints.map(({ name, state }) => [name, state]), [['Unassigned future', 'planned'], ['Closed without issues', 'closed']]);
   assert.deepEqual(losses.map(loss => loss.path), ['jiraProjectSprints', 'sprint/23']);
   assert.equal(jiraScrumPlanning(document, { includeProjectPlanning: false }).transfer, null);
 });
