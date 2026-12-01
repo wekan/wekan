@@ -512,7 +512,10 @@ is turned off for OpenProject export.
 Choices with matching labels and different source references keep their
 own selections through import and JSON export. Imports into an existing
 list match available choices by their references.
-[Scoped import change](https://github.com/wekan/wekan/commit/71672d0761c2d27f3189d074105e3c8a47801396). The card picker now
+[Scoped import change](https://github.com/wekan/wekan/commit/71672d0761c2d27f3189d074105e3c8a47801396).
+Cross-board moves, copies and linked fields also match OpenProject
+references when the boards have separate field definitions.
+[Cross-board change](https://github.com/wekan/wekan/commit/9eedc3f33b3e28f0224e582ef6dd2a7c5cf86b89). The card picker now
 numbers matching labels so each choice can be selected individually.
 [Picker change](https://github.com/wekan/wekan/commit/9420d869f28c4aab7a23c3b7582a833f387518fe).
 
