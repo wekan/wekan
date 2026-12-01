@@ -546,7 +546,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   const selectionWeight = '16.70000000000000000001';
   const source = { _embedded: {
     customFieldCatalogs: { customField11: [{ label: 'Low', weight: '1',
-      _links: { self: { href: '/api/v3/custom_field_items/31' } } }] },
+      _links: { self: { href: '/api/v3/custom_field_items/31' }, parent: { href: '/api/v3/custom_field_items/30' } } }] },
     customFieldItems: [{ weight: selectionWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } }],
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
@@ -678,6 +678,10 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     expect(editedExport.status()).toBe(200);
     expect((await editedExport.json())._embedded.elements.find(item => item.subject === 'Numeric schema')[notesKey])
       .toEqual({ raw: editedNotes });
+    const hierarchyPicker = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Impact' });
+    await hierarchyPicker.locator('a.js-edit-card-custom-field-value').click();
+    await expect(hierarchyPicker.locator('option')).toHaveText([/./, 'High (16.7)', '↳ Low (1)']);
+    await hierarchyPicker.locator('.js-close-inlined-form').click();
     const picker = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Reviewers' });
     await picker.locator('a.js-edit-card-custom-field-value').click();
     await expect(picker.locator('.js-card-customfield-dropdown-multi-item')).toHaveText([

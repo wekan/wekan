@@ -300,6 +300,22 @@ test('OpenProject same-label choices are numbered in the picker only', () => {
     [{ name: 'Manual' }, { name: 'Manual' }]);
 });
 
+test('OpenProject hierarchy pickers put descendants below their parents', () => {
+  const parent = '/api/v3/custom_field_items/1';
+  const child = '/api/v3/custom_field_items/2';
+  const options = [
+    { _id: 'child', name: 'Motor', openProjectHref: child, openProjectParentHref: parent },
+    { _id: 'parent', name: 'Drive train', openProjectHref: parent },
+    { _id: 'orphan', name: 'Housing', openProjectParentHref: '/api/v3/custom_field_items/99' },
+  ];
+  assert.deepStrictEqual(dropdownPickerItems(options).map(({ _id, name }) => [_id, name]), [
+    ['parent', 'Drive train'], ['child', '\u00a0\u00a0↳ Motor'], ['orphan', 'Housing'],
+  ]);
+  assert.strictEqual(options[0].name, 'Motor');
+  options[1].openProjectParentHref = child;
+  assert.deepStrictEqual(dropdownPickerItems(options).map(({ _id }) => _id), ['orphan', 'child', 'parent']);
+});
+
 console.log(`\n${passed} passed`);
 
 })().catch(e => { console.error(e); process.exit(1); });
