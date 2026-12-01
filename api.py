@@ -2106,10 +2106,12 @@ def many_import_files(source, paths):
     import os, zipfile
     files = []
     for path in paths:
+        bulk_zip = (source in ZIP_IMPORT_SOURCES and source != 'wekan'
+                    and os.path.basename(path).lower() == 'wekan-boards-{}.zip'.format(source))
         if os.path.isdir(path):
             for root, _, names in os.walk(path):
                 files.extend(os.path.join(root, name) for name in sorted(names) if not name.startswith('.'))
-        elif path.lower().endswith('.zip') and (source == 'wekan' or source not in ZIP_IMPORT_SOURCES):
+        elif path.lower().endswith('.zip') and (source == 'wekan' or bulk_zip or source not in ZIP_IMPORT_SOURCES):
             import tempfile
             with zipfile.ZipFile(path) as archive:
                 def board_json(info):
@@ -2124,6 +2126,10 @@ def many_import_files(source, paths):
                         files.append(path)
                         continue
                     entries = boards
+                if bulk_zip:
+                    entries = [info for info in entries if not info.is_dir()
+                               and '/' not in info.filename and '\\' not in info.filename
+                               and info.filename.lower().endswith('.zip')]
                 target = tempfile.mkdtemp(prefix='wekan-import-')
                 for info in entries:
                     name = info.filename

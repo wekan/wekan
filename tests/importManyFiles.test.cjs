@@ -46,6 +46,16 @@ async function main() {
     assert.deepEqual(result.skipped, []);
   });
 
+  test('bulk exports containing provider ZIPs unpack one level', () => {
+    const native = zipSync({ 'data.json': strToU8('{}') });
+    const archive = zipSync({ '進行中.zip': native, 'Ready.zip': native, 'skipped.txt': strToU8('Skipped') });
+    const result = many.expandFiles('vikunja', [{ name: 'wekan-boards-vikunja.zip', bytes: archive }]);
+    assert.deepEqual(result.files.map(file => file.name), ['wekan-boards-vikunja.zip/Ready.zip', 'wekan-boards-vikunja.zip/進行中.zip']);
+    assert.deepEqual(result.skipped, []);
+    assert.deepEqual(many.documentForFile('vikunja', result.files[1].name, result.files[1].bytes),
+      { zipBase64: Buffer.from(native).toString('base64') });
+  });
+
   test('every source gets the document a single import sends, and it passes the shape check', () => {
     const cases = [
       ['planner', 'p.xlsx', 'PK', { excelBase64: 'UEs=' }],

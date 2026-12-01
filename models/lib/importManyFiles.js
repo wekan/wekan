@@ -8,6 +8,7 @@ import { unzipSync } from 'fflate';
 import { readCsv } from './todoistCsvFormat.js';
 import { csvSeparatorOf } from './csvImportMapping.js';
 import { IMPORT_SOURCES } from './importSources.js';
+import { massExportFilename } from './exportFields.js';
 
 // What each source's file is sent as comes from the one description of every
 // source (models/lib/importSources.js); these lists are read from it.
@@ -68,7 +69,9 @@ export function expandFiles(source, files) {
   };
   for (const file of files || []) {
     const name = String(file.name || 'file');
-    if (extensionOf(name) === 'zip' && (source === 'wekan' || !ZIP_EXPORT_SOURCES.includes(source))) {
+    const bulkZip = ZIP_EXPORT_SOURCES.includes(source) && source !== 'wekan' &&
+      name.toLowerCase() === massExportFilename(source);
+    if (extensionOf(name) === 'zip' && (source === 'wekan' || bulkZip || !ZIP_EXPORT_SOURCES.includes(source))) {
       let entries;
       try {
         if (source === 'wekan' && isWekanBoardArchive(file.bytes)) {
@@ -80,6 +83,7 @@ export function expandFiles(source, files) {
         let declared = 0;
         entries = unzipSync(file.bytes, { filter: entry => {
           if (isNoise(entry.name) || (source === 'wekan' && !isBoardJson(entry.name))) return false;
+          if (bulkZip && (/[\\/]/.test(entry.name) || extensionOf(entry.name) !== 'zip')) return false;
           declared += entry.originalSize || 0;
           return declared <= MAX_MANY_BYTES;
         } });
@@ -88,6 +92,7 @@ export function expandFiles(source, files) {
         continue;
       }
       const paths = Object.keys(entries).sort();
+      if (bulkZip && !paths.length) skipped.push(`${name}: no board ZIP files`);
       if (source === 'wekan' && !paths.length) skipped.push(`${name}: no board JSON files`);
       paths.forEach(path => take(`${name}/${path}`, entries[path]));
     } else {
