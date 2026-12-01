@@ -186,19 +186,12 @@ OpenProject to a WeKan list. What is left:
 - **More Jira project records**: preserve closed sprints whose history
   cannot be reconstructed from imported issues, Jira component lead and
   assignee account mappings, and other project-wide records.
-- **Export to the service**: the board's Jira and OpenProject JSON exist; a
-  board, list or card is not written to a Jira or OpenProject project yet.
-- **Sync more than a list**: one Jira or OpenProject list (a status, a board
-  column, a JQL filter or a saved query) shown in a WeKan list. Jira and OpenProject List Sync can
-  filter by status ID or use a saved search ID. Still to add: a Swimlane (an epic, a component, a version or a sprint), a single Card (one
-  issue or work package) and other data (sprints and versions to WeKan Scrum,
-  custom fields, people), each with Sync Settings in its own menu.
-- **History of a sync**: List Sync records the previous and new values when
-  it replaces a card's title or description, and records when it archives a
-  card removed from the source. Durable Sync also records changes to start
-  and due dates and to the due date completion flag. These changes appear
-  newest first in the existing History views. Sync targets for a swimlane or
-  an individual card are still pending as described above.
+- **Export to the service**: create new records in a Jira or OpenProject
+  project from a WeKan board, list, or card.
+- **Sync more than a list**: add swimlane and single-card Sync targets,
+  each with Sync Settings and History in its own menu. Sync project-wide
+  Scrum planning records independently of issues already in a synced list,
+  and support additional custom fields and people mappings.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
