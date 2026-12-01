@@ -535,6 +535,8 @@ OpenProject JSON export keeps their display labels and source references.
 API board import adds available hierarchy choices to the dropdown even
 when no imported card selected them. Whole-board JSON export carries
 these choices so they are available after re-import.
+Boards with zero cards also retain their hierarchy dropdown definitions.
+[Empty board change](https://github.com/wekan/wekan/commit/9bc539871a59a70335a14d8ea39ed3f6f278e01a).
 Card dropdowns place child choices directly below their parent and indent
 them to show the hierarchy.
 [Hierarchy picker change](https://github.com/wekan/wekan/commit/25e0483bf57679763894cfa711a8d87d7838e7bd).
@@ -8773,32 +8775,6 @@ the registered handler (found, missing, another card, another board, access
 denied, and a failing lookup that must not become a false 404) and
 `tests/playwright/specs/rest-checklist-not-found.e2e.js` reads the checklist
 over REST and after a page reload.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v12.91 2026-11-03 WeKan ® release
-
-**In short:** A **GitHub CodeQL** finding in a test is fixed, and the guard
-against
-replacing text with itself now also sees patterns with a `^` or `$` anchor.
-
-This release has the following developer-tooling fix:
-
-**Code scanning** - the tests that guard the tree.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/62da564a1e">A test no longer replaces getLabel with itself, and the identity-replacement guard knows anchored patterns</a>. Thanks to GitHub CodeQL and xet7.</summary>
-
-Code scanning alert #600 (`js/identity-replacement`, CWE-116):
-`tests/boardLabelLookup.test.cjs` cut the `getLabel` method out of
-`models/boards.js` and then ran `.replace(/^getLabel/, 'getLabel')` on it, which
-does nothing because the slice already starts at `getLabel`. The line is gone.
-`tests/noIdentityReplacement.test.cjs` skipped every regular expression with an
-anchor, so it could not see the shape; a leading `^` or a trailing `$` over
-plain characters is now compared like any other, with samples of both for the
-guard to detect and the existing samples that must not be reported.
 
 </details>
 
