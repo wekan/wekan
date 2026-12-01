@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **Jira import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bca81a252b3e8ad7cb1c6a3736b3bc2f597121e1">Round-trip saved Jira sprint snapshot rows in JSON</a>. Thanks to xet7.</summary>
+
+With Scrum selected, preserve saved start and close snapshots for Jira
+sprints. Include the mapped custom field when exporting snapshots based
+on it. Mark snapshots partial when the export excludes their cards or lists.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/522b2bb9011f55510748b1223f649c6b6489dafa">Preserve past sprint links in Jira JSON round trips</a>. Thanks to xet7.</summary>
 
 With Scrum selected, Jira JSON exports keep historical card-to-sprint
