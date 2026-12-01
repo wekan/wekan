@@ -1948,9 +1948,10 @@ test('OpenProject List Sync mirrors dependencies and subtasks and preserves loca
   try {
     openProjectRelations = [{ id: 5, type: 'blocks',
       _links: { from: { href: '/api/v3/work_packages/1' }, to: { href: '/api/v3/work_packages/2' } } }];
-    expect(await call(page, 'apiImportProjects', 'openproject', { url: base, token: 'fixture' },
-      ['927'], ['dependencies', 'dates'], 'me')).toEqual([{ id: '927', ok: true }]);
-    importedBoardId = db.findOne('boards', { title: 'OpenProject relation import' })._id;
+    const result = await call(page, 'apiImportProjects', 'openproject', { url: base, token: 'fixture' },
+      ['927'], ['dependencies', 'dates'], 'me');
+    importedBoardId = result[0]?.boardId;
+    expect(result).toEqual([{ id: '927', ok: true, boardId: expect.any(String) }]);
     const importedSource = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 1' });
     const importedTarget = db.findOne('cards', { boardId: importedBoardId, title: 'Work package 2' });
     expect(importedSource.cardDependencies).toMatchObject([{ cardId: importedTarget._id, type: 'blocks' }]);
