@@ -156,6 +156,23 @@ test('lookupProp returns the property for a present id and fallback otherwise', 
   assert.strictEqual(lookupProp(undefined, 'u1', 'username'), '');
 });
 
+const { csvCustomFieldHeader, csvCustomFieldUsesJsonValues, csvMultiSelectNames, customFieldsOf } =
+  await import('../models/lib/csvImportMapping.js');
+test('multi-select cells with comma-containing names round-trip through CSV', () => {
+  const csv = require('papaparse');
+  const field = { _id: 'cf1', name: 'Status', type: 'dropdownMultiSelect',
+    settings: { dropdownItems: [{ _id: 'a', name: 'Ready, pending review' }, { _id: 'b', name: 'Done' }] } };
+  const lookup = { ...makeResult(), customFields: [field] };
+  const row = buildCsvCardRow(makeCard({ customFields: [{ _id: 'cf1', value: ['a', 'b'] }] }), lookup, {
+    cf1: { position: 0, type: field.type, jsonValues: csvCustomFieldUsesJsonValues(field) },
+  });
+  const [[header], [value]] = csv.parse(csv.unparse([[csvCustomFieldHeader(field)], [row[COL.firstCustomField]]])).data;
+  const [imported] = customFieldsOf([header], {});
+  assert.equal(imported.jsonValues, true);
+  assert.deepEqual(csvMultiSelectNames(value, imported.jsonValues), ['Ready, pending review', 'Done']);
+  assert.deepEqual(csvMultiSelectNames('Ready, Done', false), ['Ready', 'Done']);
+});
+
 console.log(`\n${passed} tests passed`);
 
 })().catch(e => { console.error(e); process.exit(1); });

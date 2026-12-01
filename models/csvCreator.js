@@ -3,7 +3,7 @@ import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { Meteor } from 'meteor/meteor';
 import { importedTableRows } from './lib/importedTableRows';
 import { plannedBoardFields } from './lib/importPipeline';
-import { DEFAULT_LIST_NAME, planCsvBoard, resolveCsvMapping } from './lib/csvImportMapping';
+import { DEFAULT_LIST_NAME, csvMultiSelectNames, planCsvBoard, resolveCsvMapping } from './lib/csvImportMapping';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
 import Boards from './boards';
@@ -212,7 +212,7 @@ export class CsvCreator {
   }
 
   // A dropdown cell names its item; a multi-select names several, separated
-  // by commas. A name the field does not have is left out rather than failing
+  // by commas or as a JSON array. A name the field does not have is left out rather than failing
   // the import.
   _customFieldValue(field, value) {
     if (field.type === 'dropdown') {
@@ -220,7 +220,7 @@ export class CsvCreator {
       return item ? item._id : undefined;
     }
     if (field.type === 'dropdownMultiSelect') {
-      const ids = String(value).split(/\s*,\s*/)
+      const ids = csvMultiSelectNames(value, field.jsonValues)
         .map(name => field.settings.dropdownItems.find(item => item.name === name))
         .filter(Boolean).map(item => item._id);
       return ids.length ? ids : undefined;

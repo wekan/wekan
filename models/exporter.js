@@ -1,4 +1,4 @@
-import { csvCustomFieldHeader } from '/models/lib/csvImportMapping';
+import { csvCustomFieldHeader, csvCustomFieldUsesJsonValues } from '/models/lib/csvImportMapping';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 const { isOpenProjectPrincipalPath } = require('./lib/openProjectVersions');
@@ -852,6 +852,7 @@ export class Exporter {
       customFieldMap[customField._id] = {
         position: i,
         type: customField.type,
+        jsonValues: csvCustomFieldUsesJsonValues(customField),
       };
       columnHeaders.push(csvCustomFieldHeader(customField));
       i++;
@@ -917,7 +918,7 @@ export class Exporter {
     const columnHeaders = columnKeys.map(k => TAPi18n.__(k, '', userLanguage));
     const customFieldMap = {};
     lookup.customFields.forEach((cf, i) => {
-      customFieldMap[cf._id] = { position: i, type: cf.type };
+      customFieldMap[cf._id] = { position: i, type: cf.type, jsonValues: csvCustomFieldUsesJsonValues(cf) };
       columnHeaders.push(csvCustomFieldHeader(cf));
     });
     const columnMask = csvColumnMask(columnKeys, lookup.customFields.length,

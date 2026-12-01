@@ -136,7 +136,7 @@ function buildCsvCardRow(card, result, customFieldMap) {
           return fieldObj ? fieldObj.name : id;
         });
         customFieldValuesToPush[mapEntry.position] = names.length
-          ? names.join(', ')
+          ? (mapEntry.jsonValues ? JSON.stringify(names) : names.join(', '))
           : null;
       } else {
         customFieldValuesToPush[mapEntry.position] = field.value;

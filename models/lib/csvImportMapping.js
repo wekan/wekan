@@ -338,16 +338,33 @@ export function resolveCsvMapping(header, mapping, translations = {}) {
 
 const ENCODED_CUSTOM_FIELD = 'CustomField-v2:';
 
+export function csvCustomFieldUsesJsonValues(field) {
+  return field.type === 'dropdownMultiSelect' && field.settings.dropdownItems
+    .some(({ name }) => name.includes(',') || name.trim() !== name);
+}
+
 export function csvCustomFieldHeader({ name, type, settings }) {
   const dropdown = type === 'dropdown' || type === 'dropdownMultiSelect';
   const options = dropdown ? settings.dropdownItems.map(item => item.name) : [];
   const currencyCode = type === 'currency' ? settings.currencyCode : '';
-  if (name.includes('-') || options.some(option => option.includes('/'))) {
+  const jsonValues = csvCustomFieldUsesJsonValues({ type, settings });
+  if (jsonValues || name.includes('-') || options.some(option => option.includes('/'))) {
     return ENCODED_CUSTOM_FIELD + JSON.stringify({ name, type,
-      ...(dropdown ? { options } : {}), ...(type === 'currency' ? { currencyCode } : {}) });
+      ...(dropdown ? { options } : {}), ...(jsonValues ? { jsonValues } : {}),
+      ...(type === 'currency' ? { currencyCode } : {}) });
   }
   const suffix = dropdown ? `-${options.join('/')}` : type === 'currency' ? `-${currencyCode}` : '';
   return `CustomField-${name}-${type}${suffix}`;
+}
+
+export function csvMultiSelectNames(value, jsonValues) {
+  if (!jsonValues) return String(value).split(/\s*,\s*/);
+  try {
+    const names = JSON.parse(value);
+    return Array.isArray(names) ? names.filter(name => typeof name === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 // The CustomField-NAME-TYPE[-OPTIONS] columns WeKan's CSV export writes, and
@@ -360,11 +377,12 @@ export function customFieldsOf(header, mapping) {
     if (used.has(position) || !text.toLowerCase().startsWith('customfield')) return;
     if (text.startsWith(ENCODED_CUSTOM_FIELD)) {
       try {
-        const { name, type, options, currencyCode } = JSON.parse(text.slice(ENCODED_CUSTOM_FIELD.length));
+        const { name, type, options, currencyCode, jsonValues } = JSON.parse(text.slice(ENCODED_CUSTOM_FIELD.length));
         if (typeof name === 'string' && typeof type === 'string') {
           const dropdown = type === 'dropdown' || type === 'dropdownMultiSelect';
           const optionNames = Array.isArray(options) ? options.filter(option => typeof option === 'string') : [];
           fields.push({ name, type, position, ...(dropdown ? { options: optionNames } : {}),
+            ...(type === 'dropdownMultiSelect' && jsonValues === true ? { jsonValues: true } : {}),
             ...(type === 'currency' ? { currencyCode: typeof currencyCode === 'string' ? currencyCode : '' } : {}) });
           return;
         }
