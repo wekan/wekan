@@ -39,6 +39,18 @@ template(name="cardReceivedDate")
 template(name="cardStartDate")
   +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)
 
+template(name="cardReminderDate")
+  if showReminderControl
+    .card-details-item.card-details-item-reminder
+      h3.card-details-item-title
+        i.fa.fa-bell-o
+        | {{_ 'notifications'}}
+      if card.reminderAt
+        +dateBadgeBody(canModifyCard=canModifyCard titleKey="notifications" baseClass="card-date reminder-date" showISODate=reminderDateISO showDate=reminderDateText)
+      else
+        button.card-label.add-label.js-reminder-date(type="button" aria-label="{{_ 'notifications'}}" title="{{_ 'notifications'}}")
+          i.fa.fa-plus
+
 template(name="cardDueDate")
   +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)
 
@@ -70,6 +82,9 @@ template(name="editCardReceivedDatePopup")
   +editDateForm(showDate=showDate showTime=showTime error=error datePicker=datePicker)
 
 template(name="editCardStartDatePopup")
+  +editDateForm(showDate=showDate showTime=showTime error=error datePicker=datePicker)
+
+template(name="editCardReminderDatePopup")
   +editDateForm(showDate=showDate showTime=showTime error=error datePicker=datePicker)
 
 template(name="editCardDueDatePopup")

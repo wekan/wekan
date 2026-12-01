@@ -4,7 +4,7 @@ const db = require('../helpers/db');
 const BoardPage = require('../pages/BoardPage');
 const CardPage = require('../pages/CardPage');
 
-for (const type of ['received', 'start', 'due', 'end']) {
+for (const type of ['received', 'start', 'due', 'end', 'reminder']) {
   test(`saving and deleting ${type} date preserves the open card position`, async ({ boardPage: page, board }) => {
     await new BoardPage(page).clickCard(board.listIds[0], 'Alpha Card');
     const cp = new CardPage(page);

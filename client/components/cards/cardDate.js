@@ -88,6 +88,42 @@ Template.editCardStartDatePopup.onRendered(function () {
 
 Template.editCardStartDatePopup.helpers(datePickerHelpers());
 
+Template.editCardReminderDatePopup.onCreated(function () {
+  setupDatePicker(this, {
+    defaultTime: formatDateTime(now()),
+    initialDate: Template.currentData().reminderAt || undefined,
+    storeDate(date, card) {
+      return card.setReminder(date);
+    },
+    deleteDate(card) {
+      return card.setReminder(null);
+    },
+  });
+});
+
+Template.editCardReminderDatePopup.onRendered(function () {
+  datePickerRendered(this);
+});
+
+Template.editCardReminderDatePopup.helpers(datePickerHelpers());
+
+Template.cardReminderDate.helpers({
+  showReminderControl() {
+    const { card, canModifyCard } = Template.currentData();
+    return canModifyCard || !!card.reminderAt;
+  },
+  reminderDateText() {
+    return formatCardDateForDisplay(Template.currentData().card.reminderAt, true);
+  },
+  reminderDateISO() {
+    return Template.currentData().card.reminderAt?.toISOString();
+  },
+});
+
+Template.cardReminderDate.events({
+  'click .js-reminder-date, click .js-edit-date': openDateEditor('editCardReminderDate', { titleKey: 'notifications' }),
+});
+
 // editCardDueDatePopup
 Template.editCardDueDatePopup.onCreated(function () {
   const card = Template.currentData();
@@ -146,11 +182,11 @@ function cardFromDateContext(data = Template.currentData()) {
 // open the popup with THAT surrounding template's Card, not with the event's
 // `this`. The plus buttons do not need this because they already live directly
 // in cardDetails with the Card as their data context.
-function openDateEditor(name) {
+function openDateEditor(name, options) {
   return function (event, templateInstance) {
     event.preventDefault();
     event.stopPropagation();
-    Popup.open(name).call(
+    Popup.open(name, options).call(
       cardFromDateContext(templateInstance.data),
       event,
       templateInstance,

@@ -2242,6 +2242,12 @@ Cards.helpers({
     }
   },
 
+  setReminder(reminderAt) {
+    return Cards.updateAsync({ _id: this._id }, reminderAt
+      ? { $set: { reminderAt } }
+      : { $unset: { reminderAt: '' } });
+  },
+
   getDue() {
     if (this.isLinkedCard()) {
       const card = ReactiveCache.getCard(this.linkedId);

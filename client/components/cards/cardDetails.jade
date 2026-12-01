@@ -415,6 +415,10 @@ template(name="cardFieldSectionDate")
                 else
                   span.card-details-forecast-text.quiet {{_ 'forecast-not-enough'}}
 
+      unless isLinkedBoard
+        unless isLinkedCard
+          +cardReminderDate(card=this canModifyCard=canModifyCard)
+
 template(name="cardFieldSectionMembers")
   +cardSectionHeader(section="members" icon="fa-users" label="members")
   if isSectionOpen "members"

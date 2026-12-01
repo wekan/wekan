@@ -23,6 +23,7 @@ assert.match(
 for (const template of [
   'cardReceivedDate',
   'cardStartDate',
+  'cardReminderDate',
   'cardDueDate',
   'cardEndDate',
 ]) {
@@ -50,8 +51,8 @@ for (const getter of [
 
 assert.match(
   dateJs,
-  /Popup\.open\(name\)\.call\(\s*cardFromDateContext\(templateInstance\.data\)/,
+  /Popup\.open\(name, options\)\.call\(\s*cardFromDateContext\(templateInstance\.data\)/,
   'date badge clicks open their popup with the resolved Card',
 );
 
-console.log('cardDateContext6615: 12 tests passed');
+console.log('cardDateContext6615: 13 tests passed');

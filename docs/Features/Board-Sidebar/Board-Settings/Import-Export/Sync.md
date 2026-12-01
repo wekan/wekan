@@ -163,7 +163,8 @@ Windows zones. An ambiguous or nonexistent local time needs an explicit
 UTC offset.
 
 Select **Microsoft To Do · Reminder** to synchronize reminder timestamps
-separately from due dates. With write-back enabled, setting a timestamp
+separately from due dates. Open **Date → Notifications** on the card to
+set or clear its timestamp. With write-back enabled, setting a timestamp
 enables the alert in Microsoft To Do and clearing the timestamp disables
 it there. A missing or unreadable Graph timestamp leaves the card unchanged.
 
