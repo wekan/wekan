@@ -612,7 +612,7 @@ export const formatters = {
   // The issue keys and custom field names are counted over the whole board,
   // whichever page is written (models/lib/exportPaging.js).
   jira: collected => {
-    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels } = collected;
+    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, jiraProjectSprints } = collected;
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
     const isVoteCount = (name, value) => name === JIRA_VOTES_FIELD && Number.isSafeInteger(value) && value > 0;
@@ -620,17 +620,26 @@ export const formatters = {
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const fieldKey = name => `customfield_${90000 + fieldNames.indexOf(name) + 1}`;
+    const sprintKey = jiraEstimateMapping?.estimateFieldId === 'customfield_90000' ? 'customfield_89999' : 'customfield_90000';
+    const names = Object.fromEntries(fieldNames.map(name => [fieldKey(name), name]));
+    const hasSprint = all.some(item => item.jiraSprint);
+    if (hasSprint) names[sprintKey] = 'Sprint';
+    const schema = {
+      ...(jiraEstimateMapping ? { [jiraEstimateMapping.estimateFieldId]: { type: 'number' } } : {}),
+      ...(hasSprint ? { [sprintKey]: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } } : {}),
+    };
     return {
       board: { name: board.title, ...(jiraBoardLabels?.length ? { labels: jiraBoardLabels } : {}) },
       // The text below is WeKan's Markdown, not Jira's wiki markup: WeKan's
       // import keeps it as it is (models/lib/jiraWikiMarkup.js).
       wekanTextFormat: 'markdown',
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
+      ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
-        schema: { [jiraEstimateMapping.estimateFieldId]: { type: 'number' } },
       } : {}),
-      ...(fieldNames.length ? { names: Object.fromEntries(fieldNames.map(name => [fieldKey(name), name])) } : {}),
+      ...(Object.keys(schema).length ? { schema } : {}),
+      ...(Object.keys(names).length ? { names } : {}),
       issues: items.map(i => ({
         key: keys.get(i.cardId),
         ...(list(i.jiraIssueHistory).length ? { changelog: {
@@ -645,6 +654,7 @@ export const formatters = {
           status: { name: i.listTitle, ...(i.jiraScrum?.statusCategory ? { statusCategory: i.jiraScrum.statusCategory } : {}) },
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
+          ...(i.jiraSprint ? { [sprintKey]: [i.jiraSprint] } : {}),
           ...(i.jiraEstimate || {}),
           labels: list(i.labels).filter(label => !versionLabel(label)),
           versions: list(i.labels).filter(versionLabel).map(label => ({ name: label.slice(JIRA_AFFECTED_VERSION_PREFIX.length) })),

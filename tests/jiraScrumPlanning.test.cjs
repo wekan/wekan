@@ -149,3 +149,17 @@ test('negative: a closed sprint without dates stays out; without history the iss
   assert.deepEqual(rec.closeSnapshot.cards.map(c => [c.cardId, c.done]), [['C-1', true], ['C-2', false]]);
   assert.deepEqual(rec.startSnapshot.cards.map(c => c.cardId), ['C-1', 'C-2']);
 });
+
+test('Jira board JSON preserves assigned and unassigned sprint definitions', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const assigned = { id: '41', name: 'Assigned sprint', state: 'future', goal: 'Deliver' };
+  const unassigned = { id: '42', name: 'Unassigned sprint', state: 'future' };
+  const document = formatters.jira({ board: { title: 'Board' }, jiraProjectSprints: [assigned, unassigned],
+    jiraEstimateMapping: { estimateFieldId: 'customfield_90000', estimateUnit: 'points' },
+    items: [{ cardId: '1', title: 'Story', jiraSprint: assigned, customFields: { Sprint: 'An unrelated field' } }] });
+  assert.equal(document.schema.customfield_90000.type, 'number');
+  const { transfer } = P.jiraScrumPlanning(document);
+  assert.deepEqual(transfer.sprints.map(sprint => sprint.name), ['Assigned sprint', 'Unassigned sprint']);
+  assert.deepEqual(transfer.cards[0].scrum, { sprintId: 'jira-sprint-41' });
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});

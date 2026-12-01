@@ -100,6 +100,20 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const jiraProjectVersions = releases && !cardSelector ? [...releases.values()]
     .filter(release => release.provenance?.system === 'jira' && /^[1-9]\d{0,15}$/.test(release.provenance.recordId))
     .map(jiraFixVersion) : [];
+  const jiraSprints = format === 'jira' && want('scrum')
+    ? await require('/models/scrumSprints').default.find({ boardId, 'provenance.system': 'jira',
+      state: { $in: ['planned', 'active'] } }, {
+      fields: { _id: 1, name: 1, goal: 1, state: 1, plannedStart: 1, plannedEnd: 1, provenance: 1 },
+      sort: { name: 1, _id: 1 },
+    }).fetchAsync() : [];
+  const jiraSprintsById = new Map(jiraSprints
+    .filter(sprint => /^\d+$/.test(sprint.provenance?.recordId))
+    .map(sprint => [sprint._id, {
+      id: sprint.provenance.recordId, name: sprint.name, goal: sprint.goal || '',
+      state: sprint.state === 'active' ? 'active' : 'future',
+      ...(sprint.plannedStart ? { startDate: iso(sprint.plannedStart) } : {}),
+      ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
+    }]));
   const planning = SCRUM_FORMATS.has(format) && want('scrum') ? await scrumPlanning(boardId) : null;
   // A Wrike status group comes from the board's move-and-complete rules
   // (models/lib/wrikeWorkflow.js), so both Wrike exports read them.
@@ -208,6 +222,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(format === 'jira' ? { timetracking: jiraTimeTrackingExport(c, timeFields, wanted) } : {}),
       ...(format === 'jira' && !light && !anonymized && want('comments') && c.jiraIssueHistory?.length
         ? { jiraIssueHistory: want('people') ? c.jiraIssueHistory : c.jiraIssueHistory.map(({ author, ...event }) => event) } : {}),
+      ...(jiraSprintsById.has(c.scrum?.sprintId) ? { jiraSprint: jiraSprintsById.get(c.scrum.sprintId) } : {}),
       ...(format === 'jira' ? { jiraScrum: jiraScrumMetadataExport(c, listRecords.get(c.listId), wanted, releases) } : {}),
       ...(planning && c.scrum ? { scrum: { sprintId: c.scrum.sprintId || undefined,
         releaseIds: require('./scrum').cardReleaseIds(c.scrum), backlogRank: c.scrum.backlogRank ?? undefined } } : {}),
@@ -274,6 +289,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
     ...(format === 'jira' && want('labels') && !cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
     ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
+    ...(!cardSelector && jiraSprintsById.size ? { jiraProjectSprints: [...jiraSprintsById.values()] } : {}),
     ...(planning ? { scrumSprints: planning.sprints, scrumReleases: planning.releases } : {}),
     ...(workflowRules ? { workflowRules } : {}),
     items: items.map(item => gateItem(item, wanted)) };

@@ -150,7 +150,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
   }
 });
 
-test('Jira unassigned future sprint imports as a planned board sprint', async ({ loggedInPage: page }) => {
+test('Jira unassigned future sprint survives board JSON round trip', async ({ loggedInPage: page, request, user }) => {
   const source = { board: { name: 'Jira board sprints' },
     jiraProjectSprints: [
       { id: 41, name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
@@ -160,6 +160,7 @@ test('Jira unassigned future sprint imports as a planned board sprint', async ({
   };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['scrum'] }, 'jira'), source);
+  let reimportedId;
   try {
     expect(db.find('scrumSprints', { boardId })).toMatchObject([
       { name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'planned',
@@ -167,8 +168,22 @@ test('Jira unassigned future sprint imports as a planned board sprint', async ({
     ]);
     const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
     expect(JSON.stringify(report)).toContain('has no imported issues to reconstruct its history');
+    const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
+    const exported = await request.get(url);
+    expect(exported.status()).toBe(200);
+    const document = await exported.json();
+    expect(document.jiraProjectSprints).toEqual([
+      { id: '41', name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
+    ]);
+    reimportedId = await page.evaluate(input => Meteor.callAsync('importBoard', input,
+      { importFields: ['scrum'] }, 'jira'), document);
+    expect(db.findOne('scrumSprints', { boardId: reimportedId })).toMatchObject({ name: 'Unassigned future sprint', state: 'planned' });
+    const withoutScrum = await request.get(`${url}&fields=dates`);
+    expect(withoutScrum.status()).toBe(200);
+    expect(await withoutScrum.json()).not.toHaveProperty('jiraProjectSprints');
   } finally {
-    db.deleteMany('scrumSprints', { boardId });
-    db.cleanup({ boardIds: [boardId] });
+    const boardIds = [boardId, reimportedId].filter(Boolean);
+    db.deleteMany('scrumSprints', { boardId: { $in: boardIds } });
+    db.cleanup({ boardIds });
   }
 });
