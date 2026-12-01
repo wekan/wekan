@@ -631,6 +631,19 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const impact = fields.find(field => field.name === 'Impact');
     expect(impact.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
+    expect(document._embedded.customFieldCatalogs[impactKey].map(item => item.label)).toEqual(['High (16.7)', 'Low']);
+    const reimport = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board: document, membersMode: 'me' },
+    });
+    expect(reimport.status()).toBe(200);
+    const reimportedBoardId = (await reimport.json())._id;
+    try {
+      const field = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'Impact' });
+      expect(field.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
+    } finally {
+      db.deleteMany('customFields', { boardIds: reimportedBoardId });
+      db.cleanup({ boardIds: [reimportedBoardId] });
+    }
     expect(document._embedded.customFieldItems[0].weight).toBe(selectionWeight);
     expect(exportedCard._links[impactKey]).toEqual({ title: 'High (16.7)', href: '/api/v3/custom_field_items/30' });
     expect(exportedCard._links[leadKey]).toEqual({ title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' });

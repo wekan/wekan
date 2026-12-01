@@ -566,7 +566,8 @@ export function parseOpenProject(data) {
       const label = openProjectChoiceText(href, item?.label);
       if (!label) return [];
       const suffix = openProjectChoiceText(href, item.short ?? item.formattedWeight ?? item.weight);
-      return [choiceReference({ href, title: suffix ? `${label} (${suffix})` : label })];
+      const title = halTitle(item._links?.self) || (suffix ? `${label} (${suffix})` : label);
+      return [choiceReference({ href, title })];
     })]];
   }));
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));

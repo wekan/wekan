@@ -12,6 +12,15 @@ const ARCHIVED_FORMATS = new Set(['trello', 'trellozip']);
 // Formats that list each card's attachments (the Trello .zip carries the files).
 const ATTACHMENT_FORMATS = new Set(['trellozip']);
 
+function hierarchyChoiceDetails(href, option) {
+  const weight = openProjectChoiceWeight(href, option?.openProjectWeight);
+  const parent = openProjectChoiceParent(href, option?.openProjectParentHref);
+  const label = openProjectChoiceText(href, option?.openProjectLabel);
+  const short = openProjectChoiceText(href, option?.openProjectShort);
+  return { ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}),
+    ...(label ? { label } : {}), ...(short ? { short } : {}) };
+}
+
 export { EXTERNAL_EXPORT_FORMATS, formatters };
 
 // Generalized export: collect a WeKan board into a neutral intermediate, then a
@@ -143,6 +152,18 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
         d.name !== timestampField.name || d.type !== timestampField.type)
     : [];
+  const openProjectChoiceCatalogs = format === 'openproject' && want('custom-fields') && !cardSelector
+    ? definitions.flatMap(field => {
+      if (field.adminOnly || !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
+      const options = field.settings?.dropdownItems || [];
+      const choices = options.flatMap(option => {
+        const href = openProjectChoicePath(option?.openProjectHref);
+        if (!href?.startsWith('/api/v3/custom_field_items/')) return [];
+        return { href, title: option.name, ...hierarchyChoiceDetails(href, option) };
+      });
+      return choices.length === options.length && choices.length
+        ? [{ name: field.name, type: field.type, choices }] : [];
+    }) : [];
   const timeEntriesByCard = new Map();
   if (['jira', 'openproject'].includes(format) && want('dates') && !light && cardIds.length) {
     const TimeEntries = require('/models/timeEntries').default;
@@ -233,13 +254,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           const href = openProjectChoicePath(option?.openProjectHref);
           const hideReference = isOpenProjectPrincipalPath(href) && (Boolean(anonymized) || !want('people'));
           hiddenPrincipal ||= hideReference;
-          const weight = openProjectChoiceWeight(href, option?.openProjectWeight);
-          const parent = openProjectChoiceParent(href, option?.openProjectParentHref);
-          const label = openProjectChoiceText(href, option?.openProjectLabel);
-          const short = openProjectChoiceText(href, option?.openProjectShort);
           return { title: option?.name ?? id, ...(href && !hideReference ? { href } : {}),
-            ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}),
-            ...(label ? { label } : {}), ...(short ? { short } : {}) };
+            ...hierarchyChoiceDetails(href, option) };
         });
         customFields[name] = multi ? links.map(link => link.title) : value;
         if (hiddenPrincipal) openProjectHiddenPrincipalFields.push(name);
@@ -323,6 +339,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
+    ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
     ...(format === 'jira' && want('labels') ? {
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
       jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent &&

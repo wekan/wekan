@@ -484,6 +484,8 @@ export const formatters = {
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
       .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
       .map(([name]) => name)))];
+    const choiceCatalogs = collected.openProjectChoiceCatalogs || [];
+    for (const { name } of choiceCatalogs) if (!fieldNames.includes(name)) fieldNames.push(name);
     const commentKeys = new Map(all.flatMap(item => Object.entries(item.openProjectCommentKeys || {})));
     const fieldKeys = new Map();
     const pairs = new Map();
@@ -500,6 +502,7 @@ export const formatters = {
       fieldKeys.set(name, key);
     }
     const fieldTypes = new Map(all.flatMap(item => Object.entries(item.customFieldTypes || {})));
+    for (const { name, type } of choiceCatalogs) if (!fieldTypes.has(name)) fieldTypes.set(name, type);
     const schemaTypes = new Map([['date', 'DateTime'], ['openProjectDate', 'Date'], ['dropdown', 'CustomOption'], ['dropdownMultiSelect', '[]CustomOption'], ['openProjectFormattable', 'Formattable'], ['openProjectLink', 'Link'],
       ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean'], ['String', 'String']]);
     const linkedTypes = new Map([
@@ -531,6 +534,13 @@ export const formatters = {
         }
       }
     }
+    const customFieldCatalogs = Object.fromEntries(choiceCatalogs.map(({ name, choices }) => {
+      noteLinkType(name, 'CustomField::Hierarchy::Item');
+      return [fieldKeys.get(name), choices.map(({ href, title, label, short, weight, parent }) => ({
+        _type: 'HierarchyItem', label: label || title, short: short ?? null, weight: weight ?? null,
+        _links: { self: { href, title }, ...(parent ? { parent: { href: parent } } : {}) },
+      }))];
+    }));
     const choiceLink = ({ title, href }) => ({ title, ...(href ? { href } : {}) });
     const schemas = Object.fromEntries(fieldNames.map(name => {
       const fieldType = fieldTypes.get(name);
@@ -544,6 +554,7 @@ export const formatters = {
     return {
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
+        ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),
         ...(hierarchyItems.size ? { customFieldItems: [...hierarchyItems.values()] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),

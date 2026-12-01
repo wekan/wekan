@@ -684,3 +684,26 @@ test('OpenProject board import brings unselected hierarchy choices without assig
   assert.deepEqual(importedCustomFieldValues(tasks[1], fields), [{ name: 'Component', value: '1' }]);
   assert.equal(planImportedCustomFields([tasks[0]]).fields[0].type, 'dropdown');
 });
+
+test('OpenProject board JSON round-trips hierarchy options even when the field is unset on every card', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const href = '/api/v3/custom_field_items/90';
+  const parent = '/api/v3/custom_field_items/89';
+  const output = formatters.openproject({
+    items: [{ cardId: 'card', title: 'Task' }],
+    openProjectChoiceCatalogs: [{ name: 'Components', type: 'dropdownMultiSelect', choices: [
+      { title: 'Motor (local name)', label: 'Motor', href, parent, short: 'M' },
+    ] }],
+  });
+  assert.equal(output._embedded.schemas[0].customField1.type, '[]CustomField::Hierarchy::Item');
+  assert.equal(output._embedded.elements[0]._links.customField1, undefined);
+  const { tasks } = parseOpenProject(output);
+  const { fields } = planImportedCustomFields(tasks);
+  assert.deepEqual(fields[0].settings.dropdownItems, [{
+    _id: '1', name: 'Motor (local name)', openProjectHref: href,
+    openProjectParentHref: parent, openProjectLabel: 'Motor', openProjectShort: 'M',
+  }]);
+  assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
+});
