@@ -30,6 +30,7 @@ const context = {
   sendJsonResult: (res, result) => Object.assign(res, result),
   cardWithChecklists: card => card,
   restCardListItem: card => card,
+  restCardRelatedCounts: () => new Map(),
 };
 
 for (const [file, names] of [

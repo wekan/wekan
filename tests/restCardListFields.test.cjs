@@ -81,7 +81,7 @@ test('both routes build their items here and answer through sendJsonResult', () 
     const body = src.slice(start, src.indexOf('\n});', start));
     assert.match(body, /await Authentication\.checkBoardAccess\(req\.userId, paramBoardId\);/, route);
     assert.match(body, /archived: false/, route);
-    assert.ok(body.includes(`cards.map(doc => restCardListItem(doc, '${by}'))`), route);
+    assert.ok(body.includes(`restCardListItem(doc, '${by}')`), route);
     // The redaction boundary: no route writes the JSON around it.
     assert.match(body, /sendJsonResult\(res, \{/, route);
     assert.doesNotMatch(body, /writeJsonResult|res\.end\(/, route);

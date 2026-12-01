@@ -1,3 +1,4 @@
+import { restCardRelatedCounts } from '/server/lib/restCardRelatedCounts';
 import { cardWithChecklists } from '/server/lib/checklistDeadlines';
 import { canWriteSubtaskDeposit, recordSubtaskDepositDenial } from '/server/lib/subtaskDepositAccess';
 import { recordLinkedWriteDenial } from '/models/lib/linkedWritePolicy';
@@ -1469,9 +1470,10 @@ WebApp.handlers.get(
       },
       { sort: ['sort'] },
     );
+    const relatedCounts = await restCardRelatedCounts(cards);
     sendJsonResult(res, {
       code: 200,
-      data: cards.map(doc => restCardListItem(doc, 'swimlane')),
+      data: cards.map(doc => ({ ...restCardListItem(doc, 'swimlane'), ...relatedCounts.get(doc._id) })),
     });
   },
 );
@@ -1504,9 +1506,10 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId/cards', async function(r
     },
     { sort: ['sort'] },
   );
+  const relatedCounts = await restCardRelatedCounts(cards);
   sendJsonResult(res, {
     code: 200,
-    data: cards.map(doc => restCardListItem(doc, 'list')),
+    data: cards.map(doc => ({ ...restCardListItem(doc, 'list'), ...relatedCounts.get(doc._id) })),
   });
 });
 
