@@ -2367,6 +2367,15 @@ fields. It reuses embedded schemas and reads each missing schema once.
 **Todoist**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/0842dfdd44a8972d83c8aab38b40230e9952524b">Complete recurring task occurrences through List Sync</a>. Thanks to xet7.</summary>
+
+With archive write-back enabled, Sync records the current occurrence.
+Archiving its card in WeKan completes that occurrence. The next occurrence
+restores the card, and retries use the same Todoist command UUID.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/566535b5848e283661f61489dbf9b2937cfea5b7">Send local archive and restore actions back</a>. Thanks to xet7.</summary>
 
 The separate archive and restore option completes non-recurring tasks

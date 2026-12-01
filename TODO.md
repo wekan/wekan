@@ -112,7 +112,6 @@ Completed import, export and sync changes are recorded in the
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Todoist** still needs recurring task completion from WeKan.
   - **Google Tasks** still needs additional fields in Sync and write-back.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
