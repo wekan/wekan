@@ -2625,6 +2625,9 @@ The CLI removes temporary extraction files when the import command ends.
 CLI imports read WordPress XML and Blogger Atom files as text, matching
 the browser import catalog.
 [Read website exports in the CLI](https://github.com/wekan/wekan/commit/33983901ec4a55c1750908886f60bd930cbb78e7).
+Browser and CLI CSV imports ignore commas, semicolons and tabs inside
+quoted headings when detecting the separator.
+[Detect CSV separators](https://github.com/wekan/wekan/commit/af4dfe872f032b4cc6ee3a2a21ba0f05f4a2c504).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
