@@ -1,4 +1,4 @@
-import { JIRA_COMPONENT_ASSIGNEE_TYPES } from './lib/jiraProjectComponents';
+import { JIRA_COMPONENT_ASSIGNEE_TYPES, jiraComponentMetadata } from './lib/jiraProjectComponents';
 import { normalizeBoardCopyOptions } from '/models/lib/boardCopyOptions';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
@@ -3053,11 +3053,13 @@ Boards.helpers({
     return await Boards.updateAsync(this._id, { $set: { permission: visibility } });
   },
 
-  async addLabel(name, color, dueAt) {
+  async addLabel(name, color, dueAt, { jiraComponent } = {}) {
     const trimmedName = typeof name === 'string' ? name.trim() : name;
     if (!this.getLabel(trimmedName, color)) {
       const _id = Random.id(6);
       const label = { _id, name: trimmedName, color };
+      const component = jiraComponentMetadata(jiraComponent);
+      if (component) label.jiraComponent = component;
       // #2802: an optional due date turns a label into a "milestone" (e.g.
       // "Sprint 1" due 2026-01-15) without a separate Milestone object.
       if (dueAt) label.dueAt = dueAt;

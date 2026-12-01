@@ -211,3 +211,25 @@ test('Jira unassigned future sprint survives board JSON round trip', async ({ lo
     db.cleanup({ boardIds });
   }
 });
+
+
+test('scoped native import preserves metadata on new Jira component labels', async ({ loggedInPage: page, board }) => {
+  const target = { boardId: board.boardId, listId: db.findOne('lists', { boardId: board.boardId })._id };
+  const existing = { _id: 'existing-label', name: 'Existing component', color: 'black',
+    jiraComponent: { id: '12', description: 'Destination metadata' } };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: existing } });
+  const added = { _id: 'new-label', name: 'Imported component', color: 'black',
+    jiraComponent: { id: '13', description: 'Imported metadata', isAssigneeTypeValid: false, lead: { accountId: 'private' } } };
+  const document = { _format: 'wekan-board-1.0.0', cards: [{ _id: 'source-card', title: 'Scoped Jira labels',
+    labelIds: [existing._id, added._id] }], labels: [
+    { ...existing, jiraComponent: { id: '99', description: 'Must not replace destination metadata' } }, added,
+  ] };
+  expect(await page.evaluate(({ target, document }) => Meteor.callAsync('importScoped', target, document, ['labels']),
+    { target, document })).toMatchObject({ cards: 1 });
+  const labels = db.findOne('boards', { _id: board.boardId }).labels;
+  expect(labels.find(label => label._id === existing._id)).toMatchObject(existing);
+  const imported = labels.find(label => label.name === added.name);
+  expect(imported.jiraComponent).toEqual({ id: '13', description: 'Imported metadata', isAssigneeTypeValid: false });
+  expect(db.findOne('cards', { boardId: board.boardId, title: 'Scoped Jira labels' }).labelIds)
+    .toEqual([existing._id, imported._id]);
+});
