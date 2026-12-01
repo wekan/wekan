@@ -203,13 +203,14 @@ function includeScrumHistory(fields) {
   return !fields?.length || fields.includes('scrum');
 }
 
-function scrumIssueHistory(issue) {
+function scrumIssueHistory(issue, numericFields) {
   const { changelog, ...row } = issue;
   if (issue.fields?.security !== null || !Array.isArray(changelog?.histories)) return row;
   const histories = changelog.histories.flatMap(history => {
     const items = (Array.isArray(history?.items) ? history.items : []).flatMap(item => {
       const field = typeof item?.field === 'string' ? item.field.toLowerCase() : '';
-      return ['sprint', 'status'].includes(field) ? [{ field, from: item.from, fromString: item.fromString }] : [];
+      if (['sprint', 'status'].includes(field)) return [{ field, from: item.from, fromString: item.fromString }];
+      return numericFields.has(item?.fieldId) ? [{ fieldId: item.fieldId, from: item.from, fromString: item.fromString }] : [];
     });
     return items.length ? [{ created: history.created, items }] : [];
   });
@@ -255,7 +256,11 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   let historyIssues = includeComments || includeScrumHistory(fields)
     ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
     : issues;
-  if (!includeComments && includeScrumHistory(fields)) historyIssues = historyIssues.map(scrumIssueHistory);
+  if (!includeComments && includeScrumHistory(fields)) {
+    const numericFields = new Set(Object.keys(schema || {}).filter(id =>
+      /^customfield_\d{1,20}$/.test(id) && schema[id]?.type === 'number'));
+    historyIssues = historyIssues.map(issue => scrumIssueHistory(issue, numericFields));
+  }
   let projectPlanning = {};
   if (!fields?.length || fields.includes('scrum')) {
     const versions = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/versions`);

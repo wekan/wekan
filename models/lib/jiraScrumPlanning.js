@@ -99,7 +99,9 @@ function jiraValueAt(issue, fieldName, at, current) {
     .sort((a, b) => b.created - a.created);
   for (const history of later) {
     for (const item of history.items) {
-      if (item && String(item.field).toLowerCase() === fieldName) value = { id: item.from, name: item.fromString };
+      if (item && (fieldName.startsWith('customfield_') ? item.fieldId === fieldName : String(item.field).toLowerCase() === fieldName)) {
+        value = { id: item.from, name: item.fromString };
+      }
     }
   }
   return value;
@@ -259,9 +261,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 //   the list                the issue's status at that moment, or its status
 //                           now when that status has no list on the board.
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
-// and removed again between two history entries, or an estimate as it was
-// then (the estimate now is used). Without a usable timeline only the
-// sprint metadata is imported.
+// and removed again between two history entries. Without a usable timeline
+// only the sprint metadata is imported.
 function closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses }) {
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
@@ -279,11 +280,13 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
     const status = issue.fields?.status;
     collectStatus(String(status?.id ?? ''), status?.statusCategory?.key);
   }
-  // The estimate as the import reads it (models/lib/jiraEstimateMapping.js).
-  const estimateOf = issue => {
-    if (!estimate || !estimate.mapping) return null;
-    const value = require('./jiraEstimateMapping').jiraEstimateValue(issue.fields || {}, estimate.mapping);
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+  const estimateOf = (issue, at) => {
+    if (!estimate?.mapping) return null;
+    const current = require('./jiraEstimateMapping').jiraEstimateValue(issue.fields || {}, estimate.mapping);
+    const previous = jiraValueAt(issue, estimate.mapping.estimateFieldId, at, { name: current });
+    const raw = previous === undefined ? current : previous.name ?? previous.id;
+    const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : raw;
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
   };
   const records = [];
   for (const sprint of closed.values()) {
@@ -313,7 +316,7 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
       else if (then && then.name && doneStatuses.has(then.name)) isDone = true;
       else if (then) isDone = false;
       else isDone = !!(issue.fields.resolutiondate && new Date(issue.fields.resolutiondate) <= at);
-      return { cardId: issue.key, listId: status, estimate: estimateOf(issue), done: isDone, archived: false };
+      return { cardId: issue.key, listId: status, estimate: estimateOf(issue, at), done: isDone, archived: false };
     };
     const snapshot = (at, members) => {
       const cards = members.map(issue => row(issue, at));
