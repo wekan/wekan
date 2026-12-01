@@ -1558,6 +1558,14 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bd1caa6871bfcadf5bec1460f7bd1964c00632aa">View and edit the reminder time on a card</a>. Thanks to xet7.</summary>
+
+Open Date → Notifications on the card to set or clear its reminder time.
+The same field holds the timestamp imported or synced from Microsoft To Do.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/0243626ef817eea795b376631f31b9c285b8ee91">Sync task reminder dates in both directions</a>. Thanks to xet7.</summary>
 
 Select Microsoft To Do · Reminder in List Sync. Explicitly disabled
