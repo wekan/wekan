@@ -73,12 +73,16 @@ function inline(line, keep) {
   return out;
 }
 
+function escapeTableCell(text) {
+  return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+}
+
 function tableRow(line, keep) {
   const header = /^\s*\|\|/.test(line);
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
     .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#)[^\[\]|\n]+\]/gi, link => inline(link, keep));
   const cells = protectedCells.split(/\|\|?/)
-    .map(cell => inline(cell.trim(), keep).replace(/\\/g, '\\\\').replace(/\|/g, '\\|'));
+    .map(cell => escapeTableCell(inline(cell.trim(), keep)));
   return { header, cells };
 }
 
@@ -197,7 +201,7 @@ function adfTableToMarkdown(node, readText) {
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
   const rendered = rows.map(row => row.content.map(cell =>
-    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/\n+/g, ' ')));
+    escapeTableCell(readText(adfWithMarkdown(cell, readText))).replace(/\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
