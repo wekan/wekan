@@ -2608,8 +2608,10 @@ ZIP entries preserve Unicode letters and numbers from board titles.
 Import many boards and the CLI can reopen a bulk WeKan ZIP and import
 each JSON board separately. Single-board archives still keep attachments.
 [Import bulk WeKan ZIP files](https://github.com/wekan/wekan/commit/de1ea75bafb6255b2990cc9fc3d8657d07894eb4).
-In the matching import source, an unchanged bulk download filename also
-allows importing providers such as Vikunja that use one ZIP per board.
+The matching import source can also reopen bulk archives for providers
+such as Vikunja that use one ZIP per board. Renamed downloads are
+recognized by their entries.
+[Recognize renamed archives](https://github.com/wekan/wekan/commit/4b2efcfd25b726dc92e59bdcee8c7495b9d17b80).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
