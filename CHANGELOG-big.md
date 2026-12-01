@@ -2615,6 +2615,9 @@ recognized by their entries.
 Import many boards lists ZIP entries skipped by its size or file-count
 limits. A skipped large entry leaves room for smaller files.
 [Report skipped ZIP entries](https://github.com/wekan/wekan/commit/7cc120d22d7fff5fa475614051ffaf4444648d52).
+A selected file that cannot be read is reported while the other files
+continue importing.
+[Continue after file read errors](https://github.com/wekan/wekan/commit/f224cb8cac019e657e078bb59961cd6b2e443bd2).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
