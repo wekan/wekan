@@ -1656,6 +1656,15 @@ the description, and edits on both sides remain Sync conflicts.
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/df763ece66227e5f9720d90ee3a5c95d0cce978e">Write sibling order back from WeKan</a>. Thanks to xet7.</summary>
+
+With Sort and write-back enabled, List Sync can send the order of
+active siblings mapped in the same swimlane. It sends moves when
+Google Tasks still matches the last agreed order.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c789d7b9df9a6ae15d2286cd46950d91183bb9d9">Write parent task changes back</a>. Thanks to xet7.</summary>
 
 With Subtasks and write-back enabled, List Sync can move a task to one
