@@ -540,7 +540,7 @@ export function parseOpenProject(data) {
   }
   const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'], ['Link', 'openProjectLink'],
     ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
-    ['[]CustomOption', 'dropdownMultiSelect']]);
+    ['[]CustomOption', 'dropdownMultiSelect'], ['Integer', 'Integer'], ['Float', 'Float'], ['Boolean', 'Boolean']]);
   const schemaFor = wp => {
     const path = openProjectSchemaPath(wp._links?.schema);
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);

@@ -486,3 +486,27 @@ test('OpenProject Link fields retain their URL and schema type through JSON', as
   assert.equal(output._embedded.elements[0].customField1, url);
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_types, { 'Review link': 'openProjectLink' });
 });
+
+test('OpenProject preserves declared scalar types even for zero and false', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const schema = {
+    customField1: { name: 'Count', type: 'Integer' },
+    customField2: { name: 'Ratio', type: 'Float' },
+    customField3: { name: 'Approved', type: 'Boolean' },
+  };
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [schema],
+    elements: [{ id: 1, subject: 'Task', customField1: 0, customField2: 0, customField3: false }],
+  } }).tasks;
+  assert.deepEqual(planImportedCustomFields([task]).fields, [
+    { name: 'Count', type: 'number', settings: { openProjectScalarType: 'Integer' } },
+    { name: 'Ratio', type: 'number', settings: { openProjectScalarType: 'Float' } },
+    { name: 'Approved', type: 'checkbox', settings: { openProjectScalarType: 'Boolean' } },
+  ]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
+  assert.deepEqual(output._embedded.schemas[0], schema);
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Count: 0, Ratio: 0, Approved: false });
+});

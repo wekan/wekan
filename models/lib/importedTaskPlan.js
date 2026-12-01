@@ -331,6 +331,11 @@ export function planImportedCustomFields(tasks) {
       return { name, type: 'text', settings: { openProjectLink: true } };
     }
     const type = hints[0].hint;
+    if (['Integer', 'Float', 'Boolean'].includes(type) &&
+        hints.every(({ hint }) => hint === type) &&
+        list.every(value => typeof value === (type === 'Boolean' ? 'boolean' : 'number'))) {
+      return { name, type: type === 'Boolean' ? 'checkbox' : 'number', settings: { openProjectScalarType: type } };
+    }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
       hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :
         Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string')))) {
