@@ -2187,6 +2187,14 @@ individually so a failed project can be retried.
 **Jira import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8b944d75a94a66859b8f162373a336ae92a79df6">Preserve component labels in scoped native imports</a>. Thanks to xet7.</summary>
+
+When a native card or list import creates a component label, the new label
+keeps its Jira metadata. Matching labels retain their destination metadata.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8df042398ae3844b7adcbe457db01fa3614b677e">Restore component labels from native board backups</a>. Thanks to xet7.</summary>
 
 WeKan board JSON reimport retains Jira component IDs, descriptions and
