@@ -1388,7 +1388,18 @@ test('Import many boards: several files and a .zip of them become one board each
   const titles = ['Many A', 'Many B', 'Many C'];
   try {
     await navigateInApp(page, '/import/markdown');
+    await page.evaluate(() => {
+      const readFile = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = function () {
+        if (this.name === 'unreadable.md') {
+          File.prototype.arrayBuffer = readFile;
+          return Promise.reject(new Error('File is no longer available'));
+        }
+        return readFile.call(this);
+      };
+    });
     await page.locator('.js-import-many-files').setInputFiles([
+      { name: 'unreadable.md', mimeType: 'text/markdown', buffer: Buffer.from('# Unreadable') },
       { name: 'a.md', mimeType: 'text/markdown', buffer: Buffer.from(`# ${titles[0]}\n\n## To Do\n\n- [ ] ${expected.title}\n`) },
       { name: 'more.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync({
         'b.md': strToU8(`# ${titles[1]}\n\n## To Do\n\n- [ ] One\n`),
@@ -1399,9 +1410,12 @@ test('Import many boards: several files and a .zip of them become one board each
     ]);
     await page.locator('.js-import-without-mapping').click();
     const results = page.locator('.js-import-many-results li');
-    await expect(results).toHaveCount(4, { timeout: 60_000 });
+    await expect(results).toHaveCount(5, { timeout: 60_000 });
     await expect(page.locator('.js-import-many-results li.is-imported')).toHaveCount(3);
-    await expect(page.locator('.js-import-many-results li.is-failed')).toContainText('broken.md');
+    await expect(results.filter({ hasText: 'broken.md' })).toHaveClass(/is-failed/);
+    const unreadable = results.filter({ hasText: 'unreadable.md' });
+    await expect(unreadable).toHaveClass(/is-failed/);
+    await expect(unreadable).toContainText('File is no longer available');
     for (const title of titles) expect(db.find('boards', { title })).toHaveLength(1);
     expect(db.find('cards', { boardId: db.findOne('boards', { title: titles[0] })._id }).map(c => c.title)).toEqual([expected.title]);
     await page.locator('.js-import-many-all-boards').click();
