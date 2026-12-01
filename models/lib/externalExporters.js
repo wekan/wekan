@@ -287,7 +287,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     };
   });
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
-    ...(format === 'jira' && want('labels') && !cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
+    ...(format === 'jira' && want('labels') && !cardSelector ? {
+      jiraBoardLabels: Object.values(labelById).filter(Boolean),
+      jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent)
+        .map(({ name, jiraComponent }) => ({ name, ...jiraComponent })),
+    } : {}),
     ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),
     ...(!cardSelector && jiraSprintsById.size ? { jiraProjectSprints: [...jiraSprintsById.values()] } : {}),
     ...(planning ? { scrumSprints: planning.sprints, scrumReleases: planning.releases } : {}),

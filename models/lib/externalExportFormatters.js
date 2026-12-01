@@ -612,7 +612,7 @@ export const formatters = {
   // The issue keys and custom field names are counted over the whole board,
   // whichever page is written (models/lib/exportPaging.js).
   jira: collected => {
-    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, jiraProjectSprints } = collected;
+    const { board, jiraEstimateMapping, jiraProjectVersions, jiraBoardLabels, jiraProjectSprints, jiraProjectComponents } = collected;
     const { items, all } = pagingOf(collected);
     const keys = new Map(all.map((item, idx) => [item.cardId, `WEKAN-${idx + 1}`]));
     const isVoteCount = (name, value) => name === JIRA_VOTES_FIELD && Number.isSafeInteger(value) && value > 0;
@@ -635,6 +635,7 @@ export const formatters = {
       wekanTextFormat: 'markdown',
       ...(jiraProjectVersions?.length ? { jiraProjectVersions } : {}),
       ...(jiraProjectSprints?.length ? { jiraProjectSprints } : {}),
+      ...(jiraProjectComponents?.length ? { jiraProjectComponents } : {}),
       ...(jiraEstimateMapping ? {
         wekanScrumMapping: { estimateFieldId: jiraEstimateMapping.estimateFieldId, estimateUnit: jiraEstimateMapping.estimateUnit },
       } : {}),

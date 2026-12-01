@@ -130,6 +130,10 @@ test('Jira project release without issue assignments survives board import and J
 
 test('Jira unassigned component labels survive board import and JSON export', async ({ loggedInPage: page, request, user }) => {
   const source = { board: { name: 'Jira components', labels: ['API', 'Unassigned component', 'API'] },
+    jiraProjectComponents: [
+      { id: '31', name: 'API', description: 'Public API' },
+      { id: '32', name: 'Unassigned component', description: 'For future work' },
+    ],
     issues: [{ key: 'COMP-1', fields: { summary: 'API issue', status: { name: 'Todo' }, components: [{ name: 'API' }] } }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['labels'] }, 'jira'), source);
@@ -138,13 +142,21 @@ test('Jira unassigned component labels survive board import and JSON export', as
     expect(labels.map(label => label.name)).toEqual(['API', 'Unassigned component']);
     const card = db.findOne('cards', { boardId });
     expect(card.labelIds).toEqual([labels[0]._id]);
+    expect(labels[0].jiraComponent).toEqual({ id: '31', description: 'Public API' });
+    await openBoard(page, boardId, db.findOne('boards', { _id: boardId }).slug);
+    await page.locator('.minicard-title').filter({ hasText: 'API issue' }).click();
+    await expect(page.locator('.card-details .card-label[title="API — Public API"]')).toBeVisible();
     const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
     const exported = await request.get(url);
     expect(exported.status()).toBe(200);
-    expect((await exported.json()).board.labels).toEqual(['API', 'Unassigned component']);
+    const document = await exported.json();
+    expect(document.board.labels).toEqual(['API', 'Unassigned component']);
+    expect(document.jiraProjectComponents).toEqual(source.jiraProjectComponents);
     const withoutLabels = await request.get(`${url}&fields=dates`);
     expect(withoutLabels.status()).toBe(200);
-    expect((await withoutLabels.json()).board).not.toHaveProperty('labels');
+    const datesOnly = await withoutLabels.json();
+    expect(datesOnly.board).not.toHaveProperty('labels');
+    expect(datesOnly).not.toHaveProperty('jiraProjectComponents');
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

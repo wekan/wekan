@@ -204,6 +204,9 @@ Boards.attachSchema(
       type: String,
       optional: true,
     },
+    'labels.$.jiraComponent': { type: Object, optional: true },
+    'labels.$.jiraComponent.id': { type: String, optional: true, max: 16 },
+    'labels.$.jiraComponent.description': { type: String, optional: true, max: 4000 },
     'labels.$.color': {
       /**
        * color of a label.

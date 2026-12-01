@@ -11,6 +11,7 @@ import CustomFields from '/models/customFields';
 const { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } = require('./lib/jiraTimeTracking');
 const { jiraScrumMetadata, jiraScrumListCategories } = require('./lib/jiraScrumMetadata');
 const { validateJiraEstimateMapping, jiraEstimateValue } = require('./lib/jiraEstimateMapping');
+const { jiraProjectComponents } = require('./lib/jiraProjectComponents');
 const { jiraScrumPlanning } = require('./lib/jiraScrumPlanning');
 const { normalizeScrumTransfer } = require('./lib/scrumTransfer');
 import Lists from '/models/lists';
@@ -159,8 +160,12 @@ export class JiraCreator {
       labels.forEach(l => labelNames.add(l));
       this._extras(data, issue).tags.forEach(t => labelNames.add(t));
     }
+    const components = jiraProjectComponents(this.includeBoardLabels ? data.jiraProjectComponents : []);
+    for (const name of components.keys()) labelNames.add(name);
     for (const name of labelNames) {
-      boardToCreate.labels.push({ _id: Random.id(6), color: 'black', name });
+      const component = components.get(name);
+      boardToCreate.labels.push({ _id: Random.id(6), color: 'black', name,
+        ...(component && Object.keys(component).length ? { jiraComponent: component } : {}) });
     }
 
     const boardId = await Boards.direct.insertAsync(boardToCreate);
