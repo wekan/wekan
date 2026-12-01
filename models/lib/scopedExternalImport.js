@@ -1,3 +1,4 @@
+import { jiraProjectComponents } from './jiraProjectComponents.js';
 import { parseJira, parseKanboard, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
@@ -121,6 +122,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   const labels = new Map();
+  const components = jiraProjectComponents(jira ? document.jiraProjectComponents : []);
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(tasks);
   const warnings = jira ? jiraPageWarnings(document) : parsed.warnings;
   const links = planImportedLinks(tasks.map(task => ({
@@ -175,6 +177,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       const name = typeof value === 'string' ? value.trim() : '';
       if (!name) continue;
       if (!labels.has(name)) labels.set(name, { _id: `label-${labels.size + 1}`, name,
+        ...(components.has(name) ? { jiraComponent: components.get(name) } : {}),
         color: typeof tag === 'object' && typeof tag.color === 'string' && /^[0-9a-f]{6}$/i.test(tag.color)
           ? `#${tag.color}` : tag?.color });
       labelIds.push(labels.get(name)._id);

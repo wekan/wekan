@@ -286,10 +286,13 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(Object.keys(customFieldTypes).length ? { customFieldTypes } : {}),
     };
   });
+  const scopedLabelIds = format === 'jira' && want('labels') && cardSelector
+    ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping,
-    ...(format === 'jira' && want('labels') && !cardSelector ? {
-      jiraBoardLabels: Object.values(labelById).filter(Boolean),
-      jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent)
+    ...(format === 'jira' && want('labels') ? {
+      ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),
+      jiraProjectComponents: (board.labels || []).filter(label => label.name && label.jiraComponent &&
+        (!scopedLabelIds || scopedLabelIds.has(label._id)))
         .map(({ name, jiraComponent }) => ({ name, ...jiraComponent })),
     } : {}),
     ...(jiraProjectVersions.length ? { jiraProjectVersions } : {}),

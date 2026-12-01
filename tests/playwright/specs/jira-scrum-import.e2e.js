@@ -213,7 +213,7 @@ test('Jira unassigned future sprint survives board JSON round trip', async ({ lo
 });
 
 
-test('scoped native import preserves metadata on new Jira component labels', async ({ loggedInPage: page, board }) => {
+test('scoped native import preserves metadata on new Jira component labels', async ({ loggedInPage: page, board, request, user }) => {
   const target = { boardId: board.boardId, listId: db.findOne('lists', { boardId: board.boardId })._id };
   const existing = { _id: 'existing-label', name: 'Existing component', color: 'black',
     jiraComponent: { id: '12', description: 'Destination metadata' } };
@@ -230,6 +230,29 @@ test('scoped native import preserves metadata on new Jira component labels', asy
   expect(labels.find(label => label._id === existing._id)).toMatchObject(existing);
   const imported = labels.find(label => label.name === added.name);
   expect(imported.jiraComponent).toEqual({ id: '13', description: 'Imported metadata', isAssigneeTypeValid: false });
-  expect(db.findOne('cards', { boardId: board.boardId, title: 'Scoped Jira labels' }).labelIds)
-    .toEqual([existing._id, imported._id]);
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Scoped Jira labels' });
+  expect(card.labelIds).toEqual([existing._id, imported._id]);
+
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: {
+    _id: 'unrelated-label', name: 'Unrelated component', color: 'black', jiraComponent: { id: '98' },
+  } } });
+  const result = await request.get(`/api/boards/${board.boardId}/export/jira?cardId=${card._id}&authToken=${encodeURIComponent(user.token)}`);
+  expect(result.status()).toBe(200);
+  const jira = await result.json();
+  expect(jira.jiraProjectComponents).toEqual([
+    { name: existing.name, ...existing.jiraComponent }, { name: added.name, ...imported.jiraComponent },
+  ]);
+  expect(jira.board).not.toHaveProperty('labels');
+  const withoutLabels = await request.get(`/api/boards/${board.boardId}/export/jira?cardId=${card._id}&authToken=${encodeURIComponent(user.token)}&fields=dates`);
+  expect(withoutLabels.status()).toBe(200);
+  expect(await withoutLabels.json()).not.toHaveProperty('jiraProjectComponents');
+
+  db.updateOne('boards', { _id: board.boardId }, { $pull: { labels: { _id: imported._id } } });
+  jira.issues[0].fields.summary = 'Restored scoped Jira labels';
+  expect(await page.evaluate(({ target, jira }) => Meteor.callAsync('importScoped', target, jira, ['labels']),
+    { target, jira })).toMatchObject({ cards: 1 });
+  const restored = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === added.name);
+  expect(restored.jiraComponent).toEqual(imported.jiraComponent);
+  expect(db.findOne('cards', { boardId: board.boardId, title: `[${jira.issues[0].key}] Restored scoped Jira labels` }).labelIds)
+    .toContain(restored._id);
 });
