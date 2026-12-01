@@ -754,6 +754,14 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/974e6869bbd17f8862aad2b60b157c8492e102d6">Preserve OpenProject work package budget names</a>. Thanks to xet7.</summary>
+
+Keep the budget name through import, List Sync and JSON export. Sync retains
+the name when the source omits it and clears it when the budget is removed.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/46b24cca99811bbdafc9a8a530e64209609f3162">Preserve OpenProject work package phase names</a>. Thanks to xet7.</summary>
 
 Keep the project phase name as a card label through import, List Sync
