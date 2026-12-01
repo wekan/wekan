@@ -138,6 +138,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
     issues: [{ key: 'COMP-1', fields: { summary: 'API issue', status: { name: 'Todo' }, components: [{ name: 'API' }] } }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['labels'] }, 'jira'), source);
+  let restoredId;
   try {
     const labels = db.findOne('boards', { _id: boardId }).labels;
     expect(labels.map(label => label.name)).toEqual(['API', 'Unassigned component']);
@@ -160,8 +161,16 @@ test('Jira unassigned component labels survive board import and JSON export', as
     const datesOnly = await withoutLabels.json();
     expect(datesOnly.board).not.toHaveProperty('labels');
     expect(datesOnly).not.toHaveProperty('jiraProjectComponents');
+    const nativeResponse = await request.get(`/api/boards/${boardId}/export?authToken=${encodeURIComponent(user.token)}`);
+    expect(nativeResponse.status()).toBe(200);
+    const nativeDocument = await nativeResponse.json();
+    nativeDocument.labels[0].jiraComponent.lead = { accountId: 'untrusted' };
+    restoredId = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'wekan'), nativeDocument);
+    const restored = db.findOne('boards', { _id: restoredId }).labels;
+    expect(restored.map(label => label.jiraComponent)).toEqual(labels.map(label => label.jiraComponent));
+    expect(db.findOne('cards', { boardId: restoredId }).labelIds).toEqual([restored[0]._id]);
   } finally {
-    db.cleanup({ boardIds: [boardId] });
+    db.cleanup({ boardIds: [boardId, restoredId].filter(Boolean) });
   }
 });
 

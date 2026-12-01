@@ -6,16 +6,22 @@ function jiraProjectComponents(records) {
   for (const record of records) {
     const name = typeof record?.name === 'string' ? record.name.trim() : '';
     if (!name || components.has(name)) continue;
-    const id = typeof record.id === 'string' || Number.isSafeInteger(record.id) ? String(record.id) : '';
-    const description = typeof record.description === 'string' ? record.description.slice(0, 4000) : '';
-    components.set(name, { ...(/^[1-9]\d{0,15}$/.test(id) ? { id } : {}),
-      ...(description ? { description } : {}),
-      ...(JIRA_COMPONENT_ASSIGNEE_TYPES.includes(record.assigneeType) ? { assigneeType: record.assigneeType } : {}),
-      ...(JIRA_COMPONENT_ASSIGNEE_TYPES.includes(record.realAssigneeType) ? { realAssigneeType: record.realAssigneeType } : {}),
-      ...(typeof record.isAssigneeTypeValid === 'boolean' ? { isAssigneeTypeValid: record.isAssigneeTypeValid } : {}),
-    });
+    components.set(name, jiraComponentMetadata(record) || {});
   }
   return components;
 }
 
-module.exports = { jiraProjectComponents, JIRA_COMPONENT_ASSIGNEE_TYPES };
+function jiraComponentMetadata(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return undefined;
+  const id = typeof record.id === 'string' || Number.isSafeInteger(record.id) ? String(record.id) : '';
+  const description = typeof record.description === 'string' ? record.description.slice(0, 4000) : '';
+  const metadata = { ...(/^[1-9]\d{0,15}$/.test(id) ? { id } : {}),
+    ...(description ? { description } : {}),
+    ...(JIRA_COMPONENT_ASSIGNEE_TYPES.includes(record.assigneeType) ? { assigneeType: record.assigneeType } : {}),
+    ...(JIRA_COMPONENT_ASSIGNEE_TYPES.includes(record.realAssigneeType) ? { realAssigneeType: record.realAssigneeType } : {}),
+    ...(typeof record.isAssigneeTypeValid === 'boolean' ? { isAssigneeTypeValid: record.isAssigneeTypeValid } : {}),
+  };
+  return Object.keys(metadata).length ? metadata : undefined;
+}
+
+module.exports = { jiraProjectComponents, jiraComponentMetadata, JIRA_COMPONENT_ASSIGNEE_TYPES };
