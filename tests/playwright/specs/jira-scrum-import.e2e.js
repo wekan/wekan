@@ -185,14 +185,22 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     names: { customfield_11: 'Sprint' },
     jiraProjectSprints: [{ id: 45, name: 'Completed sprint', state: 'closed',
       startDate: '2026-09-01T10:00:00Z', completeDate: '2026-09-10T11:00:00Z' }],
+    jiraProjectStatuses: [{ id: '18', category: 'done' }],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Moved card', status: { name: 'Todo' }, customfield_11: [] },
-      changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } }],
+      changelog: { histories: [{ created: '2026-09-05T10:00:00Z', items: [{ field: 'sprint', from: '45' }] }] } },
+    { key: 'SPRINT-2', fields: { summary: 'Reopened card', status: { id: '10', name: 'Todo' },
+      customfield_11: [{ id: 45, name: 'Completed sprint', state: 'closed' }] },
+      changelog: { histories: [{ created: '2026-09-11T10:00:00Z', items: [{ field: 'status', from: '18', fromString: 'Released' }] }] } }],
+
   };
   const boardId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { importFields: ['scrum'] }, 'jira'), document);
   try {
-    expect(db.findOne('scrumSprints', { boardId })).toMatchObject({
-      name: 'Completed sprint', startSnapshot: { partial: true, rowCount: 1 }, closeSnapshot: { partial: true, rowCount: 0 },
+    const sprint = db.findOne('scrumSprints', { boardId });
+    expect(sprint).toMatchObject({
+      name: 'Completed sprint', startSnapshot: { partial: true, rowCount: 2 }, closeSnapshot: { partial: true, rowCount: 1 },
     });
+    const close = db.findOne('scrumSnapshotRows', { sprintId: sprint._id, kind: 'close' });
+    expect(close.rows).toMatchObject([{ done: true }]);
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {
     db.deleteMany('scrumSnapshotRows', { boardId });

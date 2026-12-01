@@ -265,6 +265,21 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       projectPlanning = { jiraProjectVersions: versions };
     }
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
+    if (historyIssues.some(issue => Array.isArray(issue.changelog?.histories) && issue.changelog.histories.some(event =>
+      Array.isArray(event?.items) && event.items.some(item => /^status$/i.test(item?.field))))) {
+      const types = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/statuses`);
+      if (Array.isArray(types)) {
+        const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);
+        if (statuses.length <= MAX_ISSUES) {
+          projectPlanning.jiraProjectStatuses = statuses.flatMap(status => {
+            const id = String(status?.id ?? '');
+            const category = status?.statusCategory?.key;
+            return /^\d{1,16}$/.test(id) && ['new', 'indeterminate', 'done', 'undefined'].includes(category)
+              ? [{ id, category }] : [];
+          });
+        }
+      }
+    }
   }
   let projectLabels = {};
   if (!fields?.length || fields.includes('labels')) {

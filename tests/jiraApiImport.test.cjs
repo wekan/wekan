@@ -291,6 +291,10 @@ test('Jira API import includes complete history in all-fields and Comments impor
       let historyRequests = 0;
       const result = await fetch(credentials, 'DEMO', async url => {
         const { pathname, searchParams } = new URL(url);
+        if (pathname.endsWith('/statuses')) {
+          assert.ok(!fields?.length || scrumOnly);
+          return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
+        }
         if (pathname.endsWith('/versions') || pathname.endsWith('/components')) return [];
         if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
         if (pathname.endsWith('/remotelink')) return [];
@@ -310,6 +314,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
       assert.deepEqual(result.issues[0].changelog?.histories, full ? [event] : scrumOnly ? [{ created: event.created,
         items: [{ field: 'status', from: undefined, fromString: 'To Do' }] }] : undefined);
       assert.equal(result.issues[1].changelog, undefined);
+      assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done' }] : undefined);
       assert.equal(historyRequests, cloud && expected ? 1 : 0);
     }
   }

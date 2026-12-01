@@ -229,7 +229,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     provenance: { system: 'jira', recordId: sprint.id } }));
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
-  const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost });
+  const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses });
   // Keep only references to closed sprints included in the transfer.
   const importedClosed = new Set(done.map(sprint => sprint._id));
   for (const card of cards) {
@@ -262,10 +262,23 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // and removed again between two history entries, or an estimate as it was
 // then (the estimate now is used). Without a usable timeline only the
 // sprint metadata is imported.
-function closedSprintRecords({ closed, issues, fields, settings, estimate, lost }) {
+function closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses }) {
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
     && issue.fields.status.statusCategory && issue.fields.status.statusCategory.key === 'done').map(issue => issue.fields.status.name));
+  const doneById = new Map();
+  const collectStatus = (id, category) => {
+    if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
+    const done = category === 'done';
+    doneById.set(id, !doneById.has(id) || doneById.get(id) === done ? done : null);
+  };
+  for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
+    collectStatus(String(status?.id ?? ''), status?.category);
+  }
+  for (const issue of issues) {
+    const status = issue.fields?.status;
+    collectStatus(String(status?.id ?? ''), status?.statusCategory?.key);
+  }
   // The estimate as the import reads it (models/lib/jiraEstimateMapping.js).
   const estimateOf = issue => {
     if (!estimate || !estimate.mapping) return null;
@@ -292,10 +305,12 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost 
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
-      const then = jiraValueAt(issue, 'status', at, { name: current });
+      const then = jiraValueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current });
       const status = then && statusLists.has(then.name) ? then.name : current;
       let isDone;
-      if (then && then.name && doneStatuses.has(then.name)) isDone = true;
+      const historicalDone = doneById.get(String(then?.id ?? ''));
+      if (typeof historicalDone === 'boolean') isDone = historicalDone;
+      else if (then && then.name && doneStatuses.has(then.name)) isDone = true;
       else if (then) isDone = false;
       else isDone = !!(issue.fields.resolutiondate && new Date(issue.fields.resolutiondate) <= at);
       return { cardId: issue.key, listId: status, estimate: estimateOf(issue), done: isDone, archived: false };
