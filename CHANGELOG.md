@@ -18,7 +18,8 @@ Scrum planning from cycles and project milestones. **Linear** and
 mirror nested subtasks.
 **History** shows readable archive and restore statuses. **REST** hides
 soft-deleted lists and their cards and supports threaded comment replies.
-**Docker** checks application and database readiness.
+**Docker** checks application and database readiness. **LDAP** supports
+ordered fallback servers.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

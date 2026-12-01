@@ -110,7 +110,8 @@ Scrum planning from cycles and project milestones. **Linear** and
 mirror nested subtasks.
 **History** shows readable archive and restore statuses. **REST** hides
 soft-deleted lists and their cards and supports threaded comment replies.
-**Docker** checks application and database readiness.
+**Docker** checks application and database readiness. **LDAP** supports
+ordered fallback servers.
 
 This release adds the following new features:
 
@@ -2044,6 +2045,10 @@ existing OpenProject importer uses that data to create a board.
 - [List comment timestamps and create threaded replies](https://github.com/wekan/wekan/commit/4d7e6e06cb27786e081781817d5e31666aed588b). Thanks to rmb82 and xet7.
 
 - [Include comment, checklist item and attachment counts in card lists](https://github.com/wekan/wekan/commit/249e777947a4ca1cd6468fe23b77aab15b67e5ef). Thanks to rmb82 and xet7.
+
+**LDAP**
+
+- [Try directory servers in order and show which answered](https://github.com/wekan/wekan/commit/f4713fb41978624839d75ecf4a57960a577956b6). Thanks to rmb82 and xet7.
 
 and fixes the following bugs:
 
