@@ -1656,6 +1656,15 @@ the description, and edits on both sides remain Sync conflicts.
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/eb2d6fd0dd86c29af71f47c0ac00847a66686943">Apply sibling order in List Sync</a>. Thanks to xet7.</summary>
+
+Select Sort to arrange synced siblings in the same source list and
+WeKan swimlane in Google Tasks order. Unrelated cards keep their
+positions.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f07586f4a1b4d1706ac0293eec10902d67a726b2">Sync subtasks as cards</a>. Thanks to xet7.</summary>
 
 Select Subtasks to keep child tasks as their own cards with notes, dates,
