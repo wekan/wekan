@@ -405,3 +405,26 @@ test('OpenProject single linked fields keep version references and ignore unrela
     { name: 'customField2', type: 'text' },
   ]);
 });
+
+test('OpenProject preserves selected hierarchy and weighted list items through JSON', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const component = { title: 'Motor (M)', href: '/api/v3/custom_field_items/21' };
+  const branch = { title: 'Drive train', href: '/api/v3/custom_field_items/22' };
+  const impact = { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' };
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [{ customField1: { name: 'Components' }, customField2: { name: 'Impact' } }],
+    elements: [{ id: 1, subject: 'Task', _links: { customField1: [component, branch], customField2: impact } }],
+  } }).tasks;
+  const { fields } = planImportedCustomFields([task]);
+  assert.deepEqual(fields.map(field => [field.type, field.settings.dropdownItems.map(item => item.openProjectHref)]), [
+    ['dropdownMultiSelect', [component.href, branch.href]], ['dropdown', [impact.href]],
+  ]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
+    openProjectChoiceLinks: task.custom_field_choice_links }] });
+  assert.deepEqual(output._embedded.elements[0]._links.customField1, [component, branch]);
+  assert.deepEqual(output._embedded.elements[0]._links.customField2, impact);
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_choice_links, task.custom_field_choice_links);
+});

@@ -23,7 +23,7 @@ function openProjectEmbeddedVersions(workPackage) {
 
 function openProjectChoicePath(href) {
   if (typeof href !== 'string') return undefined;
-  return /(?:^|\/)api\/v3\/(?:users|versions|custom_options)\/[1-9]\d{0,15}\/?$/
+  return /(?:^|\/)api\/v3\/(?:users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}\/?$/
     .exec(href)?.[0].replace(/^api/, '/api').replace(/\/$/, '');
 }
 
