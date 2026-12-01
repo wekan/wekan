@@ -1414,6 +1414,40 @@ test('Import many boards: several files and a .zip of them become one board each
 // "Export all boards" (server/routes/exportAllBoards.js): Excel is one
 // workbook with a sheet per board named after it; another format is a .zip
 // with a file per board; another user's token gets none of them.
+test('WeKan bulk ZIP imports each exported board, including Unicode filenames', async ({ boardPage: page, board, user }) => {
+  const { unzipSync } = require('../../../node_modules/fflate');
+  const unicodeTitle = `進行中-${db.uid('bulk')}`;
+  const unicodeFilename = `${unicodeTitle}.json`;
+  const extra = db.seedBoard({ ownerId: user.id, title: unicodeTitle });
+  const originalIds = [board.boardId, extra.boardId];
+  const titles = originalIds.map(_id => db.findOne('boards', { _id }).title);
+  const importedTitles = titles.map(title => `${title} [1]`);
+  const importedBoards = () => db.find('boards', { title: { $in: importedTitles }, 'members.userId': user.id });
+  try {
+    const response = await page.request.get('/api/export-all-boards/wekan', {
+      params: { authToken: user.token, boardIds: originalIds.join(',') },
+    });
+    expect(response.status()).toBe(200);
+    const archive = await response.body();
+    expect(Object.keys(unzipSync(new Uint8Array(archive)))).toContain(unicodeFilename);
+
+    await navigateInApp(page, '/import/wekan');
+    await page.locator('.js-import-many-files').setInputFiles({
+      name: 'wekan-boards-wekan.zip', mimeType: 'application/zip', buffer: archive,
+    });
+    await page.locator('.js-import-without-mapping').click();
+    const results = page.locator('.js-import-many-results li');
+    await expect(results).toHaveCount(2, { timeout: 60_000 });
+    await expect(results.filter({ hasText: unicodeFilename })).toHaveClass(/is-imported/);
+    await expect(page.locator('.js-import-many-results li.is-imported')).toHaveCount(2);
+    expect(importedBoards().map(imported => imported.title).sort()).toEqual([...importedTitles].sort());
+    const imported = importedBoards().find(candidate => candidate.title === importedTitles[0]);
+    expect(db.find('cards', { boardId: imported._id }).map(card => card.title)).toContain('Alpha Card');
+  } finally {
+    db.cleanup({ boardIds: [extra.boardId, ...importedBoards().map(imported => imported._id)] });
+  }
+});
+
 test('Export all boards: one workbook with a sheet per board, or a .zip with a file per board', async ({ boardPage: page, board, user, user2 }) => {
   const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
   const { unzipSync } = require('../../../node_modules/fflate');
