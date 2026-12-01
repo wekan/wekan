@@ -938,6 +938,14 @@ Markdown when reading Jira descriptions and comments.
 **Planka List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/59a8a95352b6e73773e92dfe099d718dfb5e8b5f">Sync stopped stopwatch totals in both directions</a>. Thanks to xet7.</summary>
+
+Select Spent time to sync the stopped Planka stopwatch total.
+Write-back preserves a running stopwatch or a remote change.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/99245eef8e129d5685f83ea1349ddfc6061a5501">Keep due completion recoverable during Planka Sync</a>. Thanks to xet7.</summary>
 
 Durable List Sync preserves both checked and unchecked due dates and
