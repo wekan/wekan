@@ -39,7 +39,13 @@ function pruneOpenProject(doc, wanted) {
   const rows = Array.isArray(doc) ? doc : embedded?.elements || doc.elements;
   if (!Array.isArray(rows)) return;
   if (embedded && !wanted.has('dates')) delete embedded.timeEntries;
-  if (embedded && !wanted.has('custom-fields')) delete embedded.schemas;
+  if (!wanted.has('custom-fields')) {
+    if (embedded) {
+      delete embedded.schemas;
+      delete embedded.customFieldItems;
+    }
+    delete doc.customFieldWeightsUnavailable;
+  }
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
     const details = row._embedded;

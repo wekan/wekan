@@ -23,22 +23,24 @@ async function readSelectedCustomFieldWeights(get, workPackages) {
     }
   }
   const items = [];
+  let unavailable = 0;
   const selected = [...paths];
   for (let at = 0; at < selected.length; at += 4) {
     const rows = await Promise.all(selected.slice(at, at + 4).map(async path => {
       try {
         const item = await get(path);
-        const weight = openProjectChoiceWeight(path, item?.weight);
-        if (weight !== undefined && openProjectChoicePath(item?._links?.self?.href) === path) {
-          return { weight, _links: { self: { href: path } } };
-        }
+        if (openProjectChoicePath(item?._links?.self?.href) !== path) return undefined;
+        if (item.weight === null) return null;
+        const weight = openProjectChoiceWeight(path, item.weight);
+        if (weight !== undefined) return { weight, _links: { self: { href: path } } };
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
       }
     }));
+    unavailable += rows.filter(row => row === undefined).length;
     items.push(...rows.filter(Boolean));
   }
-  return items;
+  return { items, unavailable };
 }
 
 async function collection(get, path, filters = [], onPage, sortBy) {
@@ -278,7 +280,7 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldWeights(get, elements) : [];
+  const weights = includeCustomFields ? await readSelectedCustomFieldWeights(get, elements) : null;
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
@@ -300,12 +302,13 @@ export async function fetch(credentials, id, request, fields) {
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
+    ...(weights?.unavailable ? { customFieldWeightsUnavailable: weights.unavailable } : {}),
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
       .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
-    ...(customFieldItems.length ? { customFieldItems } : {}),
+    ...(weights?.items.length ? { customFieldItems: weights.items } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),
   } };

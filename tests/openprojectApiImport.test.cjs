@@ -609,3 +609,33 @@ test('OpenProject API import and JSON round trips preserve selected hierarchy we
   assert.deepEqual(output._embedded.elements[0]._links.customField1, { title: 'High (16.7)', href });
   assert.equal(parseOpenProject(output).tasks[0].custom_field_choice_links.customField1[0].weight, weight);
 });
+
+test('OpenProject warns once for unavailable weight metadata and keeps the selected choices', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const choices = [
+    { title: 'Forbidden', href: '/api/v3/custom_field_items/10' },
+    { title: 'Unweighted', href: '/api/v3/custom_field_items/11' },
+    { title: 'Missing', href: '/api/v3/custom_field_items/12' },
+  ];
+  const request = async url => {
+    const { pathname } = new URL(url);
+    if (pathname.endsWith('/projects/1')) return { id: 1, name: 'Planning' };
+    if (pathname.endsWith('/work_packages')) return { total: 1, _embedded: { elements: [
+      { id: 1, subject: 'Task', _links: { customField1: choices } },
+    ] } };
+    if (pathname === choices[1].href) return { weight: null, _links: { self: { href: pathname } } };
+    if (pathname === choices[0].href || pathname === choices[2].href) {
+      throw Object.assign(new Error('Unavailable'), { status: pathname === choices[0].href ? 403 : 404 });
+    }
+    assert.fail(pathname);
+  };
+  const doc = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['custom-fields']);
+  const parsed = parseOpenProject(doc);
+  assert.deepEqual(parsed.tasks[0].custom_fields.customField1, choices.map(choice => choice.title));
+  assert.deepEqual(parsed.warnings, [{
+    path: '/_embedded/customFieldItems', reason: 'OpenProject did not provide weight metadata for 2 selected items.',
+  }]);
+  assert.deepEqual(parseOpenProject(pruneImportDocument(doc, ['labels'], 'openproject')).warnings, []);
+});

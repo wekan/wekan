@@ -593,6 +593,11 @@ export function parseOpenProject(data) {
   const warnings = data.timeEntriesUnavailable === true ? [{
     path: '/_embedded/timeEntries', reason: 'OpenProject did not allow reading the project time entries.',
   }] : [];
+  const unavailableWeights = data.customFieldWeightsUnavailable;
+  if (Number.isSafeInteger(unavailableWeights) && unavailableWeights > 0) warnings.push({
+    path: '/_embedded/customFieldItems',
+    reason: `OpenProject did not provide weight metadata for ${unavailableWeights} selected items.`,
+  });
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
