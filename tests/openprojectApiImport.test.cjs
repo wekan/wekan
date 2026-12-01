@@ -831,3 +831,16 @@ test('OpenProject priority links round-trip as one priority', async () => {
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
   assert.equal(output._embedded.elements[1]._links.priority, undefined);
 });
+
+test('OpenProject project phase title round-trips separately from priority labels', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const parse = links => parseOpenProject({ _embedded: { elements: [{ id: 1, subject: 'Task', _links: links }] } }).tasks[0];
+  const task = parse({ projectPhase: { href: '/api/v3/project_phases/9', title: 'Planning' }, priority: { title: 'High' } });
+  assert.deepEqual(task.openProjectPhaseLabels, ['OpenProject phase: Planning']);
+  assert.deepEqual(parse({ projectPhase: { href: null } }).openProjectPhaseLabels, []);
+  assert.equal(parse({}).openProjectPhaseLabels, undefined);
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
+  assert.deepEqual(output._embedded.elements[0]._links.projectPhase, { title: 'Planning' });
+  assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
+});

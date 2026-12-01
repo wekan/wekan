@@ -52,7 +52,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         author: link('requested_by'), type: link('tags'), priority: planning('labels', link('tags')), category: Object.hasOwn(issue._links || {}, 'categories') ? unusedFallback : planning('labels', link('tags')),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
-        observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
+        projectPhase: planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
         sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }
   if (type === 'jira') {

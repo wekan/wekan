@@ -17,7 +17,7 @@ let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
-let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority;
+let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase;
 let openProjectScheduleFlags;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -282,7 +282,8 @@ test.beforeAll(async () => {
         ...(openProjectLabels === undefined ? {} : { labels: openProjectLabels }),
         ...(openProjectCategories === undefined ? {} : { categories: openProjectCategories }),
         ...(openProjectLegacyCategory === undefined ? {} : { category: openProjectLegacyCategory }),
-        ...(openProjectPriority === undefined ? {} : { priority: openProjectPriority }) } };
+        ...(openProjectPriority === undefined ? {} : { priority: openProjectPriority }),
+        ...(openProjectPhase === undefined ? {} : { projectPhase: openProjectPhase }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
@@ -1346,13 +1347,22 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     openProjectLegacyCategory = { href: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
+    openProjectPhase = { title: 'Planning', href: '/api/v3/project_phases/9' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    const phase = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject phase: Planning');
+    expect(card().labelIds).toContain(phase._id);
+    openProjectPhase = undefined;
     for (const title of ['High', 'Low']) {
       openProjectPriority = { title };
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
       const priority = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === `priority:${title}`);
-      expect(new Set(card().labelIds)).toEqual(new Set([local._id, priority._id]));
+      expect(new Set(card().labelIds)).toEqual(new Set([local._id, priority._id, phase._id]));
     }
+    openProjectPhase = { href: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).not.toContain(phase._id);
   } finally {
+    openProjectPhase = undefined;
     openProjectPriority = undefined;
     openProjectLegacyCategory = undefined;
     openProjectCategories = undefined;
