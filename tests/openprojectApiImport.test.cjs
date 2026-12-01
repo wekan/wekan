@@ -815,3 +815,19 @@ test('OpenProject multiple categories round-trip as a separate label collection'
   const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
   assert.deepEqual(output._embedded.elements[0]._links.categories, [{ title: 'Docs' }, { title: 'Platform' }]);
 });
+
+test('OpenProject priority links round-trip as one priority', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const parse = links => parseOpenProject({ _embedded: { elements: [{ id: 1, subject: 'Task', _links: links }] } }).tasks[0];
+  const task = parse({ priority: { title: 'High' } });
+  assert.deepEqual(task.openProjectPriorityLabels, ['priority:High']);
+  assert.deepEqual(parse({ priority: { href: null } }).openProjectPriorityLabels, []);
+  assert.equal(parse({ priority: { href: '/api/v3/priorities/1' } }).openProjectPriorityLabels, undefined);
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: '1', title: 'Task', labels: task.tags },
+    { cardId: '2', title: 'Ambiguous', labels: ['priority:High', 'priority:Low'] },
+  ] });
+  assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
+  assert.equal(output._embedded.elements[1]._links.priority, undefined);
+});

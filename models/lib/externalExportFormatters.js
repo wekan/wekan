@@ -113,10 +113,11 @@ function openProjectTimeEntries(item) {
 
 function openProjectLabelLinks(item) {
   const links = {};
-  for (const { remote, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
+  for (const { remote, prefix, single } of OPENPROJECT_LABEL_COLLECTIONS) {
     const titles = new Set(list(item.labels).filter(label => typeof label === 'string' && label.startsWith(prefix))
       .map(label => label.slice(prefix.length).trim()).filter(Boolean));
-    if (titles.size) links[remote] = [...titles].map(title => ({ title }));
+    if (single && titles.size === 1) links[remote] = { title: titles.values().next().value };
+    else if (!single && titles.size) links[remote] = [...titles].map(title => ({ title }));
   }
   return links;
 }

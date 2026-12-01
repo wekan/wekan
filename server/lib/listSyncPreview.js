@@ -1,3 +1,4 @@
+const { OPENPROJECT_LABEL_COLLECTIONS } = require('../../models/lib/openProjectVersions');
 const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
 const { boardLabelIdsByName, selectedIssueLabelNames, planIssueLabels, planIssueComments } = require('../../models/lib/listSyncIssueDetails');
@@ -54,7 +55,7 @@ function syncCoverage(parsed, source) {
       if (field === 'externalId' || field === 'googleTaskOrder' || field === 'plankaLabelState' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && source.type === 'jira') ||
-        (['observedVersionLabels', 'openProjectLabels', 'openProjectCategoryLabels'].includes(field) && source.type === 'openproject') ||
+        (OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field) && source.type === 'openproject') ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');
       const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs'].includes(field);

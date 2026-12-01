@@ -761,12 +761,16 @@ export function parseOpenProject(data) {
 
     const labelCollections = {};
     const sourceLabels = [];
-    for (const { remote, legacy, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
-      if (legacy && !Object.hasOwn(links, remote) && Object.hasOwn(links, legacy)) {
-        const link = links[legacy];
+    for (const { remote, legacy, single, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
+      const singleKey = single ? remote : legacy && !Object.hasOwn(links, remote) ? legacy : undefined;
+      if (singleKey && Object.hasOwn(links, singleKey)) {
+        const link = links[singleKey];
         const title = typeof link?.title === 'string' ? link.title.trim() : '';
         if (link === null || link?.href === null) labelCollections[field] = [];
-        else if (title) labelCollections[field] = [prefix + title];
+        else if (title) {
+          labelCollections[field] = [prefix + title];
+          if (single) sourceLabels.push(prefix + title);
+        }
         continue;
       }
       if (!Array.isArray(links[remote])) continue;
@@ -777,7 +781,6 @@ export function parseOpenProject(data) {
     }
     const tags = [
       halTitle(links.type),
-      links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
       ...(!Array.isArray(links.categories) ? [halTitle(links.category)] : []),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
       ...sourceLabels,

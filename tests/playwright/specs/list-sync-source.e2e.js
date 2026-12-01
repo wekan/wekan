@@ -17,7 +17,7 @@ let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
-let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory;
+let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority;
 let openProjectScheduleFlags;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -281,7 +281,8 @@ test.beforeAll(async () => {
         ...(openProjectObservedVersions === undefined ? {} : { observedInVersions: openProjectObservedVersions }),
         ...(openProjectLabels === undefined ? {} : { labels: openProjectLabels }),
         ...(openProjectCategories === undefined ? {} : { categories: openProjectCategories }),
-        ...(openProjectLegacyCategory === undefined ? {} : { category: openProjectLegacyCategory }) } };
+        ...(openProjectLegacyCategory === undefined ? {} : { category: openProjectLegacyCategory }),
+        ...(openProjectPriority === undefined ? {} : { priority: openProjectPriority }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
@@ -1345,7 +1346,14 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     openProjectLegacyCategory = { href: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
+    for (const title of ['High', 'Low']) {
+      openProjectPriority = { title };
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+      const priority = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === `priority:${title}`);
+      expect(new Set(card().labelIds)).toEqual(new Set([local._id, priority._id]));
+    }
   } finally {
+    openProjectPriority = undefined;
     openProjectLegacyCategory = undefined;
     openProjectCategories = undefined;
     openProjectLabels = undefined;
