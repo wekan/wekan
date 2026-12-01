@@ -754,6 +754,15 @@ fields. Settings retain only the fields supported by the selected service.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cbb5d03728968e293cea08be9b8e780876679f82">Preserve multiple OpenProject categories through import and Sync</a>. Thanks to xet7.</summary>
+
+Keep the work package's categories as card labels through import,
+List Sync and JSON export. Sync applies category changes independently
+from OpenProject labels and observed versions.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/adb7f042d8473ea4b6b8d567f2f03f0b4fed0aab">Preserve OpenProject work package labels in import and Sync</a>. Thanks to xet7.</summary>
 
 Keep OpenProject labels and observed versions through import, List Sync
