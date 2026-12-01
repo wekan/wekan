@@ -2612,6 +2612,9 @@ The matching import source can also reopen bulk archives for providers
 such as Vikunja that use one ZIP per board. Renamed downloads are
 recognized by their entries.
 [Recognize renamed archives](https://github.com/wekan/wekan/commit/4b2efcfd25b726dc92e59bdcee8c7495b9d17b80).
+Import many boards lists ZIP entries skipped by its size or file-count
+limits. A skipped large entry leaves room for smaller files.
+[Report skipped ZIP entries](https://github.com/wekan/wekan/commit/7cc120d22d7fff5fa475614051ffaf4444648d52).
 [Import bulk archives containing board ZIPs](https://github.com/wekan/wekan/commit/f43f0ab59e6bbabff6defddd47860b7e6a14bbdf).
 
 </details>
