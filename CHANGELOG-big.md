@@ -1558,6 +1558,14 @@ list and values before writing.
 **Microsoft To Do**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/06c4a9efdc2fc4e8aeb5448640835395ff3080c3">Sync start dates in both directions</a>. Thanks to xet7.</summary>
+
+Select Start Date to sync task start times in UTC, including clears.
+With write-back enabled, local changes go to Microsoft To Do.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/dc26f898547cfb94bf7d84cc418e26696ea3a32c">Resolve Windows and IANA time zones during import and Sync</a>. Thanks to xet7.</summary>
 
 Graph dates in Windows zones use the CLDR world-default mapping and
