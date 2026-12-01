@@ -701,6 +701,15 @@ label names or changing the board.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c119a9d12fd8b2ba1c10d0a51606f62284192d40">Write label changes back to Jira</a>. Thanks to xet7.</summary>
+
+With Labels and write-back enabled, List Sync sends additions and removals
+made after the first pull. It preserves independent Jira labels and keeps
+local edits pending when a retry is needed.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/299a3090a25d66af693aead3d3ae69de8291e202">Mirror Jira issue labels</a>. Thanks to xet7.</summary>
 
 Select Labels to apply the source issue's labels to the synced card.
