@@ -540,7 +540,9 @@ Board administrators can import these dropdown definitions into an existing
 board, including from a file with no cards. Re-imports append new choices
 to board-local hierarchy dropdowns and preserve existing selections.
 Matching choices refresh their source metadata while keeping their WeKan IDs
-and display labels.
+and display labels. Re-imports clear a saved weight when OpenProject
+explicitly marks the choice as unweighted.
+[Weight clearing change](https://github.com/wekan/wekan/commit/214a404b54cc46cf7bbc43182b9fbd0b5340a49e).
 [Catalog metadata refresh](https://github.com/wekan/wekan/commit/d88019d24bc87600bb9f0bf5739a74ac6a51094a).
 [Catalog re-import change](https://github.com/wekan/wekan/commit/265003576bb16a5fc10f8ed21ce05e7c929518db).
 [Scoped catalog import](https://github.com/wekan/wekan/commit/cc9a62f46d9319c59a3de30b9b2dca5867efc9ff).
