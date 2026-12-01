@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Import, Export and Sync of OpenProject and Jira (planned) | The Firefox and WebKit stages, on a host; push the security fixes of ferretdb-test, hx, minio-metadata, trello-attachments-downloader and the caddy plugins; Dependabot off in 16 repositories; the dev-only glob 13 |
+| WeKan | Import, Export and Sync of OpenProject and Jira (planned) | The Firefox and WebKit stages, on a host; push the security fixes of ferretdb-test, hx, minio-metadata, trello-attachments-downloader and the caddy plugins; Dependabot off in 16 repositories |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -66,17 +66,6 @@ details; WeKan's are below.
   public.
 - wekango: confirm the review of the new mongo-tools license notices (only
   permissive attributions changed).
-
-## Needs a maintainer decision on the intended contract
-
-
-- WeKan's dev-only `glob` 13.0.6 under `@babel/cli`, which builds the vendored
-  `npm-packages/`, is in the range of GHSA-3g3m-2fjr-6pw4 (medium,
-  CVE-2026-118773: 9.0.0 to 14.0.1). The bundle's own `glob` is 14.0.3, which
-  is patched. `@babel/cli` 8.0.6 asks for `^13.0.0`, and the advisory names no
-  patched 13 (13.0.7 is inside its range), so the fix is an override to glob
-  14 - a major version over what `@babel/cli` asks for - or waiting for a
-  `@babel/cli` that takes 14.
 
 ## Repositories left out, and why
 

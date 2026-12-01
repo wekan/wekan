@@ -737,6 +737,14 @@ Jira field values before sending changes, including due date removals.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/db091b3c18ccb53fe81f168fb488c2457efb5acd">Mirror manual scheduling and non-working day settings</a>. Thanks to xet7.</summary>
+
+Map the two work package flags to board-visible checkboxes. Sync preserves
+unchecked values and leaves a checkbox alone when OpenProject omits its flag.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d382f4b7ef450832f55fd974cb8208f2374643ab">Send new work package comments</a>. Thanks to xet7.</summary>
 
 With Comments and write-back selected, send new top-level card comments to
