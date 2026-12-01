@@ -4,14 +4,17 @@ import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { createWorkbook, createWorkbookWriter } from './createWorkbook';
 import { attachmentDisposition, exportFilename } from '/models/lib/exportFilename';
 import { anonymizeExportIdentities, anonymizeBoardTextInPlace, rewriteMentionsInText } from '/models/lib/importExportSecurity';
+import { csvCustomFieldHeader, csvCustomFieldUsesJsonValues } from '/models/lib/csvImportMapping';
+import { spreadsheetCustomFieldValues } from '/models/lib/exporterCsvRow';
 import { isValidDate, add } from '/imports/lib/dateUtils';
 
 // exporter maybe is broken since Gridfs introduced, add fs and path
 
 class ExporterExcel {
-  constructor(boardId, userLanguage, scope = {}) {
+  constructor(boardId, userLanguage, scope = {}, fields = null) {
     this._boardId = boardId;
     this.userLanguage = userLanguage;
+    this._includeCustomFields = !fields || fields.includes('custom-fields');
     this._listId = scope.listId || '';
     this._swimlaneId = scope.swimlaneId || '';
   }
@@ -58,6 +61,11 @@ class ExporterExcel {
     };
     const lists = await ReactiveCache.getLists({ boardId: this._boardId }, noBoardId);
     const swimlanes = await ReactiveCache.getSwimlanes({ boardId: this._boardId }, noBoardId);
+    const customFields = this._includeCustomFields
+      ? await ReactiveCache.getCustomFields({ boardIds: this._boardId }) : [];
+    const customFieldMap = Object.fromEntries(customFields.map((field, position) => [field._id, {
+      position, type: field.type, jsonValues: csvCustomFieldUsesJsonValues(field),
+    }]));
 
     // Small lookup maps.
     const jlist = {};
@@ -485,6 +493,7 @@ class ExporterExcel {
       TAPi18n.__('labels','',this.userLanguage),
       TAPi18n.__('overtime-hours','',this.userLanguage),
       TAPi18n.__('spent-time-hours','',this.userLanguage),
+      ...customFields.map(csvCustomFieldHeader),
     ];
     ws.getRow(7).height = 20;
     allBorder('A7');
@@ -588,6 +597,7 @@ class ExporterExcel {
           jclabel,
           jcard.isOvertime ? 'true' : 'false',
           jcard.spentTime,
+          ...spreadsheetCustomFieldValues(jcard, customFields, customFieldMap),
         ]);
         const y = row.number;
         //ws.getRow(y).height = 25;

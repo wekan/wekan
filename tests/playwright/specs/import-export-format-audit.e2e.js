@@ -1470,6 +1470,12 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
   const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
   const { unzipSync } = require('../../../node_modules/fflate');
   const extra = db.seedBoard({ ownerId: user.id, title: 'Second: board' });
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const fieldId = db.uid('excel-field');
+  const choice = { _id: db.uid('excel-choice'), name: 'Ready, pending review' };
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], name: 'Release-stage',
+    type: 'dropdownMultiSelect', settings: { dropdownItems: [choice] } });
+  db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: [choice._id] }] } });
   try {
     // The All Boards sidebar offers it, each format a download link.
     await navigateInApp(page, '/');
@@ -1495,6 +1501,19 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
     const sheets = workbook.worksheets.map(sheet => sheet.name);
     expect(sheets).toEqual(expect.arrayContaining([db.findOne('boards', { _id: board.boardId }).title.slice(0, 31), 'Second board']));
     expect(sheets).not.toContain('Activities');
+    const boardTitle = db.findOne('boards', { _id: board.boardId }).title.slice(0, 31);
+    const cells = workbook.getWorksheet(boardTitle).getSheetValues().flat();
+    expect(cells).toContainEqual(expect.stringContaining('Release-stage'));
+    expect(cells).toContain(JSON.stringify([choice.name]));
+    const filtered = await page.request.get('/api/export-all-boards/excel', {
+      params: { authToken: user.token, boardIds: board.boardId, fields: 'description' },
+    });
+    expect(filtered.status()).toBe(200);
+    const filteredBook = new ExcelJS.Workbook();
+    await filteredBook.xlsx.load(await filtered.body());
+    const filteredCells = filteredBook.getWorksheet(boardTitle).getSheetValues().flat();
+    expect(filteredCells).toContain('Alpha Card');
+    expect(filteredCells).not.toContainEqual(expect.stringContaining('Release-stage'));
     const zip = await page.request.get(`/api/export-all-boards/markdown?authToken=${encodeURIComponent(user.token)}&boardIds=${board.boardId},${extra.boardId}`);
     expect(zip.status()).toBe(200);
     const files = Object.keys(unzipSync(new Uint8Array(await zip.body())));

@@ -117,8 +117,9 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
     const workbook = createWorkbookWriter(res);
     const names = uniqueSheetNames(boards.map(board => board.title));
     const language = (user.profile && user.profile.language) || 'en';
+    const fields = parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS);
     for (let i = 0; i < boards.length; i += 1) {
-      const exporter = new ExporterExcel(boards[i]._id, language);
+      const exporter = new ExporterExcel(boards[i]._id, language, {}, fields);
       exporter._customFieldViewerId = user._id;
       await exporter.build(res, { workbook, sheetName: names[i], activities: false });
     }

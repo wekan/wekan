@@ -101,20 +101,25 @@ function buildCsvCardRow(card, result, customFieldMap) {
   }
   currentRow.push(card.archived ? 'true' : 'false');
 
-  // Custom fields
+  currentRow.push(...spreadsheetCustomFieldValues(card, res.customFields || [], customFieldMap));
+
+  return currentRow;
+}
+
+function spreadsheetCustomFieldValues(card, definitions, customFieldMap) {
   const cfMap = customFieldMap || {};
-  const customFieldValuesToPush = new Array((res.customFields || []).length);
+  const customFieldValuesToPush = new Array(definitions.length);
   (card.customFields || []).forEach((field) => {
-    if (field.value !== null) {
+    if (field?.value != null) {
       const mapEntry = cfMap[field._id];
       // Card references a customField that no longer exists on the board: skip
       // it rather than dereferencing an undefined map entry.
       if (!mapEntry) return;
       if (mapEntry.type === 'date') {
-        customFieldValuesToPush[mapEntry.position] =
-          new Date(field.value).toISOString();
+        const date = new Date(field.value);
+        if (Number.isFinite(date.getTime())) customFieldValuesToPush[mapEntry.position] = date.toISOString();
       } else if (mapEntry.type === 'dropdown') {
-        const customField = (res.customFields || []).find(
+        const customField = definitions.find(
           item => item && item._id === field._id,
         );
         const dropdownOptions =
@@ -125,7 +130,7 @@ function buildCsvCardRow(card, result, customFieldMap) {
         const fieldValue = (fieldObj && fieldObj.name) || null;
         customFieldValuesToPush[mapEntry.position] = fieldValue;
       } else if (mapEntry.type === 'dropdownMultiSelect') {
-        const customField = (res.customFields || []).find(
+        const customField = definitions.find(
           item => item && item._id === field._id,
         );
         const dropdownOptions =
@@ -143,22 +148,11 @@ function buildCsvCardRow(card, result, customFieldMap) {
       }
     }
   });
-  for (
-    let valueIndex = 0;
-    valueIndex < customFieldValuesToPush.length;
-    valueIndex++
-  ) {
-    if (!(valueIndex in customFieldValuesToPush)) {
-      currentRow.push(' ');
-    } else {
-      currentRow.push(customFieldValuesToPush[valueIndex]);
-    }
-  }
-
-  return currentRow;
+  return Array.from(customFieldValuesToPush, value => value === undefined ? ' ' : value);
 }
 
 export {
   lookupProp,
   buildCsvCardRow,
+  spreadsheetCustomFieldValues,
 };
