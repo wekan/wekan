@@ -510,7 +510,9 @@ is turned off for OpenProject export.
 <summary><a href="https://github.com/wekan/wekan/commit/42f96f2ec3487dfef513021bf773a528feeb60b0">Keep choices with the same label distinct</a>. Thanks to xet7.</summary>
 
 Choices with matching labels and different source references keep their
-own selections through import and JSON export. Imports into an existing
+own selections through import and JSON export. When the export includes
+source references, its schema identifies user and version choices.
+[Choice schema change](https://github.com/wekan/wekan/commit/ae79dc29fff0bd0f4708fd49b2b50c4b5a015c16). Imports into an existing
 list match available choices by their references.
 [Scoped import change](https://github.com/wekan/wekan/commit/71672d0761c2d27f3189d074105e3c8a47801396).
 Scoped imports report when the destination board lacks a selected option.
