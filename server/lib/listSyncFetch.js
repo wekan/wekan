@@ -442,6 +442,23 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   return true;
 }
 
+export async function updateJiraIssueLabels(source, credential, issue, operations, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
+  const base = source.url.replace(/\/+$/, '');
+  const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${issue.id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const { body: current } = await fetchJson(`${url}?fields=labels,project`, { ...auth, Accept: 'application/json' });
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||
+      !Array.isArray(current.fields?.labels) || current.fields.labels.some(label => typeof label !== 'string')) return false;
+  const labels = new Set(current.fields.labels);
+  const remaining = operations.filter(op => op.add ? !labels.has(op.add) : labels.has(op.remove));
+  if (!await assertCurrent(current.fields.labels)) return false;
+  if (remaining.length) await writeSyncJson(url, 'PUT', auth, { update: { labels: remaining } }, true);
+  return true;
+}
+
 export async function addJiraIssueComment(source, credential, issue, body, claim, deliveryId) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');

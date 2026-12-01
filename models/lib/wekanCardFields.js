@@ -37,6 +37,7 @@ export const NOT_COPIED = {
   deleteBatchId: 'trash state',
   syncSourceKey: 'external sync bookkeeping of the exporting WeKan',
   syncLabelIds: 'external sync bookkeeping',
+  jiraLabelBaseline: 'last confirmed Jira label mirror used for write-back',
   syncIssueState: 'external sync bookkeeping',
   syncLastSource: 'external sync bookkeeping',
   syncClosedByWeKan: 'external sync bookkeeping',

@@ -12,6 +12,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraVoteCount;
 let jiraVoters;
 let jiraCommentPosts, failJiraCommentPost;
+let jiraLabelWriteFixture;
 let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -230,6 +231,32 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraVoters));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/902' && jiraLabelWriteFixture) {
+      const fixture = jiraLabelWriteFixture;
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote },
+        }));
+        return;
+      }
+      if (req.method === 'PUT') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          const body = JSON.parse(raw);
+          fixture.writes.push(body);
+          if (fixture.reject) return res.writeHead(409).end();
+          const labels = new Set(fixture.remote);
+          for (const op of body.update.labels) {
+            if (op.add) labels.add(op.add);
+            else labels.delete(op.remove);
+          }
+          fixture.remote = [...labels];
+          res.writeHead(204).end();
+        });
+        return;
+      }
+    }
     if (url.pathname === '/rest/api/2/issue/901') {
       if (req.method === 'GET') {
         if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
@@ -300,6 +327,13 @@ test.beforeAll(async () => {
       return;
     }
     const project = url.searchParams.get('jql')?.replace('project=', '');
+    if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
+          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search } }],
+      }));
+      return;
+    }
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
     const issues = emptyProjects.has(project) ? [] : [{ key: ['COMMENTS', 'DESK', 'VOTERS'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
@@ -918,6 +952,55 @@ test('OpenProject List Sync mirrors observed versions and preserves local labels
     expect(card().labelIds).toEqual([local._id]);
   } finally {
     openProjectObservedVersions = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes label deltas and preserves edits through retries', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const local = { _id: db.uid('jira-write-label'), name: 'local-addition', color: 'blue' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'LABELWRITE-1' });
+  const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false };
+  jiraLabelWriteFixture = fixture;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    const config = { type: 'jira', url: base, projectKey: 'LABELWRITE',
+      token: 'fixture', fields: ['title', 'labels'], writeBack: true };
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const baseline = card().jiraLabelBaseline;
+    expect(baseline.remote).toEqual([{ id: card().labelIds[0], name: 'remove-me' }]);
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
+    fixture.remote.push('independent-remote');
+
+    fixture.reject = true;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
+    expect(card().labelIds).toEqual([local._id]);
+    expect(card().jiraLabelBaseline).toEqual(baseline);
+
+    fixture.reject = false;
+    await call(page, 'syncListNow', listId);
+    const expected = { update: { labels: [{ add: 'local-addition' }, { remove: 'remove-me' }] } };
+    expect(fixture.writes).toEqual([expected, expected]);
+    expect(fixture.remote).toEqual(['independent-remote', 'local-addition']);
+    expect(card().jiraLabelBaseline).toEqual(baseline);
+    fixture.search = fixture.remote;
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes).toHaveLength(2);
+    expect(card().jiraLabelBaseline.remote.map(label => label.name)).toEqual(fixture.remote);
+    const firstWindow = card().jiraLabelBaseline.since;
+    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title'] });
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [] } });
+    await call(page, 'setListSyncSource', listId, config);
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes).toHaveLength(2);
+    expect(card().jiraLabelBaseline.since).not.toEqual(firstWindow);
+    expect(card().jiraLabelBaseline.remote.map(label => label.name)).toEqual(fixture.remote);
+  } finally {
+    jiraLabelWriteFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

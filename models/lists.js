@@ -394,6 +394,7 @@ Lists.attachSchema(
     'syncSource.writeBack': { type: Boolean, optional: true },
     'syncSource.openProjectTimeActivityId': { type: SimpleSchema.Integer, optional: true, min: 1 },
     'syncSource.openProjectTimeSince': { type: Date, optional: true },
+    'syncSource.jiraLabelWriteBackSince': { type: Date, optional: true },
     'syncSource.writeBackSince': { type: Date, optional: true },
     'syncSource.trelloStateSince': { type: Date, optional: true },
     'syncSource.mstodoStateSince': { type: Date, optional: true },

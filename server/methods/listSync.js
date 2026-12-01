@@ -207,6 +207,10 @@ Meteor.methods({
         ...(config.writeBack === true && WRITE_BACK_SOURCES.includes(source.type) ? { writeBack: true,
           writeBackSince: list.syncSource?.writeBack === true && list.syncSource.writeBackSince && oldKey === sourceKey
             ? list.syncSource.writeBackSince : new Date() } : {}),
+        ...(source.type === 'jira' && config.enabled !== false && config.writeBack === true && config.fields?.includes('labels') ? {
+          jiraLabelWriteBackSince: oldKey === sourceKey && list.syncSource?.jiraLabelWriteBackSince
+            ? list.syncSource.jiraLabelWriteBackSince : new Date(),
+        } : {}),
         ...(timeActivityId ? { openProjectTimeActivityId: timeActivityId,
           openProjectTimeSince: oldKey === sourceKey && list.syncSource?.openProjectTimeActivityId === timeActivityId &&
             list.syncSource.openProjectTimeSince ? list.syncSource.openProjectTimeSince : new Date(),

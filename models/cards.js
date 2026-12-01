@@ -411,6 +411,14 @@ Cards.attachSchema(
     'syncDependencyKeys.$': { type: String },
     syncLabelIds: { type: Array, optional: true },
     'syncLabelIds.$': { type: String },
+    jiraLabelBaseline: { type: Object, optional: true },
+    'jiraLabelBaseline.since': { type: Date },
+    'jiraLabelBaseline.localIds': { type: Array },
+    'jiraLabelBaseline.localIds.$': { type: String },
+    'jiraLabelBaseline.remote': { type: Array },
+    'jiraLabelBaseline.remote.$': { type: Object },
+    'jiraLabelBaseline.remote.$.id': { type: String },
+    'jiraLabelBaseline.remote.$.name': { type: String },
     syncIssueState: { type: String, optional: true, allowedValues: ['open', 'closed'] },
     syncLastSource: { type: Object, optional: true },
     jiraSyncedVoterIds: { type: Array, optional: true },
@@ -1332,6 +1340,7 @@ Cards.helpers({
     delete cardData.syncSourceType;
     delete cardData.syncSourceKey;
     delete cardData.syncLastSource;
+    delete cardData.jiraLabelBaseline;
     delete cardData.jiraSyncedVoterIds;
     delete cardData.openProjectTimeEntries;
     delete cardData.openProjectTimeEntriesOmitted;
@@ -4417,11 +4426,12 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields) {
       return fields.some(field => field === 'assigneeEffort' || field.startsWith('assigneeEffort.') || field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision'
         // The flow fields' who and when are the server's (server/lib/cardFlowMethod.js).
         || field === 'flow' || field.startsWith('flow.')
+        || field === 'jiraLabelBaseline' || field.startsWith('jiraLabelBaseline.')
         || field === 'jiraSyncedVoterIds' || field.startsWith('jiraSyncedVoterIds.')
         || field === 'openProjectTimeEntriesOmitted' || field === 'openProjectTimeEntries' || field.startsWith('openProjectTimeEntries.'));
     },

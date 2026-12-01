@@ -15,6 +15,7 @@ import Cards from '/models/cards';
 import Attachments from '/models/attachments';
 import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
+const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
   ISSUE_DETAIL_SOURCES, MAX_DOWNLOADS_PER_RUN, issueLabelNames, selectedIssueLabelNames, boardLabelIdsByName, labelColor, planIssueDetails, planIssueLabels, planIssueComments, MIRRORED_COMMENT_IDS,
 } = require('/models/lib/listSyncIssueDetails');
@@ -43,7 +44,7 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -54,7 +55,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cards = await Cards.find({
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
     syncExternalId: { $in: [...byExternalId.keys()] },
-  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, syncIssueState: 1 } }).fetchAsync();
+  }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
 
   if (selectedLabels) await assertCurrent();
@@ -94,14 +95,23 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       { $set: { jiraSentCommentId: remoteId }, $unset: { jiraCommentDeliveryId: '', jiraCommentSendStartedAt: '' } });
     }
     const sourceNames = selectedLabels ? namesForCard(card) : undefined;
-    if (sourceNames !== undefined) {
+    const labelSnapshot = jiraLabelSnapshots?.get(card._id);
+    const pendingJiraEdit = source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date &&
+      card.jiraLabelBaseline?.since?.getTime() === source.jiraLabelWriteBackSince.getTime() &&
+      (!labelSnapshot || !require('node:util').isDeepStrictEqual(labelSnapshot.localIds, card.labelIds || []) ||
+        !jiraLabelsReflectWriteBack(sourceNames, labelSnapshot.operations));
+    if (sourceNames !== undefined && !pendingJiraEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
+      if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
+        const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], sourceNames, labelIdByName, source.jiraLabelWriteBackSince);
+        if (!require('node:util').isDeepStrictEqual(card.jiraLabelBaseline, baseline)) changes.jiraLabelBaseline = baseline;
+      }
       if (Object.keys(changes).length) {
         await assertCurrent();
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const updated = await Cards.updateAsync({
           _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
-          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds']),
+          ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline']),
         }, { $set: changes });
         if (!updated) throw new Error('Card labels changed during Sync.');
         if (changes.labelIds) counts.labels += 1;

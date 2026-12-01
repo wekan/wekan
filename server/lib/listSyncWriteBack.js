@@ -25,9 +25,10 @@ import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
+import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -595,15 +596,16 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
 }
 
-export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping }) {
+export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, jiraLabelSnapshots }) {
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const cloud = isJiraCloud(source.url);
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate'].includes(field) || (field === 'estimate' && estimateMapping));
   const sendComments = source.fields?.includes('comments');
-  if (!fields.length && !sendComments) return;
-  const raw = await fetchJiraIssues({ ...source, fields: sendComments ? [...fields, 'comments'] : fields,
+  const sendLabels = source.fields?.includes('labels') && source.jiraLabelWriteBackSince instanceof Date && jiraLabelSnapshots;
+  if (!fields.length && !sendComments && !sendLabels) return;
+  const raw = await fetchJiraIssues({ ...source, fields: [...fields, ...(sendComments ? ['comments'] : []), ...(sendLabels ? ['labels'] : [])],
     estimateFieldId: estimateMapping?.estimateFieldId }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
@@ -613,8 +615,27 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (fields.includes('dueDate')) tasks = addIssueDueDates('jira', raw, tasks);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1, customFields: 1 },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1, customFields: 1, ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();
+  if (sendLabels) {
+    const { planJiraLabelWriteBack } = require('/models/lib/jiraLabelWriteBack');
+    const board = await Boards.findOneAsync(list.boardId);
+    for (const card of cards) {
+      if (card.archived || card.jiraLabelBaseline?.since?.getTime() !== source.jiraLabelWriteBackSince.getTime()) continue;
+      const issue = byKey.get(card.syncExternalId);
+      const operations = planJiraLabelWriteBack(card, board?.labels || [], card.jiraLabelBaseline.remote.map(label => label.name));
+      if (operations.length) {
+        const updated = await updateJiraIssueLabels(source, credential, issue, operations, async () => {
+          await assertCurrent();
+          return !!await Cards.findOneAsync({ ...scope, _id: card._id, archived: false, deletedAt: null,
+            ...exactFieldSelector(card, ['syncExternalId', 'labelIds', 'jiraLabelBaseline']),
+          }, { fields: { _id: 1 } });
+        });
+        if (!updated) throw new Error('Jira labels changed during write-back. Sync will retry.');
+      }
+      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations });
+    }
+  }
   const datedCards = cards.map(card => ({ ...card, estimate: cardSyncEstimate(card, estimateMapping),
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
   const timeMappings = estimateMapping ? { estimate: estimateMapping } : {};

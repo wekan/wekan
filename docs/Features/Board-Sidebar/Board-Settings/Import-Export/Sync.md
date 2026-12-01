@@ -48,6 +48,11 @@ every 15 minutes, fetches each synced list's current items
 - an external item that disappeared is **archived**, never deleted - "old
   entries are at list history", per the request this implements.
 
+For Jira, selecting **Labels** with write-back enabled sends additions and
+removals made after the first successful label pull. Sync sends individual
+changes and preserves other labels already in Jira. Disabling and
+re-enabling the field starts with a fresh pull.
+
 For Jira, select **Jira · Show who voted what** to display mapped active board
 members under Voting on each synced card. Cloud matches visible Jira email
 addresses to verified WeKan addresses. Data Center can also match usernames.

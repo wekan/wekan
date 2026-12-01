@@ -149,6 +149,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   let openProjectEntries;
   let jiraVoterSnapshots;
+  const jiraLabelSnapshots = new Map();
   try {
     sourceKey = syncSourceKey(source);
     if (!credential || credential.sourceKey !== sourceKey) {
@@ -179,7 +180,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           assertCurrent: async () => { await options.assertCurrent(); await assertTimeMappings(); await assertEstimateMapping(); },
         });
         else if (source.type === 'jira') await writeBackToJira({
-          ...options, estimateMapping,
+          ...options, estimateMapping, jiraLabelSnapshots,
           assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
         });
         else if (source.type === 'planka') await writeBackToPlanka(options);
@@ -587,7 +588,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots });
       return { ...result, details };
     } catch (e) {
       if (selectedComments || selectedLabels) {
