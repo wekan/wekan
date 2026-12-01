@@ -2102,15 +2102,14 @@ elif arguments >= 3 and sys.argv[1] == 'importboardfrom':
 # board - what the import page's "Import many boards" does. --split makes one
 # board per project (per swimlane) of each file, for the generalized importer.
 #   python3 api.py importboardsfrom SOURCE [--split] FILE_OR_DIR ...
-def many_import_files(source, paths):
-    import os, zipfile, zlib
+def many_import_files(source, paths, extraction_root):
+    import os, tempfile, zipfile, zlib
     files = []
     for path in paths:
         if os.path.isdir(path):
             for root, _, names in os.walk(path):
                 files.extend(os.path.join(root, name) for name in sorted(names) if not name.startswith('.'))
         elif path.lower().endswith('.zip'):
-            import tempfile
             try:
                 opened = zipfile.ZipFile(path)
             except (OSError, zipfile.BadZipFile) as error:
@@ -2142,7 +2141,7 @@ def many_import_files(source, paths):
                         files.append(path)
                         continue
                     entries = boards
-                target = tempfile.mkdtemp(prefix='wekan-import-')
+                target = tempfile.mkdtemp(dir=extraction_root)
                 for info in entries:
                     name = info.filename
                     if info.is_dir() or name.startswith('__MACOSX/') or os.path.basename(name).startswith('.'):
@@ -2166,18 +2165,20 @@ if arguments >= 3 and sys.argv[1] == 'importboardsfrom':
     paths = [path for path in rest if path != '--split']
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
     url = wekanurl + apiboards + 'import/' + source
-    for filepath in many_import_files(source, paths):
-        try:
-            if source == 'wekan' and filepath.lower().endswith('.zip'):
-                print('{}: {}'.format(filepath, post_wekan_zip(filepath).text))
-                continue
-            body = {'board': import_document(source, filepath)}
-            if split:
-                body['splitBy'] = 'swimlane'
-            response = requests.post(url, headers=headers, json=body)
-            print('{}: {}'.format(filepath, response.text))
-        except Exception as error:
-            print('{}: not imported: {}'.format(filepath, error))
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(prefix='wekan-import-') as extraction_root:
+        for filepath in many_import_files(source, paths, extraction_root):
+            try:
+                if source == 'wekan' and filepath.lower().endswith('.zip'):
+                    print('{}: {}'.format(filepath, post_wekan_zip(filepath).text))
+                    continue
+                body = {'board': import_document(source, filepath)}
+                if split:
+                    body['splitBy'] = 'swimlane'
+                response = requests.post(url, headers=headers, json=body)
+                print('{}: {}'.format(filepath, response.text))
+            except Exception as error:
+                print('{}: not imported: {}'.format(filepath, error))
 
 # Export all boards: every board the user can export, in FORMAT, in one
 # download - Excel as one workbook with a sheet per board, every other format
