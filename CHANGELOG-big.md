@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/40d4c2b1352455e7d5eb276670352a46f562dff5">Include project planning catalogs in all-fields imports</a>. Thanks to xet7.</summary>
+
+OpenProject API imports with no explicit field selection include project
+sprints and versions. The import report identifies unavailable catalogs
+while preserving work package data and any planning records already read.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/71742c2412791d72dddad85c94850a72aa31c393">Import unassigned project sprints and versions</a>. Thanks to xet7.</summary>
 
 With Scrum selected, OpenProject API import also reads the project's
