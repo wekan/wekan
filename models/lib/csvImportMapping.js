@@ -78,9 +78,18 @@ const MAX_COLUMNS = 10000;
 // semicolon when the line has more of them than commas (a spreadsheet saved in
 // a locale whose decimal mark is a comma), otherwise a comma.
 export function csvSeparatorOf(text) {
-  const first = String(text == null ? '' : text).replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0];
-  if (first.includes('\t')) return '\t';
-  return (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  let quoted = false;
+  let commas = 0;
+  let semicolons = 0;
+  for (const char of String(text ?? '')) {
+    if (char === '"') quoted = !quoted;
+    if (quoted) continue;
+    if (char === '\n' || char === '\r') break;
+    if (char === '\t') return '\t';
+    if (char === ',') commas++;
+    if (char === ';') semicolons++;
+  }
+  return semicolons > commas ? ';' : ',';
 }
 
 // Only the header keys of one language's translation file.

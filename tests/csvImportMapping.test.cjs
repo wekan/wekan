@@ -155,6 +155,9 @@ async function main() {
     assert.equal(m.csvSeparatorOf('Title\tList\nA, b\tDoing'), '\t');
     assert.equal(m.csvSeparatorOf('Title;List\nA;B'), ';');
     assert.equal(m.csvSeparatorOf('Title,List'), ',');
+    assert.equal(m.csvSeparatorOf('"Title, notes, details";List\nA;B'), ';');
+    assert.equal(m.csvSeparatorOf('"Title\twith ""quotes""",List\nA,B'), ',');
+    assert.equal(m.csvSeparatorOf('"Title\nwith notes, details"\tList\nA\tB'), '\t');
     const rows = documentForFile('csv', 'board.tsv', Buffer.from('Title\tDescription\nBuy milk, eggs\tA, B, C\n'));
     assert.deepEqual(rows, [['Title', 'Description'], ['Buy milk, eggs', 'A, B, C']]);
     // Negative: nothing turns tabs into commas before parsing any more.

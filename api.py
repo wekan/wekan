@@ -2058,14 +2058,26 @@ def import_document(source, filepath):
     with open(filepath, encoding='utf-8-sig') as f:
         text = f.read()
     if source == 'csv':
-        # As the import page: a file whose first line has a tab is read with
-        # tabs, so a value with a comma in it stays one value; otherwise the
-        # separator with more of it on the first line, a semicolon or a comma.
-        first = text.split('\n', 1)[0]
-        if '\t' in first:
-            delimiter = '\t'
-        else:
-            delimiter = ';' if first.count(';') > first.count(',') else ','
+        # Match the browser's first-record separator detection.
+        quoted = False
+        commas = semicolons = 0
+        delimiter = ','
+        for char in text:
+            if char == '"':
+                quoted = not quoted
+            if quoted:
+                continue
+            if char in '\r\n':
+                break
+            if char == '\t':
+                delimiter = '\t'
+                break
+            if char == ',':
+                commas += 1
+            if char == ';':
+                semicolons += 1
+        if delimiter != '\t' and semicolons > commas:
+            delimiter = ';'
         return [row for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
     if source in TEXT_IMPORT_SOURCES:
         return text
