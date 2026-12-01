@@ -74,11 +74,16 @@ function record(kind, value) {
     if (own(extras, 'cancellationReason')) result.cancellationReason = normalizeScrumRecord('sprint', { goal: extras.cancellationReason }).goal;
     if (own(extras, 'rolloverSprintId')) result.rolloverSprintId = extras.rolloverSprintId === null ? null : id(extras.rolloverSprintId);
     for (const key of ['startSnapshot', 'closeSnapshot']) if (own(extras, key)) result[key] = snapshot(extras[key]);
-    if (['active', 'closed'].includes(result.state) && (!result.startSnapshot || !result.startedAt)) fail('started sprint requires a start snapshot');
-    if (result.state === 'closed' && (!result.closeSnapshot || !result.completedAt)) fail('closed sprint requires a close snapshot');
+    const jiraMetadataOnly = result.state === 'closed' && result.provenance?.system === 'jira' &&
+      !result.startSnapshot && !result.closeSnapshot && !result.rolloverSprintId &&
+      (!result.startedAt || !result.completedAt);
+    if (!jiraMetadataOnly && ['active', 'closed'].includes(result.state) &&
+        (!result.startSnapshot || !result.startedAt)) fail('started sprint requires a start snapshot');
+    if (!jiraMetadataOnly && result.state === 'closed' &&
+        (!result.closeSnapshot || !result.completedAt)) fail('closed sprint requires a close snapshot');
     // Native lifecycle methods capture snapshots at the same instant as their
     // lifecycle timestamps. Transfers must not invent another report timeline.
-    if (Boolean(result.startSnapshot) !== Boolean(result.startedAt) ||
+    if ((!jiraMetadataOnly && Boolean(result.startSnapshot) !== Boolean(result.startedAt)) ||
         (result.state === 'planned' && result.startedAt) ||
         (result.state !== 'closed' && (result.closeSnapshot || result.completedAt || result.rolloverSprintId)) ||
         (result.state !== 'cancelled' && (result.cancelledAt || result.cancellationReason))) {

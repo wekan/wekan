@@ -115,8 +115,7 @@ Completed import, export and sync changes are recorded in the
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.
-- **More Jira project records**: preserve closed sprints that lack lifecycle dates, recover
-  historical commitments that cannot be reconstructed from imported issues,
+- **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: create new records in a Jira or OpenProject
   project from a WeKan board, list, or card.

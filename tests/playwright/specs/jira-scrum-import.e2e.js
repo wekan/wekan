@@ -186,6 +186,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { id: 42, name: 'Closed without imported history', state: 'closed', goal: 'Previous release',
         startDate: '2026-09-01T10:00:00.000Z', endDate: '2026-09-10T10:00:00.000Z',
         completeDate: '2026-09-10T11:00:00.000Z' },
+      { id: 43, name: 'Undated closed sprint', goal: 'Retain the goal', state: 'closed' },
     ],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
   };
@@ -198,23 +199,31 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
         provenance: { system: 'jira', recordId: '41' } },
       { name: 'Closed without imported history', state: 'closed',
         startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 } },
+      { name: 'Undated closed sprint', state: 'closed', goal: 'Retain the goal' },
     ]);
     const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
     expect(JSON.stringify(report)).toContain('no imported issues establish its commitment or close');
+    expect(JSON.stringify(report)).toContain('is imported without snapshots');
     const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
     const exported = await request.get(url);
     expect(exported.status()).toBe(200);
     const document = await exported.json();
     expect(document.jiraProjectSprints).toEqual([
       { ...source.jiraProjectSprints[1], id: '42' },
+      { ...source.jiraProjectSprints[2], id: '43' },
       { id: '41', name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
     ]);
     reimportedId = await page.evaluate(input => Meteor.callAsync('importBoard', input,
       { importFields: ['scrum'] }, 'jira'), document);
     expect(db.findOne('scrumSprints', { boardId: reimportedId, state: 'planned' })).toMatchObject({ name: 'Unassigned future sprint' });
-    expect(db.findOne('scrumSprints', { boardId: reimportedId, state: 'closed' })).toMatchObject({
+    expect(db.findOne('scrumSprints', { boardId: reimportedId, name: 'Closed without imported history' })).toMatchObject({
       name: 'Closed without imported history', startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 },
     });
+    const undated = db.findOne('scrumSprints', { boardId: reimportedId, name: 'Undated closed sprint' });
+    expect(undated).toMatchObject({ state: 'closed', goal: 'Retain the goal' });
+    for (const field of ['startedAt', 'completedAt', 'startSnapshot', 'closeSnapshot']) {
+      expect(undated).not.toHaveProperty(field);
+    }
     const withoutScrum = await request.get(`${url}&fields=dates`);
     expect(withoutScrum.status()).toBe(200);
     expect(await withoutScrum.json()).not.toHaveProperty('jiraProjectSprints');

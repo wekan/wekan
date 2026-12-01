@@ -132,13 +132,18 @@ test('a closed sprint: committed at its start, done at its close, from the chang
   assert.doesNotThrow(() => normalizeScrumTransfer(plan.transfer), 'a valid native transfer');
 });
 
-test('negative: a closed sprint without dates stays out; without history the issues as they are now', () => {
+test('closed sprints without dates retain metadata and card references', () => {
   const noDates = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [{ key: 'B-1', fields: {
     customfield_1: [{ id: 30, name: 'Undated', state: 'closed' }] } }] });
-  assert.equal((noDates.transfer?.sprints || []).some(s => s._id === 'jira-sprint-30'), false);
-  // ...and no card names it: a reference to a sprint that is not imported.
-  assert.ok(!(noDates.transfer?.cards || []).some(c => (c.scrum.pastSprintIds || []).includes('jira-sprint-30')));
-  assert.ok(noDates.losses.some(l => /closed sprint "Undated" is not imported: Jira gives no start and completion date/.test(l.reason)));
+  const undated = noDates.transfer.sprints[0];
+  assert.equal(undated.state, 'closed');
+  assert.equal(undated.startedAt, undefined);
+  assert.equal(undated.closeSnapshot, undefined);
+  assert.deepEqual(noDates.transfer.cards[0].scrum.pastSprintIds, ['jira-sprint-30']);
+  assert.ok(noDates.losses.some(loss => loss.reason.includes('is imported without snapshots')));
+  assert.doesNotThrow(() => normalizeScrumTransfer(noDates.transfer));
+  assert.throws(() => normalizeScrumTransfer({ ...noDates.transfer,
+    sprints: [{ ...undated, provenance: { system: 'openproject', recordId: '30' } }] }), /start snapshot/);
   // No change history: committed = naming it now; done = resolved by the close.
   const sprint = { id: 31, name: 'Plain', state: 'closed', startDate: '2026-09-01T00:00:00Z', completeDate: '2026-09-10T00:00:00Z' };
   const plain = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
@@ -173,7 +178,7 @@ test('closed Jira project sprints retain dates even without issue history', () =
       { id: 43, name: 'Undated', state: 'closed' },
     ],
   });
-  assert.equal(transfer.sprints.length, 1);
+  assert.equal(transfer.sprints.length, 2);
   const sprint = transfer.sprints[0];
   assert.equal(sprint.state, 'closed');
   assert.equal(sprint.completedAt.toISOString(), '2026-09-10T11:00:00.000Z');

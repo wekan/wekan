@@ -230,8 +230,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
   const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost });
-  // A card names only the closed sprints that are imported: one without dates
-  // stays out (reported), and must not be named.
+  // Keep only references to closed sprints included in the transfer.
   const importedClosed = new Set(done.map(sprint => sprint._id));
   for (const card of cards) {
     if (!card.scrum.pastSprintIds) continue;
@@ -261,8 +260,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 //                           now when that status has no list on the board.
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries, or an estimate as it was
-// then (the estimate now is used). A sprint with no start date stays out, as
-// before, and is reported.
+// then (the estimate now is used). Without a usable timeline only the
+// sprint metadata is imported.
 function closedSprintRecords({ closed, issues, fields, settings, estimate, lost }) {
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
@@ -278,7 +277,12 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost 
     const startedAt = sprint.startDate;
     const completedAt = sprint.completeDate || sprint.endDate;
     if (!startedAt || !completedAt || completedAt < startedAt) {
-      lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" is not imported: Jira gives no start and completion date for it`);
+      records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
+        ...(startedAt ? { startedAt, plannedStart: startedAt } : {}),
+        ...(sprint.endDate && (!startedAt || sprint.endDate >= startedAt) ? { plannedEnd: sprint.endDate } : {}),
+        ...(!startedAt && sprint.completeDate ? { completedAt: sprint.completeDate } : {}),
+        provenance: { system: 'jira', recordId: sprint.id } });
+      lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" is imported without snapshots: Jira gives no usable start and completion dates`);
       continue;
     }
     const inSprintAt = (issue, at) => {
