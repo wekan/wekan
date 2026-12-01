@@ -438,6 +438,15 @@ number of cards whose OpenProject time entries changed.
 **OpenProject import**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7c0e9b17c9eb0224b9df76d238b8b771e03a52bd">Round-trip custom-field comments</a>. Thanks to xet7.</summary>
+
+OpenProject field comments import as editable companion fields. JSON
+export pairs each comment with its custom field, even when field numbers
+change.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9b1ec16fdd275c47f08baa18cb321f1aec30859a">Keep plain-text custom fields typed on export</a>. Thanks to xet7.</summary>
 
 OpenProject JSON export keeps the String schema type of imported
