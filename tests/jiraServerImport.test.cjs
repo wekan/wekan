@@ -52,7 +52,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('above\n----\nbelow'), 'above\n---\nbelow');
   assert.equal(md('{code:java}\nint x = 1 * 2 * 3;\n# not a list\n{code}'), '```java\nint x = 1 * 2 * 3;\n# not a list\n```');
   assert.equal(md('{code:title=Main.java|borderStyle=solid}\nmain();\n{code}'), '```\nmain();\n```');
-  assert.equal(md('{noformat}\n*raw* h1. text\n{noformat}'), '```\n*raw* h1. text\n```');
+  assert.equal(md('{noformat}\n*raw* h1. text\n{noformat}'), '```noformat\n*raw* h1. text\n```');
   assert.equal(md('||Name||Value||\n|a|1|\n|b|*2*|'), '| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | **2** |');
   assert.equal(md('|C:\\temp\\|x|'), '|  |  |\n| --- | --- |\n| C:\\\\temp\\\\ | x |', 'a backslash in a cell cannot end it');
   assert.equal(md('|no|header|'), '|  |  |\n| --- | --- |\n| no | header |');
@@ -138,6 +138,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.throws(() => jiraCloudDescription(citation, null), /does not support/);
   assert.throws(() => jiraDataCenterDescription('<cite id="x">Title</cite>', null, jiraWikiToMarkdown), /does not support/);
   assert.throws(() => jiraDataCenterDescription('<cite>Unclosed', null, jiraWikiToMarkdown), /does not support/);
+
+  const noformat = '{noformat}\n\n  *literal*\n\n{noformat}';
+  const noformatMarkdown = jiraWikiToMarkdown(noformat);
+  assert.equal(noformatMarkdown, '```noformat\n\n  *literal*\n\n```');
+  assert.equal(jiraDataCenterDescription(noformatMarkdown, noformat, jiraWikiToMarkdown), noformat);
+  const literalMacros = '{noformat}\n{code:js}\n*literal*\n{code}\n{noformat}';
+  assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(literalMacros), literalMacros, jiraWikiToMarkdown), literalMacros);
+  assert.throws(() => jiraDataCenterDescription('New text', '{noformat:borderStyle=dashed}\nold\n{noformat}', jiraWikiToMarkdown), /does not support/);
+  assert.throws(() => jiraDataCenterDescription('```noformat\n{noformat}\n```', null, jiraWikiToMarkdown), /does not support/);
 
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
   const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);

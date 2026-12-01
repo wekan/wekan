@@ -95,11 +95,17 @@ export function jiraWikiToMarkdown(value) {
   };
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
-  text = text.replace(/\{code(?::([^}]*))?\}([\s\S]*?)\{code\}/g, (all, opts, body) => {
-    const lang = (opts || '').split('|').map(part => part.trim()).find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
+  text = text.replace(/\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g, (all, macro, options, body) => {
+    if (macro === 'noformat') {
+      const block = options === undefined
+        ? fence(body.replace(/^\n/, ''), 'noformat', { preserveBlankLines: true })
+        : fence(body, '');
+      return `\n${keep(block)}\n`;
+    }
+    const lang = (options || '').split('|').map(part => part.trim())
+      .find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
     return `\n${keep(fence(body, lang ? lang.toLowerCase() : ''))}\n`;
   });
-  text = text.replace(/\{noformat(?::[^}]*)?\}([\s\S]*?)\{noformat\}/g, (all, body) => `\n${keep(fence(body, ''))}\n`);
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
   // Convert the quote's blocks before adding Markdown quote prefixes. Code

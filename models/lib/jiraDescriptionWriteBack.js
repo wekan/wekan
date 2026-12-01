@@ -283,8 +283,12 @@ function wikiBlock(block) {
   }
   if (block.type === 'codeBlock') {
     const text = block.content?.[0]?.text || '';
-    if (text.includes('{code}')) unsupported();
     const language = block.attrs?.language;
+    if (language === 'noformat') {
+      if (/\{noformat(?::[^}]*)?\}/.test(text)) unsupported();
+      return `{noformat}\n${text}{noformat}`;
+    }
+    if (text.includes('{code}')) unsupported();
     return `{code${language ? ':' + language : ''}}\n${text}{code}`;
   }
   const text = wikiInline(block.content);
