@@ -73,6 +73,7 @@ const OPENPROJECT_BOOLEAN_FIELDS = {
   scheduleManually: 'OpenProject manual scheduling',
   ignoreNonWorkingDays: 'OpenProject allow non-working days',
   readonly: 'OpenProject read-only status',
+  hasProjectAttributes: 'OpenProject project attributes available',
 };
 
 const OPENPROJECT_DERIVED_DATES = {

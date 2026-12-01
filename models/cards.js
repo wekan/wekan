@@ -496,6 +496,8 @@ Cards.attachSchema(
     'syncLastSource.durationMapping': { type: String, optional: true },
     'syncLastSource.readonly': { type: Boolean, optional: true },
     'syncLastSource.readonlyMapping': { type: String, optional: true },
+    'syncLastSource.hasProjectAttributes': { type: Boolean, optional: true },
+    'syncLastSource.hasProjectAttributesMapping': { type: String, optional: true },
     'syncLastSource.ignoreNonWorkingDaysMapping': { type: String, optional: true },
     'syncLastSource.derivedEstimatedTime': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.derivedRemainingTime': { type: Number, optional: true, min: 0, max: 1e12 },

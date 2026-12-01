@@ -773,3 +773,15 @@ test('OpenProject source creation time keeps precision through JSON round trips'
   ] });
   assert.equal(output._embedded.elements[0].createdAt, createdAt);
 });
+
+test('OpenProject project attribute availability round-trips both boolean values', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const name = 'OpenProject project attributes available';
+  const tasks = parseOpenProject({ _embedded: { elements: [true, false, undefined].map((value, index) =>
+    ({ id: index + 1, subject: 'Task', hasProjectAttributes: value })) } }).tasks;
+  assert.deepEqual(tasks.map(task => task.custom_fields[name]), [true, false, undefined]);
+  const output = formatters.openproject({ board: { title: 'Board' }, items: tasks.map((task, index) =>
+    ({ cardId: String(index), title: 'Task', customFields: task.custom_fields })) });
+  assert.deepEqual(output._embedded.elements.map(row => row.hasProjectAttributes), [true, false, undefined]);
+});
