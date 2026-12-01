@@ -6,8 +6,6 @@
 // Run: node --test tests/exportDependencies.test.cjs
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 
 let fmt;
 test.before(async () => { fmt = (await import('../models/lib/externalExportFormatters.js')).formatters; });
@@ -34,10 +32,13 @@ test('each dependency is an issue link in the direction the import reads', () =>
 test('negative: no dependencies, no issuelinks; and the import still reads these link shapes', () => {
   const doc = fmt.jira({ board: { title: 'B' }, items: [{ cardId: 'x', title: 'X', labels: [] }] });
   assert.ok(!('issuelinks' in doc.issues[0].fields));
-  const creator = fs.readFileSync(path.join(__dirname, '..', 'models/jiraCreator.js'), 'utf8');
-  for (const part of ["typeName.includes('block')", "depType = 'is-blocked-by'", "depType = 'is-duplicated-by'", 'link.outwardIssue', 'link.inwardIssue']) {
-    assert.ok(creator.includes(part), part);
-  }
+  const { jiraIssueDependency } = require('../models/lib/jiraIssueDependencies');
+  assert.deepEqual(jiraIssueDependency({ type: { name: 'Blocks' }, outwardIssue: { key: 'TARGET' } }),
+    { ref: 'TARGET', type: 'blocks' });
+  assert.deepEqual(jiraIssueDependency({ type: { name: 'Blocks' }, inwardIssue: { key: 'SOURCE' } }),
+    { ref: 'SOURCE', type: 'is-blocked-by' });
+  assert.deepEqual(jiraIssueDependency({ type: { name: 'Duplicates' }, inwardIssue: { key: 'ORIGINAL' } }),
+    { ref: 'ORIGINAL', type: 'is-duplicated-by' });
 });
 
 test('Taskwarrior: a card waits for what blocks it, as depends, whichever card the dependency is stored on', async () => {
@@ -68,8 +69,12 @@ test('Asana, OpenProject, Obsidian and Wrike write what each card waits for', as
   const op = fmt.openproject({ items: waiting });
   const relations = op._embedded.elements.map(wp => ((wp._embedded || {}).relations || [])
     .map(r => [r.type, r._links.from.href, r._links.to.href]));
-  assert.deepStrictEqual(relations, [[], [['blocked', '/api/v3/work_packages/2', '/api/v3/work_packages/1']],
+  assert.deepStrictEqual(relations, [[['blocks', '/api/v3/work_packages/1', '/api/v3/work_packages/2']], [],
     [['blocked', '/api/v3/work_packages/3', '/api/v3/work_packages/1']]]);
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  assert.deepStrictEqual(parseOpenProject(op).tasks.map(task => task.dependencies), [
+    [{ ref: '2', type: 'blocks' }], [], [{ ref: '1', type: 'is-blocked-by' }],
+  ]);
 
   const md = fmt.obsidian({ lists: [{ title: 'To Do' }], items: waiting });
   assert.match(md, /- \[ \] A .*🆔 a/, 'A is waited for: its id');

@@ -237,8 +237,10 @@ test('PDF and Excel use one localized, scope-aware download-name helper', () => 
     'Excel numbers the same scope');
   assert.ok(/card\.cardNumber \|\| 1/.test(pdf) && /card\.cardNumber \|\| 1/.test(excelCard),
     'a card is named Card-number in both formats');
-  assert.ok(/a\(href="\{\{url\}\}" download\)/.test(scopeJade),
+  assert.ok(/a\(href="\{\{url\}\}" download="\{\{downloadName\}\}"\)/.test(scopeJade),
     'the browser accepts the localized server filename instead of overriding it');
+  assert.match(scopeJs, /downloadName: \/\^export\\\/\[a-z\]\+\$\/\.test\(entry\.path \|\| ''\) && entry\.path !== 'export\/csv'\n\s+\? [^\n]+ : '',/,
+    'scoped PDF and Excel paths leave the filename to the server');
   assert.strictEqual(exportNameHelpers.exportFilename(
     'swimlane', key => ({ swimlane: 'Swimlane' })[key], 1, 'pdf'), 'Swimlane-1.pdf');
   assert.strictEqual(exportNameHelpers.exportFilename(
@@ -291,7 +293,7 @@ test('a board too big for the card layout can still be exported', () => {
   // and that is a checkbox rather than a silent fallback.
   assert.ok(/if \(fields && !fields\.includes\('card-details'\)\) \{/.test(excelRoute),
     'the route picks the streaming exporter when card details are not wanted');
-  assert.ok(/new ExporterExcel\(boardId, language, scope\)/.test(excelRoute),
+  assert.ok(/new ExporterExcel\(boardId, language, scope, fields\)/.test(excelRoute),
     'and that exporter is still the streaming one');
   assert.ok(/card-details/.test(scopeJade), 'the popup offers the choice');
   assert.ok(/WHY THIS IS A SEPARATE EXPORTER/.test(excelBoard),

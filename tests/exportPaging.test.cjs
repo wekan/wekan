@@ -90,7 +90,7 @@ test('the export route streams these formats with the light first pass', () => {
   for (const format of PAGED) assert.match(render, new RegExp(`\\b${format}: \\{`), `${format} is paged`);
   assert.match(render, /todoist: \{ byList: true \}/);
   const exporters = read('models/lib/externalExporters.js');
-  assert.match(exporters, /const light = await collect\(boardId, fields, format, null, true\);\n\s+all = secureTransfer\(light\.items, context\);/,
+  assert.match(exporters, /const light = await collect\(boardId, fields, format, null, true, options.cardSelector\);\n\s+all = secureTransfer\(light\.items, context\);/,
     'the references pass through the export boundary too');
   assert.match(exporters, /yield \{ \.\.\.collected, \.\.\.safeParts\(collected\), items,/,
     'and every page\'s board, list and swimlane titles, as the whole export\'s');
@@ -259,7 +259,7 @@ test('negative: no part of a paged JSON document skips the export boundary or th
   assert.match(writer, /const \[\[checkedKey, checkedValue\]\] = Object\.entries\(await safe\(\{ \[key\]: element \}\)\);/,
     'an object\'s entry passes safe() with its key');
   assert.doesNotMatch(writer, /write\([^)]*JSON\.parse/, 'no copy is written');
-  assert.match(render, /if \(JSON_PAGED\[format\]\) return streamJsonExport\(res, boardId, format, fields\);/);
+  assert.match(render, /if \(JSON_PAGED\[format\]\) return streamJsonExport\(res, boardId, format, fields, cardSelector\);/);
 });
 
 // Deck's stacks and Kanri's columns hold their cards: the pages come list by

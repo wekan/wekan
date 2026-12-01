@@ -136,17 +136,10 @@ test('the Excel export names its own board, and survives a deleted user', () => 
     'a deleted comment author falls back, rather than writing undefined into the cell');
 });
 
-test('custom fields live in the JSON export, which is the one that round-trips', () => {
-  // The other half of that #6275 line. The Excel exporter used to LOAD custom
-  // fields and render them nowhere - the load was dead weight, and the streaming
-  // rewrite dropped it along with the activities, checklists, subtasks and rules
-  // the spreadsheet also never showed. That is why there is no getCustomFields
-  // in ExporterExcel and why this guard does not ask for one: the spreadsheet is
-  // a flat card table, and a board's custom fields survive in the JSON export,
-  // which is what an import reads back.
-  assert.ok(!/getCustomFields|customFields/.test(excelCode),
-    'the Excel exporter loads no data it does not render - if it grows custom '
-    + 'field COLUMNS, pin those instead of deleting this');
+test('Excel renders custom field columns and JSON preserves their definitions', () => {
+  assert.match(excelCode, /this\._includeCustomFields\s*\? await ReactiveCache\.getCustomFields/);
+  assert.match(excelCode, /\.\.\.customFields\.map\(csvCustomFieldHeader\)/);
+  assert.match(excelCode, /\.\.\.spreadsheetCustomFieldValues\(jcard, customFields, customFieldMap\)/);
   assert.ok(/result\.customFields\s*=/.test(exporterCode)
     && /streamArray\(\s*'customFields'/.test(exporterCode),
     'both JSON writers carry customFields, or an import loses them');
