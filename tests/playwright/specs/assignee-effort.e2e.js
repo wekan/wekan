@@ -91,8 +91,9 @@ test('native board backup restores per-assignee effort with the selected member 
   try {
     const response = await request.get(`/api/boards/${board.boardId}/export?authToken=${encodeURIComponent(user.token)}`);
     expect(response.status()).toBe(200);
-    restoredId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'wekan'),
-      await response.json());
+    const document = await response.json();
+    expect(document.cards.find(row => row._id === card._id).assigneeEffort).toBeDefined();
+    restoredId = await page.evaluate(input => Meteor.callAsync('importBoard', input, { membersMode: 'me' }, 'wekan'), document);
     const restoredBoard = db.findOne('boards', { _id: restoredId });
     const restoredCard = db.findOne('cards', { boardId: restoredId, title: 'Alpha Card' });
     expect(restoredBoard.assigneeEffortSettings).toEqual(settings);
