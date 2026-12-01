@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight } from './openProjectVersions.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -508,7 +508,7 @@ export const formatters = {
       ['custom_options', 'CustomOption'],
     ]);
     const linkedTypesByField = new Map();
-    const weightedItems = new Map();
+    const hierarchyItems = new Map();
     const noteLinkType = (name, type) => {
       if (!linkedTypesByField.has(name)) linkedTypesByField.set(name, new Set());
       linkedTypesByField.get(name).add(type);
@@ -516,11 +516,14 @@ export const formatters = {
     for (const item of all) {
       for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
-        for (const { href, title, weight } of links) {
+        for (const { href, title, weight, parent } of links) {
           if (href) noteLinkType(name, linkedTypes.get(href.split('/')[3]));
           const decimal = openProjectChoiceWeight(href, weight);
-          if (decimal !== undefined && !weightedItems.has(href)) {
-            weightedItems.set(href, { _type: 'HierarchyItem', label: title, weight: decimal, _links: { self: { href } } });
+          const parentHref = openProjectChoiceParent(href, parent);
+          if (decimal !== undefined || parentHref) {
+            const previous = hierarchyItems.get(href);
+            hierarchyItems.set(href, { _type: 'HierarchyItem', label: title, weight: decimal ?? previous?.weight ?? null,
+              _links: { self: { href }, ...previous?._links, ...(parentHref ? { parent: { href: parentHref } } : {}) } });
           }
         }
       }
@@ -538,7 +541,7 @@ export const formatters = {
     return {
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
-        ...(weightedItems.size ? { customFieldItems: [...weightedItems.values()] } : {}),
+        ...(hierarchyItems.size ? { customFieldItems: [...hierarchyItems.values()] } : {}),
         ...(versions.length ? { versions } : {}),
         ...(sprints.length ? { sprints } : {}),
         elements: items.map(i => {

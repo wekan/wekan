@@ -578,12 +578,13 @@ test('OpenProject export keeps User schema types when principal references are h
   assert.doesNotMatch(JSON.stringify(output), /openProjectHiddenPrincipalFields|api\/v3\/users/);
 });
 
-test('OpenProject API import and JSON round trips preserve selected hierarchy weights exactly', async () => {
+test('OpenProject API import and JSON round trips preserve hierarchy parents and exact weights', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
   const href = '/api/v3/custom_field_items/30';
+  const parent = '/api/v3/custom_field_items/29';
   const weight = '16.70000000000000000001';
   const requests = [];
   const request = async url => {
@@ -594,20 +595,25 @@ test('OpenProject API import and JSON round trips preserve selected hierarchy we
     if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [1, 2].map(id => ({
       id, subject: 'Task', _links: { customField1: { title: 'High (16.7)', href: 'https://different.test' + href } },
     })) } };
-    if (pathname === href) return { weight, _links: { self: { href } } };
+    if (pathname === href) return { weight, _links: { self: { href }, parent: { href: 'https://different.test' + parent } } };
     assert.fail(pathname);
   };
   const doc = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['custom-fields']);
   assert.equal(requests.filter(path => path === href).length, 1);
   const { tasks } = parseOpenProject(doc);
-  assert.equal(planImportedCustomFields(tasks).fields[0].settings.dropdownItems[0].openProjectWeight, weight);
+  const [option] = planImportedCustomFields(tasks).fields[0].settings.dropdownItems;
+  assert.equal(option.openProjectWeight, weight);
+  assert.equal(option.openProjectParentHref, parent);
   const [task] = tasks;
   const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
     customFields: task.custom_fields, customFieldTypes: task.custom_field_types,
     openProjectChoiceLinks: task.custom_field_choice_links }] });
   assert.equal(output._embedded.customFieldItems[0].weight, weight);
+  assert.deepEqual(output._embedded.customFieldItems[0]._links.parent, { href: parent });
   assert.deepEqual(output._embedded.elements[0]._links.customField1, { title: 'High (16.7)', href });
-  assert.equal(parseOpenProject(output).tasks[0].custom_field_choice_links.customField1[0].weight, weight);
+  const [roundTripped] = parseOpenProject(output).tasks[0].custom_field_choice_links.customField1;
+  assert.equal(roundTripped.weight, weight);
+  assert.equal(roundTripped.parent, parent);
 });
 
 test('OpenProject warns once for unavailable weight metadata and keeps the selected choices', async () => {
@@ -625,7 +631,7 @@ test('OpenProject warns once for unavailable weight metadata and keeps the selec
     if (pathname.endsWith('/work_packages')) return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { customField1: choices } },
     ] } };
-    if (pathname === choices[1].href) return { weight: null, _links: { self: { href: pathname } } };
+    if (pathname === choices[1].href) return { weight: null, _links: { self: { href: pathname }, parent: { href: '/api/v3/custom_field_items/99' } } };
     if (pathname === choices[0].href || pathname === choices[2].href) {
       throw Object.assign(new Error('Unavailable'), { status: pathname === choices[0].href ? 403 : 404 });
     }
@@ -634,6 +640,7 @@ test('OpenProject warns once for unavailable weight metadata and keeps the selec
   const doc = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['custom-fields']);
   const parsed = parseOpenProject(doc);
   assert.deepEqual(parsed.tasks[0].custom_fields.customField1, choices.map(choice => choice.title));
+  assert.equal(parsed.tasks[0].custom_field_choice_links.customField1[1].parent, '/api/v3/custom_field_items/99');
   assert.deepEqual(parsed.warnings, [{
     path: '/_embedded/customFieldItems', reason: 'OpenProject did not provide weight metadata for 2 selected items.',
   }]);

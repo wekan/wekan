@@ -77,6 +77,7 @@ CustomFields.attachSchema(
            */
           type: String,
         },
+        openProjectParentHref: { type: String, optional: true, regEx: /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/ },
         openProjectWeight: { type: String, optional: true, regEx: OPENPROJECT_WEIGHT_PATTERN },
         openProjectHref: { type: String, optional: true, regEx: /^\/api\/v3\/(?:users|groups|placeholder_users|versions|custom_options|custom_field_items)\/[1-9]\d{0,15}$/ },
         name: {

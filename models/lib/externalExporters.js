@@ -1,4 +1,4 @@
-import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight } from './openProjectVersions.js';
+import { isOpenProjectPrincipalPath, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent } from './openProjectVersions.js';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters';
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
@@ -234,8 +234,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
           const hideReference = isOpenProjectPrincipalPath(href) && (Boolean(anonymized) || !want('people'));
           hiddenPrincipal ||= hideReference;
           const weight = openProjectChoiceWeight(href, option?.openProjectWeight);
+          const parent = openProjectChoiceParent(href, option?.openProjectParentHref);
           return { title: option?.name ?? id, ...(href && !hideReference ? { href } : {}),
-            ...(weight !== undefined ? { weight } : {}) };
+            ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
         });
         customFields[name] = multi ? links.map(link => link.title) : value;
         if (hiddenPrincipal) openProjectHiddenPrincipalFields.push(name);

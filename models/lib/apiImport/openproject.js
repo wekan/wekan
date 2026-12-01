@@ -1,4 +1,4 @@
-import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -11,7 +11,7 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function readSelectedCustomFieldWeights(get, workPackages) {
+async function readSelectedCustomFieldItems(get, workPackages) {
   const paths = new Set();
   for (const workPackage of workPackages) {
     for (const [key, value] of Object.entries(workPackage._links || {})) {
@@ -30,9 +30,11 @@ async function readSelectedCustomFieldWeights(get, workPackages) {
       try {
         const item = await get(path);
         if (openProjectChoicePath(item?._links?.self?.href) !== path) return undefined;
-        if (item.weight === null) return null;
         const weight = openProjectChoiceWeight(path, item.weight);
-        if (weight !== undefined) return { weight, _links: { self: { href: path } } };
+        if (weight === undefined && item.weight !== null) return undefined;
+        const parent = openProjectChoiceParent(path, item._links?.parent?.href);
+        if (weight === undefined && !parent) return null;
+        return { weight: weight ?? null, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
       }
@@ -280,7 +282,7 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const weights = includeCustomFields ? await readSelectedCustomFieldWeights(get, elements) : null;
+  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldItems(get, elements) : null;
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
@@ -302,13 +304,13 @@ export async function fetch(credentials, id, request, fields) {
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
-    ...(weights?.unavailable ? { customFieldWeightsUnavailable: weights.unavailable } : {}),
+    ...(customFieldItems?.unavailable ? { customFieldWeightsUnavailable: customFieldItems.unavailable } : {}),
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
       .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
-    ...(weights?.items.length ? { customFieldItems: weights.items } : {}),
+    ...(customFieldItems?.items.length ? { customFieldItems: customFieldItems.items } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),
   } };

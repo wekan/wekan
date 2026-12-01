@@ -3,7 +3,7 @@ import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight } from './openProjectVersions.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -547,12 +547,14 @@ export function parseOpenProject(data) {
     const path = openProjectSchemaPath(wp._links?.schema);
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
   };
-  const hierarchyWeights = new Map(embeddedElements(data, 'customFieldItems').map(item =>
-    [openProjectChoicePath(item?._links?.self?.href), item?.weight]));
+  const hierarchyItems = new Map(embeddedElements(data, 'customFieldItems').map(item =>
+    [openProjectChoicePath(item?._links?.self?.href), item]));
   const choiceReference = link => {
     const href = openProjectChoicePath(link?.href);
-    const weight = openProjectChoiceWeight(href, hierarchyWeights.get(href));
-    return { title: halTitle(link), href, ...(weight !== undefined ? { weight } : {}) };
+    const item = hierarchyItems.get(href);
+    const weight = openProjectChoiceWeight(href, item?.weight);
+    const parent = openProjectChoiceParent(href, item?._links?.parent?.href);
+    return { title: halTitle(link), href, ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
   };
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
   const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));

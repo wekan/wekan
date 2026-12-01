@@ -38,4 +38,10 @@ function openProjectChoiceWeight(href, value) {
     typeof value === 'string' && OPENPROJECT_WEIGHT_PATTERN.test(value) ? value : undefined;
 }
 
-module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight };
+function openProjectChoiceParent(href, value) {
+  const parent = openProjectChoicePath(value);
+  return href?.startsWith('/api/v3/custom_field_items/') &&
+    parent?.startsWith('/api/v3/custom_field_items/') && parent !== href ? parent : undefined;
+}
+
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent };
