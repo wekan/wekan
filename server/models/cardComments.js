@@ -11,7 +11,7 @@ import {
 } from '/server/lib/apiResponseHelpers';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
-import CardComments, { assertCanMutateComment } from '/models/cardComments';
+import CardComments, { assertCanMutateComment, resolveParentId } from '/models/cardComments';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import { tripCanary } from '/server/lib/canary';
 import { allowIsBoardMemberCommentOnly } from '/server/lib/utils';
@@ -122,6 +122,9 @@ WebApp.handlers.get('/api/boards/:boardId/cards/:cardId/comments', async functio
         _id: doc._id,
         comment: doc.text,
         authorId: doc.userId,
+        createdAt: doc.createdAt ?? null,
+        modifiedAt: doc.modifiedAt ?? null,
+        parentId: doc.parentId ?? '',
       })),
     });
   } catch (error) {
@@ -203,11 +206,36 @@ WebApp.handlers.post('/api/boards/:boardId/cards/:cardId/comments', async functi
       return;
     }
 
+    const requestedParentId = req.body.parentId;
+    if (requestedParentId !== undefined && typeof requestedParentId !== 'string') {
+      sendJsonResult(res, { code: 400, data: { error: 'parentId must be a string' } });
+      return;
+    }
+    let parentId = '';
+    if (requestedParentId) {
+      const parent = await ReactiveCache.getCardComment({
+        _id: requestedParentId,
+        cardId: paramCardId,
+      });
+      if (parent) {
+        parentId = resolveParentId(requestedParentId, () => parent);
+      }
+      const root = parent?.parentId && await ReactiveCache.getCardComment({
+        _id: parentId,
+        cardId: paramCardId,
+      });
+      if (!parent || (parent.parentId && (!root || root.parentId))) {
+        sendJsonResult(res, { code: 404, data: { error: 'Parent comment not found' } });
+        return;
+      }
+    }
+
     const id = await CardComments.direct.insertAsync({
       userId: req.userId,
       text: validation.comment,
       cardId: paramCardId,
       boardId: paramBoardId,
+      ...(parentId ? { parentId } : {}),
     });
 
     sendJsonResult(res, {

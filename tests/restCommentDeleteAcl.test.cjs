@@ -94,7 +94,7 @@ test('negative: board membership alone is no longer the only check', () => {
 test('the rule is exported, so REST and DDP cannot enforce different things', () => {
   assert.ok(/export async function assertCanMutateComment\(userId, doc\)/.test(modelComments));
   assert.ok(
-    /import CardComments, \{ assertCanMutateComment \} from '\/models\/cardComments'/.test(restComments),
+    /import CardComments, \{ assertCanMutateComment, resolveParentId \} from '\/models\/cardComments'/.test(restComments),
     'the REST file imports that exact function',
   );
 });
