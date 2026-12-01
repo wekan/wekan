@@ -239,3 +239,42 @@ test('Jira voter sync maps only unambiguous active members', async () => {
   assert.deepEqual(jiraSyncVoterMembers([{ name: 'bob' }, { accountId: 'cloud-id', emailAddress: 'ALICE@example.test' }],
     members, users, true), ['a']);
 });
+
+test('Jira Cloud history follows complete pages only for unrestricted issues in scope', async () => {
+  const { readJiraCloudIssueHistories } = await import('../models/lib/apiImport/jira.js');
+  const issues = [{ key: 'DEMO-1', fields: { security: null } }, { key: 'DEMO-2', fields: { security: { id: '1' } } }];
+  const paths = [];
+  const result = await readJiraCloudIssueHistories(async path => {
+    paths.push(path);
+    const startAt = Number(new URL(path, 'https://example.test').searchParams.get('startAt'));
+    return { startAt, total: 2, values: [{ id: String(startAt + 1) }] };
+  }, 'DEMO', issues);
+  assert.deepEqual(paths, [
+    '/rest/api/3/issue/DEMO-1/changelog?startAt=0&maxResults=100',
+    '/rest/api/3/issue/DEMO-1/changelog?startAt=1&maxResults=100',
+  ]);
+  assert.deepEqual(result[0].changelog.histories, [{ id: '1' }, { id: '2' }]);
+  assert.equal(result[1].changelog, undefined);
+  await assert.rejects(readJiraCloudIssueHistories(() => assert.fail('Made request'), 'DEMO',
+    [issues[0], { key: 'OTHER-1' }]), /Unexpected Jira history/);
+  const unavailable = await readJiraCloudIssueHistories(async () => { throw Object.assign(new Error('Forbidden'), { status: 403 }); }, 'DEMO', issues);
+  assert.equal(unavailable[0].changelog, undefined);
+});
+
+test('Jira API import includes complete history when Comments is selected', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const event = { id: '32', items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
+  for (const cloud of [true, false]) {
+    const credentials = { url: cloud ? 'https://demo.atlassian.net' : 'https://jira.example.test', username: 'admin', token: 'test' };
+    const result = await fetch(credentials, 'DEMO', async url => {
+      const { pathname, searchParams } = new URL(url);
+      if (pathname.endsWith('/changelog')) return { startAt: 0, total: 1, values: [event] };
+      const issue = { key: 'DEMO-1', fields: { security: null } };
+      if (cloud) return { issues: [issue], isLast: true };
+      assert.equal(searchParams.get('expand'), 'names,schema,changelog');
+      issue.changelog = { startAt: 0, total: 1, histories: [event] };
+      return { issues: [issue], startAt: 0, total: 1 };
+    }, ['comments']);
+    assert.deepEqual(result.issues[0].changelog.histories, [event]);
+  }
+});

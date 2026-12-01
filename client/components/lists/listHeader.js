@@ -944,6 +944,7 @@ const syncFieldLabel = field => ({ timeEntries: 'time-entries', dueDate: 'due-da
 const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_SCHEDULE_FLAGS, openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
 function syncFieldText(field) {
   if (field === 'jiraVotes') return JIRA_VOTES_FIELD;
+  if (field === 'jiraHistory') return `Jira · ${TAPi18n.__('history')}`;
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
   return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
 }

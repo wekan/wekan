@@ -11,6 +11,7 @@ let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectR
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
 let jiraVoteCount;
 let jiraVoters;
+let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
@@ -388,6 +389,14 @@ test.beforeAll(async () => {
       return;
     }
     const project = url.searchParams.get('jql')?.replace('project=', '');
+    if (project === 'HISTORY' && jiraHistoryFixture) {
+      const expand = url.searchParams.get('expand');
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        startAt: 0, total: 1, issues: [{ key: 'HISTORY-1', fields: { summary: 'History issue', security: null },
+          ...(expand === 'changelog' ? { changelog: jiraHistoryFixture } : {}) }],
+      }));
+      return;
+    }
     if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
@@ -1157,6 +1166,41 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
       db.deleteMany('importSyncCredentials', { _id: { $in: boardIds } });
       db.cleanup({ boardIds });
     }
+  }
+});
+
+test('Jira List Sync displays history and retains the last complete snapshot', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const event = { id: '32', created: '2026-12-01T10:00:00+0200', author: { displayName: 'Alex' },
+    items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] };
+  jiraHistoryFixture = { startAt: 0, total: 1, histories: [event] };
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'HISTORY',
+      token: 'fixture', fields: ['title', 'jiraHistory'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="jiraHistory"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraHistoryUpdated: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: 'HISTORY-1' });
+    expect(card().jiraIssueHistory).toEqual([{ id: '32', created: '2026-12-01T08:00:00.000Z',
+      author: 'Alex', changes: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] }]);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraHistoryUpdated: 0 });
+    jiraHistoryFixture = { startAt: 0, total: 2, histories: [] };
+    await call(page, 'syncListNow', listId);
+    expect(card().jiraIssueHistory).toHaveLength(1);
+    await page.evaluate(() => Popup.close());
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card()._id}`);
+    const history = page.locator('.jira-source-history');
+    await history.locator('summary').click();
+    await expect(history).toContainText('Alex');
+    await expect(history).toContainText('To Do → Done');
+    jiraHistoryFixture = { startAt: 0, total: 0, histories: [] };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraHistoryUpdated: 1 });
+    await expect(history).toHaveCount(0);
+  } finally {
+    jiraHistoryFixture = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });
 

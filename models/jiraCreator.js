@@ -1,3 +1,4 @@
+import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
 import { jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedImages } from './lib/jiraWikiMarkup';
@@ -65,6 +66,7 @@ export class JiraCreator {
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
+    this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
     this.members = membersMappingFor(data, () => Meteor.userId());
     // Imported names are data, including names such as "constructor".
     this.lists = Object.create(null);
@@ -268,6 +270,12 @@ export class JiraCreator {
         const voters = [...new Set(extra.voters.filter(key => Object.hasOwn(this.members, key))
           .map(key => this.members[key]))];
         if (voters.length) cardToCreate.vote = { question: JIRA_VOTES_FIELD, positive: voters, public: true, end: this._now() };
+      }
+      if (this.includeIssueHistory) {
+        const history = jiraIssueHistory(issue);
+        if (history?.length) {
+          cardToCreate.jiraIssueHistory = this.includeVoters ? history : history.map(({ author, ...event }) => event);
+        }
       }
       const time = jiraTimeTracking(fields);
       const { card: scrum } = jiraScrumMetadata(fields);

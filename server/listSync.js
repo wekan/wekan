@@ -542,6 +542,31 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'OpenProject time entries did not finish; the next Sync tries again.']);
     }
+    if (source.type === 'jira' && source.fields?.includes('jiraHistory')) {
+      steps.push(['jiraHistoryUpdated', async () => {
+        const histories = new Map(parsed.tasks.filter(task => Array.isArray(task.jiraHistory))
+          .map(task => [task.externalId, task.jiraHistory]));
+        if (!histories.size) return 0;
+        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
+          syncSourceType: 'jira', archived: false, deletedAt: null };
+        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...histories.keys()] } }, {
+          fields: { syncExternalId: 1, jiraIssueHistory: 1 },
+        }).fetchAsync();
+        const { isDeepStrictEqual } = require('node:util');
+        let updated = 0;
+        for (const card of cards) {
+          const history = histories.get(card.syncExternalId);
+          if (isDeepStrictEqual(history, card.jiraIssueHistory || [])) continue;
+          await assertCurrent();
+          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
+            history.length ? { $set: { jiraIssueHistory: history } } : { $unset: { jiraIssueHistory: '' } },
+            SYNC_TEXT_WRITE_OPTIONS);
+          if (!modified) throw new Error('The synced card moved.');
+          updated += 1;
+        }
+        return updated;
+      }, 'Jira history did not finish; the next Sync tries again.']);
+    }
     if (jiraVoterSnapshots?.size) {
       steps.push(['jiraVotersUpdated', async () => {
         const members = (await Boards.findOneAsync(list.boardId))?.members || [];

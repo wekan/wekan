@@ -1,4 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
@@ -1402,7 +1403,9 @@ export function parseJira(data) {
     const reporter = fields.reporter;
     const parentKey = fields.parent?.key;
     const time = jiraTimeTracking(fields);
+    const history = jiraIssueHistory(issue);
     return {
+      ...(history !== undefined ? { jiraHistory: history } : {}),
       ...(time.spent !== undefined ? { spentTime: time.spent } : {}),
       externalId: issue.key,
       ...(Array.isArray(issue.syncComments) ? { comments: issue.syncComments.map(comment => {

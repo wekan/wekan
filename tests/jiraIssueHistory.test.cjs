@@ -1,0 +1,47 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+test('Jira history keeps source events and old and new values separate', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const issue = { key: 'PROJ-1', changelog: { histories: [
+    { id: '32', created: '2026-12-01T10:00:00+0200', author: { displayName: 'Alex' }, items: [
+      { field: 'status', fieldtype: 'jira', from: '1', fromString: 'Open', to: '2', toString: 'Done' },
+      { field: 'assignee', from: null, toString: 'Alex' },
+      { field: 'invalid data', fromString: { html: 'untrusted' }, to: null },
+    ] },
+    { id: '32', items: [{ field: 'duplicate' }] },
+    { id: 'bad', items: [{ field: 'unusable' }] },
+  ] } };
+  assert.deepEqual(parseJira({ issues: [issue] }).tasks[0].jiraHistory, [{
+    id: '32', created: '2026-12-01T08:00:00.000Z', author: 'Alex', changes: [
+      { field: 'status', fieldtype: 'jira', from: '1', fromString: 'Open', to: '2', toString: 'Done' },
+      { field: 'assignee', from: null, toString: 'Alex' },
+      { field: 'invalid data', to: null },
+    ],
+  }]);
+  assert.equal(parseJira([{ key: 'PROJ-2' }]).tasks[0].jiraHistory, undefined);
+});
+
+test('Jira history survives a structured Jira JSON round trip', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const history = [{ id: '32', created: '2026-12-01T08:00:00.000Z', author: 'Alex',
+    changes: [{ field: 'status', fromString: 'Open', toString: 'Done' }, { field: 'labels', from: null, to: 'new' }] }];
+  const output = formatters.jira({ board: { title: 'Board' }, items: [{ cardId: 'card', title: 'Card', jiraIssueHistory: history }] });
+  assert.deepEqual(output.issues[0].changelog.histories[0].author, { displayName: 'Alex' });
+  assert.deepEqual(parseJira(output).tasks[0].jiraHistory, history);
+});
+
+test('scoped Jira conversion retains history and respects the People selection', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const input = { issues: [{ key: 'PROJ-1', fields: { summary: 'Issue' }, changelog: { histories: [
+    { id: '32', author: { displayName: 'Alex' }, items: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] },
+  ] } }] };
+  const full = scopedExternalDocument(input);
+  const omitPeople = scopedExternalDocument(input, { includePeople: false });
+  assert.equal(full.cards[0].jiraIssueHistory[0].author, 'Alex');
+  assert.deepEqual(omitPeople.cards[0].jiraIssueHistory,
+    [{ id: '32', changes: [{ field: 'status', fromString: 'To Do', toString: 'Done' }] }]);
+});

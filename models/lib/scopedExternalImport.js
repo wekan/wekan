@@ -194,6 +194,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       members: [...new Set(assignees.map(resolve).filter(Boolean))],
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
       scrum: task.scrum,
+      ...(jira && task.jiraHistory?.length ? {
+        jiraIssueHistory: includePeople ? task.jiraHistory : task.jiraHistory.map(({ author, ...event }) => event),
+      } : {}),
     });
     for (const attachment of task.attachments || []) attachments.push({ ...attachment, cardId });
     for (const comment of task.comments || []) {

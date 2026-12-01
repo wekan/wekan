@@ -48,6 +48,13 @@ every 15 minutes, fetches each synced list's current items
 - an external item that disappeared is **archived**, never deleted - "old
   entries are at list history", per the request this implements.
 
+For Jira, select **Jira · History** to mirror the history of unrestricted
+issues. The card displays source events under **Jira · History**. WeKan's
+undo history continues to record changes made in WeKan. Jira Cloud history
+is paginated. Data Center Sync uses complete expanded changelogs, and an
+incomplete response leaves the last stored history in place. Jira import and
+JSON export include source history with **Comments** selected.
+
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual
 changes and preserves other labels already in Jira. Disabling and

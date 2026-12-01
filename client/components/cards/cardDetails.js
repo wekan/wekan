@@ -1255,6 +1255,18 @@ function isCardSectionOpen(section) {
   return state === undefined ? true : state;
 }
 
+Template.jiraSourceHistory.helpers({
+  jiraHistoryHasValues(change) {
+    return ['fromString', 'from', 'toString', 'to'].some(key => change[key] !== undefined);
+  },
+  jiraHistoryFrom(change) {
+    return change.fromString ?? change.from ?? '—';
+  },
+  jiraHistoryTo(change) {
+    return change.toString ?? change.to ?? '—';
+  },
+});
+
 Template.registerHelper('isSectionOpen', isCardSectionOpen);
 
 // "Attachments (3)" - the count the heading carried before it became a section,

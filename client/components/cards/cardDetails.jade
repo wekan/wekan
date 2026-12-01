@@ -225,6 +225,8 @@ template(name="cardDetails")
         gated nothing; Board Settings / Card now has its row and this is what
         the row hides.
       if currentBoard.allowsActivities
+        if jiraIssueHistory.length
+          +jiraSourceHistory(this)
         if currentUser.isBoardAdmin
           //- OUTSIDE .activity-title, which is `display: flex`: a rule inside it
             becomes a flex item and renders as a short line beside the heading
@@ -245,6 +247,23 @@ template(name="cardDetails")
                 +activities(card=this mode="linkedboard")
               else
                 +activities(card=this mode="card")
+
+template(name="jiraSourceHistory")
+  details.jira-source-history
+    summary Jira · {{_ 'history'}}
+    ol
+      each event in jiraIssueHistory
+        li
+          if event.created
+            time(datetime=event.created) {{displayDate event.created 'LLL'}}
+          if event.author
+            span.jira-source-history-author  {{event.author}}
+          ul
+            each change in event.changes
+              li
+                strong {{change.field}}
+                if jiraHistoryHasValues change
+                  span  {{jiraHistoryFrom change}} → {{jiraHistoryTo change}}
 
 template(name="cardFieldSectionLabels")
   +cardSectionHeader(section="labels" icon="fa-tag" label="labels")

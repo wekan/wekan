@@ -46,6 +46,7 @@ export const NOT_COPIED = {
   syncDependencyKeys: 'external sync bookkeeping',
   syncMsTodoPreviousStatus: 'external sync bookkeeping',
   syncArchivedFromSourceAt: 'external sync bookkeeping',
+  jiraIssueHistory: 'read-only Jira source history created through Jira import',
   jiraSyncedVoterIds: 'read-only board member IDs mapped from a Jira voter snapshot',
   openProjectTimeEntries: 'read-only data fetched with the configured OpenProject credentials',
   openProjectTimeEntriesOmitted: 'count for time entries fetched with the configured OpenProject credentials',

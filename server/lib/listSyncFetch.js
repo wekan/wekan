@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { readOpenProjectPlanning, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
 import * as googletasksClient from '/models/lib/apiImport/googletasks';
@@ -223,7 +223,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.releases) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
-  if (planning.comments || planning.voterIdentities) fields.push('security');
+  if (planning.comments || planning.voterIdentities || planning.history) fields.push('security');
   if (planning.votes) fields.push('votes');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -273,6 +273,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   const cloud = isJiraCloud(base);
   const labels = fields.includes('labels');
   const voterIdentities = fields.includes('jiraVoterIdentities');
+  const history = fields.includes('jiraHistory');
   const apiVersion = cloud ? 3 : 2;
   const get = async path => (await fetchJson(base + path, headers)).body;
   const complete = async result => {
@@ -283,11 +284,14 @@ export async function fetchJiraIssues(syncSource, credential) {
     const withComments = comments
       ? await readJiraSyncComments(get, apiVersion, syncSource.projectKey, result, syncSource.writeBack === true)
       : result;
-    return voterIdentities
-      ? { ...withComments, jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) }
+    const withHistory = history && cloud
+      ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
+    return voterIdentities
+      ? { ...withHistory, jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) }
+      : withHistory;
   };
-  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities,
+  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
     subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
@@ -295,11 +299,11 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
+  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
-    const { body } = await fetchJson(`${url}&startAt=${issues.length}${selectedFields}`, headers);
+    const { body } = await fetchJson(`${url}&startAt=${issues.length}${selectedFields}${history ? '&expand=changelog' : ''}`, headers);
     if (!body || !Array.isArray(body.issues) || !Number.isSafeInteger(body.total) || body.total < 0 || body.startAt !== issues.length) throw new Error('Invalid Jira pagination');
     if (total !== undefined && total !== body.total) throw new Error('Jira results changed during pagination; retry sync');
     total = body.total;
@@ -310,7 +314,8 @@ export async function fetchJiraIssues(syncSource, credential) {
     // Jira Server/Data Center returns every navigable field, the Sprint field
     // and fixVersions included; the field list names which one is the Sprint.
     if (issues.length === total) {
-      return complete({ ...body, startAt: 0, issues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) });
+      const completeIssues = history ? completeJiraDataCenterHistories(issues) : issues;
+      return complete({ ...body, startAt: 0, issues: completeIssues, ...(planning.sprintField ? { schema: sprintSchema(planning.sprintField) } : {}) });
     }
   }
   throw new Error('Sync pagination did not finish');

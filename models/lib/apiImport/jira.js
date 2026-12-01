@@ -51,6 +51,45 @@ async function issueRecords(get, path, key, options = '') {
   throw new Error('Jira issue detail pagination did not finish');
 }
 
+// Cloud has a dedicated paginated endpoint. Validate scope before making
+// per-issue requests and keep unavailable history distinct from an empty list.
+export async function readJiraCloudIssueHistories(get, projectKey, issues) {
+  const match = typeof projectKey === 'string' && /^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey);
+  const prefix = match && projectKey.toUpperCase() + '-';
+  const keys = new Set();
+  for (const issue of issues) {
+    const key = typeof issue?.key === 'string' ? issue.key.toUpperCase() : '';
+    if (!prefix || !key.startsWith(prefix) || !/^[1-9]\d*$/.test(key.slice(prefix.length)) || keys.has(key)) {
+      throw new Error('Unexpected Jira history source issue');
+    }
+    keys.add(key);
+  }
+
+  const result = [];
+  for (const issue of issues) {
+    if (issue.fields?.security !== null) {
+      result.push(issue);
+      continue;
+    }
+    try {
+      const { values: histories } = await issueRecords(get, `/rest/api/3/issue/${issue.key}/changelog`, 'values');
+      result.push({ ...issue, changelog: { histories } });
+    } catch (error) {
+      if (![403, 404].includes(error.status)) throw error;
+      result.push(issue);
+    }
+  }
+  return result;
+}
+
+export function completeJiraDataCenterHistories(issues) {
+  return issues.map(issue => {
+    const { changelog, ...row } = issue;
+    return issue.fields?.security === null && Array.isArray(changelog?.histories) &&
+      changelog.startAt === 0 && changelog.total === changelog.histories.length ? issue : row;
+  });
+}
+
 async function readJiraServiceRequestComments(get, issueKey) {
   const path = `/rest/servicedeskapi/request/${issueKey}/comment`;
   const comments = [];
@@ -124,7 +163,8 @@ export async function readJiraSyncComments(get, version, projectKey, result, exp
   return { ...result, issues, commentProjectType: project.projectTypeKey };
 }
 
-async function completeIssueRecords({ issues, names, schema }, get, cloud, fields) {
+async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
+  const includeHistory = fields?.includes('comments');
   const includeComments = !fields?.length || fields.includes('comments');
   const includeWatchers = !fields?.length || fields.includes('people');
   const includeLinks = !fields?.length || fields.includes('description');
@@ -160,7 +200,10 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
       if (Array.isArray(result)) issue.remotelinks = result;
     }
   }
-  return { issues, names, schema };
+  const historyIssues = includeHistory
+    ? cloud ? await readJiraCloudIssueHistories(get, projectKey, issues) : completeJiraDataCenterHistories(issues)
+    : issues;
+  return { issues: historyIssues, names, schema };
 }
 
 async function readOptionalIssueDetail(get, path) {
@@ -178,7 +221,7 @@ export async function fetch(credentials, id, request, fields) {
   const tokens = new Set();
   const ids = new Set();
   const query = new URLSearchParams({ jql: `project = "${id}" ORDER BY key ASC`, maxResults: '100',
-    fields: '*all', expand: 'names,schema' });
+    fields: '*all', expand: !cloud && fields?.includes('comments') ? 'names,schema,changelog' : 'names,schema' });
   const path = cloud ? '/rest/api/3/search/jql' : '/rest/api/2/search';
   let total, names, schema;
   for (let page = 0; page < MAX_PAGES; page += 1) {
@@ -201,11 +244,11 @@ export async function fetch(credentials, id, request, fields) {
       if (issues.length > MAX_ISSUES) throw new Error('Jira issue limit exceeded');
     }
     if (!cloud) {
-      if (issues.length === total) return completeIssueRecords({ issues, names, schema }, get, cloud, fields);
+      if (issues.length === total) return completeIssueRecords({ issues, names, schema }, get, cloud, fields, id);
       if (issues.length > total || !response.issues.length) throw new Error('Incomplete Jira issue pagination');
       continue;
     }
-    if (response.isLast === true) return completeIssueRecords({ issues, names, schema }, get, cloud, fields);
+    if (response.isLast === true) return completeIssueRecords({ issues, names, schema }, get, cloud, fields, id);
     const token = response.nextPageToken;
     if (typeof token !== 'string' || !token || token.length > 10000 || tokens.has(token)) {
       throw new Error('Incomplete or repeating Jira Cloud pagination');

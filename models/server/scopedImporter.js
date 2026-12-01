@@ -354,6 +354,8 @@ class ScopedImporter {
         members: [],
         assignees: [],
         ...this._externalScrumFields(card),
+        ...(this._externalSource === 'jira' && this.hasField('comments') && card.jiraIssueHistory?.length
+          ? { jiraIssueHistory: card.jiraIssueHistory } : {}),
       };
       if (toCreate.archived) toCreate.archivedAt = this._now();
       if (this._externalSource && CARD_COLORS.includes(card.color)) toCreate.color = card.color;
