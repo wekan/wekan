@@ -537,7 +537,8 @@ test('OpenProject board JSON preserves planning records with no work package ass
 });
 
 
-test('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage }) => {
+const westernTimeZoneTest = test.extend({ timezoneId: 'America/Los_Angeles' });
+westernTimeZoneTest('OpenProject import resolves custom fields with the same display name', async ({ request, user, loggedInPage }) => {
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
   const auditNotes = '**Reviewed**\n\n- First check\n- Second check';
@@ -653,6 +654,25 @@ test('OpenProject import resolves custom fields with the same display name', asy
     await expect(picker.locator('.js-card-customfield-dropdown-multi-item')).toHaveText([
       'Doe, Jane (#1)', 'Doe, Jane (#2)',
     ]);
+
+    await openBoard(loggedInPage, boardId, board.slug);
+    const dateCard = db.findOne('cards', { boardId, title: 'Date schema' });
+    await new BoardPage(loggedInPage).clickCard(dateCard.listId, dateCard.title);
+    await cardPage.waitForOpen();
+    const dateField = cardPage.root.locator('.card-details-item-customfield').filter({ hasText: 'Review example (customField8)' });
+    await expect(dateField.locator('time')).toHaveAttribute('datetime', '2028-02-29');
+    await dateField.locator('.js-edit-date').click();
+    const editor = loggedInPage.locator('.custom-field-date-editor');
+    await expect(editor.locator('[name="date"]')).toHaveValue('2028-02-29');
+    await expect(editor.locator('[name="time"]')).toHaveCount(0);
+    await editor.locator('.js-calendar-next').click();
+    await editor.locator('.js-calendar-day[data-date="2028-03-01"]').click();
+    await editor.locator('button[type="submit"]').click();
+    await expect.poll(() => db.getCard(dateCard._id).customFields[0].value).toBe('2028-03-01T00:00:00.000Z');
+    const updatedDates = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+    expect(updatedDates.status()).toBe(200);
+    expect((await updatedDates.json())._embedded.elements.find(item => item.subject === 'Date schema')[dayKey])
+      .toBe('2028-03-01');
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });
     db.cleanup({ boardIds: [boardId] });

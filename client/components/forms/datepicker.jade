@@ -16,9 +16,10 @@ template(name="editDateForm")
       .fields
         .left
           +calendarDateInput(inputId="date" inputName="date" fieldClass="js-date-field" value=showDate inline=true)
-        .right
-          label {{_ 'time'}}
-          +calendarTimeInput(inputId="time" inputName="time" fieldClass="js-time-field" value=showTime defaultTime=datePicker.defaultTime)
+        unless datePicker.dateOnly
+          .right
+            label {{_ 'time'}}
+            +calendarTimeInput(inputId="time" inputName="time" fieldClass="js-time-field" value=showTime defaultTime=datePicker.defaultTime)
         if customFieldControls
           .custom-field-date-copy
             +customFieldCopyButton(value=customFieldCopyValue)

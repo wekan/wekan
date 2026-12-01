@@ -76,7 +76,7 @@ test('the window is wide enough for the dates WeKan really holds', () => {
 
 test('the refusal happens on submit, before the date is stored', () => {
   const check = src.indexOf('MIN_PLAUSIBLE_YEAR ||');
-  const store = src.indexOf('datePicker.storeDate(newCompleteDate, datePicker.card)');
+  const store = src.indexOf('datePicker.storeDate(');
   assert.ok(check !== -1 && store !== -1 && check < store,
     'a year that cannot be right must never reach storeDate');
   assert.ok(/datePicker\.error\.set\('invalid-year'\)/.test(src),

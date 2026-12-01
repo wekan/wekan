@@ -42,6 +42,7 @@ function formatDate(date) {
 export function setupDatePicker(tpl, {
   defaultTime = '1970-01-01 08:00:00',
   initialDate,
+  dateOnly = false,
   storeDate,
   deleteDate,
 } = {}) {
@@ -51,6 +52,7 @@ export function setupDatePicker(tpl, {
     card,
     date: new ReactiveVar(initialDate && isValidDate(new Date(initialDate)) ? new Date(initialDate) : new Date('invalid')),
     defaultTime,
+    dateOnly,
     storeDate,
     deleteDate,
   };
@@ -202,7 +204,7 @@ export function datePickerEvents() {
       // alone ('13'), with am/pm, etc. (#2903) - and is rejected the same
       // way a bad 'HH:mm' always was.
       const dateValue = normalizeDigits(evt.target.date.value);
-      const rawTime = normalizeDigits(evt.target.time.value);
+      const rawTime = normalizeDigits(evt.target.time?.value || '');
       let timeValue;
       if (rawTime) {
         timeValue = parseTimeInput(rawTime);
@@ -250,7 +252,8 @@ export function datePickerEvents() {
         return;
       }
 
-      await datePicker.storeDate(newCompleteDate, datePicker.card);
+      const storedDate = datePicker.dateOnly ? new Date(`${dateValue}T00:00:00.000Z`) : newCompleteDate;
+      await datePicker.storeDate(storedDate, datePicker.card);
       // FerretDB does not always wake Meteor's already-running observer for an
       // update made through the async collection path. Restart the current
       // board publication so the saved badge replaces the add-date control
