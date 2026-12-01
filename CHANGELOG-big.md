@@ -808,6 +808,15 @@ package totals. The Dates selection controls the source modification timestamp.
 **OpenProject List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8b7b60f4bb11ef1ea980ba5818f1bee1866b740c">Preserve source modification timestamps</a>. Thanks to xet7.</summary>
+
+Import and List Sync preserve the OpenProject last-updated timestamp in a
+card field. JSON export with Dates selected retains the source time,
+including its original offset and precision, after local card edits.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8c788b37f36e3147ced162e889d90fea34b4edd3">Write manual scheduling changes back</a>. Thanks to xet7.</summary>
 
 With write-back enabled, List Sync sends changes to the mapped manual
