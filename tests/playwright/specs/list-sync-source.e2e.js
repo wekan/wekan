@@ -1055,10 +1055,17 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[1]._id });
     hierarchySelection = undefined;
     hierarchyWeight = null;
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    await expect(page.locator('.sync-hierarchy-catalogs-updated')).toContainText('Custom Fields (1)');
+    const catalogPreview = (await call(page, 'previewListSync', listId)).preview;
+    expect(catalogPreview).toMatchObject({ hierarchyCatalogsUpdated: 1, updated: 0, items: [] });
+    expect(field()[0].openProjectWeight).toBe('17.75');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyFieldsRefreshed: 1, hierarchyCardsUpdated: 0 });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: field()[1]._id });
     expect(field()[0].openProjectWeight).toBeUndefined();
     expect(field()).toHaveLength(2);
+    expect((await call(page, 'previewListSync', listId)).preview.hierarchyCatalogsUpdated).toBeUndefined();
     hierarchySelection = null;
     expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
       action: 'update', fields: expect.arrayContaining(['openProjectHierarchy']),

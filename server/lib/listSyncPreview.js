@@ -120,6 +120,7 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const cardId of hierarchy?.updates || []) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'openProjectHierarchy']);
   }
+  if (hierarchy?.catalogsUpdated) summary.hierarchyCatalogsUpdated = hierarchy.catalogsUpdated;
   summary.updated = updates.size;
   summary.archived = plan.toArchive.length;
   const append = item => { summary.total++; if (summary.items.length < 100) summary.items.push(item); };

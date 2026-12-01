@@ -25,6 +25,18 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
   });
 }
 
+function hierarchyMetadataChanges(option, remote) {
+  const keys = ['openProjectWeight', 'openProjectParentHref', 'openProjectLabel', 'openProjectShort'];
+  const set = Object.fromEntries(keys
+    .filter(key => remote[key] !== undefined && remote[key] !== option[key])
+    .map(key => [key, remote[key]]));
+  const unset = {};
+  if (remote.openProjectUnweighted && option.openProjectWeight !== undefined) unset.openProjectWeight = '';
+  if (remote.openProjectUnweighted && !option.openProjectUnweighted) set.openProjectUnweighted = true;
+  if (remote.openProjectWeight !== undefined && option.openProjectUnweighted) unset.openProjectUnweighted = '';
+  return { set, unset };
+}
+
 export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent = async () => {}) {
   const current = destination.settings?.dropdownItems;
   if (destination.boardIds?.length !== 1 || !current?.length ||
@@ -32,23 +44,17 @@ export async function mergeOpenProjectHierarchyChoices(boardId, source, destinat
 
   const field = { _id: destination._id, boardIds: [boardId], type: destination.type, name: destination.name };
   const incoming = new Map(source.settings.dropdownItems.map(option => [option.openProjectHref, option]));
-  const metadataKeys = ['openProjectWeight', 'openProjectParentHref', 'openProjectLabel', 'openProjectShort'];
   for (const [index, option] of current.entries()) {
     const remote = incoming.get(option.openProjectHref);
     if (!remote) continue;
     const path = `settings.dropdownItems.${index}`;
-    const set = Object.fromEntries(metadataKeys
-      .filter(key => remote[key] !== undefined && remote[key] !== option[key])
-      .map(key => [`${path}.${key}`, remote[key]]));
-    const unset = {};
-    if (remote.openProjectUnweighted && option.openProjectWeight !== undefined) unset[`${path}.openProjectWeight`] = '';
-    if (remote.openProjectUnweighted && !option.openProjectUnweighted) set[`${path}.openProjectUnweighted`] = true;
-    if (remote.openProjectWeight !== undefined && option.openProjectUnweighted) unset[`${path}.openProjectUnweighted`] = '';
+    const { set, unset } = hierarchyMetadataChanges(option, remote);
+    const atPath = values => Object.fromEntries(Object.entries(values).map(([key, value]) => [`${path}.${key}`, value]));
     if (Object.keys(set).length || Object.keys(unset).length) {
       await assertCurrent();
       await CustomFields.direct.updateAsync({
         ...field, [`${path}._id`]: option._id, [`${path}.openProjectHref`]: option.openProjectHref,
-      }, { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) });
+      }, { ...(Object.keys(set).length ? { $set: atPath(set) } : {}), ...(Object.keys(unset).length ? { $unset: atPath(unset) } : {}) });
     }
   }
   const known = new Set(current.map(option => option.openProjectHref));
@@ -83,14 +89,23 @@ function hierarchyCardFields(current, selections, definitions) {
 
 export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan) {
   const matches = await matchingOpenProjectHierarchyFields(boardId, tasks);
+  let catalogsUpdated = 0;
   const definitions = new Map(matches.map(({ source, destination }) => {
     const dropdownItems = destination.settings.dropdownItems.slice();
     const known = new Set(dropdownItems.map(option => option.openProjectHref));
-    for (const option of source.settings.dropdownItems) {
-      if (known.has(option.openProjectHref)) continue;
-      known.add(option.openProjectHref);
-      dropdownItems.push({ ...option, _id: importedChoiceId(destination._id, option.openProjectHref) });
+    const incoming = new Map(source.settings.dropdownItems.map(option => [option.openProjectHref, option]));
+    let changed = dropdownItems.some(option => {
+      const remote = incoming.get(option.openProjectHref);
+      if (!remote) return false;
+      const { set, unset } = hierarchyMetadataChanges(option, remote);
+      return Object.keys(set).length > 0 || Object.keys(unset).length > 0;
+    });
+    for (const [href, option] of incoming) {
+      if (known.has(href)) continue;
+      changed = true;
+      dropdownItems.push({ ...option, _id: importedChoiceId(destination._id, href) });
     }
+    if (changed) catalogsUpdated++;
     return [source.name, { ...destination, settings: { ...destination.settings, dropdownItems } }];
   }));
   const byId = new Map(tasks.map(task => [String(task.externalId), task.openProjectHierarchySelections]));
@@ -102,7 +117,7 @@ export async function previewOpenProjectHierarchySelections(boardId, tasks, card
   }).map(card => card._id);
   const creations = new Set(plan.toCreate.filter(task =>
     hierarchyCardFields([], byId.get(String(task.externalId)), definitions).length).map(task => String(task.externalId)));
-  return { updates, creations };
+  return { updates, creations, catalogsUpdated };
 }
 
 export async function syncOpenProjectHierarchySelections({ list, sourceKey, tasks, definitions, assertCurrent }) {
