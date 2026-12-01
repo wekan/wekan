@@ -132,7 +132,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
   const source = { board: { name: 'Jira components', labels: ['API', 'Unassigned component', 'API'] },
     jiraProjectComponents: [
       { id: '31', name: 'API', description: 'Public API', assigneeType: 'COMPONENT_LEAD',
-        realAssigneeType: 'UNASSIGNED', isAssigneeTypeValid: false },
+        realAssigneeType: 'UNASSIGNED', isAssigneeTypeValid: false, leadDisplayName: 'API Lead', assigneeDisplayName: 'Default Lead' },
       { id: '32', name: 'Unassigned component', description: 'For future work' },
     ],
     issues: [{ key: 'COMP-1', fields: { summary: 'API issue', status: { name: 'Todo' }, components: [{ name: 'API' }] } }] };
@@ -146,7 +146,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
     expect(card.labelIds).toEqual([labels[0]._id]);
     expect(card.assignees || []).toEqual([]);
     expect(labels[0].jiraComponent).toEqual({ id: '31', description: 'Public API', assigneeType: 'COMPONENT_LEAD',
-      realAssigneeType: 'UNASSIGNED', isAssigneeTypeValid: false });
+      realAssigneeType: 'UNASSIGNED', isAssigneeTypeValid: false, leadDisplayName: 'API Lead', assigneeDisplayName: 'Default Lead' });
     await openBoard(page, boardId, db.findOne('boards', { _id: boardId }).slug);
     await page.locator('.minicard-title').filter({ hasText: 'API issue' }).click();
     await expect(page.locator('.card-details .card-label[title="API — Public API"]')).toBeVisible();

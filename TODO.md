@@ -116,8 +116,9 @@ Completed import, export and sync changes are recorded in the
     in write-back and more writable fields. Planka still needs more writable
     fields.
 - **More Jira project records**: preserve closed sprints whose history
-  cannot be reconstructed from imported issues, Jira component lead and
-  assignee account mappings, and other project-wide records.
+  cannot be reconstructed from imported issues, map Jira component lead
+  and default assignee accounts to WeKan users, and preserve other
+  project-wide records.
 - **Export to the service**: create new records in a Jira or OpenProject
   project from a WeKan board, list, or card.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
