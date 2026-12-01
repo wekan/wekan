@@ -706,6 +706,11 @@ test('OpenProject board JSON round-trips hierarchy options even when the field i
     openProjectParentHref: parent, openProjectLabel: 'Motor', openProjectShort: 'M',
   }]);
   assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
+  const empty = parseOpenProject({ ...output, _embedded: { ...output._embedded, elements: [],
+    customFieldItems: [{ label: 'Motor', short: 'M', _links: { self: { href }, parent: { href: parent } } }],
+  } });
+  assert.deepEqual(empty.tasks, []);
+  assert.deepEqual(planImportedCustomFields([{ custom_fields: {}, openProjectChoiceCatalogs: empty.openProjectChoiceCatalogs }]).fields, fields);
 });
 
 test('OpenProject resolves mixed titled and untitled hierarchy selections without shifting references', async () => {

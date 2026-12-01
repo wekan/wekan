@@ -568,7 +568,7 @@ export function parseOpenProject(data) {
     if (!Array.isArray(items) || !/^customField\d+$/.test(key)) return [];
     return [[key, items.flatMap(item => {
       const href = openProjectChoicePath(item?._links?.self?.href);
-      const choice = choiceReference({ href });
+      const choice = choiceReference({ href, title: halTitle(item?._links?.self) });
       return choice.label && choice.title ? [choice] : [];
     })]];
   }));
@@ -579,7 +579,8 @@ export function parseOpenProject(data) {
     ? schema[key].name.trim().slice(0, MAX_CUSTOM_FIELD_NAME) : key;
   const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
   const definitions = new Map();
-  for (const wp of elements) {
+  const schemaOwners = elements.length ? elements : [{}];
+  for (const wp of schemaOwners) {
     const schema = schemaFor(wp);
     for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema).filter(key => hierarchyCatalog.has(key))]) {
       const name = fieldName(schema, key);
@@ -629,6 +630,16 @@ export function parseOpenProject(data) {
     if (!projectTime.has(id)) projectTime.set(id, []);
     projectTime.get(id).push(row);
   }
+  const resolvedOpenProjectFieldName = (schema, key) => {
+    const title = fieldName(schema, key);
+    return distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
+  };
+  const catalogChoicesFor = schema => Object.fromEntries(customKeys(schema).flatMap(key => {
+    const choices = hierarchyCatalog.get(key);
+    const type = fieldTypes.get(schema[key]?.type);
+    return choices?.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
+      ? [[resolvedOpenProjectFieldName(schema, key), { type, choices }]] : [];
+  }));
   const tasks = elements.map((wp, index) => {
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
@@ -638,16 +649,8 @@ export function parseOpenProject(data) {
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
-    const resolvedFieldName = key => {
-      const title = fieldName(schema, key);
-      return distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
-    };
-    const catalogChoices = Object.fromEntries(customKeys(schema).flatMap(key => {
-      const choices = hierarchyCatalog.get(key);
-      const type = fieldType(key);
-      return choices?.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
-        ? [[resolvedFieldName(key), { type, choices }]] : [];
-    }));
+    const resolvedFieldName = key => resolvedOpenProjectFieldName(schema, key);
+    const catalogChoices = catalogChoicesFor(schema);
     const addField = (key, value, type = fieldType(key), references) => {
       if (value === undefined || value === null || value === '') return;
       const name = resolvedFieldName(key);
@@ -800,6 +803,7 @@ export function parseOpenProject(data) {
     columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks,
+    ...(!tasks.length && hierarchyCatalog.size ? { openProjectChoiceCatalogs: catalogChoicesFor(fallbackSchema) } : {}),
     warnings,
     unsupported,
     // Applied by the creator only when Scrum is part of the import selection.

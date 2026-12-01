@@ -121,7 +121,7 @@ async function main() {
 
   // The creator applies the planned fields and links.
   const creator = fs.readFileSync(path.join(__dirname, '../models/kanboardCreator.js'), 'utf8');
-  assert.match(creator, /planImportedCustomFields\(tasks\)/);
+  assert.match(creator, /planImportedCustomFields\(fieldSources\)/);
   assert.match(creator, /importedCustomFieldValues\(task, this\.customFieldPlan\)/);
   assert.match(creator, /await this\.createLinks\(tasks, cardIds\)/);
   assert.match(creator, /\$set: \{ parentId: cardIds\[parent\] \}/);

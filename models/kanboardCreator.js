@@ -229,7 +229,7 @@ export class KanboardCreator {
     const board = await ReactiveCache.getBoard(boardId);
     const firstSwimlane = Object.values(this.swimlanes)[0];
     const tasks = this._tasks(data);
-    const fieldIds = await this.createCustomFields(tasks, boardId);
+    const fieldIds = await this.createCustomFields(tasks, boardId, data.openProjectChoiceCatalogs);
     const cardIds = this.cardIds;
     for (let index = 0; index < tasks.length; index += 1) {
       const task = tasks[index];
@@ -324,8 +324,9 @@ export class KanboardCreator {
   }
 
   // One board custom field per source field name (see planImportedCustomFields).
-  async createCustomFields(tasks, boardId) {
-    const customFieldPlan = planImportedCustomFields(tasks);
+  async createCustomFields(tasks, boardId, openProjectChoiceCatalogs) {
+    const fieldSources = openProjectChoiceCatalogs ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs }] : tasks;
+    const customFieldPlan = planImportedCustomFields(fieldSources);
     this.customFieldPlan = customFieldPlan.fields;
     this.losses.push(...customFieldPlan.unsupported);
     const ids = this.customFieldIds;

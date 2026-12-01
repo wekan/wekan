@@ -632,6 +632,25 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     expect(impact.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
     expect(document._embedded.customFieldCatalogs[impactKey].map(item => item.label)).toEqual(['High (16.7)', 'Low']);
+    const withoutCards = { ...document, _embedded: { ...document._embedded, elements: [] } };
+    const emptyImport = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board: withoutCards, membersMode: 'me' },
+    });
+    expect(emptyImport.status()).toBe(200);
+    const emptyBoardId = (await emptyImport.json())._id;
+    try {
+      expect(db.find('cards', { boardId: emptyBoardId })).toEqual([]);
+      const field = db.findOne('customFields', { boardIds: emptyBoardId, name: 'Impact' });
+      expect(field.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
+      const emptyExport = await request.get(`/api/boards/${emptyBoardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
+      expect(emptyExport.status()).toBe(200);
+      const emptyDocument = await emptyExport.json();
+      expect(emptyDocument._embedded.elements).toEqual([]);
+      expect(Object.values(emptyDocument._embedded.customFieldCatalogs)[0]).toHaveLength(2);
+    } finally {
+      db.deleteMany('customFields', { boardIds: emptyBoardId });
+      db.cleanup({ boardIds: [emptyBoardId] });
+    }
     const reimport = await request.post('/api/boards/import/openproject', {
       headers: headers(user.token), data: { board: document, membersMode: 'me' },
     });
