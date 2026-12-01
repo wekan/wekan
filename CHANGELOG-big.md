@@ -1656,6 +1656,15 @@ the description, and edits on both sides remain Sync conflicts.
 **Google Tasks**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f07586f4a1b4d1706ac0293eec10902d67a726b2">Sync subtasks as cards</a>. Thanks to xet7.</summary>
+
+Select Subtasks to keep child tasks as their own cards with notes, dates,
+and a parent link. Turning off that option preserves child cards already
+synced from tasks still present in Google Tasks.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6d00304cd4874a5711de7d8cdeafaae02bc44540">Sync due dates in both directions</a>. Thanks to xet7.</summary>
 
 Select Due Date to sync the UTC calendar day, including date removals.
