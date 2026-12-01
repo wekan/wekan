@@ -1,4 +1,4 @@
-import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -33,8 +33,10 @@ async function readSelectedCustomFieldItems(get, workPackages) {
         const weight = openProjectChoiceWeight(path, item.weight);
         if (weight === undefined && item.weight !== null) return undefined;
         const parent = openProjectChoiceParent(path, item._links?.parent?.href);
-        if (weight === undefined && !parent) return null;
-        return { weight: weight ?? null, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
+        const label = openProjectChoiceText(path, item.label);
+        const short = openProjectChoiceText(path, item.short);
+        if (weight === undefined && !parent && !label && !short) return null;
+        return { weight: weight ?? null, label, short, _links: { self: { href: path }, ...(parent ? { parent: { href: parent } } : {}) } };
       } catch (error) {
         if (![403, 404].includes(error.status)) throw error;
       }

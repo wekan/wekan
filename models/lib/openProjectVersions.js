@@ -44,4 +44,9 @@ function openProjectChoiceParent(href, value) {
     parent?.startsWith('/api/v3/custom_field_items/') && parent !== href ? parent : undefined;
 }
 
-module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent };
+function openProjectChoiceText(href, value) {
+  return href?.startsWith('/api/v3/custom_field_items/') &&
+    typeof value === 'string' && value.length > 0 && value.length <= 500 ? value : undefined;
+}
+
+module.exports = { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

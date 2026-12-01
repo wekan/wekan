@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
-import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent } from './openProjectVersions.js';
+import { OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -516,13 +516,16 @@ export const formatters = {
     for (const item of all) {
       for (const name of item.openProjectHiddenPrincipalFields || []) noteLinkType(name, 'User');
       for (const [name, links] of Object.entries(item.openProjectChoiceLinks || {})) {
-        for (const { href, title, weight, parent } of links) {
+        for (const { href, title, weight, parent, label, short } of links) {
           if (href) noteLinkType(name, linkedTypes.get(href.split('/')[3]));
           const decimal = openProjectChoiceWeight(href, weight);
           const parentHref = openProjectChoiceParent(href, parent);
-          if (decimal !== undefined || parentHref) {
+          const itemLabel = openProjectChoiceText(href, label);
+          const shortCode = openProjectChoiceText(href, short);
+          if (decimal !== undefined || parentHref || itemLabel || shortCode) {
             const previous = hierarchyItems.get(href);
-            hierarchyItems.set(href, { _type: 'HierarchyItem', label: title, weight: decimal ?? previous?.weight ?? null,
+            hierarchyItems.set(href, { _type: 'HierarchyItem', label: itemLabel ?? previous?.label ?? title,
+              short: shortCode ?? previous?.short ?? null, weight: decimal ?? previous?.weight ?? null,
               _links: { self: { href }, ...previous?._links, ...(parentHref ? { parent: { href: parentHref } } : {}) } });
           }
         }

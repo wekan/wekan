@@ -1,4 +1,4 @@
-import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent } from './openProjectVersions.js';
+import { openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 'use strict';
 
 // What KanboardCreator writes for one normalized task, decided without a
@@ -354,13 +354,15 @@ export function planImportedCustomFields(tasks) {
         for (const choice of importedDropdownChoices(rawValue, choiceLinks)) {
           const key = dropdownChoiceKey(choice);
           const previous = choices.get(key);
-          choices.set(key, { ...choice, weight: choice.weight ?? previous?.weight, parent: choice.parent ?? previous?.parent });
+          choices.set(key, { ...choice, weight: choice.weight ?? previous?.weight, parent: choice.parent ?? previous?.parent,
+            label: choice.label ?? previous?.label, short: choice.short ?? previous?.short });
         }
       }
-      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight, parent }, index) => ({
+      return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
         _id: String(index + 1), name: title, ...(href ? { openProjectHref: href } : {}),
         ...(weight !== undefined ? { openProjectWeight: weight } : {}),
         ...(parent ? { openProjectParentHref: parent } : {}),
+        ...(label ? { openProjectLabel: label } : {}), ...(short ? { openProjectShort: short } : {}),
       })) } };
     }
     return { name, type: list.every(v => typeof v === 'number') ? 'number'
@@ -381,7 +383,8 @@ function importedDropdownChoices(rawValue, links) {
   return values.map((title, index) => {
     const link = Array.isArray(links) ? links[index] : undefined;
     const href = link?.title === title ? openProjectChoicePath(link.href) : undefined;
-    return { title, href, weight: openProjectChoiceWeight(href, link?.weight), parent: openProjectChoiceParent(href, link?.parent) };
+    return { title, href, weight: openProjectChoiceWeight(href, link?.weight), parent: openProjectChoiceParent(href, link?.parent),
+      label: openProjectChoiceText(href, link?.label), short: openProjectChoiceText(href, link?.short) };
   }).filter(({ title }) => typeof title === 'string' && title);
 }
 
