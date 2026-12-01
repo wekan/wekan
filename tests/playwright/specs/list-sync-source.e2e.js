@@ -12,6 +12,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraVoteCount;
 let jiraCommentPosts, failJiraCommentPost;
 let openProjectObservedVersions;
+let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
@@ -176,7 +177,7 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       const links = { _links: { project: { href: '/api/v3/projects/10' },
         ...(openProjectObservedVersions === undefined ? {} : { observedInVersions: openProjectObservedVersions }) } };
-      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links }] } }));
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
     if (url.pathname === '/rest/api/2/issue/901') {
@@ -709,6 +710,34 @@ test('OpenProject List Sync mirrors visible time entries on the card', async ({ 
     expect(denied).toBe('not-authorized');
   } finally {
     openProjectTimeMode = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors the two scheduling checkboxes', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const manual = db.uid('op-manual');
+  const days = db.uid('op-days');
+  db.insertOne('customFields', { _id: manual, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject manual scheduling' });
+  db.insertOne('customFields', { _id: days, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject allow non-working days' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
+      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
+    openProjectScheduleFlags = { scheduleManually: true, ignoreNonWorkingDays: false };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: true }, { _id: days, value: false }]));
+    openProjectScheduleFlags = { scheduleManually: false };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: false }, { _id: days, value: false }]));
+    expect(card().syncLastSource).toMatchObject({ scheduleManually: false, ignoreNonWorkingDays: false });
+  } finally {
+    openProjectScheduleFlags = undefined;
+    db.deleteMany('customFields', { _id: { $in: [manual, days] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

@@ -8,6 +8,21 @@ const definitions = ['original', 'remaining'].map(key => ({ _id: key, type: 'num
 const source = { type: 'jira', fields: ['originalEstimate', 'remainingEstimate'] };
 const mappings = time.syncTimeMappings(source, definitions);
 const parse = fields => time.addSyncTimeEstimates([{ externalId: 'A' }], { issues: [{ key: 'A', fields }] }, mappings)[0];
+test('OpenProject scheduling maps false as a value and keeps missing flags distinct', () => {
+  const source = { type: 'openproject', fields: ['scheduleManually', 'ignoreNonWorkingDays'] };
+  const fields = [
+    { _id: 'manual', name: 'OpenProject manual scheduling', type: 'checkbox' },
+    { _id: 'days', name: 'OpenProject allow non-working days', type: 'checkbox' },
+  ];
+  const mapped = time.syncTimeMappings(source, fields);
+  const parseFlags = flags => time.addSyncTimeEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, ...flags }] } }, mapped)[0];
+  assert.deepEqual(parseFlags({ scheduleManually: false }), { externalId: '5', scheduleManually: false });
+  assert.throws(() => parseFlags({ scheduleManually: 'false' }), /expected a boolean/);
+  assert.throws(() => time.syncTimeMappings(source, [{ ...fields[0], adminOnly: true }, fields[1]]), /board-visible/);
+  const result = time.syncValueChanges({ ignoreNonWorkingDays: false }, { customFields: [{ _id: 'manual', value: true }] }, null, mapped);
+  assert.deepEqual(time.cardSyncTimes(result, mapped), { scheduleManually: true, ignoreNonWorkingDays: false });
+});
 test('Jira vote count maps separately from a card vote and preserves zero', () => {
   const selected = { type: 'jira', fields: ['jiraVotes'] };
   const field = { _id: 'votes', name: 'Jira votes', type: 'number' };

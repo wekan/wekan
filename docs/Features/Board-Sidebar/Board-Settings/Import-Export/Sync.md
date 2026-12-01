@@ -184,6 +184,12 @@ date** or **Derived due date**. Each requires a board-visible date field with
 the matching name. Sync applies these values to those fields. Null clears the
 date and an omitted value leaves it intact.
 
+For OpenProject, select **OpenProject manual scheduling** or **OpenProject
+allow non-working days** to mirror the corresponding work package flag. Each
+selection needs one board-visible checkbox field with that name. Sync
+preserves both checked and unchecked values, and leaves the field alone when
+OpenProject omits the flag. Changes flow from OpenProject to WeKan.
+
 For OpenProject, select **Time by day** to mirror completed time entries
 visible to the Sync credential for the selected work packages. The card’s
 Time section lists the date, hours, author and note. These read-only rows

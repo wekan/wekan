@@ -84,7 +84,8 @@ function validateEstimateChange(step) {
   for (const snapshot of [step.before, step.after]) for (const [fieldId, unit] of mappings) {
     const value = snapshot?.customFields?.find(field => field._id === fieldId)?.value;
     if (value === undefined || value === null) continue;
-    const valid = unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
+    const valid = unit === 'boolean' ? typeof value === 'boolean'
+      : unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
       : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
     if (!valid) fail('invalid-sync-operation-estimate');
   }
@@ -134,8 +135,8 @@ function validateStep(step) {
         if (ids.has(id)) fail('invalid-sync-operation-estimate-mapping');
         ids.add(id);
       } else if (estimateFields.includes(key)) {
-        const date = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'date';
-        const valid = date ? isCalendarDate(value)
+        const unit = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit;
+        const valid = unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||

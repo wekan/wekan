@@ -48,7 +48,8 @@ export function validateListSyncTasks(tasks) {
     for (const field of [...MAPPED_FIELDS]) {
       const value = task[field];
       if (value == null) continue;
-      const valid = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit === 'date' ? isCalendarDate(value)
+      const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
+      const valid = unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
         : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
       if (!valid || (field === 'jiraVotes' && !Number.isSafeInteger(value))) throw new Error(`Invalid sync ${field}`);
     }

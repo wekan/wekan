@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_SCHEDULE_FLAGS } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
@@ -10,6 +10,8 @@ const TIME_FIELDS = {
 const OPENPROJECT_READ_ONLY_FIELDS = {
   ...Object.fromEntries(Object.entries(OPENPROJECT_DERIVED_DATES)
     .map(([remote, name]) => [remote, { remote, name, unit: 'date' }])),
+  ...Object.fromEntries(Object.entries(OPENPROJECT_SCHEDULE_FLAGS)
+    .map(([remote, name]) => [remote, { remote, name, unit: 'boolean' }])),
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
@@ -40,10 +42,11 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     if (readOnly && source.type !== 'openproject') invalid(`Sync ${field} requires an OpenProject source.`);
     const openProject = source.type === 'openproject'
       ? (readOnly || OPENPROJECT_TIME_FIELDS[field]) : undefined;
-    const matches = definitions.filter(definition => definition.type === (readOnly?.unit === 'date' ? 'date' : 'number') &&
+    const fieldType = { date: 'date', boolean: 'checkbox' }[readOnly?.unit] || 'number';
+    const matches = definitions.filter(definition => definition.type === fieldType &&
       (openProject ? definition.name === openProject.name : definition.settings?.jiraTimeField === spec.key));
     if (openProject && matches.length !== 1) {
-      invalid(`Sync ${field} requires exactly one OpenProject ${readOnly?.unit === 'date' ? 'date' : 'numeric'} field named "${openProject.name}" on this board.`);
+      invalid(`Sync ${field} requires exactly one OpenProject ${fieldType === 'number' ? 'numeric' : fieldType} field named "${openProject.name}" on this board.`);
     }
     if (!openProject && (source.type !== 'jira' || matches.length !== 1)) {
       invalid(`Sync ${field} requires exactly one imported Jira ${spec.key} time field on this board.`);
@@ -83,6 +86,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
       if (mapping.remote) {
         const value = packages.get(String(task.externalId))?.[mapping.remote];
         if (value === undefined) continue;
+        if (mapping.unit === 'boolean') {
+          if (typeof value !== 'boolean') invalid(`Invalid OpenProject ${mapping.remote}: expected a boolean.`);
+          result[field] = value;
+          continue;
+        }
         if (mapping.unit === 'date') {
           if (value !== null && !isCalendarDate(value)) invalid(`Invalid OpenProject ${mapping.remote}: expected a calendar date or null.`);
           result[field] = value;
@@ -115,9 +123,13 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
 }
 function cardSyncTimes(card, mappings) {
   return Object.fromEntries(Object.entries(mappings).map(([field, mapping]) => {
-    if (mapping.unit !== 'date') return [field, cardSyncEstimate(card, mapping)];
+    if (!['date', 'boolean'].includes(mapping.unit)) return [field, cardSyncEstimate(card, mapping)];
     const values = (card.customFields || []).filter(entry => entry._id === mapping.localFieldId);
     const value = values[0]?.value === '' ? null : values[0]?.value ?? null;
+    if (mapping.unit === 'boolean') {
+      if (values.length > 1 || (value !== null && typeof value !== 'boolean')) invalid(`Invalid local OpenProject ${field} checkbox.`);
+      return [field, value];
+    }
     if (values.length > 1 || (value !== null && (!(value instanceof Date) || !Number.isFinite(value.getTime())))) {
       invalid(`Invalid local OpenProject ${field} date.`);
     }
