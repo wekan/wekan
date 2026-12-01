@@ -54,7 +54,7 @@ function syncCoverage(parsed, source) {
       if (field === 'externalId' || field === 'googleTaskOrder' || field === 'plankaLabelState' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && source.type === 'jira') ||
-        (['observedVersionLabels', 'openProjectLabels'].includes(field) && source.type === 'openproject') ||
+        (['observedVersionLabels', 'openProjectLabels', 'openProjectCategoryLabels'].includes(field) && source.type === 'openproject') ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');
       const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs'].includes(field);

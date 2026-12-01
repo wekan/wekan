@@ -11,7 +11,7 @@
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX } from './jiraIssueExtras.js';
-import { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
@@ -113,10 +113,10 @@ function openProjectTimeEntries(item) {
 
 function openProjectLabelLinks(item) {
   const links = {};
-  for (const [field, prefix] of [['observedInVersions', OPENPROJECT_OBSERVED_VERSION_PREFIX], ['labels', OPENPROJECT_LABEL_PREFIX]]) {
+  for (const { remote, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
     const titles = new Set(list(item.labels).filter(label => typeof label === 'string' && label.startsWith(prefix))
       .map(label => label.slice(prefix.length).trim()).filter(Boolean));
-    if (titles.size) links[field] = [...titles].map(title => ({ title }));
+    if (titles.size) links[remote] = [...titles].map(title => ({ title }));
   }
   return links;
 }

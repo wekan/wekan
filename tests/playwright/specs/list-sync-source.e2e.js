@@ -17,7 +17,7 @@ let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
-let openProjectObservedVersions, openProjectLabels;
+let openProjectObservedVersions, openProjectLabels, openProjectCategories;
 let openProjectScheduleFlags;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -279,7 +279,8 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       const links = { _links: { project: { href: '/api/v3/projects/10' },
         ...(openProjectObservedVersions === undefined ? {} : { observedInVersions: openProjectObservedVersions }),
-        ...(openProjectLabels === undefined ? {} : { labels: openProjectLabels }) } };
+        ...(openProjectLabels === undefined ? {} : { labels: openProjectLabels }),
+        ...(openProjectCategories === undefined ? {} : { categories: openProjectCategories }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
@@ -1301,6 +1302,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates',
       token: 'fixture', fields: ['title', 'labels'] });
     openProjectObservedVersions = [{ title: 'Preview' }];
+    openProjectCategories = [{ title: 'Docs' }, { title: 'Platform' }];
     openProjectLabels = [{ title: 'Urgent', href: '/api/v3/labels/1' }];
     const preview = await call(page, 'previewListSync', listId);
     expect(preview.preview.items).toContainEqual(expect.objectContaining({ action: 'create', fields: expect.arrayContaining(['labels']) }));
@@ -1308,13 +1310,17 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 1 } });
     const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'observed-in:Preview');
     const upstream = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject label: Urgent');
-    expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id]));
+    const categoryIds = db.findOne('boards', { _id: board.boardId }).labels
+      .filter(label => label.name.startsWith('OpenProject category: ')).map(label => label._id);
+    expect(categoryIds).toHaveLength(2);
+    expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, ...categoryIds]));
     db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: local._id } });
     for (const unavailable of [undefined, [{ href: '/api/v3/versions/3' }]]) {
       openProjectObservedVersions = unavailable;
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
       expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, local._id]));
     }
+    openProjectCategories = undefined;
     openProjectObservedVersions = [];
     openProjectLabels = undefined;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
@@ -1323,8 +1329,12 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     openProjectObservedVersions = undefined;
     openProjectLabels = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(card().labelIds).toEqual(expect.arrayContaining([local._id, ...categoryIds]));
+    openProjectCategories = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
   } finally {
+    openProjectCategories = undefined;
     openProjectLabels = undefined;
     openProjectObservedVersions = undefined;
     db.deleteMany('listSyncCredentials', { listId });

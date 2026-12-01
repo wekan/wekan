@@ -3,7 +3,7 @@ import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -759,22 +759,21 @@ export function parseOpenProject(data) {
       return /^https?:\/\//i.test(href) ? { name, url: href } : { name, path: href };
     }).filter(Boolean);
 
-    const observedVersions = Array.isArray(links.observedInVersions)
-      ? links.observedInVersions.map(link => typeof link?.title === 'string' ? link.title.trim() : undefined)
-      : undefined;
-    const observedLabels = [...new Set((observedVersions || []).filter(Boolean))]
-      .map(title => `${OPENPROJECT_OBSERVED_VERSION_PREFIX}${title}`);
-    const labelTitles = Array.isArray(links.labels) ? links.labels.map(link =>
-      typeof link?.title === 'string' ? link.title.trim() : '') : undefined;
-    const sourceLabels = labelTitles?.every(Boolean)
-      ? [...new Set(labelTitles)].map(title => OPENPROJECT_LABEL_PREFIX + title) : undefined;
+    const labelCollections = {};
+    const sourceLabels = [];
+    for (const { remote, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
+      if (!Array.isArray(links[remote])) continue;
+      const titles = links[remote].map(link => typeof link?.title === 'string' ? link.title.trim() : '');
+      const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
+      sourceLabels.push(...names);
+      if (titles.every(Boolean)) labelCollections[field] = names;
+    }
     const tags = [
       halTitle(links.type),
       links.priority && halTitle(links.priority) && `priority:${halTitle(links.priority)}`,
-      halTitle(links.category),
+      ...(!labelCollections.openProjectCategoryLabels ? [halTitle(links.category)] : []),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
-      ...observedLabels,
-      ...(sourceLabels || []),
+      ...sourceLabels,
     ].filter(Boolean);
     const journal = openProjectJournal(wp);
     return {
@@ -799,8 +798,7 @@ export function parseOpenProject(data) {
       assignees: [halTitle(links.responsible)].filter(Boolean),
       requested_by: halTitle(links.author),
       tags,
-      ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
-      ...(sourceLabels ? { openProjectLabels: sourceLabels } : {}),
+      ...labelCollections,
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),

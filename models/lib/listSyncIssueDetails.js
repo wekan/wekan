@@ -1,5 +1,5 @@
 'use strict';
-const { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX } = require('./openProjectVersions');
+const { OPENPROJECT_LABEL_COLLECTIONS } = require('./openProjectVersions');
 
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // what a GitHub / GitLab / Gitea / Forgejo sync brings beyond the title and
@@ -59,11 +59,9 @@ function jiraIssueLabelNames(task) {
 
 function selectedIssueLabelNames(task, type, previous = []) {
   if (type === 'openproject') {
-    if (!task.observedVersionLabels && !task.openProjectLabels) return undefined;
-    return [
-      ...(task.observedVersionLabels || previous.filter(name => name.startsWith(OPENPROJECT_OBSERVED_VERSION_PREFIX))),
-      ...(task.openProjectLabels || previous.filter(name => name.startsWith(OPENPROJECT_LABEL_PREFIX))),
-    ];
+    if (!OPENPROJECT_LABEL_COLLECTIONS.some(({ field }) => Array.isArray(task[field]))) return undefined;
+    return OPENPROJECT_LABEL_COLLECTIONS.flatMap(({ field, prefix }) =>
+      task[field] || previous.filter(name => name.startsWith(prefix)));
   }
   if (type === 'mstodo') return task.microsoftTodoLabels;
   if (type === 'planka') return task.plankaLabels;

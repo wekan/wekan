@@ -1,6 +1,12 @@
 const OPENPROJECT_LABEL_PREFIX = 'OpenProject label: ';
 const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
 
+const OPENPROJECT_LABEL_COLLECTIONS = [
+  { remote: 'observedInVersions', field: 'observedVersionLabels', prefix: OPENPROJECT_OBSERVED_VERSION_PREFIX },
+  { remote: 'labels', field: 'openProjectLabels', prefix: OPENPROJECT_LABEL_PREFIX },
+  { remote: 'categories', field: 'openProjectCategoryLabels', prefix: 'OpenProject category: ' },
+];
+
 // An empty targetVersions array explicitly removes all assignments. A missing
 // or malformed field is different from an empty array during List Sync.
 function openProjectVersionLinks(workPackage) {
@@ -50,4 +56,4 @@ function openProjectChoiceText(href, value) {
     typeof value === 'string' && value.length > 0 && value.length <= 500 ? value : undefined;
 }
 
-module.exports = { OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+module.exports = { OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
