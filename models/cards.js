@@ -488,6 +488,8 @@ Cards.attachSchema(
     'syncLastSource.scheduleManuallyMapping': { type: String, optional: true },
     'syncLastSource.updatedAt': { type: String, optional: true },
     'syncLastSource.updatedAtMapping': { type: String, optional: true },
+    'syncLastSource.displayId': { type: String, optional: true, max: 128 },
+    'syncLastSource.displayIdMapping': { type: String, optional: true },
     'syncLastSource.duration': { type: String, optional: true },
     'syncLastSource.durationMapping': { type: String, optional: true },
     'syncLastSource.readonly': { type: Boolean, optional: true },
