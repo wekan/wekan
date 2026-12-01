@@ -213,6 +213,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       }
       if (format === 'openproject' && type === 'text' && settings?.openProjectFormattable) {
         customFieldTypes[name] = 'openProjectFormattable';
+      } else if (format === 'openproject' && type === 'text' && settings?.openProjectLink) {
+        customFieldTypes[name] = 'openProjectLink';
       }
       const multi = type === 'dropdownMultiSelect' && Array.isArray(field.value);
       if (format === 'openproject' && (type === 'dropdown' || multi)) {

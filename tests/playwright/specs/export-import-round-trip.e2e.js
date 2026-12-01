@@ -541,16 +541,18 @@ test('OpenProject import resolves custom fields with the same display name', asy
   const numeric = '/api/v3/work_packages/schemas/1-2';
   const date = '/api/v3/work_packages/schemas/1-3';
   const auditNotes = '**Reviewed**\n\n- First check\n- Second check';
+  const reviewUrl = 'https://example.test/review?check=1#notes';
   const source = { _embedded: {
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
         customField9: { name: 'Reviewers', type: '[]User' }, customField10: { name: 'Lead reviewer', type: 'User' },
-        customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' } },
+        customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' },
+        customField13: { name: 'Review link', type: 'Link' } },
       { _links: { self: { href: date } }, customField8: { name: 'Review example', type: 'Date' } },
     ],
     elements: [
       { id: 1, subject: 'Numeric schema', customField7: 3,
-        customField12: { raw: auditNotes, format: 'markdown', html: '<p>Ignored rendering</p>' }, _links: {
+        customField13: reviewUrl, customField12: { raw: auditNotes, format: 'markdown', html: '<p>Ignored rendering</p>' }, _links: {
         schema: { href: numeric }, customField11: { title: 'High (16.7)', href: '/api/v3/custom_field_items/30' },
         customField10: { title: 'Doe, Jane', href: '/api/v3/placeholder_users/1' }, customField9: [{ title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' }],
       } },
@@ -567,6 +569,8 @@ test('OpenProject import resolves custom fields with the same display name', asy
     const effort = fields.find(field => field.name === 'Review example (customField7)');
     const review = fields.find(field => field.name === 'Review example (customField8)');
     const notes = fields.find(field => field.name === 'Audit notes');
+    const reviewLink = fields.find(field => field.name === 'Review link');
+    expect(reviewLink.settings.openProjectLink).toBe(true);
     expect(notes.settings.openProjectFormattable).toBe(true);
     expect(effort.type).toBe('number');
     expect(review.type).toBe('date');
@@ -592,6 +596,9 @@ test('OpenProject import resolves custom fields with the same display name', asy
     expect(exportedCard._links[reviewersKey]).toEqual([
       { title: 'Doe, Jane', href: '/api/v3/users/1' }, { title: 'Doe, Jane', href: '/api/v3/groups/2' },
     ]);
+    const linkKey = Object.keys(schema).find(key => schema[key].name === 'Review link');
+    expect(schema[linkKey].type).toBe('Link');
+    expect(exportedCard[linkKey]).toBe(reviewUrl);
     const notesKey = Object.keys(schema).find(key => schema[key].name === 'Audit notes');
     expect(schema[notesKey].type).toBe('Formattable');
     expect(exportedCard[notesKey]).toEqual({ raw: auditNotes });

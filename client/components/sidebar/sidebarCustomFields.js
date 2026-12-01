@@ -384,6 +384,9 @@ Template.createCustomFieldPopup.events({
       if (data.type === 'text' && editing.settings?.openProjectFormattable) {
         data.settings.openProjectFormattable = true;
       }
+      if (data.type === 'text' && editing.settings?.openProjectLink) {
+        data.settings.openProjectLink = true;
+      }
       CustomFields.update(currentData._id, { $set: data });
     }
 

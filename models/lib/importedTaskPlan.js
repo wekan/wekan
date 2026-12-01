@@ -327,6 +327,9 @@ export function planImportedCustomFields(tasks) {
     if (hints.every(({ hint, rawValue }) => hint === 'openProjectFormattable' && typeof rawValue === 'string')) {
       return { name, type: 'text', settings: { openProjectFormattable: true } };
     }
+    if (hints.every(({ hint, rawValue }) => hint === 'openProjectLink' && typeof rawValue === 'string')) {
+      return { name, type: 'text', settings: { openProjectLink: true } };
+    }
     const type = hints[0].hint;
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
       hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :

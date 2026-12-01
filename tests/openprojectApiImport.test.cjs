@@ -465,3 +465,24 @@ test('OpenProject long-text custom fields round-trip as raw Markdown', async () 
   assert.equal(output._embedded.elements[0].customField2, 'Plain');
   assert.deepEqual(parseOpenProject(output).tasks[0].custom_fields, { Notes: raw, Summary: 'Plain' });
 });
+
+test('OpenProject Link fields retain their URL and schema type through JSON', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const { planImportedCustomFields } = await import('../models/lib/importedTaskPlan.js');
+  const url = 'https://example.test/review?check=1#notes';
+  const [task] = parseOpenProject({ _embedded: {
+    schemas: [{ customField1: { name: 'Review link', type: 'Link' }, customField2: { name: 'Plain URL', type: 'String' } }],
+    elements: [{ id: 1, subject: 'Task', customField1: url, customField2: url }],
+  } }).tasks;
+  assert.deepEqual(planImportedCustomFields([task]).fields, [
+    { name: 'Review link', type: 'text', settings: { openProjectLink: true } },
+    { name: 'Plain URL', type: 'text' },
+  ]);
+  const output = formatters.openproject({ items: [{ cardId: 'card', title: 'Task',
+    customFields: task.custom_fields, customFieldTypes: task.custom_field_types }] });
+  assert.equal(output._embedded.schemas[0].customField1.type, 'Link');
+  assert.equal(output._embedded.schemas[0].customField2.type, undefined);
+  assert.equal(output._embedded.elements[0].customField1, url);
+  assert.deepEqual(parseOpenProject(output).tasks[0].custom_field_types, { 'Review link': 'openProjectLink' });
+});

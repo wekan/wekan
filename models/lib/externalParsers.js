@@ -538,7 +538,7 @@ export function parseOpenProject(data) {
     if (path) schemas.set(path, schema);
     else Object.assign(fallbackSchema, schema);
   }
-  const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'],
+  const fieldTypes = new Map([['Date', 'date'], ['DateTime', 'date'], ['Formattable', 'openProjectFormattable'], ['Link', 'openProjectLink'],
     ['CustomOption', 'dropdown'], ['User', 'dropdown'], ['Version', 'dropdown'],
     ['[]CustomOption', 'dropdownMultiSelect']]);
   const schemaFor = wp => {

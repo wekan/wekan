@@ -52,6 +52,7 @@ CustomFields.attachSchema(
     },
     'settings.jiraEstimateFieldId': { type: String, optional: true, regEx: /^customfield_\d{1,20}$/ },
     'settings.jiraEstimateUnit': { type: String, optional: true, max: 80 },
+    'settings.openProjectLink': { type: Boolean, optional: true },
     'settings.openProjectFormattable': { type: Boolean, optional: true },
     'settings.currencyCode': {
       type: String,
