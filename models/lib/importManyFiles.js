@@ -28,6 +28,21 @@ export const isGeneralizedSource = source => !OWN_CREATOR_SOURCES.includes(sourc
 export const MAX_MANY_FILES = 500;
 export const MAX_MANY_BYTES = 200 * 1024 * 1024;
 
+const byteLimitReason = `more than ${MAX_MANY_BYTES / 1024 / 1024} MB in all`;
+
+export async function readBulkImportFiles(fileList) {
+  const chosen = [];
+  const skipped = [];
+  for (const file of fileList) {
+    try {
+      chosen.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+    } catch (error) {
+      skipped.push(`${file.name}: ${error?.message || 'could not read file'}`);
+    }
+  }
+  return { chosen, skipped };
+}
+
 const extensionOf = name => {
   const match = /\.([a-z0-9]+)$/i.exec(String(name || ''));
   return match ? match[1].toLowerCase() : '';
@@ -77,7 +92,7 @@ export function expandFiles(source, files) {
   let total = 0;
   const limitReason = (count, bytes) => {
     if (count > MAX_MANY_FILES) return `more than ${MAX_MANY_FILES} files`;
-    if (bytes > MAX_MANY_BYTES) return `more than ${MAX_MANY_BYTES / 1024 / 1024} MB in all`;
+    if (bytes > MAX_MANY_BYTES) return byteLimitReason;
     return '';
   };
   const take = (name, bytes) => {

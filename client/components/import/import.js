@@ -17,7 +17,7 @@ import {
 import { pruneImportDocument } from '/models/lib/importParts';
 import { importDeadlineFor } from '/models/lib/importDeadline';
 import { slimTaigaDump } from '/models/lib/taigaFormat';
-import { expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
+import { readBulkImportFiles, expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
 import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImport } from '/models/lib/importSources';
 import { TAPi18n } from '/imports/i18n';
 import TrelloImportJobs from '/models/trelloImportJobs';
@@ -498,12 +498,9 @@ Template.import.onCreated(function () {
   this.importMany = async (source, fileList) => {
     this.setError('');
     this.manyResults.set(null);
-    const chosen = [];
-    for (const file of Array.from(fileList)) {
-      chosen.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
-    }
+    const { chosen, skipped: unreadable } = await readBulkImportFiles(Array.from(fileList));
     const { files, skipped } = expandFiles(source, chosen);
-    const results = skipped.map(reason => ({ name: reason, ok: false, error: '' }));
+    const results = [...unreadable, ...skipped].map(reason => ({ name: reason, ok: false, error: '' }));
     const split = splitByProject(source);
     // One person at a time cannot be chosen for many files: their people are
     // placeholders, or all the person importing.

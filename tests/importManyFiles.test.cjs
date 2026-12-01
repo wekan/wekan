@@ -18,6 +18,14 @@ async function main() {
   const test = (name, fn) => { fn(); passed += 1; console.log('  ok -', name); };
   const file = (name, text) => ({ name, bytes: strToU8(text) });
 
+  const unreadable = { name: 'unreadable.md', arrayBuffer: async () => { throw new Error('test read failure'); } };
+  const readable = { name: 'readable.md', arrayBuffer: async () => strToU8('# Board').buffer };
+  const readResult = await many.readBulkImportFiles([unreadable, readable]);
+  test('a browser file read error leaves the remaining files available to import', () => {
+    assert.deepEqual(readResult.skipped, ['unreadable.md: test read failure']);
+    assert.deepEqual(readResult.chosen, [file('readable.md', '# Board')]);
+  });
+
   test('a .zip of exports is opened into its files; Mac and hidden entries are skipped', () => {
     const zip = zipSync({ 'a.csv': strToU8('Title\nA'), 'dir/b.csv': strToU8('Title\nB'), '__MACOSX/._a.csv': strToU8('x'), '.DS_Store': strToU8('x') });
     const { files, skipped } = many.expandFiles('todoist', [{ name: 'all.zip', bytes: zip }, file('c.csv', 'Title\nC')]);
@@ -115,6 +123,7 @@ async function main() {
   test('the import page and api.py import many boards through the single-import paths', () => {
     const page = read('client/components/import/import.js');
     assert.match(page, /const manyEl = this\.find\('\.js-import-many-files'\);\s*if \(manyEl && manyEl\.files && manyEl\.files\.length\) \{\s*await this\.importMany\(dataSource, manyEl\.files\);/);
+    assert.match(page, /await readBulkImportFiles\(Array.from\(fileList\)\)/);
     assert.match(page, /const \{ files, skipped \} = expandFiles\(source, chosen\);/);
     assert.match(page, /await Meteor\.callAsync\('importBoard', pruneImportDocument\(doc, selectedFields\(\)\),/);
     assert.match(page, /if \(source === 'trello'\) \{\s*const result = await postTrelloImport\(/);
