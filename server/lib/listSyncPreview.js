@@ -55,9 +55,10 @@ function syncCoverage(parsed, source) {
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
       const sourceLabels = (field === 'tags' && source.type === 'jira') ||
         (field === 'observedVersionLabels' && source.type === 'openproject');
-      const part = sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'
+      const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs'].includes(field);
+      const part = hierarchy ? 'openProjectHierarchy' : sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'
         : START_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_started' ? 'startDate' : field;
-      const supported = SYNC_FIELDS.includes(part) || parent || sourceLabels ||
+      const supported = SYNC_FIELDS.includes(part) || parent || sourceLabels || hierarchy ||
         (COMMENT_SYNC_SOURCES.includes(source.type) && field === 'comments') ||
         (DEPENDENCY_SYNC_SOURCES.includes(source.type) && field === 'dependencies');
       if (supported && selected.has(part)) continue;

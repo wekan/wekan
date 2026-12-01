@@ -640,6 +640,7 @@ export function parseOpenProject(data) {
     return choices?.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
       ? [[resolvedOpenProjectFieldName(schema, key), { type, choices }]] : [];
   }));
+  const openProjectHierarchyLinkKeys = new Map();
   const tasks = elements.map((wp, index) => {
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
@@ -677,10 +678,13 @@ export function parseOpenProject(data) {
       const selectedLinks = Array.isArray(link) ? link : [link];
       const references = selectedLinks.map(choiceReference);
       const paths = references.map(choice => choice.href);
-      if (paths.length && paths.every(path => path?.startsWith('/api/v3/custom_field_items/'))) {
-        hierarchySelections[resolvedFieldName(key)] = paths;
-      } else if (isHierarchy && ((Array.isArray(link) && link.length === 0) || link?.href === null)) {
-        hierarchySelections[resolvedFieldName(key)] = [];
+      const hasSelection = paths.length && paths.every(path => path?.startsWith('/api/v3/custom_field_items/'));
+      const clearsSelection = isHierarchy && ((Array.isArray(link) && link.length === 0) || link?.href === null);
+      if (hasSelection || clearsSelection) {
+        hierarchySelections[resolvedFieldName(key)] = hasSelection ? paths : [];
+        const keys = openProjectHierarchyLinkKeys.get(index) || new Set();
+        keys.add(key);
+        openProjectHierarchyLinkKeys.set(index, keys);
       }
       if (Array.isArray(link)) {
         const choices = references.filter(choice => choice.title);
@@ -812,6 +816,7 @@ export function parseOpenProject(data) {
     columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks,
+    ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),
     ...(!tasks.length && hierarchyCatalog.size ? { openProjectChoiceCatalogs: catalogChoicesFor(fallbackSchema) } : {}),
     warnings,
     unsupported,

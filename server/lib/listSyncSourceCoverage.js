@@ -6,7 +6,7 @@
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'duration', 'updatedAt',
-  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes']);
+  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -149,9 +149,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     }
     for (const key of Object.keys(value)) {
       const entry = value[key];
-      if (!present(entry)) continue;
-      const path = childPath(parent, key);
       const rule = Object.hasOwn(rules, key) ? rules[key] : null;
+      if (!present(entry) && rule?.target !== 'openProjectHierarchy') continue;
+      const path = childPath(parent, key);
       if (!rule) { add(path, 'unmapped'); continue; }
       if (rule.reason) { add(path, rule.reason); continue; }
       if (!rule.target) { inspect(entry, rule, path); continue; }
@@ -169,13 +169,18 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
   const commentCounts = openProjectDetails?.tasks && new Map(openProjectDetails.tasks.map(task => [
     String(task.externalId), task.comments.filter(comment => comment.externalId !== undefined).length,
   ]));
-  for (const issue of issues) {
+  for (const [index, issue] of issues.entries()) {
     if (['github', 'gitea', 'forgejo'].includes(type) && issue.pull_request) {
       excludedItems++;
       add(issuePath, 'excluded-item');
       continue;
     }
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown);
+    if (workPackages) {
+      for (const key of openProjectDetails?.hierarchyLinkKeys?.get(index) || []) {
+        rules._links[key] = mapped('openProjectHierarchy', true);
+      }
+    }
     if (workPackages && commentCounts) {
       const activities = issue._embedded?.activities;
       const rows = Array.isArray(activities) ? activities : activities?.elements;

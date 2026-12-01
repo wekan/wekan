@@ -120,3 +120,28 @@ test('OpenProject Sync reports imported custom fields and their comments as unma
   assert.equal(row(result, '/_embedded/elements/*/futureFlag', 'unmapped').target, undefined);
   assert.doesNotMatch(JSON.stringify(result), /private-field-comment|private-option/);
 });
+
+test('OpenProject coverage recognizes hierarchy selections and clears but keeps ordinary fields unmapped', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const raw = { _embedded: { elements: [{
+    id: 1, subject: 'Issue',
+    _embedded: { schema: { customField8: { name: 'Impact', type: '[]CustomField::Hierarchy::Item' } } },
+    _links: { customField7: { href: '/api/v3/custom_field_items/30' }, customField8: [],
+      customField9: { href: '/api/v3/users/11' } },
+  }] } };
+  const parsed = parseOpenProject(raw);
+  const details = { hierarchyLinkKeys: parsed.openProjectHierarchyLinkKeys };
+  for (const [fields, reason] of [[['openProjectHierarchy'], 'converted'], [[], 'excluded']]) {
+    const reportResult = report('openproject', raw, fields, null, {}, details);
+    for (const key of ['customField7', 'customField8']) {
+      assert.equal(row(reportResult, '/_embedded/elements/*/_links/' + key, reason).target, 'openProjectHierarchy');
+    }
+    assert.equal(row(reportResult, '/_embedded/elements/*/_links/customField9', 'unmapped').target, 'custom_fields');
+    assert.doesNotMatch(JSON.stringify(reportResult), /custom_field_items|users\/11/);
+  }
+  const { syncCoverage } = require('../server/lib/listSyncPreview');
+  assert.equal(syncCoverage(parsed, { type: 'openproject', fields: [] }).rows
+    .find(item => item.field === 'openProjectHierarchySelections').reason, 'excluded');
+  assert.equal(syncCoverage(parsed, { type: 'openproject', fields: ['openProjectHierarchy'] }).rows
+    .some(item => item.field === 'openProjectHierarchySelections'), false);
+});
