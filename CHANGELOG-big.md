@@ -751,6 +751,16 @@ fields. Settings retain only the fields supported by the selected service.
 
 </details>
 
+**OpenProject import and Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9a3481bf441b00a838d047f518067dea01f6aad9">Preserve OpenProject work package display identifiers</a>. Thanks to xet7.</summary>
+
+Keep the displayed identifier in a text field through import, List Sync
+and JSON export. Sync continues to match work packages by their numeric IDs.
+
+</details>
+
 **Jira import and Sync**
 
 <details>
