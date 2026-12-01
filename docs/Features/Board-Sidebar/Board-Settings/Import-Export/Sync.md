@@ -58,10 +58,11 @@ list leaves the previous names in place.
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
 posted under the configured OpenProject credential. Changing the activity
-starts a new window for eligible entries. Sync also removes entries that
-you remove in WeKan when their original OpenProject destination and contents
-still match. If OpenProject changed the entry, Sync reports the conflict
-and leaves it in place. If OpenProject does not confirm delivery, check the
+starts a new window for eligible entries. Use **Edit** in the card's time
+log to change the date, hours, or note of a manual entry. Sync sends edits
+and removals for entries it created when the original OpenProject destination
+and last confirmed values still match. If OpenProject changed the entry,
+Sync reports the conflict and leaves it in place. If OpenProject does not confirm delivery, check the
 work package's time log before entering the time again.
 
 For Linear and Redmine, select **Dependencies** in the list's Sync settings

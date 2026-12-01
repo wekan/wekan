@@ -3,7 +3,7 @@ const http = require('node:http');
 const { test, expect } = require('../fixtures');
 const { listenReachable } = require('../helpers/reachable-server.cjs');
 const db = require('../helpers/db');
-const { loginWithToken, openBoard } = require('../helpers/auth');
+const { loginWithToken, openBoard, navigateInApp } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
@@ -16,7 +16,7 @@ let openProjectObservedVersions;
 let openProjectScheduleFlags;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
-let openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
+let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 test.beforeAll(async () => {
   requests = [];
@@ -89,12 +89,24 @@ test.beforeAll(async () => {
         return;
       }
       const body = openProjectTimePosts[0];
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        _type: 'TimeEntry', id: 401, ...body,
+      const respond = () => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        _type: 'TimeEntry', id: 401, ...body, ...openProjectTimePatch,
         ...(changedOpenProjectTimeNote ? { comment: { raw: 'Edited remotely' } } : {}),
         _links: { ...body._links, project: { href: '/api/v3/projects/927' },
+          updateImmediately: { href: url.pathname, method: 'patch' },
           delete: { href: url.pathname, method: 'delete' } },
       }));
+      if (req.method === 'PATCH') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          openProjectTimePatchCount += 1;
+          openProjectTimePatch = JSON.parse(raw);
+          respond();
+        });
+      } else {
+        respond();
+      }
       return;
     }
     if (url.pathname === '/api/v3/time_entries' && req.method === 'POST' && openProjectTimePosts) {
@@ -638,6 +650,7 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   openProjectTimeMode = 'scoped';
   openProjectTimePosts = [];
+  openProjectTimePatchCount = 0;
   removedOpenProjectTimeEntries = [];
   const config = { type: 'openproject', url: base, projectKey: '927', statusId: '7', token: 'fixture',
     fields: ['title', 'timeEntries'], writeBack: true };
@@ -668,6 +681,35 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
     await call(page, 'syncListNow', listId);
     expect(openProjectTimePosts).toHaveLength(1);
 
+    await page.evaluate(() => Popup.close());
+    db.updateOne('boards', { _id: board.boardId }, { $set: { allowsSpentTime: true } });
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card._id}`);
+    const timeSection = page.locator('[data-card-section="time"]');
+    const spentTimeMenu = page.locator('.js-section-spent-time');
+    await expect(timeSection).toBeVisible();
+    if (!await spentTimeMenu.isVisible() && await timeSection.locator('.js-toggle-card-section').getAttribute('aria-expanded') === 'false') {
+      await timeSection.locator('.js-toggle-card-section').click();
+    }
+    await spentTimeMenu.click();
+    await page.locator(`.js-time-entry-edit[data-id="${sent}"]`).click();
+    const form = page.locator('.js-time-entry-add');
+    await expect(form.locator('[name="hours"]')).toHaveValue('1.25');
+    await form.locator('[name="hours"]').fill('2');
+    await form.locator('[name="note"]').fill('Updated hours');
+    await form.locator('button[type="submit"]').click();
+    await expect.poll(() => db.findOne('timeEntries', { _id: sent }).hours).toBe(2);
+
+    changedOpenProjectTimeNote = true;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('changed since it was sent');
+    expect(openProjectTimePatch).toBeUndefined();
+    changedOpenProjectTimeNote = false;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectTimePatch).toEqual({ spentOn: entry.date, hours: 'PT2H', comment: { raw: 'Updated hours' } });
+    expect(db.findOne('timeEntries', { _id: sent }).openProjectTimeEditPending).toBeUndefined();
+    await call(page, 'syncListNow', listId);
+    expect(openProjectTimePatchCount).toBe(1);
+
     loseOpenProjectTimeResponse = true;
     const uncertain = await call(page, 'timeEntryAdd', card._id, { ...entry, note: 'Interrupted response' });
     await call(page, 'syncListNow', listId);
@@ -690,6 +732,7 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
     await call(page, 'syncListNow', listId);
     expect(removedOpenProjectTimeEntries).toEqual(['401']);
   } finally {
+    openProjectTimePatch = undefined;
     openProjectTimePosts = undefined;
     removedOpenProjectTimeEntries = undefined;
     changedOpenProjectTimeNote = false;

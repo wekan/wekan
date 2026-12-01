@@ -120,9 +120,15 @@ Template.cardSpentTime.events({
 // The card's time by day (server/timeEntries.js).
 Template.cardTimeEntries.onCreated(function () {
   this.entries = new ReactiveVar([]);
+  this.editingId = new ReactiveVar(null);
+  this.saving = new ReactiveVar(false);
+  this.resetEntry = () => {
+    this.editingId.set(null);
+    const form = this.find('.js-time-entry-add');
+    if (form) form.reset();
+  };
   this.error = new ReactiveVar('');
-  this.load = () => {
-    const { cardId } = Template.currentData() || {};
+  this.load = (cardId = this.data?.cardId) => {
     if (!cardId) return Promise.resolve();
     return Meteor.callAsync('timeEntriesOfCard', cardId)
       .then(result => { this.entries.set(result.entries); this.error.set(''); })
@@ -139,6 +145,8 @@ Template.cardTimeEntries.onCreated(function () {
 Template.cardTimeEntries.helpers({
   entries: () => Template.instance().entries.get(),
   entryError: () => Template.instance().error.get(),
+  editingEntry: () => !!Template.instance().editingId.get(),
+  savingEntry: () => Template.instance().saving.get(),
   today: () => new Date().toISOString().slice(0, 10),
 });
 
@@ -148,9 +156,34 @@ Template.cardTimeEntries.events({
     const form = evt.currentTarget;
     const entry = { date: form.elements.date.value, hours: parseFloat(form.elements.hours.value) };
     if (form.elements.note.value.trim()) entry.note = form.elements.note.value.trim();
-    Meteor.callAsync('timeEntryAdd', Template.currentData().cardId, entry)
-      .then(() => { form.elements.hours.value = ''; form.elements.note.value = ''; return tpl.load(); })
-      .catch(error => tpl.error.set((error && (error.reason || error.message)) || String(error)));
+    if (tpl.saving.get()) return;
+    const editingId = tpl.editingId.get();
+    const cardId = Template.currentData().cardId;
+    tpl.saving.set(true);
+    const request = editingId ? Meteor.callAsync('timeEntryEdit', editingId, entry)
+      : Meteor.callAsync('timeEntryAdd', cardId, entry);
+    request.then(async saved => {
+      if (saved) tpl.resetEntry();
+      await tpl.load(cardId);
+      if (!saved) tpl.error.set(TAPi18n.__('error'));
+    })
+      .catch(error => tpl.error.set((error && (error.reason || error.message)) || String(error)))
+      .finally(() => tpl.saving.set(false));
+  },
+  'click .js-time-entry-edit'(evt, tpl) {
+    if (tpl.saving.get()) return;
+    const id = evt.currentTarget.getAttribute('data-id');
+    const entry = tpl.entries.get().find(row => row._id === id && row.editable);
+    if (!entry) return;
+    const form = tpl.find('.js-time-entry-add');
+    tpl.editingId.set(id);
+    form.elements.date.value = entry.date;
+    form.elements.hours.value = entry.hours;
+    form.elements.note.value = entry.note;
+    form.elements.hours.focus();
+  },
+  'click .js-time-entry-cancel'(_evt, tpl) {
+    tpl.resetEntry();
   },
   'click .js-time-entry-remove'(evt, tpl) {
     evt.preventDefault();

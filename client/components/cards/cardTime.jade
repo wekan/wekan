@@ -32,10 +32,14 @@ template(name="cardTimeEntries")
       label(for="time-entry-date") {{_ 'date'}}
       input#time-entry-date(type="date" name="date" value=today required)
       label(for="time-entry-hours") {{_ 'hours'}}
-      input#time-entry-hours(type="number" name="hours" min="0.01" max="1000" step="0.25" required)
+      input#time-entry-hours(type="number" name="hours" min="0.0001" max="1000" step="any" required)
       label(for="time-entry-note") {{_ 'workload-note'}}
       input#time-entry-note(type="text" name="note" maxlength="500")
-      button.primary(type="submit") {{_ 'time-entry-log'}}
+      if editingEntry
+        button.primary(type="submit" disabled=savingEntry) {{_ 'save'}}
+        button.js-time-entry-cancel(type="button" disabled=savingEntry) {{_ 'cancel'}}
+      else
+        button.primary(type="submit" disabled=savingEntry) {{_ 'time-entry-log'}}
     if entryError
       .warning {{entryError}}
     if entries.length
@@ -61,6 +65,8 @@ template(name="cardTimeEntries")
                 |  {{_ 'time-entry-rejected'}}
                 if entry.approvalNote
                   | : {{entry.approvalNote}}
+            if entry.editable
+              button.js-time-entry-edit(type="button" data-id=entry._id disabled=savingEntry) {{_ 'edit'}}
             if entry.invoiced
               span.time-entry-invoiced(title="{{_ 'time-entry-invoiced'}}")
                 i.fa.fa-file-text-o

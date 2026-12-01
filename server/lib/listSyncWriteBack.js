@@ -27,12 +27,13 @@ import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, addJiraIssueComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
 const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
+const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 /**
@@ -468,12 +469,45 @@ async function writeOpenProjectTimeEntries({ source, scope, cards, targets, asse
         openProjectTimeSourceKey: scope.syncSourceKey,
         openProjectTimeWorkPackageId: card.syncExternalId,
         openProjectTimeSentActivityId: source.openProjectTimeActivityId,
+        openProjectTimeBaseline: openProjectTimeEntryBaseline(entry),
       },
       $unset: { openProjectSendStartedAt: '' },
     });
   }
   if (await TimeEntries.findOneAsync({ ...unsent, openProjectSendStartedAt: { $exists: true } }, { fields: { _id: 1 } })) {
     throw new Error('An OpenProject time entry delivery is unconfirmed. Check the source before sending it again.');
+  }
+}
+
+async function updateOpenProjectTimeEntries({ scope, cards, targets, assertCurrent, update }) {
+  const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  if (!active.size) return;
+  const pending = { boardId: scope.boardId, cardId: { $in: [...active.keys()] },
+    openProjectTimeSourceKey: scope.syncSourceKey, openProjectTimeRemovedAt: { $exists: false },
+    openProjectTimeEditPending: true };
+  const entries = await TimeEntries.find(pending, { sort: { modifiedAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN }).fetchAsync();
+  for (const entry of entries) {
+    const card = active.get(entry.cardId);
+    if (card.syncExternalId !== entry.openProjectTimeWorkPackageId) continue;
+    const selector = { ...pending, _id: entry._id, cardId: card._id,
+      ...exactFieldSelector(entry, ['date', 'hours', 'note', 'openProjectTimeBaseline', 'openProjectSentTimeEntryId']) };
+    const updated = await update(targets.get(card.syncExternalId), entry, async () => {
+      await assertCurrent();
+      const current = await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+        archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } });
+      return !!current && !!await TimeEntries.findOneAsync(selector, { fields: { _id: 1 } });
+    });
+    if (!updated) continue;
+    // A newer local edit still needs sending, but must compare against what
+    // OpenProject just confirmed instead of the earlier baseline.
+    const baseline = openProjectTimeEntryBaseline(entry);
+    const confirmed = await TimeEntries.updateAsync(selector, {
+      $set: { openProjectTimeBaseline: baseline }, $unset: { openProjectTimeEditPending: '' },
+    });
+    if (!confirmed) await TimeEntries.updateAsync({
+      _id: entry._id, openProjectSentTimeEntryId: entry.openProjectSentTimeEntryId,
+      ...exactFieldSelector(entry, ['openProjectTimeBaseline']),
+    }, { $set: { openProjectTimeBaseline: baseline } });
   }
 }
 
@@ -502,7 +536,7 @@ async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurre
 }
 
 export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping,
-  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
+  readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, updateTimeEntry = updateOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
@@ -549,6 +583,9 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
     });
   }
   if (sendTimeEntries) {
+    await updateOpenProjectTimeEntries({ scope, cards, targets: byId, assertCurrent,
+      update: (item, entry, checkCurrent) => updateTimeEntry(source, credential, item, entry, checkCurrent),
+    });
     await removeOpenProjectTimeEntries({ scope, cards, targets: byId, assertCurrent,
       remove: (item, entry, checkCurrent) => removeTimeEntry(source, credential, item, entry, checkCurrent),
     });

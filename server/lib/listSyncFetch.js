@@ -492,15 +492,15 @@ export async function addOpenProjectTimeEntry(source, credential, item, entry, a
   return confirmedOpenProjectTimeEntry(saved, payload);
 }
 
-export async function removeOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
+async function readDeliveredOpenProjectTimeEntry(source, credential, item, entry) {
   if (inGrain()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
-  const { openProjectTimeEntryPayload, matchesOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
+  const { deliveredOpenProjectTimeEntryPayload } = require('/models/lib/openProjectTimeEntryWriteBack');
   const remoteId = entry.openProjectSentTimeEntryId;
   if (typeof remoteId !== 'string' || !/^[1-9]\d{0,15}$/.test(remoteId) ||
       !Number.isSafeInteger(Number(remoteId)) || entry.openProjectTimeWorkPackageId !== String(item?.id)) {
     throw new Error('Invalid OpenProject time entry identity.');
   }
-  const payload = openProjectTimeEntryPayload(entry, entry.createdAt, item.id, entry.openProjectTimeSentActivityId);
+  const payload = deliveredOpenProjectTimeEntryPayload(entry, item.id);
   if (!payload) throw new Error('The original OpenProject time entry could not be verified.');
   const projectHref = item._links?.project?.href;
   if (typeof projectHref !== 'string' || !/\/api\/v3\/(?:projects|workspaces)\/[1-9]\d*\/?$/.test(projectHref)) {
@@ -510,15 +510,43 @@ export async function removeOpenProjectTimeEntry(source, credential, item, entry
   const auth = { Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}` };
   const path = `/api/v3/time_entries/${remoteId}`;
   const { body: current } = await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' });
-  if (String(current?.id) !== remoteId || current._links?.project?.href !== projectHref ||
-      !matchesOpenProjectTimeEntry(current, payload)) {
+  if (String(current?.id) !== remoteId || current._links?.project?.href !== projectHref) {
     throw new Error('The OpenProject time entry changed since it was sent.');
   }
+  return { current, payload, path, url: base + path, auth, projectHref };
+}
+
+export async function removeOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
+  const { current, payload, path, url, auth } = await readDeliveredOpenProjectTimeEntry(source, credential, item, entry);
+  const { matchesOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
+  if (!matchesOpenProjectTimeEntry(current, payload)) throw new Error('The OpenProject time entry changed since it was sent.');
   if (current._links?.delete?.href !== path || current._links.delete.method?.toLowerCase() !== 'delete') {
     throw new Error('OpenProject does not allow removal of this time entry.');
   }
   if (!await assertCurrent()) return false;
-  await writeSyncJson(base + path, 'DELETE', auth, undefined, true);
+  await writeSyncJson(url, 'DELETE', auth, undefined, true);
+  return true;
+}
+
+export async function updateOpenProjectTimeEntry(source, credential, item, entry, assertCurrent) {
+  const { current, payload, path, url, auth, projectHref } = await readDeliveredOpenProjectTimeEntry(source, credential, item, entry);
+  const { openProjectTimeEntryPayload, matchesOpenProjectTimeEntry } = require('/models/lib/openProjectTimeEntryWriteBack');
+  const next = openProjectTimeEntryPayload(entry, entry.createdAt, item.id, entry.openProjectTimeSentActivityId);
+  if (!next) throw new Error('Invalid OpenProject time entry update.');
+  // A PATCH may have succeeded even when its confirmation was lost.
+  if (matchesOpenProjectTimeEntry(current, next)) return true;
+  if (!matchesOpenProjectTimeEntry(current, payload)) throw new Error('The OpenProject time entry changed since it was sent.');
+  const action = current._links?.updateImmediately;
+  if (action?.href !== path || action.method?.toLowerCase() !== 'patch') {
+    throw new Error('OpenProject does not allow changing this time entry.');
+  }
+  if (!await assertCurrent()) return false;
+  const saved = await writeSyncJson(url, 'PATCH', auth, {
+    spentOn: next.spentOn, hours: next.hours, comment: next.comment || { raw: '' },
+  });
+  if (saved?.id !== current.id || saved._links?.project?.href !== projectHref || !matchesOpenProjectTimeEntry(saved, next)) {
+    throw new Error('OpenProject did not confirm the time entry update.');
+  }
   return true;
 }
 

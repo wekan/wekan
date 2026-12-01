@@ -25,6 +25,17 @@ function openProjectTimeEntryPayload(entry, since, workPackageId, activityId) {
   };
 }
 
+function openProjectTimeEntryBaseline(entry) {
+  const { date, hours, note } = normalizeTimeEntry({ date: entry.date, hours: entry.hours, note: entry.note });
+  return { date, hours, ...(note ? { note } : {}) };
+}
+
+function deliveredOpenProjectTimeEntryPayload(entry, workPackageId) {
+  const baseline = entry.openProjectTimeBaseline || openProjectTimeEntryBaseline(entry);
+  return openProjectTimeEntryPayload({ ...entry, ...baseline, note: baseline.note },
+    entry.createdAt, workPackageId, entry.openProjectTimeSentActivityId);
+}
+
 function matchesOpenProjectTimeEntry(saved, payload) {
   return saved?._type === 'TimeEntry' && Number.isSafeInteger(saved.id) && saved.id > 0 &&
     saved.spentOn === payload.spentOn &&
@@ -41,4 +52,5 @@ function confirmedOpenProjectTimeEntry(saved, payload) {
   return String(saved.id);
 }
 
-module.exports = { openProjectTimeEntryPayload, confirmedOpenProjectTimeEntry, matchesOpenProjectTimeEntry };
+module.exports = { openProjectTimeEntryPayload, openProjectTimeEntryBaseline, deliveredOpenProjectTimeEntryPayload,
+  confirmedOpenProjectTimeEntry, matchesOpenProjectTimeEntry };

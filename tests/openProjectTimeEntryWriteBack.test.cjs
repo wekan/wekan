@@ -34,3 +34,12 @@ test('OpenProject time entry confirmation checks the target, date and duration',
     assert.throws(() => confirmedOpenProjectTimeEntry({ ...saved, ...change }, payload), /did not confirm/);
   }
 });
+
+test('OpenProject compares against delivered values after a local edit', () => {
+  const { openProjectTimeEntryBaseline, deliveredOpenProjectTimeEntryPayload } = require('../models/lib/openProjectTimeEntryWriteBack');
+  const sent = { ...entry, openProjectTimeSentActivityId: 3 };
+  const expected = openProjectTimeEntryPayload(sent, since, 42, 3);
+  assert.deepEqual(deliveredOpenProjectTimeEntryPayload(sent, 42), expected);
+  const edited = { ...sent, hours: 2, note: 'Local edit', openProjectTimeBaseline: openProjectTimeEntryBaseline(sent) };
+  assert.deepEqual(deliveredOpenProjectTimeEntryPayload(edited, 42), expected);
+});
