@@ -219,16 +219,19 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
     expect(db.findOne('scrumSnapshotRows', { sprintId: restoredSprint._id, kind: 'start' }).rows)
       .toMatchObject([{ cardId: restoredCard._id, done: false }]);
     expect(restoredSprint.closeSnapshot.rowCount).toBe(0);
-    const targetList = db.findOne('lists', { boardId: board.boardId });
-    db.updateOne('lists', { _id: targetList._id }, { $set: { title: 'Todo' } });
+    const targetCard = db.findOne('cards', { boardId: board.boardId });
+    const targetList = db.findOne('lists', { _id: targetCard.listId });
+    expect(targetList.title).not.toBe('Todo');
     const full = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum,custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(full.status()).toBe(200);
     const scoped = await page.evaluate(({ target, input }) => Meteor.callAsync('importScoped', target, input, ['scrum', 'custom-fields']),
-      { target: { boardId: board.boardId, listId: targetList._id }, input: await full.json() });
+      { target: { boardId: board.boardId, cardId: targetCard._id }, input: await full.json() });
     expect(scoped).toMatchObject({ cards: 2, scrumSprints: 1 });
     const scopedSprint = db.findOne('scrumSprints', { boardId: board.boardId });
     const numericField = db.findOne('customFields', { boardIds: board.boardId, name: 'Jira estimate (points)' });
     expect(scopedSprint.closeSnapshot).toMatchObject({ estimateCustomFieldId: numericField._id, rowCount: 1, totalEstimate: 3.5 });
+    const scopedClose = db.findOne('scrumSnapshotRows', { sprintId: scopedSprint._id, kind: 'close' });
+    expect(scopedClose.rows).toMatchObject([{ listId: targetList._id, estimate: 3.5 }]);
     expect(db.findOne('cards', { boardId })).not.toHaveProperty('jiraIssueHistory');
   } finally {
     const boardIds = [boardId, restoredBoardId, board.boardId].filter(Boolean);

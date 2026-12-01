@@ -143,7 +143,12 @@ class ScopedImporter {
       return;
     }
     const newCardId = sourceId => this._cardIdMap[scrumCardRefs ? scrumCardRefs.get(sourceId) : sourceId];
-    const listsByTitle = new Map(this._rows('lists').map(list => [list.title, this._listIdMap[list._id]]));
+    const sourceLists = this._rows('lists');
+    const listsByTitle = new Map(sourceLists.map(list => [list.title, this._listIdMap[list._id]]));
+    const sourceTitleById = new Map(sourceLists.map(list => [list._id, list.title]));
+    const sourceTitleByCard = new Map(this._rows('cards').map(card => [
+      this._cardIdMap[card._id], sourceTitleById.get(card.listId),
+    ]));
     const historicalLists = new Map();
     const mapSnapshot = snapshot => {
       const cards = snapshot.cards.flatMap(row => {
@@ -151,8 +156,16 @@ class ScopedImporter {
         if (!cardId) return [];
         // Jira snapshots carry historical status names. Use an exact inserted
         // list when available, otherwise let the merge resolve a unique title.
+        const mapped = listsByTitle.get(row.listId);
+        if (mapped) return [{ ...row, cardId, listId: mapped }];
+        // A card-scoped Jira import has no imported lists. Its own source
+        // status maps to the placement list, while other historical statuses
+        // still need an exact title match on the destination board.
+        if (this._externalSource === 'jira' && sourceTitleByCard.get(cardId) === row.listId && this._cardListId[cardId]) {
+          return [{ ...row, cardId, listId: this._cardListId[cardId] }];
+        }
         if (!historicalLists.has(row.listId)) historicalLists.set(row.listId, `status-${historicalLists.size + 1}`);
-        return [{ ...row, cardId, listId: listsByTitle.get(row.listId) || historicalLists.get(row.listId) }];
+        return [{ ...row, cardId, listId: historicalLists.get(row.listId) }];
       });
       return { ...snapshot, cards, partial: Boolean(snapshot.partial || cards.length !== snapshot.cards.length),
         missingEstimates: cards.filter(row => row.estimate === null).length,
