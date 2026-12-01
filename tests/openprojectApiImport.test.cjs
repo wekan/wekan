@@ -649,3 +649,38 @@ test('OpenProject warns once for unavailable weight metadata and keeps the selec
   }]);
   assert.deepEqual(parseOpenProject(pruneImportDocument(doc, ['labels'], 'openproject')).warnings, []);
 });
+
+test('OpenProject board import brings unselected hierarchy choices without assigning them to cards', async () => {
+  const client = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedCustomFields, importedCustomFieldValues } = await import('../models/lib/importedTaskPlan.js');
+  const schemaHref = '/api/v3/work_packages/schemas/1-2';
+  const self = id => ({ href: `/api/v3/custom_field_items/${id}` });
+  const expected = new Set(['/api/v3/projects/1', '/api/v3/projects/1/work_packages', schemaHref, '/api/v3/custom_fields/7/items']);
+  const request = async url => {
+    const { pathname, searchParams } = new URL(url);
+    assert.ok(expected.delete(pathname), pathname);
+    if (pathname === '/api/v3/projects/1') return { id: 1, name: 'Planning' };
+    if (pathname.endsWith('/work_packages')) return { total: 2, _embedded: { elements: [
+      { id: 1, subject: 'Unset', _links: { schema: { href: schemaHref } } },
+      { id: 2, subject: 'Set', _links: { schema: { href: schemaHref }, customField7: { ...self(3), title: 'Motor (M)' } } },
+    ] } };
+    if (pathname === schemaHref) return { customField7: { name: 'Component', type: 'CustomField::Hierarchy::Item' } };
+    assert.equal(searchParams.get('project'), '1');
+    return { total: 3, _embedded: { elements: [
+      { label: null, weight: null, _links: { self: self(2) } },
+      { label: 'Motor', short: 'M', weight: null, _links: { self: self(3), parent: self(2) } },
+      { label: 'Housing', weight: null, _links: { self: self(4), parent: self(3) } },
+    ] } };
+  };
+  const doc = await client.fetch({ url: 'https://example.test', token: 'fixture' }, '1', request, ['custom-fields']);
+  assert.equal(expected.size, 0);
+  const { tasks, warnings } = parseOpenProject(doc);
+  assert.deepEqual(warnings, []);
+  const { fields } = planImportedCustomFields(tasks);
+  assert.deepEqual(fields[0].settings.dropdownItems.map(item => item.name), ['Motor (M)', 'Housing']);
+  assert.equal(fields[0].settings.dropdownItems[1].openProjectParentHref, self(3).href);
+  assert.deepEqual(importedCustomFieldValues(tasks[0], fields), []);
+  assert.deepEqual(importedCustomFieldValues(tasks[1], fields), [{ name: 'Component', value: '1' }]);
+  assert.equal(planImportedCustomFields([tasks[0]]).fields[0].type, 'dropdown');
+});

@@ -547,7 +547,8 @@ export function parseOpenProject(data) {
     const path = openProjectSchemaPath(wp._links?.schema);
     return wp._embedded?.schema || (path ? schemas.get(path) : fallbackSchema);
   };
-  const hierarchyItems = new Map(embeddedElements(data, 'customFieldItems').map(item =>
+  const catalogs = data._embedded?.customFieldCatalogs || {};
+  const hierarchyItems = new Map([...Object.values(catalogs).flat(), ...embeddedElements(data, 'customFieldItems')].map(item =>
     [openProjectChoicePath(item?._links?.self?.href), item]));
   const choiceReference = link => {
     const href = openProjectChoicePath(link?.href);
@@ -558,6 +559,16 @@ export function parseOpenProject(data) {
     const short = openProjectChoiceText(href, item?.short);
     return { title: halTitle(link), href, ...(label ? { label } : {}), ...(short ? { short } : {}), ...(weight !== undefined ? { weight } : {}), ...(parent ? { parent } : {}) };
   };
+  const hierarchyCatalog = new Map(Object.entries(catalogs).flatMap(([key, items]) => {
+    if (!Array.isArray(items) || !/^customField\d+$/.test(key)) return [];
+    return [[key, items.flatMap(item => {
+      const href = openProjectChoicePath(item?._links?.self?.href);
+      const label = openProjectChoiceText(href, item?.label);
+      if (!label) return [];
+      const suffix = openProjectChoiceText(href, item.short ?? item.formattedWeight ?? item.weight);
+      return [choiceReference({ href, title: suffix ? `${label} (${suffix})` : label })];
+    })]];
+  }));
   const customKeys = object => Object.keys(object || {}).filter(key => /^customField\d+$/.test(key));
   const commentKeys = object => Object.keys(object || {}).filter(key => /^customComment[1-9]\d{0,15}$/.test(key));
   const associatedFields = new Set(elements.flatMap(wp => commentKeys(wp).map(key => key.replace('Comment', 'Field'))));
@@ -567,7 +578,7 @@ export function parseOpenProject(data) {
   const definitions = new Map();
   for (const wp of elements) {
     const schema = schemaFor(wp);
-    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp)]) {
+    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema).filter(key => hierarchyCatalog.has(key))]) {
       const name = fieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);
@@ -602,6 +613,11 @@ export function parseOpenProject(data) {
     path: '/_embedded/customFieldItems',
     reason: `OpenProject did not provide weight metadata for ${unavailableWeights} selected items.`,
   });
+  const unavailableCatalogs = data.customFieldCatalogsUnavailable;
+  if (Number.isSafeInteger(unavailableCatalogs) && unavailableCatalogs > 0) warnings.push({
+    path: '/_embedded/customFieldCatalogs',
+    reason: `OpenProject did not provide the choices for ${unavailableCatalogs} hierarchy fields.`,
+  });
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
     const href = row?._links?.entity?.href || row?._links?.workPackage?.href;
@@ -619,10 +635,19 @@ export function parseOpenProject(data) {
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
+    const resolvedFieldName = key => {
+      const title = fieldName(schema, key);
+      return distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
+    };
+    const catalogChoices = Object.fromEntries(customKeys(schema).flatMap(key => {
+      const choices = hierarchyCatalog.get(key);
+      const type = fieldType(key);
+      return choices?.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
+        ? [[resolvedFieldName(key), { type, choices }]] : [];
+    }));
     const addField = (key, value, type = fieldType(key), references) => {
       if (value === undefined || value === null || value === '') return;
-      const title = fieldName(schema, key);
-      const name = distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
+      const name = resolvedFieldName(key);
       custom[name] = value;
       if (type) customTypes[name] = type;
       if (references?.length) choiceLinks[name] = references;
@@ -755,6 +780,7 @@ export function parseOpenProject(data) {
       tags,
       ...(observedVersions?.every(Boolean) ? { observedVersionLabels: observedLabels } : {}),
       custom_fields: { ...custom },
+      ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
       ...(Object.keys(choiceLinks).length ? { custom_field_choice_links: choiceLinks } : {}),

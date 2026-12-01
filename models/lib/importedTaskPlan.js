@@ -307,10 +307,15 @@ export function planImportedCustomFields(tasks) {
   (Array.isArray(tasks) ? tasks : []).forEach(task => {
     const fields = task && task.custom_fields;
     if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return;
-    for (const [rawName, rawValue] of Object.entries(fields)) {
+    const catalogs = task.openProjectChoiceCatalogs || {};
+    const names = new Set([...Object.keys(fields), ...Object.keys(catalogs)]);
+    for (const rawName of names) {
+      const rawValue = fields[rawName];
+      const catalog = catalogs[rawName];
+      const hasCatalog = Array.isArray(catalog?.choices) && catalog.choices.length > 0;
       const name = String(rawName).trim().slice(0, MAX_CUSTOM_FIELD_NAME);
       const value = customFieldValue(rawValue);
-      if (!name || value === undefined) continue;
+      if (!name || (value === undefined && !hasCatalog)) continue;
       if (!values.has(name)) {
         if (values.size >= MAX_IMPORTED_CUSTOM_FIELDS) {
           if (!unsupported.some(u => u.path === '/custom_fields')) {
@@ -320,10 +325,10 @@ export function planImportedCustomFields(tasks) {
         }
         values.set(name, []);
       }
-      values.get(name).push(value);
-      const hint = task.custom_field_types?.[rawName];
+      if (value !== undefined) values.get(name).push(value);
+      const hint = task.custom_field_types?.[rawName] || (hasCatalog ? catalog.type : undefined);
       if (!fieldHints.has(name)) fieldHints.set(name, []);
-      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], commentKey: task.openProjectCommentKeys?.[rawName] });
+      fieldHints.get(name).push({ hint, rawValue, choiceLinks: task.custom_field_choice_links?.[rawName], catalog: hasCatalog ? catalog.choices : undefined, commentKey: task.openProjectCommentKeys?.[rawName] });
     }
   });
   const fields = [...values.entries()].map(([name, list]) => {
@@ -347,8 +352,8 @@ export function planImportedCustomFields(tasks) {
       return { name, type: scalar.fieldType, settings: { openProjectScalarType: type } };
     }
     if (['dropdown', 'dropdownMultiSelect'].includes(type) && hints.every(({ hint, rawValue }) =>
-      hint === type && (type === 'dropdown' ? typeof rawValue === 'string' :
-        Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string')))) {
+      hint === type && (rawValue == null || (type === 'dropdown' ? typeof rawValue === 'string' :
+        Array.isArray(rawValue) && rawValue.every(value => typeof value === 'string'))))) {
       const choices = new Map();
       for (const { rawValue, choiceLinks } of hints) {
         for (const choice of importedDropdownChoices(rawValue, choiceLinks)) {
@@ -356,6 +361,17 @@ export function planImportedCustomFields(tasks) {
           const previous = choices.get(key);
           choices.set(key, { ...choice, weight: choice.weight ?? previous?.weight, parent: choice.parent ?? previous?.parent,
             label: choice.label ?? previous?.label, short: choice.short ?? previous?.short });
+        }
+      }
+      const knownHrefs = new Set([...choices.values()].map(choice => choice.href).filter(Boolean));
+      const catalogs = new Set(hints.map(({ catalog }) => catalog).filter(Boolean));
+      for (const catalog of catalogs) {
+        for (const entry of catalog) {
+          const [choice] = importedDropdownChoices(entry?.title, [entry]);
+          if (choice?.href && !knownHrefs.has(choice.href)) {
+            knownHrefs.add(choice.href);
+            choices.set(dropdownChoiceKey(choice), choice);
+          }
         }
       }
       return { name, type, settings: { dropdownItems: [...choices.values()].map(({ title, href, weight, parent, label, short }, index) => ({
@@ -382,7 +398,7 @@ function importedDropdownChoices(rawValue, links) {
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
   return values.map((title, index) => {
     const link = Array.isArray(links) ? links[index] : undefined;
-    const href = link?.title === title ? openProjectChoicePath(link.href) : undefined;
+    const href = link?.title === title ? openProjectChoicePath(link?.href) : undefined;
     return { title, href, weight: openProjectChoiceWeight(href, link?.weight), parent: openProjectChoiceParent(href, link?.parent),
       label: openProjectChoiceText(href, link?.label), short: openProjectChoiceText(href, link?.short) };
   }).filter(({ title }) => typeof title === 'string' && title);

@@ -11,14 +11,42 @@ function reader(credentials, request) {
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
-async function readSelectedCustomFieldItems(get, workPackages) {
+async function readCustomFieldCatalogs(get, projectId, schemas) {
+  const keys = new Set();
+  for (const schema of schemas) {
+    for (const [key, field] of Object.entries(schema || {})) {
+      if (/^customField[1-9]\d{0,15}$/.test(key) &&
+          ['CustomField::Hierarchy::Item', '[]CustomField::Hierarchy::Item'].includes(field?.type)) keys.add(key);
+    }
+  }
+  const catalogs = {};
+  let unavailable = 0;
+  for (const key of keys) {
+    try {
+      const result = await get(`/api/v3/custom_fields/${key.slice(11)}/items?project=${projectId}`);
+      const items = result?._embedded?.elements;
+      if (!Array.isArray(items) || (result.total != null && result.total !== items.length)) {
+        unavailable++;
+        continue;
+      }
+      catalogs[key] = items.filter(item => openProjectChoicePath(item?._links?.self?.href)?.startsWith('/api/v3/custom_field_items/'));
+    } catch (error) {
+      if (![403, 404, 422].includes(error.status)) throw error;
+      unavailable++;
+    }
+  }
+  return { catalogs, unavailable };
+}
+
+async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
+  const available = new Set(catalogItems.map(item => openProjectChoicePath(item._links.self.href)));
   const paths = new Set();
   for (const workPackage of workPackages) {
     for (const [key, value] of Object.entries(workPackage._links || {})) {
       if (!/^customField\d+$/.test(key)) continue;
       for (const choice of Array.isArray(value) ? value : [value]) {
         const path = openProjectChoicePath(choice?.href);
-        if (path?.startsWith('/api/v3/custom_field_items/')) paths.add(path);
+        if (path?.startsWith('/api/v3/custom_field_items/') && !available.has(path)) paths.add(path);
       }
     }
   }
@@ -284,7 +312,10 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const elements = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldItems(get, elements) : null;
+  const hierarchy = includeCustomFields ? await readCustomFieldCatalogs(get, id,
+    [...schemas.values(), ...elements.map(item => item._embedded?.schema)]) : null;
+  const catalogItems = Object.values(hierarchy?.catalogs || {}).flat();
+  const customFieldItems = includeCustomFields ? await readSelectedCustomFieldItems(get, elements, catalogItems) : null;
   let timeEntries, timeEntriesUnavailable;
   if (!fields?.length || fields.includes('dates')) {
     try {
@@ -306,12 +337,14 @@ export async function fetch(credentials, id, request, fields) {
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
+    ...(hierarchy?.unavailable ? { customFieldCatalogsUnavailable: hierarchy.unavailable } : {}),
     ...(customFieldItems?.unavailable ? { customFieldWeightsUnavailable: customFieldItems.unavailable } : {}),
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {
     elements,
     ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
       .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
     ...(timeEntries ? { timeEntries } : {}),
+    ...(catalogItems.length ? { customFieldCatalogs: hierarchy.catalogs } : {}),
     ...(customFieldItems?.items.length ? { customFieldItems: customFieldItems.items } : {}),
     ...(allVersions.length ? { versions: allVersions } : {}),
     ...(allSprints.length ? { sprints: allSprints } : {}),

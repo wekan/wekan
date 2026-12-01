@@ -195,8 +195,8 @@ OpenProject to a WeKan list. What is left:
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
-  This includes the full OpenProject hierarchy tree and synchronizing
-  weighted-list metadata.
+  This includes showing the OpenProject hierarchy as a tree, exporting
+  unselected hierarchy choices, and synchronizing weighted-list metadata.
   Each remaining record is imported, shown on the card or board, exported
   back, and kept by Sync.
 

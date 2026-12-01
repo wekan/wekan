@@ -545,12 +545,14 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
   const reviewUrl = 'https://example.test/review?check=1#notes';
   const selectionWeight = '16.70000000000000000001';
   const source = { _embedded: {
+    customFieldCatalogs: { customField11: [{ label: 'Low', weight: '1',
+      _links: { self: { href: '/api/v3/custom_field_items/31' } } }] },
     customFieldItems: [{ weight: selectionWeight, _links: { self: { href: '/api/v3/custom_field_items/30' } } }],
     schemas: [
       { _links: { self: { href: numeric } }, customField7: { name: 'Review example', type: 'Integer' },
         customComment7: { name: 'Review explanation', type: 'String' },
         customField9: { name: 'Reviewers', type: '[]User' }, customField10: { name: 'Lead reviewer', type: 'User' },
-        customField11: { name: 'Impact' }, customField12: { name: 'Audit notes', type: 'Formattable' },
+        customField11: { name: 'Impact', type: 'CustomField::Hierarchy::Item' }, customField12: { name: 'Audit notes', type: 'Formattable' },
         customField13: { name: 'Review link', type: 'Link' },
         customField14: { name: 'Confidence', type: 'Float' }, customField15: { name: 'Approved', type: 'Boolean' },
         customField16: { name: 'Reference code', type: 'String' } },
@@ -626,6 +628,8 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     const notesKey = Object.keys(schema).find(key => schema[key].name === 'Audit notes');
     expect(schema[notesKey].type).toBe('Formattable');
     expect(exportedCard[notesKey]).toEqual({ raw: auditNotes });
+    const impact = fields.find(field => field.name === 'Impact');
+    expect(impact.settings.dropdownItems.map(item => item.name)).toEqual(['High (16.7)', 'Low (1)']);
     const impactKey = Object.keys(schema).find(key => schema[key].name === 'Impact');
     expect(document._embedded.customFieldItems[0].weight).toBe(selectionWeight);
     expect(exportedCard._links[impactKey]).toEqual({ title: 'High (16.7)', href: '/api/v3/custom_field_items/30' });

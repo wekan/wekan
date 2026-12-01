@@ -43,8 +43,10 @@ function pruneOpenProject(doc, wanted) {
     if (embedded) {
       delete embedded.schemas;
       delete embedded.customFieldItems;
+      delete embedded.customFieldCatalogs;
     }
     delete doc.customFieldWeightsUnavailable;
+    delete doc.customFieldCatalogsUnavailable;
   }
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
