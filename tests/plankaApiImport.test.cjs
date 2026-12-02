@@ -424,6 +424,37 @@ async function main() {
     assert.deepEqual(patches, [['/api/tasks/22', 'PATCH', { isCompleted: true }]]);
   });
 
+  await test('Planka checklist creation checks the current parent and acknowledges the created ID', async () => {
+    const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+    const card = { id: '90', listId: '81' };
+    const list = { id: '11', cardId: '90', name: 'Existing', position: 100 };
+    const posts = [];
+    let listId = '81';
+    let validParent = true;
+    const request = async (url, opts) => {
+      const path = new URL(url).pathname.replace('/planka', '');
+      if (path === '/api/access-tokens') return { item: 'token' };
+      if (path === '/api/access-tokens/me') return {};
+      if (path === '/api/boards/77') return { item: { id: '77' },
+        included: { cards: [{ ...card, listId }], taskLists: [list], tasks: [] } };
+      posts.push([path, opts.method, opts.body]);
+      return { item: { id: '22', taskListId: validParent ? '11' : '12', ...opts.body } };
+    };
+    await writeCardChanges(credentials, '77', request, () => [], undefined, async (board, patch, create) => {
+      const change = { cardId: '90', listId: '11', values: { name: 'New task', isCompleted: true } };
+      const mustNotReserve = () => assert.fail('must not reserve a POST on a moved card');
+      listId = '82';
+      assert.equal(await create(change, mustNotReserve), undefined);
+      listId = '81';
+      assert.equal(await create(change, () => false), undefined);
+      assert.equal(await create(change, () => true), '22');
+      validParent = false;
+      await assert.rejects(() => create(change, () => true), /did not confirm the checklist creation/);
+    });
+    const post = ['/api/task-lists/11/tasks', 'POST', { name: 'New task', isCompleted: true, position: 65536 }];
+    assert.deepEqual(posts, [post, post]);
+  });
+
   console.log(`\nplankaApiImport: ${passed} checks passed`);
 }
 

@@ -42,6 +42,8 @@ Checklists.attachSchema(
       type: String,
       optional: true,
     },
+    plankaRemoteId: { type: String, optional: true },
+    plankaCreateStartedAt: { type: Date, optional: true },
     plankaSyncSourceKey: { type: String, optional: true },
     plankaSyncSort: { type: Number, optional: true },
     plankaSyncTitle: { type: String, optional: true },

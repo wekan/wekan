@@ -238,6 +238,40 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
       await writeComments(cards, send, edit, remove);
     }
     if (writeChecklists) {
+      const create = async ({ cardId, listId, values }, reserve) => {
+        if (idOf(cardId) !== cardId || (listId && idOf(listId) !== listId)) return;
+        const latest = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+        const included = latest?.included;
+        if (idOf(latest?.item?.id) !== boardId || !Array.isArray(included?.cards) ||
+            !Array.isArray(included.taskLists) || !Array.isArray(included.tasks)) return;
+        const cardMatches = included.cards.filter(row => idOf(row?.id) === cardId);
+        if (cardMatches.length !== 1 || !cards.has(cardId) ||
+            idOf(cardMatches[0].listId) !== idOf(cards.get(cardId).listId)) return;
+        if (listId) {
+          const listMatches = included.taskLists.filter(row => idOf(row?.id) === listId);
+          if (listMatches.length !== 1 || idOf(listMatches[0].cardId) !== cardId) return;
+        }
+        const rows = listId ? included.tasks : included.taskLists;
+        const parentField = listId ? 'taskListId' : 'cardId';
+        const parentId = listId || cardId;
+        const siblings = rows.filter(row => idOf(row?.[parentField]) === parentId);
+        if (siblings.some(row => !Number.isFinite(row.position))) return;
+        const position = siblings.reduce((max, row) => Math.max(max, row.position), 0) + 65536;
+        if (!Number.isSafeInteger(Math.ceil(position)) || !await reserve()) return;
+        const parentRoute = listId ? 'task-lists' : 'cards';
+        const childRoute = listId ? 'tasks' : 'task-lists';
+        const answer = await request(`${session.url}/api/${parentRoute}/${encodeURIComponent(parentId)}/${childRoute}`, {
+          method: 'POST', headers: session.headers, body: { ...values, position },
+        });
+        const item = answer?.item;
+        const remoteId = idOf(item?.id);
+        if (!remoteId || idOf(item[parentField]) !== parentId ||
+            rows.some(row => idOf(row?.id) === remoteId) ||
+            Object.entries(values).some(([field, value]) => item[field] !== value)) {
+          throw new Error('Planka did not confirm the checklist creation');
+        }
+        return remoteId;
+      };
       await writeChecklists(board, async ({ cardId, listId, taskId, values, previous }, stillCurrent) => {
         if (![cardId, listId, ...(taskId ? [taskId] : [])].every(value => idOf(value) === value)) return false;
         const latest = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
@@ -272,7 +306,7 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
           throw new Error('Planka did not confirm the checklist update');
         }
         return true;
-      });
+      }, create);
     }
   } finally {
     await logout(session, request);

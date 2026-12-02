@@ -114,6 +114,23 @@ test.beforeAll(async () => {
       });
       return;
     }
+    const plankaChecklistPost = /^\/planka\/api\/(cards|task-lists)\/([^/]+)\/(task-lists|tasks)$/.exec(url.pathname);
+    if (req.method === 'POST' && plankaChecklistPost && plankaChecklistFixture) {
+      const [, parentRoute, parentId, childRoute] = plankaChecklistPost;
+      const isItem = parentRoute === 'task-lists';
+      const rows = isItem ? plankaChecklistFixture.tasks : plankaChecklistFixture.taskLists;
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const payload = JSON.parse(raw);
+        const item = { ...payload, id: `created-${childRoute}-${rows.length}`,
+          [isItem ? 'taskListId' : 'cardId']: parentId };
+        rows.push(item);
+        if (payload.name === 'Unconfirmed list') { res.writeHead(500).end(); return; }
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      });
+      return;
+    }
     const plankaChecklistPatch = /^\/planka\/api\/(task-lists|tasks)\/([^/]+)$/.exec(url.pathname);
     if (req.method === 'PATCH' && plankaChecklistPatch && plankaChecklistFixture) {
       const rows = plankaChecklistPatch[1] === 'task-lists' ? plankaChecklistFixture.taskLists : plankaChecklistFixture.tasks;
@@ -1077,6 +1094,46 @@ test('Planka List Sync writes checklist edits and preserves remote conflicts', a
     expect(plankaChecklistFixture.tasks[0].name).toBe('Remote edit');
     expect(db.findOne('checklistItems', { _id: item._id }).title).toBe('Local edit');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Planka checklist or task changed');
+  } finally {
+    plankaChecklistFixture = null;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync writes new checklists and tasks once and keeps their WeKan IDs', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaChecklistFixture = { taskLists: [], tasks: [] };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'checklists'], writeBack: true });
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const shared = { boardId: board.boardId, cardId: card._id, createdAt: new Date(), sort: 0 };
+    const checklistId = db.uid('checklist');
+    const itemId = db.uid('item');
+    db.insertOne('checklists', { ...shared, _id: checklistId, title: 'New checklist' });
+    db.insertOne('checklistItems', { ...shared, _id: itemId, checklistId, title: 'New task', isFinished: true });
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.taskLists).toMatchObject([{ cardId: '90', name: 'New checklist' }]);
+    const [remoteList] = plankaChecklistFixture.taskLists;
+    expect(plankaChecklistFixture.tasks).toMatchObject([
+      { taskListId: remoteList.id, name: 'New task', isCompleted: true },
+    ]);
+    expect(db.find('checklists', { cardId: card._id })).toMatchObject([{ _id: checklistId, plankaRemoteId: remoteList.id }]);
+    expect(db.find('checklistItems', { checklistId })).toMatchObject([{ _id: itemId }]);
+    const pending = db.uid('checklist');
+    db.insertOne('checklists', { ...shared, _id: pending, title: 'Unconfirmed list' });
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.taskLists.filter(list => list.name === 'Unconfirmed list')).toHaveLength(1);
+    expect(db.find('checklists', { cardId: card._id }).map(list => list._id).sort()).toEqual([checklistId, pending].sort());
+    await page.goto(`/b/${board.boardId}/${board.slug}/${card._id}`);
+    await expect(page.locator('.js-checklist-item').filter({ hasText: 'New task' })).toHaveCount(1);
   } finally {
     plankaChecklistFixture = null;
     db.deleteMany('listSyncCredentials', { listId });
