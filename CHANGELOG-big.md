@@ -196,6 +196,15 @@ unique creatable type at every level and allows the required parent links.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/56ad2221a9c3cbe93243807781719c51490ba6b5">Resume larger Notion bulk imports without creating partial boards</a>. Thanks to xet7.</summary>
+
+Notion bulk imports can resume with up to 256 MiB of decoded checkpoint
+data and 64 MiB after compression and storage encoding. An incomplete
+import that cannot save a checkpoint reports the size limit.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
