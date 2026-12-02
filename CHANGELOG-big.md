@@ -102,7 +102,8 @@ Which databases WeKan supports
 **In short:** Native **WeKan board imports** preserve required list fields
 and handle **Notion** and **Planka** synchronization metadata. Multiline
 board labels save correctly. **OpenProject** transfers preserve assignees and
-milestone dates, and List Sync can write back compatible type changes.
+milestone dates and budgets. List Sync can write back compatible type
+changes.
 **Jira** transfers retain description panels and API exports preserve inline
 formatting.
 
@@ -383,6 +384,14 @@ reconstruct their type and supported formatted content.
 
 The test waits for the affected user's audit counts for checklist and
 checklist item refusals.
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d86f2be606345c87d69dcd86d76fdff2e0ae3650">Match OpenProject budgets during API export</a>. Thanks to xet7.</summary>
+
+With Custom Fields selected, the export matches the card's budget name
+against the destination project's writable budget choices. Ambiguous or
+unavailable choices are reported as skipped.
 
 </details>
 
