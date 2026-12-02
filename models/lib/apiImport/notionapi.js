@@ -104,7 +104,7 @@ const MAX_BODY_PAGES = 100;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 // A synced card also stores a source baseline. Keep the assembled value well
 // below half of MongoDB's document limit even when the baseline repeats it.
-const MAX_SYNC_PAGE_BYTES = 5 * 1024 * 1024;
+const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 
 function unknownBlockReference(url, ids) {
   // Notion uses hyphenated UUIDs and compact UUIDs in links. Match the
@@ -163,7 +163,7 @@ async function recoverPageMarkdown(getMarkdown, id, maxPageBytes, ancestors = []
 }
 
 async function readPageBodies(get, pages, after, resume, forSync) {
-  const maxPageBytes = forSync ? MAX_SYNC_PAGE_BYTES : MAX_BODY_BYTES;
+  const maxPageBytes = MAX_PAGE_BYTES;
   let total = 0;
   let received = 0;
   let requests = 0;

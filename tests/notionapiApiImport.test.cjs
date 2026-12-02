@@ -743,3 +743,17 @@ test('Notion Sync reuses already verified direct relations without consuming rol
   assert.deepEqual(raw.pages[0].crossRelations, remotePages.map(page => ({ sourceId: remoteSource, pageId: page.id })));
   assert.deepEqual(raw.pages[0].checkedRelationSourceIds, [remoteSource]);
 });
+
+test('Notion one-time import can fetch an intact page above the batch budget', async () => {
+  const { fetch } = await import('../models/lib/apiImport/notionapi.js');
+  const bytes = 4608 * 1024;
+  const request = async (target, { method }) => {
+    if (method === 'POST') return { results: [card], has_more: false };
+    if (!target.includes('/markdown?')) return source;
+    return { object: 'page_markdown', id: card.id, markdown: 'x'.repeat(bytes),
+      truncated: false, unknown_block_ids: [] };
+  };
+  const page = (await fetch(credentials, id, request, ['description'], { importBodyAfter: '' })).pages[0];
+  assert.equal(page.body.length, bytes);
+  assert.equal(page.bodyOmitted, undefined);
+});
