@@ -1008,6 +1008,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d0784119479eed4d75540272a884d76d403afb43">Preserve Jira Cloud expandable sections</a>. Thanks to xet7.</summary>
+
+Top-level sections open and close on imported cards. API export and
+List Sync preserve their title and supported content.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6ecc6191aa65eefd7246a423368081c58734dabf">Preserve Jira Cloud emoji</a>. Thanks to xet7.</summary>
 
 Jira Cloud emoji appear on imported cards with their Unicode text or

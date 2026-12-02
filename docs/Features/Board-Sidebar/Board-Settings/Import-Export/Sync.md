@@ -314,6 +314,11 @@ Imported Jira Cloud emoji show the supplied text or the emoji's short name.
 Jira Cloud API export and List Sync write-back preserve the short name,
 text and any emoji service ID.
 [Jira ADF emoji node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/emoji/).
+
+Top-level Jira Cloud expandable sections open and close on the card.
+API export and List Sync write-back preserve their title and supported
+content, including headings, lists, and paragraphs.
+[Jira ADF expand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/expand/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when
 conversion would lose formatting from an existing Jira description or a
