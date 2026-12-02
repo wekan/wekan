@@ -317,7 +317,7 @@ async function pageRelations(get, page, relations, forSync) {
   return { relations: [...targets], crossRelations: [...crossRelations.values()] };
 }
 
-async function getPeopleDetail(get, path, state) {
+async function getNotionDetail(get, path, state) {
   if (state.rateLimited) return undefined;
   const wait = state.nextRequestAt - Date.now();
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
@@ -345,7 +345,7 @@ async function pagePeople(get, page, name, state, isRollup) {
     const unavailable = new Error('Notion people details unavailable');
     try {
       people = (await pages(async (target, query) => {
-        const result = await getPeopleDetail(get, `${target}?${new URLSearchParams(query)}`, state);
+        const result = await getNotionDetail(get, `${target}?${new URLSearchParams(query)}`, state);
         if (!result) throw unavailable;
         return result;
       }, path, {})).map(row => row?.people);
@@ -358,7 +358,7 @@ async function pagePeople(get, page, name, state, isRollup) {
   for (let person of people) {
     if (person?.object === 'user' && isNotionId(person.id) && person.type === undefined) {
       if (!state.users.has(person.id) && state.users.size < 200 && !state.rateLimited) {
-        const user = await getPeopleDetail(get, `users/${person.id}`, state);
+        const user = await getNotionDetail(get, `users/${person.id}`, state);
         state.users.set(person.id, user?.id === person.id ? user : null);
       }
       person = state.users.get(person.id);
@@ -450,6 +450,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
   const sourcePageIds = new Set(rows.filter(row => row?.parent?.data_source_id === id).map(row => row.id));
+  const rollupTargets = new Map();
+  const rollupReads = { rateLimited: false, nextRequestAt: 0 };
   const statusType = source.properties[status]?.type;
   const seen = new Set();
   const normalized = [];
@@ -471,19 +473,43 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     let links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    const checkedRollupSources = new Set();
     if (links && relationRollups.length) {
       const ids = new Set(links.relations);
       for (const name of relationRollups) {
         const entries = calculatedProperty(props[name], 'rollup', 'array');
         if (!Array.isArray(entries) || !entries.length || entries.some(entry =>
           entry?.type !== 'relation' || !Array.isArray(entry.relation) ||
-          entry.relation.some(link => !isNotionId(link?.id) || !sourcePageIds.has(link.id)))) {
+          entry.relation.some(link => !isNotionId(link?.id)))) {
           links = undefined;
           break;
         }
         for (const entry of entries) {
-          for (const link of entry.relation) if (link.id !== row.id) ids.add(link.id);
+          for (const link of entry.relation) {
+            if (link.id === row.id) continue;
+            if (sourcePageIds.has(link.id)) {
+              ids.add(link.id);
+              continue;
+            }
+            if (!rollupTargets.has(link.id) && rollupTargets.size < 25) {
+              const target = await getNotionDetail(get, `pages/${link.id}`, rollupReads);
+              const parent = target?.parent?.data_source_id;
+              rollupTargets.set(link.id, target?.object === 'page' && target.id === link.id &&
+                !target.in_trash && !target.archived && isNotionId(parent) ? parent : null);
+            }
+            const parent = rollupTargets.get(link.id);
+            if (!parent || parent === id) {
+              links = undefined;
+              break;
+            }
+            checkedRollupSources.add(parent);
+            if (!links.crossRelations.some(target => target.sourceId === parent && target.pageId === link.id)) {
+              links.crossRelations.push({ sourceId: parent, pageId: link.id });
+            }
+          }
+          if (!links) break;
         }
+        if (!links) break;
       }
       if (links) links.relations = [...ids];
     }
@@ -519,7 +545,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(Number.isFinite(spentTime) && spentTime >= 0 ? { spentTime } : {}),
       ...(links && (forSync || links.relations.length) ? { relations: links.relations } : {}),
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
-      ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
+      ...(forSync && links ? { checkedRelationSourceIds: [...new Set([...checkedSources.keys(), ...checkedRollupSources])] } : {}),
       created: row.created_time,
       ...((forSync || importBodyAfter !== undefined) && typeof row.last_edited_time === 'string' ? { lastEdited: row.last_edited_time } : {}),
       ...pageDates(props, source.properties, dueDate, startDate),

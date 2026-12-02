@@ -689,3 +689,32 @@ test('Notion Sync reads relation rollups only when their targets belong to the s
   assert.equal(await load([{ type: 'number', number: 2 }]), undefined);
   assert.equal(await load([]), undefined);
 });
+
+test('Notion Sync verifies the actual parent of cross-source rollup targets', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const target = '00aa1234-1234-1234-1234-123456789ab3';
+  const remoteSource = '00aa1234-1234-1234-1234-123456789ab4';
+  const schema = { ...source, properties: { ...source.properties, Dependencies: { type: 'rollup' } } };
+  const entry = { type: 'relation', relation: [{ id: target }, { id: target }] };
+  const load = async deny => {
+    let lookups = 0;
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'POST') return { results: [{ ...card, properties: { ...card.properties,
+        Dependencies: { rollup: { type: 'array', array: [entry] } } } }], has_more: false };
+      if (url.endsWith(`/pages/${target}`)) {
+        lookups += 1;
+        if (deny) throw Object.assign(new Error('Unavailable'), { status: 403 });
+        return { object: 'page', id: target, parent: { data_source_id: remoteSource } };
+      }
+      return schema;
+    }, ['dependencies']);
+    assert.equal(lookups, 1);
+    return raw.pages[0];
+  };
+  const verified = await load(false);
+  assert.deepEqual(verified.crossRelations, [{ sourceId: remoteSource, pageId: target }]);
+  assert.deepEqual(verified.checkedRelationSourceIds, [remoteSource]);
+  const denied = await load(true);
+  assert.equal(denied.relations, undefined);
+  assert.equal(denied.checkedRelationSourceIds, undefined);
+});
