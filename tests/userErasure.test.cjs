@@ -77,6 +77,7 @@ function seed() {
     { _id: 't3', userId: 'bob', hours: 1, approvedBy: 'ann' }];
   s.invitation_codes = [{ _id: 'i1', email: 'ann@example.com' }, { _id: 'i2', email: 'carl@example.com', authorId: 'ann' }];
   s.email_bounces = [{ _id: 'b1', email: 'ann@example.com' }, { _id: 'b2', email: 'bob@example.com' }];
+  s.importSyncCredentials = [{ _id: 'board-a', userId: 'ann', token: 'fixture' }, { _id: 'board-b', userId: 'bob' }];
   s.listSyncCredentials = [{ _id: 'l1', runAsUserId: 'ann', token: 'x' }];
   s.checklistItems = [{ _id: 'c1', assigneeId: 'ann' }, { _id: 'c2', assigneeId: 'bob' }];
   s.recoveryEvents = [{ _id: 'e1', userId: 'ann', username: 'ann', ipv4: '10.0.0.1', type: 'restore' }];
@@ -92,7 +93,7 @@ function seed() {
 test('every rule erases a collection the inventory points here for, and every such entry has a rule', () => {
   const here = INVENTORY.filter(e => e.erasureWhere === 'models/lib/userErasure.js').map(e => e.collection).sort();
   assert.deepEqual(here, [...ERASED_COLLECTIONS]);
-  assert.equal(here.length, 34);
+  assert.equal(here.length, 35);
 });
 
 test('deleting Ann removes or unlinks her data everywhere, and leaves Bob as he was', async () => {
@@ -110,6 +111,7 @@ test('deleting Ann removes or unlinks her data everywhere, and leaves Bob as he 
   assert.deepEqual(db.dump('timeEntries'), [{ _id: 't2', hours: 3, invoiceId: 'inv1', approvedBy: 'bob' }, { _id: 't3', userId: 'bob', hours: 1 }]);
   assert.deepEqual(db.dump('invitation_codes'), [{ _id: 'i2', email: 'carl@example.com' }], 'by her e-mail, any case');
   assert.deepEqual(db.dump('email_bounces').map(d => d._id), ['b2']);
+  assert.deepEqual(db.dump('importSyncCredentials'), [{ _id: 'board-b', userId: 'bob' }]);
   assert.deepEqual(db.dump('listSyncCredentials'), [{ _id: 'l1', token: 'x' }]);
   assert.deepEqual(db.dump('checklistItems'), [{ _id: 'c1' }, { _id: 'c2', assigneeId: 'bob' }]);
   assert.deepEqual(db.dump('recoveryEvents'), [{ _id: 'e1', type: 'restore' }]);

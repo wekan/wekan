@@ -91,6 +91,7 @@ function buildUserErasure(user, mode = 'delete') {
     // A list sync that acted as this account no longer does: an administrator
     // picks another account for it (the sync refuses to run without one).
     { collection: 'listSyncCredentials', action: 'unset', selector: { runAsUserId: id }, fields: ['runAsUserId'] },
+    { collection: 'importSyncCredentials', action: 'remove', selector: { userId: id } },
     // Assigned to a checklist item: the item stays, unassigned.
     ...(mode === 'delete' ? [
       { collection: 'checklistItems', action: 'unset', selector: { assigneeId: id }, fields: ['assigneeId'] },
