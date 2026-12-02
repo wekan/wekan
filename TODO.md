@@ -110,7 +110,7 @@ Completed import, export and sync changes are recorded in the
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Notion** still needs durable page-body resumption for bulk and scoped imports
+  - **Notion** still needs durable page-body resumption for bulk imports
     and checkpoints larger than browser session storage, plus support for
     assembled Markdown above the
     5 MiB single-page limit, and verification of relation rollups beyond
