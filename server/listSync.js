@@ -315,7 +315,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
     }
-    if (['openproject', 'redmineapi'].includes(source.type) && source.fields?.includes('startDate')) {
+    if (['jira', 'openproject', 'redmineapi'].includes(source.type) && source.fields?.includes('startDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks, 'startDate');
     }

@@ -55,7 +55,7 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks', 'wrikeapi', 'mondayapi'];
-const CALENDAR_START_DATE_SOURCES = ['openproject', 'redmineapi', 'wrikeapi', 'mondayapi'];
+const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi'];
 const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
 const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
 
@@ -134,7 +134,7 @@ const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN
 function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
-  if (type === 'jira') return ['title', 'description', 'dueDate', 'spentTime', 'estimate',
+  if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
     'dependencies', 'subtasks', 'comments', 'labels', 'timeEntries', 'openProjectHierarchy', 'originalEstimate', 'remainingEstimate', 'progress',

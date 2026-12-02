@@ -613,6 +613,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/rest/api/2/field') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
+        { id: 'customfield_105', name: 'Start date', schema: { type: 'date' } },
         { id: 'customfield_44', schema: { custom: 'com.pyxis.greenhopper.jira:gh-sprint' } },
       ]));
       return;
@@ -1395,6 +1396,32 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   } finally {
     db.deleteOne('customFields', { _id: fieldId });
     changeJiraBeforeWrite = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync imports the selected Start date and distinguishes missing from cleared', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Scheduled issue', customfield_105: '2028-02-29' } };
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'jira', url: base, projectKey: 'JIRAWB', token: 'fixture', fields: ['title', 'startDate'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="startDate"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().startAt).toBe('2028-02-29T00:00:00.000Z');
+    delete writableJiraIssue.fields.customfield_105;
+    await call(page, 'syncListNow', listId);
+    expect(card().startAt).toBe('2028-02-29T00:00:00.000Z');
+    writableJiraIssue.fields.customfield_105 = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().startAt ?? null).toBeNull();
+  } finally {
+    writableJiraIssue = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

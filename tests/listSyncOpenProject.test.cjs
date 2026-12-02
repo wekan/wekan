@@ -529,3 +529,33 @@ test('OpenProject writes or clears a budget through the current project edit for
     /not report this budget/);
   assert.equal(foreign.calls.length, 1);
 });
+
+test('Jira Sync discovers and reads one Start date field on Cloud and Data Center', async () => {
+  const { addIssueDueDates } = require('../models/lib/listSyncIssueDueDates');
+  const field = { id: 'customfield_105', name: 'Start date', schema: { type: 'date' } };
+  const issues = [
+    { key: 'DEMO-1', fields: { [field.id]: '2028-02-29', duedate: '2028-03-01' } },
+    { key: 'DEMO-2', fields: { [field.id]: null } },
+    { key: 'DEMO-3', fields: {} },
+  ];
+  for (const [url, version, result] of [
+    ['https://demo.atlassian.net', 3, { issues, isLast: true }],
+    ['https://jira.example.test', 2, { issues, startAt: 0, total: issues.length }],
+  ]) {
+    const source = { url, projectKey: 'DEMO', fields: ['startDate'] };
+    const { context, calls } = harness([{ body: [field] }, { body: result }]);
+    const raw = await context.fetchJiraIssues(source, { token: 'fixture', username: 'test@example.test' });
+    assert.equal(new URL(calls[0].url).pathname, `/rest/api/${version}/field`);
+    assert.match(new URL(calls[1].url).searchParams.get('fields'), /customfield_105/);
+    const tasks = issues.map(issue => ({ externalId: issue.key }));
+    assert.deepEqual(addIssueDueDates('jira', raw, tasks, 'startDate'), [
+      { externalId: 'DEMO-1', startDate: '2028-02-29' }, { externalId: 'DEMO-2', startDate: '' }, tasks[2],
+    ]);
+    const ambiguous = harness([{ body: [field, { ...field, id: 'customfield_106' }] }]);
+    await assert.rejects(ambiguous.context.fetchJiraIssues(source, { token: 'fixture', username: 'test@example.test' }),
+      /one visible date field/);
+    assert.equal(ambiguous.calls.length, 1);
+  }
+  assert.throws(() => addIssueDueDates('jira', { jiraStartDateFieldId: field.id,
+    issues: [{ key: 'DEMO-1', fields: { [field.id]: '2028-02-30' } }] }, [], 'startDate'), /invalid start date/);
+});

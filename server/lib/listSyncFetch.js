@@ -212,6 +212,16 @@ async function fetchJiraSprintField(base, headers) {
 // the planning reader (models/lib/jiraScrumPlanning.js jiraPlanningFields) reads.
 const sprintSchema = id => ({ [id]: { type: 'array', items: 'json', custom: JIRA_SPRINT_SCHEMA } });
 
+async function fetchJiraStartDateField(get, version) {
+  const fields = await get(`/rest/api/${version}/field`);
+  if (!Array.isArray(fields)) throw new Error('Invalid Jira field list');
+  const ids = new Set(fields.filter(field => typeof field?.name === 'string' &&
+    field.name.trim().toLowerCase() === 'start date' && field.schema?.type === 'date' &&
+    /^customfield_[1-9]\d{0,15}$/.test(field.id || '')).map(field => field.id));
+  if (ids.size !== 1) throw new Error('Jira requires one visible date field named Start date.');
+  return ids.values().next().value;
+}
+
 async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, planning = {}) {
   const issues = [], tokens = new Set();
   const url = new URL(`${base}/rest/api/3/search/jql`);
@@ -225,6 +235,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
     fields.push(estimateFieldId);
   }
   if (planning.sprintField) fields.push(planning.sprintField);
+  if (planning.startDateField) fields.push(planning.startDateField);
   if (planning.labels) fields.push('priority', 'components', 'versions');
   if (planning.releases || planning.labels) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
@@ -282,6 +293,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   const history = fields.includes('jiraHistory');
   const apiVersion = cloud ? 3 : 2;
   const get = async path => (await fetchJson(base + path, headers)).body;
+  const startDateField = fields.includes('startDate') ? await fetchJiraStartDateField(get, apiVersion) : undefined;
   const complete = async result => {
     if (labels && result.issues.some(issue => !Array.isArray(issue?.fields?.labels) ||
         issue.fields.labels.some(label => typeof label !== 'string' || !label.trim()))) {
@@ -305,12 +317,13 @@ export async function fetchJiraIssues(syncSource, credential) {
     }
     return {
       ...withHistory,
+      ...(startDateField ? { jiraStartDateFieldId: startDateField } : {}),
       ...(projectVersions ? { jiraProjectVersions: projectVersions } : {}),
       ...(fields.includes('sprint') && catalogEligible ? await readJiraProjectSprints(get, syncSource.projectKey) : {}),
       ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
     };
   };
-  const planning = { labels, releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
+  const planning = { startDateField, labels, releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
     subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
@@ -318,7 +331,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : [])];
+  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {

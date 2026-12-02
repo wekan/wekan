@@ -18,7 +18,7 @@ const present = value => value !== undefined && value !== null && value !== '' &
 
 // The planning attributes as Sync reads them once selected; otherwise what the
 // one-time import does with them (a tag), as before.
-function issueRules(type, issue, estimateMapping, timeMappings, selected = new Set(), sprintField = null, markdown = false) {
+function issueRules(type, issue, estimateMapping, timeMappings, selected = new Set(), sprintField = null, markdown = false, jiraStartDateFieldId) {
   const planning = (field, otherwise) => (selected.has(field) ? mapped(field, true) : otherwise);
   if (type === 'openproject') {
     // What parseOpenProject reads of a work package (models/lib/externalParsers.js).
@@ -84,6 +84,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       comment: Array.isArray(issue.syncComments) ? unusedFallback : selected.has('comments') ? undefined : mapped('comments'),
       ...(selected.has('comments') ? { security: mapped('externalId') } : {}),
       duedate: mapped('dueDate', true),
+      ...(jiraStartDateFieldId ? { [jiraStartDateFieldId]: mapped('startDate', true) } : {}),
       assignee: mapped('owner_username'), reporter: mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
@@ -188,7 +189,7 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       add(issuePath, 'excluded-item');
       continue;
     }
-    const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown);
+    const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown, raw.jiraStartDateFieldId);
     if (workPackages) {
       const plan = openProjectDetails?.planningByIssue?.get(String(issue.id));
       for (const [key, field] of [
@@ -236,7 +237,7 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       maxResults: mapped('externalId'), total: mapped('externalId'), isLast: mapped('externalId'),
       nextPageToken: mapped('externalId'), board: { name: mapped('board.name') },
       // WeKan's own Jira export saying its text is Markdown (jiraWikiMarkup.js).
-      wekanTextFormat: mapped('externalId'),
+      wekanTextFormat: mapped('externalId'), jiraStartDateFieldId: mapped('externalId'),
       // Which field is the Sprint (server/lib/listSyncFetch.js), not issue data.
       ...(sprintField ? { schema: mapped('externalId') } : {}) };
     inspect(raw, envelope, '');

@@ -13,7 +13,10 @@ function addIssueDueDates(type, raw, tasks, syncField = 'dueDate') {
     // OpenProject milestones expose "date" instead of "dueDate", including null.
     const fields = jira ? issue.fields : issue;
     let field = syncField;
-    if (jira) field = 'duedate';
+    if (jira) {
+      field = syncField === 'startDate' ? raw.jiraStartDateFieldId : 'duedate';
+      if (syncField === 'startDate' && !/^customfield_[1-9]\d{0,15}$/.test(field || '')) continue;
+    }
     else if (redmine) field = syncField === 'startDate' ? 'start_date' : 'due_date';
     else if (type === 'openproject' && Object.hasOwn(issue, 'date')) {
       if (syncField === 'startDate') {
