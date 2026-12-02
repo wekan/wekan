@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/51882c280effe028ef40ba437eed3f4f064668a7">Preserve links inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
+
+Jira Data Center export and write-back can keep supported links inside
+a description's text color macro.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/78d74341d7eafe970cd99b13baeaba43dc1ef051">Preserve Jira Cloud description highlighting</a>. Thanks to xet7.</summary>
 
 Jira Cloud description import and write-back preserve supported
