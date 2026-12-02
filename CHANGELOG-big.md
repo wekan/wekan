@@ -898,6 +898,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8a1c65f79fc8a9e025fdb8ec9543636ae3776a2e">Keep Jira Cloud formatting across split text</a>. Thanks to xet7.</summary>
+
+WeKan preserves formatting when Jira Cloud splits a word or phrase
+into adjacent text spans with the same marks.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4264c841d0561ad65bafc1f677f1669c4c9fe884">Preserve formatted Jira link captions</a>. Thanks to xet7.</summary>
 
 Jira wiki link captions keep text effects such as bold and underline
