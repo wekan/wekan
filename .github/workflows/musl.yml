@@ -113,13 +113,16 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           eval "$(printf '%s\n' "$out" | grep -E '^node_(url|sha256|kind)=')"
-          [ "$node_kind" = tar.xz ] || { echo "::error::expected a tar.xz musl Node.js, got $node_kind"; exit 1; }
-          bash releases/fetch.sh -o node-musl.tar.xz "$node_url"
           [ -n "$node_sha256" ] || { echo "::error::$node_url has no published SHA256."; exit 1; }
-          echo "$node_sha256  node-musl.tar.xz" | sha256sum -c -
-          mkdir -p musl-tools
-          tar -xJf node-musl.tar.xz --strip-components=1 -C musl-tools
-          rm -f node-musl.tar.xz
+          bash releases/fetch.sh -o node-musl.download "$node_url"
+          echo "$node_sha256  node-musl.download" | sha256sum -c -
+          mkdir -p musl-tools/bin
+          case "$node_kind" in
+            tar.xz) tar -xJf node-musl.download --strip-components=1 -C musl-tools ;;
+            binary) install -m 755 node-musl.download musl-tools/bin/node ;;
+            *) echo "::error::unexpected musl Node.js asset kind $node_kind"; exit 1 ;;
+          esac
+          rm -f node-musl.download
           file musl-tools/bin/node bundle/ferretdb
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -131,6 +134,7 @@ jobs:
           docker run --rm -v "$PWD:/work" -w /work -e ARCH \
             alpine:3.23 sh -ec '
               apk add --no-cache bash coreutils curl file python3 make g++ linux-headers binutils libstdc++ libgcc libatomic
+              if [ ! -x musl-tools/bin/npm ]; then apk add --no-cache npm; fi
               bash releases/musl/build-bundle.sh "$ARCH"'
 
       - name: Package

@@ -46,7 +46,9 @@ test('the bundle is rebuilt for musl, checked, and started before it ships', () 
 test('negative: nothing is rebuilt from an unverified download', () => {
   const wf = read('.github/workflows/musl.yml');
   assert.match(wf, /sha256sum -c "\$zip\.sha256sum"/);
-  assert.match(wf, /\$node_sha256  node-musl\.tar\.xz" \| sha256sum -c -/);
+  assert.match(wf, /\$node_sha256  node-musl\.download" \| sha256sum -c -/);
+  assert.match(wf, /binary\) install -m 755 node-musl\.download musl-tools\/bin\/node/);
+  assert.match(wf, /if \[ ! -x musl-tools\/bin\/npm \]; then apk add --no-cache npm; fi/);
   assert.match(wf, /has no published SHA256/);
   assert.match(wf, /alpine:3\.23/);
   const all = read('.github/workflows/release-all.yml');

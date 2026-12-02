@@ -21,7 +21,7 @@ jobs:
         persist-credentials: false
 
     # The Dockerfile does not build WeKan from source — it DOWNLOADS the prebuilt
-    # release zip (wekan-<VERSION>-amd64.zip) that release-all.yml publishes, and
+    # release zip (wekan-<VERSION>-linux-x64-musl.zip) that release-all.yml publishes, and
     # `exit 8`s if it is missing. So this image can only be built once the release
     # for the version pinned in the Dockerfile is up. On a push during the release
     # window (the version was just bumped but the release job has not attached the
@@ -37,19 +37,19 @@ jobs:
       run: |
         set -euo pipefail
         VERSION="$(sed -n 's/^ARG VERSION=//p' Dockerfile | head -1)"
-        asset="wekan-${VERSION}-amd64.zip"
+        asset="wekan-${VERSION}-linux-x64-musl.zip"
         # The list is read whole BEFORE matching. `gh … | grep -q` lets grep exit
         # at the first match while gh is still writing; gh gets SIGPIPE, pipefail
         # makes the pipeline fail, and a PUBLISHED asset was reported missing - the
         # v12.39 Mac apps were skipped that way, with the bundles already attached.
         assets="$(gh release view "v${VERSION}" --repo "${GITHUB_CTX_REPOSITORY}" \
              --json assets --jq '.assets[].name' 2>/dev/null || true)"
-        if grep -qx "$asset" <<< "$assets"; then
+        if grep -Fqx "$asset" <<< "$assets" && grep -Fqx "$asset.sha256sum" <<< "$assets"; then
           echo "build=yes" >> "$GITHUB_OUTPUT"
           echo "OK: $asset is on the v${VERSION} release; building the image."
         else
           echo "build=no" >> "$GITHUB_OUTPUT"
-          echo "::notice::$asset is not on the v${VERSION} release yet - skipping. release-all.yml builds the image once the release is published."
+          echo "::notice::$asset or its checksum is not on the v${VERSION} release yet - skipping. release-all.yml builds the image once the release is published."
         fi
 
     - name: Build the Docker image

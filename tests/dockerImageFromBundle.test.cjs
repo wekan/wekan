@@ -148,6 +148,13 @@ test('the docker job reads both bases from the Dockerfile', () => {
   assert.ok(wf.includes(`distroless_image="$(awk '$1 == "FROM" && $NF == "distroless" {print $2}' Dockerfile)"`));
 });
 
+test('Docker CI requires the same amd64 musl bundle and checksum as the Dockerfile', () => {
+  const workflow = read('.github/workflows/dockerimage.yml');
+  assert.match(read('Dockerfile'), /"amd64"\)\s+WEKAN_ARCH="linux-x64-musl"/);
+  assert.match(workflow, /asset="wekan-\$\{VERSION\}-linux-x64-musl\.zip"/);
+  assert.match(workflow, /grep -Fqx "\$asset" <<< "\$assets" && grep -Fqx "\$asset\.sha256sum" <<< "\$assets"/);
+});
+
 console.log(`\ndockerImageFromBundle: all ${passed} tests passed`);
 })().catch((err) => {
   console.error(err);
