@@ -107,13 +107,24 @@ relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
 List Sync sends new checklists and tasks to Planka and synchronizes edits and
 deletions in both directions. The **REST API** can update several cards in one
-request while checking each card’s revision.
+request while checking each card’s revision. Administrators can set a default
+board template per feature profile.
 
 This release updates the following dependencies:
 
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/39dbfae71125c303d0773396584251867736151b">Set a default board template per feature profile</a>. Thanks to rmb82 and xet7.</summary>
+
+Site administrators enter the ID of an existing board or template board in
+Admin Panel / Settings / Feature profiles. New browser and REST boards
+inherit its structure and settings. Imports use it for defaults.
+[Issue #6982](https://github.com/wekan/wekan/issues/6982).
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/18390c81075323b3bb648df5ab0d65b759959eb2">Update multiple cards in one REST request</a>. Thanks to rmb82 and xet7.</summary>

@@ -15,7 +15,8 @@ relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
 List Sync sends new checklists and tasks to Planka and synchronizes edits and
 deletions in both directions. The **REST API** can update several cards in one
-request while checking each card’s revision.
+request while checking each card’s revision. Administrators can set a default
+board template per feature profile.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
