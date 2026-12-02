@@ -813,6 +813,9 @@ from the server and custom field columns in the streaming workbook.
 On an unfiltered list with write-back enabled, an editable status field
 can send a transition allowed by the work package's edit form. Sync uses
 the current work package version and confirms the destination status.
+If the edit form rules out the requested transition, Sync reports it
+and sends other valid edits to the work package.
+[Independent writes](https://github.com/wekan/wekan/commit/1c93eb1fc81b9e4892d70213f2be6826cbf9feec).
 
 </details>
 
