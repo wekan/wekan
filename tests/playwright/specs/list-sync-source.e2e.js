@@ -532,7 +532,7 @@ test.beforeAll(async () => {
         { type: 'paragraph' },
         { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
       ] }, { type: 'listItem', content: [
-        { type: 'paragraph' },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Parent step' }] },
         { type: 'orderedList', attrs: { order: 0 }, content: [{ type: 'listItem', content: [
           { type: 'paragraph', content: [{ type: 'text', text: 'Nested step' }] },
         ] }] },
@@ -678,7 +678,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
     expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js\nconst answer = 42;\n```');
     expect(findCard('SAME-1').description).toContain('- ```js\n  const ready = true;\n  ```');
-    expect(findCard('SAME-1').description).toContain('\n- \n  0. Nested step');
+    expect(findCard('SAME-1').description).toContain('\n- Parent step\n\n  0. Nested step');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
     expect(findCard('SAME-2').cardDependencies || []).toEqual([]);

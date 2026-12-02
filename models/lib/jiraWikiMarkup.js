@@ -200,7 +200,10 @@ function adfListToMarkdown(node, readText) {
   const ordered = node.type === 'orderedList';
   const order = Number.isSafeInteger(start) && start >= 0 ? start : 1;
   return node.content.map((item, index) => {
-    const marker = ordered ? `${order + index}. ` : '- ';
+    // Only the first marker sets the start number. Reuse it if advancing
+    // would exceed Markdown's nine-digit list marker limit.
+    const markerNumber = order + index > 999_999_999 ? order : order + index;
+    const marker = ordered ? `${markerNumber}. ` : '- ';
     const children = Array.isArray(item?.content) ? item.content : [];
     // A blank line after a bare Markdown marker would move the next block out
     // of the list item. ADF can start the item with an empty paragraph.
@@ -210,7 +213,13 @@ function adfListToMarkdown(node, readText) {
     const visibleChildren = children.slice(startsWithNestedList ? Math.max(0, start - 1) : start);
     const body = visibleChildren.map((child, childIndex) => {
       const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
-      if (nested && Array.isArray(child.content)) return (childIndex ? '\n' : '') + adfListToMarkdown(child, readText);
+      if (nested && Array.isArray(child.content)) {
+        const previous = visibleChildren[childIndex - 1];
+        const needsBlankLine = child.type === 'orderedList' && child.attrs?.order !== undefined &&
+          child.attrs.order !== 1 && previous?.type === 'paragraph' && previous.content?.length;
+        const separator = needsBlankLine ? '\n\n' : childIndex ? '\n' : '';
+        return separator + adfListToMarkdown(child, readText);
+      }
       const text = readText(adfWithMarkdown(child, readText));
       return (childIndex ? '\n\n' : '') + (child?.type === 'codeBlock' ? text.replace(/^\n+|\n+$/g, '') : text);
     }).join('');

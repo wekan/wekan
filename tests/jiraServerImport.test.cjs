@@ -117,6 +117,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(zeroList.content[0].attrs.order, 0);
   assert.equal(jiraTextToMarkdown(zeroList, adfPlainText), zeroBased);
   assert.deepEqual(jiraCloudDescription(zeroBased, zeroList), zeroList);
+  for (const markdown of ['- Parent\n\n  0. Child', '999999999. First\n1. Second']) {
+    const adf = jiraCloudDescription(markdown, null);
+    const canonical = jiraTextToMarkdown(adf, adfPlainText);
+    assertEquivalentDescription(markdown, canonical);
+    assert.deepEqual(jiraCloudDescription(canonical, adf), adf);
+  }
   assert.throws(() => jiraDataCenterDescription(zeroBased, null, jiraWikiToMarkdown), /does not support/);
   const paddedCodeList = structuredClone(codeList);
   paddedCodeList.content[0].content[0].content.unshift({ type: 'paragraph' });
