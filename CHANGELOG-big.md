@@ -1030,6 +1030,15 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c031b819deed05b3a1152844d87f6c4fc822a4af">Preserve expandable sections inside Jira Cloud tables</a>. Thanks to xet7.</summary>
+
+Expandable sections in imported Jira Cloud table cells open and close on
+the card. API export and List Sync preserve the section title, paragraphs
+and headings, and neighboring paragraphs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d0784119479eed4d75540272a884d76d403afb43">Preserve Jira Cloud expandable sections</a>. Thanks to xet7.</summary>
 
 Top-level sections open and close on imported cards. API export and

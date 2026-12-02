@@ -319,6 +319,11 @@ Top-level Jira Cloud expandable sections open and close on the card.
 API export and List Sync write-back preserve their title and supported
 content, including headings, lists, and paragraphs.
 [Jira ADF expand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/expand/).
+
+Expandable sections in table cells also open and close on the card.
+Export and write-back preserve their title, headings, paragraphs, and
+neighboring paragraphs in the same cell.
+[Jira ADF nestedExpand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/nestedExpand/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when
 conversion would lose formatting from an existing Jira description or a
