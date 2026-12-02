@@ -115,8 +115,7 @@ Completed import, export and sync changes are recorded in the
     database property types such as cross-source relations and people in
     List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
-    in write-back and more writable fields. Planka imports checklist updates.
-    Planka checklist and task deletion write-back remain open.
+    in write-back and more writable fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: the OpenProject export menu creates work

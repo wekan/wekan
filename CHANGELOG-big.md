@@ -104,14 +104,23 @@ project and issue type, including due dates, labels, dependencies and subtasks
 where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
-List Sync sends new checklists and tasks to Planka, mirrors checklist edits
-and removes unchanged checklists deleted in Planka.
+List Sync sends new checklists and tasks to Planka and synchronizes edits and
+deletions in both directions.
 
 This release updates the following dependencies:
 
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1bae512ac3f0086a9102b786b6efcdf0150ede88">Sync checklist and task deletions from WeKan to Planka</a>. Thanks to xet7.</summary>
+
+With checklist write-back enabled, List Sync sends WeKan deletions to
+Planka v2. It reports a conflict when the remote title, completion state or
+checklist membership has changed, or when a task links to another Planka card.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c75eedeb8bb6fb03b7a327fe5d684b8142255958">Create Planka checklists and tasks from WeKan List Sync</a>. Thanks to xet7.</summary>
