@@ -15,7 +15,6 @@ import { STORAGE_NAME_FILESYSTEM, STORAGE_NAME_GRIDFS } from '/models/lib/fileSt
 import { fileStoreStrategyFactory as attachmentStoreFactory } from '/models/attachments.server';
 import Avatars from '/models/avatars';
 import { fileStoreStrategyFactory as avatarStoreFactory } from '/models/avatars.server';
-import { correctedNameForStoredFile } from '/models/lib/fileTypeCorrection';
 import Boards from '/models/boards';
 import Settings from '/models/settings';
 const {isActiveSiteLogo} = require('/models/lib/siteLogo');
@@ -38,35 +37,6 @@ const svgResponse = require('/server/lib/svgResponse');
 // The avatar types served inline; anything else is a download (AvatarMimeBleed).
 const INLINE_AVATAR_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp']);
 const { readableWithoutMembership } = require('/models/lib/boardPermission');
-
-async function normalizeStoredNameOnRead(collection, fileObj, factory) {
-  if (!fileObj) return fileObj;
-  const result = await correctedNameForStoredFile(fileObj, factory);
-  if (!result.changed) return fileObj;
-  const originalName = fileObj.name;
-  const dot = result.name.lastIndexOf('.');
-  const extension = dot > 0 ? result.name.slice(dot + 1).toLowerCase() : '';
-  await collection.updateAsync({ _id: fileObj._id }, { $set: {
-    name: result.name,
-    extension,
-    extensionWithDot: extension ? `.${extension}` : '',
-  } });
-  fileObj.name = result.name;
-  try {
-    await require('/server/lib/filenameSanitizeLog').logFilenameSanitized({
-      fileObj,
-      source: 'fileRead',
-      reasons: require('/models/lib/uploadFileName').sanitizationReasons(
-        originalName,
-        result.detectedMime || fileObj.type,
-        result.name,
-      ),
-      from: originalName,
-      to: result.name,
-    });
-  } catch (e) { /* filename correction must not prevent the read */ }
-  return fileObj;
-}
 
 function parseNonNegativeInt(value, fallback = 0) {
   const parsed = Number.parseInt(value, 10);
@@ -690,10 +660,6 @@ function sendThumbnail(req, res, attachment, key, buffer) {
         }
       }
 
-      // Lazy upgrade: only touch old metadata when an authorized request is
-      // actually reading the file. This also makes the download header use the
-      // detected extension on this very request.
-      await normalizeStoredNameOnRead(Attachments, attachment, attachmentStoreFactory);
 
       // Handle conditional requests
       if (handleConditionalRequest(req, res, attachment)) {
@@ -904,7 +870,6 @@ function sendThumbnail(req, res, attachment, key, buffer) {
         return;
       }
 
-      await normalizeStoredNameOnRead(Avatars, avatar, avatarStoreFactory);
 
       // Handle conditional requests
       if (handleConditionalRequest(req, res, avatar)) {

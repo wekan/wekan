@@ -188,8 +188,8 @@ Attachments.onAfterUpload = async function (fileObj) {
   //   2. Normalize + correct the stored name: URL-decode, fold confusable
   //      homoglyphs, remove invisible characters, strip exploit markup, and fix
   //      the EXTENSION to match the real detected file type — so double-clicking
-  //      the downloaded file opens the right application — capped to a portable
-  //      length. Uses the general, storage-agnostic detector (streams only a
+  //      the downloaded file opens the right application — using the general,
+  //      storage-agnostic detector (streams only a
   //      small header to WRITABLE_PATH/files/temp, then deletes it).
   try {
     const { filenameLooksLikeExploit, sanitizeUploadFileName } = require('./lib/uploadFileName');
@@ -476,7 +476,10 @@ Meteor.methods({
     const cleanName = cleanFileName(newName);
     if (!cleanName) throw new Meteor.Error('invalid-filename', 'This file name is not allowed.');
 
-    await rename(fileObj, cleanName, fileStoreStrategyFactory);
+    const { detectStoredFileMime } = require('./lib/fileTypeCorrection');
+    const { sanitizeUploadFileName } = require('./lib/uploadFileName');
+    const detectedMime = await detectStoredFileMime(fileObj, fileStoreStrategyFactory);
+    await rename(fileObj, sanitizeUploadFileName(cleanName, detectedMime), fileStoreStrategyFactory);
   },
   async validateAttachment(fileObjId) {
     check(fileObjId, String);

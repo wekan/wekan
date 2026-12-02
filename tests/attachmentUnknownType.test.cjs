@@ -92,7 +92,7 @@ const source = fs.readFileSync(path.join(repoRoot, 'models/lib/fileStoreStrategy
 
 test('rename resolves the file that is THERE, not the one recorded', () => {
   assert.ok(/resolveExistingPath\(\)/.test(source), 'there is one resolver');
-  const rename = source.slice(source.indexOf('  rename(newFilePath) {', source.indexOf('class FileStoreStrategyFilesystem')));
+  const rename = source.slice(source.indexOf('  async rename(newFilePath, persistPath) {', source.indexOf('class FileStoreStrategyFilesystem')));
   const body = rename.slice(0, rename.indexOf('\n  }'));
   assert.ok(/this\.resolveExistingPath\(\)/.test(body),
     'rename must ask where the file actually is');

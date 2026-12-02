@@ -25,8 +25,6 @@ Module._resolveFilename = function(request, ...rest) {
 };
 
 const {
-  MAX_FILENAME_CHARS,
-  truncateFilenameChars,
   baseNameForMime,
   extensionForMime,
   filenameLooksLikeExploit,
@@ -40,16 +38,6 @@ function check(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 const ZW = '​';
 
 console.log('uploadFileName:');
-
-check('truncateFilenameChars caps length, preserves extension, never splits code points', () => {
-  assert.strictEqual(MAX_FILENAME_CHARS, 30);
-  assert.strictEqual(truncateFilenameChars('short.pdf'), 'short.pdf');
-  const long = truncateFilenameChars('this-is-a-very-long-presentation-name.pptx');
-  assert.ok(Array.from(long).length <= 30, 'within 30 code points');
-  assert.ok(long.endsWith('.pptx'), 'extension preserved');
-  // no extension, just too long -> clipped to 30
-  assert.strictEqual(Array.from(truncateFilenameChars('x'.repeat(50))).length, 30);
-});
 
 check('extensionForMime / baseNameForMime', () => {
   assert.strictEqual(extensionForMime('application/pdf'), '.pdf');
@@ -90,24 +78,16 @@ check('sanitizeUploadFileName strips invisible chars and folds homoglyphs', () =
   assert.strictEqual(sanitizeUploadFileName('pаypal', 'application/pdf'), 'paypal.pdf'); // Cyrillic a
 });
 
-check('sanitizeUploadFileName caps the final length', () => {
-  const out = sanitizeUploadFileName('a'.repeat(60), 'application/pdf');
-  assert.ok(Array.from(out).length <= 30 && out.endsWith('.pdf'));
-});
-
-check('Amiga truncation preserves extensions without unmatched brackets', () => {
-  assert.strictEqual(
-    sanitizeUploadFileName('Online Gantt 20260905 (1).gantt', 'application/octet-stream'),
-    'Online Gantt 20260905.gantt',
-  );
-  assert.strictEqual(
-    sanitizeUploadFileName('Online Gantt 20260905 (1).gantt', 'application/json'),
-    'Online Gantt 20260905.gantt',
-    'generic JSON detection must retain Online Gantt application ownership',
-  );
-  assert.ok(!/[([{][^\])}]*$/.test(
-    sanitizeUploadFileName('a-long-file-name-with-(copy).pdf', 'application/pdf'),
-  ));
+check('preserves long names and removes incompatible characters', () => {
+  const name = 'å'.repeat(100) + '.pdf';
+  assert.strictEqual(sanitizeUploadFileName(name, 'application/pdf'), name);
+  assert.strictEqual(sanitizeUploadFileName('a/b\\c:d*e?f"g< >i|j\u200B.pdf', 'application/pdf'), 'abcdefgij.pdf');
+  assert.strictEqual(sanitizeUploadFileName('Online Gantt 20260905 (1).gantt', 'application/json'),
+    'Online Gantt 20260905 (1).gantt');
+  assert.strictEqual(sanitizeUploadFileName('door.STEP', 'model/step'), 'door.STEP');
+  assert.strictEqual(sanitizeUploadFileName('drawing.stp', 'model/step'), 'drawing.stp');
+  assert.strictEqual(sanitizeUploadFileName('part.x_t', 'text/plain'), 'part.x_t');
+  assert.strictEqual(sanitizeUploadFileName('door.STEP', 'image/png'), 'door.png');
 });
 
 check('filenameLooksLikeExploit accepts normal names', () => {
@@ -139,8 +119,6 @@ check('sanitizationReasons explains WHY a name was sanitized (for the Problems l
     ['wrong file type (.jfif → .jpeg)']);
   assert.deepStrictEqual(sanitizationReasons('pаypal.exe', 'application/octet-stream', 'paypal.exe'),
     ['typosquatting (look-alike characters)']);
-  assert.deepStrictEqual(sanitizationReasons('x'.repeat(40) + '.pdf', 'application/pdf', 'x'.repeat(25) + '.pdf'),
-    ['filename too long']);
   const doctype = sanitizationReasons('a<!DOCTYPE y>.svg', 'image/svg+xml', 'a.svg');
   assert.ok(doctype.includes('exploit: XML loop (billion laughs)'));
   assert.deepStrictEqual(sanitizationReasons('clean.png', 'image/png', 'clean.png'), []);

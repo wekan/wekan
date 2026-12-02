@@ -33,7 +33,7 @@ export {
 // Pure filename helpers (path traversal + length cap) live in a Meteor-free
 // module so they can be unit tested directly with Node. See
 // models/lib/filenameSanitizer.js (#6412).
-const { sanitizeFilename } = require('./filenameSanitizer');
+const { sanitizeFilename, truncateFilenameToBytes } = require('./filenameSanitizer');
 const { hasEnoughDiskSpace } = require('./diskSpace');
 
 // GHSA-4mxf-m8pq-xc9p: this containment check used to be written out here and
@@ -278,8 +278,9 @@ class FileStoreStrategy {
       name = this.fileObj.name;
     }
     // Sanitize filename to prevent path traversal attacks
-    const safeName = sanitizeFilename(name);
-    const ret = path.join(storagePath, this.fileObj._id + "-" + this.versionName + "-" + safeName);
+    const prefix = this.fileObj._id + "-" + this.versionName + "-";
+    const safeName = truncateFilenameToBytes(sanitizeFilename(name, Infinity), 255 - Buffer.byteLength(prefix));
+    const ret = path.join(storagePath, prefix + safeName);
     return ret;
   }
 
@@ -627,7 +628,8 @@ export class FileStoreStrategyFilesystem extends FileStoreStrategy {
    * @li at database the filename is updated after this method
    * @param newFilePath the new file path
    */
-  rename(newFilePath) {
+  async rename(newFilePath, persistPath) {
+    const recordedPath = this.version().path;
     const current = this.resolveExistingPath();
     if (!current) {
       // #6589: this used to be `fs.renameSync(<recorded path>, ...)` and the
@@ -641,11 +643,42 @@ export class FileStoreStrategyFilesystem extends FileStoreStrategy {
         + `${this.versionName}: no file found on disk. The database says ${recorded}, `
         + `and neither that nor any of the older layouts is there, so there is nothing to rename.`);
     }
-    if (path.resolve(current) === path.resolve(newFilePath)) return;
-    fs.renameSync(current, newFilePath);
+    if (path.resolve(current) === path.resolve(newFilePath)) {
+      await persistPath(current);
+      return;
+    }
+    const directory = path.dirname(newFilePath);
+    const original = path.basename(newFilePath);
+    const ext = path.extname(original);
+    let candidate = newFilePath;
+    for (let index = 1; ; index++) {
+      try {
+        try {
+          fs.linkSync(current, candidate);
+        } catch (error) {
+          if (!['EXDEV', 'EPERM', 'ENOSYS', 'ENOTSUP'].includes(error.code)) throw error;
+          fs.copyFileSync(current, candidate, fs.constants.COPYFILE_EXCL);
+        }
+        break;
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        const suffix = '-' + index + ext;
+        const base = original.slice(0, original.length - ext.length);
+        candidate = path.join(directory, truncateFilenameToBytes(base, 255 - Buffer.byteLength(suffix)) + suffix);
+      }
+    }
+    try {
+      await persistPath(candidate);
+    } catch (error) {
+      await fs.promises.unlink(candidate).catch(() => {});
+      throw error;
+    }
+    await fs.promises.unlink(current).catch(error => {
+      if (error.code !== 'ENOENT') console.error('Failed to remove old attachment path after rename:', error);
+    });
     // #6898: the old path is gone on purpose; the scan records the new one as
     // a first sighting instead of reporting the old one missing forever.
-    forgetBaselines([current, this.version().path]);
+    forgetBaselines([current, recordedPath]);
   }
 
   /** return the storage name
@@ -948,48 +981,6 @@ export const moveToStorage = async function(fileObj, storageDestination, fileSto
     console.error('[moveToStorage] content exploit sanitize failed (continuing):', error);
   }
 
-  // When migrating/moving a file to its destination storage, fix the filename with
-  // the SAME general function used on upload: detect the real file type and correct
-  // the extension, strip invisible/exploit characters, fold confusable homoglyphs,
-  // cap the length to a portable maximum, keep it path-safe, and disambiguate a
-  // different-content same-name collision with increasing numbering. The corrected
-  // name is saved as the filename at the destination.
-  try {
-    const { finalizeStoredFileName } = require('./fileTypeCorrection');
-    const originalName = fileObj.name;
-    const { name: finalName, changed, detectedMime } = await finalizeStoredFileName(collection, fileObj, fileStoreStrategyFactory);
-    if (changed && finalName) {
-      const lastDot = finalName.lastIndexOf('.');
-      const extension = lastDot === -1 ? '' : finalName.substring(lastDot + 1).toLowerCase();
-      await collection.updateAsync({ _id: fileObj._id }, { $set: {
-        name: finalName,
-        extension,
-        extensionWithDot: extension ? `.${extension}` : '',
-      } }).catch(error => console.error('Failed to persist migrated attachment name:', error));
-      // Log to Admin Panel / Problems: who uploaded, why it was sanitized, when.
-      try {
-        const { sanitizationReasons } = require('./uploadFileName');
-        await require('/server/lib/filenameSanitizeLog').logFilenameSanitized({
-          fileObj, source: 'storageMigration',
-          reasons: sanitizationReasons(originalName, detectedMime || fileObj.type, finalName),
-          from: originalName, to: finalName,
-        });
-      } catch (e) { /* best effort */ }
-      fileObj.name = finalName;
-    }
-  } catch (error) {
-    // Never block a move because name-finalization failed; fall back to the basic
-    // path-traversal sanitizer so a malicious stored name is still cleaned up.
-    console.error('[moveToStorage] filename finalization failed, using basic sanitizer:', error);
-    const safeName = sanitizeFilename(fileObj.name);
-    if (safeName !== fileObj.name) {
-      collection.updateAsync({ _id: fileObj._id }, { $set: { name: safeName } }).catch(e => {
-        console.error('Failed to persist sanitized attachment name:', e);
-      });
-      fileObj.name = safeName;
-    }
-  }
-
   const versionPromises = Object.keys(fileObj.versions).map(versionName => new Promise(resolve => {
     const strategyRead = fileStoreStrategyFactory.getFileStrategy(fileObj, versionName);
     const strategyWrite = fileStoreStrategyFactory.getFileStrategy(fileObj, versionName, storageDestination);
@@ -1275,34 +1266,38 @@ export const copyFile = async function(fileObj, newCardId, fileStoreStrategyFact
 
 export const rename = async function(fileObj, newName, fileStoreStrategyFactory) {
   // Sanitize the new name to prevent path traversal
-  const safeName = sanitizeFilename(newName);
+  const safeName = require('/imports/lib/fileNameDisplay').cleanFileName(newName) || 'unnamed';
 
   const lastDot = safeName.lastIndexOf('.');
   const extension = lastDot === -1 ? '' : safeName.substring(lastDot + 1).toLowerCase();
   const extensionWithDot = extension ? `.${extension}` : '';
 
+  const collection = fileStoreStrategyFactory.collection || Attachments;
   for (const versionName of Object.keys(fileObj.versions)) {
+    const version = fileObj.versions[versionName];
     const strategy = fileStoreStrategyFactory.getFileStrategy(fileObj, versionName);
-    const newFilePath = strategy.getNewPath(fileStoreStrategyFactory.storagePath, safeName);
-    strategy.rename(newFilePath);
-
-    // Upload hooks keep using this object and persist its versions again before
-    // validation. Keep it in sync with the renamed bytes and database record.
-    fileObj.versions[versionName].path = newFilePath;
-    const set = {
-      "name": safeName,
-      "extension": extension,
-      "extensionWithDot": extensionWithDot,
-      [`versions.${versionName}.path`]: newFilePath,
+    const pathField = 'versions.' + versionName + '.path';
+    const persistName = async storedPath => {
+      const set = { name: safeName, extension, extensionWithDot };
+      if (storedPath) {
+        set[pathField] = storedPath;
+        if (versionName === 'original') set.path = storedPath;
+      }
+      const updated = await collection.updateAsync({
+        _id: fileObj._id,
+        name: fileObj.name,
+        [pathField]: version.path ?? { $exists: false },
+      }, { $set: set });
+      if (!updated) throw new Error('Attachment changed during rename.');
+      fileObj.name = safeName;
+      if (storedPath) version.path = storedPath;
+      if (set.path) fileObj.path = set.path;
     };
-    // Meteor-Files also records the original at the top level; the upload
-    // validator reads that path rather than versions.original.path.
-    if (versionName === 'original') {
-      fileObj.path = newFilePath;
-      set.path = newFilePath;
+
+    if (strategy.getStorageName() === STORAGE_NAME_FILESYSTEM) {
+      await strategy.rename(strategy.getNewPath(fileStoreStrategyFactory.storagePath, safeName), persistName);
+    } else {
+      await persistName();
     }
-    await (fileStoreStrategyFactory.collection || Attachments).updateAsync(
-      { _id: fileObj._id }, { $set: set },
-    );
   }
 };

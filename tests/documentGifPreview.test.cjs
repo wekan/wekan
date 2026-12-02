@@ -183,14 +183,7 @@ test('end-to-end: a real PDF is text-extracted and its loading task destroyed cl
   await loadingTask.destroy();
 });
 
-test('search indexing repairs a stale stored name before reading the file, like the download route does', () => {
-  // The regular attachment download route calls normalizeStoredNameOnRead
-  // before getFileStrategy().getReadStream() (fs-path-heal: the stored
-  // name/extension can drift from what is actually on disk). Attachments.onAfterUpload
-  // triggers search indexing directly with the just-uploaded fileObj, so this
-  // repair does not apply to indexing the same way it does to a later read -
-  // but the indexer must still fail closed (not throw into the upload) when
-  // the file genuinely cannot be read.
+test('search indexing runs after upload without breaking it', () => {
   const server = read('models/attachments.server.js');
   // Since every attachment gets its hash and search text, the upload indexes
   // through indexNewAttachment (server/lib/attachmentContentIndex.js), which

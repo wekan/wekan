@@ -64,11 +64,10 @@ check('migrations fix + sanitize the filename, sanitize content, and number coll
   // moveToStorage: content exploit sanitize + general name finalize (detect type,
   // fix extension/length, homoglyphs, numbering) saved at the destination.
   assert.ok(/sanitizeUploadedFileExploits/.test(s), 'moveToStorage sanitizes content exploits');
-  assert.ok(/finalizeStoredFileName/.test(s), 'moveToStorage finalizes the name (type/ext/length/numbering)');
+  assert.ok(/fs\.linkSync/.test(s) && /COPYFILE_EXCL/.test(s), 'physical rename exclusively allocates the destination');
   // copyFile: sanitize content + name too.
   assert.ok(/copyName/.test(s) && /sanitizeUploadFileName/.test(s), 'copyFile sanitizes the copied name');
-  const ft = read('models/lib/fileTypeCorrection.js');
-  assert.ok(/disambiguateName/.test(ft) && /sameStoredContent/.test(ft), 'numbering for different-content same-name');
+  assert.ok(/error.code !== 'EEXIST'/.test(s), 'physical path collision is handled');
 });
 
 check('existing-file extension corrector reuses the general detector, admin-only + bounded', () => {
@@ -102,7 +101,7 @@ check('filename/content sanitization is logged to Admin Panel / Problems with co
   // Wired at every fix point: upload, migration, existing-file, and viewing.
   assert.ok(/logFilenameSanitized|logContentSanitized/.test(read('models/attachments.server.js')), 'attachment upload');
   assert.ok(/logFilenameSanitized|logContentSanitized/.test(read('models/avatars.server.js')), 'avatar upload');
-  assert.ok(/logFilenameSanitized|logContentSanitized/.test(read('models/lib/fileStoreStrategy.js')), 'migration');
+  assert.ok(/logContentSanitized/.test(read('models/lib/fileStoreStrategy.js')), 'migration');
   assert.ok(/logFilenameSanitized/.test(read('server/migrations/correctFileExtensions.js')), 'existing-file');
   assert.ok(/logContentSanitized/.test(read('models/lib/httpStream.js')), 'viewing/serve');
   // The report shows the uploader column. It is now a column in the shared

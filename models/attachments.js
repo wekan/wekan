@@ -91,32 +91,8 @@ const Attachments = new FilesCollection({
     return (str || '').replace(/[^a-zA-Z0-9_.\-]/g, replacement || '_');
   },
   onBeforeUpload(file) {
-    // SECURITY: Sanitize filename to prevent path traversal attacks
-    if (file.name && typeof file.name === 'string') {
-      // Strip directory components (client-safe alternative to path.basename)
-      let safeName = file.name.split(/[\\/]/).pop();
-      // Remove null bytes
-      safeName = safeName.replace(/\0/g, '');
-      // Remove path traversal sequences (repeat until stable to avoid incomplete multi-character sanitization)
-      let previousSafeName;
-      do {
-        previousSafeName = safeName;
-        safeName = safeName.replace(/\.\.[\\/]/g, '');
-      } while (safeName !== previousSafeName);
-      safeName = safeName.replace(/^\.\.$/g, '');
-      safeName = safeName.trim();
-
-      // If sanitization changed the name, update it
-      if (safeName && safeName !== '.' && safeName !== '..' && safeName !== file.name) {
-        file.name = safeName;
-      } else if (!safeName || safeName === '.' || safeName === '..') {
-        file.name = 'unnamed';
-      }
-      // Apply the same plain-text and classic Amiga FFS 30-character policy
-      // before bytes leave the client. Content-derived extension correction is
-      // repeated authoritatively on the server after its bounded header sniff.
-      file.name = cleanFileName(file.name) || 'unnamed';
-    }
+    // The human-readable name is independent of the upload's storage ID.
+    file.name = cleanFileName(file.name) || 'unnamed';
 
     // SVG is allowed (#6802, maintainer decision 2026-10-25): every uploaded SVG
     // is sanitized on the server before it is stored - no script, event handler,

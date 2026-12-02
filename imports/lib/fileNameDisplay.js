@@ -159,14 +159,14 @@ function cleanFileNameUnbounded(name) {
   n = normalizeConfusables(n);
   n = n.replace(INVISIBLE_CHARS_GLOBAL, '');
   n = stripExploitPatterns(n);
-  return n.replace(/\s+/g, ' ').trim();
+  return n.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
 }
 
 function cleanFileName(name) {
-  return truncateAmigaFileName(cleanFileNameUnbounded(name));
+  return cleanFileNameUnbounded(name);
 }
 
-// Keep every user-visible/downloaded name within classic Amiga FFS's
+// Explicitly fit a filename within classic Amiga FFS's
 // 30-character component limit. Preserve the extension, and when the cut lands
 // inside a bracketed suffix ("report (copy).pdf"), remove that incomplete
 // suffix instead of displaying "report (co.pdf".

@@ -53,7 +53,7 @@ function truncateFilenameToBytes(filename, maxBytes) {
  * @param {string} filename - User-provided filename
  * @return {string} Sanitized filename safe for filesystem operations
  */
-function sanitizeFilename(filename) {
+function sanitizeFilename(filename, maxBytes = MAX_FILENAME_BYTES) {
   if (!filename || typeof filename !== 'string') {
     return 'unnamed';
   }
@@ -73,7 +73,7 @@ function sanitizeFilename(filename) {
   safe = safe.replace(/^\.\.$/, '');
 
   // Trim whitespace
-  safe = safe.trim();
+  safe = safe.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '').trim().replace(/[. ]+$/, '');
 
   // If empty after sanitization, use default
   if (!safe || safe === '.' || safe === '..') {
@@ -82,7 +82,7 @@ function sanitizeFilename(filename) {
 
   // Limit length so the on-disk filename stays within the filesystem's
   // per-component byte limit, preventing ENAMETOOLONG on very long names (#6412).
-  safe = truncateFilenameToBytes(safe, MAX_FILENAME_BYTES);
+  safe = truncateFilenameToBytes(safe, maxBytes);
 
   return safe;
 }

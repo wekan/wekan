@@ -16,23 +16,7 @@ const {
   hasInvisibleChars,
   normalizeConfusables,
   classifyExploitKinds,
-  truncateAmigaFileName,
 } = require('/imports/lib/fileNameDisplay');
-
-// Maximum number of CHARACTERS (code points, not bytes) allowed in a stored
-// filename. Chosen so the name fits any operating system and filesystem WeKan
-// might be stored on or restored to — including classic Amiga OS FFS, whose
-// filename limit is 30 characters. This is a logical/user-facing cap; the
-// on-disk "<id>-<version>-<name>" component is capped separately in bytes by
-// models/lib/filenameSanitizer.js. Not as tight as DOS 8.3, but portable.
-const MAX_FILENAME_CHARS = 30;
-
-// Truncate a filename to at most maxChars code points, preserving the extension
-// and never splitting a Unicode code point. Falls back to clipping the whole
-// name when the extension alone would not fit.
-function truncateFilenameChars(name, maxChars = MAX_FILENAME_CHARS) {
-  return truncateAmigaFileName(name, maxChars);
-}
 
 // A base display name for a file whose sanitized name became empty, by MIME group.
 function baseNameForMime(mimeType) {
@@ -71,10 +55,20 @@ function mimeSaysNothing(mimeType) {
   return !t || UNINFORMATIVE_MIME.has(t);
 }
 
+const FORMAT_EXTENSIONS = {
+  'message/rfc822': ['.eml'],
+  'model/step': ['.step', '.stp', '.p21'],
+  'image/vnd.dxf': ['.dxf'],
+  'application/x-dxf': ['.dxf'],
+};
+const GENERIC_TEXT_EXTENSIONS = new Set(['.eml', '.step', '.stp', '.p21', '.x_t', '.dxf']);
+
 // The correct extension (with leading dot) for a MIME type, or '' if unknown.
 function extensionForMime(mimeType) {
   if (mimeSaysNothing(mimeType)) return '';
-  const ext = mime.extension(String(mimeType || '').toLowerCase());
+  const type = String(mimeType || '').toLowerCase();
+  if (Object.hasOwn(FORMAT_EXTENSIONS, type)) return FORMAT_EXTENSIONS[type][0];
+  const ext = mime.extension(type);
   return ext ? '.' + ext : '';
 }
 
@@ -119,7 +113,7 @@ function sanitizeUploadFileName(name, mimeType) {
   }
 
   if (!n) {
-    return truncateFilenameChars(baseNameForMime(mimeType) + wantExt);
+    return baseNameForMime(mimeType) + wantExt;
   }
   if (wantExt) {
     const dot = n.lastIndexOf('.');
@@ -128,14 +122,15 @@ function sanitizeUploadFileName(name, mimeType) {
     // JFIF is JPEG content, but many desktop file associations (and the
     // mime-types database used here) do not recognize .jfif. Use the portable
     // canonical extension instead of producing "photo.jfif.jpeg".
-    if (curExt === wantExt) {
+    if (curExt === wantExt || FORMAT_EXTENSIONS[wantMime]?.includes(curExt) ||
+        (wantMime === 'text/plain' && GENERIC_TEXT_EXTENSIONS.has(curExt))) {
       // Custom/application-owned extensions may not exist in mime-types, but a
       // content-aware override above has already established the right suffix.
     } else if (wantMime === 'image/jpeg' && curExt === '.jfif') {
       n = n.slice(0, dot) + wantExt;
     } else if (curMime === wantMime) {
       // extension already matches the type (handles .jpg vs .jpeg) — keep it
-    } else if (curMime) {
+    } else if (curMime || GENERIC_TEXT_EXTENSIONS.has(curExt)) {
       // recognized but WRONG extension -> replace it
       n = n.slice(0, n.lastIndexOf('.')) + wantExt;
     } else {
@@ -143,22 +138,21 @@ function sanitizeUploadFileName(name, mimeType) {
       n = n + wantExt;
     }
   }
-  // Cap the logical length last, so the extension is preserved within the budget.
-  return truncateFilenameChars(n);
+  return n;
 }
 
 // Append an increasing "-N" before the extension to disambiguate two DIFFERENT
 // files that would otherwise share a name (e.g. during a migration where two
 // stored files both sanitize to "document.pdf" but differ in size/date). index 0
 // returns the name unchanged; 1 -> "document-1.pdf", 2 -> "document-2.pdf", ...
-// The result is length-capped like every other stored name.
+// The filesystem strategy fits the numbered result to its path limit.
 function numberedName(name, index) {
-  if (!index) return truncateFilenameChars(String(name == null ? '' : name));
+  if (!index) return String(name == null ? '' : name);
   const s = String(name == null ? '' : name);
   const dot = s.lastIndexOf('.');
   const ext = dot > 0 ? s.slice(dot) : '';
   const base = dot > 0 ? s.slice(0, dot) : s;
-  return truncateFilenameChars(base + '-' + index + ext);
+  return base + '-' + index + ext;
 }
 
 // Explain, in human-readable terms for the Admin Panel → Problems log, WHY a
@@ -180,14 +174,13 @@ function sanitizationReasons(originalName, mimeType, correctedName) {
   if (/(^|[\\/])\.\.([\\/]|$)/.test(decoded)) reasons.push('path traversal');
   if (/\u0000/.test(decoded)) reasons.push('null byte');
   if (hasInvisibleChars(decoded)) reasons.push('invisible characters');
+  if (/[\\/:*?"<>|]/.test(decoded)) reasons.push('filesystem-incompatible characters');
   if (normalizeConfusables(decoded) !== decoded) reasons.push('typosquatting (look-alike characters)');
   for (const kind of classifyExploitKinds(decoded)) reasons.push('exploit: ' + kind);
 
   const cleaned = cleanFileNameUnbounded(decoded);
   if (cleaned === '') {
     reasons.push('empty name, generated from file type');
-  } else if (Array.from(cleaned).length > MAX_FILENAME_CHARS) {
-    reasons.push('filename too long');
   }
 
   const dot = s => { const i = String(s).lastIndexOf('.'); return i > 0 ? String(s).slice(i).toLowerCase() : ''; };
@@ -200,8 +193,6 @@ function sanitizationReasons(originalName, mimeType, correctedName) {
 }
 
 module.exports = {
-  MAX_FILENAME_CHARS,
-  truncateFilenameChars,
   numberedName,
   sanitizationReasons,
   baseNameForMime,

@@ -16,8 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { detectMimeFile } = require('./mimeDetection');
-const { sanitizeUploadFileName, numberedName } = require('./uploadFileName');
-const { sanitizeFilename } = require('./filenameSanitizer');
+const { sanitizeUploadFileName } = require('./uploadFileName');
 
 // How many bytes from the start of the file are enough to detect its type. libmagic
 // (`file`) reads only a small header; 64 KiB is generous and keeps RAM/disk tiny.
@@ -96,6 +95,23 @@ function streamHeaderToTemp(readStream, tempPath, maxBytes = HEADER_BYTES) {
 // Detect binary formats by magic bytes with the maintained JavaScript
 // `file-type` dependency. It intentionally does not identify text formats, so
 // libmagic remains a bounded fallback for text and uncommon formats.
+// These formats can be reported as generic text by libmagic. Recognize only
+// structural signatures at the start of the actual file.
+function structuredTextMime(header) {
+  const text = header.toString('utf8').replace(/^\uFEFF/, '');
+  if (/^\s*ISO-10303-21\s*;\s*HEADER\s*;/i.test(text)) return 'model/step';
+  if (/^(?:\s*999[ \t]*\r?\n[^\r\n]*\r?\n)*\s*0[ \t]*\r?\n[ \t]*SECTION[ \t]*\r?\n[ \t]*2[ \t]*\r?\n[ \t]*HEADER\b/i.test(text)) return 'image/vnd.dxf';
+  const boundary = text.search(/\r?\n\r?\n/);
+  if (boundary < 0) return undefined;
+  const headers = text.slice(0, boundary);
+  const lines = headers.split(/\r?\n/);
+  if (lines.every((line, index) => /^[!-9;-~]+:/.test(line) || (index > 0 && /^[ \t]/.test(line))) &&
+      /^From:[ \t]*[^\r\n]+/im.test(headers) &&
+      /^Date:[ \t]*[^\r\n]+/im.test(headers) &&
+      /^(?:Subject|Message-ID|X-Mozilla-Status):/im.test(headers)) return 'message/rfc822';
+  return undefined;
+}
+
 async function detectedFileMime(filePath) {
   try {
     const { fileTypeFromFile } = await import('file-type');
@@ -104,7 +120,16 @@ async function detectedFileMime(filePath) {
   } catch (e) {
     // Detection failure must not prevent reading an existing stored file.
   }
-  return detectMimeFile(String(filePath));
+  const detected = await detectMimeFile(String(filePath));
+  if (detected && !['text/plain', 'text/html', 'application/octet-stream'].includes(detected)) return detected;
+  try {
+    const handle = await fs.promises.open(filePath, 'r');
+    try {
+      const header = Buffer.alloc(HEADER_BYTES);
+      const { bytesRead } = await handle.read(header, 0, header.length, 0);
+      return structuredTextMime(header.subarray(0, bytesRead)) || detected;
+    } finally { await handle.close(); }
+  } catch (e) { return detected; }
 }
 
 // Detect the real MIME type of an existing stored file by streaming a small header
@@ -117,24 +142,21 @@ async function detectStoredFileMime(fileObj, fileStoreStrategyFactory, versionNa
 
   const strategy = fileStoreStrategyFactory.getFileStrategy(fileObj, versionName in fileObj.versions ? versionName : Object.keys(fileObj.versions)[0]);
   let readStream;
-  try {
-    readStream = strategy.getReadStream();
-  } catch (e) {
-    return undefined;
-  }
-  if (!readStream) return undefined; // source missing at its recorded location
-
   const tempDir = ensureTempDir(fileStoreStrategyFactory.storagePath);
-  const tempPath = path.join(tempDir, `${fileObj._id}-detect-${process.pid}-${version.size || 0}`);
-
+  let scratch;
   try {
+    scratch = await fs.promises.mkdtemp(path.join(tempDir, 'detect-'));
+    const tempPath = path.join(scratch, 'header');
+    readStream = strategy.getReadStream();
+    if (!readStream) return undefined;
     await streamHeaderToTemp(readStream, tempPath);
     const detected = await detectedFileMime(tempPath);
     return detected;
   } catch (e) {
     return undefined;
   } finally {
-    fs.promises.unlink(tempPath).catch(() => {}); // always delete the temp file
+    readStream?.destroy();
+    if (scratch) await fs.promises.rm(scratch, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -153,55 +175,6 @@ async function correctedNameForStoredFile(fileObj, fileStoreStrategyFactory) {
   };
 }
 
-// Two stored files are the "same file" (may share a name) when they have the same
-// size and, when both carry a timestamp, the same timestamp. Different size or a
-// different date means different content that must get its own numbered name.
-function sameStoredContent(a, b) {
-  if (!a || !b) return false;
-  if ((a.size || 0) !== (b.size || 0)) return false;
-  const da = a.updatedAt || a.uploadedAtOstrio || a.uploadedAt;
-  const db = b.updatedAt || b.uploadedAtOstrio || b.uploadedAt;
-  if (da && db && new Date(da).getTime() !== new Date(db).getTime()) return false;
-  return true;
-}
-
-// Return a name unique within the collection: if another document already has the
-// desired name AND is a different file (different size/date), append an increasing
-// "-N" until free; if the clashing document is the same content, share the name.
-async function disambiguateName(collection, fileObj, desiredName) {
-  if (!collection || typeof collection.findOneAsync !== 'function') return desiredName;
-  let candidate = desiredName;
-  for (let i = 0; i < 1000; i++) {
-    let clash;
-    try {
-      clash = await collection.findOneAsync({ _id: { $ne: fileObj._id }, name: candidate });
-    } catch (e) {
-      return candidate; // query failed — do not block the migration
-    }
-    if (!clash) return candidate;
-    if (sameStoredContent(clash, fileObj)) return candidate;
-    candidate = numberedName(desiredName, i + 1);
-  }
-  return candidate;
-}
-
-// The general "finalize the stored filename at the destination" used by
-// migrations/moves: detect the real file type, correct the extension + strip
-// invisible/exploit chars + fold homoglyphs + cap the length (sanitizeUploadFileName),
-// keep it path-safe (sanitizeFilename), and disambiguate different-content
-// same-name collisions with increasing numbering. Returns { name, changed }.
-async function finalizeStoredFileName(collection, fileObj, fileStoreStrategyFactory) {
-  if (!fileObj) return { name: fileObj && fileObj.name, changed: false };
-  let detectedMime;
-  try {
-    detectedMime = await detectStoredFileMime(fileObj, fileStoreStrategyFactory);
-  } catch (e) { /* detection unavailable — fall back to the client type below */ }
-  let desired = sanitizeUploadFileName(fileObj.name, detectedMime || fileObj.type);
-  desired = sanitizeFilename(desired); // path-traversal + on-disk byte cap
-  const finalName = await disambiguateName(collection, fileObj, desired);
-  return { name: finalName, changed: finalName !== fileObj.name, detectedMime };
-}
-
 module.exports = {
   HEADER_BYTES,
   ensureTempDir,
@@ -209,7 +182,4 @@ module.exports = {
   detectedFileMime,
   detectStoredFileMime,
   correctedNameForStoredFile,
-  sameStoredContent,
-  disambiguateName,
-  finalizeStoredFileName,
 };

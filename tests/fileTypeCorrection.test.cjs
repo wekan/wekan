@@ -26,8 +26,7 @@ Module._resolveFilename = function(request, ...rest) {
   return origResolve.call(this, request, ...rest);
 };
 
-const { HEADER_BYTES, ensureTempDir, streamHeaderToTemp, detectedFileMime,
-  sameStoredContent, disambiguateName } =
+const { HEADER_BYTES, ensureTempDir, streamHeaderToTemp, detectedFileMime } =
   require('../models/lib/fileTypeCorrection.js');
 const { numberedName } = require('../models/lib/uploadFileName.js');
 
@@ -45,7 +44,7 @@ async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', 
     const source = fs.readFileSync(path.join(__dirname, '..', 'models', 'lib',
       'fileTypeCorrection.js'), 'utf8');
     assert.match(source, /import\('file-type'\)/);
-    assert.ok(source.indexOf("import('file-type')") < source.indexOf("return detectMimeFile"));
+    assert.ok(source.indexOf("import('file-type')") < source.indexOf("await detectMimeFile"));
     // The range used to be pinned to exactly '^22.0.2'. Dependabot's bump to
     // ^22.1.1 (616e648d7) was a deliberate, compatible upgrade, so the guard now
     // pins what matters: a caret range on major 22 (the ESM-only API that
@@ -101,33 +100,23 @@ async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', 
     assert.ok(!fs.existsSync(tempPath), 'partial temp file removed');
   });
 
-  await check('numberedName appends -N before the extension, caps length', () => {
-    assert.strictEqual(numberedName('document.pdf', 0), 'document.pdf');
-    assert.strictEqual(numberedName('document.pdf', 1), 'document-1.pdf');
+  await check('detects Mail and CAD formats from bytes and keeps the proper extension', async () => {
+    const fixtures = [
+      ['mail', 'X-Account-Key: account1\r\nX-UIDL: value\r\nX-Mozilla-Status: 0001\r\nFrom: sender@example.org\r\nDate: Tue, 1 Dec 2026 10:50:00 +0000\r\nSubject: Parts\r\n\r\n<html>Order</html>', 'message/rfc822'],
+      ['step', 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n', 'model/step'],
+      ['dxf', '  0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n', 'image/vnd.dxf'],
+    ];
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-ft-'));
+    try {
+      for (const [file, contents, type] of fixtures) {
+        const fixturePath = path.join(base, file);
+        fs.writeFileSync(fixturePath, contents);
+        assert.strictEqual(await detectedFileMime(fixturePath), type, file);
+      }
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
     assert.strictEqual(numberedName('document.pdf', 2), 'document-2.pdf');
-    assert.ok(numberedName('x'.repeat(40) + '.pdf', 3).length <= 30);
-  });
-
-  await check('sameStoredContent: same size (+date) = same file; different = not', () => {
-    assert.strictEqual(sameStoredContent({ size: 10 }, { size: 10 }), true);
-    assert.strictEqual(sameStoredContent({ size: 10 }, { size: 20 }), false);
-    const d = new Date('2020-01-01T00:00:00Z');
-    assert.strictEqual(sameStoredContent({ size: 10, updatedAt: d }, { size: 10, updatedAt: d }), true);
-    assert.strictEqual(sameStoredContent({ size: 10, updatedAt: d }, { size: 10, updatedAt: new Date('2021-01-01T00:00:00Z') }), false);
-  });
-
-  await check('disambiguateName numbers a different-content clash, shares name for same content', async () => {
-    // Fake collection: "report.pdf" already taken by a DIFFERENT file (size 999).
-    const docs = [{ _id: 'other', name: 'report.pdf', size: 999 }];
-    const coll = { findOneAsync: async q => docs.find(d => d._id !== q._id['$ne'] && d.name === q.name) || null };
-    const me = { _id: 'me', name: 'report.pdf', size: 10 };
-    assert.strictEqual(await disambiguateName(coll, me, 'report.pdf'), 'report-1.pdf');
-    // Same content (same size) -> share the name, no numbering.
-    const sameColl = { findOneAsync: async q => (q.name === 'report.pdf' ? { _id: 'other', name: 'report.pdf', size: 10 } : null) };
-    assert.strictEqual(await disambiguateName(sameColl, me, 'report.pdf'), 'report.pdf');
-    // No clash -> unchanged.
-    const emptyColl = { findOneAsync: async () => null };
-    assert.strictEqual(await disambiguateName(emptyColl, me, 'unique.pdf'), 'unique.pdf');
   });
 
   // The strategy factory's storage decision, replayed. From the dev-server log:

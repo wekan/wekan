@@ -181,7 +181,7 @@ const i18n = { __: key => key };
   let attachmentEvents; let resolveBackground; let rejectBackground;
   const backgroundEffects = [];
   const attachmentsSource = read('client/components/cards/attachments.js');
-  const actions = attachmentsSource.slice(attachmentsSource.indexOf('Template.attachmentActionsPopup.events({'), attachmentsSource.indexOf('Template.attachmentRenamePopup.helpers({'));
+  const actions = attachmentsSource.slice(attachmentsSource.indexOf('Template.attachmentActionsPopup.events({'), attachmentsSource.indexOf('Template.attachmentRenamePopup.events({'));
   vm.runInNewContext(actions, {
     Template: { attachmentActionsPopup: { events(value) { attachmentEvents = value; } } },
     Utils: { getCurrentBoard: () => ({ setBackgroundImageURL: () => new Promise((resolve, reject) => { resolveBackground = resolve; rejectBackground = reject; }) }),

@@ -89,12 +89,9 @@ check('cleanFileName leaves a plain accented Latin name intact', () => {
   assert.strictEqual(cleanFileName('café.pdf'), 'café.pdf');
 });
 
-check('every displayed/downloaded name fits Amiga FFS and keeps a balanced extension', () => {
-  const name = cleanFileName('Online Gantt 20260905 (1).gantt');
-  assert.strictEqual(name, 'Online Gantt 20260905.gantt');
-  assert.ok(Array.from(name).length <= 30);
-  assert.ok(name.endsWith('.gantt'));
-  assert.strictEqual((name.match(/\(/g) || []).length, (name.match(/\)/g) || []).length);
+check('display and download preserve long names', () => {
+  const name = 'Online Gantt 20260905 (1).gantt';
+  assert.strictEqual(cleanFileName(name), name);
 });
 
 check('stripExploitPatterns removes tags, PIs, CDATA, templates, dangerous URIs', () => {

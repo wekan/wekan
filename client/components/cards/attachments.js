@@ -8,7 +8,7 @@ import { generateUniversalAttachmentUrl } from '/models/lib/universalUrlGenerato
 import { canThumbnail, thumbnailUrl } from '/models/lib/attachmentThumbnail';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import DOMPurify from 'dompurify';
-import { sanitizeHTML, sanitizeText } from '/imports/lib/secureDOMPurify';
+import { sanitizeHTML } from '/imports/lib/secureDOMPurify';
 import { openZipAttachment } from '/client/lib/zipAttachmentViewer';
 import { openOfficeAttachment } from '/client/lib/officeAttachmentViewer';
 import uploadProgressManager from '../../lib/uploadProgressManager';
@@ -931,14 +931,6 @@ Template.attachmentActionsPopup.events({
   },
 });
 
-Template.attachmentRenamePopup.helpers({
-  getNameWithoutExtension() {
-    // A literal suffix, never a RegExp built from the file's extension.
-    const suffix = `.${this.extension}`;
-    return this.name.endsWith(suffix) ? this.name.slice(0, -suffix.length) : this.name;
-  },
-});
-
 Template.attachmentRenamePopup.events({
   'keydown input.js-edit-attachment-name'(evt, tpl) {
     // enter = save
@@ -949,14 +941,8 @@ Template.attachmentRenamePopup.events({
   'click button.js-submit-edit-attachment-name'(event, tpl) {
     // save button pressed
     event.preventDefault();
-    // A migrated attachment can lack extensionWithDot; its extension is enough.
-    const suffix = this.extensionWithDot || (this.extension ? `.${this.extension}` : '');
-    const name = tpl.$('.js-edit-attachment-name')[0]
-      .value
-      .trim() + suffix;
-    if (name === sanitizeText(name)) {
-      Meteor.call('renameAttachment', this._id, name);
-    }
+    const name = tpl.find('.js-edit-attachment-name').value.trim();
+    if (name) Meteor.call('renameAttachment', this._id, name);
     Popup.back();
   },
 });
