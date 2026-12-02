@@ -112,6 +112,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f605964731e1a5a13d5e1f2ff222b2726c3e5f3a">Sync edits to comments previously sent to Planka</a>. Thanks to xet7.</summary>
+
+WeKan sends edits to comments with a recorded Planka baseline. If the remote
+text has changed independently, Sync reports the conflict and preserves both
+versions.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6fe7ac7dbc72bf2e79dba10bc0a4f0d7837e3eef">Send new WeKan comments to Planka from List Sync</a>. Thanks to xet7.</summary>
 
 With Comments and WeKan → Planka enabled, new top-level comments are sent
