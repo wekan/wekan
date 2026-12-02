@@ -759,6 +759,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
           ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
+            { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] }] : []),
         ] });
@@ -785,14 +786,14 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('boards', { _id: board.boardId }, { $set: {
-      labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }],
+      labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }, { _id: 'release', name: 'version:Next', color: 'blue' }],
     } });
     const estimateId = db.uid('estimate');
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
       customFields: [{ _id: estimateId, value: 1.5 }],
-      description: '<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+      description: '<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],
@@ -843,7 +844,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       await expect(form.getByText('Start Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Estimated hours — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
-      await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
+      await expect(form.getByText('Labels — Skipped 2', { exact: false })).toBeVisible();
     }
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
@@ -854,7 +855,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { description: '{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}' } : {}),
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority:High'], priority: { id: '2' }, timetracking: { originalEstimate: '90m' } } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority:High', 'version:Next'], priority: { id: '2' }, fixVersions: [{ id: '4' }], timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

@@ -312,3 +312,20 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
     });
   }
 });
+
+test('exports fix and affected versions to the selected Jira issue type without guessing', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const labels = ['version:Milestone 2', 'version:Old', 'affects:1.0', 'affects:Ambiguous'];
+  const cards = [{ cardId: 'one', title: 'First', labelNames: labels }];
+  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+    if (request.method === 'GET') return { start: 0, last: true, values: [
+      { fieldId: 'fixVersions', allowedValues: [{ id: '2', name: 'Milestone 2' }, { id: '4', name: 'Old', archived: true }] },
+      { fieldId: 'versions', allowedValues: [{ id: '1', name: '1.0' }, { id: '5', name: 'Ambiguous' }, { id: '6', name: 'Ambiguous' }] },
+      { fieldId: 'labels' },
+    ] };
+    assert.deepEqual(request.body.fields.fixVersions, [{ id: '2' }]);
+    assert.deepEqual(request.body.fields.versions, [{ id: '1' }]);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+});
