@@ -484,3 +484,16 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   console.error(error);
   process.exit(1);
 });
+
+require('node:test').test('single-character Jira wiki effects survive description write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'Grade *A*, -B-, +C+.';
+  const markdown = 'Grade **A**, ~~B~~, <u>C</u>.';
+  assert.equal(jiraWikiToMarkdown(previous), markdown);
+  assert.equal(jiraWikiToMarkdown('Calculate 2*3*4 or a-b-c.'), 'Calculate 2*3*4 or a-b-c.');
+  const updated = markdown.replace('Grade', 'Review');
+  const wiki = jiraDataCenterDescription(updated, previous, jiraWikiToMarkdown);
+  assert.equal(wiki, previous.replace('Grade', 'Review'));
+  assertEquivalentDescription(updated, jiraWikiToMarkdown(wiki));
+});

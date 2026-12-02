@@ -65,11 +65,11 @@ function inline(line, keep) {
   // ?? citation ??
   out = out.replace(/(^|[^\w?])\?\?(?=\S)(.+?)(?<=\S)\?\?(?![\w?])/g, (all, pre, body) => `${pre}<cite>${body}</cite>`);
   // *strong*  ->  **strong**
-  out = out.replace(/(^|[^\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (all, pre, body) => `${pre}**${body}**`);
+  out = out.replace(/(^|[^\w*])\*([^*\s](?:[^*\n]*?[^\s*])?)\*(?![\w*])/g, (all, pre, body) => `${pre}**${body}**`);
   // -deleted-  ->  ~~deleted~~ (never the - of a list, a range or a word)
-  out = out.replace(/(^|[\s(])-(?=[^\s-])([^-\n]*?[^\s-])-(?=$|[\s).,;:!?])/g, (all, pre, body) => `${pre}~~${body}~~`);
+  out = out.replace(/(^|[\s(])-([^-\s](?:[^-\n]*?[^\s-])?)-(?=$|[\s).,;:!?])/g, (all, pre, body) => `${pre}~~${body}~~`);
   // +inserted+ becomes the safe Markdown inline underline tag.
-  out = out.replace(/(^|[^\w+])\+(?=[^\s+])([^+\n]*?[^\s+])\+(?![\w+])/g, (all, pre, body) => `${pre}<u>${body}</u>`);
+  out = out.replace(/(^|[^\w+])\+([^+\s](?:[^+\n]*?[^\s+])?)\+(?![\w+])/g, (all, pre, body) => `${pre}<u>${body}</u>`);
   // ^superscript^ and ~subscript~ as HTML, as Markdown allows; Jira takes
   // them inside a word too (x^2^, H~2~O), but never across a space.
   out = out.replace(/(?<!\^)\^([^\s^]+)\^(?!\^)/g, (all, body) => `<sup>${body}</sup>`);
