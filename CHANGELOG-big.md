@@ -961,6 +961,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ab68a6587454b9db34bf6685916a892e5cf7daac">Keep Jira Data Center inline code emphasis</a>. Thanks to xet7.</summary>
+
+List Sync writes bold or italic inline code back to Jira Data Center
+with the emphasis around the monospace snippet.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4264c841d0561ad65bafc1f677f1669c4c9fe884">Preserve formatted Jira link captions</a>. Thanks to xet7.</summary>
 
 Jira wiki link captions keep text effects such as bold and underline
