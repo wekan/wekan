@@ -178,6 +178,17 @@ function parseCard(first, body, { format, trigger, timeTrigger }, at, unsupporte
   };
 }
 
+export function isObsidianKanban(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  if (lines[0]?.trim() !== '---') return false;
+  try {
+    readFrontmatter(lines, []);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function parseObsidianKanban(text) {
   const lines = String(text == null ? '' : text).replace(/^﻿/, '').split(/\r\n|\r|\n/);
   const unsupported = [];

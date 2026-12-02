@@ -1,6 +1,7 @@
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
 import { parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
+import { isObsidianKanban, parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseOrgMode } from './orgModeFormat.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
@@ -84,7 +85,7 @@ function kanboardTasks(document) {
   return parseKanboard(document);
 }
 
-const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt };
+const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt, obsidian: parseObsidianKanban };
 const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: openProjectTasks };
 
 // The scoped importer creates new IDs and applies the selected fields. These
@@ -93,7 +94,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
   previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedOutlineFormat } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
-  const textFormat = document.scopedTextFormat;
+  const textFormat = document.scopedTextFormat === 'markdown' && typeof document.text === 'string' && isObsidianKanban(document.text)
+    ? 'obsidian' : document.scopedTextFormat;
   const parseText = typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
     ? scopedTextParsers[textFormat] : null;
   const source = parsedOutlineFormat ? { key: parsedOutlineFormat } : parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));

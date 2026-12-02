@@ -99,7 +99,7 @@ const SCOPED_FILE_FORMATS = {
     providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label)] },
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
-  md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban'], scopedTextFormat: 'markdown' },
+  md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban', 'Obsidian Kanban'], scopedTextFormat: 'markdown' },
   org: { label: 'Org mode', mimeType: 'text/x-org', providers: ['Org mode'], scopedTextFormat: 'orgmode' },
   txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'], scopedTextFormat: 'todotxt' },
   opml: { label: 'OPML', mimeType: 'text/x-opml', providers: ['OPML'], scopedTextFormat: 'opml' },

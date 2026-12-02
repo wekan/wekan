@@ -148,6 +148,16 @@ async function main() {
     assert.throws(() => scopedExternalDocument({ scopedTextFormat: 'constructor', text: 'Example' }), /Unknown scoped import/);
   });
 
+  test('scoped Markdown import recognizes Obsidian Kanban frontmatter', () => {
+    const result = scopedExternalDocument({ scopedTextFormat: 'markdown',
+      text: '\uFEFF---\nkanban-plugin: board\n---\n## Doing\n- [ ] Example 🛫 2028-03-02' });
+    assert.equal(result.externalSource, 'obsidian');
+    assert.equal(result.cards[0].title, 'Example');
+    assert.equal(new Date(result.cards[0].startAt).toISOString(), '2028-03-02T00:00:00.000Z');
+    const plain = scopedExternalDocument({ scopedTextFormat: 'markdown', text: '## Doing\n- [ ] kanban-plugin: board' });
+    assert.equal(plain.externalSource, 'markdown');
+  });
+
   console.log(`\nmarkdownImportExport: ${passed} tests passed`);
 }
 

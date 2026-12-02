@@ -159,6 +159,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     });
     await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: 'Markdown child' })).toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
     for (const [file, mimeType, text, title] of [
+      ['obsidian.md', 'text/markdown', '---\nkanban-plugin: board\n---\n## Doing\n- [ ] Obsidian card 🛫 2028-03-02', 'Obsidian card'],
       ['board.org', 'text/x-org', '* Imported\n** TODO Org card', 'Org card'],
       ['todo.txt', 'text/plain', 'todo.txt card +Imported', 'todo.txt card'],
       ['board.opml', 'text/x-opml', '<opml><body><outline text="Imported"><outline text="OPML card"/></outline></body></opml>', 'OPML card'],
@@ -170,6 +171,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
         .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
     }
+    expect(new Date(db.findOne('cards', { boardId: board.boardId, title: 'Obsidian card' }).startAt).toISOString())
+      .toBe('2028-03-02T00:00:00.000Z');
     expect(await upload(sources[1])).toMatchObject({
       cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1, scrumReleases: 1,
     });
