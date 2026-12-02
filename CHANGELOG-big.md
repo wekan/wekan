@@ -279,6 +279,14 @@ against the destination's allowed values.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0e844410a27fc1edcd0bba1a6ffd50ccbd76475b">Export OpenProject work package labels from the destination workspace catalog</a>. Thanks to xet7.</summary>
+
+Card and list exports match imported work package labels by name, including
+when the destination supplies its allowed labels as a paginated collection.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
