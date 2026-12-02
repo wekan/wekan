@@ -130,6 +130,14 @@ The board label update checks for duplicates on the server.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/240a87e9cf1abf1cfaccdb7ce1adab6f8c3c44cc">Keep Board View help beside its menu when the header wraps</a>. Thanks to xet7.</summary>
+
+The help button wraps with the Board View menu and follows the language's
+reading direction.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
