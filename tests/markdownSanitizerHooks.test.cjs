@@ -103,6 +103,10 @@ async function main() {
   const unsafeMention = mention.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeMention), mention);
   assert.equal(viewer.sanitizeHTML(unsafeMention), mention);
+  const emoji = '<span data-jira-emoji="%7B%22shortName%22%3A%22%3Awave%3A%22%7D">👋</span>';
+  const unsafeEmoji = emoji.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
+  assert.equal(secureSanitize(markdownPurifier, unsafeEmoji), emoji);
+  assert.equal(viewer.sanitizeHTML(unsafeEmoji), emoji);
 
 
   // Real highlight.js output passes both passes intact and still escaped.

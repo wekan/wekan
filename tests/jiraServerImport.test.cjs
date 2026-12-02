@@ -705,3 +705,21 @@ require('node:test').test('Jira Cloud mentions preserve the account id and optio
   assert.deepEqual(updated.content[0].content[0], { ...mentions[0], attrs: { ...mentions[0].attrs, text: '@Alex <&>' } });
   assert.throws(() => jiraCloudDescription(markdown.replace('SITE', 'UNKNOWN'), doc), /formatting/);
 });
+
+require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on write-back', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const emoji = [
+    { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽' },
+    { shortName: ':jira-custom:', id: 'jira-custom-id' },
+    { shortName: ':empty:', text: '' },
+    { shortName: ':atlassian:', id: 'atlassian-example', text: ':atlassian:' },
+  ].map(attrs => ({ type: 'emoji', attrs }));
+  const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: emoji }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, />👍🏽<\/span>/);
+  assert.match(markdown, />:jira-custom:<\/span>/);
+  assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.throws(() => jiraCloudDescription(markdown.replace('shortName', 'unknown'), doc), /formatting/);
+});

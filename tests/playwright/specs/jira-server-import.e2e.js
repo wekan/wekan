@@ -29,6 +29,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: ' assigned to ' },
         { type: 'mention', attrs: { id: 'jira:1', text: '@board_members', userType: 'APP' } },
         { type: 'text', text: ' cc @board_members' },
+        { type: 'text', text: ' ' },
+        { type: 'emoji', attrs: { shortName: ':thumbsup::skin-tone-2:', id: '1f44d', text: '👍🏽' } },
+        { type: 'emoji', attrs: { shortName: ':jira-custom-test:', id: 'jira-emoji-1' } },
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Smart link: ' },
@@ -61,6 +64,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(mention).toHaveText('@board_members');
     await expect(mention.locator('a, u')).toHaveCount(0);
     await expect(item.locator('u')).toHaveCount(1);
+    await expect(item.locator('[data-jira-emoji]')).toHaveText(['👍🏽', ':jira-custom-test:']);
     await expect(item.getByRole('link', { name: 'https://example.test/build?view=1' }))
       .toHaveAttribute('href', 'https://example.test/build?view=1');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });

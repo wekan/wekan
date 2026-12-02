@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -82,6 +82,10 @@ function assertEditableBlock(block, inlineCards) {
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
+      if (node?.type === 'emoji') {
+        if (block.type === 'codeBlock' || node.marks || node.content || !jiraAdfEmojiAttributes(node.attrs)) unsupported();
+        continue;
+      }
       if (node?.type === 'mention') {
         if (block.type === 'codeBlock' || node.marks || node.content || !jiraAdfMentionAttributes(node.attrs)) unsupported();
         continue;
@@ -136,10 +140,10 @@ function inlineContent(tokens, wiki, inlineCards) {
     }
     const statusTag = !wiki && token.type === 'html_inline' &&
       /^<span data-jira-status="([^/"<>]+)\/([^"<>]+)">$/.exec(token.content);
-    const mentionTag = !wiki && token.type === 'html_inline' &&
-      /^<span data-jira-mention="([^"<>]+)">$/.exec(token.content);
-    if (statusTag || mentionTag) {
-      const encoded = statusTag ? statusTag[2] : mentionTag[1];
+    const inlineLabelTag = !wiki && token.type === 'html_inline' &&
+      /^<span data-jira-(mention|emoji)="([^"<>]+)">$/.exec(token.content);
+    if (statusTag || inlineLabelTag) {
+      const encoded = statusTag ? statusTag[2] : inlineLabelTag[2];
       let metadata;
       try {
         metadata = JSON.parse(decodeURIComponent(encoded));
@@ -155,14 +159,16 @@ function inlineContent(tokens, wiki, inlineCards) {
         if (!attrs) unsupported();
         content.push({ type: 'status', attrs });
       } else {
+        const type = inlineLabelTag[1];
         const { emptyText, explicitText, ...attrs } = metadata;
         if ((emptyText !== undefined && emptyText !== true) ||
             (explicitText !== undefined && explicitText !== true) || (emptyText && explicitText) || Object.hasOwn(attrs, 'text')) unsupported();
-        if (explicitText || text.content !== jiraAdfMentionFallback(attrs.id)) attrs.text = text.content;
+        const fallback = type === 'mention' ? jiraAdfMentionFallback(attrs.id) : attrs.shortName;
+        if (explicitText || text.content !== fallback) attrs.text = text.content;
         else if (emptyText) attrs.text = '';
-        const valid = jiraAdfMentionAttributes(attrs);
+        const valid = type === 'mention' ? jiraAdfMentionAttributes(attrs) : jiraAdfEmojiAttributes(attrs);
         if (!valid) unsupported();
-        content.push({ type: 'mention', attrs: valid });
+        content.push({ type, attrs: valid });
       }
       index += 2;
       continue;

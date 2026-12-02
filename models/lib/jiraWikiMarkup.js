@@ -355,6 +355,13 @@ export function jiraAdfMentionFallback(id) {
   return ['all', 'here'].includes(id) ? '@' + id : '@unknown';
 }
 
+export function jiraAdfEmojiAttributes(attrs) {
+  if (!attrs || typeof attrs.shortName !== 'string' || !attrs.shortName.trim() ||
+      Object.keys(attrs).some(key => !['id', 'text', 'shortName'].includes(key)) ||
+      Object.values(attrs).some(value => typeof value !== 'string' || /[\x00-\x1f\x7f]/.test(value))) return null;
+  return { ...attrs };
+}
+
 function escapeAdfSpanText(text) {
   const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '@': '&#64;' };
   return text.replace(/[&<>@\\`*_[\]~|]/g, character => html[character] || '\\' + character);
@@ -363,14 +370,16 @@ function escapeAdfSpanText(text) {
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
-  if (node.type === 'mention') {
-    const attrs = jiraAdfMentionAttributes(node.attrs);
+  if (node.type === 'mention' || node.type === 'emoji') {
+    const isMention = node.type === 'mention';
+    const attrs = isMention ? jiraAdfMentionAttributes(node.attrs) : jiraAdfEmojiAttributes(node.attrs);
     if (attrs) {
       const { text, ...metadata } = attrs;
+      const fallback = isMention ? jiraAdfMentionFallback(attrs.id) : attrs.shortName;
       const encoded = encodeURIComponent(JSON.stringify({ ...metadata, ...(text === '' ? { emptyText: true } : {}),
-        ...(text === jiraAdfMentionFallback(attrs.id) ? { explicitText: true } : {}) }));
-      const label = escapeAdfSpanText(text || jiraAdfMentionFallback(attrs.id));
-      return { type: 'text', text: `<span data-jira-mention="${encoded}">${label}</span>` };
+        ...(text === fallback ? { explicitText: true } : {}) }));
+      const label = escapeAdfSpanText(text || fallback);
+      return { type: 'text', text: `<span data-jira-${node.type}="${encoded}">${label}</span>` };
     }
   }
   if (node.type === 'status') {

@@ -173,6 +173,13 @@ function response() {
     assert.deepEqual(jiraCloudDescription(exportedMention.description, null).content[0].content[0], {
       type: 'mention', attrs: { id: 'jira:123', text: '@Alex' },
     });
+    const emoji = '<span data-jira-emoji="%7B%22shortName%22%3A%22%3Awave%3A%22%7D">👋</span>';
+    const [exportedEmoji] = secureTransfer([{ description: emoji }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.deepEqual(jiraCloudDescription(exportedEmoji.description, null).content[0].content[0], {
+      type: 'emoji', attrs: { shortName: ':wave:', text: '👋' },
+    });
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
