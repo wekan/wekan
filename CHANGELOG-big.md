@@ -112,6 +112,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/afec9a196e78b347133e85ea2431908bb4fb434e">Mirror Planka checklists into synchronized cards</a>. Thanks to xet7.</summary>
+
+With Checklists selected, List Sync brings in Planka task lists and task
+completion states. Renames and completion changes retain their identity and
+preserve independent local edits.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/40c82a69902a0984c0b8281e82174ce46f0e948b">Sync deletions of comments sent to Planka</a>. Thanks to xet7.</summary>
 
 With Planka comment write-back enabled, deleting a previously sent WeKan
