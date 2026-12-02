@@ -1071,6 +1071,12 @@ Both Notion data sources must be accessible to the connection. For a
 relation to another data source, the target page must already have exactly
 one synced card on the same WeKan board. Sync matches both the data source
 and the page ID.
+Select **Members** to read one People column named Assignee, Assignees,
+Owner or Members. The Notion connection needs access to email addresses.
+WeKan matches verified addresses to active members of this board and keeps
+independently added card members. Incomplete results preserve existing
+assignments.
+
 
 For **monday.com**, enter your personal API token and choose a board. List
 Sync reads active items by item ID. Select the dates, completion and direct

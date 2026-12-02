@@ -416,6 +416,8 @@ Cards.attachSchema(
     'googleTaskParentBaseline.parent': { type: String },
     syncDependencyKeys: { type: Array, optional: true },
     'syncDependencyKeys.$': { type: String },
+    notionSyncedMemberIds: { type: Array, optional: true },
+    'notionSyncedMemberIds.$': { type: String },
     syncLabelIds: { type: Array, optional: true },
     'syncLabelIds.$': { type: String },
     plankaLabelBaseline: { type: Object, optional: true },
@@ -1407,6 +1409,7 @@ Cards.helpers({
     delete cardData.openProjectTimeEntries;
     delete cardData.openProjectTimeEntriesOmitted;
     delete cardData.syncDependencyKeys;
+    delete cardData.notionSyncedMemberIds;
     delete cardData.syncParentId;
     delete cardData.googleTaskOrderBaseline;
     delete cardData.googleTaskParentBaseline;
@@ -4497,8 +4500,10 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
-    update(userId, doc, fields) {
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.notionSyncedMemberIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    update(userId, doc, fields, modifier) {
+      if (Object.values(modifier?.$rename || {}).some(field => field === 'notionSyncedMemberIds' ||
+          (typeof field === 'string' && field.startsWith('notionSyncedMemberIds.')))) return true;
       return fields.some(field => field === 'assigneeEffort' || field.startsWith('assigneeEffort.') || field === 'scrum' || field.startsWith('scrum.') || field === 'scrumRevision'
         // The flow fields' who and when are the server's (server/lib/cardFlowMethod.js).
         || field === 'flow' || field.startsWith('flow.')
@@ -4509,6 +4514,7 @@ if (Meteor.isServer) {
         || field === 'msTodoLabelBaseline' || field.startsWith('msTodoLabelBaseline.')
         || field === 'jiraLabelBaseline' || field.startsWith('jiraLabelBaseline.')
         || field === 'jiraIssueHistory' || field.startsWith('jiraIssueHistory.')
+        || field === 'notionSyncedMemberIds' || field.startsWith('notionSyncedMemberIds.')
         || field === 'jiraSyncedVoterIds' || field.startsWith('jiraSyncedVoterIds.')
         || field === 'openProjectTimeEntriesOmitted' || field === 'openProjectTimeEntries' || field.startsWith('openProjectTimeEntries.'));
     },

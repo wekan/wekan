@@ -256,6 +256,40 @@ async function pageRelations(get, page, relations, forSync) {
   return { relations: [...targets], crossRelations: [...crossRelations.values()] };
 }
 
+async function pagePeople(get, page, name, users) {
+  const property = page.properties[name];
+  if (!Array.isArray(property?.people)) return undefined;
+  let people = property.people;
+  if (property.has_more || people.length >= 25) {
+    if (typeof property.id !== 'string' || !property.id || property.id.length > 200) return undefined;
+    const path = `pages/${page.id}/properties/${encodeURIComponent(decodeURIComponent(property.id))}`;
+    people = (await pages((target, query) => get(`${target}?${new URLSearchParams(query)}`), path, {}))
+      .map(row => row?.people);
+  }
+  const emails = new Set();
+  let complete = true;
+  for (let person of people) {
+    if (person?.object === 'user' && isNotionId(person.id) && person.type === undefined) {
+      if (!users.has(person.id) && users.size < 200) {
+        try {
+          const user = await get(`users/${person.id}`);
+          users.set(person.id, user?.id === person.id ? user : null);
+        } catch (error) {
+          if (![403, 404].includes(error.status)) throw error;
+          users.set(person.id, null);
+        }
+      }
+      person = users.get(person.id);
+    }
+    const email = person?.person?.email;
+    if (person?.object === 'user' && person.type === 'person' && person.person?.email_verified === true &&
+        typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email)) {
+      emails.add(email.toLowerCase());
+    } else complete = false;
+  }
+  return { emails: [...emails], complete };
+}
+
 export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '') {
   return fetch(credentials, id, request, fields, { forSync: true, after });
 }
@@ -296,9 +330,14 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     }
   }
   const relationsComplete = [...checkedSources.values()].every(Boolean);
+  const peopleFields = forSync && fields?.includes('notionPeople')
+    ? Object.keys(source.properties).filter(name => source.properties[name]?.type === 'people' &&
+      ['assignee', 'assignees', 'owner', 'members'].includes(name.trim().toLowerCase())) : [];
+  const peopleField = peopleFields.length === 1 ? peopleFields[0] : undefined;
+  const notionUsers = new Map();
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, ...tags, ...relations.map(relation => relation.name)]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, peopleField, ...tags, ...relations.map(relation => relation.name)]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -318,8 +357,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    const people = peopleField ? await pagePeople(get, row, peopleField, notionUsers) : undefined;
     normalized.push({
       id: row.id,
+      ...(people ? { people } : {}),
       title: textOf(props[title]?.title).trim(),
       description: textOf(props[description]?.rich_text),
       status: props[status]?.[statusType]?.name,

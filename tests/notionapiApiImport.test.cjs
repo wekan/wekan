@@ -316,3 +316,33 @@ test('Notion relations remain incomplete if the related data source is inaccessi
   }, ['dependencies']);
   assert.equal(doc.pages[0].relations, undefined);
 });
+
+test('Notion Sync reads people only when selected and accepts verified email identities', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const personId = '00aa1234-1234-1234-1234-123456789ab3';
+  const schema = { ...source, properties: {
+    ...source.properties, Assignee: { type: 'people', people: {} },
+  } };
+  let reads = 0;
+  let externalVerified = true;
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, properties: {
+      ...card.properties, Assignee: { people: [{ object: 'user', id: personId }] },
+    } }], has_more: false };
+    if (new URL(url).pathname.endsWith('/users/' + personId)) {
+      reads += 1;
+      return { object: 'user', id: personId, type: 'person',
+        person: { email: 'Member@Example.org', email_verified: externalVerified } };
+    }
+    return schema;
+  };
+  const skipped = await fetchForSync(credentials, id, request, ['title']);
+  assert.equal(skipped.pages[0].people, undefined);
+  assert.equal(reads, 0);
+  const selected = await fetchForSync(credentials, id, request, ['notionPeople']);
+  assert.deepEqual(selected.pages[0].people, { emails: ['member@example.org'], complete: true });
+  assert.equal(reads, 1);
+  externalVerified = false;
+  const incomplete = await fetchForSync(credentials, id, request, ['notionPeople']);
+  assert.deepEqual(incomplete.pages[0].people, { emails: [], complete: false });
+});

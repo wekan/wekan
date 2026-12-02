@@ -153,6 +153,7 @@ function listSyncFields(type) {
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),
     ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi'].includes(type) ? ['dueComplete'] : []),
+    ...(type === 'notionapi' ? ['notionPeople'] : []),
     ...(type === 'planka' ? ['spentTime', 'checklists'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
     ...(type === 'googletasks' ? ['taskOrder'] : []),
