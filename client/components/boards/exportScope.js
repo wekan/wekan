@@ -309,8 +309,7 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv' },
       ...[
         ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
-        ['gitea', 'Gitea'], ['forgejo', 'Forgejo'], ['asana', 'Asana'],
-        ['zenkit', 'Zenkit'],
+        ['gitea', 'Gitea'], ['forgejo', 'Forgejo'],
       ].map(([format, label]) => ({
         key: format,
         icon: 'fa-upload',

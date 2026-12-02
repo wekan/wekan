@@ -1,6 +1,6 @@
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
-import { parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
+import { parseAsana, parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject, parseZenkit } from './externalParsers.js';
 import { isObsidianKanban, parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseOrgMode } from './orgModeFormat.js';
 import { parseTaiga } from './taigaFormat.js';
@@ -87,7 +87,8 @@ function kanboardTasks(document) {
 }
 
 const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt, obsidian: parseObsidianKanban };
-const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: openProjectTasks, taiga: parseTaiga };
+const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: openProjectTasks, taiga: parseTaiga,
+  asana: parseAsana, zenkit: parseZenkit };
 
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.

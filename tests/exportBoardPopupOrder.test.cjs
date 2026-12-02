@@ -60,7 +60,7 @@ test('the formats appear in the order asked for', () => {
     "key: 'csv'", "key: 'scsv'", "key: 'tsv'",
     "key: 'json'", "key: 'json-no-attachments'", "key: 'zip'",
     "'trello'",
-    "'github'", "'gitlab'", "'gitea'", "'forgejo'", "'asana'", "'zenkit'", "SCOPED_EXTERNAL_JSON_FORMATS.map",
+    "'github'", "'gitlab'", "'gitea'", "'forgejo'", "SCOPED_EXTERNAL_JSON_FORMATS.map",
   ];
   let previous = -1;
   for (const entry of order) {
@@ -99,7 +99,7 @@ test('an entry under a subheading says only what it is', () => {
   assert.ok(!/label: '[^']*[Ee]xport \//.test(table), 'no entry repeats the menu it is in');
   assert.ok(/label: '\(,\)'/.test(table) && /label: '\(;\)'/.test(table)
     && /label: 'TSV'/.test(table), 'the CSV entries are just their separators');
-  assert.ok(/'Trello'/.test(table) && /'Zenkit'/.test(table),
+  assert.ok(/'Trello'/.test(table) && SCOPED_EXTERNAL_JSON_FORMATS.some(format => format.label === 'Zenkit'),
     'and the JSON dialects are just their names');
 });
 
@@ -162,10 +162,10 @@ test('every format that existed before is still offered (negative)', () => {
     assert.ok(table.includes(kept), `${kept} survived the combining`);
   }
   for (const dialect of ['trello', 'github', 'gitlab',
-    'gitea', 'forgejo', 'asana', 'zenkit']) {
+    'gitea', 'forgejo']) {
     assert.ok(table.includes(`'${dialect}'`), `${dialect} is still exported`);
   }
-  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['jira', 'openproject', 'deck', 'kanboard', 'taiga']);
+  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['jira', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit']);
   // ...and the five the other three menus had are still theirs, because they
   // carry no scope marker at all.
   for (const shared of ["key: 'pdf'", "key: 'excel'", "key: 'json'",

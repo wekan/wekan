@@ -87,13 +87,17 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
   { key: 'kanboard', label: 'Kanboard', matches: document =>
     Array.isArray(document.tasks) && (Array.isArray(document.columns) || Array.isArray(document.swimlanes)) },
   { key: 'taiga', label: 'Taiga', matches: document => Array.isArray(document.user_stories) },
+  { key: 'asana', label: 'Asana', matches: document => Array.isArray(document.data) && document.data.length > 0 &&
+    document.data.every(task => typeof task?.gid === 'string' && typeof task.name === 'string') },
+  { key: 'zenkit', label: 'Zenkit', matches: document => Array.isArray(document.stages) && Array.isArray(document.items) &&
+    document.items.every(item => item && (typeof item.title === 'string' || typeof item.name === 'string')) },
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'taskwarrior', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-  'asana', 'github', 'gitlab', 'gitea', 'forgejo', 'zenkit',
+  'github', 'gitlab', 'gitea', 'forgejo',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
