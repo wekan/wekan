@@ -827,6 +827,7 @@ when a named assignment still needs it.
 List Sync reuses a local planning record by name only when both sides
 have a unique match. Separate source IDs retain separate assignments.
 [Unique planning record matches](https://github.com/wekan/wekan/commit/58c188628bfdeea1c7f654b6ee88b3ae014a2929).
+[Planning Sync documentation](https://github.com/wekan/wekan/commit/047ac5d2d5f7342ef01b8da817752d0664d853ff).
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
