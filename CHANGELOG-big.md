@@ -271,6 +271,14 @@ with servers that expose only the older single-version field.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ff42e16e37049a13dcacb92b24fbddd044015f48">Export OpenProject categories and project phases from card labels</a>. Thanks to xet7.</summary>
+
+Card and list exports match imported category and project phase labels
+against the destination's allowed values.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
