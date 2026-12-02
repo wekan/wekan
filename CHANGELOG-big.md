@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ad2e5b63929c12e93e6e0d3b5227b60cb9616b4d">Keep an eligible selected Jira subtask parent</a>. Thanks to xet7.</summary>
+
+Jira API export can use another selected parent when the primary parent
+is outside the export or will be a Jira subtask itself. The export result
+counts parent links it could not preserve.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/784b2708324b664c230bd69ca96def00eed53011">Preserve a selected parent in OpenProject exports</a>. Thanks to xet7.</summary>
 
 OpenProject API export uses the first selected parent of a WeKan subtask.
