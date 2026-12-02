@@ -45,6 +45,8 @@ test('user-search treats metacharacters literally and returns public identity on
   const body = publications.match(
     /Meteor\.publish\('user-search',[\s\S]*?\n\}\);/,
   )[0];
+  assert.match(body, /if \(searchTerm\.length > 128 \|\| searchTerm\.trim\(\)\.length < 2\) return this\.ready\(\)/);
+  assert.match(body, /limit: 20/);
   assert.ok(/new RegExp\(escapeForRegex\(searchTerm\), 'i'\)/.test(body));
   for (const sensitive of [
     'emails.address',

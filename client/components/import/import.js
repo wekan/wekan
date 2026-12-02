@@ -905,11 +905,7 @@ Template.importTextarea.events({
   },
 });
 
-// Module-level reference so popup children can access importMapMembers methods
-let _importMapMembersTpl = null;
-
 Template.importMapMembers.onCreated(function () {
-  _importMapMembersTpl = this;
   this.usersLoaded = new ReactiveVar(false);
 
   this.members = () => {
@@ -924,55 +920,9 @@ Template.importMapMembers.onCreated(function () {
     }
   };
 
-  this._setPropertyForMember = (property, value, memberId, unset = false) => {
-    const listOfMembers = this.members();
-    let finder = null;
-    if (memberId) {
-      finder = member => member.id === memberId;
-    } else {
-      finder = member => member.selected;
-    }
-    listOfMembers.forEach(member => {
-      if (finder(member)) {
-        if (value !== null) {
-          member[property] = value;
-        } else {
-          delete member[property];
-        }
-        if (!unset) {
-          // we shortcut if we don't care about unsetting the others
-          return false;
-        }
-      } else if (unset) {
-        delete member[property];
-      }
-      return true;
-    });
-    // Session.get gives us a copy, we have to set it back so it sticks
-    this._refreshMembers(listOfMembers);
-  };
-
-  this.setSelectedMember = (memberId) => {
-    return this._setPropertyForMember('selected', true, memberId, true);
-  };
-
-  this.getMember = (memberId = null) => {
-    const allMembers = this.members();
-    let finder = null;
-    if (memberId) {
-      finder = user => user.id === memberId;
-    } else {
-      finder = user => user.selected;
-    }
-    return allMembers.find(finder);
-  };
-
-  this.mapSelectedMember = (wekanId) => {
-    return this._setPropertyForMember('wekanId', wekanId, null);
-  };
-
-  this.unmapMember = (memberId) => {
-    return this._setPropertyForMember('wekanId', null, memberId);
+  this.setMemberMapping = (memberId, wekanId) => {
+    this._refreshMembers(this.members().map(member =>
+      member.id === memberId ? { ...member, wekanId } : member));
   };
 
   this.autorun(() => {
@@ -1010,12 +960,6 @@ Template.importMapMembers.onCreated(function () {
   });
 });
 
-Template.importMapMembers.onDestroyed(function () {
-  if (_importMapMembersTpl === this) {
-    _importMapMembersTpl = null;
-  }
-});
-
 Template.importMapMembers.helpers({
   usersLoaded() {
     return Template.instance().usersLoaded;
@@ -1043,34 +987,18 @@ Template.importMapMembers.events({
     }
   },
   'click .js-select-member'(evt, tpl) {
-    const memberToMap = Template.currentData();
-    if (memberToMap.wekan) {
-      // todo xxx ask for confirmation?
-      tpl.unmapMember(memberToMap.id);
-    } else {
-      tpl.setSelectedMember(memberToMap.id);
-      Popup.open('importMapMembersAdd')(evt);
-    }
+    const memberId = evt.currentTarget.dataset.memberId;
+    if (!memberId) return;
+    Popup.open('importMapMembersAdd', {
+      dataContext: { selectUser: wekanId => tpl.setMemberMapping(memberId, wekanId) },
+    })(evt);
   },
 });
 
-// Global reactive variables for import member popup
-const importMemberPopupState = {
-  searching: new ReactiveVar(false),
-  searchResults: new ReactiveVar([]),
-  noResults: new ReactiveVar(false),
-  searchTimeout: null,
-};
-
 Template.importMapMembersAddPopup.onCreated(function () {
-  this.searching = importMemberPopupState.searching;
-  this.searchResults = importMemberPopupState.searchResults;
-  this.noResults = importMemberPopupState.noResults;
-  this.searchTimeout = null;
-
-  this.searching.set(false);
-  this.searchResults.set([]);
-  this.noResults.set(false);
+  this.searching = new ReactiveVar(false);
+  this.searchResults = new ReactiveVar([]);
+  this.noResults = new ReactiveVar(false);
 });
 
 Template.importMapMembersAddPopup.onRendered(function () {
@@ -1082,41 +1010,39 @@ Template.importMapMembersAddPopup.onRendered(function () {
 });
 
 Template.importMapMembersAddPopup.onDestroyed(function () {
-  if (this.searchTimeout) {
-    clearTimeout(this.searchTimeout);
-  }
+  clearTimeout(this.searchTimeout);
+  this.searchSubscription?.stop();
   this.searching.set(false);
 });
 
 function importPerformSearch(tpl, query) {
-  if (!query || query.length < 2) {
-    tpl.searchResults.set([]);
-    tpl.noResults.set(false);
-    return;
-  }
-
-  tpl.searching.set(true);
+  tpl.searchSubscription?.stop();
+  tpl.searchResults.set([]);
   tpl.noResults.set(false);
 
-  const results = UserSearchIndex.search(query, { limit: 20 }).fetch();
-  tpl.searchResults.set(results);
-  tpl.searching.set(false);
+  const eligible = query.length >= 2 && query.length <= 128;
+  tpl.searching.set(eligible);
+  if (!eligible) return;
 
-  if (results.length === 0) {
-    tpl.noResults.set(true);
-  }
+  tpl.searchSubscription = tpl.subscribe('user-search', query, {
+    onReady() {
+      if (tpl.view.isDestroyed || tpl.find('.js-search-member-input')?.value.trim() !== query) return;
+      const results = UserSearchIndex.search(query, { limit: 20 }).fetch();
+      tpl.searchResults.set(results);
+      tpl.searching.set(false);
+      tpl.noResults.set(results.length === 0);
+    },
+  });
 }
 
 // Map the currently-selected imported member to a WeKan user and close the popup.
-function importMapToUser(wekanId) {
-  if (wekanId && _importMapMembersTpl) {
-    _importMapMembersTpl.mapSelectedMember(wekanId);
-  }
+function importMapToUser(tpl, wekanId) {
+  tpl.data.selectUser(wekanId);
   Popup.back();
 }
 
 Template.importMapMembersAddPopup.events({
-  'click .js-select-import'(event) {
+  'click .js-select-import'(event, tpl) {
     // Map to the WeKan user _id carried on the .js-select-import anchor's data-id.
     // Reading it from the anchor (event.currentTarget) is robust to the click
     // landing on a child node (the avatar or the name span), where
@@ -1125,7 +1051,7 @@ Template.importMapMembersAddPopup.events({
     // template; the earlier fix from `__originalId` to `_id` was correct but read
     // the wrong context.)
     const id = event.currentTarget.getAttribute('data-id');
-    if (id) importMapToUser(id);
+    if (id) importMapToUser(tpl, id);
   },
   // Enter selects the first (highlighted) search result, so a name can be assigned
   // by keyboard without a mouse click.
@@ -1134,7 +1060,7 @@ Template.importMapMembersAddPopup.events({
       event.preventDefault();
       const results = tpl.searchResults.get();
       if (results && results.length) {
-        importMapToUser(results[0]._id);
+        importMapToUser(tpl, results[0]._id);
       }
     }
   },
@@ -1153,13 +1079,13 @@ Template.importMapMembersAddPopup.events({
 
 Template.importMapMembersAddPopup.helpers({
   searchResults() {
-    return importMemberPopupState.searchResults.get();
+    return Template.instance().searchResults.get();
   },
   searching() {
-    return importMemberPopupState.searching;
+    return Template.instance().searching;
   },
   noResults() {
-    return importMemberPopupState.noResults;
+    return Template.instance().noResults;
   },
 });
 

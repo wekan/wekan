@@ -317,7 +317,7 @@ template(name="importMapMembers")
         | {{_ 'import-members-map-note' }}
       .mapping-list
         each members
-          a.mapping-item.js-select-member(class="{{#if wekanId}}filled{{/if}}")
+          a.mapping-item.js-select-member(data-member-id="{{id}}" class="{{#if wekanId}}filled{{/if}}")
             .profile-source
               .full-name= fullName
               .username

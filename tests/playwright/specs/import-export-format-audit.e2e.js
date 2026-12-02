@@ -1161,9 +1161,14 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
     if (source === 'JSON') {
       await page.locator('.js-import-members-mode[data-mode="map"]').click();
       await page.locator('input.primary.wide[type="submit"]').click();
-      await page.locator('.mapping-list .js-select-member').filter({ hasText: 'Source member' }).click();
-      await page.locator('.js-search-member-input').fill(username);
+      const member = page.locator('.mapping-list .js-select-member').filter({ hasText: 'Source member' });
+      await member.click();
+      const search = page.locator('.js-search-member-input');
+      await search.fill('missing-' + db.uniqueSuffix());
+      await expect(page.locator('.js-pop-over .manage-member-section')).toContainText('No results');
+      await search.fill(username);
       await page.locator(`.js-select-import[data-id="${user2.id}"]`).click();
+      await expect(member).toHaveClass(/filled/);
       await page.locator('.map-members input[type="submit"]').click();
       await waitForImportedBoard(page);
       imported = db.findOne('boards', { title });

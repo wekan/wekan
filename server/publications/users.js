@@ -100,10 +100,8 @@ Meteor.publish('user-authenticationMethod', async function (match) {
 Meteor.publish('user-search', async function (searchTerm) {
   check(searchTerm, String);
 
-  // Only allow logged-in users to search for other users
-  if (!this.userId) {
-    return this.ready();
-  }
+  if (!this.userId) return this.ready();
+  if (searchTerm.length > 128 || searchTerm.trim().length < 2) return this.ready();
 
   // Create a regex for case-insensitive search
   const searchRegex = new RegExp(escapeForRegex(searchTerm), 'i');
@@ -126,6 +124,7 @@ Meteor.publish('user-search', async function (searchTerm) {
         'profile.avatarUrl': 1,
         'profile.initials': 1,
       },
+      limit: 20,
     },
     true,
   );
