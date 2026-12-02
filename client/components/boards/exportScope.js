@@ -1,3 +1,4 @@
+import { API_IMPORT_SERVICES } from '/models/lib/apiImportServices';
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
 import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension, scopedImportFileFormat } from '/models/lib/exportFields';
@@ -15,6 +16,7 @@ import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTE
 // import costs nothing.
 import './exportScope.jade';
 import { ReactiveDict } from 'meteor/reactive-dict';
+import { ReactiveVar } from 'meteor/reactive-var';
 import { Template } from 'meteor/templating';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { Meteor } from 'meteor/meteor';
@@ -55,8 +57,7 @@ function selectedFields() {
 
 // The scope a popup was opened with: {} for a board, {swimlaneId} or {listId}
 // for the other two.
-function currentScope() {
-  const data = Template.currentData() || {};
+function currentScope(data = Template.currentData() || {}) {
   const scope = {};
   if (data.swimlaneId) scope.swimlaneId = data.swimlaneId;
   if (data.listId) scope.listId = data.listId;
@@ -433,8 +434,57 @@ const scopeHelpers = {
 // One helper object, registered on both halves: the checkbox list is its own
 // template so the layout can put it in a pane, and it asks the same questions.
 Template.exportScopeBody.helpers(scopeHelpers);
-Template.exportScopeBody.onCreated(function () { this.people = new ReactiveDict(); });
+Template.exportScopeBody.onCreated(function () {
+  this.people = new ReactiveDict();
+  this.apiService = new ReactiveVar('');
+});
+
+function scopedImportTarget(data) {
+  return { boardId: Session.get('currentBoard'), ...currentScope(data), ...(data.cardId ? { cardId: data.cardId } : {}) };
+}
+
+async function applyScopedDocument(template, doc, target, attachmentAuth, peopleMode, fields) {
+  template.pendingImport = null;
+  template.people.set('rows', []);
+  if (peopleMode === 'review') {
+    const rows = await importJsonDocument(doc, target, null, { preview: true }, fields);
+    if (template.view.isDestroyed) return;
+    if (rows.length) {
+      template.pendingImport = { doc, target, attachmentAuth, fields };
+      template.people.set('rows', rows);
+      return;
+    }
+  }
+  showImportCounts(await importJsonDocument(doc, target, attachmentAuth, peopleMode === 'me', fields));
+}
+
 Template.exportScopeBody.helpers({
+  scopedApiServices() {
+    return Meteor.settings.public?.sandstorm ? [] : API_IMPORT_SERVICES.filter(service => service.scoped);
+  },
+  scopedApiImportSelection() {
+    const template = Template.instance();
+    const service = template.apiService.get();
+    if (!service) return [];
+    const target = scopedImportTarget(Template.currentData() || {});
+    return [{ _id: service, service, scopedImport: async ({ id, credentials, fields }) => {
+      if (importState.get('busy')) return;
+      const peopleMode = template.find('.js-scoped-import-people-mode')?.value;
+      const { token, url = '', username = '' } = credentials;
+      const attachmentAuth = token ? { token, url, username } : null;
+      importState.set('error', '');
+      importState.set('done', '');
+      importState.set('busy', true);
+      try {
+        const doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
+        if (!template.view.isDestroyed) {
+          await applyScopedDocument(template, doc, target, attachmentAuth, peopleMode, fields);
+        }
+      } finally {
+        importState.set('busy', false);
+      }
+    } }];
+  },
   canMapImportedPeople() {
     return Boolean(ReactiveCache.getBoard(Session.get('currentBoard'))?.hasAdmin(Meteor.userId()));
   },
@@ -509,6 +559,9 @@ function showImportCounts(counts) {
 }
 
 Template.exportScopeBody.events({
+  'change .js-scoped-import-api-service'(event, template) {
+    template.apiService.set(event.currentTarget.value);
+  },
   async 'change .js-import-file'(event, template) {
     const file = event.currentTarget.files && event.currentTarget.files[0];
     if (!file) return;
@@ -518,14 +571,7 @@ Template.exportScopeBody.events({
     }
     template.pendingImport = null;
     template.people.set('rows', []);
-    const data = Template.currentData() || {};
-    const target = {
-      boardId: Session.get('currentBoard'),
-      ...currentScope(),
-    };
-    // A card's menu imports below THAT card, so the target is the card the popup
-    // was opened on - the same id the export side uses as its scope.
-    if (data.cardId) target.cardId = data.cardId;
+    const target = scopedImportTarget(Template.currentData() || {});
 
     importState.set('error', '');
     importState.set('done', '');
@@ -551,15 +597,7 @@ Template.exportScopeBody.events({
         return;
       }
       const doc = await readExportFile(file);
-      if (peopleMode === 'review') {
-        const rows = await importJsonDocument(doc, target, null, { preview: true }, fields);
-        if (rows.length) {
-          template.pendingImport = { doc, target, attachmentAuth, fields };
-          template.people.set('rows', rows);
-          return;
-        }
-      }
-      showImportCounts(await importJsonDocument(doc, target, attachmentAuth, peopleMode === 'me', fields));
+      await applyScopedDocument(template, doc, target, attachmentAuth, peopleMode, fields);
     } catch (error) {
       const message = error && error.message === 'import-not-wekan-export'
         ? 'import-not-wekan-export'

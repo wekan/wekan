@@ -52,7 +52,7 @@ const API_IMPORT_SERVICES = [
   { key: 'todoistapi', name: 'Todoist', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'openproject', name: 'OpenProject', batch: true, fields: [
+  { key: 'openproject', name: 'OpenProject', batch: true, scoped: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -60,7 +60,7 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'asana', name: 'Asana', batch: true, fields: [
+  { key: 'asana', name: 'Asana', batch: true, scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'clickupapi', name: 'ClickUp', batch: true, fields: [
@@ -69,7 +69,7 @@ const API_IMPORT_SERVICES = [
   { key: 'linearapi', name: 'Linear', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'jira', name: 'Jira', batch: true, fields: [
+  { key: 'jira', name: 'Jira', batch: true, scoped: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },

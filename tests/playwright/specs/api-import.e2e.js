@@ -499,3 +499,51 @@ test('Redmine imports a selected project and syncs the same source into a list',
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('scoped API import fetches one project and places its cards beside the selected card', async ({ boardPage: page, board }) => {
+  const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await page.evaluate(card => {
+    const originalCall = Meteor.call;
+    const originalCallAsync = Meteor.callAsync;
+    window.scopedApiRequests = [];
+    Meteor.call = function (name, ...args) {
+      if (name === 'apiImportList') return args.at(-1)(null, [{ id: 'my-project', name: 'My project' }]);
+      return originalCall.call(this, name, ...args);
+    };
+    Meteor.callAsync = function (name, ...args) {
+      if (name === 'apiImportFetch') {
+        window.scopedApiRequests.push(args);
+        return Promise.resolve({ issues: [
+          { key: 'API-1', fields: { summary: 'API parent' } },
+          { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' } } },
+        ] });
+      }
+      return originalCallAsync.call(this, name, ...args);
+    };
+    Popup.open('importCard', { dataContext: card })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    });
+  }, target);
+
+  const provider = page.locator('.js-scoped-import-api-service');
+  await provider.selectOption('asana');
+  await page.locator('#api-import-token').fill('first-token');
+  await provider.selectOption('jira');
+  await expect(page.locator('#api-import-token')).toHaveValue('');
+  await page.locator('#api-import-url').fill('https://example.test');
+  await page.locator('#api-import-token').fill('test-token');
+  await page.locator('.js-api-import-list').click();
+  await page.locator('.js-api-import-item').selectOption('my-project');
+  await expect(page.locator('.js-api-import-projects')).toHaveCount(0);
+  await expect(page.locator('.js-api-import-remember-sync')).toHaveCount(0);
+  await page.locator('.js-api-import-fetch').click();
+  await expect(page.locator('#api-import-token')).toHaveValue('');
+  await expect.poll(() => {
+    const parent = db.findOne('cards', { boardId: board.boardId, title: '[API-1] API parent' });
+    const child = db.findOne('cards', { boardId: board.boardId, title: '[API-2] API child' });
+    return Boolean(parent && child?.parentId === parent._id && child.listId === target.listId && child.swimlaneId === target.swimlaneId);
+  }).toBe(true);
+  expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
+    ['jira', { url: 'https://example.test', token: 'test-token' }, 'my-project', expect.any(Array)],
+  ]);
+});

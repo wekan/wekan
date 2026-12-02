@@ -84,6 +84,15 @@ template(name="exportScopeBody")
                 i.fa.fa-download
                 | {{_ 'import'}} / {{scopedImportFileLabels}}
                 input.js-import-file(type="file" accept=scopedImportFileAccept disabled=importBusy hidden)
+          if scopedApiServices.length
+            label
+              | {{_ 'api-import-choose'}}
+              select.js-scoped-import-api-service(disabled=importBusy)
+                option(value="") —
+                each scopedApiServices
+                  option(value=key) {{name}}
+            each scopedApiImportSelection
+              +apiImportFetch
           if importedPeople.length
             form.js-scoped-import-people
               each importedPeople

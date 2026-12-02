@@ -1542,8 +1542,8 @@ Template.apiImportFetch.onCreated(function () {
 
 Template.apiImportFetch.helpers({
   fields() { return (apiImportService(Template.currentData().service) || { fields: [] }).fields; },
-  batch() { return apiImportService(Template.currentData().service)?.batch; },
-  rememberSyncAvailable() { return ['jira', 'openproject'].includes(Template.currentData().service); },
+  batch() { return !Template.currentData().scopedImport && apiImportService(Template.currentData().service)?.batch; },
+  rememberSyncAvailable() { return !Template.currentData().scopedImport && ['jira', 'openproject'].includes(Template.currentData().service); },
   items() { return Template.instance().items.get(); },
   busy() { return Template.instance().busy.get(); },
   message() { return Template.instance().message.get(); },
@@ -1568,6 +1568,7 @@ Template.apiImportFetch.events({
     tpl.busy.set(true);
     tpl.message.set('');
     Meteor.call('apiImportList', Template.currentData().service, apiImportCredentials(tpl), (error, items) => {
+      if (tpl.view.isDestroyed) return;
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
       tpl.items.set(items || []);
@@ -1608,7 +1609,7 @@ Template.apiImportFetch.events({
       tpl.busy.set(false);
     }
   },
-  'click .js-api-import-fetch'(event, tpl) {
+  async 'click .js-api-import-fetch'(event, tpl) {
     event.preventDefault();
     const selected = tpl.find('.js-api-import-item').selectedOptions;
     if (selected.length !== 1 || tpl.busy.get()) return;
@@ -1617,6 +1618,19 @@ Template.apiImportFetch.events({
     tpl.message.set('');
     const service = Template.currentData().service;
     const credentials = apiImportCredentials(tpl);
+    const { scopedImport } = Template.currentData();
+    if (scopedImport) {
+      const fields = selectedFields();
+      tpl.$('.js-api-import-field[type="password"]').val('');
+      try {
+        await scopedImport({ id, credentials, fields });
+      } catch (error) {
+        if (!tpl.view.isDestroyed) apiImportFailed(tpl, error);
+      } finally {
+        if (!tpl.view.isDestroyed) tpl.busy.set(false);
+      }
+      return;
+    }
     const parent = findParentTemplateInstance(tpl, 'importTextarea');
     const rememberSyncCredential = !!tpl.find('.js-api-import-remember-sync')?.checked;
     if (parent) parent.fetchedAttachmentAuth = null;
