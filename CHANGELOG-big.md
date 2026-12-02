@@ -284,6 +284,13 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b79f2c78b0882c59456db4fe80ec27079b4c529e">Keep cards in distinct same-named Deck stacks</a>. Thanks to xet7.</summary>
+
+Nextcloud Deck imports keep each card in its original stack when multiple stacks have the same title.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ef6a57e8b6bde6b8de0f87ed1813dc90b113cb9c">Preserve card modification dates in Trello exports</a>. Thanks to xet7.</summary>
 
 Trello JSON and ZIP exports include the card's last modification date when dates are selected.
