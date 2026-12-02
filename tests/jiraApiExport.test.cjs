@@ -123,3 +123,15 @@ test('reads the selected issue type field metadata from older Jira Data Center',
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
 });
+
+test('exports Jira-compatible labels and counts incompatible names without rewriting them', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', labelNames: ['priority', 'priority', 'has space', 'a'.repeat(256)] }];
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    if (method === 'GET') return { start: 0, last: true, values: [{ fieldId: 'labels' }] };
+    assert.deepEqual(body.fields.labels, ['priority']);
+    return { key: 'PROJ-9' };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedLabels: 2 });
+});

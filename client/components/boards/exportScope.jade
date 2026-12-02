@@ -176,6 +176,8 @@ template(name="directApiExport")
           p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
         if skippedDueDates
           p(role="status") {{_ 'due-date'}} — {{_ 'sync-report-skipped'}} {{skippedDueDates}}
+        if skippedLabels
+          p(role="status") {{_ 'labels'}} — {{_ 'sync-report-skipped'}} {{skippedLabels}}
         if stoppedAt
           p(role="status")
             if exportUnknown

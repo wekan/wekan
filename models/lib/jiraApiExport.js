@@ -3,7 +3,8 @@ import { jiraApiClient } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 
-async function canCreateWithDueDate({ cloud, get }, projectKey, issueTypeId) {
+async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, requested) {
+  const available = new Set();
   const base = `/rest/api/${cloud ? '3' : '2'}/issue/createmeta`;
   let offset = 0;
   for (let page = 0; page < 200; page += 1) {
@@ -16,7 +17,7 @@ async function canCreateWithDueDate({ cloud, get }, projectKey, issueTypeId) {
       const project = legacy?.projects?.find(project => project.key === projectKey);
       const fields = project?.issuetypes?.find(type => type.id === issueTypeId)?.fields;
       if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new Error('Invalid Jira create field metadata');
-      return Object.hasOwn(fields, 'duedate');
+      return new Set([...requested].filter(field => Object.hasOwn(fields, field)));
     }
     const rows = cloud ? result?.fields : result?.values;
     const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
@@ -25,9 +26,12 @@ async function canCreateWithDueDate({ cloud, get }, projectKey, issueTypeId) {
         (Number.isSafeInteger(result.total) && result.total < offset + rows.length)) {
       throw new Error('Invalid Jira create field metadata');
     }
-    if (rows.some(row => (row?.fieldId ?? row?.key ?? row?.schema?.system) === 'duedate')) return true;
+    for (const row of rows) {
+      const field = row?.fieldId ?? row?.key ?? row?.schema?.system;
+      if (requested.has(field)) available.add(field);
+    }
     offset += rows.length;
-    if (result.last === true || offset === result.total) return false;
+    if (available.size === requested.size || result.last === true || offset === result.total) return available;
     if (!rows.length) throw new Error('Incomplete Jira create field metadata');
   }
   throw new Error('Jira create field pagination did not finish');
@@ -39,7 +43,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const client = jiraApiClient(credentials, request);
   const { cloud, post } = client;
   const target = `/rest/api/${cloud ? '3' : '2'}/issue`;
-  const requests = cards.map(({ cardId, title, description, dueAt }) => {
+  const requested = new Set();
+  const requests = cards.map(({ cardId, title, description, dueAt, labelNames }) => {
     const summary = typeof title === 'string' ? title.trim() : '';
     if (!summary) throw new Error('Each exported card needs a title');
     const fields = { project: { key: projectKey }, issuetype: { id: issueTypeId }, summary };
@@ -48,18 +53,33 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         : jiraDataCenterDescription(description, null, jiraWikiToMarkdown);
     }
     const dueDate = exportDay(dueAt);
-    if (dueDate) fields.duedate = dueDate;
-    return { cardId, fields };
+    if (dueDate) {
+      fields.duedate = dueDate;
+      requested.add('duedate');
+    }
+    const names = [...new Set(labelNames || [])];
+    const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
+    if (labels.length) {
+      fields.labels = labels;
+      requested.add('labels');
+    }
+    return { cardId, fields, invalidLabels: names.length - labels.length };
   });
 
-  const writeDueDates = !requests.some(({ fields }) => fields.duedate) ||
-    await canCreateWithDueDate(client, projectKey, issueTypeId);
+  const available = requested.size ? await availableCreateFields(client, projectKey, issueTypeId, requested) : new Set();
   let skippedDueDates = 0;
+  let skippedLabels = 0;
+  const omissions = () => ({
+    ...(skippedDueDates ? { skippedDueDates } : {}),
+    ...(skippedLabels ? { skippedLabels } : {}),
+  });
   const created = [];
-  for (const [index, { cardId, fields }] of requests.entries()) {
+  for (const [index, { cardId, fields, invalidLabels }] of requests.entries()) {
     const remaining = requests.length - index - 1;
-    const skipDueDate = !writeDueDates && Boolean(fields.duedate);
+    const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
+    const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
+    if (unavailableLabels) delete fields.labels;
     let result;
     try {
       result = await post(target, { fields });
@@ -67,15 +87,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       // A creation with an unconfirmed response might already exist.
       const status = Number.isSafeInteger(error?.status) ? error.status : 0;
       const outcome = status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown';
-      return { created, stoppedAt: cardId, outcome, status, remaining, ...(skippedDueDates ? { skippedDueDates } : {}) };
+      return { created, stoppedAt: cardId, outcome, status, remaining, ...omissions() };
     }
     const key = result?.key;
     if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}-[1-9]\d*$/i.test(key) ||
         key.slice(0, key.lastIndexOf('-')).toUpperCase() !== projectKey.toUpperCase()) {
-      return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining, ...(skippedDueDates ? { skippedDueDates } : {}) };
+      return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining, ...omissions() };
     }
     created.push({ cardId, id: key });
     if (skipDueDate) skippedDueDates += 1;
+    skippedLabels += invalidLabels + unavailableLabels;
   }
-  return { created, remaining: 0, ...(skippedDueDates ? { skippedDueDates } : {}) };
+  return { created, remaining: 0, ...omissions() };
 }

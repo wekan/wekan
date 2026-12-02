@@ -771,7 +771,7 @@ Template.directApiExport.events({
     if (!projectId || (jira && !issueType)) return;
     form.elements.namedItem('token').value = '';
     template.state.set({ projects: [], issueTypes: [] });
-    const allowed = jira ? ['description', 'dates'] : ['description', 'dates', 'subtasks', 'dependencies'];
+    const allowed = jira ? ['description', 'dates', 'labels'] : ['description', 'dates', 'subtasks', 'dependencies'];
     const fields = ['title', ...selectedFields().filter(field => allowed.includes(field))];
     const args = [boardId, scope, credentials, projectId, ...(jira ? [issueType] : []), fields];
     await runDirectExportRequest(template, async () => {

@@ -685,7 +685,10 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
         ] });
       }
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
-        return json(200, { start: 0, last: true, values: [{ fieldId: dueDateAvailable ? 'duedate' : 'summary' }] });
+        return json(200, { start: 0, last: true, values: [
+          { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
+          ...(dueDateAvailable ? [{ fieldId: 'labels' }] : []),
+        ] });
       }
       return json(404, {});
     }
@@ -700,7 +703,12 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z') } });
+    db.updateOne('boards', { _id: board.boardId }, { $set: {
+      labels: [{ _id: 'labelone', name: 'priority', color: 'green' }],
+    } });
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+    } });
     await page.evaluate(source => {
       Popup.open('exportCard', { dataContext: source })({
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -710,6 +718,8 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
     const dates = page.locator('.js-export-field-toggle[data-field="dates"]');
     if ((await dates.getAttribute('aria-checked') === 'true') !== includeDates) await dates.click();
+    const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
+    if ((await labels.getAttribute('aria-checked') === 'true') !== includeDates) await labels.click();
     const summary = page.getByText('Jira API', { exact: true });
     await summary.click();
     const form = page.locator('details').filter({ has: summary }).locator('form');
@@ -726,7 +736,10 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText('Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText(['PROJ-9']);
-    if (datesMode === 'hidden in Jira') await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
+    if (datesMode === 'hidden in Jira') {
+      await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
+      await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
+    }
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
         '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100',
@@ -734,7 +747,7 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(dueDateAvailable ? { duedate: '2026-12-09' } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', labels: ['priority'] } : {}) } } },
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));
