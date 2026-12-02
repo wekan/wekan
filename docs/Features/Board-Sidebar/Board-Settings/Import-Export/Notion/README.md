@@ -25,6 +25,19 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
+### Import or sync from the Notion API
+
+Give a Notion connection read access to the database. In WeKan choose
+**Notion (API)**, enter the connection token, and select a data source using
+**List what can be imported**. Each row becomes a card. The status sets the
+list, the Description property sets the card description, and date and
+multi-select properties provide date and label data.
+
+For recurring import into a list, select **Notion (API)** in List Sync and
+choose the data source. Sync keeps the title and description current and
+matches each card by its Notion page ID. The Markdown & CSV route below also
+imports the contents of page bodies.
+
 ### How to import
 
 1. In Notion, open the database as a full page.

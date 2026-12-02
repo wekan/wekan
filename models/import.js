@@ -383,7 +383,6 @@ Meteor.methods({
         break;
       case 'taiga':
         // A Taiga project dump (one JSON object) - see models/lib/taigaFormat.js.
-        // The browser sends it without the attachment bytes it embeds.
         check(board, Object);
         try {
           importedBoard = EXTERNAL_PARSERS.taiga(importedBoard);
@@ -583,6 +582,7 @@ Meteor.methods({
       case 'todoistapi':
       case 'linearapi':
       case 'clickupapi':
+      case 'notionapi':
       case 'redmineapi':
       case 'googlekeep':
         // What server/apiImport.js fetched from the service's API (or that JSON

@@ -30,6 +30,7 @@ const SYNC_PROVIDERS = {
   clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
   asana: { url: 'https://app.asana.com', sign: 'token' },
   redmineapi: { url: null, sign: 'urltoken' },
+  notionapi: { url: 'https://api.notion.com', sign: 'token' },
   taiga: { url: null, sign: 'urltoken' },
   planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete'] },
   // The API key in the username field, the token as the credential.
@@ -98,6 +99,7 @@ function apiSyncItemCount(type, raw) {
   if (type === 'asana') return Array.isArray(raw.data) ? raw.data.length : 0;
   if (type === 'linearapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
+  if (type === 'notionapi') return Array.isArray(raw.pages) ? raw.pages.length : 0;
   if (type === 'taiga') {
     return ['user_stories', 'tasks', 'issues', 'epics']
       .reduce((count, key) => count + (Array.isArray(raw[key]) ? raw[key].length : 0), 0);

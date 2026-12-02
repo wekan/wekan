@@ -1,0 +1,59 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const id = '00aa1234-1234-1234-1234-123456789abc';
+const card = { object: 'page', id: '00aa1234-1234-1234-1234-123456789abd', parent: { data_source_id: id },
+  properties: { Name: { title: [{ plain_text: 'Inspect pump' }] }, Status: { status: { name: 'Doing' } },
+    Description: { rich_text: [{ plain_text: 'Read gauge' }] }, Due: { date: { start: '2026-11-29', end: '2026-12-03' } },
+    Tags: { multi_select: [{ name: 'Maintenance' }] } } };
+const source = { object: 'data_source', id, title: [{ plain_text: 'Pumps' }], properties: {
+  Name: { type: 'title' }, Status: { type: 'status', status: { options: [{ name: 'Doing' }, { name: 'Done' }] } },
+  Description: { type: 'rich_text' }, Due: { type: 'date' }, Tags: { type: 'multi_select' },
+} };
+const credentials = { token: 'test-secret' };
+
+test('Notion searches data sources and queries all pages with the integration token in the header', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const bodies = [];
+  const request = async (url, { method, headers, body }) => {
+    const address = new URL(url);
+    assert.equal(address.origin, 'https://api.notion.com');
+    assert.ok(!address.href.includes('test-secret'));
+    assert.equal(headers.Authorization, 'Bearer test-secret');
+    assert.equal(headers['Notion-Version'], '2026-12-01');
+    if (address.pathname === '/v1/search') {
+      assert.equal(method, 'POST');
+      assert.deepEqual(body.filter, { property: 'object', value: 'data_source' });
+      return { results: [source], has_more: false };
+    }
+    if (method === 'GET') return source;
+    assert.equal(address.pathname, `/v1/data_sources/${id}/query`);
+    assert.deepEqual(address.searchParams.getAll('filter_properties'), ['Name', 'Status', 'Description', 'Due', 'Tags']);
+    bodies.push(body);
+    return body.start_cursor ? { results: [card], has_more: false }
+      : { results: [], has_more: true, next_cursor: 'cursor-2' };
+  };
+  assert.deepEqual(await list(credentials, request), [{ id, name: 'Pumps' }]);
+  const result = parseNotionApi(await fetch(credentials, id, request));
+  assert.deepEqual(bodies, [{ result_type: 'page', page_size: 100 }, { result_type: 'page', page_size: 100, start_cursor: 'cursor-2' }]);
+  assert.deepEqual(result.board, { name: 'Pumps' });
+  assert.deepEqual(result.columns, [{ title: 'Doing' }, { title: 'Done' }]);
+  assert.deepEqual(result.tasks, [{
+    title: 'Inspect pump', description: 'Read gauge', ref: card.id, externalId: card.id, column_name: 'Doing',
+    tags: ['Maintenance'], date_started: '2026-11-29', date_due: '2026-12-03',
+  }]);
+});
+
+test('Notion refuses incomplete results, wrong parents and duplicate pages rather than syncing a partial list', async () => {
+  const { fetch } = await import('../models/lib/apiImport/notionapi.js');
+  await assert.rejects(fetch(credentials, '../search', async () => assert.fail()), /Choose a Notion data source/);
+  for (const [response, expected] of [
+    [{ results: [card], has_more: false, request_status: { type: 'incomplete' } }, /incomplete/],
+    [{ results: [{ ...card, parent: { data_source_id: card.id } }], has_more: false }, /Unexpected Notion page/],
+    [{ results: [card, card], has_more: false }, /Unexpected Notion page/],
+    [{ results: [], has_more: true, next_cursor: 'repeat' }, /pagination/],
+  ]) {
+    await assert.rejects(fetch(credentials, id, async (url, options) => options.method === 'GET' ? source : response), expected);
+  }
+});

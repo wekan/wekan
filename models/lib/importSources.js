@@ -95,6 +95,7 @@ export const IMPORT_SOURCES = [
   { key: 'teamwork', name: 'Teamwork.com', ...EXCEL },
   { key: 'businessmap', name: 'Businessmap (Kanbanize)', ...EXCEL },
   { key: 'quire', name: 'Quire', ...TEXT, files: ['.csv'] },
+  { key: 'notionapi', name: 'Notion (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'notion', name: 'Notion', ...TEXT, files: ['.zip', '.csv'], zipSend: 'zip' },
   // Fizzy's account export or personal data export (.zip), or one card's .json.
   { key: 'fizzy', name: 'Fizzy', ...TEXT, files: ['.zip', '.json'], zipSend: 'zip' },

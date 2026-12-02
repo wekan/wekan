@@ -19,6 +19,7 @@ export function validateImportSourceShape(source, value) {
       || (arrayAt(value, 'elements') && (arrayAt(value, 'entries') || arrayAt(value, 'listEntries'))); break;
     case 'tasksorg': valid = arrayAt(value?.data, 'tasks'); break;
     case 'csv': valid = Array.isArray(value) && value.length > 0 && value.every(Array.isArray); break;
+    case 'notionapi': valid = typeof value?.source?.name === 'string' && arrayAt(value, 'pages'); break;
     case 'taiga': valid = arrayAt(value, 'user_stories'); break;
     case 'kanri': valid = arrayAt(value, 'columns') || arrayAt(value, 'boards'); break;
     // What server/apiImport.js fetches (models/lib/apiImport/<key>.js).

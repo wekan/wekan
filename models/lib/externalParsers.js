@@ -31,6 +31,7 @@ import { parseTasksOrgBackup } from './tasksorgFormat.js';
 import { parseMondaySheets } from './mondayFormat.js';
 import { parseBusinessmapSheets } from './businessmapFormat.js';
 import { parseSuperProductivity } from './superProductivityFormat.js';
+import { parseNotionApi } from './notionApiFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseVikunjaExport } from './vikunjaFormat.js';
 import { parseFizzyExport } from './fizzyFormat.js';
@@ -1642,6 +1643,7 @@ export const EXTERNAL_PARSERS = {
   superproductivity: parseSuperProductivity,
   // A Taiga project dump (JSON), see taigaFormat.js.
   taiga: parseTaiga,
+  notionapi: parseNotionApi,
   // Vikunja's data export: data.json, as server/lib/vikunjaArchive.js reads it from the zip.
   vikunja: parseVikunjaExport,
   fizzy: parseFizzyExport,

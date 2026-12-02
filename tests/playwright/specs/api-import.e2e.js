@@ -26,6 +26,7 @@ const FIELDS = {
   linearapi: ['token'],
   jira: ['url', 'username', 'token'],
   taiga: ['url', 'token'],
+  notionapi: ['token'],
 };
 
 // What each fetch returns, small.
@@ -843,5 +844,30 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
   } finally {
     if (boardId) db.deleteMany('boards', { _id: boardId });
     await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/notionapi');
+    await page.locator('#import-textarea').fill(JSON.stringify({
+      source: { name: 'Notion project', statuses: ['Doing', 'Done'] },
+      pages: [{ id: '00aa1234-1234-1234-1234-123456789abc', title: 'Inspect pump', description: 'Read the gauge',
+        status: 'Doing', tags: ['Maintenance'], start: '2026-11-29', due: '2026-12-03' }],
+    }));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    await expect(page.locator('.minicard-title', { hasText: 'Inspect pump' })).toBeVisible();
+    const board = db.findOne('boards', { _id: boardId });
+    const card = db.findOne('cards', { boardId, title: 'Inspect pump' });
+    expect(board.title).toBe('Notion project');
+    expect(card.description).toBe('Read the gauge');
+    expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
+    expect(card.labelIds).toEqual([board.labels.find(label => label.name === 'Maintenance')._id]);
+    expect(new Date(card.dueAt).toISOString().slice(0, 10)).toBe('2026-12-03');
+  } finally {
+    if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });

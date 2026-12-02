@@ -87,6 +87,9 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'notionapi', name: 'Notion (API)', fields: [
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'taiga', name: 'Taiga', fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },

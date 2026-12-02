@@ -1,0 +1,29 @@
+const NOTION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+export function isNotionId(value) {
+  return typeof value === 'string' && NOTION_ID.test(value);
+}
+
+export function parseNotionApi(document) {
+  if (typeof document?.source?.name !== 'string' || !Array.isArray(document.pages)) {
+    throw new Error('Invalid Notion data source');
+  }
+  const columns = new Set(document.source.statuses || []);
+  const tasks = document.pages.map(page => {
+    if (!isNotionId(page?.id) || typeof page.title !== 'string') throw new Error('Invalid Notion page');
+    const column = page.status || 'To do';
+    columns.add(column);
+    return {
+      ref: page.id,
+      externalId: page.id,
+      title: page.title || 'Untitled',
+      description: page.description || '',
+      column_name: column,
+      ...(page.tags?.length ? { tags: page.tags } : {}),
+      ...(page.created ? { date_creation: page.created } : {}),
+      ...(page.start ? { date_started: page.start } : {}),
+      ...(page.due ? { date_due: page.due } : {}),
+    };
+  });
+  return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks };
+}

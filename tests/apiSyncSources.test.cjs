@@ -22,6 +22,10 @@ const documents = {
   linearapi: { team: { name: 'Errands' }, issues: [{ id: '21', title: 'Buy milk' }, { id: '22', title: 'Post a letter' }] },
   clickupapi: { list: { name: 'Errands' }, tasks: [{ id: '21', name: 'Buy milk' }, { id: '22', name: 'Post a letter' }] },
   asana: { project: { name: 'Errands' }, data: [{ gid: '21', name: 'Buy milk' }, { gid: '22', name: 'Post a letter' }] },
+  notionapi: { source: { name: 'Errands' }, pages: [
+    { id: '00aa1234-1234-1234-1234-123456789abc', title: 'Buy milk' },
+    { id: '00aa1234-1234-1234-1234-123456789abd', title: 'Post a letter' },
+  ] },
   taiga: { name: 'Errands', user_stories: [{ ref: 1, subject: 'Buy milk' }],
     tasks: [{ ref: 2, user_story: 1, subject: 'Post a letter' }], issues: [], epics: [] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
