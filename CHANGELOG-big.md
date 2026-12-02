@@ -101,6 +101,10 @@ Which databases WeKan supports
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates when Jira allows them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards.
 
+**Dependency security**
+
+- [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
+
 This release adds the following new features:
 
 **Direct API exports**
