@@ -654,6 +654,13 @@ for (const [service, title] of [
 for (const scope of ['card', 'list']) test(`OpenProject API export sends only the selected WeKan ${scope} to the chosen project`, async ({ boardPage: page, board }) => {
   const calls = [];
   const server = http.createServer((request, response) => {
+    if (request.method === 'GET' && request.url === '/api/v3/work_packages/21') {
+      calls.push({ method: 'GET', path: request.url });
+      response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+        _type: 'WorkPackage', id: 21, lockVersion: 4, scheduleManually: true,
+      }));
+      return;
+    }
     if (request.method === 'GET') {
       calls.push({ method: 'GET', path: new URL(request.url, 'http://localhost').pathname });
       response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
@@ -666,6 +673,13 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      if (request.url === '/api/v3/work_packages/21/form' || request.method === 'PATCH') {
+        const result = request.method === 'PATCH'
+          ? { _type: 'WorkPackage', id: 21, scheduleManually: false }
+          : { _type: 'Form', _embedded: { schema: { scheduleManually: { writable: true } }, validationErrors: {} } };
+        response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(result));
+        return;
+      }
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: { estimatedTime: { writable: true }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
@@ -684,11 +698,14 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const estimated = db.uid('estimate');
     const progress = db.uid('progress');
     const nonWorkingDays = db.uid('nonWorkingDays');
+    const manualScheduling = db.uid('manualScheduling');
+    db.insertOne('customFields', { _id: manualScheduling, boardIds: [board.boardId], name: 'OpenProject manual scheduling', type: 'checkbox' });
     db.insertOne('customFields', { _id: nonWorkingDays, boardIds: [board.boardId], name: 'OpenProject allow non-working days', type: 'checkbox' });
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false }], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
+      customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+        ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
         $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: 'outside-selection', parentIds: ['outside-selection', card._id], sort: -1,
@@ -732,7 +749,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',
-        body: { type: 'blocks', _links: { to: { href: '/api/v3/work_packages/22' } } } }] : []),
+        body: { type: 'blocks', _links: { to: { href: '/api/v3/work_packages/22' } } } },
+      { path: '/api/v3/work_packages/21', method: 'GET' },
+      { path: '/api/v3/work_packages/21/form', method: 'POST', body: { lockVersion: 4, scheduleManually: false } },
+      { path: '/api/v3/work_packages/21', method: 'PATCH', body: { lockVersion: 4, scheduleManually: false } }] : []),
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

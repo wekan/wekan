@@ -146,3 +146,41 @@ test('exports mapped scheduling fields only when consistent and writable', async
   ]);
   assert.equal(result.skippedWorkFields, 2);
 });
+
+test('restores automatic scheduling after relationships and retains rejected packages', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'mode', type: 'checkbox', name: 'OpenProject manual scheduling' },
+  ]);
+  const workFields = openProjectExportWorkValues({ customFields: [{ _id: 'mode', value: false }] }, mappings);
+  assert.deepEqual(workFields, { scheduleManually: false });
+  const calls = [];
+  const cards = [
+    { cardId: 'parent', title: 'Parent', workFields },
+    { cardId: 'child', title: 'Child', parentId: 'parent', workFields },
+  ];
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { method, body }) => {
+    const path = new URL(url).pathname.replace(/^\/subpath/, '');
+    calls.push({ method, path, body });
+    if (path === '/api/v3/projects/5/work_packages') {
+      return { _type: 'WorkPackage', id: calls.length };
+    }
+    const id = Number(path.split('/')[4]);
+    if (method === 'GET') return { _type: 'WorkPackage', id, lockVersion: 4, scheduleManually: true };
+    if (method === 'POST') return { _type: 'Form', _embedded: {
+      schema: { scheduleManually: { writable: true } },
+      validationErrors: id === 2 ? { scheduleManually: { message: 'Requires predecessors or children' } } : {},
+    } };
+    return { _type: 'WorkPackage', id, scheduleManually: false };
+  });
+  assert.deepEqual(calls.map(({ method, path }) => [method, path]), [
+    ['POST', '/api/v3/projects/5/work_packages'], ['POST', '/api/v3/projects/5/work_packages'],
+    ['GET', '/api/v3/work_packages/1'], ['POST', '/api/v3/work_packages/1/form'], ['PATCH', '/api/v3/work_packages/1'],
+    ['GET', '/api/v3/work_packages/2'], ['POST', '/api/v3/work_packages/2/form'],
+  ]);
+  assert.deepEqual(calls[1].body._links, { parent: { href: '/api/v3/work_packages/1' } });
+  assert.deepEqual(calls[4].body, { lockVersion: 4, scheduleManually: false });
+  assert.deepEqual(result, { created: [{ cardId: 'parent', id: 1 }, { cardId: 'child', id: 2 }],
+    remaining: 0, skippedWorkFields: 1 });
+});

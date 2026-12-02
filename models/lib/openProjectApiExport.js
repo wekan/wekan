@@ -12,6 +12,7 @@ const workFields = [
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
   { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
+  { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
 ];
 
 export function openProjectExportWorkFields(definitions) {
@@ -35,6 +36,7 @@ export function openProjectExportWorkValues(card, mappings) {
 function exportWorkPayload(values = {}, { startDate, dueDate }) {
   const payload = {};
   let skipped = 0;
+  let automatic = false;
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
@@ -42,7 +44,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       // Let the destination derive duration when both calendar dates are supplied.
       if (!(startDate && dueDate) && OPENPROJECT_TEXT_FIELDS.duration.valid(value)) payload[remote] = value;
       else skipped += 1;
-    } else if (remote === 'ignoreNonWorkingDays') {
+    } else if (remote === 'scheduleManually' && value === false) {
+      automatic = true;
+    } else if (remote === 'ignoreNonWorkingDays' || remote === 'scheduleManually') {
       if (typeof value === 'boolean') payload[remote] = value;
       else skipped += 1;
     } else if (remote === OPENPROJECT_PROGRESS_FIELD.remote) {
@@ -55,7 +59,7 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       } else skipped += 1;
     } else skipped += 1;
   }
-  return { payload, skipped };
+  return { payload, skipped, automatic };
 }
 
 function requestFailure(error) {
@@ -86,6 +90,26 @@ async function createRelations(credentials, headers, cards, createdIds, request)
     createdDependencies++;
   }
   return { createdDependencies, skippedDependencies };
+}
+
+async function applyAutomaticScheduling(base, headers, id, request) {
+  const url = `${base}/api/v3/work_packages/${id}`;
+  try {
+    const current = await request(url, { method: 'GET', headers });
+    if (current?._type !== 'WorkPackage' || current.id !== id) return false;
+    if (current.scheduleManually === false) return true;
+    if (!Number.isSafeInteger(current.lockVersion) || current.lockVersion < 0) return false;
+    const body = { lockVersion: current.lockVersion, scheduleManually: false };
+    const form = await request(`${url}/form`, { method: 'POST', headers, body });
+    if (form?._type !== 'Form' || form._embedded?.schema?.scheduleManually?.writable !== true ||
+        Object.keys(form._embedded?.validationErrors || {}).length) return false;
+    const updated = await request(url, { method: 'PATCH', headers, body });
+    return updated?._type === 'WorkPackage' && updated.id === id && updated.scheduleManually === false;
+  } catch {
+    // The exported package is already confirmed. Keep it and report the
+    // unconfirmed scheduling field without retrying a potentially applied write.
+    return false;
+  }
 }
 
 // The selected project comes from the API import client's project listing.
@@ -169,10 +193,16 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
     }
-    skippedWorkFields += skipped;
+    skippedWorkFields += skipped + Number(work.automatic);
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
   }
   const relations = await createRelations(credentials, headers, cards, createdIds, request);
+  // Automatic mode is validated only after parents, children and relations exist.
+  for (const [index, id] of createdIds) {
+    if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request)) {
+      skippedWorkFields -= 1;
+    }
+  }
   return { created, remaining: 0, ...omissions(), ...relations };
 }
