@@ -529,6 +529,7 @@ test.beforeAll(async () => {
       ] }, { type: 'codeBlock', attrs: { language: 'js' }, content: [
         { type: 'text', text: 'const answer = 42;' },
       ] }, { type: 'bulletList', content: [{ type: 'listItem', content: [
+        { type: 'paragraph' },
         { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
       ] }, { type: 'listItem', content: [
         { type: 'paragraph' },

@@ -202,7 +202,13 @@ function adfListToMarkdown(node, readText) {
   return node.content.map((item, index) => {
     const marker = ordered ? `${order + index}. ` : '- ';
     const children = Array.isArray(item?.content) ? item.content : [];
-    const body = children.map((child, childIndex) => {
+    // A blank line after a bare Markdown marker would move the next block out
+    // of the list item. ADF can start the item with an empty paragraph.
+    const firstContent = children.findIndex(child => child?.type !== 'paragraph' || child.content?.length);
+    const startsWithNestedList = ['bulletList', 'orderedList'].includes(children[firstContent]?.type);
+    const start = firstContent < 0 ? children.length : firstContent;
+    const visibleChildren = children.slice(startsWithNestedList ? Math.max(0, start - 1) : start);
+    const body = visibleChildren.map((child, childIndex) => {
       const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
       if (nested && Array.isArray(child.content)) return (childIndex ? '\n' : '') + adfListToMarkdown(child, readText);
       const text = readText(adfWithMarkdown(child, readText));

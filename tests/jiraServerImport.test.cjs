@@ -112,6 +112,9 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   ]);
   assertEquivalentDescription(codeFirst, jiraTextToMarkdown(codeList, adfPlainText));
   assert.deepEqual(jiraCloudDescription(codeFirst, codeList), codeList);
+  const paddedCodeList = structuredClone(codeList);
+  paddedCodeList.content[0].content[0].content.unshift({ type: 'paragraph' });
+  assertEquivalentDescription(codeFirst, jiraTextToMarkdown(paddedCodeList, adfPlainText));
   for (const markdown of ['- First\n-', '1.', '-\n  - Nested']) {
     const adf = jiraCloudDescription(markdown, null);
     const canonical = jiraTextToMarkdown(adf, adfPlainText);
