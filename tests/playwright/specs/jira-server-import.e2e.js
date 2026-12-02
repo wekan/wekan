@@ -19,7 +19,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   const link = { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } };
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
-      paragraph('Build'), paragraph('Check the logs.'),
+      { type: 'paragraph', content: [
+        { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
+      ] },
+      paragraph('Check the logs.'),
       { type: 'paragraph', content: [
         { type: 'text', text: 'Open', marks: [link, { type: 'strong' }] },
         { type: 'text', text: ' the runbook', marks: [link] },
@@ -36,7 +39,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const cp = new CardPage(page);
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
-    await expect(item).toContainText('Build');
+    await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
     await expect(item).toContainText('Check the logs.');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');

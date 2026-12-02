@@ -578,3 +578,19 @@ require('node:test').test('Jira Cloud hard breaks round-trip without changing pa
   assert.equal(headingMarkdown, '## First line<br>Second line');
   assert.deepEqual(jiraCloudDescription(headingMarkdown, heading), heading);
 });
+
+require('node:test').test('Jira Cloud keeps breaks at paragraph and list item boundaries', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = { type: 'paragraph', content: [
+    { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
+  ] };
+  for (const content of [
+    [{ type: 'paragraph', content: [{ type: 'hardBreak' }] }, paragraph],
+    [{ type: 'bulletList', content: [{ type: 'listItem', content: [paragraph] }] }],
+  ]) {
+    const adf = { version: 1, type: 'doc', content };
+    assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(adf, adfPlainText), adf), adf);
+  }
+});

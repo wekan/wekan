@@ -204,6 +204,8 @@ function markdownToAdf(markdown, { wiki = false } = {}) {
           ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
           content: inlineContent(inline.children, wiki),
         });
+      } else if (!wiki && token.type === 'html_block' && token.content.trim() === '<br>') {
+        content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const language = token.info?.trim();
         if (language && !safeLanguage.test(language)) unsupported();

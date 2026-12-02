@@ -315,8 +315,9 @@ function adfMarkdownContent(nodes, readText) {
       previousLink = link;
       linkedText += adfMarkedText(node.text, node.marks, false);
     } else if (node?.type === 'hardBreak' &&
-        (nodes[index - 1]?.type === 'hardBreak' || nodes[index + 1]?.type === 'hardBreak')) {
-      // Consecutive Markdown hard breaks would create a new paragraph.
+        (index === 0 || index === nodes.length - 1 ||
+          nodes[index - 1]?.type === 'hardBreak' || nodes[index + 1]?.type === 'hardBreak')) {
+      // Markdown's whitespace syntax needs text on both sides of the break.
       content.push({ type: 'text', text: '<br>' });
     } else content.push(adfWithMarkdown(node, readText, alternateListMarker));
   }
