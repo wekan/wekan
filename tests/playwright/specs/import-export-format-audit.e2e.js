@@ -116,10 +116,21 @@ const FIDELITY = {
       expect(card.spentTime).toBe(1.5);
       const fields = db.find('customFields', { boardIds: card.boardId });
       const byId = Object.fromEntries(fields.map(f => [f._id, f]));
-      const values = Object.fromEntries(card.customFields.map(v => [byId[v._id].name, v.value]));
+      const values = Object.fromEntries(card.customFields.map(({ _id, value }) => {
+        const field = byId[_id];
+        const displayValue = field.type === 'dropdown'
+          ? field.settings.dropdownItems.find(option => option._id === value)?.name
+          : value;
+        return [field.name, displayValue];
+      }));
       expect(values).toEqual({
         'Audit text field': 'Audit value', 'Audit list field': 'Option B',
         'Estimated time (hours)': 3, 'Progress (%)': 40,
+        'OpenProject source creation time': '2026-08-01T10:00:00Z',
+        'OpenProject work package priority': 'High',
+        'OpenProject work package status': 'Audit list',
+        'OpenProject work package type': 'Task',
+        'OpenProject workspace name': 'Audit project',
       });
       expect(byId[card.customFields.find(v => v.value === 3)._id].type).toBe('number');
     },
@@ -489,6 +500,10 @@ test('Markdown export preserves task details and honors the export selection', a
     const checkbox = page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`);
     await expect(checkbox).toHaveAttribute('aria-checked', 'true');
     await checkbox.click();
+    await expect.poll(async () => {
+      const url = new URL(await anchor.getAttribute('href'), page.url());
+      return url.searchParams.get('fields')?.split(',') || [];
+    }).not.toContain(field);
   }
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
@@ -505,7 +520,7 @@ test('Markdown export preserves task details and honors the export selection', a
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
-test('Leo export preserves the outline, marks and linked card bodies', async ({ boardPage: page, board, user2 }) => {
+test('Leo export preserves the outline, marks and linked card bodies', async ({ boardPage: page, board, user, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const body = 'Draft & notes\nReview 1 < 2';
   db.updateOne('lists', { _id: card.listId }, { $set: { title: 'Done & signed' } });
@@ -541,7 +556,7 @@ test('Leo export preserves the outline, marks and linked card bodies', async ({ 
     title: db.findOne('boards', { _id: board.boardId }).title, list: 'Done & signed',
     id: expect.stringMatching(/^wekan\.20240315162500\.\d+$/), mark: 'M', step: 'Read <draft>', stepMark: 'M', body,
   });
-  const selection = await page.request.get(`/api/boards/${board.boardId}/export/leo?fields=labels`);
+  const selection = await exportFields(page, `/api/boards/${board.boardId}/export/leo`, 'labels', user);
   expect(selection.status()).toBe(200);
   const selected = await selection.text();
   for (const detail of ['20240315162500', 'Draft &amp; notes', 'Read &lt;draft&gt;']) expect(selected).not.toContain(detail);
@@ -706,7 +721,7 @@ test('Org mode export preserves planning, repeaters and checklist headings', asy
   expect(await refused.text()).not.toContain('Alpha Card');
 });
 
-test('Org mode export resolves custom field values and protects admin-only fields', async ({ boardPage: page, board, user2 }) => {
+test('Org mode export resolves custom field values and protects admin-only fields', async ({ boardPage: page, board, user, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const definitions = [
     { _id: 'org-number-' + card._id, name: 'Estimated hours', type: 'number' },
@@ -727,7 +742,7 @@ test('Org mode export resolves custom field values and protects admin-only field
   } });
 
   const url = `/api/boards/${board.boardId}/export/orgmode`;
-  const owner = await page.request.get(url + '?fields=custom-fields');
+  const owner = await exportFields(page, url, 'custom-fields', user);
   expect(owner.status()).toBe(200);
   const contents = await owner.text();
   expect(contents).toContain('   :Estimated_hours: 0');
@@ -735,7 +750,7 @@ test('Org mode export resolves custom field values and protects admin-only field
   expect(contents).toContain('   :Release_stage: Draft, Approved');
   expect(contents).toContain('   :Internal_notes: restricted prose');
 
-  const unselected = await page.request.get(url + '?fields=description');
+  const unselected = await exportFields(page, url, 'description', user);
   expect(unselected.status()).toBe(200);
   expect(await unselected.text()).not.toMatch(/Estimated_hours|Reviewed|Release_stage|restricted prose/);
 
@@ -894,7 +909,7 @@ test('Trello JSON export preserves archived cards, members, comments and checkli
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 });
 
-test('Trello JSON export preserves typed custom fields and protected access', async ({ boardPage: page, board, user2 }) => {
+test('Trello JSON export preserves typed custom fields and protected access', async ({ boardPage: page, board, user, user2 }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const samples = [
     ['Estimate', 'number', 0, { number: '0' }],
@@ -915,7 +930,7 @@ test('Trello JSON export preserves typed custom fields and protected access', as
   } });
 
   const path = `/api/boards/${board.boardId}/export/trello`;
-  const result = await page.request.get(path + '?fields=custom-fields');
+  const result = await exportFields(page, path, 'custom-fields', user);
   expect(result.status()).toBe(200);
   const output = await result.json();
   const values = output.cards.find(item => item.id === card._id).customFieldItems;
@@ -927,7 +942,7 @@ test('Trello JSON export preserves typed custom fields and protected access', as
     });
   }
 
-  const selected = await page.request.get(path + '?fields=description');
+  const selected = await exportFields(page, path, 'description', user);
   expect(selected.status()).toBe(200);
   const filtered = await selected.json();
   expect(filtered.customFields).toEqual([]);
@@ -1498,7 +1513,7 @@ test('Export all boards: one workbook with a sheet per board, or a .zip with a f
     await expect(page.locator('a.export-all-boards-format[href$="/api/export-all-boards/wrike"], a.export-all-boards-format[href*="/api/export-all-boards/wrike?"]')).toBeVisible();
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/trello?"]')).toBeVisible();
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/trellozip"]')).toHaveCount(0);
-    const wrike = await page.request.get(`/api/export-all-boards/wrike?boardIds=${board.boardId}`);
+    const wrike = await exportRequest(page, `/api/export-all-boards/wrike?boardIds=${board.boardId}`, user);
     expect(wrike.status()).toBe(200);
     const [wrikeFile] = Object.values(unzipSync(new Uint8Array(await wrike.body())));
     const wrikeBook = new ExcelJS.Workbook();

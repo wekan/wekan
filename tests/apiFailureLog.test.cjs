@@ -9,9 +9,16 @@ vm.runInNewContext(fs.readFileSync('server/lib/apiFailureLog.js', 'utf8'), logge
 const { recordApiFailure } = loggerContext.module.exports;
 const { summaryIdentity } = require('../models/lib/eventLogSummary');
 
-function wrapper(logger = recordApiFailure) {
+class MeteorError extends Error {
+  constructor(code, reason) {
+    super(reason);
+    this.error = code;
+  }
+}
+
+function wrapper(logger = recordApiFailure, sendJsonResult = () => {}) {
   const source = fs.readFileSync('server/apiMiddleware.js', 'utf8');
-  const context = { module: { exports: {} }, sendJsonResult() {},
+  const context = { module: { exports: {} }, Meteor: { Error: MeteorError }, sendJsonResult,
     require: () => ({ recordApiFailure: logger }) };
   vm.runInNewContext(source.slice(source.indexOf('function safeRoute(')), context);
   return context.module.exports.safeRoute;
@@ -62,4 +69,18 @@ test('logger failure and unreadable thrown values cannot escape the route error 
   await wrapper(() => { throw new Error('logger unavailable'); })(async () => { throw null; })({}, {
     headersSent: true, writeHead() { assert.fail('headers already sent'); }, end() { throw new Error('socket closed'); },
   });
+});
+
+test('a Meteor permission denial returns a generic 403 without recording a server failure', async () => {
+  const logged = [];
+  const replies = [];
+  const run = wrapper((req, error) => logged.push(error), (res, reply) => replies.push(reply));
+  const failures = [];
+  const res = { writeHead: status => failures.push(status), end() {} };
+  await run(async () => { throw new MeteorError('not-authorized', 'private field details'); })({}, res);
+  assert.deepEqual(JSON.parse(JSON.stringify(replies)), [{ code: 403, data: { error: 'Forbidden' } }]);
+  assert.deepEqual(logged, []);
+  await run(async () => { throw { error: 'not-authorized' }; })({}, res);
+  assert.deepEqual(failures, [500]);
+  assert.equal(logged.length, 1);
 });
