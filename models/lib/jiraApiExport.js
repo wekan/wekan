@@ -5,8 +5,8 @@ import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 
-const versionLabels = { fixVersions: 'version:', versions: 'affects:' };
-const optionFields = new Set(['priority', ...Object.keys(versionLabels)]);
+const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
+const optionFields = new Set(['priority', ...Object.keys(optionLabels)]);
 
 function matchingOptionIds(options, name) {
   return [...new Set((options || []).filter(option => typeof option?.id === 'string' &&
@@ -188,18 +188,18 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       .map(name => name.slice('priority:'.length).trim().toLowerCase());
     const priority = priorities.length === 1 ? priorities[0] : undefined;
     if (priority) requested.add('priority');
-    const versions = {};
-    for (const [field, prefix] of Object.entries(versionLabels)) {
-      versions[field] = names.filter(name => typeof name === 'string' && name.toLowerCase().startsWith(prefix))
+    const selectedOptions = {};
+    for (const [field, prefix] of Object.entries(optionLabels)) {
+      selectedOptions[field] = names.filter(name => typeof name === 'string' && name.toLowerCase().startsWith(prefix))
         .map(name => name.slice(prefix.length).trim().toLowerCase()).filter(Boolean);
-      if (versions[field].length) requested.add(field);
+      if (selectedOptions[field].length) requested.add(field);
     }
     const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
     if (labels.length) {
       fields.labels = labels;
       requested.add('labels');
     }
-    return { cardId, fields, typeId, startDate, priority, versions, skippedEstimates, invalidLabels: names.length - labels.length };
+    return { cardId, fields, typeId, startDate, priority, selectedOptions, skippedEstimates, invalidLabels: names.length - labels.length };
   });
 
   if (parentOf.size) {
@@ -225,7 +225,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, priority, versions, skippedEstimates, invalidLabels } = requests[index];
+    const { cardId, fields, typeId, startDate, priority, selectedOptions, skippedEstimates, invalidLabels } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -239,7 +239,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       const matches = matchingOptionIds(available.get('priority'), priority);
       if (matches.length === 1) fields.priority = { id: matches[0] };
     }
-    for (const [field, values] of Object.entries(versions)) {
+    for (const [field, values] of Object.entries(selectedOptions)) {
       const ids = new Set();
       for (const name of values) {
         const matches = matchingOptionIds(available.get(field), name);

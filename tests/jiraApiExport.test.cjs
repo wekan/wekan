@@ -329,3 +329,22 @@ test('exports fix and affected versions to the selected Jira issue type without 
     return { key: 'PROJ-9', id: '10003' };
   });
 });
+
+test('exports explicitly tagged Jira components without treating ordinary labels as components', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const labels = ['component:Backend', 'component:UI', 'component:Ambiguous', 'Security'];
+  const cards = [{ cardId: 'one', title: 'First', labelNames: labels }];
+  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+    if (request.method === 'GET') return { start: 0, last: true, values: [
+      { fieldId: 'components', allowedValues: [
+        { id: '2', name: 'Backend' }, { id: '3', name: 'UI' }, { id: '6', name: 'Security' },
+        { id: '7', name: 'Ambiguous' }, { id: '8', name: 'Ambiguous' },
+      ] },
+      { fieldId: 'labels' },
+    ] };
+    assert.deepEqual(request.body.fields.components, [{ id: '2' }, { id: '3' }]);
+    assert.deepEqual(request.body.fields.labels, labels);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+});
