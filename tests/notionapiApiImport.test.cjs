@@ -374,3 +374,39 @@ test('Notion rate-limited people reads keep inline identities and leave the snap
     { emails: ['member@example.org'], complete: false },
   ]);
 });
+
+test('Notion resumes nested Markdown from a checkpoint and discards it after a page edit', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const first = '00aa1234-1234-1234-1234-123456789ab3';
+  const second = '00aa1234-1234-1234-1234-123456789ab4';
+  const marker = value => `<unknown url="https://www.notion.so/${value}"/>`;
+  let edited = '2026-12-01T10:00:00Z';
+  let limited = true;
+  const reads = [];
+  const request = async (target, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, last_edited_time: edited }], has_more: false };
+    if (!target.includes('/markdown?')) return source;
+    const block = new URL(target).pathname.split('/')[3];
+    reads.push(block);
+    if (block === second && limited) throw Object.assign(new Error('Rate limited'), { status: 429 });
+    const markdown = block === card.id ? [marker(first), marker(second)].join('\n') : block === first ? 'First' : 'Second';
+    const unknown = block === card.id ? [first, second] : [];
+    return { object: 'page_markdown', id: block, markdown, truncated: unknown.length > 0, unknown_block_ids: unknown };
+  };
+  const partial = await fetchForSync(credentials, id, request, ['description']);
+  assert.equal(partial.pages[0].bodyOmitted, 'rate-limit');
+  assert.equal(partial.bodyCheckpoint.pageId, card.id);
+  assert.deepEqual(reads, [card.id, first, second]);
+
+  limited = false;
+  reads.length = 0;
+  const complete = await fetchForSync(credentials, id, request, ['description'], partial.nextBodyAfter, partial.bodyCheckpoint);
+  assert.deepEqual(reads, [second]);
+  assert.equal(complete.pages[0].body, 'First\nSecond');
+  assert.equal(complete.bodyCheckpoint, undefined);
+
+  edited = '2026-12-01T11:00:00Z';
+  reads.length = 0;
+  await fetchForSync(credentials, id, request, ['description'], partial.nextBodyAfter, partial.bodyCheckpoint);
+  assert.deepEqual(reads, [card.id, first, second]);
+});

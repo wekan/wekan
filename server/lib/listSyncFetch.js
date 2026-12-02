@@ -885,7 +885,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
 function apiSyncFetcher(type, client, request = () => apiImportRequest) {
   // `client` and `request` are functions, read at the call: the module's
   // imports are not there yet when the table below is built in a test.
-  return async (syncSource, credential) => {
+  return async (syncSource, credential, { notionBodyResume } = {}) => {
     if (inGrain()) throw new Error('Sync from this service is not available in Sandstorm.');
     const { apiSyncCredentials, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
     const { cleanApiImportCredentials } = require('/models/lib/apiImportServices');
@@ -894,7 +894,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
       const api = client();
       const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi', 'planka'].includes(type)
         ? [syncSource.fields] : [];
-      if (type === 'notionapi') fields.push(syncSource.notionBodyAfter);
+      if (type === 'notionapi') fields.push(syncSource.notionBodyAfter, notionBodyResume);
       return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);
     } catch (error) {
       throw syncFetchError(error);

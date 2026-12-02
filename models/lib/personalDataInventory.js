@@ -1768,6 +1768,18 @@ const INVENTORY = Object.freeze([
     notes: '',
   },
   {
+    collection: 'notionBodyCheckpoints',
+    definedIn: 'server/lib/notionBodyCheckpoints.js',
+    categories: ['content'],
+    subjectField: null,
+    purpose: 'Short-lived Notion Markdown fragments for continuing an interrupted card sync.',
+    legalBasisHint: 'contract',
+    retention: { env: null, default: 'expires after one hour or when the page is processed', where: 'server/lib/notionBodyCheckpoints.js' },
+    erasure: 'n/a',
+    erasureWhere: null,
+    notes: 'Server-only fragments scoped to a list and a credential revision.',
+  },
+  {
     collection: 'org',
     definedIn: 'models/org.js',
     categories: ['none'],

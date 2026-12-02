@@ -34,6 +34,7 @@ const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdent
 import ListSyncCredentials from '/models/listSyncCredentials';
 import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
+import { readNotionBodyCheckpoint, writeNotionBodyCheckpoint } from '/server/lib/notionBodyCheckpoints';
 import { validateImportSourceShape } from '/models/lib/importSourceShape';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
@@ -205,8 +206,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           $set: { syncWriteBackError: String((writeError && writeError.message) || writeError).slice(0, 500) } });
       }
     }
-    const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source, credential);
+    const resumeNotionBody = source.type === 'notionapi' && source.fields?.includes('description') &&
+      !dryRun && !resolution && !conflictScope && recordCoverage;
+    const notionBodyResume = resumeNotionBody ? await readNotionBodyCheckpoint(list, credential) : undefined;
+    const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source,
+      credential, { notionBodyResume });
     validateImportSourceShape(source.type, raw);
+    if (resumeNotionBody) {
+      await assertCurrent();
+      await writeNotionBodyCheckpoint(list, credential, raw.bodyCheckpoint);
+    }
     if (source.type === 'notionapi') {
       notionBodyAfter = raw.nextBodyAfter;
       if (source.fields?.includes('notionPeople')) {

@@ -130,7 +130,7 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
     || ids.length !== result.unknown_block_ids.length, unknown_block_ids: [...unresolved] };
 }
 
-async function readPageBodies(get, pages, after) {
+async function readPageBodies(get, pages, after, resume) {
   let total = 0;
   let received = 0;
   let requests = 0;
@@ -139,6 +139,8 @@ async function readPageBodies(get, pages, after) {
   let next = '';
   let limited = false;
   let deferred = false;
+  let checkpoint;
+  let cachedBlocks = new Map();
   const compareId = (a, b) => a.localeCompare(b, 'en');
   const ordered = after === undefined ? pages : [...pages].sort((a, b) => compareId(a.id, b.id));
   const pending = after ? ordered.filter(page => compareId(page.id, after) > 0) : ordered;
@@ -148,6 +150,7 @@ async function readPageBodies(get, pages, after) {
     if (!selected.has(page)) page.bodyOmitted = 'limit';
   }
   const getMarkdown = async id => {
+    if (cachedBlocks.has(id)) return cachedBlocks.get(id);
     if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
@@ -170,6 +173,9 @@ async function readPageBodies(get, pages, after) {
     if (received > MAX_BODY_BYTES) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
+    if (after !== undefined) cachedBlocks.set(id, {
+      markdown: result.markdown, truncated: result.truncated, unknown_block_ids: result.unknown_block_ids,
+    });
     return result;
   };
   for (const page of batch) {
@@ -183,10 +189,24 @@ async function readPageBodies(get, pages, after) {
       page.bodyOmitted = 'limit';
       continue;
     }
+    const canResume = after !== undefined && typeof page.lastEdited === 'string';
+    const saved = canResume && resume?.pageId === page.id && resume.lastEdited === page.lastEdited ? resume : undefined;
+    cachedBlocks = new Map(saved?.blocks || []);
     const startedWithFullBudget = requests === 0;
     try {
       const result = await recoverPageMarkdown(getMarkdown, page.id);
       // Keep the cursor before a deferred page so its next attempt starts with a full budget.
+      if (canResume && (result.budgetLimited || rateLimited) &&
+          (cachedBlocks.size > (saved?.blocks.length || 0) || (rateLimited && saved))) {
+        const blocks = [...cachedBlocks];
+        if (Buffer.byteLength(JSON.stringify(blocks)) <= 6 * 1024 * 1024) {
+          checkpoint = { pageId: page.id, lastEdited: page.lastEdited, blocks };
+          deferred = true;
+          limited = true;
+          page.bodyOmitted = rateLimited ? 'rate-limit' : 'limit';
+          continue;
+        }
+      }
       if (after !== undefined && result.budgetLimited && !startedWithFullBudget) {
         deferred = true;
         limited = true;
@@ -224,7 +244,7 @@ async function readPageBodies(get, pages, after) {
       else throw error;
     }
   }
-  return limited ? next || after || '' : '';
+  return { nextBodyAfter: limited ? next || after || '' : '', checkpoint };
 }
 
 async function pageRelations(get, page, relations, forSync) {
@@ -308,11 +328,11 @@ async function pagePeople(get, page, name, state) {
   return { emails: [...emails], complete };
 }
 
-export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '') {
-  return fetch(credentials, id, request, fields, { forSync: true, after });
+export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '', resume) {
+  return fetch(credentials, id, request, fields, { forSync: true, after, resume });
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false, after } = {}) {
+export async function fetch(credentials, id, request, fields, { forSync = false, after, resume } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -388,13 +408,14 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
       ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
       created: row.created_time,
+      ...(forSync && typeof row.last_edited_time === 'string' ? { lastEdited: row.last_edited_time } : {}),
       ...pageDates(props, dueDate, startDate),
     });
   }
-  const nextBodyAfter = fields?.includes('description') || (!forSync && !fields?.length)
-    ? await readPageBodies(get, normalized, forSync ? after : undefined) : undefined;
+  const bodyState = fields?.includes('description') || (!forSync && !fields?.length)
+    ? await readPageBodies(get, normalized, forSync ? after : undefined, resume) : undefined;
   return {
-    ...(forSync && nextBodyAfter !== undefined ? { nextBodyAfter } : {}),
+    ...(forSync && bodyState ? { nextBodyAfter: bodyState.nextBodyAfter, bodyCheckpoint: bodyState.checkpoint } : {}),
     source: {
       name: textOf(source.title).trim() || 'Untitled',
       statuses: (source.properties[status]?.[statusType]?.options || [])

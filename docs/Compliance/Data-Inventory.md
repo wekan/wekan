@@ -11,7 +11,7 @@ the operator of an instance completes: the legal basis column is a hint, the
 operator decides it, and the recipients depend on what the instance has
 enabled (mail server, file storage, webhooks, integrations).
 
-- **193 collections**, 131 of them with personal data.
+- **194 collections**, 132 of them with personal data.
 - **Health data** ([GDPR] Art. 9 special category): `workloadAbsences`.
 - **Financial data**: `billingBudgets`, `billingExpenses`, `billingFees`, `billingInvoices`, `billingProfiles`, `billingQuotes`, `billingRates`, `cloudDomains`, `cloudInvoices`, `shopOrders`, `timeEntries`.
 - **Not erased yet** (erasure should delete or anonymise, nothing does it today;
@@ -167,6 +167,7 @@ keep-pseudonymous (kept, linked only by an id) or n/a.
 | `notificationTrayReceipts` | usage | `userId` | Permanent receipt that an activity was delivered to a user's notification tray. | contract | until deleted (no retention) | delete | defined: `server/notifications/trayQueue.js`; erasure: `models/lib/userErasure.js` | Deliberately no TTL (prevents re-appearance after dismissal); { userId, activityId } only. |
 | `notificationWebhookJobs` | content, identity | - | Durable queue of grouped or scheduled outgoing webhook bodies. | legitimate interest | body removed when sent/cancelled; row kept | delete | defined: `server/notifications/webhookQueue.js`; retention: `server/lib/webhookOutbox.js`; erasure: `server/lib/webhookOutbox.js` | Pending bodies carry the activity payload (user names, card text); no user id field to select by, so erasure would need to match the body. The body (names, card text) is $unset when the job finishes, so it is kept only until the webhook it was meant for has been called. |
 | `notificationWebhookLeases` | none | - | Per-webhook delivery leases. | n/a | until deleted (no retention) | n/a | defined: `server/notifications/webhookQueue.js`; erasure: nothing yet | - |
+| `notionBodyCheckpoints` | content | - | Short-lived Notion Markdown fragments for continuing an interrupted card sync. | contract | expires after one hour or when the page is processed | n/a | defined: `server/lib/notionBodyCheckpoints.js`; retention: `server/lib/notionBodyCheckpoints.js`; erasure: nothing yet | Server-only fragments scoped to a list and a credential revision. |
 | `org` | none | - | Organizations: name, domains, branding, legal notice URL. | n/a | until deleted | n/a | defined: `models/org.js`; erasure: nothing yet | Organization data; membership is on users.orgs and orgUser. |
 | `orgUser` | identity | `userId` | Membership and role of a user in an organization. | contract | until deleted | delete | defined: `models/orgUser.js`; erasure: `models/lib/userErasure.js` | - |
 | `passkeyChallenges` | auth | `userId` | Short-lived WebAuthn challenges for passkey registration and sign-in. | contract | TTL at expiresAt | delete | defined: `server/passkeys.js`; retention: `server/passkeys.js`; erasure: `models/lib/userErasure.js` | Expires by TTL (and is removed when used); no deletion hook needed in practice. |
