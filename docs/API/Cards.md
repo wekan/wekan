@@ -161,3 +161,34 @@ Send `PUT /api/boards/:boardId/cards/:cardId/assignee-effort/:assigneeId`
 with `{"estimated":15,"remaining":4}` in the board's unit, or
 `{"clear":true}` to clear the row. The person must be assigned to the card.
 The board chooses which users with card write access can save an entry.
+
+## Update cards in bulk
+
+Send `PUT /api/boards/:boardId/cards/bulk` with 1 to 500 card updates. Get
+each card's `revision` from `GET /api/cards/:cardId`. Use the same names
+in `fields` as for single-card updates. Use `customFields` to update
+values of fields already attached to the card. Other values are preserved.
+
+```json
+{
+  "cards": [
+    {
+      "cardId": "card-id",
+      "revision": "123456789",
+      "fields": { "title": "New title" },
+      "customFields": [{ "_id": "custom-field-id", "value": "New value" }]
+    }
+  ]
+}
+```
+
+With `api.py`, save the request body as `updates.json` and run
+
+```sh
+python3 api.py request PUT /api/boards/BOARDID/cards/bulk --json-file updates.json
+```
+
+Read the `results` array even when the response is HTTP 200. Its entries
+follow request order and report each card's `status` and `updated` flag.
+A stale revision returns 412 and a missing revision returns 428 for that
+entry. Successful cards are updated independently and appear in activity.

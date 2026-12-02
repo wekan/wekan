@@ -75,7 +75,7 @@ const path = require('path');
     const src = fs.readFileSync(
       path.join(__dirname, '..', 'server', 'models', 'cards.js'), 'utf8');
     assert.ok(/moveParams\.isBoardMove/.test(src), 'handler must branch on isBoardMove');
-    const write = src.indexOf('writeRevision(res, Cards, scope, beforeEdit');
+    const write = src.indexOf('Cards.direct.updateAsync(revisionSelector(Cards, scope, beforeEdit)');
     const changedPosition = src.indexOf("['boardId', 'swimlaneId', 'listId'].filter(field => beforeEdit[field] !== afterEdit[field])", write);
     const activity = src.indexOf('cardMove(req.userId, afterEdit, moved, paramListId', changedPosition);
     assert.ok(write >= 0 && changedPosition > write && activity > changedPosition,

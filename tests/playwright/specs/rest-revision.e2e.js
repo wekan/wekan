@@ -184,3 +184,39 @@ test('#6973: board History undoes and redoes a REST label deletion', async ({ bo
   expect(restore).toMatchObject({ restored: 1 });
   expect(db.findOne('cards', { _id: card._id }).labelIds).toContain(label._id);
 });
+
+test('#6970: bulk updates apply each card revision and merge supplied custom fields independently', async ({ request, user, board }) => {
+  const [first, second] = db.find('cards', { boardId: board.boardId });
+  const primary = db.uid('field');
+  const untouched = db.uid('field');
+  for (const [_id, name] of [[primary, 'Updated'], [untouched, 'Untouched']]) {
+    db.insertOne('customFields', { _id, boardIds: [board.boardId], name, type: 'text', settings: {} });
+  }
+  db.updateOne('cards', { _id: first._id }, { $set: { customFields: [
+    { _id: primary, value: 'Old' }, { _id: untouched, value: 'Keep' },
+  ] } });
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const read = async cardId => (await (await request.get('/api/cards/' + cardId, { headers: auth })).json()).revision;
+  const [oneRevision, twoRevision] = await Promise.all([read(first._id), read(second._id)]);
+  const url = '/api/boards/' + board.boardId + '/cards/bulk';
+  const send = cards => request.put(url, { headers: auth, data: { cards } });
+  const missing = await send([{ cardId: second._id, fields: { title: 'Missing revision' } }]);
+  expect((await missing.json()).results[0]).toMatchObject({ status: 428, updated: false });
+  db.updateOne('cards', { _id: second._id }, { $set: { title: 'Concurrent title' } });
+  const batch = await send([
+    { cardId: first._id, revision: oneRevision, fields: { title: 'Bulk title' },
+      customFields: [{ _id: primary, value: 'New' }] },
+    { cardId: second._id, revision: twoRevision, fields: { title: 'Stale title' } },
+  ]);
+  expect(batch.status()).toBe(200);
+  expect((await batch.json()).results).toEqual([
+    { cardId: first._id, status: 200, updated: true },
+    expect.objectContaining({ cardId: second._id, status: 412, updated: false, code: 'revision-conflict' }),
+  ]);
+  expect(db.findOne('cards', { _id: first._id })).toMatchObject({
+    title: 'Bulk title', customFields: [{ _id: primary, value: 'New' }, { _id: untouched, value: 'Keep' }],
+  });
+  expect(db.findOne('cards', { _id: second._id }).title).toBe('Concurrent title');
+  expect(db.findOne('activities', { cardId: first._id, activityType: 'editCard', userId: user.id })).toBeTruthy();
+  expect(db.findOne('changeHistory', { entityId: first._id, group: 'customFields', source: 'rest' })).toBeTruthy();
+});

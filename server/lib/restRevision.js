@@ -14,26 +14,29 @@ export function sendRevision(res, document, data = document) {
   sendJsonResult(res, { code: 200, data: { ...data, revision } });
 }
 
-export function checkRevision(req, res, document) {
-  const value = req.headers['if-match'];
+const revisionConflict = () => ({
+  code: 412, data: { error: 'Revision no longer matches', code: 'revision-conflict' },
+});
+
+export function revisionError(value, document) {
   if (value === undefined) {
-    sendJsonResult(res, { code: 428, data: { error: 'Revision required', code: 'revision-required' } });
-    return false;
+    return { code: 428, data: { error: 'Revision required', code: 'revision-required' } };
   }
   const match = typeof value === 'string' && /^"([1-9]\d{0,77})"$/.exec(value);
   if (!match) {
-    sendJsonResult(res, { code: 400, data: { error: 'If-Match must contain a quoted revision', code: 'invalid-revision' } });
-    return false;
+    return { code: 400, data: { error: 'If-Match must contain a quoted revision', code: 'invalid-revision' } };
   }
-  if (match[1] !== revisionOf(document)) {
-    sendRevisionConflict(res);
-    return false;
-  }
-  return true;
+  return match[1] !== revisionOf(document) ? revisionConflict() : null;
+}
+
+export function checkRevision(req, res, document) {
+  const error = revisionError(req.headers['if-match'], document);
+  if (error) sendJsonResult(res, error);
+  return !error;
 }
 
 export function sendRevisionConflict(res) {
-  sendJsonResult(res, { code: 412, data: { error: 'Revision no longer matches', code: 'revision-conflict' } });
+  sendJsonResult(res, revisionConflict());
 }
 
 // Include known but previously absent fields. An editor adding a field between
