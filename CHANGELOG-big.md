@@ -794,6 +794,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/713addf4a620c522dcca095802fa2621223d92a0">Preserve description text color in Jira API export</a>. Thanks to xet7.</summary>
+
+Direct Jira API export keeps supported inline text colors in descriptions.
+The export sanitizer still removes other styles and unsupported attributes.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/30092773714db5e0172776ec77277e6cd9ea7138">Keep stalled Notion bulk fetches available for retry</a>. Thanks to xet7.</summary>
 
 When Notion returns the same next cursor during a bulk import, WeKan waits
