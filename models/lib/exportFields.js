@@ -85,8 +85,16 @@ export function scopedGitlabIssues(document) {
     ['opened', 'closed'].includes(issue.state)) ? issues : null;
 }
 
+export function scopedGithubIssues(document) {
+  const issues = document.scopedJsonRows ?? document.issues;
+  return Array.isArray(issues) && issues.length > 0 && issues.every(issue =>
+    typeof issue?.title === 'string' && ['open', 'closed'].includes(issue.state) &&
+    (Number.isSafeInteger(issue.number) || (Object.hasOwn(issue, 'body') && Array.isArray(issue.labels)))) ? issues : null;
+}
+
 const SCOPED_EXTERNAL_JSON_FORMATS = [
   { key: 'gitlab', label: 'GitLab', matches: document => Boolean(scopedGitlabIssues(document)) },
+  { key: 'github', label: 'GitHub', importLabel: 'GitHub / Gitea / Forgejo', matches: document => Boolean(scopedGithubIssues(document)) },
   { key: 'jira', label: 'Jira', matches: document => Object.hasOwn(document, 'issues') },
   { key: 'openproject', label: 'OpenProject', matches: document =>
     Object.hasOwn(document._embedded || {}, 'elements') || Object.hasOwn(document, 'elements') },
@@ -108,11 +116,11 @@ const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-  'github', 'gitea', 'forgejo',
+  'gitea', 'forgejo',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
-    providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label)] },
+    providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label)] },
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
   md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban', 'Obsidian Kanban'], scopedTextFormat: 'markdown' },

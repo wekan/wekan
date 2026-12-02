@@ -1,6 +1,6 @@
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
-import { parseAsana, parseGitlab, parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject, parseZenkit } from './externalParsers.js';
+import { parseAsana, parseGithub, parseGitlab, parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject, parseZenkit } from './externalParsers.js';
 import { isObsidianKanban, parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseOrgMode } from './orgModeFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
@@ -13,7 +13,7 @@ import { jiraScrumListCategories, jiraScrumMetadata } from './jiraScrumMetadata.
 import { jiraScrumPlanning } from './jiraScrumPlanning.js';
 import { taskCardId } from './externalScrumPlanning.js';
 import { normalizeScrumTransfer } from './scrumTransfer.js';
-import { scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } from './exportFields.js';
+import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } from './exportFields.js';
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
@@ -87,6 +87,17 @@ function kanboardTasks(document) {
   return parseKanboard(document);
 }
 
+function githubTasks(document) {
+  const issues = scopedGithubIssues(document);
+  if (issues.some(issue => issue.labels != null &&
+      (!Array.isArray(issue.labels) || issue.labels.some(label => typeof label !== 'string' && typeof label?.name !== 'string')))) {
+    throw new Error('Invalid issue labels in GitHub, Gitea or Forgejo collection');
+  }
+  const parsed = parseGithub(issues);
+  if (!parsed.tasks.length) throw new Error('File import contains no cards');
+  return parsed;
+}
+
 function gitlabTasks(document) {
   const issues = scopedGitlabIssues(document);
   const projects = new Set(issues.map(issue => issue.project_id).filter(id => id != null));
@@ -110,7 +121,7 @@ function gitlabTasks(document) {
 }
 
 const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt, obsidian: parseObsidianKanban };
-const scopedParsers = { deck: deckTasks, gitlab: gitlabTasks, kanboard: kanboardTasks, openproject: openProjectTasks, taiga: parseTaiga,
+const scopedParsers = { deck: deckTasks, github: githubTasks, gitlab: gitlabTasks, kanboard: kanboardTasks, openproject: openProjectTasks, taiga: parseTaiga,
   asana: parseAsana, zenkit: parseZenkit, taskwarrior: document => parseTaskwarrior(document.scopedJsonRows) };
 
 // The scoped importer creates new IDs and applies the selected fields. These

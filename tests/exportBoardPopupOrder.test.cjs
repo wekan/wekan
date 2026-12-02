@@ -60,7 +60,7 @@ test('the formats appear in the order asked for', () => {
     "key: 'csv'", "key: 'scsv'", "key: 'tsv'",
     "key: 'json'", "key: 'json-no-attachments'", "key: 'zip'",
     "'trello'",
-    "'github'", "'gitlab'", "'gitea'", "'forgejo'", "SCOPED_EXTERNAL_JSON_FORMATS.map",
+    "'github'", "'gitlab'", "'gitea'", "'forgejo'", "...SCOPED_EXTERNAL_JSON_FORMATS",
   ];
   let previous = -1;
   for (const entry of order) {
@@ -149,7 +149,7 @@ test('a board-only format is offered on a board and nowhere else', () => {
 test('the .zip sits with the JSON it is a container for', () => {
   const jsonHeading = table.indexOf("heading: 'JSON'");
   const zip = table.indexOf("key: 'zip'");
-  const externalFormats = table.indexOf("SCOPED_EXTERNAL_JSON_FORMATS.map");
+  const externalFormats = table.indexOf("...SCOPED_EXTERNAL_JSON_FORMATS");
   assert.ok(jsonHeading < zip && zip < externalFormats,
     'after the two JSON entries and before the dialects');
 });
@@ -165,7 +165,7 @@ test('every format that existed before is still offered (negative)', () => {
     'gitea', 'forgejo']) {
     assert.ok(table.includes(`'${dialect}'`), `${dialect} is still exported`);
   }
-  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['jira', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit', 'taskwarrior']);
+  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['gitlab', 'github', 'jira', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit', 'taskwarrior']);
   // ...and the five the other three menus had are still theirs, because they
   // carry no scope marker at all.
   for (const shared of ["key: 'pdf'", "key: 'excel'", "key: 'json'",

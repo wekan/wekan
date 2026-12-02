@@ -132,6 +132,26 @@ async function main() {
     assert.strictEqual(out.tasks[1].date_end, undefined, 'negative: an open issue has no end');
   });
 
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  test('scoped issue API collections and all three WeKan export formats import', () => {
+    const issue = { number: 2, title: 'Forge issue', state: 'open', body: 'Details',
+      labels: [{ name: 'Bug' }], time_estimate: 5400 };
+    const pull = { ...issue, number: 3, title: 'Pull request', pull_request: {} };
+    for (const document of [{ issues: [issue, pull] }, { scopedJsonRows: [issue, pull] }]) {
+      const result = scopedExternalDocument(document);
+      assert.deepEqual(result.cards.map(card => card.title), ['Forge issue']);
+      assert.deepEqual(result.labels.map(label => label.name), ['Bug']);
+      assert.equal(result.cards[0].customFields[0].value, 1.5);
+    }
+    for (const format of ['github', 'gitea', 'forgejo']) {
+      const exported = formatters[format]({ items: [{ title: 'Exported', description: 'Details', labels: [] }] });
+      assert.equal(scopedExternalDocument({ scopedJsonRows: exported }).cards[0].title, 'Exported');
+    }
+    assert.throws(() => scopedExternalDocument({ scopedJsonRows: [pull] }), /contains no cards/);
+    assert.throws(() => scopedExternalDocument({ scopedJsonRows: [{ ...issue, labels: [null] }] }), /Invalid issue labels/);
+  });
+
   console.log(`\ngithubImport: ${passed} tests passed`);
 }
 

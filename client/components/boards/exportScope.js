@@ -308,7 +308,7 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'quire', icon: 'fa-sitemap', label: 'Quire', path: 'export/quire', ext: 'csv' },
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv' },
       ...[
-        ['trello', 'Trello'], ['github', 'GitHub'],
+        ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
         ['gitea', 'Gitea'], ['forgejo', 'Forgejo'],
       ].map(([format, label]) => ({
         key: format,
@@ -318,9 +318,11 @@ const EXPORT_FORMAT_GROUPS = [
         ext: 'json',
         ...(SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) ? {} : { scopes: BOARD_ONLY }),
       })),
-      ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ key, label }) => ({
-        key, label, icon: key === 'taskwarrior' ? 'fa-terminal' : 'fa-upload', path: `export/${key}`, ext: 'json',
-      })),
+      ...SCOPED_EXTERNAL_JSON_FORMATS
+        .filter(({ key }) => key !== 'github' && key !== 'gitlab')
+        .map(({ key, label }) => ({
+          key, label, icon: key === 'taskwarrior' ? 'fa-terminal' : 'fa-upload', path: `export/${key}`, ext: 'json',
+        })),
     ],
   },
 ];
@@ -419,7 +421,7 @@ const scopeHelpers = {
   scopedImportFileAccept() {
     return Object.entries(SCOPED_FILE_FORMATS).flatMap(([extension, { mimeType }]) => [`.${extension}`, mimeType]).join(',');
   },
-  scopedJsonFormatNames() { return SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label).join(', '); },
+  scopedJsonFormatNames() { return SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label).join(', '); },
   exportFields() {
     return BOARD_EXPORT_FIELDS.map(({ field, label }) => ({
       field,
