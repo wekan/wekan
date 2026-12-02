@@ -114,6 +114,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/2991f66f4c54cf7092c27db8bc94ddb80aceedbf">Preserve inline images in Jira Data Center write-back</a>. Thanks to xet7.</summary>
+
+Jira Data Center write-back sends supported Markdown images and plain
+alternative text to fields that use the Jira wiki renderer. Images can
+reference a web URL or an attachment already on the Jira issue.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e05a0d04616d22f7d5d98b7ce39c78b556caa8e2">Retry Notion pages deferred by the Markdown batch limit</a>. Thanks to xet7.</summary>
 
 When earlier Notion pages leave too little room for a later page's nested
