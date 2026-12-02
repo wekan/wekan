@@ -268,8 +268,9 @@ function wikiInline(nodes, { table = false } = {}) {
       if (text.includes('}}') || text.includes('\n')) unsupported();
       text = `{{${text}}}`;
     } else {
-      if (/[{}\\]/.test(text)) unsupported();
-      text = text.replace(/[\[\]\\]/g, '\\$&');
+      if (/[{}]/.test(text)) unsupported();
+      // Jira's wiki renderer treats two backslashes as a forced line break.
+      text = text.replace(/\\/g, '&#92;').replace(/[\[\]]/g, '\\$&');
     }
     let link;
     for (const mark of node.marks || []) {

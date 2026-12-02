@@ -606,3 +606,13 @@ require('node:test').test('Jira Data Center preserves emphasis on monospace snip
   assertEquivalentDescription(markdown, jiraWikiToMarkdown(updated));
   assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
 });
+
+require('node:test').test('Jira Data Center writes literal backslashes without creating line breaks', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const markdown = 'Review C:\\Build\\Logs or \\\\server\\share.';
+  const wiki = 'Review C:&#92;Build&#92;Logs or &#92;server&#92;share.';
+  assert.equal(jiraDataCenterDescription(markdown, null, jiraWikiToMarkdown), wiki);
+  assertEquivalentDescription(markdown, jiraWikiToMarkdown(wiki));
+  assert.equal(jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown), wiki);
+});
