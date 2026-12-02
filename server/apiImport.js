@@ -181,11 +181,13 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'jira', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
+    const includeDates = fields?.includes('dates');
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
-      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}) },
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
+        ...(includeDates ? { dueAt: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description }) => ({ cardId: _id, title, description }));
+    const records = cards.map(({ _id, title, description, dueAt }) => ({ cardId: _id, title, description, dueAt }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:jira-api' });
     try {

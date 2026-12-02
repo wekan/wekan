@@ -59,7 +59,8 @@ export async function listCreateIssueTypes(credentials, projectKey, request) {
     const rows = cloud ? result?.issueTypes : result?.values;
     const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
     if (!Array.isArray(rows) || start !== types.length ||
-        !Number.isSafeInteger(result.total) || result.total < types.length + rows.length ||
+        (!Number.isSafeInteger(result.total) && (cloud || typeof result.last !== 'boolean')) ||
+        (Number.isSafeInteger(result.total) && result.total < types.length + rows.length) ||
         rows.some(row => typeof row?.id !== 'string')) {
       throw new Error('Invalid Jira issue type metadata');
     }
@@ -68,7 +69,7 @@ export async function listCreateIssueTypes(credentials, projectKey, request) {
       seen.add(row.id);
       types.push(row);
     }
-    if (types.length === result.total) return choices(types);
+    if (result.last === true || types.length === result.total) return choices(types);
     if (!rows.length) throw new Error('Incomplete Jira issue type metadata');
   }
   throw new Error('Jira issue type pagination did not finish');

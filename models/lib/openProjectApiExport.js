@@ -1,11 +1,7 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 
-function exportDay(value) {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : undefined;
-}
+import { exportDay } from './exportFields.js';
 
 function requestFailure(error) {
   const status = Number.isSafeInteger(error?.status) ? error.status : 0;

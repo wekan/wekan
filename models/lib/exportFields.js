@@ -240,6 +240,12 @@ function csvColumnMask(columnKeys, customFieldCount, fields) {
 
 const applyMask = (row, mask) => row.filter((value, index) => mask[index] !== false);
 
+export function exportDay(value) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : undefined;
+}
+
 export {
   CSV_COLUMN_PARTS,
   csvColumnMask,

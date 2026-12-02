@@ -663,7 +663,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   }
 });
 
-test('Jira API export creates an issue only for the selected WeKan card', async ({ boardPage: page, board }) => {
+for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira API export creates an issue only for the selected WeKan card with dates ${datesMode}`, async ({ boardPage: page, board }) => {
+  const includeDates = datesMode !== 'deselected';
+  const dueDateAvailable = datesMode === 'included';
   const calls = [];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -677,10 +679,13 @@ test('Jira API export creates an issue only for the selected WeKan card', async 
         return json(200, { start: 0, total: 1, values: [{ id: '90', name: 'First project type', subtask: false }] });
       }
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes') {
-        return json(200, { start: 0, total: 2, values: [
+        return json(200, { start: 0, last: true, values: [
           { id: '10000', name: 'Bug', subtask: false },
           { id: '10001', name: 'Subtask', subtask: true },
         ] });
+      }
+      if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
+        return json(200, { start: 0, last: true, values: [{ fieldId: dueDateAvailable ? 'duedate' : 'summary' }] });
       }
       return json(404, {});
     }
@@ -695,7 +700,7 @@ test('Jira API export creates an issue only for the selected WeKan card', async 
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z') } });
     await page.evaluate(source => {
       Popup.open('exportCard', { dataContext: source })({
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -703,6 +708,8 @@ test('Jira API export creates an issue only for the selected WeKan card', async 
     }, card);
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
+    const dates = page.locator('.js-export-field-toggle[data-field="dates"]');
+    if ((await dates.getAttribute('aria-checked') === 'true') !== includeDates) await dates.click();
     const summary = page.getByText('Jira API', { exact: true });
     await summary.click();
     const form = page.locator('details').filter({ has: summary }).locator('form');
@@ -719,12 +726,15 @@ test('Jira API export creates an issue only for the selected WeKan card', async 
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText('Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText(['PROJ-9']);
+    if (datesMode === 'hidden in Jira') await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
-        '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100']
+        '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100',
+        ...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : [])]
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
-        body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card' } } },
+        body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
+          ...(dueDateAvailable ? { duedate: '2026-12-09' } : {}) } } },
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

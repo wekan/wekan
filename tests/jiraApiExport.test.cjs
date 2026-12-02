@@ -67,3 +67,59 @@ test('uses project-scoped legacy metadata when the Data Center endpoint is unava
   assert.deepEqual(types, [{ id: '2', name: 'Task' }]);
   await assert.rejects(listCreateIssueTypes(credentials, '../PROJ', () => assert.fail('Unexpected request')), /Invalid Jira project key/);
 });
+
+test('exports valid due dates as calendar dates and omits unavailable dates', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const payloads = [];
+  const cards = [
+    { cardId: 'one', title: 'First', dueAt: '2026-12-10T01:00:00+02:00' },
+    { cardId: 'two', title: 'Second', dueAt: 'invalid' },
+    { cardId: 'three', title: 'Third' },
+  ];
+  await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    if (method === 'GET') {
+      const start = Number(new URL(url).searchParams.get('startAt'));
+      return { start, last: start === 1, values: [{ fieldId: start ? 'duedate' : 'summary' }] };
+    }
+    payloads.push(body.fields);
+    return { key: `PROJ-${payloads.length}` };
+  });
+  assert.equal(payloads[0].duedate, '2026-12-09');
+  assert.equal(Object.hasOwn(payloads[1], 'duedate'), false);
+  assert.equal(Object.hasOwn(payloads[2], 'duedate'), false);
+});
+
+test('reports due dates skipped when the selected Jira issue type hides the field', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', dueAt: new Date('2026-12-09') }];
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    if (method === 'GET') {
+      assert.equal(new URL(url).pathname, '/rest/api/3/issue/createmeta/PROJ/issuetypes/12');
+      return { fields: [{ fieldId: 'summary' }], startAt: 0, total: 1 };
+    }
+    assert.equal(Object.hasOwn(body.fields, 'duedate'), false);
+    return { key: 'PROJ-9' };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedDueDates: 1 });
+});
+
+test('reads the selected issue type field metadata from older Jira Data Center', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', dueAt: new Date('2026-12-09') }];
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    if (method === 'GET') {
+      if (url.includes('/issuetypes/12?')) throw Object.assign(new Error('Missing endpoint'), { status: 404 });
+      assert.equal(new URL(url).searchParams.get('expand'), 'projects.issuetypes.fields');
+      return { projects: [{ key: 'PROJ', issuetypes: [
+        { id: '12', fields: { duedate: { required: false } } },
+        { id: '13', fields: {} },
+      ] }] };
+    }
+    assert.equal(body.fields.duedate, '2026-12-09');
+    return { key: 'PROJ-9' };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0 });
+});
