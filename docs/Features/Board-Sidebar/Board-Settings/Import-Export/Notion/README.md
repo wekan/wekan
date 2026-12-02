@@ -42,9 +42,11 @@ clears it on the card. Select **Labels** to mirror the multi-select properties.
 Labels added on the WeKan card are kept when a Notion label is removed.
 
 When importing with **Description** selected, WeKan appends the page body
-to the Description property. One import fetches up to 100 page bodies and
-retains up to 4 MiB of Markdown. The loss report identifies unavailable or
-incomplete bodies. With **Description** selected, List Sync also appends
+to the Description property. If Notion returns a truncated body, WeKan
+fetches the listed blocks and inserts available content back in place.
+One import makes up to 100 Markdown requests, including block requests,
+and retains up to 4 MiB of Markdown. The loss report identifies unavailable
+or incomplete bodies. With **Description** selected, List Sync also appends
 page Markdown under the same limits. If Notion returns an incomplete body
 or a body cannot be fetched, the synced card keeps its existing description.
 

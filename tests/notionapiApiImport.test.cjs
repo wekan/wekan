@@ -143,3 +143,50 @@ test('Notion Sync applies complete Markdown and preserves the previous descripti
   assert.deepEqual(await run(false), [{ cardId: 'local', changes: { description: 'Read gauge\n\nNew body' } }]);
   assert.deepEqual(await run(true), []);
 });
+
+test('Notion recovers nested truncated Markdown in place using only documented block IDs', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const first = '00aa1234-1234-1234-1234-123456789ab1';
+  const second = '00aa1234-1234-1234-1234-123456789ab2';
+  const marker = block => `<unknown url="https://www.notion.so/${card.id}#${block.replace(/-/g, '')}" alt="Unknown"/>`;
+  const content = new Map([
+    [card.id, { markdown: `Before\n  ${marker(first)}\nAfter`, truncated: true, unknown_block_ids: [first] }],
+    [first, { markdown: `Nested\n${marker(second)}`, truncated: true, unknown_block_ids: [second] }],
+    [second, { markdown: 'Recovered', truncated: false, unknown_block_ids: [] }],
+  ]);
+  const requests = [];
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: [card], has_more: false };
+    if (!url.includes('/markdown?')) return source;
+    const parsed = new URL(url);
+    assert.equal(parsed.origin, 'https://api.notion.com');
+    const block = parsed.pathname.split('/')[3];
+    requests.push(block);
+    assert.ok(content.has(block));
+    return { object: 'page_markdown', id: block, ...content.get(block) };
+  };
+  const doc = await fetchForSync(credentials, id, request, ['description']);
+  assert.deepEqual(requests, [card.id, first, second]);
+  assert.equal(doc.pages[0].body, 'Before\n  Nested\n  Recovered\nAfter');
+  assert.equal(doc.pages[0].bodyOmitted, undefined);
+});
+
+test('Notion does not follow unlisted block links or mark inaccessible Markdown complete', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const denied = '00aa1234-1234-1234-1234-123456789ab1';
+  const undeclared = '00aa1234-1234-1234-1234-123456789ab2';
+  const markdown = `Visible content\n<unknown url="https://www.notion.so/${denied}" />\n<unknown url="https://www.notion.so/${undeclared}" />`;
+  const requests = [];
+  const doc = await fetchForSync(credentials, id, async (url, { method }) => {
+    if (method === 'POST') return { results: [card], has_more: false };
+    if (!url.includes('/markdown?')) return source;
+    const block = new URL(url).pathname.split('/')[3];
+    requests.push(block);
+    if (block === denied) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    assert.equal(block, card.id);
+    return { object: 'page_markdown', id: block, markdown, truncated: true, unknown_block_ids: [denied] };
+  });
+  assert.deepEqual(requests, [card.id, denied]);
+  assert.equal(doc.pages[0].body, markdown);
+  assert.equal(doc.pages[0].bodyOmitted, 'incomplete');
+});

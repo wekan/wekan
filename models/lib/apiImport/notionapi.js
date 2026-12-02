@@ -74,39 +74,111 @@ function pageDates(properties, dueKey, startKey) {
 const MAX_BODY_PAGES = 100;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
+function unknownBlockReference(url, ids) {
+  // Notion uses hyphenated UUIDs and compact UUIDs in links. Match the
+  // fragment first, as a block link can contain both a page and a block ID.
+  const reference = url.split('#');
+  const compact = text => text.replace(/-/g, '').toLowerCase();
+  for (const part of reference.reverse()) {
+    const matches = part.split('?')[0].match(/[a-f0-9]{8}(?:-?[a-f0-9]{4}){3}-?[a-f0-9]{12}/ig) || [];
+    const id = ids.find(candidate => matches.some(value => compact(value) === compact(candidate)));
+    if (id) return id;
+  }
+  return undefined;
+}
+
+async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
+  const result = await getMarkdown(id);
+  if (!result.markdown || !(result.truncated || result.unknown_block_ids.length)) return result;
+  const ids = [...new Set(result.unknown_block_ids.filter(isNotionId))];
+  const replacements = new Map();
+  const placeholder = /^([ \t]*)<unknown\s+([^<>]*?)\/>[ \t]*$/gm;
+  const unresolved = new Set(ids);
+  for (const marker of result.markdown.matchAll(placeholder)) {
+    const url = marker[2].match(/(?:^|\s)url="([^"]+)"/)?.[1];
+    const block = url && unknownBlockReference(url, ids);
+    if (!block || block === id || ancestors.includes(block) || ancestors.length >= 8 || replacements.has(block)) continue;
+    try {
+      const recovered = await recoverPageMarkdown(getMarkdown, block, [...ancestors, id]);
+      replacements.set(block, recovered.markdown);
+      if (!recovered.truncated && !recovered.unknown_block_ids.length) unresolved.delete(block);
+    } catch (error) {
+      if (![403, 404, 429].includes(error.status) && error.code !== 'notion-body-limit') throw error;
+      if (error.status === 429 || error.code === 'notion-body-limit') break;
+    }
+  }
+  let expandedBytes = Buffer.byteLength(result.markdown);
+  const markdown = result.markdown.replace(placeholder, (match, indent, attributes) => {
+    const url = attributes.match(/(?:^|\s)url="([^"]+)"/)?.[1];
+    const block = url && unknownBlockReference(url, ids);
+    const recovered = replacements.get(block);
+    if (recovered === undefined) return match;
+    const lines = recovered.trimEnd().split('\n');
+    const size = Buffer.byteLength(recovered.trimEnd()) + indent.length * lines.length;
+    const delta = size - Buffer.byteLength(match);
+    if (expandedBytes + delta > MAX_BODY_BYTES) {
+      unresolved.add(block);
+      return match;
+    }
+    expandedBytes += delta;
+    return lines.map(line => indent + line).join('\n');
+  });
+  return { ...result, markdown, truncated: ids.length === 0 || unresolved.size > 0
+    || ids.length !== result.unknown_block_ids.length, unknown_block_ids: [...unresolved] };
+}
+
 async function readPageBodies(get, pages) {
   let total = 0;
+  let received = 0;
+  let requests = 0;
   let nextRequestAt = 0;
-  for (const [index, page] of pages.entries()) {
-    if (index >= MAX_BODY_PAGES || total >= MAX_BODY_BYTES) {
-      page.bodyOmitted = 'limit';
-      continue;
+  let rateLimited = false;
+  const getMarkdown = async id => {
+    if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
+      throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
     const wait = nextRequestAt - Date.now();
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
     nextRequestAt = Date.now() + 350;
+    requests += 1;
     let result;
     try {
-      result = await get(`pages/${page.id}/markdown?markdown_version=v2`);
+      result = await get(`pages/${id}/markdown?markdown_version=v2`);
     } catch (error) {
-      if (![403, 404, 429].includes(error.status)) throw error;
-      page.bodyOmitted = error.status === 429 ? 'rate-limit' : 'permission';
-      if (error.status !== 429) continue;
-      for (const pending of pages.slice(index + 1)) pending.bodyOmitted = 'rate-limit';
-      break;
+      if (error.status === 429) rateLimited = true;
+      throw error;
     }
-    if (result?.object !== 'page_markdown' || result.id !== page.id || typeof result.markdown !== 'string'
+    if (result?.object !== 'page_markdown' || result.id !== id || typeof result.markdown !== 'string'
       || typeof result.truncated !== 'boolean' || !Array.isArray(result.unknown_block_ids)) {
       throw new Error('Invalid Notion page Markdown');
     }
-    const bytes = Buffer.byteLength(result.markdown);
-    if (total + bytes > MAX_BODY_BYTES) {
-      page.bodyOmitted = 'limit';
+    received += Buffer.byteLength(result.markdown);
+    if (received > MAX_BODY_BYTES) {
+      throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
+    }
+    return result;
+  };
+  for (const page of pages) {
+    if (rateLimited) {
+      page.bodyOmitted = 'rate-limit';
       continue;
     }
-    total += bytes;
-    page.body = result.markdown;
-    if (result.truncated || result.unknown_block_ids.length) page.bodyOmitted = 'incomplete';
+    try {
+      const result = await recoverPageMarkdown(getMarkdown, page.id);
+      const bytes = Buffer.byteLength(result.markdown);
+      if (total + bytes > MAX_BODY_BYTES) {
+        page.bodyOmitted = 'limit';
+        continue;
+      }
+      total += bytes;
+      page.body = result.markdown;
+      if (result.truncated || result.unknown_block_ids.length) page.bodyOmitted = 'incomplete';
+    } catch (error) {
+      if (error.code === 'notion-body-limit') page.bodyOmitted = 'limit';
+      else if (error.status === 429) page.bodyOmitted = 'rate-limit';
+      else if ([403, 404].includes(error.status)) page.bodyOmitted = 'permission';
+      else throw error;
+    }
   }
 }
 
