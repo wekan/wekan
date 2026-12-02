@@ -818,6 +818,9 @@ embedded records. Ambiguous matches leave existing assignments in place.
 Filtered lists look up named sprint and version assignments when needed,
 and import only the matching records.
 [Filtered list planning lookup](https://github.com/wekan/wekan/commit/7e52d5eb3242c951786115a13c07b5a2b62b6860).
+A unique match embedded on the work package takes precedence over same-name
+records in the project catalog.
+[Embedded planning matches](https://github.com/wekan/wekan/commit/2568d5692c6c3a204f9a24c04842f14fcfb55403).
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
