@@ -718,3 +718,26 @@ test('Notion Sync verifies the actual parent of cross-source rollup targets', as
   assert.equal(denied.relations, undefined);
   assert.equal(denied.checkedRelationSourceIds, undefined);
 });
+
+test('Notion Sync reuses already verified direct relations without consuming rollup lookups', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const remoteSource = '00aa1234-1234-1234-1234-123456789ab4';
+  const remotePages = Array.from({ length: 26 }, (_, index) => ({
+    id: '00aa1234-1234-1234-1234-' + String(index).padStart(12, '0'),
+  }));
+  const schema = { ...source, properties: { ...source.properties,
+    Links: { type: 'relation', relation: { data_source_id: remoteSource } },
+    Dependencies: { type: 'rollup' },
+  } };
+  const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, properties: { ...card.properties,
+      Links: { relation: remotePages },
+      Dependencies: { rollup: { type: 'array', array: [{ type: 'relation', relation: remotePages }] } },
+    } }], has_more: false };
+    if (url.endsWith(`/data_sources/${remoteSource}`)) return { object: 'data_source', id: remoteSource };
+    assert.ok(url.endsWith(`/data_sources/${id}`), 'No per-page lookup is needed');
+    return schema;
+  }, ['dependencies']);
+  assert.deepEqual(raw.pages[0].crossRelations, remotePages.map(page => ({ sourceId: remoteSource, pageId: page.id })));
+  assert.deepEqual(raw.pages[0].checkedRelationSourceIds, [remoteSource]);
+});

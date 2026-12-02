@@ -476,6 +476,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const checkedRollupSources = new Set();
     if (links && relationRollups.length) {
       const ids = new Set(links.relations);
+      const directTargets = new Set(links.crossRelations.map(target => target.pageId));
       for (const name of relationRollups) {
         const entries = calculatedProperty(props[name], 'rollup', 'array');
         if (!Array.isArray(entries) || !entries.length || entries.some(entry =>
@@ -486,7 +487,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
         }
         for (const entry of entries) {
           for (const link of entry.relation) {
-            if (link.id === row.id) continue;
+            if (link.id === row.id || directTargets.has(link.id)) continue;
             if (sourcePageIds.has(link.id)) {
               ids.add(link.id);
               continue;
