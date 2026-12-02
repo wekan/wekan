@@ -42,8 +42,8 @@
 //   client_requirement,
 //   team_requirement,
 //   due_date_reason, is_iocaine   -> custom fields of those names
-// Reported, not imported: attachments (the dump embeds the files as base64;
-// the browser leaves the bytes out before sending, see slimTaigaDump), wiki
+// API attachments keep a reference to their metadata endpoint. Reported
+// losses include embedded attachments in file dumps (see slimTaigaDump), wiki
 // pages and links, the activity timeline, issue votes, WIP limits, project
 // memberships, and links to stories of another project.
 //
@@ -60,6 +60,7 @@
 // one of its users.
 
 import { taigaScrumPlanning, STORY_POINTS_FIELD } from './externalScrumPlanning.js';
+import attachmentAuth from './importAttachmentAuth.js';
 
 export const TAIGA_EPICS_SWIMLANE = 'Epics';
 export const TAIGA_ISSUES_SWIMLANE = 'Issues';
@@ -154,9 +155,8 @@ const dayText = value => {
 const tagName = tag => (typeof tag === 'string' ? tag.trim()
   : Array.isArray(tag) && typeof tag[0] === 'string' ? tag[0].trim() : '');
 
-// The dump without the file contents it embeds: attachments are not imported,
-// and their base64 makes the dump many times larger than its text. The client
-// sends this instead of the whole dump; the parser still counts them.
+// The client leaves out embedded attachment bytes before sending a dump.
+// The parser still counts the files, and preserves API attachment references.
 export function slimTaigaDump(dump) {
   if (!isObject(dump)) return dump;
   const out = { ...dump };
@@ -251,7 +251,6 @@ export function parseTaiga(input) {
 
   let attachments = 0;
   const customFields = (item, extra = {}) => {
-    attachments += list(item.attachments).length;
     const fields = {};
     if (isObject(item.custom_attributes_values)) {
       for (const [name, value] of Object.entries(item.custom_attributes_values)) {
@@ -296,7 +295,12 @@ export function parseTaiga(input) {
 
   const tasks = [];
   const planning = [];
-  const push = (task, plan) => {
+  const push = (task, plan, item) => {
+    const files = list(item.attachments);
+    const downloadable = files.filter(file => attachmentAuth.taigaAttachmentPath(file?.path))
+      .map(file => ({ path: file.path, name: str(file.name) || 'attachment' }));
+    attachments += files.length - downloadable.length;
+    if (downloadable.length) task.attachments = downloadable;
     planning[tasks.length] = plan;
     tasks.push(task.ref ? { ...task, externalId: task.ref } : task);
   };
@@ -336,7 +340,7 @@ export function parseTaiga(input) {
         }),
       });
       if (ref) storyByRef.set(ref, task);
-      push(task, { milestone: story.milestone, backlogOrder: num(story.backlog_order), path: at });
+      push(task, { milestone: story.milestone, backlogOrder: num(story.backlog_order), path: at }, story);
     });
 
   // Tasks, as subtask cards beside their story.
@@ -364,7 +368,7 @@ export function parseTaiga(input) {
           [TAIGA_FIELDS.taskStatus]: str(item.status).trim() || undefined,
           [TAIGA_FIELDS.iocaine]: item.is_iocaine === true ? true : undefined,
         }),
-      }), { milestone: item.milestone, path: at });
+      }), { milestone: item.milestone, path: at }, item);
     });
 
   // Epics and issues, each in a swimlane of their own.
@@ -388,7 +392,7 @@ export function parseTaiga(input) {
         [TAIGA_FIELDS.client]: epic.client_requirement === true ? true : undefined,
         [TAIGA_FIELDS.team]: epic.team_requirement === true ? true : undefined,
       }),
-    }), null);
+    }), null, epic);
   });
   let votes = 0;
   const defaultIssueStatus = str(dump.default_issue_status).trim() || 'New';
@@ -413,7 +417,7 @@ export function parseTaiga(input) {
       comments: comments(issue, at),
       ...blockedOf(issue),
         custom_fields: customFields(issue),
-    }), { milestone: issue.milestone, path: at });
+    }), { milestone: issue.milestone, path: at }, issue);
   });
   if (!columns.length) addColumn(defaultStatus);
 

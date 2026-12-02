@@ -54,7 +54,7 @@ test('each service is a Sync source, and its parser gives every task its id as e
   const { tasks: taigaTasks } = EXTERNAL_PARSERS.taiga(documents.taiga);
   assert.deepEqual(taigaTasks.map(task => [task.externalId, task.parent_ref]),
     [['us-1', undefined], ['task-2', 'us-1']]);
-  assert.deepEqual(apiSync.listSyncFields('taiga'), ['title', 'description', 'subtasks', 'comments']);
+  assert.deepEqual(apiSync.listSyncFields('taiga'), ['title', 'description', 'subtasks', 'comments', 'attachments']);
   assert.deepEqual(apiSync.apiSyncCredentials('taiga', { url: 'https://taiga.example' }, { token: 'fixture' }),
     { url: 'https://taiga.example', token: 'fixture' });
   // Negative: Teams, OneNote, Keep and Basecamp are imported, not synced.

@@ -38,6 +38,10 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
       { comment: '' },
     ];
     if (path === '/history/task/104') return [];
+    if (path === '/userstories/attachments?project=25&object_id=99') return [
+      { id: 8, project: 25, object_id: 99, name: 'pump.txt', url: 'https://taiga.example.test/media?token=remote-secret' },
+    ];
+    if (path === '/tasks/attachments?project=25&object_id=104') return [];
     if (path === '/userstories/99') return { ...story, description: 'First inspection', responsible_token: 'remote-secret' };
     if (path === '/tasks?project=25') return [
       { id: 104, project: 25, ref: 62, subject: 'Check seal', user_story: 99, description: '' },
@@ -50,6 +54,7 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
   assert.equal(parsed.tasks[0].ref, 'us-61');
   assert.equal(parsed.tasks[0].description, 'First inspection');
   assert.equal(parsed.tasks[0].swimlane_name, 'Field');
+  assert.deepEqual(parsed.tasks[0].attachments, [{ path: 'userstories/attachments/8', name: 'pump.txt' }]);
   assert.equal(parsed.tasks[0].comments.length, 1);
   assert.deepEqual(parsed.tasks[0].comments[0], {
     text: 'Seal checked', author: 'ann', authorName: 'Ann', date: '2026-11-30T12:00:00.000Z',
@@ -82,4 +87,13 @@ test('Taiga Sync requests comment history only when selected and refuses incompl
   const doc = await fetchForSync(credentials, '25', request, ['title']);
   assert.equal(doc.user_stories[0].history, undefined);
   await assert.rejects(fetchForSync(credentials, '25', request, ['comments']), /Invalid Taiga comment history/);
+});
+
+test('Taiga attachment references cannot give the access token to another URL', () => {
+  const { attachmentRequest } = require('../models/lib/importAttachmentAuth');
+  assert.deepEqual(attachmentRequest('taiga', { path: 'userstories/attachments/8' }, credentials), {
+    url: 'https://taiga.example.test/api/v1/userstories/attachments/8',
+    headers: { Authorization: 'Bearer test-token' }, maxRedirects: 0, then: 'taiga',
+  });
+  assert.match(attachmentRequest('taiga', { path: 'https://other.example/file' }, credentials).lost, /invalid/);
 });

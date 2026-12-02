@@ -1643,7 +1643,7 @@ Template.apiImportFetch.events({
         const text = JSON.stringify(data);
         textarea.value = text;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        if (apiImportService(service)?.batch && credentials.token && isAttachmentAuthShape(credentials)) {
+        if ((apiImportService(service)?.batch || attachmentAuthFields(service)) && credentials.token && isAttachmentAuthShape(credentials)) {
           // This credential is for the fetched document only, through the
           // upcoming import. Editing or replacing the document drops it.
           parent.fetchedAttachmentAuth = { text, credentials, projectId: id, rememberSyncCredential };

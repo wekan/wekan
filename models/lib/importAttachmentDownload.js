@@ -88,6 +88,29 @@ export async function downloadImportAttachment(source, attachment, auth) {
   const { attachmentRequest } = require('./importAttachmentAuth');
   const request = attachmentRequest(source, attachment, auth);
   if (request.lost) return { lost: request.lost };
+  if (request.then === 'taiga') {
+    try {
+      const { apiImportRequest, operatorAllowedImportHost } = require('/server/lib/apiImportRequest');
+      const record = await apiImportRequest(request.url, { headers: request.headers });
+      if (String(record?.id) !== request.url.split('/').at(-1) || typeof record.url !== 'string' || !record.url) {
+        return { lost: 'not downloaded: invalid Taiga attachment metadata' };
+      }
+      const media = new URL(record.url, request.url);
+      if (!/^https?:$/.test(media.protocol) || media.username || media.password) {
+        return { lost: 'not downloaded: invalid Taiga download address' };
+      }
+      media.hash = '';
+      // Signed media URLs carry their own authorization. The API token is
+      // used for the metadata endpoint only and the URL is never stored.
+      if (media.origin === new URL(request.url).origin && operatorAllowedImportHost(media.href)) {
+        return await apiImportRequest(media.href, { binary: true });
+      }
+      const file = await fetchImportedAttachment(media.href);
+      return file.blocked ? { lost: 'not downloaded: Taiga download address is not allowed' } : file;
+    } catch (error) {
+      return { lost: 'not downloaded: Taiga attachment request failed' };
+    }
+  }
   let answer;
   try {
     answer = await fetchImportedAttachment(request.url, { headers: request.headers, maxRedirects: request.maxRedirects });

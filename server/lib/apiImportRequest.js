@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus, binary = false } = {}) {
   const origin = new URL(url).origin;
   const form = body instanceof URLSearchParams;
   const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
@@ -27,13 +27,13 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
   try {
     if (operatorAllowedImportHost(url)) {
       response = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { Accept: 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
+        headers: { Accept: binary ? '*/*' : 'application/json', ...headers, ...(payload === undefined ? {} : { 'Content-Type': contentType }) },
         ...(payload === undefined ? {} : { body: payload }) });
       const length = Number(response.headers.get('content-length'));
       if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new Error('too large');
     } else response = await fetchSafe(url, {
       method,
-      headers: { Accept: 'application/json', ...headers,
+      headers: { Accept: binary ? '*/*' : 'application/json', ...headers,
         ...(payload === undefined ? {} : { 'Content-Type': contentType, 'Content-Length': String(Buffer.byteLength(payload)) }) },
       ...(payload === undefined ? {} : { body: payload }),
       timeoutMs: TIMEOUT_MS, totalTimeoutMs: TIMEOUT_MS, maxRedirects: 0, maxResponseBytes: MAX_RESPONSE_BYTES,
@@ -47,6 +47,17 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     const error = new Error(`${origin} answered HTTP ${response.status}`);
     error.status = response.status;
     throw error;
+  }
+  if (binary) {
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body || []) {
+      length += chunk.byteLength;
+      if (length > MAX_RESPONSE_BYTES) throw new Error('API download is too large');
+      chunks.push(chunk);
+    }
+    const type = (response.headers.get('content-type') || '').split(';')[0].trim();
+    return { buffer: Buffer.concat(chunks, length), type: type || null };
   }
   if (emptyStatus !== undefined) {
     if (response.status === emptyStatus) return null;

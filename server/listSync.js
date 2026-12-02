@@ -686,10 +686,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
-    if (!source.issueDetails && !selectedComments && !selectedLabels) return result;
+    const selectedAttachments = source.type === 'taiga' && source.fields?.includes('attachments');
+    if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots });
       return { ...result, details };
     } catch (e) {
       if (selectedComments || selectedLabels) {

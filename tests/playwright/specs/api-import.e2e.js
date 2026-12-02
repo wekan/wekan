@@ -798,11 +798,20 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
       { comment: 'Deleted Taiga note', delete_comment_date: '2026-11-30T13:00:00Z' },
     ]],
     ['/api/v1/history/task/10', []],
+    ['/api/v1/userstories/attachments?project=25&object_id=9', [
+      { id: 8, project: 25, object_id: 9, name: 'inspection.txt', url: '/media/inspection.txt?token=fixture-media' },
+    ]],
+    ['/api/v1/tasks/attachments?project=25&object_id=10', []],
+    ['/api/v1/userstories/attachments/8', { id: 8, url: '/media/inspection.txt?token=fixture-media#refresh' }],
     ['/api/v1/tasks?project=25', [{ id: 10, project: 25, ref: 5, subject: 'Taiga child', description: '', user_story: 9 }]],
     ['/api/v1/epics?project=25', []],
     ['/api/v1/issues?project=25', []],
   ]);
   const server = http.createServer((request, response) => {
+    if (request.url === '/media/inspection.txt?token=fixture-media' && !request.headers.authorization) {
+      response.writeHead(200, { 'Content-Type': 'text/plain' }).end('Test attachment contents');
+      return;
+    }
     if (request.headers.authorization !== 'Bearer taiga-token' || !replies.has(request.url)) {
       response.writeHead(404).end();
       return;
@@ -821,11 +830,13 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
     await page.locator('.js-api-import-fetch').click();
     await expect(token).toHaveValue('');
     await expect(page.locator('#import-textarea')).toHaveValue(/Fetched description/);
+    await expect(page.locator('#import-textarea')).not.toHaveValue(/fixture-media/);
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     const storyCard = db.findOne('cards', { boardId, title: 'Taiga story' });
     expect(storyCard.description).toBe('Fetched description');
+    await expect.poll(() => db.findOne('attachments', { 'meta.cardId': storyCard._id })?.name).toBe('inspection.txt');
     expect(db.find('card_comments', { cardId: storyCard._id }).map(comment => comment.text).join(' ')).toContain('Existing Taiga note');
     expect(db.find('card_comments', { cardId: storyCard._id })).toHaveLength(1);
     expect(db.findOne('cards', { boardId, title: 'Taiga child' }).parentId).toBe(storyCard._id);

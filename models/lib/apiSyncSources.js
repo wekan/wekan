@@ -140,6 +140,7 @@ function listSyncFields(type) {
     ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
     ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),
     ...(COMMENT_SYNC_SOURCES.includes(type) ? ['comments'] : []),
+    ...(type === 'taiga' ? ['attachments'] : []),
     ...(LABEL_SYNC_SOURCES.includes(type) ? ['labels'] : []),
     ...(type === 'trellolist' ? ['startDate', 'dueDate'] : [
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),

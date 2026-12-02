@@ -1035,8 +1035,9 @@ For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user
 stories, tasks, issues and epics. Select **Subtasks** to mirror the parent
 relationships between them. Select **Comments** to mirror the visible
-comments, including later edits and deletions. Changes flow from Taiga to
-WeKan.
+comments, including later edits and deletions. Select **Attachments** to
+copy files into WeKan. Once copied, a file stays on the WeKan card if it is
+removed from Taiga. Changes flow from Taiga to WeKan.
 
 Since 2026-11-28 a list can be kept in step, one way, with a **Microsoft To
 Do** list, a **Google Tasks** task list, a **KanbanFlow** board, a

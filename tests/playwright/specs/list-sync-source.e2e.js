@@ -45,6 +45,10 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 10, name: 'Imported demo' }] } }));
       return;
     }
+    if (url.pathname === '/taiga/media/seal.txt' && url.searchParams.has('token') && !req.headers.authorization) {
+      res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Test attachment contents');
+      return;
+    }
     if (url.pathname.startsWith('/taiga/api/v1/')) {
       if (req.headers.authorization !== 'Bearer taiga-fixture') {
         res.writeHead(401).end();
@@ -58,6 +62,9 @@ test.beforeAll(async () => {
         'projects/7': project,
         'history/userstory/11': taigaHistory,
         'history/task/12': [],
+        'userstories/attachments': [{ id: 8, project: 7, object_id: 11, name: 'seal.txt' }],
+        'tasks/attachments': [],
+        'userstories/attachments/8': { id: 8, url: '/taiga/media/seal.txt?token=sync-fixture' },
         userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details' }],
         tasks: [{ id: 12, ref: 2, project: 7, subject: 'Taiga child', description: '', user_story: taigaTaskParent }],
         issues: [],
@@ -3032,6 +3039,7 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const subtasks = page.locator('.js-toggle-sync-field[data-field="subtasks"]');
   if (await subtasks.locator('.is-checked').count() === 0) await subtasks.click();
   await page.locator('.js-toggle-sync-field[data-field="comments"]').click();
+  await page.locator('.js-toggle-sync-field[data-field="attachments"]').click();
   await page.locator('.js-list-sync-save').click();
   await expect.poll(() => db.findOne('lists', { _id: listId })?.syncSource?.projectKey).toBe('7');
   expect(JSON.stringify(db.findOne('lists', { _id: listId }))).not.toContain('taiga-fixture');
@@ -3044,6 +3052,8 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const comments = () => db.find('card_comments', { cardId: story._id });
   expect(comments().map(comment => comment.text)).toEqual(['Ann: Synced Taiga note']);
   const commentId = comments()[0]._id;
+  const attachments = () => db.find('attachments', { 'meta.cardId': story._id });
+  expect(attachments()).toMatchObject([{ name: 'seal.txt', meta: { syncUrl: 'userstories/attachments/8' } }]);
   taigaHistory[0].comment = 'Edited Taiga note';
 
   taigaStoryTitle = 'Revised Taiga story';
@@ -3055,4 +3065,5 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   taigaHistory[0].delete_comment_date = '2026-11-30T14:00:00Z';
   await call(page, 'syncListNow', listId);
   expect(comments()).toEqual([]);
+  expect(attachments()).toHaveLength(1);
 });

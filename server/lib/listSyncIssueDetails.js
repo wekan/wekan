@@ -13,7 +13,7 @@ import CardComments from '/models/cardComments';
 const { LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import Cards from '/models/cards';
 import Attachments from '/models/attachments';
-import { fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
+import { downloadImportAttachment, fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
 
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
@@ -44,12 +44,13 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
-  if (!commentsOnly && !fullDetails && !selectedLabels) return counts;
+  const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
+  if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
@@ -76,7 +77,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
-  const files = !fullDetails ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
+  const files = !fullDetails && !taigaAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
     { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
@@ -225,23 +226,33 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
       });
     }
-    for (const file of fullDetails ? plan.files : []) {
+    const existingPaths = new Set(taigaAttachments ? files.filter(file => file.meta?.cardId === card._id)
+      .map(file => file.meta.syncUrl) : []);
+    const pendingFiles = taigaAttachments
+      ? (task.attachments || []).filter(file => !existingPaths.has(file.path))
+      : fullDetails ? plan.files : [];
+    for (const file of pendingFiles) {
       if (downloads >= MAX_DOWNLOADS_PER_RUN) break;
+      if (taigaAttachments && existingPaths.has(file.path)) continue;
       downloads += 1;
       try {
         // FollowBleed: every redirect hop is validated and DNS-pinned.
         // eslint-disable-next-line no-await-in-loop
-        const downloaded = await fetchImportedAttachment(file.url);
-        if (downloaded.blocked) { counts.failedFiles += 1; continue; }
+        const downloaded = taigaAttachments
+          ? await downloadImportAttachment('taiga', file, { url: source.url, token: credential.token })
+          : await fetchImportedAttachment(file.url);
+        if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length) { counts.failedFiles += 1; continue; }
         // writeAsync's after-upload hook checks the type and size and moves
         // the file to Admin Panel / Attachments / Default Storage.
         // eslint-disable-next-line no-await-in-loop
+        await assertCurrent();
         await Attachments.writeAsync(downloaded.buffer, {
           fileName: file.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: actorId,
-          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: file.url },
+          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: taigaAttachments ? file.path : file.url },
         }, true);
+        if (taigaAttachments) existingPaths.add(file.path);
         counts.files += 1;
       } catch (error) {
         counts.failedFiles += 1;

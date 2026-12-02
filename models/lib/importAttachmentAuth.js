@@ -48,6 +48,7 @@ const SOURCES = {
   gitlab: { url: true, username: false },
   linearapi: { url: false, username: false, origin: 'https://uploads.linear.app' },
   redmineapi: { url: true, username: false },
+  taiga: { url: true, username: false },
   slack: { url: false, username: false, origin: 'https://files.slack.com' },
 };
 
@@ -100,6 +101,7 @@ function attachmentSignIn(source, auth) {
     gitlab: () => ({ Authorization: `Bearer ${token}` }),
     linearapi: () => ({ Authorization: token }),
     redmineapi: () => ({ 'X-Redmine-API-Key': token }),
+    taiga: () => ({ Authorization: `Bearer ${token}` }),
     slack: () => ({ Authorization: `Bearer ${token}` }),
   }[source]();
   return { origin, base, headers };
@@ -134,10 +136,20 @@ function isLinearUpload(url) {
   return originOf(url) === SOURCES.linearapi.origin;
 }
 
+function taigaAttachmentPath(path) {
+  return typeof path === 'string' && /^(epics|userstories|tasks|issues)\/attachments\/[1-9]\d{0,15}$/.test(path);
+}
+
 function attachmentRequest(source, attachment, auth) {
   const signIn = attachmentSignIn(source, auth);
   const att = attachment || {};
   const withHeaders = url => (signIn && originOf(url) === signIn.origin ? { ...signIn.headers } : {});
+  if (source === 'taiga') {
+    if (!signIn) return { lost: 'not downloaded: give the Taiga address and access token' };
+    if (!taigaAttachmentPath(att.path)) return { lost: 'not downloaded: invalid Taiga attachment reference' };
+    const url = `${signIn.base.replace(/\/api\/v1$/, '')}/api/v1/${att.path}`;
+    return { url, headers: withHeaders(url), maxRedirects: 0, then: 'taiga' };
+  }
   if (source === 'linearapi') {
     if (!isLinearUpload(att.url)) return { lost: 'not downloaded: not a Linear upload' };
     if (!signIn) return { lost: 'not downloaded: give a Linear API key' };
@@ -197,4 +209,5 @@ module.exports = {
   attachmentSignIn,
   isLinearUpload,
   attachmentRequest,
+  taigaAttachmentPath,
 };

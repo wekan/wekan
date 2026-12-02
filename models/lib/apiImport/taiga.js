@@ -54,8 +54,25 @@ async function readComments(get, items) {
   }
 }
 
+async function readAttachments(get, items, projectId) {
+  const work = resourceNames.flatMap(resource => items[resource].map(item => ({ resource, item })));
+  let attachmentCount = 0;
+  for (let offset = 0; offset < work.length; offset += 8) {
+    await Promise.all(work.slice(offset, offset + 8).map(async ({ resource, item }) => {
+      const files = await get(`${resource}/attachments?project=${projectId}&object_id=${item.id}`);
+      if (!Array.isArray(files) || files.some(file => !isId(file?.id)
+          || String(file.project) !== projectId || String(file.object_id) !== String(item.id))) {
+        throw new Error('Invalid Taiga attachment list');
+      }
+      attachmentCount += files.length;
+      if (attachmentCount > MAX_TAIGA_ITEMS) throw new Error('Taiga attachment limit exceeded');
+      item.attachments = files.map(({ id, name }) => ({ path: `${resource}/attachments/${id}`, name }));
+    }));
+  }
+}
+
 export function fetchForSync(credentials, projectId, request, fields) {
-  return fetch(credentials, projectId, request, fields?.includes('comments') ? ['comments'] : ['title']);
+  return fetch(credentials, projectId, request, ['title', ...(fields || [])]);
 }
 
 export async function fetch(credentials, projectId, request, fields) {
@@ -73,7 +90,7 @@ export async function fetch(credentials, projectId, request, fields) {
     throw new Error('Invalid or oversized Taiga work item list');
   }
 
-  const items = Object.fromEntries(resourceNames.map((name, index) => [name, collections[index].map(item => ({ ...item, history: undefined }))]));
+  const items = Object.fromEntries(resourceNames.map((name, index) => [name, collections[index].map(item => ({ ...item, history: undefined, attachments: undefined }))]));
   const details = [];
   for (const resource of resourceNames) {
     const seenIds = new Set();
@@ -93,11 +110,12 @@ export async function fetch(credentials, projectId, request, fields) {
       if (!matches(detail) || String(detail.id) !== String(item.id) || String(detail.ref) !== String(item.ref)) {
         throw new Error('Unexpected Taiga work item');
       }
-      items[resource][index] = { ...item, ...detail, history: undefined };
+      items[resource][index] = { ...item, ...detail, history: undefined, attachments: undefined };
     }));
   }
 
   if (!fields?.length || fields.includes('comments')) await readComments(get, items);
+  if (!fields?.length || fields.includes('attachments')) await readAttachments(get, items, projectId);
 
   const statusFields = { userstories: 'us_statuses', tasks: 'task_statuses', issues: 'issue_statuses', epics: 'epic_statuses' };
   const names = Object.fromEntries(Object.entries(statusFields).map(([resource, key]) => [resource, nameById(project[key])]));
@@ -120,6 +138,7 @@ export async function fetch(credentials, projectId, request, fields) {
   const common = (item, resource) => ({
     ref: item.ref,
     ...(item.history ? { history: item.history } : {}),
+    ...(item.attachments ? { attachments: item.attachments } : {}),
     subject: item.subject,
     description: item.description,
     status: lookup(names[resource], item.status) || item.status_extra_info?.name,
