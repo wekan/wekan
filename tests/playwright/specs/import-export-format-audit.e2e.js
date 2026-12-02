@@ -3325,8 +3325,11 @@ test('Trello HTTP import enforces the Admin Panel import switch and rejects inva
     for (const contentType of ['application/json', 'application/zip']) {
       const board = {
         name: `Trello HTTP ${db.uniqueSuffix()}`,
-        lists: [{ id: 'list', name: 'Todo' }],
-        cards: [{ id: 'card', idList: 'list', name: 'Imported task' }],
+        prefs: { background: 'blue', permissionLevel: 'private' },
+        lists: [{ id: 'list', name: 'Todo', pos: 1, closed: false }],
+        cards: [{ id: 'card', idList: 'list', name: 'Imported task', pos: 1, closed: false,
+          desc: '', idLabels: [], idMembers: [], dateLastActivity: '2024-03-15T00:00:00.000Z' }],
+        labels: [], members: [], checklists: [], actions: [],
       };
       let data = { board };
       if (contentType === 'application/zip') {
@@ -3337,8 +3340,9 @@ test('Trello HTTP import enforces the Admin Panel import switch and rejects inva
       const response = await request.post('/import-trello', {
         headers: { Authorization: `Bearer ${adminUser.token}`, 'Content-Type': contentType }, data,
       });
-      expect(response.status()).toBe(200);
-      const { boardIds } = await response.json();
+      const result = await response.json();
+      expect(response.status(), `${contentType}: ${result.error || ''}`).toBe(200);
+      const { boardIds } = result;
       importedIds.push(...boardIds);
       expect(boardIds).toHaveLength(1);
       expect(db.findOne('boards', { _id: boardIds[0] }).title).toBe(board.name);
