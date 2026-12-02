@@ -107,7 +107,7 @@ Completed import, export and sync changes are recorded in the
   supported scoped workbooks, mail, notes, provider JSON downloads and
   Markdown, Obsidian Kanban, Org mode, todo.txt, OPML, Leo, Taiga, Asana and
   Zenkit, CSV, TSV, Taskwarrior JSON and GitHub, GitLab, Gitea and Forgejo
-  issue JSON imports still need to use that catalog.
+  issue JSON imports and WeKan Excel imports still need to use that catalog.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
