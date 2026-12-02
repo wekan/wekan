@@ -130,6 +130,10 @@
   "overrides": {
     "cross-spawn": "^7.1.0",
     "engine.io": "^6.6.12",
+    "socket.io-adapter": {
+      "ws": "^8.23.0"
+    },
+    "terser": "^5.51.3",
     "sourcemap-codec": "npm:@jridgewell/sourcemap-codec@^1.4.15",
     "elliptic": "^6.6.1",
     "archiver-utils": {
