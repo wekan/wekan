@@ -132,7 +132,9 @@ title, view settings, list or swimlane, or when deleting a board
 label. A stale revision cannot overwrite a concurrent edit. The
 Python CLI fetches revisions for its board-title and list commands.
 The same update adds board list-width settings and lets REST clients
-share a list across swimlanes.
+share a list across swimlanes. The Python CLI accepts a swimlane when
+creating a list and can change or clear an existing list's swimlane.
+[Issue #6974](https://github.com/wekan/wekan/issues/6974).
 
 </details>
 

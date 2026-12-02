@@ -438,6 +438,24 @@ revision before card edits and reports a conflict without retrying.
 [Card revision implementation](https://github.com/wekan/wekan/commit/6969bc2d8f1f3fe1515134d3e63d185ef7ded509)
 and [board, list and swimlane revision implementation](https://github.com/wekan/wekan/commit/d140a378136d0ac01e1ed88b197e9ca91b798466).
 
+## Share a list across swimlanes
+
+On `POST /api/boards/:boardId/lists`, omit `swimlaneId` to use the board's
+default swimlane. On both create and update, send `swimlaneId: ""` or
+`swimlaneId: null` to share the list across swimlanes. A non-empty ID
+must name an active swimlane on the same board. Binding an existing
+list to one swimlane also moves its cards there. Sharing a list keeps
+its cards in their current swimlanes.
+
+```bash
+python3 api.py createlist BOARDID 'Shared tasks' ''
+python3 api.py editlistswimlane BOARDID LISTID ''
+python3 api.py editlistswimlane BOARDID LISTID SWIMLANEID
+```
+
+The Python CLI fetches the list's current revision for each
+`editlistswimlane` command.
+
 ## Get the Board View settings
 | URL | Requires Auth (board access) | HTTP Method |
 | :--- | :--- | :--- |

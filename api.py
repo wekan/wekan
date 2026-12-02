@@ -29,8 +29,9 @@ If *nix:  chmod +x api.py => ./api.py users
     python3 api.py swimlanes BOARDID    # Swimlanes of BOARDID
     python3 api.py lists BOARDID        # Lists of BOARDID
     python3 api.py list BOARDID LISTID  # Info of LISTID
-    python3 api.py createlist BOARDID LISTTITLE # Create list
+    python3 api.py createlist BOARDID LISTTITLE [SWIMLANEID] # Omit for default swimlane or pass '' to share across swimlanes
     python3 api.py editlist BOARDID LISTID NEWLISTTITLE # Edit list title
+    python3 api.py editlistswimlane BOARDID LISTID SWIMLANEID # Pass '' to share across swimlanes
     python3 api.py editlistcolor BOARDID LISTID COLOR (Color available: `white`, `green`, `yellow`, `orange`, `red`, `purple`, `blue`, `sky`, `lime`, `pink`, `black`, `silver`, `peachpuff`, `crimson`, `plum`, `darkgreen`, `slateblue`, `magenta`, `gold`, `navy`, `gray`, `saddlebrown`, `paleturquoise`, `mistyrose`, `indigo`) # Edit list color
     python3 api.py addcard AUTHORID BOARDID SWIMLANEID LISTID CARDTITLE CARDDESCRIPTION
     python3 api.py editcard BOARDID LISTID CARDID NEWCARDTITLE NEWCARDDESCRIPTION
@@ -231,6 +232,11 @@ There is no lists, so create a list:
 python3 api.py createlist dYZ 'Test'
 
 {"_id":"7Kp"}
+
+# Create a shared list, share an existing list, or bind it to a swimlane:
+python3 api.py createlist dYZ 'Shared tasks' ''
+python3 api.py editlistswimlane dYZ 7Kp ''
+python3 api.py editlistswimlane dYZ 7Kp Jiv
 
 #  python3 api.py addcard AUTHORID BOARDID SWIMLANEID LISTID CARDTITLE CARDDESCRIPTION
 
@@ -471,6 +477,13 @@ if arguments >= 4:
         print(data2)
         # ------- EDIT LIST END -----------
 
+    if sys.argv[1] == 'editlistswimlane':
+        boardid, listid, swimlaneid = sys.argv[2:5]
+        url = wekanurl + apiboards + boardid + s + l + s + listid
+        headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
+        response = put_with_revision(url, url, headers, json={'swimlaneId': swimlaneid})
+        print(response.text)
+
     if sys.argv[1] == 'editlistcolor':
 
         # ------- EDIT LIST COLOR START -----------
@@ -608,6 +621,22 @@ if arguments >= 4:
         print("Checklist Info:")
         print(checklist_info)
 
+if arguments in (3, 4) and sys.argv[1] == 'createlist':
+
+    # ------- CREATE LIST START -----------
+    boardid = sys.argv[2]
+    listtitle = sys.argv[3]
+    list = wekanurl + apiboards + boardid + s + l
+    headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
+    post_data = {'title': '{}'.format(listtitle)}
+    if arguments >= 4:
+        post_data['swimlaneId'] = sys.argv[4]
+    body = requests.post(list, json=post_data, headers=headers)
+    body.raise_for_status()
+    print("=== CREATE LIST ===\n")
+    print(body.text)
+    # ------- CREATE LIST END -----------
+
 if arguments == 3:
 
     if sys.argv[1] == 'editboardtitle':
@@ -657,19 +686,6 @@ if arguments == 3:
             print(body.text)
 
         # ------- COPY BOARD END -----------
-
-    if sys.argv[1] == 'createlist':
-
-        # ------- CREATE LIST START -----------
-        boardid = sys.argv[2]
-        listtitle = sys.argv[3]
-        list = wekanurl + apiboards + boardid + s + l
-        headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
-        post_data = {'title': '{}'.format(listtitle)}
-        body = requests.post(list, data=post_data, headers=headers)
-        print("=== CREATE LIST ===\n")
-        print(body.text)
-        # ------- CREATE LIST END -----------
 
     if sys.argv[1] == 'list':
 

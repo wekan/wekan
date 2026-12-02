@@ -96,3 +96,50 @@ test('card REST edits apply all supplied fields under one revision', async ({ re
   expect((await request.post(fieldUrl, { headers: fieldHeaders, data: { value: 'Stale' } })).status()).toBe(412);
   expect(db.findOne('cards', { _id: card._id }).customFields).toEqual([{ _id: fieldId, value: 'New' }]);
 });
+
+test('#6974: share REST-created lists or bind them to an active swimlane', async ({ request, user, board }) => {
+  const boardUrl = '/api/boards/' + board.boardId;
+  const listsUrl = boardUrl + '/lists';
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const create = data => request.post(listsUrl, { headers: auth, data });
+  for (const [title, options, expected] of [
+    ['Default lane', {}, board.swimlaneId],
+    ['Shared empty', { swimlaneId: '' }, ''],
+    ['Shared null', { swimlaneId: null }, ''],
+  ]) {
+    const created = await create({ title, ...options });
+    expect(created.status()).toBe(200);
+    const { _id } = await created.json();
+    const list = await (await request.get(listsUrl + '/' + _id, { headers: auth })).json();
+    expect(list.swimlaneId ?? '').toBe(expected);
+  }
+
+  expect((await create({ title: 'Invalid lane', swimlaneId: 'missing-lane' })).status()).toBe(400);
+
+  const otherLane = await request.post(boardUrl + '/swimlanes', {
+    headers: auth, data: { title: 'Destination' },
+  });
+  expect(otherLane.status()).toBe(200);
+  const { _id: destination } = await otherLane.json();
+  const url = listsUrl + '/' + board.listIds[0];
+  const initial = await request.get(url, { headers: auth });
+  const firstHeaders = { ...auth, 'If-Match': initial.headers().etag };
+  expect((await request.put(url, {
+    headers: firstHeaders, data: { swimlaneId: 'missing-lane' },
+  })).status()).toBe(400);
+  for (const swimlaneId of ['', null]) {
+    const current = await request.get(url, { headers: auth });
+    const moved = await request.put(url, {
+      headers: { ...auth, 'If-Match': current.headers().etag }, data: { swimlaneId: destination },
+    });
+    expect(moved.status()).toBe(200);
+    expect(db.findOne('cards', { listId: board.listIds[0] }).swimlaneId).toBe(destination);
+    const bound = await request.get(url, { headers: auth });
+    const shared = await request.put(url, {
+      headers: { ...auth, 'If-Match': bound.headers().etag }, data: { swimlaneId },
+    });
+    expect(shared.status()).toBe(200);
+    expect((await (await request.get(url, { headers: auth })).json()).swimlaneId ?? '').toBe('');
+    expect(db.findOne('cards', { listId: board.listIds[0] }).swimlaneId).toBe(destination);
+  }
+});

@@ -923,7 +923,7 @@ async function restListSwimlane(body, boardId) {
   if (typeof swimlaneId === 'string' && await ReactiveCache.getSwimlane({ _id: swimlaneId, boardId, archived: false })) {
     return swimlaneId;
   }
-  throw new Meteor.Error(400, 'swimlaneId must identify an active swimlane on this board');
+  throw Object.assign(new Error('swimlaneId must identify an active swimlane on this board'), { statusCode: 400 });
 }
 
 WebApp.handlers.post('/api/boards/:boardId/lists', async function(req, res) {
