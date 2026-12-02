@@ -521,7 +521,7 @@ test('Notion keeps a valid checkpoint when an earlier page consumes the next run
 });
 
 test('Notion can assemble a page beyond the per-run download budget over two syncs', async () => {
-  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const first = '00aa1234-1234-1234-1234-123456789ab3';
   const second = '00aa1234-1234-1234-1234-123456789ab4';
   const marker = value => `<unknown url="https://www.notion.so/${value}"/>`;
@@ -541,6 +541,11 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
   assert.equal(complete.pages[0].body.length, 4608 * 1024 + 1);
   assert.equal(complete.pages[0].bodyOmitted, undefined);
   assert.equal(complete.bodyCheckpoint, undefined);
+
+  const imported = await fetch(credentials, id, request, ['description'], { importBodyAfter: '' });
+  assert.equal(imported.pages[0].body.length, 4608 * 1024 + 1);
+  assert.equal(imported.pages[0].bodyOmitted, undefined);
+  assert.equal(imported.nextImportBodyAfter, null);
 });
 
 test('Notion one-time import can advance the body cursor and retain unchanged earlier pages', async () => {

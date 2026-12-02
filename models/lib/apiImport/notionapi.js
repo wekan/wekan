@@ -166,6 +166,7 @@ async function readPageBodies(get, pages, after, resume, forSync) {
   const maxPageBytes = MAX_PAGE_BYTES;
   let total = 0;
   let received = 0;
+  let downloadBudget = MAX_BODY_BYTES;
   let requests = 0;
   let nextRequestAt = 0;
   let rateLimited = false;
@@ -187,7 +188,7 @@ async function readPageBodies(get, pages, after, resume, forSync) {
   const getMarkdown = async id => {
     if (cachedBlocks.has(id)) return cachedBlocks.get(id);
     if (rateLimited) throw Object.assign(new Error('Notion page body rate-limited'), { status: 429 });
-    if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
+    if (requests >= MAX_BODY_PAGES || received >= downloadBudget) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
     const wait = nextRequestAt - Date.now();
@@ -208,7 +209,7 @@ async function readPageBodies(get, pages, after, resume, forSync) {
     const resultBytes = Buffer.byteLength(result.markdown);
     const singleRoot = requests === 1 && cachedBlocks.size === 0;
     received += resultBytes;
-    if (resultBytes > maxPageBytes || (received > MAX_BODY_BYTES && !singleRoot)) {
+    if (resultBytes > maxPageBytes || (received > downloadBudget && !singleRoot)) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
     if (after !== undefined) cachedBlocks.set(id, {
@@ -232,6 +233,7 @@ async function readPageBodies(get, pages, after, resume, forSync) {
     if (saved && checkpoint === saved) checkpoint = undefined;
     cachedBlocks = new Map(saved?.blocks || []);
     const startedWithFullBudget = requests === 0;
+    downloadBudget = !forSync && startedWithFullBudget ? maxPageBytes : MAX_BODY_BYTES;
     try {
       const result = await recoverPageMarkdown(getMarkdown, page.id, maxPageBytes);
       // Keep the cursor before a deferred page so its next attempt starts with a full budget.
