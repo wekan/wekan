@@ -397,6 +397,27 @@ view), the two defaults resolved (missing or unknown reads as
 dropped, missing views appended in default order). `keys` lists the known
 view keys.
 
+## Call any REST route from api.py
+
+Use `python3 api.py request METHOD /PATH` for routes with or without a
+dedicated CLI command. Set `WEKAN_URL` and `WEKAN_API_TOKEN` to use an
+existing token. The command can also sign in using the configured
+credentials or the `WEKAN_USERNAME` and `WEKAN_PASSWORD` environment
+variables. Use `--no-auth` for public routes.
+
+```bash
+python3 api.py request GET '/api/boards/BOARDID/lists' --show-headers
+python3 api.py request PUT '/api/boards/BOARDID/lists/LISTID' \
+  --revision-from '/api/boards/BOARDID/lists/LISTID' \
+  --json '{"swimlaneId":null}'
+python3 api.py request GET '/api/boards/BOARDID/export' -o board.json
+```
+
+Use `--json-file` for JSON input, `--data-file` for raw uploads,
+`--form` and `--file` for form or multipart requests, and `-H` for
+custom headers. Run `python3 api.py request --help` for all options.
+HTTP errors return a nonzero exit status and write the response to stderr.
+
 ## Revisions for REST writes
 
 A board, list, swimlane, or Board View settings response includes a

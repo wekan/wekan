@@ -18,6 +18,8 @@ syntax = """=== Wekan API Python CLI: Shows IDs for addcard ===
 # AUTHORID is USERID that writes card or custom field.
 If *nix:  chmod +x api.py => ./api.py users
   Syntax:
+    python3 api.py request METHOD /PATH [OPTIONS] # Call any WeKan HTTP API route
+    python3 api.py request --help                  # Request options
         User API:
     python3 api.py user                 # Current user and list of current user boards
         python3 api.py users                # All users
@@ -170,6 +172,122 @@ def put_with_revision(url, resource_url, headers, **options):
     return request_with_revision('PUT', url, resource_url, headers, **options)
 
 
+def run_api_request(argv, default_url, default_username, default_password):
+    import argparse
+    import os
+    from contextlib import ExitStack
+    from urllib.parse import urlsplit
+
+    parser = argparse.ArgumentParser(prog='api.py request')
+    parser.add_argument('method', help='HTTP method, such as GET, POST, PUT, PATCH or DELETE')
+    parser.add_argument('path', help='Path on the WeKan server, including any query string')
+    parser.add_argument('--url', default=os.environ.get('WEKAN_URL', default_url), help='WeKan base URL')
+    parser.add_argument('--no-auth', action='store_true', help='Skip automatic authentication')
+    parser.add_argument('-H', '--header', action='append', default=[], metavar='NAME: VALUE')
+    parser.add_argument('--revision-from', metavar='PATH', help='Read an ETag from this path and send it as If-Match')
+    body = parser.add_mutually_exclusive_group()
+    body.add_argument('--json', metavar='JSON')
+    body.add_argument('--json-file', metavar='PATH', help='Send a JSON file, or - for stdin')
+    body.add_argument('--data-file', metavar='PATH', help='Send raw bytes from a file, or - for stdin')
+    parser.add_argument('--form', action='append', default=[], metavar='NAME=VALUE')
+    parser.add_argument('--file', action='append', default=[], metavar='NAME=PATH', help='Upload a multipart file')
+    parser.add_argument('-o', '--output', metavar='PATH', help='Save the successful response body to a file')
+    parser.add_argument('--show-headers', action='store_true', help='Print response status and headers to stderr')
+    args = parser.parse_args(argv)
+
+    base = args.url.rstrip('/')
+    origin = urlsplit(base)
+    if origin.scheme not in ('http', 'https') or not origin.hostname or origin.username is not None or origin.query or origin.fragment:
+        parser.error('WeKan URL must be an HTTP(S) base URL without credentials, a query, or a fragment')
+
+    def endpoint(path):
+        if not path.startswith('/') or path.startswith('//') or '\\' in path or '#' in path or any(ord(c) < 32 for c in path):
+            parser.error('paths must start with one slash and point to the WeKan server')
+        return base + path
+
+    url = endpoint(args.path)
+    revision_url = endpoint(args.revision_from) if args.revision_from else None
+    headers = requests.structures.CaseInsensitiveDict()
+    for header in args.header:
+        name, separator, value = header.partition(':')
+        if not separator or not name.strip():
+            parser.error('--header requires NAME: VALUE')
+        headers[name.strip()] = value.strip()
+    if revision_url and 'If-Match' in headers:
+        parser.error('use either --revision-from or an explicit If-Match header')
+    if (args.form or args.file) and any(value is not None for value in (args.json, args.json_file, args.data_file)):
+        parser.error('form and file uploads cannot be combined with a JSON or raw body')
+
+    def fields(items):
+        result = []
+        for item in items:
+            key, separator, value = item.partition('=')
+            if not key or not separator:
+                parser.error('form fields and file parts require NAME=VALUE')
+            result.append((key, value))
+        return result
+
+    try:
+        with ExitStack() as stack:
+            session = stack.enter_context(requests.Session())
+            form = fields(args.form)
+            files = [(name, stack.enter_context(open(path, 'rb'))) for name, path in fields(args.file)]
+            options = {}
+            if args.json is not None:
+                options['data'] = json.dumps(json.loads(args.json)).encode('utf-8')
+                headers.setdefault('Content-Type', 'application/json')
+            elif args.json_file is not None:
+                source = sys.stdin if args.json_file == '-' else stack.enter_context(open(args.json_file, encoding='utf-8'))
+                options['data'] = json.dumps(json.load(source)).encode('utf-8')
+                headers.setdefault('Content-Type', 'application/json')
+            elif args.data_file is not None:
+                options['data'] = sys.stdin.buffer if args.data_file == '-' else stack.enter_context(open(args.data_file, 'rb'))
+            elif form or files:
+                options.update(data=form, files=files)
+
+            if 'Authorization' not in headers and not args.no_auth:
+                token = os.environ.get('WEKAN_API_TOKEN')
+                if not token:
+                    with session.post(base + '/users/login', json={
+                        'username': os.environ.get('WEKAN_USERNAME', default_username),
+                        'password': os.environ.get('WEKAN_PASSWORD', default_password),
+                    }, allow_redirects=False, timeout=30) as login:
+                        if not 200 <= login.status_code < 300:
+                            raise ValueError(f'WeKan login failed with HTTP {login.status_code}')
+                        token = login.json().get('token')
+                        if not token:
+                            raise ValueError('WeKan login did not return a token')
+                headers['Authorization'] = 'Bearer ' + token
+
+            if revision_url:
+                revision_headers = {name: value for name, value in headers.items()
+                                    if name.lower() not in ('content-type', 'content-length')}
+                with session.get(revision_url, headers=revision_headers, allow_redirects=False, timeout=30) as current:
+                    if not 200 <= current.status_code < 300:
+                        raise ValueError(f'Revision read failed with HTTP {current.status_code}')
+                    if 'ETag' not in current.headers:
+                        raise ValueError('The revision response did not include an ETag')
+                    headers['If-Match'] = current.headers['ETag']
+
+            with session.request(args.method.upper(), url, headers=headers, stream=True,
+                                 allow_redirects=False, timeout=30, **options) as response:
+                if args.show_headers:
+                    print(f'HTTP {response.status_code}', file=sys.stderr)
+                    for name, value in response.headers.items():
+                        print(f'{name}: {value}', file=sys.stderr)
+                successful = 200 <= response.status_code < 300
+                target = stack.enter_context(open(args.output, 'wb')) if successful and args.output else sys.stdout.buffer
+                if not successful:
+                    print(f'WeKan request returned HTTP {response.status_code}', file=sys.stderr)
+                    target = sys.stderr.buffer
+                for chunk in response.iter_content(chunk_size=65536):
+                    target.write(chunk)
+                return 0 if successful else 1
+    except (OSError, ValueError, requests.RequestException) as error:
+        print(f'WeKan request failed: {error}', file=sys.stderr)
+        return 1
+
+
 if arguments == 0:
     print(syntax)
     sys.exit()
@@ -190,6 +308,9 @@ username = 'testtest'
 password = 'testtest'
 
 wekanurl = 'http://localhost:4000/'
+
+if sys.argv[1] == 'request':
+    sys.exit(run_api_request(sys.argv[2:], wekanurl, username, password))
 
 # ------- SETTINGS END -------------
 
