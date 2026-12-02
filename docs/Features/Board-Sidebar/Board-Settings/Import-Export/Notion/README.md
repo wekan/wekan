@@ -41,6 +41,10 @@ To create several boards at once, select multiple data sources and click
 **Import many boards**. Each board fetches up to eight batches of page
 contents and reports any missing content through its import report.
 
+When importing into an existing board, choose **Notion (API)** in the
+destination's import menu. WeKan fetches up to eight batches of page contents
+before creating cards.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
