@@ -365,7 +365,8 @@ test('OpenProject relations survive export and import with their types and direc
 
 test('OpenProject milestone dates and target versions survive import and JSON export', async ({ request, user }) => {
   const source = { _embedded: { elements: [
-    { id: 1, subject: 'Scheduled milestone', date: '2028-02-29' },
+    { id: 1, subject: 'Scheduled milestone', date: '2028-02-29',
+      _links: { version: { title: 'Spring' } } },
     { id: 2, subject: 'Unscheduled milestone', date: null },
     { id: 3, subject: 'Ordinary work', dueDate: '2028-03-01', _links: {
       observedInVersions: [{ href: '/api/v3/versions/2', title: 'Preview' }], targetVersions: [
@@ -396,6 +397,8 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
     expect(rows['Ordinary work'].date).toBeUndefined();
     expect(rows['Ordinary work'].dueDate).toBe('2028-03-01T00:00:00.000Z');
     expect(rows['Ordinary work']._links.targetVersions.map(link => link.title)).toEqual(['Spring', 'Summer']);
+    expect(rows['Scheduled milestone']._links.targetVersions).toEqual([rows['Ordinary work']._links.targetVersions[0]]);
+    expect(db.find('scrumReleases', { boardId }).map(release => release.name).sort()).toEqual(['Spring', 'Summer']);
     expect(rows['Ordinary work']._links.observedInVersions).toEqual([{ title: 'Preview' }]);
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });

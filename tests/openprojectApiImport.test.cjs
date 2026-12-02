@@ -911,3 +911,20 @@ test('OpenProject source status and WeKan list name survive a JSON round trip in
   assert.equal(parse({ ...legacy, _links: { status: { title: 'Done' } } }).custom_fields['OpenProject work package status'], 'Done');
   assert.equal(parse({ ...legacy, _links: { status: { href: null } } }).custom_fields['OpenProject work package status'], undefined);
 });
+
+test('OpenProject resolves title-only planning links against unique embedded records', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const elements = [{ id: 1, _links: { version: { title: 'Release' }, sprint: { title: 'Sprint' } } }];
+  const version = { id: 4, name: 'Release', status: 'open', endDate: '2028-03-01' };
+  const sprints = [{ id: 5, name: 'Sprint', startDate: '2028-02-01' }];
+  const parse = versions => parseOpenProject({ _embedded: { elements, versions, sprints } }).scrumTransfer;
+  const resolved = parse([version]);
+  assert.equal(resolved.releases.length, 1);
+  assert.equal(resolved.sprints.length, 1);
+  assert.equal(resolved.cards[0].scrum.releaseId, resolved.releases[0]._id);
+  assert.equal(resolved.cards[0].scrum.sprintId, resolved.sprints[0]._id);
+  const ambiguous = parse([version, { ...version, id: 6 }]);
+  assert.equal(ambiguous.releases.length, 3);
+  assert.equal(ambiguous.cards[0].scrum.releaseId, ambiguous.releases[0]._id);
+  assert.equal(ambiguous.releases[0].plannedEnd, undefined);
+});
