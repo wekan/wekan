@@ -323,6 +323,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1a1e3add866fbed054467f2b01af643b1a32d804">Record the actual size of streamed attachments</a>. Thanks to xet7.</summary>
+
+Downloads return the complete file even when an import's metadata declares a
+different attachment size from the bytes written to storage.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1ad0f6b1ecfaa822a731ddbed601430446fa049a">Match Trello ZIP attachments by ID before filename</a>. Thanks to xet7.</summary>
 
 Trello ZIP imports attach the right bytes to each card when files share a name
