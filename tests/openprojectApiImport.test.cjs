@@ -897,4 +897,10 @@ test('OpenProject source status and WeKan list name survive a JSON round trip in
   assert.deepEqual(output._embedded.elements[0]._links.status, { title: 'In progress' });
   assert.equal(parseOpenProject(output).tasks[0].column_name, 'This week');
   assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject work package status'], 'In progress');
+  const legacy = { id: 12, subject: 'Task', status: 'Ready' };
+  const parse = row => parseOpenProject({ _embedded: { elements: [row] } }).tasks[0];
+  assert.equal(parse(legacy).column_name, 'Ready');
+  assert.equal(parse(legacy).custom_fields['OpenProject work package status'], 'Ready');
+  assert.equal(parse({ ...legacy, _links: { status: { title: 'Done' } } }).custom_fields['OpenProject work package status'], 'Done');
+  assert.equal(parse({ ...legacy, _links: { status: { href: null } } }).custom_fields['OpenProject work package status'], undefined);
 });

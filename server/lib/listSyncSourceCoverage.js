@@ -39,6 +39,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       wekanListName: mapped('column_name'),
+      status: Object.hasOwn(issue._links || {}, 'status') ? unusedFallback : linkedText.status,
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped(timeMappings.createdAt ? 'createdAt' : 'date_creation'),

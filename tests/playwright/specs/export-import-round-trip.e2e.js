@@ -189,6 +189,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       budget: { href: '/api/v3/budgets/7', title: 'Operating budget' },
       project: { href: '/api/v3/projects/12', title: 'Delivery' },
     },
+    status: 'In progress',
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
@@ -201,6 +202,7 @@ test('OpenProject work package values survive import and export', async ({ reque
   expect(imported.status()).toBe(200);
   const { _id: boardId } = await imported.json();
   expect(boardId).toBeTruthy();
+  let reimportedBoardId;
   try {
     const card = db.findOne('cards', { boardId, title: source.subject });
     const fields = db.find('customFields', { boardIds: boardId });
@@ -212,6 +214,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       'OpenProject last updated': source.updatedAt,
       'OpenProject budget name': 'Operating budget',
       'OpenProject workspace name': 'Delivery',
+      'OpenProject work package status': 'In progress',
       'OpenProject manual scheduling': false, 'OpenProject allow non-working days': true,
       'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
@@ -221,9 +224,12 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(values['Derived start date']).toBe('2028-02-29T00:00:00.000Z');
     expect(values['Derived due date']).toBe('2028-03-02T00:00:00.000Z');
     db.updateOne('cards', { _id: card._id }, { $set: { modifiedAt: new Date('2029-01-01T00:00:00Z') } });
+    expect(db.findOne('lists', { _id: card.listId }).title).toBe('In progress');
+    db.updateOne('lists', { _id: card.listId }, { $set: { title: 'This week' } });
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
-    const { _links, _embedded: { elements } } = await exported.json();
+    const document = await exported.json();
+    const { _links, _embedded: { elements } } = document;
     expect(_links.self.title).toBe('Combined work');
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
@@ -234,6 +240,16 @@ test('OpenProject work package values survive import and export', async ({ reque
     });
     expect(elements[0]._links.budget).toEqual({ title: 'Operating budget' });
     expect(elements[0]._links.project).toEqual({ title: 'Delivery' });
+    expect(elements[0]._links.status).toEqual({ title: 'In progress' });
+    const reimported = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board: document, membersMode: 'me' },
+    });
+    expect(reimported.status()).toBe(200);
+    reimportedBoardId = (await reimported.json())._id;
+    const restored = db.findOne('cards', { boardId: reimportedBoardId, title: source.subject });
+    const status = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject work package status' });
+    expect(db.findOne('lists', { _id: restored.listId }).title).toBe('This week');
+    expect(restored.customFields).toContainEqual({ _id: status._id, value: 'In progress' });
     const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
     expect(datesOnly.status()).toBe(200);
     const dates = (await datesOnly.json())._embedded.elements[0];
@@ -245,8 +261,9 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(custom).not.toHaveProperty('updatedAt');
     expect(custom._links.budget).toEqual({ title: 'Operating budget' });
   } finally {
-    db.deleteMany('customFields', { boardIds: boardId });
-    db.cleanup({ boardIds: [boardId] });
+    const boardIds = [boardId, reimportedBoardId].filter(Boolean);
+    db.deleteMany('customFields', { boardIds: { $in: boardIds } });
+    db.cleanup({ boardIds });
   }
 });
 

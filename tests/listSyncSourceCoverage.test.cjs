@@ -162,3 +162,15 @@ test('OpenProject linked text coverage distinguishes titled links, unavailable t
   const excluded = report('openproject', raw, [], null, { project: {} });
   assert.equal(row(excluded, path + 'project', 'excluded').count, 2);
 });
+
+test('OpenProject source coverage uses legacy status text only when the status link is absent', () => {
+  const raw = { _embedded: { elements: [
+    { id: 1, status: 'Private legacy status' },
+    { id: 2, status: 'Private duplicate', _links: { status: { title: 'Private linked status' } } },
+  ] } };
+  const result = report('openproject', raw, ['status'], null, { status: {} });
+  assert.equal(row(result, '/_embedded/elements/*/status', 'converted').count, 1);
+  assert.equal(row(result, '/_embedded/elements/*/status', 'fallback').count, 1);
+  assert.equal(row(result, '/_embedded/elements/*/_links/status', 'converted').count, 1);
+  assert.doesNotMatch(JSON.stringify(result), /Private/);
+});

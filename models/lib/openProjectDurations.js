@@ -79,7 +79,10 @@ function openProjectTextValue(workPackage, field) {
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   const link = workPackage?._links?.[field];
   if (link === null || link?.href === null) return null;
-  return typeof link?.title === 'string' ? link.title : undefined;
+  if (typeof link?.title === 'string') return link.title;
+  // Older exports store the status directly as text.
+  if (field === 'status' && link === undefined && typeof workPackage?.status === 'string') return workPackage.status;
+  return undefined;
 }
 
 const OPENPROJECT_MILESTONE_FIELD = 'OpenProject milestone';
