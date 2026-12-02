@@ -300,6 +300,11 @@ cell. Cloud preserves the start number of ordered lists, including zero.
 Inline Jira Cloud dates are displayed in UTC and retain their original
 timestamp when the description is synced back.
 [Jira ADF date node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/date/).
+
+Inline Jira Cloud statuses appear as labels. API export and List Sync
+write-back retain the label, original color and any local identifier.
+Custom hexadecimal colors use a neutral outline in WeKan.
+[Jira ADF status node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/status/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when
 conversion would lose formatting from an existing Jira description or a
