@@ -115,6 +115,17 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/54694983063f1a03bfb5e0731523b3db248d1088">Look up board member names through REST</a>. Thanks to rmb82 and xet7.</summary>
+
+GET /api/boards/:boardId/members returns member IDs, usernames, full
+names, initials, active status and board roles. The endpoint uses the
+standard board access check and excludes email addresses.
+
+[Issue #6977](https://github.com/wekan/wekan/issues/6977).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/77c2baca65f3255bafb44b47da362d8724ce480e">Show or hide the time and countdown on minicards</a>. Thanks to rmb82 and xet7.</summary>
 
 Board Settings / Date offers independent choices for the time and due
