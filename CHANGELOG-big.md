@@ -161,6 +161,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3601445fdc3612a3ee349a0de9fa987c8b6b28bd">Sync Notion completion checkboxes</a>. Thanks to xet7.</summary>
+
+Select Due complete to mirror a Notion Done, Complete or Completed checkbox. Unchecking the box clears the completion mark on the card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/8ba3c8b2c00486fc0817211782afef65b9c90ee4">Continue Notion Markdown sync across runs</a>. Thanks to xet7.</summary>
 
 When Notion List Sync reaches its Markdown request or size budget, the next run continues with the remaining pages. The full page list still drives card reconciliation.
