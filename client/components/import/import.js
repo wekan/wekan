@@ -1630,10 +1630,11 @@ Template.apiImportFetch.events({
     }
     const key = JSON.stringify([Meteor.userId(), id, fields]);
     try {
-      let progress = tpl.notionImportProgress?.key === key
-        ? tpl.notionImportProgress : await restoreNotionImportProgress(key, credentials.token);
+      const remembered = tpl.notionImportProgress;
+      let progress = remembered?.key === key && remembered.token === credentials.token
+        ? remembered.progress : await restoreNotionImportProgress(key, credentials.token);
       if (tpl.view.isDestroyed) return;
-      progress ||= { key, cursor: '', document: null };
+      progress ||= { cursor: '', document: null };
       for (let batch = 0; batch < 8; batch += 1) {
         const response = await Meteor.applyAsync('apiImportFetch',
           [service, credentials, id, fields, progress.cursor], { noRetry: true });
@@ -1647,13 +1648,14 @@ Template.apiImportFetch.events({
           applyFetchedDocument(null, document);
           return;
         }
-        tpl.notionImportProgress = { key, document, cursor };
-        await saveNotionImportProgress(key, credentials.token, tpl.notionImportProgress);
+        const checkpoint = { document, cursor };
+        tpl.notionImportProgress = { key, token: credentials.token, progress: checkpoint };
+        await saveNotionImportProgress(key, credentials.token, checkpoint);
         if (tpl.view.isDestroyed) return;
         if (cursor === progress.cursor) break;
-        progress = tpl.notionImportProgress;
+        progress = checkpoint;
       }
-      applyFetchedDocument(null, tpl.notionImportProgress.document);
+      applyFetchedDocument(null, tpl.notionImportProgress.progress.document);
     } catch (error) {
       if (!tpl.view.isDestroyed) applyFetchedDocument(error);
     }

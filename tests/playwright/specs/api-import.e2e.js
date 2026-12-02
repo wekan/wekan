@@ -1013,6 +1013,18 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
   expect(stored).toContain('contents');
   expect(stored.length).toBeLessThan(1024 * 1024);
   expect(stored).not.toMatch(/Private first body|fixture-secret/);
+  await page.evaluate(() => {
+    const apply = Meteor.applyAsync;
+    Meteor.applyAsync = function (method, args, ...rest) {
+      if (method !== 'apiImportFetch') return apply.call(this, method, args, ...rest);
+      if (args[4] !== '') throw new Error('Wrong token reused the previous cursor');
+      throw new Error('Fresh fetch with a different token');
+    };
+  });
+  await page.locator('#api-import-token').fill('other-token');
+  await page.locator('.js-api-import-fetch').click();
+  await expect(page.locator('.js-api-import-message')).toContainText('Fresh fetch with a different token');
+  expect(await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'))).toBe(stored);
   await page.reload();
   await expect(page.locator('#api-import-token')).toBeVisible();
   await fetch(true);
