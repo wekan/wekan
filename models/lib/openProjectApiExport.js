@@ -7,7 +7,7 @@ import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 
-const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = openProjectDurations;
+const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
 
 const linkedFields = {
   type: /^\/api\/v3\/types\/[1-9]\d*$/,
@@ -18,6 +18,7 @@ const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
   { remote: 'storyPoints', name: STORY_POINTS_FIELD, type: 'number' },
+  { remote: 'milestone', name: OPENPROJECT_MILESTONE_FIELD, type: 'checkbox' },
   { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
@@ -79,6 +80,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       // Let the destination derive duration when both calendar dates are supplied.
       if (!(startDate && dueDate) && OPENPROJECT_TEXT_FIELDS.duration.valid(value)) payload[remote] = value;
       else skipped += 1;
+    } else if (remote === 'milestone') {
+      if (value === true) payload.milestone = true;
+      else if (value !== false) skipped += 1;
     } else if (remote === 'scheduleManually' && value === false) {
       automatic = true;
     } else if (remote === 'ignoreNonWorkingDays' || remote === 'scheduleManually') {
@@ -284,18 +288,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
     if (assigneeName === '') skipped += 1;
-    const { type, ...otherWork } = work.payload;
+    const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
     if (assigneeName) workKeys.push('assignee');
-    if (type !== undefined || workKeys.length) {
+    if (type !== undefined || milestone || workKeys.length) {
       let form;
+      const { startDate, dueDate, ...undated } = body;
+      const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
       try {
-        form = await request(`${target}/form`, { method: 'POST', headers, body });
+        form = await request(`${target}/form`, { method: 'POST', headers, body: formBody() });
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? form._embedded?.schema?.type : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
-          else if (workKeys.length) {
-            form = await request(`${target}/form`, { method: 'POST', headers, body });
+          else if (milestone || workKeys.length) {
+            form = await request(`${target}/form`, { method: 'POST', headers, body: formBody() });
           }
         }
       } catch (error) {
@@ -306,6 +312,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) skipped += 1;
       }
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
+      if (milestone) {
+        if (schema?.date?.type === 'Date') {
+          delete body.startDate;
+          delete body.dueDate;
+          if (schema.date.writable === true && dueDate) body.date = dueDate;
+          if ((dueDate && !body.date) || (startDate && startDate !== body.date)) skipped += 1;
+        } else skipped += 1;
+      }
       if (workKeys.includes('labels') && schema?.labels?.writable === true &&
           schema.labels._links?.allowedValues?.href === workspaceLabelsPath) {
         workspaceLabels ??= readWorkspaceChoices(request, credentials.url, workspaceLabelsPath, headers,

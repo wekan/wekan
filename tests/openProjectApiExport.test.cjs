@@ -385,3 +385,45 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   ]);
   assert.equal(result.skippedWorkFields, 3);
 });
+
+test('exports a milestone date only when the selected type confirms the date field', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'milestone', name: 'OpenProject milestone', type: 'checkbox' },
+    { _id: 'type', name: 'OpenProject work package type', type: 'text' },
+  ]);
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'milestone', value: true }, { _id: 'type', value: 'Gate' },
+  ] }, mappings);
+  assert.deepEqual(workFields, { milestone: true, type: 'Gate' });
+  const type = { href: '/api/v3/types/8' };
+  const form = schema => ({ _type: 'Form', _embedded: { schema } });
+  for (const [schema, dateFields, skipped] of [
+    [{ date: { type: 'Date', writable: true } }, { date: '2026-12-09' }, undefined],
+    [{ date: { type: 'Date', writable: false } }, {}, 1],
+    [{ dueDate: { type: 'Date', writable: true } }, { dueDate: '2026-12-09' }, 1],
+  ]) {
+    let count = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'milestone', title: 'Release gate', dueAt: '2026-12-09', workFields },
+    ], async (url, { body }) => {
+      count += 1;
+      if (count === 1) {
+        assert.match(url, /\/form$/);
+        assert.deepEqual(body, { subject: 'Release gate' });
+        return form({ type: { writable: true, _links: { allowedValues: [{ ...type, title: 'Gate' }] } } });
+      }
+      if (count === 2) {
+        assert.match(url, /\/form$/);
+        assert.deepEqual(body, { subject: 'Release gate', _links: { type } });
+        return form(schema);
+      }
+      assert.equal(url, credentials.url + '/api/v3/projects/5/work_packages');
+      assert.deepEqual(body, { subject: 'Release gate', _links: { type }, ...dateFields });
+      return packageResponse(1);
+    });
+    assert.equal(count, 3);
+    assert.equal(result.skippedWorkFields, skipped);
+  }
+});
