@@ -238,3 +238,36 @@ test('Notion Sync mirrors named completion checkboxes and preserves a missing va
   assert.equal((await load(false)).dueComplete, false);
   assert.equal((await load(undefined)).dueComplete, undefined);
 });
+
+test('Notion recovers paginated self-relations and preserves incomplete relation values in Sync', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const related = '00aa1234-1234-1234-1234-123456789ab8';
+  const schema = { ...source, properties: {
+    ...source.properties, Links: { type: 'relation', relation: { data_source_id: id } },
+    External: { type: 'relation', relation: { data_source_id: card.id } },
+  } };
+  const cursors = [];
+  const request = async (url, { method }) => {
+    const target = new URL(url);
+    if (method === 'POST') {
+      assert.ok(target.searchParams.getAll('filter_properties').includes('Links'));
+      assert.ok(!target.searchParams.getAll('filter_properties').includes('External'));
+      return { results: [
+        { ...card, properties: { ...card.properties, Links: { id: 'a%3Ab', relation: [], has_more: true } } },
+        { ...card, id: related },
+      ], has_more: false };
+    }
+    if (!target.pathname.includes('/properties/')) return schema;
+    assert.ok(target.pathname.endsWith('/properties/a%3Ab'));
+    const cursor = target.searchParams.get('start_cursor');
+    cursors.push(cursor);
+    return cursor ? { results: [{ relation: { id: related } }], has_more: false }
+      : { results: [{ relation: { id: card.id } }], has_more: true, next_cursor: 'more' };
+  };
+  const doc = await fetchForSync(credentials, id, request, ['dependencies']);
+  const { tasks } = parseNotionApi(doc);
+  assert.deepEqual(cursors, [null, 'more']);
+  assert.deepEqual(tasks[0].dependencies, [{ ref: related, type: 'related-to' }]);
+  assert.equal(tasks[1].dependencies, undefined);
+});

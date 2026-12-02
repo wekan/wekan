@@ -114,7 +114,7 @@ function apiSyncItemCount(type, raw) {
   return 0;
 }
 
-const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira'];
+const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira', 'notionapi'];
 
 const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka', 'notionapi'];
 const COMMENT_SYNC_SOURCES = ['taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];

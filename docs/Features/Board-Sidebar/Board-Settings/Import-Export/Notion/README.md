@@ -42,6 +42,9 @@ clears it on the card. Select **Labels** to mirror the multi-select properties.
 Labels added on the WeKan card are kept when a Notion label is removed.
 Select **Due complete** to mirror a **Done**, **Complete** or **Completed**
 checkbox. An unchecked box clears the completion mark.
+Select **Dependencies** to mirror relations between pages in the selected
+data source as related-card links. For List Sync, both cards must belong
+to the synced list.
 
 When importing with **Description** selected, WeKan appends the page body
 to the Description property. If Notion returns a truncated body, WeKan

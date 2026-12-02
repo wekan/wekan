@@ -29,6 +29,8 @@ export function parseNotionApi(document) {
       title: page.title || 'Untitled',
       description: [page.description, page.body].filter(value => typeof value === 'string' && value.trim()).join('\n\n'),
       column_name: column,
+      ...(Array.isArray(page.relations) ? { dependencies: page.relations.filter(isNotionId)
+        .map(ref => ({ ref, type: 'related-to' })) } : {}),
       ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
       ...(typeof page.complete === 'boolean' ? { due_complete: page.complete } : {}),
       ...(page.created ? { date_creation: page.created } : {}),

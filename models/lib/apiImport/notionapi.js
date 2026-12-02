@@ -213,6 +213,29 @@ async function readPageBodies(get, pages, after) {
   return limited ? next || after || '' : '';
 }
 
+async function pageRelations(get, page, names, forSync) {
+  const targets = new Set();
+  for (const name of names) {
+    const property = page.properties[name];
+    if (!Array.isArray(property?.relation)) {
+      if (forSync) return undefined;
+      continue;
+    }
+    let links = property.relation;
+    if (property.has_more) {
+      if (typeof property.id !== 'string' || !property.id || property.id.length > 200) {
+        throw new Error('Invalid Notion relation property ID');
+      }
+      const path = `pages/${page.id}/properties/${encodeURIComponent(decodeURIComponent(property.id))}`;
+      const items = await pages((target, query) => get(`${target}?${new URLSearchParams(query)}`), path, {});
+      links = items.map(item => item?.relation);
+    }
+    if (links.some(link => !isNotionId(link?.id))) throw new Error('Invalid Notion page relation');
+    for (const link of links) if (link.id !== page.id) targets.add(link.id);
+  }
+  return [...targets];
+}
+
 export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '') {
   return fetch(credentials, id, request, fields, { forSync: true, after });
 }
@@ -234,9 +257,12 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const dueDate = otherDates.find(name => ['due date', 'due', 'date'].includes(name.toLowerCase())) || otherDates[0];
   const completion = Object.keys(source.properties).find(name => source.properties[name]?.type === 'checkbox'
     && ['done', 'complete', 'completed'].includes(name.trim().toLowerCase()));
+  const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
+  const relations = includeRelations ? Object.keys(source.properties).filter(name =>
+    source.properties[name]?.type === 'relation' && source.properties[name].relation?.data_source_id === id) : [];
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, ...tags]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, ...tags, ...relations]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -255,6 +281,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       : []);
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
+    const links = includeRelations ? await pageRelations(get, row, relations, forSync) : undefined;
     normalized.push({
       id: row.id,
       title: textOf(props[title]?.title).trim(),
@@ -262,6 +289,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof props[completion]?.checkbox === 'boolean' ? { complete: props[completion].checkbox } : {}),
+      ...(links !== undefined && (forSync || links.length) ? { relations: links } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });
