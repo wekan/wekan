@@ -758,7 +758,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
-          ...(dueDateAvailable ? [{ fieldId: 'labels' },
+          ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] }] : []),
         ] });
@@ -785,7 +785,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('boards', { _id: board.boardId }, { $set: {
-      labels: [{ _id: 'labelone', name: 'priority', color: 'green' }],
+      labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }],
     } });
     const estimateId = db.uid('estimate');
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
@@ -854,7 +854,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { description: '{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}' } : {}),
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'], timetracking: { originalEstimate: '90m' } } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority:High'], priority: { id: '2' }, timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

@@ -12,7 +12,11 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   function registerField(field, metadata) {
     const canSet = metadata?.operations === undefined ||
       (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
-    if (field !== 'startDate' && requested.has(field) && (field !== 'timetracking' || canSet)) available.set(field, field);
+    if (field === 'priority' && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
+      available.set(field, metadata.allowedValues);
+    } else if (field !== 'priority' && field !== 'startDate' && requested.has(field) && (field !== 'timetracking' || canSet)) {
+      available.set(field, field);
+    }
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
         typeof metadata?.name === 'string' && metadata.name.trim().toLowerCase() === 'start date' &&
         metadata.schema?.type === 'date' &&
@@ -171,12 +175,16 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       requested.add('timetracking');
     }
     const names = [...new Set(labelNames || [])];
+    const priorities = names.filter(name => typeof name === 'string' && /^priority:\S/i.test(name))
+      .map(name => name.slice('priority:'.length).trim().toLowerCase());
+    const priority = priorities.length === 1 ? priorities[0] : undefined;
+    if (priority) requested.add('priority');
     const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
     if (labels.length) {
       fields.labels = labels;
       requested.add('labels');
     }
-    return { cardId, fields, typeId, startDate, skippedEstimates, invalidLabels: names.length - labels.length };
+    return { cardId, fields, typeId, startDate, priority, skippedEstimates, invalidLabels: names.length - labels.length };
   });
 
   if (parentOf.size) {
@@ -202,7 +210,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, skippedEstimates, invalidLabels } = requests[index];
+    const { cardId, fields, typeId, startDate, priority, skippedEstimates, invalidLabels } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -212,6 +220,12 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (skipDueDate) delete fields.duedate;
     const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
     if (unavailableLabels) delete fields.labels;
+    if (priority && available.has('priority')) {
+      const matches = new Set(available.get('priority').filter(option => typeof option?.id === 'string' &&
+        /^[1-9]\d{0,15}$/.test(option.id) && typeof option.name === 'string' &&
+        option.name.trim().toLowerCase() === priority).map(option => option.id));
+      if (matches.size === 1) fields.priority = { id: [...matches][0] };
+    }
     const unavailableEstimates = available.has('timetracking') ? 0 : Object.keys(fields.timetracking || {}).length;
     if (unavailableEstimates) delete fields.timetracking;
     let result;

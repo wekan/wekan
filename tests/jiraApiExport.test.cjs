@@ -290,3 +290,25 @@ test('rejects a selected regular Jira issue type as the subtask type before writ
     return { start: 0, last: true, values: [{ id: '13', name: 'Bug', subtask: false }] };
   }, '13'), /Choose a Jira subtask type/);
 });
+
+test('exports a priority label only as a uniquely allowed Jira priority ID', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const labels = ['priority:High'];
+  const cards = [{ cardId: 'one', title: 'First', labelNames: labels }];
+  for (const [options, expected, operations] of [
+    [[{ id: '2', name: 'High' }], { id: '2' }],
+    [[{ id: '2', name: 'High' }, { id: '3', name: 'HIGH' }], undefined],
+    [[{ id: '2', name: 'Low' }], undefined],
+    [[{ id: '2', name: 'High' }], undefined, ['add']],
+  ]) {
+    await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+      if (request.method === 'GET') return { start: 0, last: true, values: [
+        { fieldId: 'priority', allowedValues: options, operations }, { fieldId: 'labels' },
+      ] };
+      assert.deepEqual(request.body.fields.priority, expected);
+      assert.deepEqual(request.body.fields.labels, labels);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+  }
+});
