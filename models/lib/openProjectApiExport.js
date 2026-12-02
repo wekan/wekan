@@ -1,6 +1,7 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
+import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
@@ -15,6 +16,7 @@ const linkedFields = {
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
+  { remote: 'storyPoints', name: STORY_POINTS_FIELD, type: 'number' },
   { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
@@ -57,6 +59,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       automatic = true;
     } else if (remote === 'ignoreNonWorkingDays' || remote === 'scheduleManually') {
       if (typeof value === 'boolean') payload[remote] = value;
+      else skipped += 1;
+    } else if (remote === 'storyPoints') {
+      if (Number.isSafeInteger(value) && value >= 0 && value <= 1e12) payload[remote] = value;
       else skipped += 1;
     } else if (remote === OPENPROJECT_PROGRESS_FIELD.remote) {
       if (Number.isInteger(value) && value >= 0 && value <= 100) payload[remote] = value;
