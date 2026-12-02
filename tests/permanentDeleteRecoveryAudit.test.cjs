@@ -101,7 +101,7 @@ test('Done is the first Recovery column with success, failure, and deletion icon
   const tableModel = read('models/lib/tablePage.js');
   const tableJade = read('client/components/settings/tablePage.jade');
   const tableCss = read('client/components/settings/tablePage.css');
-  const at = admin.lastIndexOf("'report-recovery':");
+  const at = admin.indexOf("\n  'report-recovery': {\n");
   const body = admin.slice(at, admin.indexOf('\n  },', at));
   const columnsAt = body.indexOf('columns: [');
   assert.match(body.slice(columnsAt, columnsAt + 100), /labelKey: 'done'/);

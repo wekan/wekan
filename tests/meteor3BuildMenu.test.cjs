@@ -53,6 +53,16 @@ test('every .sh script of the Meteor3 directory is in the menu', () => {
   } finally { w.done(); }
 });
 
+test('collection exports pass the customer and collection to the configured server', () => {
+  const w = world();
+  try {
+    fs.writeFileSync(w.ini, '[server]\nhost = c2\ndir = /srv/wekan\nsync = yes\n');
+    const result = w.run(['savecollection.sh', 'customer1', 'changeHistory']);
+    assert.match(result.stdout, /File 'customer1\.txt' not found/);
+    assert.match(fs.readFileSync(w.log, 'utf8'), /bash savecollection\.sh customer1 changeHistory$/m);
+  } finally { w.done(); }
+});
+
 test('settings are saved in settings.ini from the menu, mode 600', () => {
   const w = world();
   try {

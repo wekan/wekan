@@ -85,6 +85,7 @@ SCRIPTS=(
 	"Customers|4files.sh|db|4) copy the customer's attachments and avatars from the Snap server"
 	"Customers|sh.sh|db|open mongosh on the customer's database"
 	"Backups|backup.sh|db|back up one customer's database"
+	"Backups|savecollection.sh|collection|export one customer collection to JSON"
 	"Backups|backup-all.sh|none|back up every customer"
 	"Running|restart-docker.sh|none|restart every customer's containers"
 	"Running|update-docker-settings.sh|none|recreate every customer's containers with their settings"
@@ -164,6 +165,12 @@ run_entry() {
 		show) cat "$HERE/$script" ;;
 		none) run_script "$script" ;;
 		db) local n; n="$(customer_name)" || return; run_script "$script" "$n" ;;
+		collection)
+			local n collection
+			n="$(customer_name)" || return
+			collection="$(ask "Collection name (e.g. changeHistory)")"
+			if [[ ! "$collection" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then echo "Enter a collection name." >&2; return 1; fi
+			run_script "$script" "$n" "$collection" ;;
 		limit)
 			# Each container to its own port and its database port; plan first.
 			# With a server set it runs HERE: the settings (1createdb.sh, the

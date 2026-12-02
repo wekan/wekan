@@ -164,6 +164,12 @@ test('negative: every REST write that names a card asks the list (ListLockBleed)
           const start = src.indexOf(`async function ${call}(`);
           if (start >= 0) body += src.slice(start, src.indexOf('\n}\n', start));
         }
+        if (rel === path.join('server', 'assigneeEffort.js') && /await setAssigneeEffort\(/.test(body)) {
+          const helper = read('server/lib/assigneeEffort.js');
+          const start = helper.indexOf('export async function setAssigneeEffort(');
+          const writer = helper.slice(start, helper.indexOf('\n}\n', start));
+          if (/\(await listException\(userId, board, card\.listId, 'write'\)\) === false\) \{\s*throw new Meteor\.Error\(403/.test(writer)) continue;
+        }
         if (!/assertListNotRefused\(|canWriteInList\(|canCommentInList\(/.test(body) && !unrelated[route]) missing.push(`${route} (${rel})`);
       }
     }
