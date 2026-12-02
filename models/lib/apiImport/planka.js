@@ -140,7 +140,7 @@ async function writeCardLabel(session, path, cardId, change, request) {
   }
 }
 
-export async function writeCardChanges(credentials, id, request, plan, writeComments) {
+export async function writeCardChanges(credentials, id, request, plan, writeComments, writeChecklists) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
   const session = await login(credentials, request);
@@ -236,6 +236,43 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
         return true;
       };
       await writeComments(cards, send, edit, remove);
+    }
+    if (writeChecklists) {
+      await writeChecklists(board, async ({ cardId, listId, taskId, values, previous }, stillCurrent) => {
+        if (![cardId, listId, ...(taskId ? [taskId] : [])].every(value => idOf(value) === value)) return false;
+        const latest = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+        if (idOf(latest?.item?.id) !== boardId) return false;
+        const uniqueById = (rows, id) => {
+          const matches = Array.isArray(rows) ? rows.filter(row => idOf(row?.id) === id) : [];
+          return matches.length === 1 ? matches[0] : undefined;
+        };
+        const included = latest.included;
+        const currentCard = uniqueById(included?.cards, cardId);
+        const currentList = uniqueById(included?.taskLists, listId);
+        if (!currentCard || idOf(currentCard.listId) !== idOf(cards.get(cardId)?.listId) ||
+            idOf(currentList?.cardId) !== cardId) return false;
+        const target = taskId ? uniqueById(included?.tasks, taskId) : currentList;
+        if (!target || (taskId && (idOf(target.taskListId) !== listId || target.linkedCardId))) return false;
+        const fieldValue = (row, field) => field === 'name' && typeof row[field] === 'string'
+          ? row[field].trim() : row[field];
+        if (Object.keys(values).some(field => {
+          const value = fieldValue(target, field);
+          return value !== previous[field] && value !== values[field];
+        }) || !await stillCurrent()) return false;
+        const payload = Object.fromEntries(Object.entries(values)
+          .filter(([field, value]) => fieldValue(target, field) !== value));
+        if (!Object.keys(payload).length) return true;
+        const route = taskId ? 'tasks' : 'task-lists';
+        const targetId = taskId || listId;
+        const answer = await request(`${session.url}/api/${route}/${encodeURIComponent(targetId)}`, {
+          method: 'PATCH', headers: session.headers, body: payload,
+        });
+        if (idOf(answer?.item?.id) !== targetId ||
+            Object.entries(payload).some(([field, value]) => fieldValue(answer.item, field) !== value)) {
+          throw new Error('Planka did not confirm the checklist update');
+        }
+        return true;
+      });
     }
   } finally {
     await logout(session, request);

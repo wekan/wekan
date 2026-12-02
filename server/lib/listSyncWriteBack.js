@@ -19,6 +19,7 @@ import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCate
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
+import { writePlankaChecklistEdits } from '/server/lib/plankaSyncChecklists';
 import { PlankaCommentDeletes, plankaCommentTextHash } from '/server/lib/plankaCommentDeletes';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
 import { addPlankaSyncDueComplete, addPlankaSyncDueDates, addPlankaSyncSpentTime, plankaSyncLabelState, plankaStopwatchForHours, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
@@ -1001,7 +1002,8 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
   const since = source.plankaLabelWriteBackSince;
   const sendLabels = plankaLabelSnapshots && since instanceof Date && source.fields?.includes('labels');
   const sendComments = source.fields?.includes('comments');
-  if (!fields.length && !sendLabels && !sendComments) return;
+  const sendChecklists = source.fields?.includes('checklists');
+  if (!fields.length && !sendLabels && !sendComments && !sendChecklists) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   await assertCurrent();
@@ -1063,7 +1065,9 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
       source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
       prepareBody: text => ({ text }), send,
     });
-  } : undefined);
+  } : undefined, sendChecklists ? (board, patch) => writePlankaChecklistEdits({
+    board, scope, cards: eligibleCards, assertCurrent, patch, limit: MAX_WRITES_PER_RUN,
+  }) : undefined);
 }
 
 export default writeBackToGitlab;

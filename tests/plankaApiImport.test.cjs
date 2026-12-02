@@ -388,6 +388,34 @@ async function main() {
     assert.equal(sync(v1Board())[0].externalId, 'legacy:tasks');
   });
 
+  await test('Planka checklist updates check the current board and skip a duplicated or relinked task', async () => {
+    const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+    const card = { id: '90', listId: '81' };
+    const list = { id: '11', cardId: '90', name: 'Review' };
+    const task = { id: '22', taskListId: '11', name: 'Inspect', isCompleted: false };
+    let tasks = [task];
+    const patches = [];
+    const request = async (url, opts) => {
+      const path = new URL(url).pathname.replace('/planka', '');
+      if (path === '/api/access-tokens') return { item: 'token' };
+      if (path === '/api/access-tokens/me') return {};
+      if (path === '/api/boards/77') return { item: { id: '77' }, included: { cards: [card], taskLists: [list], tasks } };
+      patches.push([path, opts.method, opts.body]);
+      return { item: { ...task, ...opts.body } };
+    };
+    await writeCardChanges(credentials, '77', request, () => [], undefined, async (board, patch) => {
+      const change = { cardId: '90', listId: '11', taskId: '22', values: { isCompleted: true }, previous: { isCompleted: false } };
+      tasks = [task, { ...task }];
+      assert.equal(await patch(change, async () => true), false);
+      tasks = [{ ...task, taskListId: '12' }];
+      assert.equal(await patch(change, async () => true), false);
+      tasks = [task];
+      assert.equal(await patch(change, async () => false), false);
+      assert.equal(await patch(change, async () => true), true);
+    });
+    assert.deepEqual(patches, [['/api/tasks/22', 'PATCH', { isCompleted: true }]]);
+  });
+
   console.log(`\nplankaApiImport: ${passed} checks passed`);
 }
 

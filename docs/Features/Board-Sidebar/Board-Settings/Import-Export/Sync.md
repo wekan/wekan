@@ -249,7 +249,10 @@ text changed, Sync reports a conflict and leaves the Planka comment in place.
 Select **Checklists** to bring Planka task lists and task completion states
 into matching WeKan cards. Sync recognizes lists and tasks by their Planka IDs
 and applies source updates to fields that have no independent local edit.
-Removing a task in Planka keeps its existing WeKan copy.
+With **WeKan → Planka** enabled, List Sync can send checklist and task
+renames and changes to completion for existing Planka task lists. A source
+change to the same field is reported as a conflict. Removing a task in Planka
+keeps its existing WeKan copy.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

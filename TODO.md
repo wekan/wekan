@@ -116,7 +116,8 @@ Completed import, export and sync changes are recorded in the
     List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka imports checklist updates.
-    Checklist write-back and reconciliation of removed tasks remain open.
+    Planka checklist creation, deletion and reconciliation of removed tasks
+    remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: the OpenProject export menu creates work

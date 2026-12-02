@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import Cards from '/models/cards';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
+import { addPlankaSyncChecklists } from '/models/lib/plankaApiFormat';
+const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 // The identity survives renames and reordering. Include the source and card
 // so an unrelated board or a later sync source cannot claim these documents.
@@ -52,4 +54,61 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
         [['title', 'plankaSyncTitle'], ['isFinished', 'plankaSyncFinished']], assertCard);
     }
   }
+}
+
+export async function writePlankaChecklistEdits({ board, scope, cards, assertCurrent, patch, limit }) {
+  const localCards = new Map(cards.filter(card => !card.archived).map(card => [card.syncExternalId, card]));
+  const tasks = addPlankaSyncChecklists(board, [...localCards.keys()].map(externalId => ({ externalId })));
+  let writes = 0;
+  let conflict = false;
+  async function writeRow(collection, identity, target, fields, nameLimit) {
+    const local = await collection.findOneAsync(identity);
+    if (!local) return;
+    const values = {};
+    const previous = {};
+    const acknowledged = {};
+    const selectorFields = [];
+    for (const [field, baseline, remote] of fields) {
+      const after = local[field];
+      const before = local[baseline];
+      if (after === before || typeof after !== typeof before) continue;
+      if (remote === 'name' && (!after.trim() || after.length > nameLimit || after.trim() !== after)) continue;
+      values[remote] = after;
+      previous[remote] = before;
+      acknowledged[baseline] = after;
+      selectorFields.push(field, baseline);
+    }
+    if (!selectorFields.length || writes >= limit) return;
+    const applied = await patch({ ...target, values, previous }, async () => {
+      await assertCurrent();
+      return !!await Cards.findOneAsync({ ...scope, _id: identity.cardId,
+        syncExternalId: target.cardId, archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } })
+        && !!await collection.findOneAsync({ ...identity, ...exactFieldSelector(local, selectorFields) }, { fields: { _id: 1 } });
+    });
+    writes += 1;
+    if (!applied) {
+      conflict = true;
+      return;
+    }
+    await collection.direct.updateAsync({ ...identity, ...exactFieldSelector(local, Object.keys(acknowledged)) },
+      { $set: acknowledged });
+  }
+  for (const task of tasks) {
+    const card = localCards.get(task.externalId);
+    const shared = { boardId: scope.boardId, cardId: card._id };
+    for (const list of task.plankaChecklists || []) {
+      if (list.externalId === 'legacy:tasks') continue;
+      if (writes >= limit) break;
+      const id = checklistId(['planka-checklist', scope.syncSourceKey, card._id, list.externalId]);
+      const target = { cardId: task.externalId, listId: list.externalId };
+      await writeRow(Checklists, { _id: id, ...shared }, target, [['title', 'plankaSyncTitle', 'name']], 128);
+      for (const item of list.items) {
+        if (writes >= limit) break;
+        const itemId = checklistId(['planka-item', id, item.externalId]);
+        await writeRow(ChecklistItems, { _id: itemId, checklistId: id, ...shared }, { ...target, taskId: item.externalId },
+          [['title', 'plankaSyncTitle', 'name'], ['isFinished', 'plankaSyncFinished', 'isCompleted']], 1024);
+      }
+    }
+  }
+  if (conflict) throw new Error('A Planka checklist or task changed or is unavailable for editing.');
 }

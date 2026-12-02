@@ -114,6 +114,19 @@ test.beforeAll(async () => {
       });
       return;
     }
+    const plankaChecklistPatch = /^\/planka\/api\/(task-lists|tasks)\/([^/]+)$/.exec(url.pathname);
+    if (req.method === 'PATCH' && plankaChecklistPatch && plankaChecklistFixture) {
+      const rows = plankaChecklistPatch[1] === 'task-lists' ? plankaChecklistFixture.taskLists : plankaChecklistFixture.tasks;
+      const item = rows.find(row => row.id === plankaChecklistPatch[2]);
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        if (!item) { res.writeHead(404).end(); return; }
+        Object.assign(item, JSON.parse(raw));
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      });
+      return;
+    }
     if (url.pathname === '/planka/api/cards/90/comments' && req.method === 'POST' && plankaCommentWrites) {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -999,6 +1012,43 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     ]);
     await page.goto(`/b/${board.boardId}/${board.slug}/${card._id}`);
     await expect(page.locator('.js-checklist-item').filter({ hasText: 'Local note' })).toBeVisible();
+  } finally {
+    plankaChecklistFixture = null;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync writes checklist edits and preserves remote conflicts', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaChecklistFixture = {
+    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
+    tasks: [{ id: 'task-22', taskListId: 'list-11', name: 'Inspect', isCompleted: false, position: 1 }],
+  };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'checklists'], writeBack: true });
+    await openSync(page, listId);
+    await expect(page.locator('[data-operation="writeBack"]')).toContainText('Checklists');
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const [checklist] = db.find('checklists', { cardId: card._id });
+    const [item] = db.find('checklistItems', { checklistId: checklist._id });
+    db.updateOne('checklists', { _id: checklist._id }, { $set: { title: 'Reviewed' } });
+    db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Inspected', isFinished: true } });
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.taskLists[0].name).toBe('Reviewed');
+    expect(plankaChecklistFixture.tasks[0]).toMatchObject({ name: 'Inspected', isCompleted: true });
+    expect(db.findOne('checklistItems', { _id: item._id })).toMatchObject({ plankaSyncTitle: 'Inspected', plankaSyncFinished: true });
+    plankaChecklistFixture.tasks[0].name = 'Remote edit';
+    db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Local edit' } });
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.tasks[0].name).toBe('Remote edit');
+    expect(db.findOne('checklistItems', { _id: item._id }).title).toBe('Local edit');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Planka checklist or task changed');
   } finally {
     plankaChecklistFixture = null;
     db.deleteMany('listSyncCredentials', { listId });
