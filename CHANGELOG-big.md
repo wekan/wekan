@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4531f1e4910dcffb26c5aa32f8733865444d15c4">Resume interrupted Notion page Markdown in List Sync</a>. Thanks to xet7.</summary>
+
+When nested Notion Markdown reaches a request limit, List Sync can resume
+the unchanged page using fragments kept briefly on the server.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/466833a2ff9485a837d0d04b32118e3b751c2416">Handle rate limits during Notion member sync</a>. Thanks to xet7.</summary>
 
 When Notion rate-limits a people lookup, List Sync keeps verified identities
