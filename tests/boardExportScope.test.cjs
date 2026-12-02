@@ -45,6 +45,23 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
 console.log('boardExportScope:');
 
+test('scoped file formats share extensions, import handling and export scope', () => {
+  const { SCOPED_FILE_FORMATS, externalExportScope, exportFileExtension, scopedImportFileFormat } = require('../models/lib/exportFields');
+  assert.equal(scopedImportFileFormat('Board.XLSX').importTransport, 'excel');
+  assert.equal(scopedImportFileFormat('Board.ZIP').importTransport, 'archive');
+  assert.equal(scopedImportFileFormat('Board.TSV').scopedTextFormat, 'csv');
+  assert.equal(scopedImportFileFormat('Board.mbox').providers, undefined);
+  assert.equal(scopedImportFileFormat('Board.constructor'), undefined);
+  for (const [extension, { externalExports = [] }] of Object.entries(SCOPED_FILE_FORMATS)) {
+    for (const key of externalExports) {
+      assert.equal(exportFileExtension(key), extension);
+      assert.deepEqual(externalExportScope(key, { cardId: 'card-1' }), { cardId: 'card-1' });
+      assert.equal(externalExportScope(key, { checklistId: 'checklist-1' }), null);
+    }
+  }
+  assert.equal(externalExportScope('trello', { cardId: 'card-1' }), null);
+});
+
 // ── one layout ──────────────────────────────────────────────────────────────
 
 test('the board PDF draws each card with the card export block', () => {

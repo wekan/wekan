@@ -425,6 +425,10 @@ test('scoped JSON export menu offers each supported provider once in order', asy
     await expect(options.and(page.locator(`a[href*="/export/${format}?"]`))).toHaveCount(1);
   }
   await expect(options.and(page.locator('a[href*="/export/trello?"]'))).toHaveCount(0);
+  for (const [format, extension] of [['opml', 'opml'], ['planner', 'xlsx'], ['redmine', 'csv'], ['mbox', 'mbox']]) {
+    const link = options.and(page.locator(`a[href*="/export/${format}?"]`));
+    await expect(link).toHaveAttribute('download', new RegExp(`-${format}\\.${extension}$`));
+  }
   const keys = await options.evaluateAll(nodes => nodes.map(node => new URL(node.href).pathname.split('/').at(-1)));
   expect(keys.filter(format => formats.includes(format))).toEqual(formats);
 });

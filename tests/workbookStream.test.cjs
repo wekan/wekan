@@ -84,7 +84,7 @@ test('the route streams it, with the order and the export boundary', () => {
   const render = read('server/lib/renderExternalExport.js');
   assert.match(render, /teamwork: \{\n\s+order: \(\) => require\('\/models\/lib\/teamworkFormat'\)\.teamworkPageOrder,/);
   assert.match(render, /yield secureTransfer\(formatters\[format\]\(collected\), context\);/);
-  assert.match(render, /if \(STREAMED_WORKBOOKS\[format\]\) return streamWorkbookExport\(res, boardId, format, fields\);/);
+  assert.match(render, /if \(STREAMED_WORKBOOKS\[format\]\) return streamWorkbookExport\(res, boardId, format, fields, cardSelector\);/);
   assert.match(read('models/lib/externalExporters.js'), /if \(options\.order\) all = options\.order\(all\);/);
 });
 

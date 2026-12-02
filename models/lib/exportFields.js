@@ -78,14 +78,15 @@ function parseExportFields(value, allowed) {
 // or checklist. Four ids, read the same way by every export route (JSON, .zip,
 // PDF, Excel) so a menu that sends `listId` means the same thing to all of them.
 // External JSON formats offered by the card, list and swimlane file menus.
-export function scopedGitlabIssues(document) {
+function scopedGitlabIssues(document) {
   const issues = document.scopedJsonRows ?? document.issues;
   return Array.isArray(issues) && issues.length > 0 && issues.every(issue =>
-    Number.isSafeInteger(issue?.iid) && typeof issue.title === 'string' &&
+    typeof issue?.title === 'string' && (Number.isSafeInteger(issue.iid) ||
+      (Number.isSafeInteger(issue.id) && !Object.hasOwn(issue, 'number') && !Object.hasOwn(issue, 'body'))) &&
     ['opened', 'closed'].includes(issue.state)) ? issues : null;
 }
 
-export function scopedGithubIssues(document) {
+function scopedGithubIssues(document) {
   const issues = document.scopedJsonRows ?? document.issues;
   return Array.isArray(issues) && issues.length > 0 && issues.every(issue =>
     typeof issue?.title === 'string' && !Number.isSafeInteger(issue.iid) && ['open', 'closed'].includes(issue.state) &&
@@ -117,39 +118,52 @@ const EXTERNAL_JSON_FILE_FORMATS = [
       typeof task?.uuid === 'string' && typeof task.status === 'string' && typeof task.description === 'string') },
 ];
 const SCOPED_EXTERNAL_JSON_FORMATS = EXTERNAL_JSON_FILE_FORMATS.filter(format => format.matches);
-const SCOPED_EXTERNAL_EXPORT_FORMATS = [
-  ...EXTERNAL_JSON_FILE_FORMATS.filter(format => !format.boardOnly).map(format => format.key),
-  'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
-  'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
-  'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
-    providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label)] },
+    providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label)],
+    externalExports: EXTERNAL_JSON_FILE_FORMATS.filter(format => !format.boardOnly).map(format => format.key) },
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
-    providers: ['WeKan'] },
-  md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban', 'Obsidian Kanban'], scopedTextFormat: 'markdown' },
-  org: { label: 'Org mode', mimeType: 'text/x-org', providers: ['Org mode'], scopedTextFormat: 'orgmode' },
-  txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'], scopedTextFormat: 'todotxt' },
-  opml: { label: 'OPML', mimeType: 'text/x-opml', providers: ['OPML'], scopedTextFormat: 'opml' },
-  leo: { label: 'Leo', mimeType: 'application/xml', providers: ['Leo'], scopedTextFormat: 'leo' },
-  csv: { label: 'CSV', mimeType: 'text/csv', providers: ['WeKan'], scopedTextFormat: 'csv' },
-  tsv: { label: 'TSV', mimeType: 'text/tab-separated-values', providers: ['WeKan'], scopedTextFormat: 'csv' },
-  xlsx: { label: 'Excel', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', providers: ['WeKan'] },
+    providers: ['WeKan'], importTransport: 'archive' },
+  md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban', 'Obsidian Kanban'],
+    scopedTextFormat: 'markdown', externalExports: ['markdown', 'obsidian'] },
+  org: { label: 'Org mode', mimeType: 'text/x-org', providers: ['Org mode'],
+    scopedTextFormat: 'orgmode', externalExports: ['orgmode'] },
+  txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'],
+    scopedTextFormat: 'todotxt', externalExports: ['todotxt'] },
+  opml: { label: 'OPML', mimeType: 'text/x-opml', providers: ['OPML'],
+    scopedTextFormat: 'opml', externalExports: ['opml'] },
+  leo: { label: 'Leo', mimeType: 'application/xml', providers: ['Leo'],
+    scopedTextFormat: 'leo', externalExports: ['leo'] },
+  csv: { label: 'CSV', mimeType: 'text/csv', providers: ['WeKan'], scopedTextFormat: 'csv',
+    externalExports: ['csv', 'scsv', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal',
+      'redmine', 'quire', 'notion', 'mslists', 'azuredevops'] },
+  tsv: { label: 'TSV', mimeType: 'text/tab-separated-values', providers: ['WeKan'],
+    scopedTextFormat: 'csv', externalExports: ['tsv'] },
+  xlsx: { label: 'Excel', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    providers: ['WeKan'], importTransport: 'excel', externalExports: ['planner', 'monday', 'businessmap', 'teamwork', 'wrike'] },
+  mbox: { externalExports: ['mbox'] },
+  enex: { externalExports: ['enex'] },
 };
+
+const SCOPED_EXTERNAL_EXPORT_EXTENSIONS = Object.fromEntries(Object.entries(SCOPED_FILE_FORMATS)
+  .flatMap(([extension, { externalExports = [] }]) => externalExports.map(key => [key, extension])));
+const SCOPED_EXTERNAL_EXPORT_FORMATS = Object.keys(SCOPED_EXTERNAL_EXPORT_EXTENSIONS);
+
+function scopedImportFileFormat(name) {
+  const extension = String(name || '').toLowerCase().split('.').at(-1);
+  return Object.hasOwn(SCOPED_FILE_FORMATS, extension) ? SCOPED_FILE_FORMATS[extension] : undefined;
+}
+
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {
-  wekan: 'json', csv: 'csv', scsv: 'csv', tsv: 'tsv', trellozip: 'zip',
-  markdown: 'md', leo: 'leo', opml: 'opml', orgmode: 'org', todotxt: 'txt', taskwarrior: 'json', focalboard: 'jsonl',
-  todoist: 'csv', meistertask: 'csv', obsidian: 'md', linear: 'csv', ticktick: 'csv', clickup: 'csv', nullboard: 'nbx',
-  pivotal: 'csv', redmine: 'csv', notion: 'csv', quire: 'csv', superproductivity: 'json', vikunja: 'zip', fizzy: 'zip',
-  planner: 'xlsx', monday: 'xlsx', wrike: 'xlsx', teamwork: 'xlsx', businessmap: 'xlsx',
-  mbox: 'mbox', enex: 'enex', mattermost: 'jsonl', rocketchat: 'zip',
+  wekan: 'json', trellozip: 'zip', focalboard: 'jsonl', nullboard: 'nbx',
+  superproductivity: 'json', vikunja: 'zip', fizzy: 'zip', mattermost: 'jsonl', rocketchat: 'zip',
   wordpress: 'xml', wordpressjson: 'json', ghost: 'json', blogger: 'xml', markdownsite: 'zip', htmlsite: 'zip',
   sandstormprioritize: 'zip', sandstormyatl: 'zip', sandstormmutodo: 'zip', sandstormsandchat: 'zip', sandstormethercalc: 'zip', sandstormradicalecalendar: 'zip', sandstormradicalecontacts: 'zip', sandstormdavros: 'zip', sandstormhackercms: 'zip',
-  azuredevops: 'csv', mslists: 'csv', msproject: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
+  msproject: 'xml', outlook: 'zip', onenote: 'zip', teams: 'json',
 };
-const exportFileExtension = format => EXPORT_FILE_EXTENSIONS[format] || 'json';
+const exportFileExtension = format =>
+  SCOPED_EXTERNAL_EXPORT_EXTENSIONS[format] || EXPORT_FILE_EXTENSIONS[format] || 'json';
 
 // Bulk exports use a workbook or a ZIP with one file per board.
 const massExportFilename = format => format === 'excel' ? 'wekan-boards.xlsx' : `wekan-boards-${format}.zip`;
@@ -234,6 +248,9 @@ export {
   EXTERNAL_JSON_FILE_FORMATS,
   SCOPED_EXTERNAL_JSON_FORMATS,
   SCOPED_FILE_FORMATS,
+  scopedImportFileFormat,
+  scopedGithubIssues,
+  scopedGitlabIssues,
   SINGLE_BOARD_STREAMING_FORMATS,
   externalExportScope,
   exportFileExtension,

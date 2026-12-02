@@ -1,6 +1,6 @@
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
-import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension } from '/models/lib/exportFields';
+import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension, scopedImportFileFormat } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -111,14 +111,13 @@ importState.set('error', '');
 importState.set('done', '');
 
 function isArchiveImport(file) {
-  return String(file.name || '').toLowerCase().endsWith('.zip');
+  return scopedImportFileFormat(file.name)?.importTransport === 'archive';
 }
 
 async function readExportFile(file) {
   if (isArchiveImport(file)) throw new Error('import-zip-must-stream-to-server');
-  const extension = String(file.name || '').toLowerCase().split('.').at(-1);
-  if (extension === 'xlsx') return documentForFile('excel', file.name, new Uint8Array(await file.arrayBuffer()));
-  const scopedTextFormat = Object.hasOwn(SCOPED_FILE_FORMATS, extension) ? SCOPED_FILE_FORMATS[extension].scopedTextFormat : null;
+  const { importTransport, scopedTextFormat } = scopedImportFileFormat(file.name) || {};
+  if (importTransport === 'excel') return documentForFile('excel', file.name, new Uint8Array(await file.arrayBuffer()));
   const text = await file.text();
   const document = scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);
   return Array.isArray(document) ? { scopedJsonRows: document } : document;
@@ -212,7 +211,7 @@ const EXPORT_FORMAT_GROUPS = [
     entries: [
       { key: 'csv', icon: 'fa-upload', label: '(,)', path: 'export/csv', ext: 'csv', query: { delimiter: ',' } },
       { key: 'scsv', icon: 'fa-upload', label: '(;)', path: 'export/csv', ext: 'csv', query: { delimiter: ';' } },
-      { key: 'tsv', icon: 'fa-upload', label: 'TSV', path: 'export/csv', ext: 'tsv', query: { delimiter: '\t' } },
+      { key: 'tsv', icon: 'fa-upload', label: 'TSV', path: 'export/csv', ext: 'csv', query: { delimiter: '\t' } },
     ],
   },
   {
@@ -405,11 +404,12 @@ const scopeHelpers = {
   importError() { return importState.get('error'); },
   importDone() { return importState.get('done'); },
   scopedImportFileLabels() {
-    return Object.values(SCOPED_FILE_FORMATS)
+    return Object.values(SCOPED_FILE_FORMATS).filter(format => format.providers)
       .map(({ label, providers }) => `${label} (${providers.join(', ')})`).join(', ');
   },
   scopedImportFileAccept() {
-    return Object.entries(SCOPED_FILE_FORMATS).flatMap(([extension, { mimeType }]) => [`.${extension}`, mimeType]).join(',');
+    return Object.entries(SCOPED_FILE_FORMATS)
+      .flatMap(([extension, { mimeType }]) => mimeType ? [`.${extension}`, mimeType] : []).join(',');
   },
   scopedJsonFormatNames() { return SCOPED_EXTERNAL_JSON_FORMATS.map(({ label, importLabel }) => importLabel || label).join(', '); },
   exportFields() {

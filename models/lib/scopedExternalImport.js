@@ -101,7 +101,7 @@ function githubTasks(document) {
 function gitlabTasks(document) {
   const issues = scopedGitlabIssues(document);
   const projects = new Set(issues.map(issue => issue.project_id).filter(id => id != null));
-  if (projects.size > 1 || new Set(issues.map(issue => issue.iid)).size !== issues.length ||
+  if (projects.size > 1 || new Set(issues.map(issue => issue.iid ?? issue.id)).size !== issues.length ||
       issues.some(issue => issue.labels != null && !Array.isArray(issue.labels))) {
     throw new Error('Invalid GitLab collection: expected unique issues from one project');
   }

@@ -662,7 +662,8 @@ export const formatters = {
     const planning = planningIndex(collected);
     const { items, offset } = pagingOf(collected);
     return items.map((i, index) => ({
-      iid: offset + index + 1,
+      // A file-local ID identifies the row without inventing a GitLab issue number.
+      id: offset + index + 1,
       title: i.title,
       description: i.description,
       state: isClosed(i.listTitle) ? 'closed' : 'opened',
