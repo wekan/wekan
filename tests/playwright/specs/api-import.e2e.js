@@ -663,10 +663,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   }
 });
 
-for (const datesMode of ['included', 'hidden in Jira', 'deselected', 'dependencies']) test(`Jira API export creates issues for the selected scope with export mode ${datesMode}`, async ({ boardPage: page, board }) => {
-  const listExport = datesMode === 'dependencies';
-  const includeDates = !listExport && datesMode !== 'deselected';
-  const dueDateAvailable = datesMode === 'included';
+for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relationships']) test(`Jira API export creates issues for the selected scope with export mode ${exportMode}`, async ({ boardPage: page, board }) => {
+  const listExport = exportMode === 'relationships';
+  const includeDates = !listExport && exportMode !== 'deselected';
+  const dueDateAvailable = exportMode === 'included';
   const calls = [];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -719,7 +719,7 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected', 'dependenci
       description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
-      $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) + 1,
+      $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: card._id,
         cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
     });
     const source = listExport ? db.findOne('lists', { _id: card.listId }) : card;
@@ -746,26 +746,34 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected', 'dependenci
     await expect(types).toHaveText(['First project type']);
     await project.selectOption({ label: 'Target project' });
     await expect(types).toHaveText(['Bug']);
+    if (listExport) {
+      const subtasks = page.locator('.js-export-field-toggle[data-field="subtasks"]');
+      if (await subtasks.getAttribute('aria-checked') !== 'true') await subtasks.click();
+      await form.locator('[name="subtaskType"]').selectOption({ label: 'Subtask' });
+    } else {
+      await expect(form.locator('[name="subtaskType"]')).toHaveCount(0);
+    }
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(listExport ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText(listExport ? ['PROJ-9', 'PROJ-10'] : ['PROJ-9']);
     if (listExport) await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
-    if (datesMode === 'hidden in Jira') {
+    if (exportMode === 'hidden in Jira') {
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
     }
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
         '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100',
-        ...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : [])]
+        ...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : []),
+        ...(listExport ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100'] : [])]
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(dueDateAvailable ? { duedate: '2026-12-09', labels: ['priority'] } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
-          body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Beta Card' } } },
+          body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },
         { path: '/rest/api/2/issueLinkType', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/issueLink', method: 'POST', auth: 'Bearer test-token',
           body: { type: { id: '18' }, inwardIssue: { key: 'PROJ-9' }, outwardIssue: { key: 'PROJ-10' } } },

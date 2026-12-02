@@ -704,9 +704,14 @@ Template.directApiExport.helpers({
     return `${TAPi18n.__('card-dependencies')}: ${counts.join(' · ')}`;
   },
   exportUnknown() { return Template.instance().state.get('result')?.outcome === 'unknown'; },
-  issueTypes() { return Template.instance().state.get('issueTypes'); },
+  issueTypes() { return (Template.instance().state.get('issueTypes') || []).filter(type => !type.subtask); },
+  subtaskTypes() {
+    return !Template.currentData().target.cardId && selection.get('subtasks')
+      ? (Template.instance().state.get('issueTypes') || []).filter(type => type.subtask)
+      : [];
+  },
   canSubmitExport() {
-    return !Template.currentData().jira || Template.instance().state.get('issueTypes')?.length;
+    return !Template.currentData().jira || Template.instance().state.get('issueTypes')?.some(type => !type.subtask);
   },
 });
 
@@ -768,12 +773,14 @@ Template.directApiExport.events({
 
     const projectId = form.elements.namedItem('project')?.value;
     const issueType = form.elements.namedItem('issueType')?.value;
+    const subtaskType = form.elements.namedItem('subtaskType')?.value;
     if (!projectId || (jira && !issueType)) return;
     form.elements.namedItem('token').value = '';
     template.state.set({ projects: [], issueTypes: [] });
-    const allowed = jira ? ['description', 'dates', 'labels', 'dependencies'] : ['description', 'dates', 'subtasks', 'dependencies'];
+    const allowed = jira ? ['description', 'dates', 'labels', 'subtasks', 'dependencies'] : ['description', 'dates', 'subtasks', 'dependencies'];
     const fields = ['title', ...selectedFields().filter(field => allowed.includes(field))];
     const args = [boardId, scope, credentials, projectId, ...(jira ? [issueType] : []), fields];
+    if (jira && subtaskType) args.push(subtaskType);
     await runDirectExportRequest(template, async () => {
       const result = await Meteor.applyAsync(jira ? 'apiExportJira' : 'apiExportOpenProject', args, {
         noRetry: true,

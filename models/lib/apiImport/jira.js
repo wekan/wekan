@@ -35,14 +35,14 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
-export async function listCreateIssueTypes(credentials, projectKey, request) {
+export async function listCreateIssueTypes(credentials, projectKey, request, includeSubtasks = false) {
   if (!/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Invalid Jira project key');
   const { cloud, get } = jiraApiClient(credentials, request);
   const base = `/rest/api/${cloud ? 3 : 2}/issue/createmeta`;
   const choices = rows => rows
-    .filter(row => row?.subtask === false && typeof row.id === 'string' &&
-      /^[1-9]\d{0,19}$/.test(row.id) && typeof row.name === 'string' && row.name.trim())
-    .map(({ id, name }) => ({ id, name }));
+    .filter(row => (row?.subtask === false || (includeSubtasks && row?.subtask === true)) && typeof row.id === 'string' &&
+      /^[1-9]\d{0,15}$/.test(row.id) && typeof row.name === 'string' && row.name.trim())
+    .map(({ id, name, subtask }) => ({ id, name, ...(subtask ? { subtask } : {}) }));
   const types = [];
   const seen = new Set();
   for (let page = 0; page < MAX_PAGES; page += 1) {

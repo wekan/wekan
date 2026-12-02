@@ -159,6 +159,13 @@ template(name="directApiExport")
             select(name="issueType" disabled=exportBusy)
               each issueTypes
                 option(value=id) {{name}}
+        if subtaskTypes.length
+          label
+            | {{_ 'subtasks'}} ({{_ 'type'}})
+            select(name="subtaskType" disabled=exportBusy)
+              option(value="") {{_ 'custom-field-dropdown-none'}}
+              each subtaskTypes
+                option(value=id) {{name}}
         if canSubmitExport
           button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
       if exportBusy

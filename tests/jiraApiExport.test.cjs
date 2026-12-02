@@ -193,3 +193,45 @@ test('reports ambiguous or unconfigured Jira link types without trying to write 
   assert.equal(result.createdDependencies, 0);
   assert.equal(result.skippedDependencies, 2);
 });
+
+test('creates parents before their subtasks and reports unrepresentable parent links', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [
+    { cardId: 'grandchild', title: 'Grandchild', parentId: 'child' },
+    { cardId: 'child', title: 'Child', parentId: 'parent', parentIds: ['parent', 'other'], dueAt: new Date('2026-12-09') },
+    { cardId: 'parent', title: 'Parent' },
+    { cardId: 'outside', title: 'External parent', parentId: 'unselected' },
+    { cardId: 'cycle', title: 'Cyclic parent', parentId: 'cycle' },
+  ];
+  const payloads = [];
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+    const path = new URL(url).pathname;
+    if (method === 'GET') {
+      if (path.endsWith('/issuetypes')) return { start: 0, last: true, values: [
+        { id: '12', name: 'Task', subtask: false }, { id: '13', name: 'Subtask', subtask: true },
+      ] };
+      assert.ok(path.endsWith('/issuetypes/13'));
+      return { start: 0, last: true, values: [{ fieldId: 'duedate' }] };
+    }
+    payloads.push(body.fields);
+    return { key: `PROJ-${payloads.length}` };
+  }, '13');
+  assert.deepEqual(payloads.map(fields => [fields.summary, fields.issuetype.id, fields.parent?.key]), [
+    ['Grandchild', '12', undefined], ['Parent', '12', undefined], ['Child', '13', 'PROJ-2'],
+    ['External parent', '12', undefined], ['Cyclic parent', '12', undefined],
+  ]);
+  assert.equal(payloads[2].duedate, '2026-12-09');
+  assert.equal(result.skippedParents, 4);
+  assert.equal(result.remaining, 0);
+});
+
+test('rejects a selected regular Jira issue type as the subtask type before writing', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'parent', title: 'Parent' }, { cardId: 'child', title: 'Child', parentId: 'parent' }];
+  await assert.rejects(createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method }) => {
+    assert.equal(method, 'GET');
+    return { start: 0, last: true, values: [{ id: '13', name: 'Bug', subtask: false }] };
+  }, '13'), /Choose a Jira subtask type/);
+});

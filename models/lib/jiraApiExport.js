@@ -1,7 +1,9 @@
 import { exportDay, planExportDependencies } from './exportFields.js';
-import { jiraApiClient } from './apiImport/jira.js';
+import { jiraApiClient, listCreateIssueTypes } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
+import { cardParentIds } from './cardParents.js';
+import { planImportedLinks } from './importedTaskPlan.js';
 
 async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, requested) {
   const available = new Set();
@@ -85,17 +87,43 @@ async function exportIssueLinks(client, base, cards, created) {
   return { createdDependencies, skippedDependencies };
 }
 
-export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request) {
+function planJiraSubtasks(cards, subtaskTypeId) {
+  const parentIds = cards.map(cardParentIds);
+  const { parents } = planImportedLinks(cards.map((card, index) => ({
+    ref: card.cardId, parent_ref: parentIds[index][0],
+  })));
+  const hasParent = new Set(parents.map(({ index }) => index));
+  // Jira's standard subtask type supports a single parent and one subtask level.
+  const parentOf = new Map(subtaskTypeId
+    ? parents.filter(({ parent }) => !hasParent.has(parent)).map(({ index, parent }) => [index, parent])
+    : []);
+  const order = new Set();
+  for (const index of cards.keys()) {
+    if (parentOf.has(index)) order.add(parentOf.get(index));
+    order.add(index);
+  }
+  return { parentOf, order: [...order],
+    skippedParents: parentIds.reduce((count, ids) => count + ids.length, 0) - parentOf.size };
+}
+
+export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
+  if (subtaskTypeId && (subtaskTypeId === issueTypeId || !/^[1-9]\d{0,15}$/.test(subtaskTypeId))) {
+    throw new Error('Choose a Jira subtask type');
+  }
+  const { parentOf, order, skippedParents } = planJiraSubtasks(cards, subtaskTypeId);
   const client = jiraApiClient(credentials, request);
   const { cloud, post } = client;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
-  const requested = new Set();
-  const requests = cards.map(({ cardId, title, description, dueAt, labelNames }) => {
+  const requestedByType = new Map();
+  const requests = cards.map(({ cardId, title, description, dueAt, labelNames }, index) => {
+    const typeId = parentOf.has(index) ? subtaskTypeId : issueTypeId;
+    if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
+    const requested = requestedByType.get(typeId);
     const summary = typeof title === 'string' ? title.trim() : '';
     if (!summary) throw new Error('Each exported card needs a title');
-    const fields = { project: { key: projectKey }, issuetype: { id: issueTypeId }, summary };
+    const fields = { project: { key: projectKey }, issuetype: { id: typeId }, summary };
     if (typeof description === 'string' && description.trim()) {
       fields.description = cloud ? jiraCloudDescription(description, null)
         : jiraDataCenterDescription(description, null, jiraWikiToMarkdown);
@@ -111,19 +139,32 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       fields.labels = labels;
       requested.add('labels');
     }
-    return { cardId, fields, invalidLabels: names.length - labels.length };
+    return { cardId, fields, typeId, invalidLabels: names.length - labels.length };
   });
 
-  const available = requested.size ? await availableCreateFields(client, projectKey, issueTypeId, requested) : new Set();
+  if (parentOf.size) {
+    const types = await listCreateIssueTypes(credentials, projectKey, request, true);
+    if (!types.some(type => type.id === subtaskTypeId && type.subtask)) throw new Error('Choose a Jira subtask type');
+  }
+  const availableByType = new Map();
+  for (const [typeId, requested] of requestedByType) {
+    availableByType.set(typeId, requested.size
+      ? await availableCreateFields(client, projectKey, typeId, requested) : new Set());
+  }
   let skippedDueDates = 0;
   let skippedLabels = 0;
   const omissions = () => ({
+    ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedLabels ? { skippedLabels } : {}),
   });
   const created = [];
-  for (const [index, { cardId, fields, invalidLabels }] of requests.entries()) {
-    const remaining = requests.length - index - 1;
+  const keysByIndex = new Map();
+  for (const [position, index] of order.entries()) {
+    const { cardId, fields, typeId, invalidLabels } = requests[index];
+    const remaining = requests.length - position - 1;
+    const available = availableByType.get(typeId);
+    if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
     const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
@@ -143,6 +184,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining, ...omissions() };
     }
     created.push({ cardId, id: key });
+    keysByIndex.set(index, key);
     if (skipDueDate) skippedDueDates += 1;
     skippedLabels += invalidLabels + unavailableLabels;
   }

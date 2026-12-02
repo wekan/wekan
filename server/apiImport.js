@@ -136,8 +136,8 @@ Meteor.methods({
     try {
       const items = projectKey === undefined
         ? await jira.list(clean, apiImportRequest)
-        : await jira.listCreateIssueTypes(clean, projectKey, apiImportRequest);
-      return apiProjectChoices(items);
+        : await jira.listCreateIssueTypes(clean, projectKey, apiImportRequest, true);
+      return apiProjectChoices(items).map((item, index) => items[index].subtask ? { ...item, subtask: true } : item);
     } catch (error) {
       throw failure(error);
     }
@@ -172,34 +172,37 @@ Meteor.methods({
     }
   },
 
-  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields) {
+  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields, subtaskTypeId) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
     check(projectKey, String);
     check(issueTypeId, String);
     check(fields, Match.Optional([String]));
+    check(subtaskTypeId, Match.Optional(String));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'jira', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = fields?.includes('dates');
     const includeLabels = fields?.includes('labels');
     const includeDependencies = fields?.includes('dependencies');
+    const includeSubtasks = fields?.includes('subtasks');
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
-        ...(includeDependencies ? { cardDependencies: 1 } : {}) },
+        ...(includeDependencies ? { cardDependencies: 1 } : {}),
+        ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, dueAt, labelIds, cardDependencies }) => ({
-      cardId: _id, title, description, dueAt, cardDependencies,
+    const records = cards.map(({ _id, title, description, dueAt, labelIds, cardDependencies, parentId, parentIds }) => ({
+      cardId: _id, title, description, dueAt, cardDependencies, parentId, parentIds,
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:jira-api' });
     try {
-      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest);
+      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest, includeSubtasks ? subtaskTypeId : undefined);
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
