@@ -225,7 +225,11 @@
     "models/lib/apiImport/linearapi.js": [
       "https://api\\.linear\\.app/graphql"
     ],
+    "models/lib/apiImport/mondayapi.js": [
+      "https://api\\.monday\\.com/v2"
+    ],
     "models/lib/apiSyncSources.js": [
+      "https://api\\.monday\\.com",
       "https://api\\.linear\\.app",
       "https://api\\.clickup\\.com",
       "https://app\\.asana\\.com",
