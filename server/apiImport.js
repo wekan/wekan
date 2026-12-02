@@ -161,13 +161,13 @@ Meteor.methods({
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
-        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size ? { customFields: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt,
-      parentId: card.parentId, cardDependencies: card.cardDependencies,
+      parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(workMappings.size ? { workFields: openProjectExportWorkValues(card, workMappings) } : {}),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

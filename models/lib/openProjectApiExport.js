@@ -1,5 +1,6 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
+import { cardParentIds } from './cardParents.js';
 
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
@@ -101,7 +102,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     };
   });
 
-  const { parents, unsupported } = planImportedLinks(cards.map(card => ({ ref: card.cardId, parent_ref: card.parentId })));
+  const selectedIds = new Set(cards.map(card => card.cardId));
+  const parentIds = cards.map(cardParentIds);
+  const { parents } = planImportedLinks(cards.map(({ cardId }, index) => ({
+    ref: cardId, parent_ref: parentIds[index].find(id => id !== cardId && selectedIds.has(id)),
+  })));
+  const skippedParents = parentIds.reduce((count, ids) => count + ids.length, 0) - parents.length;
   const parentOf = new Map(parents.map(({ index, parent }) => [index, parent]));
   const order = new Set();
   for (const index of requests.keys()) {
@@ -111,7 +117,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   }
   let skippedWorkFields = 0;
   const omissions = () => ({
-    ...(unsupported.length ? { skippedParents: unsupported.length } : {}),
+    ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
   });
   const created = [];

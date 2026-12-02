@@ -639,7 +639,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
-        $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: card._id, sort: -1,
+        $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: 'outside-selection', parentIds: ['outside-selection', card._id], sort: -1,
           cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
       });
     }
@@ -666,6 +666,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (scope === 'list') {
       await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
       await expect(form.getByText('Custom Fields — Skipped 1')).toBeVisible();
+      await expect(form.getByText(/Subtasks.*Skipped 1/i)).toBeVisible();
     }
     await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
     expect(calls).toEqual([

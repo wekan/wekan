@@ -52,7 +52,7 @@ test('creates parents before children and reports relationships outside the sele
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [
-    { cardId: 'child', title: 'Child', parentId: 'parent' },
+    { cardId: 'child', title: 'Child', parentId: 'unselected', parentIds: ['unselected', 'parent'] },
     { cardId: 'parent', title: 'Parent' },
     { cardId: 'outside', title: 'Outside', parentId: 'missing' },
     { cardId: 'cyclic', title: 'Cyclic', parentId: 'cyclic' },
@@ -62,7 +62,7 @@ test('creates parents before children and reports relationships outside the sele
     { subject: 'Child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
     { subject: 'Outside' }, { subject: 'Cyclic' },
   ]);
-  assert.equal(result.skippedParents, 2);
+  assert.equal(result.skippedParents, 3);
 });
 
 test('creates each selected dependency once and preserves confirmed work packages on a relation failure', async () => {
