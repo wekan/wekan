@@ -114,6 +114,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e05a0d04616d22f7d5d98b7ce39c78b556caa8e2">Retry Notion pages deferred by the Markdown batch limit</a>. Thanks to xet7.</summary>
+
+When earlier Notion pages leave too little room for a later page's nested
+Markdown, the next sync retries that page with a fresh budget. WeKan keeps
+the existing card description until the full page body becomes available.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1bae512ac3f0086a9102b786b6efcdf0150ede88">Sync checklist and task deletions from WeKan to Planka</a>. Thanks to xet7.</summary>
 
 With checklist write-back enabled, List Sync sends WeKan deletions to
