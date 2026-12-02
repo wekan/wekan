@@ -174,3 +174,24 @@ test('OpenProject source coverage uses legacy status text only when the status l
   assert.equal(row(result, '/_embedded/elements/*/_links/status', 'converted').count, 1);
   assert.doesNotMatch(JSON.stringify(result), /Private/);
 });
+
+test('OpenProject planning coverage follows resolved assignments and explicit clears', () => {
+  const { sourcePlanning } = require('../models/lib/listSyncPlanning');
+  const raw = { _embedded: { elements: [
+    { id: 1, _links: { version: { title: 'Private version' }, sprint: { title: 'Private ambiguous sprint' } } },
+    { id: 2, _links: { targetVersions: [], sprint: null } },
+    { id: 3, _links: { targetVersions: [{ title: 'Private unknown version' }] } },
+  ] }, openProjectPlanningCatalog: {
+    versions: [{ id: 5, name: 'Private version' }],
+    sprints: [{ id: 6, name: 'Private ambiguous sprint' }, { id: 7, name: 'Private ambiguous sprint' }],
+  } };
+  const fields = ['sprint', 'releases'];
+  const result = report('openproject', raw, fields, null, {}, { planningByIssue: sourcePlanning('openproject', raw, fields) });
+  const path = '/_embedded/elements/*/_links/';
+  assert.equal(row(result, path + 'version', 'converted').count, 1);
+  assert.equal(row(result, path + 'targetVersions', 'converted').count, 1);
+  assert.equal(row(result, path + 'targetVersions', 'unmapped').count, 1);
+  assert.equal(row(result, path + 'sprint', 'converted').count, 1);
+  assert.equal(row(result, path + 'sprint', 'unmapped').count, 1);
+  assert.doesNotMatch(JSON.stringify(result), /Private/);
+});

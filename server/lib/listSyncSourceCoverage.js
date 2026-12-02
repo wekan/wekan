@@ -190,6 +190,16 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     }
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown);
     if (workPackages) {
+      const plan = openProjectDetails?.planningByIssue?.get(String(issue.id));
+      for (const [key, field] of [
+        ['sprint', 'sprint'],
+        [Object.hasOwn(issue._links || {}, 'targetVersions') ? 'targetVersions' : 'version', 'releases'],
+      ]) {
+        if (!selected.has(field)) continue;
+        rules._links[key] = plan && Object.hasOwn(plan, field)
+          ? { ...mapped(field, true), includeEmpty: true }
+          : { reason: 'unmapped' };
+      }
       for (const key of openProjectDetails?.hierarchyLinkKeys?.get(index) || []) {
         rules._links[key] = mapped('openProjectHierarchy', true);
       }

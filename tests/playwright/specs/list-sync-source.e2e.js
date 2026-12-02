@@ -2809,6 +2809,13 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     const expected = { releaseId: releases[0]._id, sprintId: sprints[0]._id };
     expect(assignments()).toMatchObject(expected);
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
+    const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
+    expect(rows).toContainEqual(expect.objectContaining({
+      path: '/_embedded/elements/*/_links/sprint', reason: 'unmapped',
+    }));
+    expect(rows).toContainEqual(expect.objectContaining({
+      path: '/_embedded/elements/*/_links/version', reason: 'converted', target: 'releases',
+    }));
     await call(page, 'syncListNow', listId);
     expect(assignments()).toMatchObject(expected);
     expect(db.find('scrumSprints', { boardId: board.boardId })).toHaveLength(1);
