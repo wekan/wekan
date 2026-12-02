@@ -56,17 +56,17 @@ const API_IMPORT_SERVICES = [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'redmineapi', name: 'Redmine', batch: true, fields: [
+  { key: 'redmineapi', name: 'Redmine', batch: true, scoped: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'asana', name: 'Asana', batch: true, scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'clickupapi', name: 'ClickUp', batch: true, fields: [
+  { key: 'clickupapi', name: 'ClickUp', batch: true, scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'linearapi', name: 'Linear', batch: true, fields: [
+  { key: 'linearapi', name: 'Linear', batch: true, scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'jira', name: 'Jira', batch: true, scoped: true, fields: [

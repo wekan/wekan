@@ -500,9 +500,12 @@ test('Redmine imports a selected project and syncs the same source into a list',
   }
 });
 
-test('scoped API import fetches one project and places its cards beside the selected card', async ({ boardPage: page, board }) => {
+for (const [service, title] of [
+  ['jira', '[API-2] API child'], ['redmineapi', 'Replace valve'],
+  ['linearapi', 'Inspect seal'], ['clickupapi', 'Open valve'],
+]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-  await page.evaluate(card => {
+  await page.evaluate(({ card, fetched }) => {
     const originalCall = Meteor.call;
     const originalCallAsync = Meteor.callAsync;
     window.scopedApiRequests = [];
@@ -513,6 +516,7 @@ test('scoped API import fetches one project and places its cards beside the sele
     Meteor.callAsync = function (name, ...args) {
       if (name === 'apiImportFetch') {
         window.scopedApiRequests.push(args);
+        if (fetched[args[0]]) return Promise.resolve(fetched[args[0]]);
         return Promise.resolve({ issues: [
           { key: 'API-1', fields: { summary: 'API parent' } },
           { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' } } },
@@ -523,14 +527,19 @@ test('scoped API import fetches one project and places its cards beside the sele
     Popup.open('importCard', { dataContext: card })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
     });
-  }, target);
+  }, { card: target, fetched: {
+    redmineapi: FETCHED.redmineapi,
+    linearapi: { ...FETCHED.linearapi, issues: FETCHED.linearapi.issues.map(issue => ({ ...issue, attachments: [] })) },
+    clickupapi: { ...FETCHED.clickupapi, tasks: FETCHED.clickupapi.tasks.map(task => ({ ...task, attachments: [] })) },
+  } });
 
   const provider = page.locator('.js-scoped-import-api-service');
   await provider.selectOption('asana');
   await page.locator('#api-import-token').fill('first-token');
-  await provider.selectOption('jira');
+  await provider.selectOption(service);
   await expect(page.locator('#api-import-token')).toHaveValue('');
-  await page.locator('#api-import-url').fill('https://example.test');
+  const address = ['jira', 'redmineapi'].includes(service) ? 'https://example.test' : null;
+  if (address) await page.locator('#api-import-url').fill(address);
   await page.locator('#api-import-token').fill('test-token');
   await page.locator('.js-api-import-list').click();
   await page.locator('.js-api-import-item').selectOption('my-project');
@@ -538,12 +547,13 @@ test('scoped API import fetches one project and places its cards beside the sele
   await expect(page.locator('.js-api-import-remember-sync')).toHaveCount(0);
   await page.locator('.js-api-import-fetch').click();
   await expect(page.locator('#api-import-token')).toHaveValue('');
-  await expect.poll(() => {
+  await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
+    .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
+  if (service === 'jira') {
     const parent = db.findOne('cards', { boardId: board.boardId, title: '[API-1] API parent' });
-    const child = db.findOne('cards', { boardId: board.boardId, title: '[API-2] API child' });
-    return Boolean(parent && child?.parentId === parent._id && child.listId === target.listId && child.swimlaneId === target.swimlaneId);
-  }).toBe(true);
+    expect(db.findOne('cards', { boardId: board.boardId, title }).parentId).toBe(parent._id);
+  }
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
-    ['jira', { url: 'https://example.test', token: 'test-token' }, 'my-project', expect.any(Array)],
+    [service, { ...(address ? { url: address } : {}), token: 'test-token' }, 'my-project', expect.any(Array)],
   ]);
 });

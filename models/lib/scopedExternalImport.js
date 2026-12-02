@@ -1,6 +1,8 @@
+import { apiImportService } from './apiImportServices.js';
+import { validateImportSourceShape } from './importSourceShape.js';
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
-import { parseAsana, parseGithub, parseGitlab, parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject, parseZenkit } from './externalParsers.js';
+import { EXTERNAL_PARSERS, parseAsana, parseGithub, parseGitlab, parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject, parseZenkit } from './externalParsers.js';
 import { isObsidianKanban, parseObsidianKanban } from './obsidianKanbanFormat.js';
 import { parseOrgMode } from './orgModeFormat.js';
 import { parseTaskwarrior } from './taskwarriorFormat.js';
@@ -129,20 +131,31 @@ const scopedParsers = { deck: deckTasks, github: githubTasks, gitlab: gitlabTask
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
   previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedFileFormat } = {}) {
-  if (document._format || Array.isArray(document.cards)) return document;
+  const apiSource = document.scopedApiSource;
+  if (apiSource !== undefined) {
+    document = document.scopedApiDocument;
+    if (typeof apiSource !== 'string' || !apiImportService(apiSource)?.scoped ||
+        !document || Array.isArray(document) || typeof document !== 'object') {
+      throw new Error('Unsupported scoped API import');
+    }
+    validateImportSourceShape(apiSource, document);
+  } else if (document._format || Array.isArray(document.cards)) return document;
   const textFormat = document.scopedTextFormat === 'markdown' && typeof document.text === 'string' && isObsidianKanban(document.text)
     ? 'obsidian' : document.scopedTextFormat;
-  const parseText = typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
+  const parseText = !apiSource && typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
     ? scopedTextParsers[textFormat] : null;
-  const source = parsedFileFormat ? { key: parsedFileFormat } : parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
-  if (!source) throw new Error('Unknown scoped import document');
-  const jira = source.key === 'jira';
+  const sourceKey = apiSource || parsedFileFormat || (parseText && textFormat) ||
+    SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document))?.key;
+  if (!sourceKey) throw new Error('Unknown scoped import document');
+  const jira = sourceKey === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
     ? validateJiraEstimateMapping(document) : null;
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
-  const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text) : scopedParsers[source.key](document);
-  if ((parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
+  const parser = scopedParsers[sourceKey] || (apiSource && EXTERNAL_PARSERS[sourceKey]);
+  const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text) : parser(document);
+  if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
+  if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
@@ -175,7 +188,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     if (key && !references.has(key)) references.set(key, jira ? `card-${index + 1}` : taskCardId(index));
   }
   const lists = new Map();
-  if (source.key === 'kanboard' && includeLists) {
+  if (sourceKey === 'kanboard' && includeLists) {
     for (const column of parsed.columns) {
       if (!column.title || lists.has(column.title)) continue;
       const limit = column.task_limit;
@@ -185,7 +198,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
   }
   const swimlanes = new Map();
-  if (source.key === 'kanboard' && includeLists && document.swimlanes?.length) {
+  if (sourceKey === 'kanboard' && includeLists && document.swimlanes?.length) {
     for (const { name } of parsed.swimlanes) {
       if (!name || swimlanes.has(name)) continue;
       swimlanes.set(name, { _id: `lane-${swimlanes.size + 1}`, title: name });
@@ -295,7 +308,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       checklistItems.push(...checklist.items.map(item => ({ ...item, cardId, checklistId })));
     }
   }
-  return { externalSource: source.key, cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
+  return { externalSource: sourceKey, cards, attachments, labels: [...labels.values()], customFields, lists: [...lists.values()], comments, checklists, checklistItems,
     importWarnings: warnings, importUnsupported: unsupported,
     ...(includeScrum ? { scrumPlanningLossCount: (jira ? planning.losses : parsed.scrumLosses || []).length } : {}),
     ...(transfer ? { scrumTransfer: normalizeScrumTransfer(transfer), scrumCardRefs: jira ? references : null } : {}),

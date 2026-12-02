@@ -436,7 +436,7 @@ const scopeHelpers = {
 Template.exportScopeBody.helpers(scopeHelpers);
 Template.exportScopeBody.onCreated(function () {
   this.people = new ReactiveDict();
-  this.apiService = new ReactiveVar('');
+  this.apiService = new ReactiveVar(null);
 });
 
 function scopedImportTarget(data) {
@@ -464,9 +464,9 @@ Template.exportScopeBody.helpers({
   },
   scopedApiImportSelection() {
     const template = Template.instance();
-    const service = template.apiService.get();
-    if (!service) return [];
-    const target = scopedImportTarget(Template.currentData() || {});
+    const choice = template.apiService.get();
+    if (!choice) return [];
+    const { service, target } = choice;
     return [{ _id: service, service, scopedImport: async ({ id, credentials, fields }) => {
       if (importState.get('busy')) return;
       const peopleMode = template.find('.js-scoped-import-people-mode')?.value;
@@ -478,7 +478,7 @@ Template.exportScopeBody.helpers({
       try {
         const doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
         if (!template.view.isDestroyed) {
-          await applyScopedDocument(template, doc, target, attachmentAuth, peopleMode, fields);
+          await applyScopedDocument(template, { scopedApiSource: service, scopedApiDocument: doc }, target, attachmentAuth, peopleMode, fields);
         }
       } finally {
         importState.set('busy', false);
@@ -560,7 +560,8 @@ function showImportCounts(counts) {
 
 Template.exportScopeBody.events({
   'change .js-scoped-import-api-service'(event, template) {
-    template.apiService.set(event.currentTarget.value);
+    const service = event.currentTarget.value;
+    template.apiService.set(service ? { service, target: scopedImportTarget(Template.currentData() || {}) } : null);
   },
   async 'change .js-import-file'(event, template) {
     const file = event.currentTarget.files && event.currentTarget.files[0];

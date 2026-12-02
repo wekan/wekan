@@ -122,3 +122,21 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
 
   console.log('\napiImport: all tests passed');
 })().catch(error => { console.error(error); process.exit(1); });
+
+require('node:test').test('scoped API import uses the selected provider and rejects mismatched documents', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const payloads = {
+    redmineapi: { project: { name: 'Project' }, issues: [{ id: 1, subject: 'Issue' }] },
+    linearapi: { team: { name: 'Team' }, issues: [{ id: '1', title: 'Issue' }] },
+    clickupapi: { list: { name: 'List' }, tasks: [{ id: '1', name: 'Issue' }] },
+  };
+  const convert = (scopedApiSource, scopedApiDocument) => scopedExternalDocument({ scopedApiSource, scopedApiDocument });
+  for (const [service, payload] of Object.entries(payloads)) {
+    const result = convert(service, payload);
+    assert.equal(result.externalSource, service);
+    assert.equal(result.cards[0].title, 'Issue');
+  }
+  assert.throws(() => convert('redmineapi', payloads.linearapi), /Invalid redmineapi import document shape/);
+  assert.throws(() => convert('redmineapi', { ...payloads.redmineapi, issues: [] }), /API import contains no cards/);
+  assert.throws(() => convert('googlekeep', { notes: [] }), /Unsupported scoped API import/);
+});
