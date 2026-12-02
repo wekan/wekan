@@ -812,6 +812,9 @@ from the server and custom field columns in the streaming workbook.
 
 When an embedded version or sprint has a unique matching title, assign the
 card to that record and keep its planning metadata.
+List Sync also matches unique titles in the available project catalog or
+embedded records. Ambiguous matches leave existing assignments in place.
+[List Sync title matching](https://github.com/wekan/wekan/commit/fc438993aa4d88dc4f9b7e2f42889fcf1375feef).
 
 </details>
 
