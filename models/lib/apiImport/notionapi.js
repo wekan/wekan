@@ -73,6 +73,9 @@ function pageDates(properties, dueKey, startKey) {
 
 const MAX_BODY_PAGES = 100;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
+// A synced card also stores a source baseline. Keep the assembled value well
+// below half of MongoDB's document limit even when the baseline repeats it.
+const MAX_SYNC_PAGE_BYTES = 5 * 1024 * 1024;
 
 function unknownBlockReference(url, ids) {
   // Notion uses hyphenated UUIDs and compact UUIDs in links. Match the
@@ -87,7 +90,7 @@ function unknownBlockReference(url, ids) {
   return undefined;
 }
 
-async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
+async function recoverPageMarkdown(getMarkdown, id, maxPageBytes, ancestors = []) {
   const result = await getMarkdown(id);
   if (!result.markdown || !(result.truncated || result.unknown_block_ids.length)) return result;
   const ids = [...new Set(result.unknown_block_ids.filter(isNotionId))];
@@ -100,7 +103,7 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
     const block = url && unknownBlockReference(url, ids);
     if (!block || block === id || ancestors.includes(block) || ancestors.length >= 8 || replacements.has(block)) continue;
     try {
-      const recovered = await recoverPageMarkdown(getMarkdown, block, [...ancestors, id]);
+      const recovered = await recoverPageMarkdown(getMarkdown, block, maxPageBytes, [...ancestors, id]);
       budgetLimited ||= recovered.budgetLimited === true;
       replacements.set(block, recovered.markdown);
       if (!recovered.truncated && !recovered.unknown_block_ids.length) unresolved.delete(block);
@@ -119,7 +122,7 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
     const lines = recovered.trimEnd().split('\n');
     const size = Buffer.byteLength(recovered.trimEnd()) + indent.length * lines.length;
     const delta = size - Buffer.byteLength(match);
-    if (expandedBytes + delta > MAX_BODY_BYTES) {
+    if (expandedBytes + delta > maxPageBytes) {
       unresolved.add(block);
       return match;
     }
@@ -131,6 +134,7 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
 }
 
 async function readPageBodies(get, pages, after, resume) {
+  const maxPageBytes = after === undefined ? MAX_BODY_BYTES : MAX_SYNC_PAGE_BYTES;
   let total = 0;
   let received = 0;
   let requests = 0;
@@ -172,8 +176,10 @@ async function readPageBodies(get, pages, after, resume) {
       || typeof result.truncated !== 'boolean' || !Array.isArray(result.unknown_block_ids)) {
       throw new Error('Invalid Notion page Markdown');
     }
-    received += Buffer.byteLength(result.markdown);
-    if (received > MAX_BODY_BYTES) {
+    const resultBytes = Buffer.byteLength(result.markdown);
+    const singleRoot = requests === 1 && cachedBlocks.size === 0;
+    received += resultBytes;
+    if (resultBytes > maxPageBytes || (received > MAX_BODY_BYTES && !singleRoot)) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
     if (after !== undefined) cachedBlocks.set(id, {
@@ -198,7 +204,7 @@ async function readPageBodies(get, pages, after, resume) {
     cachedBlocks = new Map(saved?.blocks || []);
     const startedWithFullBudget = requests === 0;
     try {
-      const result = await recoverPageMarkdown(getMarkdown, page.id);
+      const result = await recoverPageMarkdown(getMarkdown, page.id, maxPageBytes);
       // Keep the cursor before a deferred page so its next attempt starts with a full budget.
       if (canResume && (result.budgetLimited || rateLimited) &&
           (cachedBlocks.size > (saved?.blocks.length || 0) || (rateLimited && saved))) {
@@ -219,7 +225,7 @@ async function readPageBodies(get, pages, after, resume) {
         continue;
       }
       const bytes = Buffer.byteLength(result.markdown);
-      if (total + bytes > MAX_BODY_BYTES) {
+      if (total + bytes > MAX_BODY_BYTES && (total > 0 || bytes > maxPageBytes)) {
         deferred = after !== undefined;
         limited = true;
         page.bodyOmitted = 'limit';

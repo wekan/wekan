@@ -431,3 +431,26 @@ test('Notion keeps a valid checkpoint when an earlier page consumes the next run
   assert.deepEqual(result.bodyCheckpoint, checkpoint);
   assert.equal(result.pages[1].bodyOmitted, 'limit');
 });
+
+test('Notion can assemble a page beyond the per-run download budget over two syncs', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const first = '00aa1234-1234-1234-1234-123456789ab3';
+  const second = '00aa1234-1234-1234-1234-123456789ab4';
+  const marker = value => `<unknown url="https://www.notion.so/${value}"/>`;
+  const request = async (target, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, last_edited_time: '2026-12-01T10:00:00Z' }], has_more: false };
+    if (!target.includes('/markdown?')) return source;
+    const block = new URL(target).pathname.split('/')[3];
+    const markdown = block === card.id ? [marker(first), marker(second)].join('\n')
+      : 'x'.repeat(block === first ? 3 * 1024 * 1024 : 1536 * 1024);
+    const unknown = block === card.id ? [first, second] : [];
+    return { object: 'page_markdown', id: block, markdown, truncated: unknown.length > 0, unknown_block_ids: unknown };
+  };
+  const partial = await fetchForSync(credentials, id, request, ['description']);
+  assert.ok(partial.bodyCheckpoint);
+  assert.equal(partial.pages[0].bodyOmitted, 'limit');
+  const complete = await fetchForSync(credentials, id, request, ['description'], partial.nextBodyAfter, partial.bodyCheckpoint);
+  assert.equal(complete.pages[0].body.length, 4608 * 1024 + 1);
+  assert.equal(complete.pages[0].bodyOmitted, undefined);
+  assert.equal(complete.bodyCheckpoint, undefined);
+});
