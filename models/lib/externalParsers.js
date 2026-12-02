@@ -28,6 +28,7 @@ import { parseClickUpApi } from './clickupApiFormat.js';
 import { parseRedmineApi } from './redmineApiFormat.js';
 import { parseRedmineCsv } from './redmineCsvFormat.js';
 import { parseTasksOrgBackup } from './tasksorgFormat.js';
+import { parseMondayApi } from './mondayApiFormat.js';
 import { parseMondaySheets } from './mondayFormat.js';
 import { parseBusinessmapSheets } from './businessmapFormat.js';
 import { parseSuperProductivity } from './superProductivityFormat.js';
@@ -1640,6 +1641,7 @@ export const EXTERNAL_PARSERS = {
   tasksorg: parseTasksOrgBackup,
   // monday.com's Excel export, as sheets of rows (server/lib/mondayWorkbook.js).
   monday: parseMondaySheets,
+  mondayapi: parseMondayApi,
   // A Businessmap (Kanbanize) Excel workbook, as sheets of rows (server/lib/businessmapWorkbook.js).
   businessmap: parseBusinessmapSheets,
   // A Super Productivity backup, as JSON text (superProductivityFormat.js).

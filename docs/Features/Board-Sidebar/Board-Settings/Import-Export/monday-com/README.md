@@ -32,6 +32,11 @@ same from a script through the REST API.
 
 ### How to import
 
+To import through the API, choose **monday.com** and enter a personal API
+token. Search for a board and select it. Groups become lists, and direct
+subitems become subtasks. WeKan recognizes unambiguous Description, Start
+Date, Due Date and Status columns. The API returns active items.
+
 1. In monday.com, open the board, click the **three-dot menu** at the top right
    of the board, choose **More actions** and then **Export board to Excel**.
    In the export window, choose whether to include the updates and the

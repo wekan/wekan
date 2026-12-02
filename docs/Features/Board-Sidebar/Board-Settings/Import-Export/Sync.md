@@ -1066,6 +1066,12 @@ are not synced.
 
 ### Sync from the services WeKan imports from through their API
 
+For **monday.com**, enter your personal API token and choose a board. List
+Sync reads active items by item ID. Select the dates, completion and direct
+subitems you want synchronized. Dates and completion use uniquely named
+Start Date, Due Date and Status columns. Changes flow from monday.com to
+WeKan.
+
 For **Wrike**, enter the base URL for your Wrike region and an access token,
 then select a folder or project. WeKan reads its descendants and updates
 existing cards by Wrike task ID. Select the dates, completion and subtask

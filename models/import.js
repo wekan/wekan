@@ -585,6 +585,7 @@ Meteor.methods({
       case 'notionapi':
       case 'redmineapi':
       case 'wrikeapi':
+      case 'mondayapi':
       case 'googlekeep':
         // What server/apiImport.js fetched from the service's API (or that JSON
         // pasted) - see models/lib/<key>ApiFormat.js.

@@ -57,7 +57,7 @@ const DIRECTORY = {
   todotxt: 'Todo-txt', taskwarrior: 'Taskwarrior', focalboard: 'Focalboard', todoist: 'Todoist', todoistapi: 'Todoist', planner: 'Microsoft-Planner',
   meistertask: 'MeisterTask', obsidian: 'Obsidian-Kanban', linear: 'Linear', linearapi: 'Linear', ticktick: 'TickTick', clickup: 'ClickUp', clickupapi: 'ClickUp',
   nullboard: 'Nullboard', kanri: 'Kanri', pivotal: 'Pivotal-Tracker', redmine: 'Redmine', redmineapi: 'Redmine', tasksorg: 'Tasks-org',
-  monday: 'monday-com', superproductivity: 'Super-Productivity', taiga: 'Taiga', vikunja: 'Vikunja', wrike: 'Wrike', wrikeapi: 'Wrike',
+  monday: 'monday-com', mondayapi: 'monday-com', superproductivity: 'Super-Productivity', taiga: 'Taiga', vikunja: 'Vikunja', wrike: 'Wrike', wrikeapi: 'Wrike',
   wrikeworkflow: 'Wrike', teamwork: 'Teamwork', businessmap: 'Businessmap', quire: 'Quire', notion: 'Notion', notionapi: 'Notion', plane: 'Plane',
   planka: 'Planka', mstodo: 'Microsoft-To-Do', kanbanflow: 'KanbanFlow', basecamp: 'Basecamp', googletasks: 'Google-Tasks',
   googlekeep: 'Google-Keep',

@@ -882,6 +882,31 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
   }
 });
 
+test('monday.com API documents import groups, dated cards and subitems', async ({ loggedInPage: page }) => {
+  let boardId;
+  try {
+    await navigateInApp(page, '/import');
+    await page.locator('.js-select-import-source[data-source="mondayapi"]').click();
+    await expect(page.locator('#api-import-token')).toBeVisible();
+    await page.locator('#import-textarea').fill(JSON.stringify({
+      board: { id: '90', name: 'Monday release', groups: [{ id: 'work', title: 'Work' }],
+        columns: [{ id: 'due', title: 'Due Date', type: 'date' }] },
+      items: [{ id: '901', name: 'Prepare release', group: { id: 'work' }, column_values: [{ id: 'due', date: '2026-12-03' }],
+        subitems: [{ id: '902', name: 'Publish', parent_item: { id: '901' } }] }],
+    }));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    await expect(page.locator('.minicard-title', { hasText: 'Prepare release' })).toBeVisible();
+    const card = db.findOne('cards', { boardId, title: 'Prepare release' });
+    expect(db.findOne('lists', { _id: card.listId }).title).toBe('Work');
+    expect(new Date(card.dueAt).toISOString().slice(0, 10)).toBe('2026-12-03');
+    expect(db.findOne('cards', { boardId, title: 'Publish' }).parentId).toBe(card._id);
+  } finally {
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});
+
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
   try {

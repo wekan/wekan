@@ -31,6 +31,7 @@ import * as googletasksClient from '/models/lib/apiImport/googletasks';
 import * as linearapiClient from '/models/lib/apiImport/linearapi';
 import * as clickupapiClient from '/models/lib/apiImport/clickupapi';
 import * as asanaClient from '/models/lib/apiImport/asana';
+import * as mondayapiClient from '/models/lib/apiImport/mondayapi';
 import * as wrikeapiClient from '/models/lib/apiImport/wrikeapi';
 import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
@@ -907,6 +908,7 @@ export const LIST_SYNC_FETCHERS = {
   linearapi: apiSyncFetcher('linearapi', () => linearapiClient),
   clickupapi: apiSyncFetcher('clickupapi', () => clickupapiClient),
   asana: apiSyncFetcher('asana', () => asanaClient),
+  mondayapi: apiSyncFetcher('mondayapi', () => mondayapiClient),
   wrikeapi: apiSyncFetcher('wrikeapi', () => wrikeapiClient),
   redmineapi: apiSyncFetcher('redmineapi', () => redmineapiClient),
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),

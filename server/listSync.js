@@ -285,7 +285,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks);
     }
-    if (source.type !== 'wrikeapi' && CALENDAR_START_DATE_SOURCES.includes(source.type) && source.fields?.includes('startDate')) {
+    if (['openproject', 'redmineapi'].includes(source.type) && source.fields?.includes('startDate')) {
       const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
       parsed.tasks = addIssueDueDates(source.type, raw, parsed.tasks, 'startDate');
     }
@@ -385,7 +385,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     spentTime: c.spentTime,
     customFields: c.customFields,
     ...cardSyncTimes(c, timeMappings),
-    ...(['planka', 'notionapi', 'wrikeapi'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
+    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi'].includes(source.type) && source.fields?.includes('dueComplete') ? { dueComplete: c.dueComplete } : {}),
     ...(DUE_DATE_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dueDate') ? {
       dueAt: c.dueAt,
       dueDate: c.dueAt instanceof Date ? c.dueAt.toISOString().slice(0, CALENDAR_DUE_DATE_SOURCES.includes(source.type) ? 10 : undefined) : '',

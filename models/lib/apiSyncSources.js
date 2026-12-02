@@ -29,6 +29,7 @@ const SYNC_PROVIDERS = {
   linearapi: { url: 'https://api.linear.app', sign: 'token' },
   clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
   asana: { url: 'https://app.asana.com', sign: 'token' },
+  mondayapi: { url: 'https://api.monday.com', sign: 'token' },
   wrikeapi: { url: null, sign: 'urltoken' },
   redmineapi: { url: null, sign: 'urltoken' },
   notionapi: { url: 'https://api.notion.com', sign: 'token' },
@@ -53,8 +54,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 }));
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
-const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks', 'wrikeapi'];
-const CALENDAR_START_DATE_SOURCES = ['openproject', 'redmineapi', 'wrikeapi'];
+const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks', 'wrikeapi', 'mondayapi'];
+const CALENDAR_START_DATE_SOURCES = ['openproject', 'redmineapi', 'wrikeapi', 'mondayapi'];
 const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
 const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
 
@@ -97,6 +98,8 @@ function apiSyncItemCount(type, raw) {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
   }
   if (['clickupapi', 'wrikeapi'].includes(type)) return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
+  if (type === 'mondayapi') return Array.isArray(raw.items) ? raw.items.reduce((sum, item) =>
+    sum + 1 + (Array.isArray(item?.subitems) ? item.subitems.length : 0), 0) : 0;
   if (type === 'asana') return Array.isArray(raw.data) ? raw.data.length : 0;
   if (type === 'linearapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
@@ -119,7 +122,7 @@ const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira
 
 const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka', 'notionapi'];
 const COMMENT_SYNC_SOURCES = ['planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
-const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi'];
+const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi'];
 
 const SOURCE_PLANNING = {
   jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
@@ -149,7 +152,7 @@ function listSyncFields(type) {
       ...(DUE_DATE_SYNC_SOURCES.includes(type) ? ['dueDate'] : []),
       ...(START_DATE_SYNC_SOURCES.includes(type) ? ['startDate'] : []),
     ]),
-    ...(['planka', 'notionapi', 'wrikeapi'].includes(type) ? ['dueComplete'] : []),
+    ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi'].includes(type) ? ['dueComplete'] : []),
     ...(type === 'planka' ? ['spentTime', 'checklists'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
     ...(type === 'googletasks' ? ['taskOrder'] : []),
