@@ -99,9 +99,13 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates, labels, dependencies and subtasks where Jira supports them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards. **Checkboxes** use the same style in Legal Pages, board settings, and other forms.
+**In short:** The export menu sends selected WeKan cards to a chosen **Jira**
+project and issue type, including due dates, labels, dependencies and subtasks
+where Jira supports them. Direct **OpenProject** exports can preserve parent
+relationships and supported dependencies between exported cards. **Checkboxes**
+use the same style in Legal Pages, board settings, and other forms.
 
-**Dependency security**
+This release updates the following dependencies:
 
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
@@ -112,49 +116,61 @@ This release adds the following new features:
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/fb53ff2b00421259dd452284d053e72aec0224a0">Recover missing blocks in Notion Markdown</a>. Thanks to xet7.</summary>
 
-Notion API import and List Sync fetch listed missing blocks and insert the recovered Markdown in place. Inaccessible blocks still leave the body incomplete.
+Notion API import and List Sync fetch listed missing blocks and insert the
+recovered Markdown in place. Inaccessible blocks still leave the body
+incomplete.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ccafdd22225dd8a033b42ecf51d2fb648f7f60e4">Import Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
 
-With Description selected, Notion API imports append available page Markdown to the card description. The import report shows incomplete bodies, permission failures and bodies skipped because of request or size limits.
+With Description selected, Notion API imports append available page Markdown to
+the card description. The import report shows incomplete bodies, permission
+failures and bodies skipped because of request or size limits.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7971846285c7fc68309efd90af7db041319f0df6">Import and sync Notion data sources</a>. Thanks to xet7.</summary>
 
-Look up a data source shared with your Notion connection. Import its rows as cards with status lists, descriptions, labels and dates. List Sync uses the Notion page ID to keep card titles and descriptions current.
+Look up a data source shared with your Notion connection. Import its rows as
+cards with status lists, descriptions, labels and dates. List Sync uses the
+Notion page ID to keep card titles and descriptions current.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/32d70ed167da45a9c45cbacab142ae05153b7314">Import a Taiga project directly from its API</a>. Thanks to xet7.</summary>
 
-Select a Taiga project to import its user stories, tasks, issues and epics. Tasks attached to imported stories keep their parent relationship.
+Select a Taiga project to import its user stories, tasks, issues and epics.
+Tasks attached to imported stories keep their parent relationship.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/61d8ecebe946eda3d84c6cbd1c6020ca135800fe">Import and sync Taiga card comments</a>. Thanks to xet7.</summary>
 
-Taiga API imports bring in visible comments with their authors and dates. Enable Comments in List Sync to mirror edits and deletions as well.
+Taiga API imports bring in visible comments with their authors and dates. Enable
+Comments in List Sync to mirror edits and deletions as well.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/83dbb65113cefc59a6b38386ae6587c09f0d3843">Copy Taiga card attachments through the API</a>. Thanks to xet7.</summary>
 
-Taiga API import copies attachments to the cards. Select Attachments in List Sync to copy new files from Taiga and keep the downloaded copies on the WeKan cards.
+Taiga API import copies attachments to the cards. Select Attachments in List
+Sync to copy new files from Taiga and keep the downloaded copies on the WeKan
+cards.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/144e927d582ea0a363cc5bdc4dd0d7c7ea12bf24">Import embedded attachments from Taiga project dumps</a>. Thanks to xet7.</summary>
 
-With Attachments selected, files embedded in the project dump are copied to their cards. WeKan applies the attachment upload limit and reports files it skipped.
+With Attachments selected, files embedded in the project dump are copied to
+their cards. WeKan applies the attachment upload limit and reports files it
+skipped.
 
 </details>
 
@@ -163,56 +179,69 @@ With Attachments selected, files embedded in the project dump are copied to thei
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d9302baefb1970da38a7746b05971053224db2a9">Import and sync Notion relations</a>. Thanks to xet7.</summary>
 
-With Dependencies selected, relations between pages in the same data source become related-card links. Sync preserves existing links when Notion omits a relation field.
+With Dependencies selected, relations between pages in the same data source
+become related-card links. Sync preserves existing links when Notion omits a
+relation field.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3601445fdc3612a3ee349a0de9fa987c8b6b28bd">Sync Notion completion checkboxes</a>. Thanks to xet7.</summary>
 
-Select Due complete to mirror a Notion Done, Complete or Completed checkbox. Unchecking the box clears the completion mark on the card.
+Select Due complete to mirror a Notion Done, Complete or Completed checkbox.
+Unchecking the box clears the completion mark on the card.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8ba3c8b2c00486fc0817211782afef65b9c90ee4">Continue Notion Markdown sync across runs</a>. Thanks to xet7.</summary>
 
-When Notion List Sync reaches its Markdown request or size budget, the next run continues with the remaining pages. The full page list still drives card reconciliation.
+When Notion List Sync reaches its Markdown request or size budget, the next run
+continues with the remaining pages. The full page list still drives card
+reconciliation.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/d25057f95bc28d335ce3da33186dfdaa0233d230">Sync Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
 
-With Description selected, Notion List Sync combines the Description property and page Markdown. If the body is unavailable or incomplete, Sync preserves the card's previous description.
+With Description selected, Notion List Sync combines the Description property
+and page Markdown. If the body is unavailable or incomplete, Sync preserves the
+card's previous description.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd4cd7a8e2abd9ac8b9357fcc26d589d8d645021">Sync Notion labels</a>. Thanks to xet7.</summary>
 
-Select Labels to mirror Notion multi-select values on cards. WeKan keeps labels added directly on a card when a Notion label is removed.
+Select Labels to mirror Notion multi-select values on cards. WeKan keeps labels
+added directly on a card when a Notion label is removed.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ebf1ae41d5400cc98e19152beab044dd8b900878">Sync Notion start and due dates</a>. Thanks to xet7.</summary>
 
-Select Start date and Due date in Notion List Sync to mirror date ranges and individual dates. Clearing a selected date in Notion also clears it on the card.
+Select Start date and Due date in Notion List Sync to mirror date ranges and
+individual dates. Clearing a selected date in Notion also clears it on the card.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/34595d0f509460a84b5b9a1ae8f26a73bc7bc0bd">Mirror Taiga attachment updates and deletions</a>. Thanks to xet7.</summary>
 
-With Attachments enabled, a changed Taiga file replaces its previous synced copy after a successful download. WeKan soft-deletes synced copies of removed Taiga files and keeps files added directly on the card.
+With Attachments enabled, a changed Taiga file replaces its previous synced copy
+after a successful download. WeKan soft-deletes synced copies of removed Taiga
+files and keeps files added directly on the card.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4777a989f5d214ee5111748d52189b5916db54dc">Sync a Taiga project into a WeKan list</a>. Thanks to xet7.</summary>
 
-Look up a project from its Taiga server and sync its user stories, tasks, issues and epics into the selected list. Sync updates titles and descriptions on existing cards. Select Subtasks to mirror the parent links.
+Look up a project from its Taiga server and sync its user stories, tasks, issues
+and epics into the selected list. Sync updates titles and descriptions on
+existing cards. Select Subtasks to mirror the parent links.
 
 </details>
 
@@ -228,56 +257,66 @@ Select Subtasks to keep parent relationships when both cards are exported.
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/4697cf7a5cde418ea0d73f4fd494e69b4bf91fda">Create dependencies in direct OpenProject exports</a>. Thanks to xet7.</summary>
 
-Select Dependencies to create supported blocking, duplicate and related links between exported cards.
+Select Dependencies to create supported blocking, duplicate and related links
+between exported cards.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/6ca7f6768479668283681b83fba1e8408a7695f6">Create Jira issues from selected WeKan cards</a>. Thanks to xet7.</summary>
 
-The scoped export method sends titles and optional descriptions to Jira Cloud and Data Center. It reports confirmed creations if a batch stops.
+The scoped export method sends titles and optional descriptions to Jira Cloud
+and Data Center. It reports confirmed creations if a batch stops.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/e2c78f34d775213204f482f7d3f272428aa8548a">Choose a Jira project and issue type from the export menu</a>. Thanks to xet7.</summary>
 
-Search for Jira projects, select a project and one of its available issue types, and export the selected WeKan cards. The results list the Jira issues created.
+Search for Jira projects, select a project and one of its available issue types,
+and export the selected WeKan cards. The results list the Jira issues created.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/6400b6a6ba3789135b8fbf0b8dc6fcb6c53d05fd">Include selected due dates in direct Jira exports</a>. Thanks to xet7.</summary>
 
-Select Dates to send each card’s due date. If Jira hides the field for the selected project and issue type, the export reports how many dates it skipped.
+Select Dates to send each card’s due date. If Jira hides the field for the
+selected project and issue type, the export reports how many dates it skipped.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/9093261ec046f70047e8e0460bcc50547618731c">Include selected card labels in direct Jira exports</a>. Thanks to xet7.</summary>
 
-Select Labels to export the names of the labels on each card. WeKan counts labels it skipped when Jira hides the field or a name is incompatible.
+Select Labels to export the names of the labels on each card. WeKan counts
+labels it skipped when Jira hides the field or a name is incompatible.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3ded7736cac6021ac4acf52a074e9504e01d0a11">Export card dependencies as Jira issue links</a>. Thanks to xet7.</summary>
 
-Select Dependencies to create supported blocking, duplicate, and related links after the selected issues are created. The result reports skipped links and any link failure separately from the issues created.
+Select Dependencies to create supported blocking, duplicate, and related links
+after the selected issues are created. The result reports skipped links and any
+link failure separately from the issues created.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/f4dca7fa8bca86c450b462fc6936d4825d8e6900">Export selected child cards as Jira subtasks</a>. Thanks to xet7.</summary>
 
-Select Subtasks and choose a Jira subtask type. WeKan first creates the selected parent issue, then creates the child under it. The result counts secondary parent links, deeper levels and parents outside the export that were skipped.
+Select Subtasks and choose a Jira subtask type. WeKan first creates the selected
+parent issue, then creates the child under it. The result counts secondary
+parent links, deeper levels and parents outside the export that were skipped.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ada3f88d649c6b05e1a35c9e21c97f51fc206f19">Share Jira and OpenProject service definitions across API import and export</a>. Thanks to xet7.</summary>
 
-Direct export uses the provider catalog for credentials, supported export fields, and the methods that list targets and create issues.
+Direct export uses the provider catalog for credentials, supported export
+fields, and the methods that list targets and create issues.
 
 </details>
 
@@ -286,63 +325,74 @@ This release fixes the following bugs:
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1ad0f6b1ecfaa822a731ddbed601430446fa049a">Match Trello ZIP attachments by ID before filename</a>. Thanks to xet7.</summary>
 
-Trello ZIP imports attach the right bytes to each card when files share a name and the ZIP lists them in a different order from the card metadata.
+Trello ZIP imports attach the right bytes to each card when files share a name
+and the ZIP lists them in a different order from the card metadata.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/1bc748bfb607f39bf1a0bf5b2afcd1c169f5c551">Open the board after importing a single-board Trello ZIP</a>. Thanks to xet7.</summary>
 
-A Trello ZIP containing one board opens the imported board or shows its import report. ZIPs that import multiple boards open All Boards.
+A Trello ZIP containing one board opens the imported board or shows its import
+report. ZIPs that import multiple boards open All Boards.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/b79f2c78b0882c59456db4fe80ec27079b4c529e">Keep cards in distinct same-named Deck stacks</a>. Thanks to xet7.</summary>
 
-Nextcloud Deck imports keep each card in its original stack when multiple stacks have the same title.
+Nextcloud Deck imports keep each card in its original stack when multiple stacks
+have the same title.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/ef6a57e8b6bde6b8de0f87ed1813dc90b113cb9c">Preserve card modification dates in Trello exports</a>. Thanks to xet7.</summary>
 
-Trello JSON and ZIP exports include the card's last modification date when dates are selected.
+Trello JSON and ZIP exports include the card's last modification date when dates
+are selected.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/5d778fd794eabc1bb256d05da2045db22daefd08">Group and document Notion API imports</a>. Thanks to xet7.</summary>
 
-The import catalog lists the Notion API alongside the Notion file import, with both methods described in the external tools guide.
+The import catalog lists the Notion API alongside the Notion file import, with
+both methods described in the external tools guide.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/45e7e90643ab5317ea2d80e5c1ab7f77bc479518">Return Forbidden for denied exports</a>. Thanks to xet7.</summary>
 
-When a board member tries to export fields restricted to board administrators, WeKan returns HTTP 403 and keeps the restricted values out of the response.
+When a board member tries to export fields restricted to board administrators,
+WeKan returns HTTP 403 and keeps the restricted values out of the response.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c6cd93f684fe14f98399324dfde119deac7b9ad2">Fix CSV and TSV files in multi-board exports</a>. Thanks to xet7.</summary>
 
-Exporting all or selected boards as comma-separated CSV, semicolon-separated CSV, or TSV writes a file for each exportable board and respects the selected columns.
+Exporting all or selected boards as comma-separated CSV, semicolon-separated
+CSV, or TSV writes a file for each exportable board and respects the selected
+columns.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/c412d82185f6e81ffc285d83775575629f486a07">Allow file and pasted imports with empty API credentials</a>. Thanks to xet7.</summary>
 
-Importing a file or pasted export can open the member mapping step even when the import page also offers an API fetch form. Fetching from the API still requires its credentials.
+Importing a file or pasted export can open the member mapping step even when the
+import page also offers an API fetch form. Fetching from the API still requires
+its credentials.
 
 </details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/38d6ba562fe9a33730ae87f66dfb88a6394e5927">Use the same checkbox style throughout WeKan</a>. Thanks to xet7.</summary>
 
-Legal Pages, board settings, filters, and other forms share the same checkbox square and tick. The controls retain their keyboard and save behavior.
+Legal Pages, board settings, filters, and other forms share the same checkbox
+square and tick. The controls retain their keyboard and save behavior.
 
 </details>
 
@@ -8695,255 +8745,5 @@ tree-wide test finds no `modifier.$set[...]` read that assumes the `$set` is
 there.
 
 </details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.05 2026-11-10 WeKan ® release
-
-**In short:** WeKan is updated to **Meteor 3.6**. The **Android** bundles
-build again, after v13.04's npm retry broke their install, and the **Super
-Productivity** export no longer fails for a board with a card whose list is
-archived.
-
-This release updates the following dependencies:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/0fbef8936fa2524d21048669e4c41be15e4e3f38">Updated to Meteor 3.6</a>. Thanks to xet7.</summary>
-
-From 3.6-rc.1. `meteor update` refused it, because WeKan's forks of six Meteor
-packages in `packages/` declared 3.6-rc.1's versions, and a local package
-overrides the release's. Meteor 3.6 changed those six only in their version
-line, so each fork now declares 3.6's version with its `_1` wrap number. The
-Dockerfile builds with Meteor 3.6, and the Bun build's patch applies unchanged
-to it as `meteor-3.6.patch`. WeKan builds with Meteor 3.6, and the node suites
-pass.
-
-</details>
-
-and fixes the following bugs:
-
-**Release builds** - what the release workflow builds.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/d08f658deae3b8369b75f1c54371ad8c1cf9367d">The Android bundles build again: npm-retry.sh is given Android's node and npm</a>. Thanks to xet7.</summary>
-
-v13.04's four Android bundle jobs all failed with "environment: node: unbound
-variable". v13.04 sent the Android npm installs through
-`releases/npm-retry.sh` by the name of `build-bundle.sh`'s own `npm` shell
-function. `npm-retry.sh` is a new bash with `set -u`: the exported function
-reached it, but the `$node` and `$npm_cli` it reads did not, so it failed before
-npm ran. The two installs now give `npm-retry.sh` the program itself, still
-retried on a network error. `tests/npmRetry.test.cjs` fails when any
-`releases/` script gives `npm-retry.sh` one of its own shell functions, and
-reproduces the failure.
-
-</details>
-
-**Exports** - a board in another tool's format.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/8b4fe0e7376194c498219a0b496340a94020098a">The Super Productivity export no longer fails on a card whose list is archived</a>. Thanks to xet7.</summary>
-
-A card whose list is archived is collected with an empty list title. The
-Super Productivity formatter tagged that card with a tag that did not exist, so
-the export threw "Cannot read properties of undefined (reading 'taskIds')" and
-the whole board's export failed. That list is now "Untitled", for its tag and
-its panel alike, so the panel shows its cards and every tag a task names
-exists. `tests/superProductivityFormat.test.cjs` fails with that error on the
-old formatter. It was found while checking Weddy's Super Productivity export
-against WeKan's formatter.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.04 2026-11-09 WeKan ® release
-
-**In short:** **ListLockBleed** is fixed: when a list refuses a role write
-access, that refusal now also holds for the checklist and checklist-item REST
-routes. The **Sandstorm** and **Android** bundles retry their npm install when
-github.com is briefly unavailable.
-
-This release fixes the following CRITICAL SECURITY ISSUE of [ListLockBleed](https://wekan.fi/hall-of-fame/listlockbleed/):
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/214b20e7ad">A list that refuses a role write access refuses its checklist REST writes too</a>. Thanks to tsurutanmen and xet7.</summary>
-
-[ListLockBleed](https://wekan.fi/hall-of-fame/listlockbleed/),
-[GHSA-4734-8vrg-8j3w](https://github.com/wekan/wekan/security/advisories/GHSA-4734-8vrg-8j3w).
-A board admin can refuse a role write access in one list (#4527). The card
-and comment REST routes and the DDP checklist writes applied that refusal,
-but the six checklist and checklist-item REST routes asked only the board. A
-member the list refused could therefore still create, rename, tick and delete
-the checklists of its cards with an API token. Those routes now ask the
-card's list and answer 403, and the refusal shows in Admin Panel / Problems.
-`tests/listPermissions.test.cjs` fails for any REST write route of the tree
-that names a card without asking its list. And
-`tests/playwright/specs/list-lock-checklists.e2e.js` replays the six writes
-against a running server.
-
-</details>
-
-and fixes the following bugs:
-
-**Release builds** - what the release workflow does when a download fails.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/c3f12b5659">The Sandstorm and Android bundles retry their npm install through a GitHub outage</a>. Thanks to xet7.</summary>
-
-v13.03's Sandstorm .spk failed with "npm error 504 Gateway Time-out" for
-github.com's `meteor/node-source-map-support` tarball: the same kind of
-outage `releases/npm-retry.sh` has retried since v10.86. That install in
-`releases/sandstorm-slim-spk.sh`, and the Android bundle's server and sharp
-installs, ran npm without it, because `tests/npmRetry.test.cjs` read only
-`release-all.yml`. All three go through the retry now. The test follows
-every `releases/` script a workflow runs and fails on a bare npm install in
-any of them.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.03 2026-11-09 WeKan ® release
-
-**In short:** The amd64 **snaps** no longer fail the release when the Ubuntu
-archive is briefly unreachable: the build waits for it and retries once.
-
-This release fixes the following bugs:
-
-**Release builds** - what the release workflow does when a build fails.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/a7ace18af8">The amd64 snaps wait out an Ubuntu archive outage instead of failing</a>. Thanks to xet7.</summary>
-
-v13.02's native amd64 snap and both amd64 snap variants failed within eight
-minutes of each other with "Failed to refresh package list: failed to run apt
-update" while Snapcraft installed build-packages; the arm64 snaps, served by
-`ports.ubuntu.com`, built. `releases/snap-refresh-managed-apt.py` recovered
-only a stale `.deb` 404, so the one guarded retry never ran. It now also
-recognises a failed apt update in the managed build instance, retries
-`apt-get update` there with a 30/60/120/240 s backoff, and lets the Snapcraft
-retry run only once the archive answers; a longer outage stays fatal. It
-prints apt's own error lines first, so a failing job says why apt failed.
-`tests/snap-managed-apt.py` pins the recovery, its bound, and that unrelated
-failures are still refused.
-
-</details>
-
-and has the following developer-tooling fix:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/6cc84a07cd">The security regression inventory counts UnassignedArchiveBleed as guarded</a>. Thanks to tsurutanmen and xet7.</summary>
-
-`tests/securityRegressionCoverage.test.cjs` failed once the Hall of Fame
-published UnassignedArchiveBleed, because its inventory did not have the name.
-It is guarded now by `tests/assignedCardMethods.test.cjs` and
-`tests/playwright/specs/assigned-card-methods.e2e.js`, which name it.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.02 2026-11-09 WeKan ® release
-
-**In short:** **UnassignedArchiveBleed** is fixed: a member with the
-**Normal, assigned only** role archives and converts only the cards assigned
-to them, through every card method.
-
-This release fixes the following CRITICAL SECURITY ISSUE of [UnassignedArchiveBleed](https://wekan.fi/hall-of-fame/unassignedarchivebleed/):
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/1513b2e98c">An assigned-only member archives and converts only the cards assigned to them</a>. Thanks to tsurutanmen and xet7.</summary>
-
-[UnassignedArchiveBleed](https://wekan.fi/hall-of-fame/unassignedarchivebleed/),
-[GHSA-6xqf-jh8x-4wxc](https://github.com/wekan/wekan/security/advisories/GHSA-6xqf-jh8x-4wxc).
-The DDP methods `archiveSelectedCards` and `createBoardFromCard` asked only
-for the board's write capability, which the Normal, assigned only role has, so
-such a member who knew a card's id archived any card of the board - and its
-subtasks - and turned any card into a linked-board card. Both now also ask
-the card, as `copyCard` does; a selection is checked whole before the first
-card is archived. A refusal is shown in Admin Panel / Problems.
-`tests/assignedCardMethods.test.cjs` fails for any server method that takes a
-card id and decides by the board's write access alone.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.01 2026-11-08 WeKan ® release
-
-**In short:** Translations: the strings still in English are written in **33
-more languages**, **Sardinian** is Sardinian instead of Italian and **Moroccan
-Arabic** is Darija instead of Persian. Dependabot's updates of **mailparser**,
-**isomorphic-git**, **pdfjs-dist** and the S3 libraries are checked and kept,
-with the S3 client brought to the version the upload library needs.
-
-This release updates the following dependencies:
-
-- **mailparser 3.12.4 → 3.14.2** — inbound email and bounces; it brings
-  nodemailer 10.3.1, libmime 5.6.4 and @zone-eu/mailsplit 5.4.30, the same
-  authors' packages ([#6886](https://github.com/wekan/wekan/pull/6886)).
-- **isomorphic-git 1.44.8 → 1.44.10** — the GitHub wiki sync; reads commit and
-  tag headers the way git does ([#6885](https://github.com/wekan/wekan/pull/6885)).
-- **@aws-sdk/lib-storage 3.1155.0 → 3.1161.0** — S3 uploads
-  ([#6884](https://github.com/wekan/wekan/pull/6884)); it needs the
-  client-s3 below.
-- **filesize 11.0.28 → 11.0.30** — file sizes shown
-  ([#6883](https://github.com/wekan/wekan/pull/6883)).
-- **pdfjs-dist 6.4.299 → 6.5.438** — PDF previews
-  ([#6882](https://github.com/wekan/wekan/pull/6882)).
-- **mongodb 7.7.0 → 7.8.0** in tests/playwright — the browser tests' seeding
-  only ([#6880](https://github.com/wekan/wekan/pull/6880)).
-- **helm/chart-releaser-action 1.8.0 → 1.9.0** and **vmactions/netbsd-vm
-  1.5.2 → 1.5.3** — CI, each still pinned to the commit its tag names
-  ([#6881](https://github.com/wekan/wekan/pull/6881),
-  [#6879](https://github.com/wekan/wekan/pull/6879)).
-
-Each was checked before it was kept: every package's integrity matches its
-lockfile entry, none has an install script, the action pins are the commits of
-their tags, and the new versions add no network calls or telemetry.
-
-Thanks to dependabot.
-
-- **@aws-sdk/client-s3 3.1159.0 → 3.1161.0** - [the version @aws-sdk/lib-storage 3.1161.0 requires as a peer](https://github.com/wekan/wekan/commit/e33b3f26d3db1f15fcea20542c6143d142e84f65); tests/dependencySecurityUpdates.test.cjs caught the mismatch, and only AWS SDK packages changed version. Thanks to xet7.
-
-and updates the following translations:
-
-**Languages updated:** 31 languages.
-
-**Every string in the language** - what was still English, or another language.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/1211221a0fe35a9be4b41ef2954935df1c71e62a">The strings still in English, written in 33 more languages</a>. Thanks to xet7.</summary>
-
-Every value still equal to English was written in the locale's language from
-its existing translations and kanban terms; only English placeholders were
-filled, human translations were not touched and every `__x__` and `%s` is
-English's. The commit names the languages written with low confidence.
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/d1d3beb12d62f245ca8f044e5d389e4edb950b92">Sardinian is Sardinian, not Italian</a>. Thanks to xet7.</summary>
-
-1772 values of `sc.i18n.json` were Italian or Italian/Sardinian mixtures; the
-locale tag is authoritative, so they are Sardinian now.
-`tests/sardinianTranslationProgress.test.cjs` scans every value for words only
-Italian has, and proves the scan catches the old strings.
-
-</details>
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/fe0e187fa0907cf77017e7029eeabdb2450ef1f1">Moroccan Arabic is Darija, not Persian</a>. Thanks to xet7.</summary>
-
-374 values of `ary.i18n.json` were Persian, Persian words in Arabic text, or
-English left in. `tests/moroccanArabicNotPersian.test.cjs` scans every value for
-words only Persian has, pins repaired values and checks every placeholder.
-
-</details>
-
-and has the following developer-facing changes:
-
-- [Companion repositories are found in .tools/w, .tools/xet7 and .tools/Secretchronicles](https://github.com/wekan/wekan/commit/11bed267889c77ffc6651e858a6eb6ec1e4c83a1). Thanks to xet7.
 
 Thanks to above GitHub users for their contributions and translators for their translations.
