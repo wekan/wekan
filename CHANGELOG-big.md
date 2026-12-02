@@ -153,6 +153,14 @@ including records with no work package assignments.
 **Jira List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/484ba36a1bd984232a97a3caee02848f39fd2ab9">Preserve links with parentheses in Jira Data Center</a>. Thanks to xet7.</summary>
+
+List Sync preserves URLs with parentheses when converting Markdown to Jira
+wiki markup and when reading the saved description back into WeKan.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/196766836ffa2aa1c8ecf78d3738ab09897d967b">Write back Jira Cloud list items that begin with code</a>. Thanks to xet7.</summary>
 
 Preserve a fenced code block at the start of a Markdown list item when
