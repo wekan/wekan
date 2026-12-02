@@ -113,9 +113,7 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Notion** still needs durable resumption for bulk imports above the 256 MiB decoded
     or 64 MiB encoded server checkpoint budget, support for List Sync Markdown
-    above 6 MiB per page and one-time imports above 7 MiB, and verification of relation rollups beyond
-    the 25 external page lookups available in one List Sync run when
-    the targets have no verified direct relations anywhere in the source.
+    above 6 MiB per page and one-time imports above 7 MiB.
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back, including Jira Cloud media inside expandable sections,
     additional marks, and Data Center macro combinations. More writable

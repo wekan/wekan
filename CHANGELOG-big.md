@@ -222,6 +222,14 @@ runs, with room in the card document for the conflict-detection baseline.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1fcdeeb60fb17b914be62280f2137ce032fb7577">Resume Notion external rollup verification across List Sync runs</a>. Thanks to xet7.</summary>
+
+Notion List Sync checkpoints external rollup lookups so a later run can
+finish verifying dependencies that exceed the 25-page lookup budget.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
