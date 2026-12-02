@@ -56,7 +56,8 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('||Name||Value||\n|a|1|\n|b|*2*|'), '| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | **2** |');
   assert.equal(md('|C:\\temp\\|x|'), '|  |  |\n| --- | --- |\n| C:\\\\temp\\\\ | x |', 'a backslash in a cell cannot end it');
   assert.equal(md('|no|header|'), '|  |  |\n| --- | --- |\n| no | header |');
-  assert.equal(md('{panel:title=Note}\nInside\n{panel}'), 'Inside');
+  assert.equal(md('{panel:title=Note}\nInside\n{panel}'),
+    '<!-- jira-panel:title%3DNote -->\n\nInside\n\n<!-- /jira-panel -->');
   assert.equal(md('line\r\nnext'), 'line\nnext');
 
   // Negative: what is not wiki markup is left as it is.
@@ -808,4 +809,21 @@ require('node:test').test('editing a Jira Data Center quote preserves its code a
   assert.throws(() => jiraDataCenterDescription(markdown.replace('%3Dsolid', '%3Ddashed'), source, jiraWikiToMarkdown), /formatting/);
   assert.throws(() => jiraDataCenterDescription(markdown.replace('%23ccc', 'invalid'), source, jiraWikiToMarkdown), /formatting/);
   assert.throws(() => jiraDataCenterDescription('New text', source, jiraWikiToMarkdown), /formatting/);
+});
+
+require('node:test').test('Jira Data Center preserves panel options and nested literal blocks when editing the body', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = '{panel:title=Notes|borderStyle=solid}\nOriginal text\n\n' +
+    '{code:js|title=Example}\nconst ready = true;\n{code}\n\n' +
+    '{noformat:title=Output}\nReady\n{noformat}\n{panel}';
+  const imported = jiraWikiToMarkdown(previous);
+  const updated = imported.replace('Original text', '**Edited** text');
+  const written = jiraDataCenterDescription(updated, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Original text', '*Edited* text'));
+  assertEquivalentDescription(updated, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription(updated.replace('Notes', 'Other'), previous, jiraWikiToMarkdown),
+    /does not support this formatting/);
+  assert.throws(() => jiraDataCenterDescription(updated.replace('<!-- /jira-panel -->', ''), previous, jiraWikiToMarkdown),
+    /does not support this formatting/);
 });

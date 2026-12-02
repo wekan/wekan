@@ -1353,18 +1353,26 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     db.updateOne('cards', { _id: card._id }, { $set: { description: '', customFields: [] } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
     expect(jiraWrites[1].body).toEqual({ fields: { description: null, customfield_100: null } });
+    const panel = '{panel:title=Review|borderStyle=solid}\nOriginal note\n\n{code:js|title=Example}\nconst ready = true;\n{code}\n{panel}';
+    writableJiraIssue.fields.description = panel;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    const panelCard = db.findOne('cards', { _id: card._id });
+    expect(panelCard.description).toContain('<!-- jira-panel:');
+    db.updateOne('cards', { _id: card._id }, { $set: { description: panelCard.description.replace('Original note', '**Edited** note') } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
     writableJiraIssue.fields.description = '{include:original}';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Replacement' } });
     await call(page, 'syncListNow', listId);
-    expect(jiraWrites).toHaveLength(2);
+    expect(jiraWrites).toHaveLength(3);
     expect(writableJiraIssue.fields.description).toBe('{include:original}');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('does not support this formatting');
     db.updateOne('cards', { _id: card._id }, { $set: { description: '{include:original}' } });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Second local edit' } });
     changeJiraBeforeWrite = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [expect.objectContaining({ field: 'title' })] });
-    expect(jiraWrites).toHaveLength(2);
+    expect(jiraWrites).toHaveLength(3);
     expect(writableJiraIssue.fields.summary).toBe('New Jira title');
     changeJiraBeforeWrite = false;
     writableJiraIssue.fields.customfield_100 = 8;
@@ -1372,7 +1380,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       customFields: [{ _id: fieldId, value: 2 }] } });
     const conflict = await call(page, 'syncListNow', listId);
     expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'estimate', local: 2, incoming: 8 }));
-    expect(jiraWrites).toHaveLength(2);
+    expect(jiraWrites).toHaveLength(3);
   } finally {
     db.deleteOne('customFields', { _id: fieldId });
     changeJiraBeforeWrite = false;

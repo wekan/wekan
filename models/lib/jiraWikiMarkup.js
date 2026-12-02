@@ -155,6 +155,12 @@ export function jiraWikiToMarkdown(value) {
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
     return `\n${keep(quote)}\n`;
   });
+  text = text.replace(/\{panel(?::([^}]*))?\}\n([\s\S]*?)\n\{panel\}/g, (all, options, body) => {
+    if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
+    const content = restore(wikiBlocks(body, keep)).trim();
+    if (!content) return all;
+    return `\n${keep(`<!-- jira-panel:${encodeURIComponent(options || '')} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
+  });
   return restore(wikiBlocks(text, keep)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 

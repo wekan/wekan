@@ -376,7 +376,24 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, mediaByExpand = []
       const token = tokens[index++];
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
-      if (expand) {
+      const panel = wiki && !endType && token.type === 'html_block' &&
+        /^<!-- jira-panel:(\S*) -->$/.exec(token.content.trim());
+      if (panel) {
+        let options;
+        try {
+          options = decodeURIComponent(panel[1]);
+        } catch {
+          unsupported();
+        }
+        if (encodeURIComponent(options) !== panel[1] ||
+            (options && !jiraCodeMacroLanguage(options, 'noformat'))) unsupported();
+        const body = readBlocks('jira_panel_close');
+        if (!body.length) unsupported();
+        content.push({ type: 'wikiPanel', attrs: { options }, content: body });
+      } else if (endType === 'jira_panel_close' && token.type === 'html_block' &&
+          token.content.trim() === '<!-- /jira-panel -->') {
+        return content;
+      } else if (expand) {
         const attrs = {};
         if (expand[1] !== undefined) {
           attrs.title = expand[1].replace(/&(?:amp|lt|gt);/g, entity => parser.utils.unescapeAll(entity));
@@ -546,6 +563,10 @@ function markdownToWiki(markdown) {
 }
 
 function wikiBlock(block) {
+  if (block.type === 'wikiPanel') {
+    const { options } = block.attrs;
+    return `{panel${options ? ':' + options : ''}}\n${block.content.map(wikiBlock).join('\n\n')}\n{panel}`;
+  }
   if (block.type === 'bulletList' || block.type === 'orderedList') return wikiList(block);
   if (block.type === 'rule') return '----';
   if (block.type === 'table') return wikiTable(block);
@@ -582,8 +603,11 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
     if (typeof previous !== 'string') unsupported();
     const previousMarkdown = readWiki(previous);
     if ((markdownToWiki(previousMarkdown) || '') !== previous.replace(/\r\n?/g, '\n')) unsupported();
-    const macroInfos = value => parser.parse(value, {}).filter(token =>
-      token.type === 'fence' && wikiMacroFence(token.info.trim())).map(token => token.info.trim());
+    const macroInfos = value => parser.parse(value, {}).flatMap(token => {
+      if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
+      if (token.type === 'html_block' && /^<!-- jira-panel:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
+      return [];
+    });
     if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();
   }
   return markdownToWiki(markdown);
