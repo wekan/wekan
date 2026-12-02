@@ -54,7 +54,12 @@ function pruneOpenProject(doc, wanted) {
     if (!wanted.has('comments') && details) delete details.activities;
     if (!wanted.has('attachments') && details) delete details.attachments;
     if (!wanted.has('dependencies') && details) delete details.relations;
-    if (!wanted.has('people') && details) delete details.watchers;
+    if (!wanted.has('people')) {
+      if (details) delete details.watchers;
+      if (row._links && typeof row._links === 'object') {
+        for (const role of ['assignee', 'responsible', 'author', 'watchers']) delete row._links[role];
+      }
+    }
     if (!wanted.has('dates')) {
       for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'updatedAt', 'spentTime']) delete row[key];
       if (details) delete details.timeEntries;

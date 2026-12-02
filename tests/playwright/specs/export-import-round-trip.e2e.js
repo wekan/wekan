@@ -274,19 +274,31 @@ test('OpenProject work package values survive import and export', async ({ reque
   }
 });
 
-test('OpenProject selective import respects the Dates and Custom Fields selections', async ({ loggedInPage: page }) => {
+test('OpenProject selective import respects the Dates, Custom Fields and People selections', async ({ loggedInPage: page }) => {
   const boardIds = [];
   const doc = { _embedded: { elements: [{
     id: 1, subject: 'Scheduling choice', dueDate: '2028-03-04', derivedStartDate: '2028-02-29',
+    _links: { assignee: { href: '/api/v3/users/11', title: 'Source assignee' },
+      responsible: { href: '/api/v3/users/12', title: 'Source responsible' },
+      author: { href: '/api/v3/users/13', title: 'Source author' } },
     duration: 'P2D', derivedEstimatedTime: 'PT2H', readonly: false,
   }] } };
   try {
-    for (const field of ['dates', 'custom-fields']) {
+    for (const field of ['dates', 'custom-fields', 'people']) {
       const boardId = await page.evaluate(({ doc, field }) => Meteor.callAsync('importBoard', doc,
         { importFields: [field], membersMode: 'me' }, 'openproject'), { doc, field });
       boardIds.push(boardId);
       const card = db.findOne('cards', { boardId, title: 'Scheduling choice' });
       const names = db.find('customFields', { boardIds: boardId }).map(definition => definition.name);
+      if (field === 'people') {
+        expect(card.assignees).toEqual([card.userId]);
+        expect(card.requestedBy).toBe('Source author');
+        expect(names).toEqual([]);
+        continue;
+      }
+      expect(card.assignees).toEqual([]);
+      expect(card.members).toEqual([]);
+      expect(card.requestedBy || '').toBe('');
       if (field === 'dates') {
         expect(card.dueAt).toBe('2028-03-04T00:00:00.000Z');
         expect(names).toEqual([]);

@@ -199,7 +199,10 @@ test('OpenProject field selection filters embedded data from an export before pa
     id: 1, subject: 'Task', customField7: 3, customComment7: 'Review reason', duration: 'P2D', spentTime: 'PT1H', dueDate: '2026-11-30',
     updatedAt: '2026-11-29T12:00:00Z', derivedStartDate: '2026-11-28',
     derivedEstimatedTime: 'PT2H', derivedPercentageDone: 50, scheduleManually: false, readonly: true,
-    _links: { customField8: { title: 'Option' } },
+    _links: {
+      customField8: { title: 'Option' }, assignee: { title: 'Source assignee' },
+      responsible: { title: 'Source responsible' }, author: { title: 'Source author' },
+    },
     _embedded: { activities: [{ comment: { raw: 'Note' } }],
       attachments: [{ _links: { downloadLocation: { href: '/api/v3/attachments/1/content' } } }] },
   }] } };
@@ -211,6 +214,13 @@ test('OpenProject field selection filters embedded data from an export before pa
   assert.equal(task.spent_hours, undefined);
   assert.equal(task.date_due, undefined);
   assert.equal(task.date_modified, undefined);
+  assert.equal(task.owner_username, undefined);
+  assert.deepEqual(task.assignees, []);
+  assert.equal(task.requested_by, undefined);
+  const [people] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['people'], 'openproject')).tasks;
+  assert.equal(people.owner_username, 'Source assignee');
+  assert.deepEqual(people.assignees, ['Source responsible']);
+  assert.equal(people.requested_by, 'Source author');
   const [dates] = parseOpenProject(pruneImportDocument(structuredClone(doc), ['dates'], 'openproject')).tasks;
   assert.equal(dates.date_modified, '2026-11-29T12:00:00Z');
   assert.deepEqual(dates.custom_fields, { 'OpenProject last updated': dates.date_modified });
