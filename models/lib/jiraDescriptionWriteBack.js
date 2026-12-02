@@ -144,8 +144,7 @@ function inlineContent(tokens, wiki) {
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
-      if (token.type === 'code_inline' && active.some(mark =>
-        mark.type !== 'link' && !(wiki && mark.type === 'textColor'))) unsupported();
+      if (!wiki && token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (!wiki && token.type === 'html_inline' && token.content === '<br>') {
       if (active.length) unsupported();
@@ -265,14 +264,17 @@ function wikiInline(nodes, { table = false } = {}) {
     if (node.type === 'wikiHardBreak') return '\\\\';
     let text = node.text;
     if (table && text.includes('|')) unsupported();
-    if (!node.marks?.some(mark => mark.type === 'code')) {
+    if (node.marks?.some(mark => mark.type === 'code')) {
+      if (text.includes('}}') || text.includes('\n')) unsupported();
+      text = `{{${text}}}`;
+    } else {
       if (/[{}\\]/.test(text)) unsupported();
       text = text.replace(/[\[\]\\]/g, '\\$&');
     }
     let link;
     for (const mark of node.marks || []) {
       if (mark.type === 'link') link = mark.attrs.href;
-      else if (mark.type === 'textColor') continue;
+      else if (mark.type === 'textColor' || mark.type === 'code') continue;
       else if (mark.type === 'subsup') {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
         const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
@@ -283,9 +285,6 @@ function wikiInline(nodes, { table = false } = {}) {
       } else if (mark.type === 'underline') {
         if (!text.trim() || text !== text.trim() || /[+\n]/.test(text)) unsupported();
         text = `+${text}+`;
-      } else if (mark.type === 'code') {
-        if (text.includes('}}') || text.includes('\n')) unsupported();
-        text = `{{${text}}}`;
       } else {
         const delimiter = { strong: '*', em: '_', strike: '-' }[mark.type];
         text = `${delimiter}${text}${delimiter}`;

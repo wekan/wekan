@@ -594,3 +594,15 @@ require('node:test').test('Jira Cloud keeps breaks at paragraph and list item bo
     assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(adf, adfPlainText), adf), adf);
   }
 });
+
+require('node:test').test('Jira Data Center preserves emphasis on monospace snippets', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const wiki = 'Use *{{--help}}* or _{{version}}_.';
+  const tick = String.fromCharCode(96);
+  const markdown = 'Use **' + tick + '--help' + tick + '** or *' + tick + 'version' + tick + '*.';
+  const updated = jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown);
+  assert.equal(updated, wiki);
+  assertEquivalentDescription(markdown, jiraWikiToMarkdown(updated));
+  assert.throws(() => jiraCloudDescription(markdown, null), /does not support/);
+});
