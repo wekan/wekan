@@ -898,6 +898,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cdb7d678e7974663a81e6bf237851245794ef5d8">Preserve archived Jira versions during List Sync</a>. Thanks to xet7.</summary>
+
+Adding a Jira version from a card preserves an attached archived version
+even if Jira omits it from the available choices.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4d727c5bc3b17e4c4fc4c639a95f77daf6d7b489">Keep unrelated Jira field markers local</a>. Thanks to xet7.</summary>
 
 Changing a component or version marker no longer sends other local-only
