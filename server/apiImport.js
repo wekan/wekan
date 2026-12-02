@@ -223,7 +223,7 @@ Meteor.methods({
     }
   },
 
-  async apiImportFetch(service, credentials, id, fields) {
+  async apiImportFetch(service, credentials, id, fields, notionBodyAfter) {
     check(service, String);
     check(credentials, Match.Any);
     check(id, String);
@@ -231,9 +231,14 @@ Meteor.methods({
     const clean = await prepare(this.userId, service, credentials);
     // A List Sync source only (a Trello list): synced, never imported from here.
     if (!boardApiImportService(service)) throw new Meteor.Error('api-import-unknown-service');
+    check(notionBodyAfter, Match.Optional(String));
+    if (notionBodyAfter !== undefined && (service !== 'notionapi' ||
+        (notionBodyAfter !== '' && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(notionBodyAfter)))) {
+      throw new Meteor.Error('api-import-failed', 'Invalid Notion import cursor.');
+    }
     if (!id || id.length > MAX_ID_LENGTH) throw new Meteor.Error('api-import-failed', 'Choose what to import.');
     try {
-      return await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
+      return await CLIENTS[service].fetch(clean, id, apiImportRequest, fields, { importBodyAfter: notionBodyAfter });
     } catch (error) { throw failure(error); }
   },
 });

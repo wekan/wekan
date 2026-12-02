@@ -454,3 +454,26 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
   assert.equal(complete.pages[0].bodyOmitted, undefined);
   assert.equal(complete.bodyCheckpoint, undefined);
 });
+
+test('Notion one-time import can advance the body cursor and retain unchanged earlier pages', async () => {
+  const { fetch } = await import('../models/lib/apiImport/notionapi.js');
+  const { mergeNotionImportBatch } = await import('../models/lib/notionImportBatches.js');
+  const secondId = card.id.slice(0, -1) + 'e';
+  const last_edited_time = '2026-12-01T10:00:00Z';
+  const request = async (target, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, last_edited_time },
+      { ...card, id: secondId, last_edited_time }], has_more: false };
+    if (!target.includes('/markdown?')) return source;
+    const block = new URL(target).pathname.split('/')[3];
+    return { object: 'page_markdown', id: block, markdown: 'x'.repeat((block === card.id ? 3 : 2) * 1024 * 1024),
+      truncated: false, unknown_block_ids: [] };
+  };
+  const first = await fetch(credentials, id, request, ['description'], { importBodyAfter: '' });
+  assert.equal(first.nextImportBodyAfter, card.id);
+  const next = await fetch(credentials, id, request, ['description'], { importBodyAfter: first.nextImportBodyAfter });
+  assert.equal(next.nextImportBodyAfter, null);
+  const merged = mergeNotionImportBatch(first, next);
+  assert.deepEqual(merged.pages.map(page => page.body.length), [3 * 1024 * 1024, 2 * 1024 * 1024]);
+  next.pages[0].lastEdited = '2026-12-01T11:00:00Z';
+  assert.equal(mergeNotionImportBatch(first, next).pages[0].body, undefined);
+});

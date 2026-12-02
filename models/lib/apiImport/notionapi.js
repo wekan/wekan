@@ -133,8 +133,8 @@ async function recoverPageMarkdown(getMarkdown, id, maxPageBytes, ancestors = []
     || ids.length !== result.unknown_block_ids.length, unknown_block_ids: [...unresolved] };
 }
 
-async function readPageBodies(get, pages, after, resume) {
-  const maxPageBytes = after === undefined ? MAX_BODY_BYTES : MAX_SYNC_PAGE_BYTES;
+async function readPageBodies(get, pages, after, resume, forSync) {
+  const maxPageBytes = forSync ? MAX_SYNC_PAGE_BYTES : MAX_BODY_BYTES;
   let total = 0;
   let received = 0;
   let requests = 0;
@@ -148,7 +148,7 @@ async function readPageBodies(get, pages, after, resume) {
   const compareId = (a, b) => a.localeCompare(b, 'en');
   const ordered = after === undefined ? pages : [...pages].sort((a, b) => compareId(a.id, b.id));
   const pending = after ? ordered.filter(page => compareId(page.id, after) > 0) : ordered;
-  const batch = pending.length ? pending : ordered;
+  const batch = pending.length || !forSync ? pending : ordered;
   const selected = new Set(batch);
   if (after !== undefined && resume && batch.some(page => page.id === resume.pageId &&
       page.lastEdited === resume.lastEdited)) checkpoint = resume;
@@ -198,7 +198,7 @@ async function readPageBodies(get, pages, after, resume) {
       page.bodyOmitted = 'limit';
       continue;
     }
-    const canResume = after !== undefined && typeof page.lastEdited === 'string';
+    const canResume = forSync && typeof page.lastEdited === 'string';
     const saved = canResume && resume?.pageId === page.id && resume.lastEdited === page.lastEdited ? resume : undefined;
     if (saved && checkpoint === saved) checkpoint = undefined;
     cachedBlocks = new Map(saved?.blocks || []);
@@ -256,7 +256,7 @@ async function readPageBodies(get, pages, after, resume) {
       else throw error;
     }
   }
-  return { nextBodyAfter: limited ? next || after || '' : '', checkpoint };
+  return { nextBodyAfter: limited ? next || after || '' : '', checkpoint, limited };
 }
 
 async function pageRelations(get, page, relations, forSync) {
@@ -344,7 +344,7 @@ export function fetchForSync(credentials, id, request, fields = ['title', 'descr
   return fetch(credentials, id, request, fields, { forSync: true, after, resume });
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false, after, resume } = {}) {
+export async function fetch(credentials, id, request, fields, { forSync = false, after, resume, importBodyAfter } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -420,14 +420,15 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
       ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
       created: row.created_time,
-      ...(forSync && typeof row.last_edited_time === 'string' ? { lastEdited: row.last_edited_time } : {}),
+      ...((forSync || importBodyAfter !== undefined) && typeof row.last_edited_time === 'string' ? { lastEdited: row.last_edited_time } : {}),
       ...pageDates(props, dueDate, startDate),
     });
   }
   const bodyState = fields?.includes('description') || (!forSync && !fields?.length)
-    ? await readPageBodies(get, normalized, forSync ? after : undefined, resume) : undefined;
+    ? await readPageBodies(get, normalized, forSync ? after : importBodyAfter, resume, forSync) : undefined;
   return {
     ...(forSync && bodyState ? { nextBodyAfter: bodyState.nextBodyAfter, bodyCheckpoint: bodyState.checkpoint } : {}),
+    ...(importBodyAfter !== undefined ? { nextImportBodyAfter: bodyState?.limited ? bodyState.nextBodyAfter : null } : {}),
     source: {
       name: textOf(source.title).trim() || 'Untitled',
       statuses: (source.properties[status]?.[statusType]?.options || [])

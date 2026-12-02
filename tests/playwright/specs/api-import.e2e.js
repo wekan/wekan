@@ -907,6 +907,42 @@ test('monday.com API documents import groups, dated cards and subitems', async (
   }
 });
 
+test('Notion API fetch combines page bodies across import batches', async ({ loggedInPage: page }) => {
+  await navigateInApp(page, '/import/notionapi');
+  await page.evaluate(() => {
+    const sourceId = '00aa1234-1234-1234-1234-123456789ab1';
+    const pageId = '00aa1234-1234-1234-1234-123456789ab2';
+    const nextId = '00aa1234-1234-1234-1234-123456789ab3';
+    const lastEdited = '2026-12-01T10:00:00Z';
+    const calls = Meteor.call;
+    const apply = Meteor.applyAsync;
+    Meteor.call = function (method, ...args) {
+      if (method === 'apiImportList') return args.at(-1)(null, [{ id: sourceId, name: 'Notion project' }]);
+      return calls.call(this, method, ...args);
+    };
+    Meteor.applyAsync = function (method, args, ...rest) {
+      if (method !== 'apiImportFetch') return apply.call(this, method, args, ...rest);
+      const cursor = args[4];
+      if (cursor !== '' && cursor !== pageId) throw new Error('Unexpected cursor');
+      return Promise.resolve({
+        source: { name: 'Notion project' },
+        pages: [
+          { id: pageId, title: 'First', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'First body' }) },
+          { id: nextId, title: 'Second', lastEdited, ...(cursor ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
+        ],
+        nextImportBodyAfter: cursor ? null : pageId,
+      });
+    };
+  });
+  const token = page.locator('#api-import-token');
+  await token.fill('fixture-token');
+  await page.locator('.js-api-import-list').click();
+  await page.locator('.js-api-import-item').selectOption({ label: 'Notion project' });
+  await page.locator('.js-api-import-fetch').click();
+  await expect(page.locator('#import-textarea')).toHaveValue(/First body.*Second body/s);
+  await expect(token).toHaveValue('');
+});
+
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
   try {

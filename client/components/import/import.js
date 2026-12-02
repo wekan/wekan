@@ -1,3 +1,4 @@
+import { mergeNotionImportBatch } from '/models/lib/notionImportBatches';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { trelloGetMembersToMap } from './trelloMembersMapper';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -1603,7 +1604,8 @@ Template.apiImportFetch.events({
     const parent = findParentTemplateInstance(tpl, 'importTextarea');
     const rememberSyncCredential = !!tpl.find('.js-api-import-remember-sync')?.checked;
     if (parent) parent.fetchedAttachmentAuth = null;
-    Meteor.call('apiImportFetch', service, credentials, id, selectedFields(), (error, data) => {
+    const fields = selectedFields();
+    const applyFetchedDocument = (error, data) => {
       if (error) return apiImportFailed(tpl, error);
       tpl.busy.set(false);
       tpl.$('.js-api-import-field[type="password"]').val('');
@@ -1620,6 +1622,33 @@ Template.apiImportFetch.events({
       }
       tpl.message.set(TAPi18n.__('api-import-fetched'));
       return undefined;
-    });
+    };
+    if (service !== 'notionapi') {
+      Meteor.call('apiImportFetch', service, credentials, id, fields, applyFetchedDocument);
+      return;
+    }
+    const key = JSON.stringify([id, fields]);
+    let progress = tpl.notionImportProgress?.key === key
+      ? tpl.notionImportProgress : { key, cursor: '', document: null };
+    try {
+      for (let batch = 0; batch < 8; batch += 1) {
+        const response = await Meteor.applyAsync('apiImportFetch',
+          [service, credentials, id, fields, progress.cursor], { noRetry: true });
+        if (tpl.view.isDestroyed) return;
+        const document = mergeNotionImportBatch(progress.document, response);
+        const cursor = response.nextImportBodyAfter;
+        if (cursor === null) {
+          tpl.notionImportProgress = null;
+          applyFetchedDocument(null, document);
+          return;
+        }
+        tpl.notionImportProgress = { key, document, cursor };
+        if (cursor === progress.cursor) break;
+        progress = tpl.notionImportProgress;
+      }
+      applyFetchedDocument(null, tpl.notionImportProgress.document);
+    } catch (error) {
+      if (!tpl.view.isDestroyed) applyFetchedDocument(error);
+    }
   },
 });
