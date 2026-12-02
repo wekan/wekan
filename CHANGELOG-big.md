@@ -100,7 +100,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
-project and issue type, including due dates, labels, dependencies and subtasks
+project and issue type, including start and due dates, labels, dependencies and
+subtasks
 where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
@@ -112,6 +113,15 @@ This release updates the following dependencies:
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1294885c333c692bbdb5d033a9d23934703d8d77">Export WeKan start dates to Jira</a>. Thanks to xet7.</summary>
+
+With Dates selected in Jira API export, WeKan sends each card's start date
+when the selected Jira issue type exposes a single writable Start date
+field. The export result counts start dates it had to skip.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2991f66f4c54cf7092c27db8bc94ddb80aceedbf">Preserve inline images in Jira Data Center write-back</a>. Thanks to xet7.</summary>
