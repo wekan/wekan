@@ -802,6 +802,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/16e95a3ef1a7a88d19215fc380ab8bacc82541f1">Keep description highlights in Jira Cloud API export</a>. Thanks to xet7.</summary>
+
+Direct Jira Cloud export preserves supported hexadecimal background
+colors in descriptions as Atlassian Document Format marks.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fee91e9db5f1d702292ae96692aabf1a96d47d4b">Keep Jira Data Center color around formatted text</a>. Thanks to xet7.</summary>
 
 Jira Data Center receives a single color macro when a colored span
