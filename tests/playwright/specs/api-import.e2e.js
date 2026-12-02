@@ -995,7 +995,7 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
         return Promise.resolve({
           source: { name: 'Notion project' },
           pages: [
-            { id: first, title: 'First', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'Private first body' }) },
+            { id: first, title: 'First', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'Private first body '.repeat(250000) }) },
             { id: second, title: 'Second', lastEdited, ...(resume ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
           ],
           nextImportBodyAfter: resume ? null : first,
@@ -1011,11 +1011,12 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
   await expect(page.locator('#import-textarea')).toHaveValue(/Private first body/);
   const stored = await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'));
   expect(stored).toContain('contents');
+  expect(stored.length).toBeLessThan(1024 * 1024);
   expect(stored).not.toMatch(/Private first body|fixture-secret/);
   await page.reload();
   await expect(page.locator('#api-import-token')).toBeVisible();
   await fetch(true);
-  await expect(page.locator('#import-textarea')).toHaveValue(/Private first body.*Second body/s);
+  await expect(page.locator('#import-textarea')).toHaveValue(/Private first body[\s\S]*Second body/);
   expect(await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'))).toBeNull();
 });
 

@@ -7,6 +7,10 @@ async function encryptionKey(token) {
   return crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
+async function streamBytes(bytes, transform) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
+}
+
 export async function restoreNotionImportProgress(key, token) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(SLOT));
@@ -16,7 +20,10 @@ export async function restoreNotionImportProgress(key, token) {
       iv: Uint8Array.fromBase64(saved.iv),
       additionalData: encoder.encode(key),
     }, await encryptionKey(token), Uint8Array.fromBase64(saved.contents));
-    return JSON.parse(new TextDecoder().decode(plaintext));
+    const bytes = new Uint8Array(plaintext);
+    const decoded = bytes[0] === 0x1f && bytes[1] === 0x8b
+      ? await streamBytes(bytes, new DecompressionStream('gzip')) : bytes;
+    return JSON.parse(new TextDecoder().decode(decoded));
   } catch {
     return null;
   }
@@ -28,10 +35,14 @@ export async function saveNotionImportProgress(key, token, progress) {
       if (JSON.parse(sessionStorage.getItem(SLOT))?.key === key) sessionStorage.removeItem(SLOT);
       return;
     }
+    const bytes = encoder.encode(JSON.stringify(progress));
+    const compressed = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'
+      ? await streamBytes(bytes, new CompressionStream('gzip')) : bytes;
+    const payload = compressed.length < bytes.length ? compressed : bytes;
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const contents = await crypto.subtle.encrypt({
       name: 'AES-GCM', iv, additionalData: encoder.encode(key),
-    }, await encryptionKey(token), encoder.encode(JSON.stringify(progress)));
+    }, await encryptionKey(token), payload);
     sessionStorage.setItem(SLOT, JSON.stringify({
       key, expiresAt: Date.now() + lifetime, iv: iv.toBase64(), contents: new Uint8Array(contents).toBase64(),
     }));
