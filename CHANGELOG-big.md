@@ -238,6 +238,14 @@ Text edits can be written back while preserving the original media blocks.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b6ce696029a95fc3a21fde5aa8c54f2ce6db5c2e">Preserve Jira Data Center code macro options in write-back</a>. Thanks to xet7.</summary>
+
+Description write-back preserves titles and supported border styles in
+code and noformat blocks, including blocks inside quotes.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
