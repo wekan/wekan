@@ -3457,7 +3457,7 @@ test('List Sync provider capabilities control project lookup and write-back choi
   const writeBack = page.locator('[data-operation="writeBack"]');
   const url = page.locator('.js-list-sync-url');
 
-  await provider.selectOption({ label: 'Notion' });
+  await provider.selectOption('notionapi');
   await expect(page.locator('[data-field="notionPeople"]')).toContainText('Members');
 
   await provider.selectOption({ label: 'GitHub' });
