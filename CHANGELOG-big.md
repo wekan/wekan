@@ -1008,6 +1008,15 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/50121bdbcd6531b0afbbeb66cbc95c152b802434">Preserve Jira Cloud mentions</a>. Thanks to xet7.</summary>
+
+Imported mentions show their Jira display labels on WeKan cards.
+Jira Cloud API export and List Sync write-back retain their original
+account IDs or collections.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/e3250ff16d9b882a1a2aaabd314cd016d63f7fb0">Preserve inline Jira Cloud statuses</a>. Thanks to xet7.</summary>
 
 Inline status labels appear on imported cards. Jira Cloud API export
