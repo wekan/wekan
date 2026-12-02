@@ -105,9 +105,9 @@ Completed import, export and sync changes are recorded in the
   catalog now supplies import formats and export scope and extensions.
   List Sync and its settings share provider directions and API project
   lookup. The scoped import menus also use the API import catalog for Jira,
-  OpenProject, Asana, Redmine, Linear and ClickUp. The other providers,
-  direct API exports and new Sync targets still need to use the provider
-  definitions.
+  OpenProject, Asana, Redmine, Linear, ClickUp, Microsoft To Do, Google Tasks,
+  Google Keep and Todoist. The other providers, direct API exports and new
+  Sync targets still need to use the provider definitions.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
