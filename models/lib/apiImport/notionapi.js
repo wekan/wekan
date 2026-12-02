@@ -331,12 +331,15 @@ async function getPeopleDetail(get, path, state) {
   }
 }
 
-async function pagePeople(get, page, name, state) {
+async function pagePeople(get, page, name, state, isRollup) {
   const property = page.properties[name];
-  if (!Array.isArray(property?.people)) return undefined;
-  let people = property.people;
-  let complete = true;
-  if (property.has_more || people.length >= 25) {
+  const rolledUp = isRollup ? calculatedProperty(property, 'rollup', 'array') : undefined;
+  if (isRollup && (!Array.isArray(rolledUp) || !rolledUp.length)) return undefined;
+  const inline = isRollup ? rolledUp.map(value => value?.type === 'people' ? value.people : undefined) : undefined;
+  let people = isRollup ? inline.flatMap(value => Array.isArray(value) ? value : []) : property?.people;
+  if (!Array.isArray(people)) return undefined;
+  let complete = !isRollup || inline.every(Array.isArray);
+  if (!isRollup && (property.has_more || people.length >= 25)) {
     if (typeof property.id !== 'string' || !property.id || property.id.length > 200) return undefined;
     const path = `pages/${page.id}/properties/${encodeURIComponent(decodeURIComponent(property.id))}`;
     const unavailable = new Error('Notion people details unavailable');
@@ -426,10 +429,13 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     }
   }
   const relationsComplete = [...checkedSources.values()].every(Boolean);
+  const peopleAliases = ['assignee', 'assignees', 'owner', 'members'];
   const peopleFields = forSync && fields?.includes('notionPeople')
     ? Object.keys(source.properties).filter(name => source.properties[name]?.type === 'people' &&
-      ['assignee', 'assignees', 'owner', 'members'].includes(name.trim().toLowerCase())) : [];
-  const peopleField = peopleFields.length === 1 ? peopleFields[0] : undefined;
+      peopleAliases.includes(name.trim().toLowerCase())) : [];
+  const peopleRollups = forSync && fields?.includes('notionPeople') && !peopleFields.length
+    ? rollupNames.filter(name => peopleAliases.includes(name.trim().toLowerCase())) : [];
+  const peopleField = peopleFields.length === 1 ? peopleFields[0] : peopleRollups.length === 1 ? peopleRollups[0] : undefined;
   const peopleReads = { users: new Map(), rateLimited: false, nextRequestAt: 0 };
   const labelProperties = Object.entries(source.properties)
     .filter(([name, property]) => name !== status && (
@@ -479,7 +485,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     };
     const spentTime = numericValue(spentTimeField);
     const estimate = numericValue(estimateField);
-    const people = peopleField ? await pagePeople(get, row, peopleField, peopleReads) : undefined;
+    const people = peopleField ? await pagePeople(get, row, peopleField, peopleReads, peopleRollups.length === 1) : undefined;
     normalized.push({
       id: row.id,
       ...(people ? { people } : {}),

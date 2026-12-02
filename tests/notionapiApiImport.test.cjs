@@ -649,3 +649,24 @@ test('Notion Sync merges select options from label rollups and preserves labels 
   assert.equal(await names(options, true), undefined);
   assert.equal(await names([...options, { type: 'number', number: 2 }]), undefined);
 });
+
+test('Notion Sync reads verified members from a named people rollup and tracks incomplete values', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const schema = { ...source, properties: { ...source.properties, Members: { type: 'rollup' } } };
+  const person = { object: 'user', id: card.id, type: 'person',
+    person: { email: 'Member@example.org', email_verified: true } };
+  const item = { type: 'people', people: [person] };
+  const load = async (array, hasMore = false) => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return schema;
+      assert.ok(new URL(url).searchParams.getAll('filter_properties').includes('Members'));
+      const Members = { has_more: hasMore, rollup: { type: 'array', array } };
+      return { results: [{ ...card, properties: { ...card.properties, Members } }], has_more: false };
+    }, ['notionPeople']);
+    return raw.pages[0].people;
+  };
+  assert.deepEqual(await load([item, item]), { emails: ['member@example.org'], complete: true });
+  assert.deepEqual(await load([item, { type: 'number', number: 2 }]), { emails: ['member@example.org'], complete: false });
+  assert.equal(await load([]), undefined);
+  assert.equal(await load([item], true), undefined);
+});
