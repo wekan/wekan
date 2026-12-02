@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.40 2026-12-02 WeKan ® release
 
 **In short:** Native **WeKan board imports** preserve required list fields
 and handle **Notion** and **Planka** synchronization metadata. Multiline

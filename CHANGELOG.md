@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.40 2026-12-02 WeKan ® release
 
 Native **WeKan board imports** preserve required list fields
 and handle **Notion** and **Planka** synchronization metadata. Multiline
@@ -16,7 +16,7 @@ changes and budget choices.
 formatting. List Sync can also read and update Jira start dates. The
 **Univention App Center** package starts with the shell-free WeKan image.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.40](CHANGELOG-big.md#v1340-2026-12-02-wekan--release)
 
 # v13.39 2026-12-02 WeKan ® release
 
@@ -63,11 +63,3 @@ Filtering a board by **yourself as assignee** now survives a page
 refresh, as filtering by anybody else already did.
 
 [All changes in v13.36](CHANGELOG-big.md#v1336-2026-11-27-wekan--release)
-
-# v13.35 2026-11-27 WeKan ® release
-
-A **due date that is not due soon is grey** again, on the card
-and the minicard, instead of a yellow that looked almost like the amber of
-"due soon".
-
-[All changes in v13.35](CHANGELOG-big.md#v1335-2026-11-27-wekan--release)
