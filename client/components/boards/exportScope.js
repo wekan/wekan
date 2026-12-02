@@ -1,3 +1,4 @@
+import { fetchNotionImportBatches } from '/models/lib/notionImportBatches';
 import { BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES } from '/models/lib/apiImportServices';
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
@@ -481,7 +482,9 @@ Template.exportScopeBody.helpers({
       importState.set('done', '');
       importState.set('busy', true);
       try {
-        const doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
+        const doc = service === 'notionapi'
+          ? await fetchNotionImportBatches(cursor => Meteor.callAsync('apiImportFetch', service, credentials, id, fields, cursor))
+          : await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
         if (!template.view.isDestroyed) {
           await applyScopedDocument(template, { scopedApiSource: service, scopedApiDocument: doc }, target, attachmentAuth, peopleMode, fields);
         }

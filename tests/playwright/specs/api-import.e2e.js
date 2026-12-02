@@ -509,7 +509,7 @@ for (const [service, title] of [
   ['linearapi', 'Inspect seal'], ['clickupapi', 'Open valve'],
   ['mstodo', 'Buy milk'], ['googletasks', 'Buy bulbs'], ['todoistapi', 'Return bottles'], ['googlekeep', 'Ideas'],
   ['planka', 'Planka card'], ['kanbanflow', 'KanbanFlow card'], ['basecamp', 'Basecamp task'],
-  ['onenote', 'Subpage'], ['teams', 'Teams chat'],
+  ['onenote', 'Subpage'], ['teams', 'Teams chat'], ['notionapi', 'Second Notion page'],
 ]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.evaluate(({ card, fetched }) => {
@@ -523,6 +523,21 @@ for (const [service, title] of [
     Meteor.callAsync = function (name, ...args) {
       if (name === 'apiImportFetch') {
         window.scopedApiRequests.push(args);
+        if (args[0] === 'notionapi') {
+          const first = '00aa1234-1234-1234-1234-123456789ab2';
+          const second = '00aa1234-1234-1234-1234-123456789ab3';
+          const cursor = args[4];
+          if (cursor !== '' && cursor !== first) throw new Error('Unexpected Notion cursor');
+          const lastEdited = '2026-12-01T10:00:00Z';
+          return Promise.resolve({
+            source: { name: 'Notion project' },
+            pages: [
+              { id: first, title: 'First Notion page', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'First body' }) },
+              { id: second, title: 'Second Notion page', lastEdited, ...(cursor ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
+            ],
+            nextImportBodyAfter: cursor ? null : first,
+          });
+        }
         if (fetched[args[0]]) return Promise.resolve(fetched[args[0]]);
         return Promise.resolve({ issues: [
           { key: 'API-1', fields: { summary: 'API parent' } },
@@ -583,6 +598,11 @@ for (const [service, title] of [
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
   const imported = db.findOne('cards', { boardId: board.boardId, title });
+  if (service === 'notionapi') {
+    expect(imported.description).toBe('Second body');
+    const first = db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' });
+    expect(first).toMatchObject({ description: 'First body', listId: target.listId, swimlaneId: target.swimlaneId });
+  }
   const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk', onenote: 'Notebook page' }[service];
   if (parentTitle) {
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });
@@ -597,9 +617,10 @@ for (const [service, title] of [
   if (service === 'teams') {
     await expect.poll(() => db.findOne('card_comments', { cardId: imported._id })?.text).toContain('Ready to review');
   }
-  expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
-    [service, credentials, 'my-project', expect.any(Array)],
-  ]);
+  const request = [service, credentials, 'my-project', expect.any(Array)];
+  expect(await page.evaluate(() => window.scopedApiRequests)).toEqual(service === 'notionapi'
+    ? [[...request, ''], [...request, '00aa1234-1234-1234-1234-123456789ab2']]
+    : [request]);
 });
 
 for (const scope of ['card', 'list']) test(`OpenProject API export sends only the selected WeKan ${scope} to the chosen project`, async ({ boardPage: page, board }) => {
