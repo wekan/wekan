@@ -22,7 +22,7 @@
 // self-hosted one; a hosted service's address is fixed in its client.
 
 const API_IMPORT_SERVICES = [
-  { key: 'planka', name: 'Planka', fields: [
+  { key: 'planka', name: 'Planka', scoped: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
@@ -36,10 +36,10 @@ const API_IMPORT_SERVICES = [
   { key: 'teams', name: 'Microsoft Teams', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'kanbanflow', name: 'KanbanFlow', fields: [
+  { key: 'kanbanflow', name: 'KanbanFlow', scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'basecamp', name: 'Basecamp', fields: [
+  { key: 'basecamp', name: 'Basecamp', scoped: true, fields: [
     { name: 'account', label: 'api-import-account', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },

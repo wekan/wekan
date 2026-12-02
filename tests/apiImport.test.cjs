@@ -129,6 +129,10 @@ require('node:test').test('scoped API import uses the selected provider and reje
     redmineapi: { project: { name: 'Project' }, issues: [{ id: 1, subject: 'Issue' }] },
     linearapi: { team: { name: 'Team' }, issues: [{ id: '1', title: 'Issue' }] },
     clickupapi: { list: { name: 'List' }, tasks: [{ id: '1', name: 'Issue' }] },
+    planka: { planka: { item: { id: 'B', name: 'Board' }, included: { lists: [{ id: 'L', name: 'Doing' }],
+      cards: [{ id: 'C', listId: 'L', name: 'Issue' }] } } },
+    kanbanflow: { board: { columns: [{ uniqueId: 'L', name: 'Doing' }] }, tasks: [{ _id: 'C', columnId: 'L', name: 'Issue' }] },
+    basecamp: { basecamp: true, project: { name: 'Project' }, todolists: [{ title: 'Doing', todos: [{ id: 3, title: 'Issue' }] }] },
   };
   const convert = (scopedApiSource, scopedApiDocument) => scopedExternalDocument({ scopedApiSource, scopedApiDocument });
   for (const [service, payload] of Object.entries(payloads)) {

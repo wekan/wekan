@@ -504,6 +504,7 @@ for (const [service, title] of [
   ['jira', '[API-2] API child'], ['redmineapi', 'Replace valve'],
   ['linearapi', 'Inspect seal'], ['clickupapi', 'Open valve'],
   ['mstodo', 'Buy milk'], ['googletasks', 'Buy bulbs'], ['todoistapi', 'Return bottles'], ['googlekeep', 'Ideas'],
+  ['planka', 'Planka card'], ['kanbanflow', 'KanbanFlow card'], ['basecamp', 'Basecamp task'],
 ]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.evaluate(({ card, fetched }) => {
@@ -530,6 +531,15 @@ for (const [service, title] of [
     });
   }, { card: target, fetched: {
     redmineapi: FETCHED.redmineapi,
+    planka: { planka: { item: { id: 'B', name: 'Board' }, included: {
+      lists: [{ id: 'L', name: 'Doing', type: 'active' }],
+      cards: [{ id: 'C', listId: 'L', name: 'Planka card' }],
+    } } },
+    kanbanflow: { board: { _id: 'B', name: 'Board', columns: [{ uniqueId: 'L', name: 'Doing' }] },
+      tasks: [{ _id: 'C', columnId: 'L', name: 'KanbanFlow card' }] },
+    basecamp: { basecamp: true, project: { id: 1, name: 'Project' }, todolists: [
+      { id: 2, title: 'Doing', todos: [{ id: 3, title: 'Basecamp task' }] },
+    ] },
     mstodo: FETCHED.mstodo,
     googletasks: FETCHED.googletasks,
     todoistapi: FETCHED.todoistapi,
@@ -542,16 +552,19 @@ for (const [service, title] of [
   await provider.selectOption('asana');
   await page.locator('#api-import-token').fill('first-token');
   await provider.selectOption(service);
-  await expect(page.locator('#api-import-token')).toHaveValue('');
-  const address = ['jira', 'redmineapi'].includes(service) ? 'https://example.test' : null;
-  if (address) await page.locator('#api-import-url').fill(address);
-  await page.locator('#api-import-token').fill('test-token');
+  const secret = page.locator('.js-api-import-field[type="password"]');
+  await expect(secret).toHaveValue('');
+  const credentials = service === 'planka'
+    ? { url: 'https://example.test', username: 'test-user', password: 'test-token' }
+    : service === 'basecamp' ? { account: '123', token: 'test-token' }
+      : { ...(['jira', 'redmineapi'].includes(service) ? { url: 'https://example.test' } : {}), token: 'test-token' };
+  for (const [field, value] of Object.entries(credentials)) await page.locator(`#api-import-${field}`).fill(value);
   await page.locator('.js-api-import-list').click();
   await page.locator('.js-api-import-item').selectOption('my-project');
   await expect(page.locator('.js-api-import-projects')).toHaveCount(0);
   await expect(page.locator('.js-api-import-remember-sync')).toHaveCount(0);
   await page.locator('.js-api-import-fetch').click();
-  await expect(page.locator('#api-import-token')).toHaveValue('');
+  await expect(secret).toHaveValue('');
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
   const imported = db.findOne('cards', { boardId: board.boardId, title });
@@ -562,6 +575,6 @@ for (const [service, title] of [
   }
   if (service === 'mstodo') expect(new Date(imported.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
-    [service, { ...(address ? { url: address } : {}), token: 'test-token' }, 'my-project', expect.any(Array)],
+    [service, credentials, 'my-project', expect.any(Array)],
   ]);
 });
