@@ -448,7 +448,8 @@ async function main() {
     const client = read('client/components/import/import.js');
     assert.match(read('models/lib/importSources.js'), /\{ key: 'taiga', name: 'Taiga', \.\.\.JSON_SOURCE \}/); // the one list of sources
     assert.match(client, /if \(dataSource === 'taiga'\) doc = slimTaigaDump\(doc\);/);
-    assert.match(read('client/components/boards/exportScope.js'), /\['taiga', 'Taiga'\]/);
+    assert.match(read('client/components/boards/exportScope.js'), /SCOPED_EXTERNAL_JSON_FORMATS\.map/);
+    assert.match(read('models/lib/exportFields.js'), /key: 'taiga', label: 'Taiga'/);
     assert.match(read('models/lib/externalExporters.js'), /SCRUM_FORMATS = new Set\(\[[^\]]*'taiga'/);
     const creator = read('models/kanboardCreator.js');
     // The creator merges a tag's own color (Kanri) with the board's
@@ -465,6 +466,16 @@ async function main() {
     assert.ok((read('README.md').match(/\bTaiga\b/g) || []).length >= 2);
     // No link in the module's comments (tests/releaseTelemetry*.cjs).
     assert.doesNotMatch(read('models/lib/taigaFormat.js'), /https?:\/\//);
+  });
+
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  await test('scoped Taiga import preserves parent references within the file', () => {
+    const result = scopedExternalDocument({ user_stories: [{ ref: 1, subject: 'Story' }],
+      tasks: [{ ref: 2, subject: 'Task', user_story: 1 }] });
+    const story = result.cards.find(card => card.title === 'Story');
+    const task = result.cards.find(card => card.title === 'Task');
+    assert.equal(result.externalSource, 'taiga');
+    assert.equal(task.parentId, story._id);
   });
 
   console.log(`taigaFormat: ${passed} passed`);

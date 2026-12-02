@@ -165,7 +165,7 @@ test('every format that existed before is still offered (negative)', () => {
     'gitea', 'forgejo', 'asana', 'zenkit']) {
     assert.ok(table.includes(`'${dialect}'`), `${dialect} is still exported`);
   }
-  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['jira', 'openproject', 'deck', 'kanboard']);
+  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['jira', 'openproject', 'deck', 'kanboard', 'taiga']);
   // ...and the five the other three menus had are still theirs, because they
   // carry no scope marker at all.
   for (const shared of ["key: 'pdf'", "key: 'excel'", "key: 'json'",

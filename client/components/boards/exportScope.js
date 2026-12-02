@@ -310,7 +310,7 @@ const EXPORT_FORMAT_GROUPS = [
       ...[
         ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
         ['gitea', 'Gitea'], ['forgejo', 'Forgejo'], ['asana', 'Asana'],
-        ['zenkit', 'Zenkit'], ['taiga', 'Taiga'],
+        ['zenkit', 'Zenkit'],
       ].map(([format, label]) => ({
         key: format,
         icon: 'fa-upload',

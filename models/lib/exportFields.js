@@ -86,13 +86,14 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
     Object.hasOwn(document.board || {}, 'stacks') || Object.hasOwn(document, 'stacks') },
   { key: 'kanboard', label: 'Kanboard', matches: document =>
     Array.isArray(document.tasks) && (Array.isArray(document.columns) || Array.isArray(document.swimlanes)) },
+  { key: 'taiga', label: 'Taiga', matches: document => Array.isArray(document.user_stories) },
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'taskwarrior', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-  'asana', 'github', 'gitlab', 'gitea', 'forgejo', 'zenkit', 'taiga',
+  'asana', 'github', 'gitlab', 'gitea', 'forgejo', 'zenkit',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
