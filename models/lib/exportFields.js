@@ -78,7 +78,15 @@ function parseExportFields(value, allowed) {
 // or checklist. Four ids, read the same way by every export route (JSON, .zip,
 // PDF, Excel) so a menu that sends `listId` means the same thing to all of them.
 // External JSON formats offered by the card, list and swimlane file menus.
+export function scopedGitlabIssues(document) {
+  const issues = document.scopedJsonRows ?? document.issues;
+  return Array.isArray(issues) && issues.length > 0 && issues.every(issue =>
+    Number.isSafeInteger(issue?.iid) && typeof issue.title === 'string' &&
+    ['opened', 'closed'].includes(issue.state)) ? issues : null;
+}
+
 const SCOPED_EXTERNAL_JSON_FORMATS = [
+  { key: 'gitlab', label: 'GitLab', matches: document => Boolean(scopedGitlabIssues(document)) },
   { key: 'jira', label: 'Jira', matches: document => Object.hasOwn(document, 'issues') },
   { key: 'openproject', label: 'OpenProject', matches: document =>
     Object.hasOwn(document._embedded || {}, 'elements') || Object.hasOwn(document, 'elements') },
@@ -100,7 +108,7 @@ const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-  'github', 'gitlab', 'gitea', 'forgejo',
+  'github', 'gitea', 'forgejo',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',

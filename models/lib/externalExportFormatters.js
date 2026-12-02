@@ -660,7 +660,9 @@ export const formatters = {
   // Sprints and releases go out as each issue's iteration and milestone.
   gitlab: collected => {
     const planning = planningIndex(collected);
-    return collected.items.map(i => ({
+    const { items, offset } = pagingOf(collected);
+    return items.map((i, index) => ({
+      iid: offset + index + 1,
       title: i.title,
       description: i.description,
       state: isClosed(i.listTitle) ? 'closed' : 'opened',

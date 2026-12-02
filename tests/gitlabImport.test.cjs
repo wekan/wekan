@@ -119,6 +119,26 @@ async function main() {
     assert.deepStrictEqual(out.tasks[1].tags, [], 'negative: no health, and an unknown severity, are no labels');
   });
 
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  test('scoped GitLab import resolves links within the source project', () => {
+    const first = { iid: 10, title: 'First issue', state: 'opened', project_id: 3, labels: ['Bug'] };
+    const second = { iid: 11, title: 'Second issue', state: 'closed', project_id: 3, links: [
+      { iid: 10, project_id: 3, link_type: 'blocks' },
+      { iid: 10, project_id: 8, link_type: 'relates_to' },
+    ] };
+    for (const document of [{ scopedJsonRows: [first, second] }, { issues: [first, second] }]) {
+      const result = scopedExternalDocument(document);
+      assert.equal(result.externalSource, 'gitlab');
+      assert.deepEqual(result.cards[1].cardDependencies, [{ cardId: result.cards[0]._id, type: 'blocks' }]);
+      assert.deepEqual(result.labels.map(label => label.name), ['Bug']);
+      assert.ok(result.importUnsupported.some(loss => loss.path === '/1/links/1'));
+    }
+    const exported = formatters.gitlab({ items: [{ title: 'Exported', listTitle: 'Open' }] });
+    assert.equal(scopedExternalDocument({ scopedJsonRows: exported }).cards[0].title, 'Exported');
+    assert.throws(() => scopedExternalDocument({ scopedJsonRows: [first, { ...second, project_id: 8 }] }),
+      /expected unique issues from one project/);
+  });
+
   console.log(`\ngitlabImport: ${passed} tests passed`);
 }
 

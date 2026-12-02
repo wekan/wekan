@@ -308,7 +308,7 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'quire', icon: 'fa-sitemap', label: 'Quire', path: 'export/quire', ext: 'csv' },
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv' },
       ...[
-        ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
+        ['trello', 'Trello'], ['github', 'GitHub'],
         ['gitea', 'Gitea'], ['forgejo', 'Forgejo'],
       ].map(([format, label]) => ({
         key: format,
