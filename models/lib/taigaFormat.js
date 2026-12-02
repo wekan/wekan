@@ -295,7 +295,10 @@ export function parseTaiga(input) {
 
   const tasks = [];
   const planning = [];
-  const push = (task, plan) => { planning[tasks.length] = plan; tasks.push(task); };
+  const push = (task, plan) => {
+    planning[tasks.length] = plan;
+    tasks.push(task.ref ? { ...task, externalId: task.ref } : task);
+  };
 
   // User stories, in kanban order.
   const storyByRef = new Map();

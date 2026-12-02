@@ -30,6 +30,7 @@ const SYNC_PROVIDERS = {
   clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
   asana: { url: 'https://app.asana.com', sign: 'token' },
   redmineapi: { url: null, sign: 'urltoken' },
+  taiga: { url: null, sign: 'urltoken' },
   planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete'] },
   // The API key in the username field, the token as the credential.
   trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken', writeBack: ['title', 'description'] },
@@ -97,6 +98,10 @@ function apiSyncItemCount(type, raw) {
   if (type === 'asana') return Array.isArray(raw.data) ? raw.data.length : 0;
   if (type === 'linearapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
   if (type === 'redmineapi') return Array.isArray(raw.issues) ? raw.issues.length : 0;
+  if (type === 'taiga') {
+    return ['user_stories', 'tasks', 'issues', 'epics']
+      .reduce((count, key) => count + (Array.isArray(raw[key]) ? raw[key].length : 0), 0);
+  }
   if (type === 'trellolist') {
     return Array.isArray(raw.cards) ? raw.cards.length : 0;
   }
@@ -111,7 +116,7 @@ const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira
 
 const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka'];
 const COMMENT_SYNC_SOURCES = ['todoistapi', 'openproject', 'redmineapi', 'jira'];
-const SUBTASK_SYNC_SOURCES = ['asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks'];
+const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks'];
 
 const SOURCE_PLANNING = {
   jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],

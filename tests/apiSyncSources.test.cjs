@@ -22,6 +22,8 @@ const documents = {
   linearapi: { team: { name: 'Errands' }, issues: [{ id: '21', title: 'Buy milk' }, { id: '22', title: 'Post a letter' }] },
   clickupapi: { list: { name: 'Errands' }, tasks: [{ id: '21', name: 'Buy milk' }, { id: '22', name: 'Post a letter' }] },
   asana: { project: { name: 'Errands' }, data: [{ gid: '21', name: 'Buy milk' }, { gid: '22', name: 'Post a letter' }] },
+  taiga: { name: 'Errands', user_stories: [{ ref: 1, subject: 'Buy milk' }],
+    tasks: [{ ref: 2, user_story: 1, subject: 'Post a letter' }], issues: [], epics: [] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],
     tasks: [{ id: 'D1', content: 'Buy milk' }, { id: 'D2', content: 'Post a letter' }] },
@@ -49,6 +51,12 @@ test('each service is a Sync source, and its parser gives every task its id as e
     validateListSyncTasks(tasks);
     assert.equal(apiSync.apiSyncItemCount(type, documents[type]), 2, type);
   }
+  const { tasks: taigaTasks } = EXTERNAL_PARSERS.taiga(documents.taiga);
+  assert.deepEqual(taigaTasks.map(task => [task.externalId, task.parent_ref]),
+    [['us-1', undefined], ['task-2', 'us-1']]);
+  assert.deepEqual(apiSync.listSyncFields('taiga'), ['title', 'description', 'subtasks']);
+  assert.deepEqual(apiSync.apiSyncCredentials('taiga', { url: 'https://taiga.example' }, { token: 'fixture' }),
+    { url: 'https://taiga.example', token: 'fixture' });
   // Negative: Teams, OneNote, Keep and Basecamp are imported, not synced.
   for (const type of ['teams', 'onenote', 'googlekeep', 'basecamp']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
 });

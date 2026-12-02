@@ -27,6 +27,7 @@ let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
+let taigaStoryTitle, taigaTaskParent;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -42,6 +43,29 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/api/v3/projects' && req.headers.authorization === `Basic ${Buffer.from('apikey:import-only-fixture').toString('base64')}`) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 10, name: 'Imported demo' }] } }));
+      return;
+    }
+    if (url.pathname.startsWith('/taiga/api/v1/')) {
+      if (req.headers.authorization !== 'Bearer taiga-fixture') {
+        res.writeHead(401).end();
+        return;
+      }
+      const resource = url.pathname.slice('/taiga/api/v1/'.length);
+      const project = { id: 7, name: 'Taiga fixture', us_statuses: [] };
+      const replies = {
+        'users/me': { id: 2 },
+        projects: [project],
+        'projects/7': project,
+        userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details' }],
+        tasks: [{ id: 12, ref: 2, project: 7, subject: 'Taiga child', description: '', user_story: taigaTaskParent }],
+        issues: [],
+        epics: [],
+      };
+      if (!Object.hasOwn(replies, resource)) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(replies[resource]));
       return;
     }
     if (url.pathname === '/planka/api/access-tokens') {
@@ -2987,4 +3011,35 @@ test('List Sync provider capabilities control project lookup and write-back choi
   await provider.selectOption({ label: 'KanbanFlow' });
   await expect(lookup).toBeVisible();
   await expect(writeBack).toHaveCount(0);
+});
+
+test('Taiga List Sync looks up a project and updates cards and their parent links', async ({ boardPage: page, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  taigaStoryTitle = 'Taiga story';
+  taigaTaskParent = 11;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  await openSync(page, listId);
+  await page.locator('.js-list-sync-type').selectOption({ label: 'Taiga' });
+  await page.locator('.js-list-sync-url').fill(`${base}/taiga`);
+  await page.locator('.js-list-sync-token').fill('taiga-fixture');
+  await page.locator('.js-list-sync-find').click();
+  await expect(page.locator('.js-list-sync-found option', { hasText: 'Taiga fixture' })).toHaveCount(1);
+  await page.locator('.js-list-sync-found').selectOption('7');
+  const subtasks = page.locator('.js-toggle-sync-field[data-field="subtasks"]');
+  if (await subtasks.locator('.is-checked').count() === 0) await subtasks.click();
+  await page.locator('.js-list-sync-save').click();
+  await expect.poll(() => db.findOne('lists', { _id: listId })?.syncSource?.projectKey).toBe('7');
+  expect(JSON.stringify(db.findOne('lists', { _id: listId }))).not.toContain('taiga-fixture');
+
+  expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+  await expect(page.locator('.minicard-title', { hasText: 'Taiga story' })).toBeVisible();
+  const story = db.findOne('cards', { listId, syncExternalId: 'us-1' });
+  const task = db.findOne('cards', { listId, syncExternalId: 'task-2' });
+  expect(task.parentId).toBe(story._id);
+
+  taigaStoryTitle = 'Revised Taiga story';
+  taigaTaskParent = null;
+  expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, updated: 1 });
+  await expect(page.locator('.minicard-title', { hasText: 'Revised Taiga story' })).toBeVisible();
+  expect(db.findOne('cards', { _id: task._id }).parentId).toBeFalsy();
 });

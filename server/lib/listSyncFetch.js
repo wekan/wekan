@@ -35,6 +35,7 @@ import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
 import * as plankaClient from '/models/lib/apiImport/planka';
+import * as taigaClient from '/models/lib/apiImport/taiga';
 import * as trellolistClient from '/models/lib/apiImport/trellolist';
 // Jira's Sprint field schema, as models/lib/jiraScrumPlanning.js
 // JIRA_PLANNING_SCHEMA.sprint names it (tests/listSyncPlanning.test.cjs keeps
@@ -907,6 +908,7 @@ export const LIST_SYNC_FETCHERS = {
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
+  taiga: apiSyncFetcher('taiga', () => taigaClient),
   trellolist: apiSyncFetcher('trellolist', () => trellolistClient),
   jira: fetchJiraIssues,
   openproject: fetchOpenProjectWorkPackages,

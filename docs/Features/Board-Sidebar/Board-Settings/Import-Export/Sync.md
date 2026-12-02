@@ -1031,6 +1031,11 @@ are not synced.
 
 ### Sync from the services WeKan imports from through their API
 
+For **Taiga**, enter the server address and access token, then select a
+project using **List what can be imported**. List Sync brings in its user
+stories, tasks, issues and epics. Select **Subtasks** to mirror the parent
+relationships between them. Changes flow from Taiga to WeKan.
+
 Since 2026-11-28 a list can be kept in step, one way, with a **Microsoft To
 Do** list, a **Google Tasks** task list, a **KanbanFlow** board, a
 **Planka** board or a **Trello** list (`models/lib/apiSyncSources.js`). For
