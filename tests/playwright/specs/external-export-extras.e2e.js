@@ -101,3 +101,29 @@ test('scoped outlines and todo.txt omit unrelated cards and lists', async ({ req
     expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
   }
 });
+
+test('scoped task file exports include only the selected card', async ({ request, boardPage: page, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const formats = ['taskwarrior', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion'];
+  for (const format of formats) {
+    const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
+      params: { authToken: user.token, cardId: card._id },
+    });
+    expect(response.status(), format).toBe(200);
+    if (format === 'taskwarrior') {
+      expect((await response.json()).map(task => task.description)).toEqual(['Alpha Card']);
+    } else {
+      const body = await response.text();
+      expect(body, format).toContain('Alpha Card');
+      expect(body, format).not.toContain('Beta Card');
+      expect(body, format).not.toContain('Gamma Card');
+    }
+  }
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  for (const format of formats) {
+    const link = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
+    await expect(link).toBeVisible();
+    expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+  }
+});
