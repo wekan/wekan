@@ -116,6 +116,15 @@ Select a Taiga project to import its user stories, tasks, issues and epics. Task
 
 </details>
 
+**List Sync**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4777a989f5d214ee5111748d52189b5916db54dc">Sync a Taiga project into a WeKan list</a>. Thanks to xet7.</summary>
+
+Look up a project from its Taiga server and sync its user stories, tasks, issues and epics into the selected list. Sync updates titles and descriptions on existing cards. Select Subtasks to mirror the parent links.
+
+</details>
+
 **Direct API exports**
 
 <details>
