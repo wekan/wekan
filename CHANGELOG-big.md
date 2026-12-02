@@ -246,6 +246,14 @@ code and noformat blocks, including blocks inside quotes.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/af7082e359abd80f5172b36118e991e3c5957900">Keep Jira macro language, colors and border width in write-back</a>. Thanks to xet7.</summary>
+
+Jira Data Center code and noformat blocks retain their language, supported
+colors and border width when descriptions are written back.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
