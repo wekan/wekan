@@ -1,4 +1,4 @@
-import { mergeNotionImportBatch } from '/models/lib/notionImportBatches';
+import { mergeNotionImportBatch, nextNotionImportCursor } from '/models/lib/notionImportBatches';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { trelloGetMembersToMap } from './trelloMembersMapper';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -1636,7 +1636,7 @@ Template.apiImportFetch.events({
           [service, credentials, id, fields, progress.cursor], { noRetry: true });
         if (tpl.view.isDestroyed) return;
         const document = mergeNotionImportBatch(progress.document, response);
-        const cursor = response.nextImportBodyAfter;
+        const cursor = nextNotionImportCursor(progress.document, response, progress.cursor);
         if (cursor === null) {
           tpl.notionImportProgress = null;
           applyFetchedDocument(null, document);

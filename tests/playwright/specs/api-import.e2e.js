@@ -936,6 +936,7 @@ test('Notion API fetch combines page bodies across import batches', async ({ log
     const pageId = '00aa1234-1234-1234-1234-123456789ab2';
     const nextId = '00aa1234-1234-1234-1234-123456789ab3';
     const lastEdited = '2026-12-01T10:00:00Z';
+    let batch = 0;
     const calls = Meteor.call;
     const apply = Meteor.applyAsync;
     Meteor.call = function (method, ...args) {
@@ -945,11 +946,13 @@ test('Notion API fetch combines page bodies across import batches', async ({ log
     Meteor.applyAsync = function (method, args, ...rest) {
       if (method !== 'apiImportFetch') return apply.call(this, method, args, ...rest);
       const cursor = args[4];
+      batch += 1;
+      const edited = batch >= 2 ? '2026-12-01T11:00:00Z' : lastEdited;
       if (cursor !== '' && cursor !== pageId) throw new Error('Unexpected cursor');
       return Promise.resolve({
         source: { name: 'Notion project' },
         pages: [
-          { id: pageId, title: 'First', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'First body' }) },
+          { id: pageId, title: 'First', lastEdited: edited, ...(cursor ? { bodyOmitted: 'limit' } : { body: batch === 1 ? 'First body' : 'Edited body' }) },
           { id: nextId, title: 'Second', lastEdited, ...(cursor ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
         ],
         nextImportBodyAfter: cursor ? null : pageId,
@@ -961,7 +964,7 @@ test('Notion API fetch combines page bodies across import batches', async ({ log
   await page.locator('.js-api-import-list').click();
   await page.locator('.js-api-import-item').selectOption({ label: 'Notion project' });
   await page.locator('.js-api-import-fetch').click();
-  await expect(page.locator('#import-textarea')).toHaveValue(/First body.*Second body/s);
+  await expect(page.locator('#import-textarea')).toHaveValue(/Edited body.*Second body/s);
   await expect(token).toHaveValue('');
 });
 
