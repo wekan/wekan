@@ -25,8 +25,10 @@ test('the Definition of Ready is saved with the Scrum settings and shown to the 
   await call(page, 'scrum.configure', board.boardId, { definitionOfReady: 'Estimated, small, with acceptance criteria' }, null);
   await expect.poll(() => (db.findOne('boards', { _id: board.boardId }).scrum || {}).definitionOfReady, { timeout: 15_000 })
     .toBe('Estimated, small, with acceptance criteria');
-  // The Scrum view reads its data when it opens (the admin's Save refreshes it).
-  await openBoard(page, board.boardId, board.slug);
+  // Reopen the backlog through the view menu so it fetches fresh Scrum data.
+  await page.locator('.js-toggle-board-view').first().click();
+  await page.locator('.pop-over .js-open-swimlanes-view').click();
+  await expect(page.locator('.js-list:not(.js-list-composer)').first()).toBeVisible();
   await view(page, 'product-backlog');
   const block = page.locator('.js-scrum-definition-of-ready');
   await expect(block).toBeVisible({ timeout: 15_000 });
