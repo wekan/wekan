@@ -87,7 +87,7 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     expect(server.description).toBe('## Steps\n1. Renew\n1. Deploy **today**\n\nRun `certbot renew` or see [the runbook](https://wiki.invalid/runbook).');
     expect(server.requestedBy).toBe('Rita Example');
     // Negative: Cloud's ADF is plain text, its stars are no markup.
-    expect(cloud.description).toBe('Literal *stars* stay');
+    expect(cloud.description).toBe('Literal \\*stars\\* stay');
     const comment = db.findOne('card_comments', { cardId: server._id });
     expect(comment.text).toBe('Wendy Example: Done with `certbot`, **thanks**');
 
@@ -103,6 +103,9 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
     // Negative: none of the markup is shown as typed.
     await expect(cp.root.getByText('h2. Steps')).toHaveCount(0);
     await expect(cp.root.getByText('{{certbot renew}}')).toHaveCount(0);
+    await navigateInApp(page, '/b/' + boardId + '/' + board.slug + '/' + cloud._id);
+    await cp.waitForOpen();
+    await expect(cp.root.getByText('Literal *stars* stay', { exact: true })).toBeVisible();
   } finally {
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }

@@ -78,7 +78,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 
   // Unmarked cloud text keeps its existing representation.
   const adf = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '*not bold* # here' }] }] };
-  assert.equal(jiraTextToMarkdown(adf, adfPlainText), '*not bold* # here');
+  assert.equal(jiraTextToMarkdown(adf, adfPlainText), '\\*not bold\\* \\# here');
   const marked = (text, ...marks) => ({ type: 'text', text, marks });
   const richAdf = { type: 'doc', content: [{ type: 'paragraph', content: [
     marked(' Bold ', { type: 'strong' }), marked('both', { type: 'em' }, { type: 'strong' }),
@@ -524,4 +524,14 @@ require('node:test').test('adjacent Jira Cloud runs with the same marks stay for
   const updated = jiraCloudDescription(edited, previous);
   assert.deepEqual(updated.content[0].content[1], { type: 'text', text: 'runbook', marks });
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+});
+
+require('node:test').test('unmarked Jira Cloud text round-trips literal Markdown punctuation', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const text = '# Literal *stars*, \`ticks\`, [labels], <tags> &copy;';
+  const adf = { version: 1, type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
+  const markdown = jiraTextToMarkdown(adf, adfPlainText);
+  assert.deepEqual(jiraCloudDescription(markdown, adf), adf);
 });

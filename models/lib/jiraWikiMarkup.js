@@ -201,8 +201,7 @@ function adfMarkedText(text, marks, wrapLink = true) {
   const body = text.trim();
   if (!body) return text;
   const safeLink = adfLink(marks);
-  if (!safeLink && !scriptTag && !color && !background && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
-  let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
+  let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>#&!]/g, '\\$&');
   if (types.has('em')) result = `*${result}*`;
   if (types.has('strong')) result = `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
@@ -267,7 +266,7 @@ function adfTableToMarkdown(node, readText) {
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
   const rendered = rows.map(row => row.content.map(cell =>
-    escapeTableCell(readText(adfWithMarkdown(cell, readText))).replace(/\n+/g, ' ')));
+    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
@@ -329,8 +328,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
       child?.type === 'text' && typeof child.text === 'string' ? child.text : child?.type === 'hardBreak' ? '\n' : '').join('');
     return { type: 'text', text: '\n' + fence(code, safeLanguage, { preserveBlankLines: true }) + '\n\n' };
   }
-  if (node.type === 'text' && typeof node.text === 'string' && Array.isArray(node.marks)) {
-    return { ...node, text: adfMarkedText(node.text, node.marks) };
+  if (node.type === 'text' && typeof node.text === 'string') {
+    return { ...node, text: adfMarkedText(node.text, Array.isArray(node.marks) ? node.marks : []) };
   }
   if (!Array.isArray(node.content)) return node;
   if (node.type === 'table') {
