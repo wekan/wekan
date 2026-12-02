@@ -45,6 +45,10 @@ same source and fields to continue. WeKan compresses the checkpoint when
 possible and stores it encrypted in the tab's session storage and can be restored for one hour when the
 browser has enough space. WeKan keeps the token out of session storage.
 
+If the encrypted checkpoint exceeds the session storage quota, WeKan
+stores the encrypted contents in IndexedDB and keeps a pointer in the same
+tab. Completing the import removes the checkpoint.
+
 To create several boards at once, select multiple data sources and click
 **Import many boards**. Each board fetches up to eight batches of page
 contents and reports any missing content through its import report.

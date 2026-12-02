@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/61a87a80b363206cd27eff4841de401fa402932e">Restore oversized Notion import checkpoints</a>. Thanks to xet7.</summary>
+
+When an encrypted Notion checkpoint exceeds the tab storage quota,
+WeKan stores the encrypted contents in IndexedDB with a tab-local pointer.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d7f3f144254caa0ecc6de48220c0d581020ab6fc">Fit larger Notion checkpoints in browser storage</a>. Thanks to xet7.</summary>
 
 WeKan compresses Notion import checkpoints before encryption when the
