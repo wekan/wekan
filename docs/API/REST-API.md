@@ -416,6 +416,28 @@ A missing header returns `428 revision-required`. An invalid header returns
 `400 invalid-revision`. A stale revision returns `412 revision-conflict`.
 Read the resource again and reconcile any intervening changes before resending.
 
+For a conditional card update, first read the card with
+`GET /api/cards/:cardId`. Store the response's quoted `ETag` as `CARD_ETAG`
+and send it with the list-scoped update:
+
+```bash
+curl --request PUT \
+  --header "Authorization: Bearer $WEKAN_API_TOKEN" \
+  --header "If-Match: $CARD_ETAG" \
+  --header 'Content-Type: application/json' \
+  --data '{"title":"Updated title","description":"Updated description"}' \
+  "$WEKAN_URL/api/boards/$BOARD_ID/lists/$LIST_ID/cards/$CARD_ID"
+```
+
+The revision is opaque. The card update compares it against the stored
+card as part of the database write and applies the supplied fields together.
+If another edit wins, the response contains the conflict error. Use a fresh
+GET to retrieve the latest card and revision. The Python CLI fetches the
+revision before card edits and reports a conflict without retrying.
+
+[Card revision implementation](https://github.com/wekan/wekan/commit/6969bc2d8f1f3fe1515134d3e63d185ef7ded509)
+and [board, list and swimlane revision implementation](https://github.com/wekan/wekan/commit/d140a378136d0ac01e1ed88b197e9ca91b798466).
+
 ## Get the Board View settings
 | URL | Requires Auth (board access) | HTTP Method |
 | :--- | :--- | :--- |
