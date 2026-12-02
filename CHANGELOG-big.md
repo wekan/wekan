@@ -140,6 +140,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/34595d0f509460a84b5b9a1ae8f26a73bc7bc0bd">Mirror Taiga attachment updates and deletions</a>. Thanks to xet7.</summary>
+
+With Attachments enabled, a changed Taiga file replaces its previous synced copy after a successful download. WeKan soft-deletes synced copies of removed Taiga files and keeps files added directly on the card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4777a989f5d214ee5111748d52189b5916db54dc">Sync a Taiga project into a WeKan list</a>. Thanks to xet7.</summary>
 
 Look up a project from its Taiga server and sync its user stories, tasks, issues and epics into the selected list. Sync updates titles and descriptions on existing cards. Select Subtasks to mirror the parent links.

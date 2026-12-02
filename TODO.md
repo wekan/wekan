@@ -110,7 +110,6 @@ Completed import, export and sync changes are recorded in the
   - **monday.com, Notion, Wrike** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Taiga** still needs attachment edit and deletion handling in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.
