@@ -75,10 +75,9 @@ test('list Sync offers OpenProject and saves it with its project identifier',asy
  const picker=page.locator('.pop-over .js-list-sync-type');
  await expect(picker.locator('option[value="openproject"]')).toHaveText('OpenProject');
  await picker.selectOption('openproject');
- for (const field of ['releases', 'timeEntries', 'derivedDueDate']) {
+ for (const field of ['releases', 'timeEntries', 'derivedDueDate', 'labels']) {
   await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"]`)).toHaveCount(1);
  }
- await expect(page.locator('.js-toggle-sync-field[data-field="labels"]')).toHaveCount(0);
  await page.locator('.js-list-sync-url').fill('https://example.invalid');
  await page.locator('.js-list-sync-project-key').fill('demo-project');
  await page.locator('.js-list-sync-status-id').fill('22');
@@ -109,8 +108,9 @@ test('list Sync offers Microsoft To Do: the list button fills in the To Do list,
  await page.evaluate(list=>{Popup.close();Popup.open('listSync',{dataContext:list})({currentTarget:document.body,target:document.body,preventDefault(){},stopPropagation(){}});},db.findOne('lists',{_id:card.listId}));
  await page.locator('.pop-over .js-list-sync-type').selectOption('mstodo');
  await expect(page.locator('.pop-over .js-list-sync-url')).toHaveCount(0);
- await expect(page.locator('.js-toggle-sync-field')).toHaveCount(3);
- await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toHaveCount(1);
+ for (const field of ['title', 'description', 'dueDate', 'startDate', 'reminderDate', 'labels']) {
+  await expect(page.locator(`.js-toggle-sync-field[data-field="${field}"]`)).toHaveCount(1);
+ }
  await page.locator('.js-list-sync-token').fill('graph-token');
  await page.locator('.js-list-sync-find').click();
  await expect(page.locator('.js-list-sync-found option')).toHaveText(['Errands','Work']);
