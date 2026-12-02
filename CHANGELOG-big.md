@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c37461a7b88ebb092f3cc38162ceee9b0fbc784a">Read dates and numbers from Notion rollups</a>. Thanks to xet7.</summary>
+
+Notion List Sync accepts date and numeric rollups for start and due dates,
+spent hours, and story points. Unavailable results preserve card values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f7a4b0d20353fc7a35ebea910ab0f6405d0a455c">Sync Notion story points</a>. Thanks to xet7.</summary>
 
 Notion List Sync maps a Story points number or numeric formula to a

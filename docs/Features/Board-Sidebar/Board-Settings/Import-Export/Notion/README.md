@@ -72,6 +72,10 @@ Nonnegative estimates are imported as points. An explicit empty numeric
 value clears the mapped estimate. A missing or invalid value leaves it
 intact.
 
+Date rollups can supply start or due dates. Numeric rollups can supply spent
+hours or story points. Use the same field names as for formulas. Empty,
+incomplete, or unsupported rollups leave existing synced values intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
