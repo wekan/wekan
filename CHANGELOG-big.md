@@ -107,7 +107,8 @@ People selection, and API exports can match assignees to users in the
 destination project. OpenProject API exports also preserve milestone dates
 when the destination type supports them. List Sync clears the old start date
 when an OpenProject work package becomes a milestone and can send compatible
-work package type changes back to OpenProject.
+work package type changes back to OpenProject. Jira API exports preserve
+underlines, subscripts and superscripts.
 
 This release fixes the following issues:
 
@@ -351,6 +352,15 @@ versioned form confirms the change. The type must keep its milestone
 or regular work package date fields.
 
 </details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a06ac78eedb650bc8906ed5673a769570605e38e">Preserve inline formatting in Jira API description exports</a>. Thanks to xet7.</summary>
+
+Card descriptions retain underlines, subscripts and superscripts when
+exported to Jira Cloud and Data Center. Data Center exports also preserve
+citations.
+
+</details>
+
 
 # v13.39 2026-12-02 WeKan ® release
 

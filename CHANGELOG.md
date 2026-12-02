@@ -15,7 +15,8 @@ People selection, and API exports can match assignees to users in the
 destination project. OpenProject API exports also preserve milestone dates
 when the destination type supports them. List Sync clears the old start date
 when an OpenProject work package becomes a milestone and can send compatible
-work package type changes back to OpenProject.
+work package type changes back to OpenProject. Jira API exports preserve
+underlines, subscripts and superscripts.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
