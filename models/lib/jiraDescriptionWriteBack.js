@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia, jiraCodeMacroOptions } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia, jiraCodeMacroLanguage } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -318,7 +318,7 @@ function readJiraTableCell(tokens, inlineCards) {
 }
 
 function wikiMacroFence(info) {
-  const match = /^(text|noformat) jira-macro:(\S+)$/.exec(info || '');
+  const match = /^([a-z0-9_+.#-]{1,32}) jira-macro:(\S+)$/.exec(info || '');
   if (!match) return undefined;
   let options;
   try {
@@ -326,7 +326,8 @@ function wikiMacroFence(info) {
   } catch {
     unsupported();
   }
-  if (!jiraCodeMacroOptions(options) || encodeURIComponent(options) !== match[2]) unsupported();
+  const macro = match[1] === 'noformat' ? 'noformat' : 'code';
+  if (jiraCodeMacroLanguage(options, macro) !== match[1] || encodeURIComponent(options) !== match[2]) unsupported();
   return { language: match[1], wikiMacroOptions: options };
 }
 

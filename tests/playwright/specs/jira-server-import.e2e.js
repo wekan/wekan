@@ -244,7 +244,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
 
 test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
   const source = { issues: [
-    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat:title=Run log|borderStyle=dashed}\n  *literal log*\n{noformat}' } },
+    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat:title=Run log|borderStyle=dashed|bgColor=#FFFFCE}\n  *literal log*\n{noformat}' } },
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
       content: [{ type: 'paragraph', content: [
         { type: 'text', text: 'Read ' },
@@ -284,7 +284,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       const text = card.title.includes('DC-1') ? 'the incident' : 'the report';
       const citation = card.title.includes('DC-1') ? ' See <cite>Project handbook</cite>.' : '';
       expect(card.description).toContain(`Read <u>${text}</u>.${citation}`);
-      if (citation) expect(card.description).toContain('```noformat jira-macro:title%3DRun%20log%7CborderStyle%3Ddashed\n  *literal log*');
+      if (citation) expect(card.description).toContain('```noformat jira-macro:title%3DRun%20log%7CborderStyle%3Ddashed%7CbgColor%3D%23FFFFCE\n  *literal log*');
       await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
       const cp = new CardPage(page);
       await cp.waitForOpen();

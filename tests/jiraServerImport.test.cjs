@@ -799,12 +799,13 @@ require('node:test').test('editing a Jira Cloud disclosure preserves its media b
 require('node:test').test('editing a Jira Data Center quote preserves its code and noformat options', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack');
-  const source = '{quote}\nSteps\n\n{code:title=Run|borderStyle=solid}\nmain();\n{code}\n\n' +
-    '{noformat:borderStyle=dashed}\nOutput\n{noformat}\n{quote}';
+  const source = '{quote}\nSteps\n\n{code:js|title=Run|borderStyle=solid|borderWidth=2px|borderColor=#ccc}\nmain();\n{code}\n\n' +
+    '{noformat:borderStyle=dashed|titleBGColor=#F7D6C1|bgColor=#FFFFCE}\nOutput\n{noformat}\n{quote}';
   const markdown = jiraWikiToMarkdown(source);
-  assert.match(markdown, /jira-macro:title%3DRun%7CborderStyle%3Dsolid/);
+  assert.match(markdown, /js jira-macro:js%7Ctitle%3DRun%7CborderStyle%3Dsolid/);
   assert.equal(jiraDataCenterDescription(markdown.replace('Steps', 'Steps verified'), source, jiraWikiToMarkdown),
     source.replace('Steps', 'Steps verified'));
   assert.throws(() => jiraDataCenterDescription(markdown.replace('%3Dsolid', '%3Ddashed'), source, jiraWikiToMarkdown), /formatting/);
+  assert.throws(() => jiraDataCenterDescription(markdown.replace('%23ccc', 'invalid'), source, jiraWikiToMarkdown), /formatting/);
   assert.throws(() => jiraDataCenterDescription('New text', source, jiraWikiToMarkdown), /formatting/);
 });

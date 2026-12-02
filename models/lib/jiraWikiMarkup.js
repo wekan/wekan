@@ -100,16 +100,24 @@ function tableRow(line, keep) {
 
 // Keep only documented plain-text options. They are encoded in fence
 // metadata, never emitted as HTML or interpreted as styling by WeKan.
-export function jiraCodeMacroOptions(options) {
-  if (typeof options !== 'string' || options.length > 512 || !options.includes('=')) return false;
+export function jiraCodeMacroLanguage(options, macro) {
+  if (typeof options !== 'string' || options.length > 512 || !options.includes('=') || !options.isWellFormed()) return false;
   const seen = new Set();
-  for (const part of options.split('|')) {
-    const match = /^(title|borderStyle)=([^{}<>\x00-\x1f\x7f]+)$/.exec(part);
-    if (!match || seen.has(match[1])) return false;
-    if (match[1] === 'borderStyle' && !/^(?:solid|dashed|dotted|double|none)$/.test(match[2])) return false;
-    seen.add(match[1]);
+  const parts = options.split('|');
+  let language = macro === 'noformat' ? 'noformat' : 'text';
+  if (macro === 'code' && /^[a-z0-9_+.#-]{1,32}$/i.test(parts[0]) && parts[0].toLowerCase() !== 'noformat') {
+    language = parts.shift().toLowerCase();
   }
-  return true;
+  for (const part of parts) {
+    const match = /^(title|borderStyle|borderWidth|borderColor|bgColor|titleBGColor)=([^{}<>\x00-\x1f\x7f]+)$/.exec(part);
+    if (!match || seen.has(match[1])) return false;
+    const [, name, value] = match;
+    if (name === 'borderStyle' && !/^(?:solid|dashed|dotted|double|none)$/.test(value)) return false;
+    if (name === 'borderWidth' && !/^\d{1,2}(?:px)?$/.test(value)) return false;
+    if (name.endsWith('Color') && !/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value)) return false;
+    seen.add(name);
+  }
+  return language;
 }
 
 export function jiraWikiToMarkdown(value) {
@@ -122,8 +130,8 @@ export function jiraWikiToMarkdown(value) {
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
   text = text.replace(/\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g, (all, macro, options, body) => {
-    if (jiraCodeMacroOptions(options)) {
-      const language = macro === 'code' ? 'text' : 'noformat';
+    const language = jiraCodeMacroLanguage(options, macro);
+    if (language) {
       const info = language + ' jira-macro:' + encodeURIComponent(options);
       return `\n${keep(fence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
     }
