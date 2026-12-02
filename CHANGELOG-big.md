@@ -808,6 +808,15 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b99093224b6aaf74eecb4238f70d0bc917d3f589">Preserve OpenProject phase definition names</a>. Thanks to xet7.</summary>
+
+Keep the phase definition name in a text field through import, List Sync
+and JSON export. Sync retains it when the source omits the title and
+clears it when the source explicitly removes the link.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2450fc5da7859a385e34302c9553438f0095d75f">Repair List Sync regression tests</a>. Thanks to xet7.</summary>
 
 Run the response validation tests against the current modules and check
