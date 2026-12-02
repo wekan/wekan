@@ -387,15 +387,21 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
   let all = null;
   let jiraSprintSnapshots;
   let ids;
+  let scopedOutlineLists;
   // The board's, lists' and swimlanes' titles pass the boundary as the cards
   // do, on every page as in buildExternalExport below.
   const safeTitle = doc => (doc && typeof doc.title === 'string'
     ? Object.assign(Object.create(Object.getPrototypeOf(doc)), doc, { title: secureTransfer(doc.title, context) }) : doc);
-  const safeParts = collected => ({ board: safeTitle(collected.board), lists: (collected.lists || []).map(safeTitle),
+  const safeParts = collected => ({ board: safeTitle(collected.board),
+    lists: (collected.lists || []).filter(list => !scopedOutlineLists || scopedOutlineLists.has(list._id)).map(safeTitle),
     swimlanes: (collected.swimlanes || []).map(safeTitle) });
   if (options.paged) {
     const light = await collect(boardId, fields, format, null, true, options.cardSelector);
     all = secureTransfer(light.items, context);
+    if (options.cardSelector && options.byList === 'lists') {
+      scopedOutlineLists = new Set(all.map(item => item.listId));
+      if (options.cardSelector.listId) scopedOutlineLists.add(options.cardSelector.listId);
+    }
     jiraSprintSnapshots = light.jiraSprintSnapshots;
     const paging = require('./exportPaging');
     // `order`: a format's own order of the cards (Teamwork's task tree).
