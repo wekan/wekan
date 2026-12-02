@@ -27,6 +27,7 @@ let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
+let plankaChecklistFixture;
 let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
@@ -91,7 +92,7 @@ test.beforeAll(async () => {
     if (url.pathname === '/planka/api/boards/77') {
       const lists = [{ id: '81', name: 'Planka list', type: 'active' }, { id: '82', type: 'archive' }];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included },
+        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included, ...plankaChecklistFixture },
       }));
       return;
     }
@@ -964,6 +965,42 @@ test('Planka List Sync deletes a previously sent comment only while the remote t
   } finally {
     plankaComments = plankaCommentWrites = null;
     db.deleteMany('plankaCommentDeletes', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync mirrors checklist items by source identity and keeps local edits', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaChecklistFixture = {
+    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
+    tasks: [{ id: 'task-22', taskListId: 'list-11', name: 'Check the pump', isCompleted: false, position: 1 }],
+  };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'checklists'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="checklists"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const [checklist] = db.find('checklists', { cardId: card._id });
+    const [item] = db.find('checklistItems', { checklistId: checklist._id });
+    expect(checklist.title).toBe('Review');
+    expect(item).toMatchObject({ title: 'Check the pump', isFinished: false });
+    db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Local note' } });
+    plankaChecklistFixture.taskLists[0].name = 'Review renamed';
+    plankaChecklistFixture.tasks[0] = { ...plankaChecklistFixture.tasks[0], name: 'Remote note', isCompleted: true };
+    await call(page, 'syncListNow', listId);
+    expect(db.find('checklists', { cardId: card._id })).toMatchObject([{ _id: checklist._id, title: 'Review renamed' }]);
+    expect(db.find('checklistItems', { checklistId: checklist._id })).toMatchObject([
+      { _id: item._id, title: 'Local note', isFinished: true },
+    ]);
+    await page.goto(`/b/${board.boardId}/${board.slug}/${card._id}`);
+    await expect(page.locator('.js-checklist-item').filter({ hasText: 'Local note' })).toBeVisible();
+  } finally {
+    plankaChecklistFixture = null;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

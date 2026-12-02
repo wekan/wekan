@@ -191,7 +191,7 @@ test('list Sync uses the same supported fields in its picker, save method and sc
   assert.ok(listSyncFields('openproject').includes('budget'));
   assert.ok(listSyncFields('openproject').includes('derivedDueDate'));
   assert.deepEqual(listSyncFields('trellolist'), ['title', 'description', 'startDate', 'dueDate']);
-  assert.deepEqual(listSyncFields('planka'), ['title', 'description', 'comments', 'labels', 'dueDate', 'dueComplete', 'spentTime']);
+  assert.deepEqual(listSyncFields('planka'), ['title', 'description', 'comments', 'labels', 'dueDate', 'dueComplete', 'spentTime', 'checklists']);
   assert.ok(WRITE_BACK_SOURCES.every(type => SYNC_CAPABLE_SOURCES.includes(type)));
   assert.deepEqual(LIST_SYNC_FIELDS, [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields))]);
 });

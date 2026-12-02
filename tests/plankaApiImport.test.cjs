@@ -376,6 +376,18 @@ async function main() {
     assert.equal(seen.filter(([path, method]) => path === '/api/comments/121' && method === 'DELETE').length, 1);
   });
 
+  await test('Planka checklist identities survive renames, and v1 tasks have a stable group', async () => {
+    const { addPlankaSyncChecklists } = await import('../models/lib/plankaApiFormat.js');
+    const sync = board => addPlankaSyncChecklists(board, [{ externalId: 'c1' }])[0].plankaChecklists;
+    const board = v2Board();
+    assert.deepEqual(sync(board).map(list => [list.externalId, list.items.map(task => task.externalId)]),
+      [['tl0', ['t3']], ['tl1', ['t1', 't2']]]);
+    board.included.taskLists.find(list => list.id === 'tl1').name = 'Renamed';
+    assert.equal(sync(board)[1].externalId, 'tl1');
+    assert.equal(sync(board)[1].title, 'Renamed');
+    assert.equal(sync(v1Board())[0].externalId, 'legacy:tasks');
+  });
+
   console.log(`\nplankaApiImport: ${passed} checks passed`);
 }
 

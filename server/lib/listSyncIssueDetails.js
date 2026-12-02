@@ -1,3 +1,4 @@
+import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // applied after a GitHub / GitLab / Gitea / Forgejo sync of a list has
 // finished, to the cards that sync manages. What changes and what is never
@@ -51,7 +52,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
   const selectedLabels = LABEL_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('labels');
   const taigaAttachments = source?.type === 'taiga' && source.fields?.includes('attachments');
-  if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments) return counts;
+  const plankaChecklists = source?.type === 'planka' && source.fields?.includes('checklists');
+  if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments && !plankaChecklists) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
   const cards = await Cards.find({
@@ -59,6 +61,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     syncExternalId: { $in: [...byExternalId.keys()] },
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
   if (!cards.length) return counts;
+  if (plankaChecklists) {
+    const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+    for (const card of cards) {
+      await syncPlankaChecklists({ card, scope, task: byExternalId.get(card.syncExternalId), assertCurrent });
+    }
+  }
 
   if (selectedLabels) await assertCurrent();
   const namesForCard = card => {

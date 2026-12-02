@@ -246,6 +246,11 @@ Deleting a comment previously sent by WeKan also deletes the matching Planka
 comment if its text still matches the last confirmed version. If the remote
 text changed, Sync reports a conflict and leaves the Planka comment in place.
 
+Select **Checklists** to bring Planka task lists and task completion states
+into matching WeKan cards. Sync recognizes lists and tasks by their Planka IDs
+and applies source updates to fields that have no independent local edit.
+Removing a task in Planka keeps its existing WeKan copy.
+
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.
 The card keeps its Jira issue key prefix. WeKan re-reads the fields before

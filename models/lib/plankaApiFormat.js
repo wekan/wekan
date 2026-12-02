@@ -335,3 +335,40 @@ export function parsePlankaApi(input) {
     unsupported,
   };
 }
+
+// Keep task identities for List Sync without changing the file import shape.
+export function addPlankaSyncChecklists(planka, tasks) {
+  const included = planka?.included;
+  if (!Array.isArray(included?.tasks)) return tasks;
+  const listsByCard = new Map(tasks.map(task => [task.externalId, []]));
+  const lists = new Map();
+  const validId = value => /^[A-Za-z0-9_-]{1,64}$/.test(id(value));
+  for (const row of array(included.taskLists).sort(byPosition)) {
+    if (!row || !validId(row.id) || !listsByCard.has(id(row.cardId))) continue;
+    const externalId = id(row.id);
+    if (lists.has(externalId)) continue;
+    const list = { externalId, title: text(row.name).trim() || 'Tasks', items: [] };
+    lists.set(externalId, list);
+    listsByCard.get(id(row.cardId)).push(list);
+  }
+  const taskIds = new Set();
+  for (const row of included.tasks.filter(Boolean).sort(byPosition)) {
+    const title = text(row.name).trim();
+    if (!validId(row.id) || !title || typeof row.isCompleted !== 'boolean') continue;
+    const externalId = id(row.id);
+    if (taskIds.has(externalId)) continue;
+    let list = lists.get(id(row.taskListId));
+    if (!list && row.taskListId == null && listsByCard.has(id(row.cardId))) {
+      const cardLists = listsByCard.get(id(row.cardId));
+      list = cardLists.find(entry => entry.externalId === 'legacy:tasks');
+      if (!list) {
+        list = { externalId: 'legacy:tasks', title: 'Tasks', items: [] };
+        cardLists.push(list);
+      }
+    }
+    if (!list) continue;
+    list.items.push({ externalId, title, isFinished: row.isCompleted });
+    taskIds.add(externalId);
+  }
+  return tasks.map(task => ({ ...task, plankaChecklists: listsByCard.get(task.externalId) }));
+}

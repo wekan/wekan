@@ -261,6 +261,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const { addTrelloSyncDates } = require('/models/lib/trelloListApiFormat');
       parsed.tasks = addTrelloSyncDates(raw, parsed.tasks, source.fields);
     }
+    if (source.type === 'planka' && source.fields?.includes('checklists')) {
+      const { addPlankaSyncChecklists } = require('/models/lib/plankaApiFormat');
+      parsed.tasks = addPlankaSyncChecklists(raw.planka, parsed.tasks);
+    }
     if (source.type === 'planka' && source.fields?.includes('dueDate')) {
       const { addPlankaSyncDueDates } = require('/models/lib/plankaApiFormat');
       parsed.tasks = addPlankaSyncDueDates(raw.planka, parsed.tasks);
@@ -695,17 +699,19 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
     const selectedAttachments = source.type === 'taiga' && source.fields?.includes('attachments');
-    if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments) return result;
+    const selectedChecklists = source.type === 'planka' && source.fields?.includes('checklists');
+    if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {
       await assertCurrent();
       const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots });
       return { ...result, details };
     } catch (e) {
-      if (selectedComments || selectedLabels) {
+      if (selectedComments || selectedLabels || selectedChecklists) {
         if (e instanceof Meteor.Error) throw e;
         await assertCurrent();
-        const error = selectedLabels ? 'Source labels or comments did not finish; the next Sync tries again.'
-          : 'Task comments did not finish; the next Sync tries again.';
+        const error = selectedChecklists ? 'Planka checklists or other selected details did not finish; the next Sync tries again.'
+          : selectedLabels ? 'Source labels or comments did not finish; the next Sync tries again.'
+            : 'Task comments did not finish; the next Sync tries again.';
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });

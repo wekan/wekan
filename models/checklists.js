@@ -42,6 +42,7 @@ Checklists.attachSchema(
       type: String,
       optional: true,
     },
+    plankaSyncTitle: { type: String, optional: true },
     title: {
       /**
        * the title of the checklist
