@@ -113,6 +113,26 @@ test('exports a start date only when there is one writable date field on the cre
   }
 });
 
+test('exports mapped time estimates in whole minutes and reports unavailable or fractional values', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', timetracking: { originalEstimateSeconds: 0,
+    remainingEstimateSeconds: 3600, timeSpentSeconds: 300 } },
+  { cardId: 'two', title: 'Second', timetracking: { originalEstimateSeconds: 61 } }];
+  for (const available of [true, false]) {
+    const payloads = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      if (method === 'GET') return { start: 0, last: true,
+        values: [{ fieldId: 'timetracking', operations: available ? ['set'] : [] }] };
+      payloads.push(body.fields);
+      return { key: `PROJ-${payloads.length}` };
+    });
+    assert.deepEqual(payloads[0].timetracking, available ? { originalEstimate: '0m', remainingEstimate: '60m' } : undefined);
+    assert.equal(payloads[1].timetracking, undefined);
+    assert.equal(result.skippedTimeEstimates, available ? 1 : 3);
+  }
+});
+
 test('reports due dates skipped when the selected Jira issue type hides the field', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

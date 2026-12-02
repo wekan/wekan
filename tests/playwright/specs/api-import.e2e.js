@@ -691,7 +691,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
           ...(dueDateAvailable ? [{ fieldId: 'labels' },
-            { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] }] : []),
+            { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
+            { fieldId: 'timetracking', operations: ['set'] }] : []),
         ] });
       }
       if (url.pathname === '/rest/api/2/issueLinkType') {
@@ -718,7 +719,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.updateOne('boards', { _id: board.boardId }, { $set: {
       labels: [{ _id: 'labelone', name: 'priority', color: 'green' }],
     } });
+    const estimateId = db.uid('estimate');
+    db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
+      settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
+      customFields: [{ _id: estimateId, value: 1.5 }],
       description: 'Details to omit', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -737,6 +742,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     if ((await dates.getAttribute('aria-checked') === 'true') !== includeDates) await dates.click();
     const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
     if ((await labels.getAttribute('aria-checked') === 'true') !== includeDates) await labels.click();
+    const estimates = page.locator('.js-export-field-toggle[data-field="custom-fields"]');
+    if ((await estimates.getAttribute('aria-checked') === 'true') !== includeDates) await estimates.click();
     const summary = page.getByText('Jira API', { exact: true });
     await summary.click();
     const form = page.locator('details').filter({ has: summary }).locator('form');
@@ -763,6 +770,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     if (listExport) await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
     if (exportMode === 'hidden in Jira') {
       await expect(form.getByText('Start Date — Skipped 1', { exact: false })).toBeVisible();
+      await expect(form.getByText('Estimated hours — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
     }
@@ -774,7 +782,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'] } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'], timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

@@ -10,11 +10,13 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   const startDates = new Set();
   const wantsStart = requested.has('startDate');
   function registerField(field, metadata) {
-    if (field !== 'startDate' && requested.has(field)) available.set(field, field);
+    const canSet = metadata?.operations === undefined ||
+      (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
+    if (field !== 'startDate' && requested.has(field) && (field !== 'timetracking' || canSet)) available.set(field, field);
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
         typeof metadata?.name === 'string' && metadata.name.trim().toLowerCase() === 'start date' &&
         metadata.schema?.type === 'date' &&
-        (metadata.operations === undefined || (Array.isArray(metadata.operations) && metadata.operations.includes('set')))) startDates.add(field);
+        canSet) startDates.add(field);
   }
   function finish() {
     if (startDates.size === 1) available.set('startDate', [...startDates][0]);
@@ -131,7 +133,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { cloud, post } = client;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking }, index) => {
     const typeId = parentOf.has(index) ? subtaskTypeId : issueTypeId;
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -149,13 +151,25 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     const startDate = exportDay(startAt);
     if (startDate) requested.add('startDate');
+    let skippedEstimates = 0;
+    const estimates = {};
+    for (const field of ['originalEstimate', 'remainingEstimate']) {
+      const seconds = timetracking?.[field + 'Seconds'];
+      if (seconds === undefined) continue;
+      if (Number.isSafeInteger(seconds) && seconds >= 0 && seconds % 60 === 0) estimates[field] = `${seconds / 60}m`;
+      else skippedEstimates += 1;
+    }
+    if (Object.keys(estimates).length) {
+      fields.timetracking = estimates;
+      requested.add('timetracking');
+    }
     const names = [...new Set(labelNames || [])];
     const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
     if (labels.length) {
       fields.labels = labels;
       requested.add('labels');
     }
-    return { cardId, fields, typeId, startDate, invalidLabels: names.length - labels.length };
+    return { cardId, fields, typeId, startDate, skippedEstimates, invalidLabels: names.length - labels.length };
   });
 
   if (parentOf.size) {
@@ -170,16 +184,18 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedDueDates = 0;
   let skippedStartDates = 0;
   let skippedLabels = 0;
+  let skippedTimeEstimates = 0;
   const omissions = () => ({
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedStartDates ? { skippedStartDates } : {}),
     ...(skippedLabels ? { skippedLabels } : {}),
+    ...(skippedTimeEstimates ? { skippedTimeEstimates } : {}),
   });
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, invalidLabels } = requests[index];
+    const { cardId, fields, typeId, startDate, skippedEstimates, invalidLabels } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -189,6 +205,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (skipDueDate) delete fields.duedate;
     const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
     if (unavailableLabels) delete fields.labels;
+    const unavailableEstimates = available.has('timetracking') ? 0 : Object.keys(fields.timetracking || {}).length;
+    if (unavailableEstimates) delete fields.timetracking;
     let result;
     try {
       result = await post(`${base}/issue`, { fields });
@@ -208,6 +226,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;
     skippedLabels += invalidLabels + unavailableLabels;
+    skippedTimeEstimates += skippedEstimates + unavailableEstimates;
   }
   const dependencies = await exportIssueLinks(client, base, cards, created);
   return { created, remaining: 0, ...omissions(), ...dependencies };

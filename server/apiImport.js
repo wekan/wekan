@@ -186,6 +186,10 @@ Meteor.methods({
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = fields?.includes('dates');
     const includeLabels = fields?.includes('labels');
+    const includeEstimates = fields?.includes('custom-fields');
+    const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
+    const timeFields = includeEstimates ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number' }) : [];
+    const estimateSelection = new Set(['custom-fields']);
     const includeDependencies = fields?.includes('dependencies');
     const includeSubtasks = fields?.includes('subtasks');
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
@@ -193,12 +197,14 @@ Meteor.methods({
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
+        ...(includeEstimates ? { customFields: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, cardDependencies, parentId, parentIds }) => ({
+    const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, customFields, cardDependencies, parentId, parentIds }) => ({
       cardId: _id, title, description, startAt, dueAt, cardDependencies, parentId, parentIds,
+      ...(includeEstimates ? { timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
