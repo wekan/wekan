@@ -103,8 +103,9 @@ Completed import, export and sync changes are recorded in the
   typing its API key, token or password in the popup. One capability catalog
   should drive the available operations and directions. The scoped file
   catalog now supplies import formats and export scope and extensions.
-  The provider-specific API operations and Sync directions still need to
-  use a shared catalog.
+  List Sync and its settings now share provider directions and API project
+  lookup. The other targets and their API Import and Export operations
+  still need to use the provider definitions.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
