@@ -28,6 +28,7 @@ const documents = {
   ] },
   taiga: { name: 'Errands', user_stories: [{ ref: 1, subject: 'Buy milk' }],
     tasks: [{ ref: 2, user_story: 1, subject: 'Post a letter' }], issues: [], epics: [] },
+  wrikeapi: { folder: { id: 'Folder1', name: 'Errands' }, tasks: [{ id: 'Task1', title: 'Buy milk', status: 'Active' }, { id: 'Task2', title: 'Post a letter', status: 'Active' }] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],
     tasks: [{ id: 'D1', content: 'Buy milk' }, { id: 'D2', content: 'Post a letter' }] },

@@ -35,6 +35,7 @@ import { parseNotionApi } from './notionApiFormat.js';
 import { parseTaiga } from './taigaFormat.js';
 import { parseVikunjaExport } from './vikunjaFormat.js';
 import { parseFizzyExport } from './fizzyFormat.js';
+import { parseWrikeApi } from './wrikeApiFormat.js';
 import { parseWrikeRows } from './wrikeFormat.js';
 import { parseTeamworkSheet } from './teamworkFormat.js';
 import { parseQuireCsv } from './quireCsvFormat.js';
@@ -1632,6 +1633,7 @@ export const EXTERNAL_PARSERS = {
   // Redmine's issues CSV, English column names (redmineCsvFormat.js).
   redmine: parseRedmineCsv,
   redmineapi: parseRedmineApi,
+  wrikeapi: parseWrikeApi,
   clickupapi: parseClickUpApi,
   linearapi: parseLinearApi,
   // A Tasks.org backup JSON (tasksorgFormat.js).

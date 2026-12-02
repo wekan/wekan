@@ -41,7 +41,7 @@ const MEMBERS = {
   kanban: ['kanboard', 'deck', 'openproject', 'asana', 'zenkit', 'monday', 'wrike',
     'wrikeworkflow', 'teamwork', 'businessmap', 'clickup', 'clickupapi', 'notion', 'notionapi', 'plane', 'taiga', 'focalboard', 'nullboard', 'kanri',
     'obsidian', 'meistertask', 'quire'],
-  issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'linear', 'linearapi', 'pivotal'],
+  issues: ['gitlab', 'gitea', 'forgejo', 'redmine', 'redmineapi', 'wrikeapi', 'linear', 'linearapi', 'pivotal'],
   tasks: ['todoist', 'todoistapi', 'ticktick', 'tasksorg', 'superproductivity', 'todotxt', 'taskwarrior', 'vikunja'],
   spreadsheets: ['csv'],
   text: ['markdown', 'leo', 'opml', 'orgmode'],

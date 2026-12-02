@@ -60,6 +60,7 @@ sources of the format.
 | [Microsoft Planner](./Microsoft-Planner/README.md) | The Excel workbook from *Export as Excel* (classic: *Export plan to Excel*) | Planner Excel workbook (`.xlsx`) |
 | [monday.com](./monday-com/README.md) | The workbook from *Export board to Excel* | monday.com Excel import table (`.xlsx`) |
 | [Wrike](./Wrike/README.md) | Excel export, or Wrike's Excel import template; *Workflow* and *Custom Status* columns are read | Wrike Excel import template (`.xlsx`) with its *Workflow* / *Status* / *Custom Status* columns |
+| [Wrike (API)](./Wrike/README.md) | Import or synchronize a folder or project with its tasks, dates, completion and parent links | — |
 | [Wrike workflow](./Wrike/README.md) | Paste the JSON of Wrike's `GET /workflows` in Rules → Import / Export: statuses become lists, and status groups become rules | The board's lists as a Wrike workflow JSON (Export menu, or Rules → Import / Export) |
 | [Teamwork.com](./Teamwork/README.md) | The Excel template of its task import | Teamwork.com task import template (`.xlsx`) |
 | [Businessmap (Kanbanize)](./Businessmap/README.md) | Advanced Search Excel export, or its import tool's workbook | Businessmap Excel workbook (`.xlsx`) |

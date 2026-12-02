@@ -842,6 +842,57 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
   }
 });
 
+test('Wrike List Sync uses stable task IDs and updates dates and completion', async ({ page, user, board }) => {
+  let records = [
+    { id: 'Task1', title: 'Prepare release', status: 'Active', dates: { type: 'Planned', start: '2026-12-02', due: '2026-12-03' } },
+    { id: 'Task2', title: 'Publish', status: 'Active', superTaskIds: ['Task1'] },
+  ];
+  const fixture = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    const folder = { id: 'Folder1', title: 'Release project' };
+    const catalog = url.pathname === '/api/v4/folders' || url.pathname === '/api/v4/folders/Folder1';
+    if (request.headers.authorization !== 'Bearer wrike-test' ||
+        (!catalog && url.pathname !== '/api/v4/folders/Folder1/tasks')) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(
+      catalog ? { kind: 'folders', data: [folder] } : { kind: 'tasks', data: records }));
+  });
+  const url = await listenReachable(fixture);
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  let importedBoardId;
+  try {
+    expect(await call(page, 'apiImportList', 'wrikeapi', { url, token: 'wrike-test' }))
+      .toEqual([{ id: 'Folder1', name: 'Release project' }]);
+    const [imported] = await call(page, 'apiImportProjects', 'wrikeapi', { url, token: 'wrike-test' }, ['Folder1'], [], 'me');
+    importedBoardId = imported.boardId;
+    expect(imported).toMatchObject({ id: 'Folder1', ok: true });
+    expect(db.findOne('boards', { _id: importedBoardId }).title).toBe('Release project');
+    expect(db.find('cards', { boardId: importedBoardId }).map(card => card.title).sort()).toEqual(['Prepare release', 'Publish']);
+    await call(page, 'setListSyncSource', listId, { type: 'wrikeapi', url, projectKey: 'Folder1',
+      token: 'wrike-test', fields: ['title', 'startDate', 'dueDate', 'dueComplete', 'subtasks'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="dueComplete"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'Task1' });
+    expect(db.findOne('cards', { listId, syncExternalId: 'Task2' }).parentId).toBe(card._id);
+    records = [{ ...records[0], title: 'Release ready', status: 'Completed', dates: { type: 'Backlog' } }, records[1]];
+    await call(page, 'syncListNow', listId);
+    const updated = db.findOne('cards', { _id: card._id });
+    expect(updated).toMatchObject({ title: 'Release ready', dueComplete: true });
+    expect(updated.dueAt ?? null).toBeNull();
+    expect(updated.startAt ?? null).toBeNull();
+    await expect(page.getByText('Release ready', { exact: true })).toBeVisible();
+  } finally {
+    db.deleteMany('listSyncCredentials', { listId });
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    await new Promise(resolve => fixture.close(resolve));
+  }
+});
+
 test('Planka List Sync confirms an already applied label and mirrors its later removal', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };

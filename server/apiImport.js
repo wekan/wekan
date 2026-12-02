@@ -32,13 +32,14 @@ import * as todoistapi from '/models/lib/apiImport/todoistapi';
 import * as linearapi from '/models/lib/apiImport/linearapi';
 import * as clickupapi from '/models/lib/apiImport/clickupapi';
 import * as asana from '/models/lib/apiImport/asana';
+import * as wrikeapi from '/models/lib/apiImport/wrikeapi';
 import * as redmineapi from '/models/lib/apiImport/redmineapi';
 import * as notionapi from '/models/lib/apiImport/notionapi';
 import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

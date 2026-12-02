@@ -1066,6 +1066,11 @@ are not synced.
 
 ### Sync from the services WeKan imports from through their API
 
+For **Wrike**, enter the base URL for your Wrike region and an access token,
+then select a folder or project. WeKan reads its descendants and updates
+existing cards by Wrike task ID. Select the dates, completion and subtask
+fields you want synchronized. Changes flow from Wrike to WeKan.
+
 For **Taiga**, enter the server address and access token, then select a
 project using **List what can be imported**. List Sync brings in its user
 stories, tasks, issues and epics. Select **Subtasks** to mirror the parent

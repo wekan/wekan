@@ -8,6 +8,7 @@ export function validateImportSourceShape(source, value) {
     case 'kanboard': valid = arrayAt(value, 'tasks'); break;
     case 'linearapi': valid = typeof value?.team?.name === 'string' && arrayAt(value, 'issues'); break;
     case 'clickupapi': valid = typeof value?.list?.name === 'string' && arrayAt(value, 'tasks'); break;
+    case 'wrikeapi': valid = typeof value?.folder?.name === 'string' && arrayAt(value, 'tasks'); break;
     case 'redmineapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'issues'); break;
     case 'jira': valid = arrayAt(value, 'issues'); break;
     case 'github': case 'gitlab': case 'gitea': case 'forgejo':

@@ -1,0 +1,48 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+
+const credentials = { url: 'https://app-eu.wrike.com', token: 'fixture' };
+const folder = { id: 'Folder1', title: 'Release project' };
+const first = { id: 'Task1', title: 'Prepare release', status: 'Active', description: '<b>Plan</b>',
+  dates: { type: 'Planned', start: '2026-12-01T22:00:00', due: '2026-12-03T22:00:00' }, superTaskIds: [] };
+const second = { id: 'Task2', title: 'Publish', status: 'Completed', superTaskIds: ['Task1'], dates: { type: 'Backlog' } };
+
+test('reads paginated Wrike folders and tasks with stable IDs and selected fields', async () => {
+  const { fetch, list } = await import('../models/lib/apiImport/wrikeapi.js');
+  const { parseWrikeApi } = await import('../models/lib/wrikeApiFormat.js');
+  const request = async (target, options) => {
+    const url = new URL(target);
+    assert.equal(url.origin, credentials.url);
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    const page = url.searchParams.get('nextPageToken');
+    if (url.pathname === '/api/v4/folders') {
+      assert.equal(url.searchParams.get('descendants'), 'false');
+      return { kind: 'folders', data: page ? [{ id: 'Folder2', title: 'Recycle', scope: 'Rb' }] : [folder],
+        ...(page ? {} : { nextPageToken: 'folder page' }) };
+    }
+    if (url.pathname === '/api/v4/folders/Folder1') return { kind: 'folders', data: [folder] };
+    assert.equal(url.pathname, '/api/v4/folders/Folder1/tasks');
+    assert.equal(url.searchParams.get('subTasks'), 'true');
+    assert.deepEqual(JSON.parse(url.searchParams.get('fields')), ['description', 'superTaskIds']);
+    return { kind: 'tasks', data: page ? [second] : [first], ...(page ? {} : { nextPageToken: 'task page' }) };
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: folder.id, name: folder.title }]);
+  const { tasks } = parseWrikeApi(await fetch(credentials, folder.id, request, ['description', 'subtasks']));
+  assert.deepEqual(tasks.map(task => [task.externalId, task.parent_ref, task.startDate, task.dueDate, task.dueComplete]),
+    [['Task1', null, '2026-12-01', '2026-12-03', false], ['Task2', 'Task1', '', '', true]]);
+  assert.equal(tasks[0].description, 'Plan');
+});
+
+test('rejects duplicate Wrike records, a repeated cursor and a dot-segment project ID', async () => {
+  const { fetch } = await import('../models/lib/apiImport/wrikeapi.js');
+  await assert.rejects(() => fetch(credentials, '..', () => assert.fail('Unexpected request')), /Choose a Wrike folder/);
+  for (const [id, error] of [['Task1', /repeated Wrike record/], ['Task2', /pagination/]]) {
+    await assert.rejects(() => fetch(credentials, folder.id, async target => {
+      const url = new URL(target);
+      if (url.pathname.endsWith('/Folder1')) return { kind: 'folders', data: [folder] };
+      return { kind: 'tasks', nextPageToken: 'again', data: [{ id: url.searchParams.has('nextPageToken') ? id : 'Task1' }] };
+    }), error);
+  }
+});

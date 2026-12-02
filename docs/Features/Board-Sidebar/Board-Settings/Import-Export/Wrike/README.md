@@ -2,8 +2,8 @@
 
 ## What it is
 
-WeKan imports boards from [Wrike](https://www.wrike.com) and exports boards to
-it in two files:
+WeKan imports folders and projects from [Wrike](https://www.wrike.com)
+through its API. WeKan reads and writes these two file formats:
 
 - **Wrike Excel**: the tasks, in the layout of Wrike's Excel import template.
 - **Wrike workflow**: the board's lists as a Wrike workflow, a set of custom
@@ -35,6 +35,11 @@ boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
 ### How to import
+
+For API import, choose **Wrike** and enter your Wrike base URL and access
+token. Search for a folder or project, select it, and import. The board uses
+Wrike's standard statuses as lists. It imports the tasks, descriptions as
+text, start and due dates, completion and supported parent links.
 
 #### Tasks, from Wrike's Excel export
 
