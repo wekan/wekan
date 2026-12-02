@@ -46,6 +46,7 @@ async function main() {
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
     'OpenProject work package type': 'Task',
+    'OpenProject work package status': 'Audit list',
   });
   assert.deepEqual(task.comments, [{ text: expected.comment, author: 'op-user', date: '2026-09-30T12:34:56Z' }]);
   // Watchers are no longer a parser loss: they become card watchers when
@@ -75,8 +76,9 @@ async function main() {
     { name: 'OpenProject source creation time', type: 'text' },
     { name: 'OpenProject workspace name', type: 'text' },
     { name: 'OpenProject work package type', type: 'text' },
+    { name: 'OpenProject work package status', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '2026-08-01T10:00:00Z', 'Audit project', 'Task']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '2026-08-01T10:00:00Z', 'Audit project', 'Task', 'Audit list']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },

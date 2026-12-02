@@ -64,7 +64,7 @@ async function main() {
     assert.equal(t.parent_ref, parentRef(parsed.tasks), 'the parent link survives');
     assert.deepEqual([t.date_started, t.date_creation, t.owner_username, t.assignees, t.requested_by],
       ['2026-10-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z', 'alice', ['bob'], 'carol']);
-    assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z' });
+    assert.deepEqual(t.custom_fields, { Pressure: 42, Room: 'B12', 'OpenProject source creation time': '2026-09-01T00:00:00.000Z', 'OpenProject work package status': 'Done' });
     assert.deepEqual(t.comments, [{ text: 'Looks good', author: 'bob', date: '2026-09-02T00:00:00.000Z' }]);
   }
   // GitLab (#2698).

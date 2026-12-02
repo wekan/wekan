@@ -18,7 +18,7 @@ let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
-let openProjectScheduleFlags, openProjectWorkPackageType;
+let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
@@ -287,6 +287,7 @@ test.beforeAll(async () => {
         ...(openProjectPhaseDefinition === undefined ? {} : { projectPhaseDefinition: openProjectPhaseDefinition }),
         ...(openProjectWorkspace === undefined ? {} : { project: openProjectWorkspace }),
         ...(openProjectWorkPackageType === undefined ? {} : { type: openProjectWorkPackageType }),
+        ...(openProjectWorkPackageStatus === undefined ? {} : { status: openProjectWorkPackageStatus }),
         ...(openProjectPhase === undefined ? {} : { projectPhase: openProjectPhase }) } };
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
@@ -1269,6 +1270,8 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
   const phaseDefinition = db.uid('op-phase-definition');
   const workspace = db.uid('op-workspace');
   const workPackageType = db.uid('op-work-package-type');
+  const workPackageStatus = db.uid('op-work-package-status');
+  db.insertOne('customFields', { _id: workPackageStatus, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package status' });
   db.insertOne('customFields', { _id: workPackageType, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package type' });
   db.insertOne('customFields', { _id: workspace, boardIds: [board.boardId], type: 'text', name: 'OpenProject workspace name' });
   db.insertOne('customFields', { _id: phaseDefinition, boardIds: [board.boardId], type: 'text', name: 'OpenProject phase definition name' });
@@ -1293,7 +1296,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type'] });
+      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="displayId"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -1301,11 +1304,13 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await expect(page.locator('[data-field="projectPhaseDefinition"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="project"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="type"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await expect(page.locator('[data-field="status"] .materialCheckBox')).toHaveClass(/is-checked/);
     openProjectScheduleFlags = { hasProjectAttributes: true, createdAt: sourceCreatedAt, displayId: 'DEMO-17', scheduleManually: true, ignoreNonWorkingDays: false, date: null, readonly: true };
     openProjectBudget = { href: '/api/v3/budgets/1', title: 'Operating budget' };
     openProjectPhaseDefinition = { href: '/api/v3/project_phase_definitions/3', title: 'Discovery' };
     openProjectWorkspace = { href: '/api/v3/projects/12', title: 'Delivery' };
     openProjectWorkPackageType = { href: '/api/v3/types/5', title: 'Feature' };
+    openProjectWorkPackageStatus = { href: '/api/v3/statuses/4', title: 'In progress' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().customFields).toContainEqual({ _id: budget, value: 'Operating budget' });
     expect(card().syncLastSource.budget).toBe('Operating budget');
@@ -1315,6 +1320,9 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().syncLastSource.project).toBe('Delivery');
     expect(card().customFields).toContainEqual({ _id: workPackageType, value: 'Feature' });
     expect(card().syncLastSource.type).toBe('Feature');
+    expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'In progress' });
+    expect(card().syncLastSource.status).toBe('In progress');
+    openProjectWorkPackageStatus = { href: '/api/v3/statuses/6', title: 'Done' };
     openProjectWorkPackageType = { href: '/api/v3/types/7', title: 'Bug' };
     openProjectWorkspace = { href: '/api/v3/projects/12' };
     const unavailable = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
@@ -1341,6 +1349,8 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: phaseDefinition, value: 'Discovery' });
     expect(card().customFields).toContainEqual({ _id: workspace, value: 'Delivery' });
     expect(card().customFields).toContainEqual({ _id: workPackageType, value: 'Bug' });
+    expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'Done' });
+    expect(card().listId).toBe(listId);
     openProjectWorkspace = null;
     const clearing = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
     expect(clearing).toContainEqual(expect.objectContaining({
@@ -1354,12 +1364,13 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields.some(field => field._id === phaseDefinition)).toBe(false);
     expect(card().customFields.some(field => field._id === workspace)).toBe(false);
   } finally {
+    openProjectWorkPackageStatus = undefined;
     openProjectWorkPackageType = undefined;
     openProjectWorkspace = undefined;
     openProjectPhaseDefinition = undefined;
     openProjectBudget = undefined;
     openProjectScheduleFlags = undefined;
-    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier, created, attributes, budget, phaseDefinition, workspace, workPackageType] } });
+    db.deleteMany('customFields', { _id: { $in: [manual, days, milestone, readonly, identifier, created, attributes, budget, phaseDefinition, workspace, workPackageType, workPackageStatus] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

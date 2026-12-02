@@ -882,3 +882,19 @@ test('OpenProject workspaces round-trip independently of the board name', async 
   assert.deepEqual(output._embedded.elements.map(row => row._links.type), [{ title: 'Feature' }, { title: 'Feature' }]);
   assert.equal(parseOpenProject(output).board.name, 'Combined work');
 });
+
+test('OpenProject source status and WeKan list name survive a JSON round trip independently', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const task = parseOpenProject({ _embedded: { elements: [
+    { id: 12, subject: 'Task', _links: { status: { href: '/api/v3/statuses/4', title: 'In progress' } } },
+  ] } }).tasks[0];
+  assert.equal(task.column_name, 'In progress');
+  assert.equal(task.custom_fields['OpenProject work package status'], 'In progress');
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [
+    { cardId: '12', title: 'Task', listTitle: 'This week', customFields: task.custom_fields },
+  ] });
+  assert.deepEqual(output._embedded.elements[0]._links.status, { title: 'In progress' });
+  assert.equal(parseOpenProject(output).tasks[0].column_name, 'This week');
+  assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject work package status'], 'In progress');
+});

@@ -602,6 +602,7 @@ export const formatters = {
             } else if (type === 'openProjectFormattable') customValues[key] = { raw: value };
             else customValues[key] = value;
           }
+          const sourceStatus = customLinks.status?.title;
           return {
             id: ids.get(i.cardId),
             subject: i.title,
@@ -616,6 +617,8 @@ export const formatters = {
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
             ...workPackageFields,
             ...customValues,
+            ...(sourceStatus && has(i.listTitle) && sourceStatus !== i.listTitle
+              ? { wekanListName: i.listTitle } : {}),
             _links: {
               status: { title: i.listTitle },
               ...customLinks,

@@ -34,10 +34,11 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const linkedText = Object.fromEntries(openProjectLinkedText.map(field => {
       const value = openProjectTextValue(issue, field);
       if (value !== null && !OPENPROJECT_TEXT_FIELDS[field].valid(value)) return [field, { reason: 'unmapped' }];
-      if (!timeMappings[field]) return [field, link('custom_fields')];
+      if (!timeMappings[field]) return [field, link(field === 'status' ? 'column_name' : 'custom_fields')];
       return [field, { ...link(field), includeEmpty: value === null }];
     }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
+      wekanListName: mapped('column_name'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped(timeMappings.createdAt ? 'createdAt' : 'date_creation'),
@@ -57,7 +58,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
-      _links: { ...customLinks, ...linkedText, status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
+      _links: { ...customLinks, ...linkedText, assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), priority: planning('labels', link('tags')), category: Object.hasOwn(issue._links || {}, 'categories') ? unusedFallback : planning('labels', link('tags')),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),

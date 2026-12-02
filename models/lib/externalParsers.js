@@ -796,7 +796,8 @@ export function parseOpenProject(data) {
       dependencies,
       title: wp.subject || wp.name || 'Imported work package',
       description: wp.description?.raw ?? wp.description?.html ?? '',
-      column_name: halTitle(links.status) || wp.status || 'Imported',
+      column_name: (typeof wp.wekanListName === 'string' && wp.wekanListName.trim() && wp.wekanListName) ||
+        halTitle(links.status) || wp.status || 'Imported',
       swimlane_name: 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       date_started: wp.startDate,
