@@ -14,6 +14,7 @@ export function secureTransfer(value, context = {}) {
         return sanitizeInput(input, {
           allowJiraTextColor: jiraDescription,
           allowJiraBackgroundColor: jiraDescription && context.jiraCloud === true,
+          allowJiraDates: jiraDescription && context.jiraCloud === true,
         });
       },
       maxDepth: context.maxDepth,

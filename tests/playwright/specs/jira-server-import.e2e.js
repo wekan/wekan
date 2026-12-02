@@ -15,14 +15,16 @@ const CardPage = require('../pages/CardPage');
 const person = name => ({ name, key: `JIRAUSER${name.length}0`, displayName: `${name[0].toUpperCase()}${name.slice(1)} Example`, emailAddress: `${name}@jira.invalid` });
 
 test('Jira Cloud imports additional list paragraphs and code inside one list item', async ({ loggedInPage: page }) => {
-  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
   const link = { type: 'link', attrs: { href: 'https://example.test/guide', title: 'Review "today" & deploy' } };
   const source = { issues: [{ key: 'CLOUD-1', fields: { summary: 'List notes', description: {
     type: 'doc', version: 1, content: [{ type: 'bulletList', content: [{ type: 'listItem', content: [
       { type: 'paragraph', content: [
         { type: 'hardBreak' }, { type: 'text', text: 'Build' }, { type: 'hardBreak' },
       ] },
-      paragraph('Check the logs.'),
+      { type: 'paragraph', content: [
+        { type: 'text', text: 'Check the logs on ' },
+        { type: 'date', attrs: { timestamp: '1690344879000' } },
+      ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Smart link: ' },
         { type: 'inlineCard', attrs: { url: 'https://example.test/build?view=1' } },
@@ -39,12 +41,14 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   try {
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
+    expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>');
     await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
     const cp = new CardPage(page);
     await cp.waitForOpen();
     const item = cp.root.locator('li').filter({ has: page.locator('pre code', { hasText: 'const ready = true;' }) });
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
-    await expect(item).toContainText('Check the logs.');
+    await expect(item).toContainText('Check the logs on 2023-07-26');
+    await expect(item.locator('time')).toHaveAttribute('datetime', '2023-07-26T04:14:39.000Z');
     await expect(item.getByRole('link', { name: 'https://example.test/build?view=1' }))
       .toHaveAttribute('href', 'https://example.test/build?view=1');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });

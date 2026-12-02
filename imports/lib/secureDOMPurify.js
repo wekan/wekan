@@ -10,9 +10,9 @@ import { allowedUriRegExp } from '/models/lib/urlSchemeAllowlist';
 export function getSecureDOMPurifyConfig(options = {}) {
   const config = {
     // Allow common markdown elements including anchor tags
-    ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span'],
+    ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'time'],
     // Allow safe attributes including href for anchor tags
-    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel'],
+    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime'],
     // Allow safe protocols for links
     // Plus the custom schemes an administrator listed (#3218, options.urlSchemes
     // from models/lib/urlSchemeAllowlist.js, which never includes javascript:

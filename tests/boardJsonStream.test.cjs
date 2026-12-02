@@ -147,6 +147,14 @@ function response() {
     assert.deepEqual(secureTransfer([{ description: highlight }], {
       direction: 'export', source: 'export:jira-api',
     }), [{ description: 'Marked' }]);
+    const date = '<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>';
+    const untrustedDate = date.replace('<time ', '<time onclick="alert(1)" ');
+    assert.deepEqual(secureTransfer([{ description: untrustedDate, title: date }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    }), [{ description: date, title: '2023-07-26' }]);
+    assert.deepEqual(secureTransfer([{ description: date }], {
+      direction: 'export', source: 'export:jira-api',
+    }), [{ description: '2023-07-26' }]);
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

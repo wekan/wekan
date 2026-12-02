@@ -91,6 +91,11 @@ async function main() {
   checkCheckboxRules(html => viewer.sanitizeHTML(html), 'viewer pass');
   checkCheckboxRules(html => viewer.sanitizeHTML(html, { stripLinks: true }), 'viewer pass, links stripped');
   checkHighlightRules(html => viewer.sanitizeHTML(html), 'viewer pass');
+  const date = '<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>';
+  const dateWithHandler = date.replace('<time ', '<time onclick="alert(1)" ');
+  assert.equal(secureSanitize(markdownPurifier, dateWithHandler), date);
+  assert.equal(viewer.sanitizeHTML(dateWithHandler), date);
+
 
   // Real highlight.js output passes both passes intact and still escaped.
   const hljs = require('highlight.js/lib/common');

@@ -1,5 +1,6 @@
 'use strict';
 
+const { jiraAdfDateIso } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -81,6 +82,11 @@ function assertEditableBlock(block, inlineCards) {
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
+      if (node?.type === 'date') {
+        if (block.type === 'codeBlock' || node.marks || node.content ||
+            !jiraAdfDateIso(node.attrs?.timestamp) || Object.keys(node.attrs).length !== 1) unsupported();
+        continue;
+      }
       if (node?.type === 'inlineCard') {
         const url = node.attrs?.url;
         if (!inlineCards || block.type === 'codeBlock' || node.marks || node.content ||
@@ -119,6 +125,19 @@ function inlineContent(tokens, wiki, inlineCards) {
         index += 2;
         continue;
       }
+    }
+    const dateTag = !wiki && token.type === 'html_inline' &&
+      /^<time datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)">$/.exec(token.content);
+    if (dateTag) {
+      const [, iso] = dateTag;
+      const timestamp = String(Date.parse(iso));
+      const [text, close] = tokens.slice(index + 1, index + 3);
+      if (active.length || jiraAdfDateIso(timestamp) !== iso ||
+          text?.type !== 'text' || text.content !== iso.slice(0, 10) ||
+          close?.type !== 'html_inline' || close.content !== '</time>') unsupported();
+      content.push({ type: 'date', attrs: { timestamp } });
+      index += 2;
+      continue;
     }
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);

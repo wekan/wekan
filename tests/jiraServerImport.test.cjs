@@ -636,3 +636,26 @@ require('node:test').test('Jira Cloud URL cards stay clickable and retain their 
   adf.content[0].content[1] = dataCard;
   assert.throws(() => jiraCloudDescription('Review', adf), /does not support/);
 });
+
+require('node:test').test('Jira Cloud dates stay distinct from literal dates and retain their exact timestamp', async () => {
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const date = { type: 'date', attrs: { timestamp: '1690344879000' } };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'On ' }, date, { type: 'text', text: ' (2023-07-26)' },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /<time datetime="2023-07-26T04:14:39.000Z">2023-07-26<\/time>/);
+  const edited = markdown.replace('On', 'Reviewed on');
+  const updated = jiraCloudDescription(edited, doc);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.deepEqual(updated.content[0].content, [
+    { type: 'text', text: 'Reviewed on ' }, date, { type: 'text', text: ' (2023-07-26)' },
+  ]);
+  assert.throws(() => jiraCloudDescription(markdown.replace('2023-07-26</time>', '2023-07-27</time>'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('2023-07-26T', '2023-02-31T'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown, { ...doc, content: [
+    { type: 'paragraph', content: [{ ...date, attrs: { timestamp: 'does not parse' } }] },
+  ] }), /formatting/);
+});

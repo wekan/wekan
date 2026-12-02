@@ -325,9 +325,21 @@ function adfMarkdownContent(nodes, readText) {
   return content;
 }
 
+// Jira Cloud stores inline dates as string epoch milliseconds.
+export function jiraAdfDateIso(timestamp) {
+  if (typeof timestamp !== 'string' || !/^(?:0|-?[1-9]\d{0,14})$/.test(timestamp)) return null;
+  const date = new Date(Number(timestamp));
+  const iso = date.toISOString();
+  return iso.length === 24 ? iso : null;
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'date') {
+    const iso = jiraAdfDateIso(node.attrs?.timestamp);
+    if (iso) return { type: 'text', text: `<time datetime="${iso}">${iso.slice(0, 10)}</time>` };
+  }
   if (node.type === 'inlineCard') {
     const url = node.attrs?.url;
     if (typeof url === 'string' && /^https?:\/\//i.test(url) && !/[\s<>\\\x00-\x1f\x7f]/.test(url)) {
