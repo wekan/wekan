@@ -110,11 +110,11 @@ async function readPageBodies(get, pages) {
   }
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, undefined, { completeLabelsOnly: true });
+export function fetchForSync(credentials, id, request, fields = ['title', 'description']) {
+  return fetch(credentials, id, request, fields, { forSync: true });
 }
 
-export async function fetch(credentials, id, request, fields, { completeLabelsOnly = false } = {}) {
+export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -155,12 +155,12 @@ export async function fetch(credentials, id, request, fields, { completeLabelsOn
       title: textOf(props[title]?.title).trim(),
       description: textOf(props[description]?.rich_text),
       status: props[status]?.[statusType]?.name,
-      ...(!completeLabelsOnly || completeLabels ? { tags: [...new Set(labels)] } : {}),
+      ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });
   }
-  if (!completeLabelsOnly && (!fields?.length || fields.includes('description'))) {
+  if (fields?.includes('description') || (!forSync && !fields?.length)) {
     await readPageBodies(get, normalized);
   }
   return {

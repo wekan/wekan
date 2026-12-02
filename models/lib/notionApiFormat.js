@@ -38,12 +38,14 @@ export function parseNotionApi(document) {
   return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported };
 }
 
-export function addNotionSyncDates(document, tasks, fields = []) {
+export function addNotionSyncFields(document, tasks, fields = []) {
   const pages = new Map(document.pages.map(page => [page.id, page]));
   return tasks.map(task => {
     const page = pages.get(task.externalId);
+    const result = { ...task };
+    if (page?.bodyOmitted) delete result.description;
     return {
-      ...task,
+      ...result,
       ...(fields.includes('startDate') && page?.start !== undefined ? { startDate: page.start ?? '' } : {}),
       ...(fields.includes('dueDate') && page?.due !== undefined ? { dueDate: page.due ?? '' } : {}),
     };

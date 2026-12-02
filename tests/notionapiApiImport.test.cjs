@@ -66,7 +66,7 @@ test('Notion refuses incomplete results, wrong parents and duplicate pages rathe
 
 test('Notion date sync preserves instants, clears explicit empty properties, and leaves omitted fields alone', async () => {
   const { notionDateInstant, fetch } = await import('../models/lib/apiImport/notionapi.js');
-  const { parseNotionApi, addNotionSyncDates } = await import('../models/lib/notionApiFormat.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
   assert.equal(notionDateInstant('2026-07-01T10:00:00+02:00'), '2026-07-01T08:00:00.000Z');
   assert.equal(notionDateInstant('2026-07-01T10:00:00', 'Europe/Helsinki'), '2026-07-01T07:00:00.000Z');
   assert.throws(() => notionDateInstant('2026-02-30'), /invalid date/);
@@ -75,13 +75,13 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
     has_more: false,
   }, ['dates']);
   const { tasks } = parseNotionApi(result);
-  assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']),
+  assert.deepEqual(addNotionSyncFields(result, tasks, ['startDate', 'dueDate']),
     [{ ...tasks[0], startDate: '', dueDate: '' }]);
-  assert.deepEqual(addNotionSyncDates(result, tasks, ['dueDate']),
+  assert.deepEqual(addNotionSyncFields(result, tasks, ['dueDate']),
     [{ ...tasks[0], dueDate: '' }]);
   delete result.pages[0].due;
   delete result.pages[0].start;
-  assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']), tasks);
+  assert.deepEqual(addNotionSyncFields(result, tasks, ['startDate', 'dueDate']), tasks);
 });
 
 test('Notion Sync keeps local labels, removes cleared remote labels, and ignores partial responses', async () => {
@@ -93,7 +93,7 @@ test('Notion Sync keeps local labels, removes cleared remote labels, and ignores
     if (tags === undefined) delete properties.Tags;
     else properties.Tags = { multi_select: tags };
     const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? source
-      : { results: [{ ...card, properties }], has_more: false });
+      : { results: [{ ...card, properties }], has_more: false }, ['labels']);
     return selectedIssueLabelNames(parseNotionApi(raw).tasks[0], 'notionapi');
   };
   assert.deepEqual(await names([{ name: 'Maintenance' }, { name: 'Maintenance' }]), ['Maintenance']);
@@ -121,6 +121,25 @@ test('Notion import keeps card metadata when page-body access is denied or rate-
   assert.equal(parseNotionApi(doc).tasks[0].description, 'Read gauge');
   assert.doesNotMatch(JSON.stringify(doc), /Private error content/);
   await fetch(credentials, id, request, ['dates']);
-  await fetchForSync(credentials, id, request);
+  await fetchForSync(credentials, id, request, ['title']);
   assert.equal(bodyCalls.length, 2);
+});
+
+test('Notion Sync applies complete Markdown and preserves the previous description on partial replies', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+  const existing = [{ _id: 'local', syncExternalId: card.id, title: 'Inspect pump', description: 'Old body', column_name: 'Doing' }];
+  const run = async truncated => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'POST') return { results: [card], has_more: false };
+      if (!url.includes('/markdown?')) return source;
+      return { object: 'page_markdown', id: card.id, markdown: 'New body', truncated, unknown_block_ids: [] };
+    }, ['description']);
+    const parsed = parseNotionApi(raw);
+    const externalTasks = addNotionSyncFields(raw, parsed.tasks, ['description']);
+    return planListSyncReconcile({ externalTasks, existingCards: existing }).toUpdate;
+  };
+  assert.deepEqual(await run(false), [{ cardId: 'local', changes: { description: 'Read gauge\n\nNew body' } }]);
+  assert.deepEqual(await run(true), []);
 });

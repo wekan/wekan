@@ -3023,6 +3023,13 @@ test('List Sync provider capabilities control project lookup and write-back choi
 
   await provider.selectOption({ label: 'Notion (API)' });
   await expect(lookup).toBeVisible();
+  const description = page.locator('.js-toggle-sync-field[data-field="description"]');
+  await expect(description).toBeVisible();
+  const checkbox = description.locator('.materialCheckBox');
+  const wasChecked = (await checkbox.getAttribute('class')).includes('is-checked');
+  await description.click();
+  if (wasChecked) await expect(checkbox).not.toHaveClass(/is-checked/);
+  else await expect(checkbox).toHaveClass(/is-checked/);
   await expect(url).toHaveCount(0);
   const labels = page.locator('.js-toggle-sync-field[data-field="labels"]');
   await expect(labels).toBeVisible();
