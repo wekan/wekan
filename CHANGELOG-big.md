@@ -138,6 +138,14 @@ reading direction.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/90c0ec8736345af9488582f99f12aeffe720a917">Improve Apple Glass Pastel card control contrast</a>. Thanks to xet7.</summary>
+
+Primary buttons use a darker blue and a softer highlight. The add-reminder
+icon uses dark blue on a light background.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
