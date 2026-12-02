@@ -212,7 +212,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source,
       credential, { notionBodyResume });
     validateImportSourceShape(source.type, raw);
-    if (resumeNotionBody) {
+    if (resumeNotionBody && raw.bodyCheckpoint !== notionBodyResume) {
       await assertCurrent();
       await writeNotionBodyCheckpoint(list, credential, raw.bodyCheckpoint);
     }

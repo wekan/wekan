@@ -410,3 +410,24 @@ test('Notion resumes nested Markdown from a checkpoint and discards it after a p
   await fetchForSync(credentials, id, request, ['description'], partial.nextBodyAfter, partial.bodyCheckpoint);
   assert.deepEqual(reads, [card.id, first, second]);
 });
+
+test('Notion keeps a valid checkpoint when an earlier page consumes the next run budget', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const secondId = card.id.slice(0, -1) + 'e';
+  const lastEdited = '2026-12-01T10:00:00Z';
+  const checkpoint = { pageId: secondId, lastEdited, blocks: [
+    [secondId, { markdown: 'Saved', truncated: false, unknown_block_ids: [] }],
+  ] };
+  const request = async (target, { method }) => {
+    if (method === 'POST') return { results: [card, { ...card, id: secondId, last_edited_time: lastEdited }],
+      has_more: false };
+    if (!target.includes('/markdown?')) return source;
+    assert.ok(target.includes(card.id));
+    return { object: 'page_markdown', id: card.id, markdown: 'a'.repeat(4 * 1024 * 1024),
+      truncated: false, unknown_block_ids: [] };
+  };
+  const result = await fetchForSync(credentials, id, request, ['description'], '', checkpoint);
+  assert.equal(result.nextBodyAfter, card.id);
+  assert.deepEqual(result.bodyCheckpoint, checkpoint);
+  assert.equal(result.pages[1].bodyOmitted, 'limit');
+});

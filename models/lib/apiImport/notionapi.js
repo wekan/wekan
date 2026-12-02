@@ -146,11 +146,14 @@ async function readPageBodies(get, pages, after, resume) {
   const pending = after ? ordered.filter(page => compareId(page.id, after) > 0) : ordered;
   const batch = pending.length ? pending : ordered;
   const selected = new Set(batch);
+  if (after !== undefined && resume && batch.some(page => page.id === resume.pageId &&
+      page.lastEdited === resume.lastEdited)) checkpoint = resume;
   for (const page of pages) {
     if (!selected.has(page)) page.bodyOmitted = 'limit';
   }
   const getMarkdown = async id => {
     if (cachedBlocks.has(id)) return cachedBlocks.get(id);
+    if (rateLimited) throw Object.assign(new Error('Notion page body rate-limited'), { status: 429 });
     if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
@@ -191,6 +194,7 @@ async function readPageBodies(get, pages, after, resume) {
     }
     const canResume = after !== undefined && typeof page.lastEdited === 'string';
     const saved = canResume && resume?.pageId === page.id && resume.lastEdited === page.lastEdited ? resume : undefined;
+    if (saved && checkpoint === saved) checkpoint = undefined;
     cachedBlocks = new Map(saved?.blocks || []);
     const startedWithFullBudget = requests === 0;
     try {
@@ -200,7 +204,8 @@ async function readPageBodies(get, pages, after, resume) {
           (cachedBlocks.size > (saved?.blocks.length || 0) || (rateLimited && saved))) {
         const blocks = [...cachedBlocks];
         if (Buffer.byteLength(JSON.stringify(blocks)) <= 6 * 1024 * 1024) {
-          checkpoint = { pageId: page.id, lastEdited: page.lastEdited, blocks };
+          checkpoint = saved && blocks.length === saved.blocks.length
+            ? saved : { pageId: page.id, lastEdited: page.lastEdited, blocks };
           deferred = true;
           limited = true;
           page.bodyOmitted = rateLimited ? 'rate-limit' : 'limit';
@@ -235,6 +240,7 @@ async function readPageBodies(get, pages, after, resume) {
         limited = true;
       }
       else if (error.status === 429) {
+        if (saved) checkpoint = saved;
         page.bodyOmitted = 'rate-limit';
         limited = true;
       } else if ([403, 404].includes(error.status)) {
