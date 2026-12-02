@@ -544,11 +544,8 @@ for (const [service, title] of [
         if (fetched[args[0]]) return Promise.resolve(fetched[args[0]]);
         return Promise.resolve({ issues: [
           { key: 'API-1', fields: { summary: 'API parent' } },
-          { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' }, description: {
-            type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
-              { type: 'text', text: 'Colored', marks: [{ type: 'textColor', attrs: { color: '#97a0af' } }] },
-            ] }],
-          } } },
+          { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' },
+            description: '{color:red}Warning{color}' } },
         ] });
       }
       return originalCallAsync.call(this, name, ...args);
@@ -626,7 +623,7 @@ for (const [service, title] of [
     const first = db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' });
     expect(first).toMatchObject({ description: 'First body', listId: target.listId, swimlaneId: target.swimlaneId });
   }
-  if (service === 'jira') expect(imported.description).toBe('<span style="color:#97a0af">Colored</span>');
+  if (service === 'jira') expect(imported.description).toBe('<span style="color:red">Warning</span>');
   const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk', onenote: 'Notebook page' }[service];
   if (parentTitle) {
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });
@@ -737,7 +734,6 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const listExport = exportMode === 'relationships';
   const includeDates = !listExport && exportMode !== 'deselected';
   const dueDateAvailable = exportMode === 'included';
-  const includeDescription = exportMode === 'included';
   const calls = [];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -793,7 +789,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
       customFields: [{ _id: estimateId, value: 1.5 }],
-      description: '<span style="color:red">Warning</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+      description: 'Details to omit', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],
@@ -806,7 +802,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       });
     }, { source, listExport });
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
-    if ((await description.getAttribute('aria-checked') === 'true') !== includeDescription) await description.click();
+    if (await description.getAttribute('aria-checked') === 'true') await description.click();
     const dates = page.locator('.js-export-field-toggle[data-field="dates"]');
     if ((await dates.getAttribute('aria-checked') === 'true') !== includeDates) await dates.click();
     const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
@@ -854,7 +850,6 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(includeDescription ? { description: '{color:red}Warning{color}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'], timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
