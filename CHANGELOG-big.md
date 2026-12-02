@@ -165,6 +165,9 @@ block inside the list item in WeKan.
 [Code blocks after empty paragraphs](https://github.com/wekan/wekan/commit/00df37be5d5ca60be9164b48d912868eeea5e4d4).
 Ordered lists can start at zero in Jira Cloud import and write-back.
 [Zero-based ordered lists](https://github.com/wekan/wekan/commit/8e5cca1b07b436101dcff3dddbd56f92dd807453).
+Keep nested lists with a custom start number separate from the preceding
+paragraph and preserve every item when the numbering crosses nine digits.
+[Ordered list numbering boundaries](https://github.com/wekan/wekan/commit/6ce2d3890406813e6307636513eaa6e80ac86b16).
 
 </details>
 
