@@ -24,7 +24,7 @@
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraPlanningFields } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
-const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectTitleKey } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectTitleKey, openProjectPlanningLinkId } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
@@ -225,7 +225,7 @@ function openProjectReleases(issue, records, idsByTitle) {
   const releases = new Map();
   for (const link of links) {
     const id = link?.href === undefined ? idsByTitle.get(openProjectTitleKey(link?.title))
-      : typeof link.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
+      : openProjectPlanningLinkId(link.href, 'version');
     if (!id) return undefined;
     const record = records.get(id);
     const release = openProjectReleaseRecord(id, record, link.title);
@@ -248,7 +248,7 @@ function openProjectIssuePlanning(issue, fields, records, idsByTitle) {
   if (link === null || link?.href === null) return { ...out, sprint: null };
   const href = link?.href;
   const id = href === undefined ? idsByTitle.sprint.get(openProjectTitleKey(link?.title))
-    : typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
+    : openProjectPlanningLinkId(href, 'sprint');
   if (!id) return out;
   const record = records.sprint.get(id);
   const sprint = openProjectSprintRecord(id, record, link.title);

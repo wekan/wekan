@@ -1,4 +1,4 @@
-import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
+import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from '../openProjectVersions.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -256,13 +256,12 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
 
 export async function readOpenProjectPlanning(get, workPackages, kind) {
   const records = new Map();
-  const pathPattern = new RegExp(`/api/v3/${kind}s/(\\d+)/?$`);
   for (const item of workPackages) {
     const links = kind === 'version' ? openProjectVersionLinks(item) || [] : [item._links?.[kind]];
     const embedded = kind === 'version' ? openProjectEmbeddedVersions(item) : [item._embedded?.[kind]];
     for (const link of links) {
       const href = link?.href;
-      const id = typeof href === 'string' && pathPattern.exec(href)?.[1];
+      const id = openProjectPlanningLinkId(href, kind);
       if (!id || records.get(id)) continue;
       records.set(id, embedded.find(record => String(record?.id) === id) || null);
     }

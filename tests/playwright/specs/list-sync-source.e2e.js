@@ -2805,9 +2805,13 @@ test('OpenProject catalog Sync creates sprints and releases without work package
       version: { title: releases[0].name }, sprint: { title: sprints[0].name },
     } };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
-    expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum).toMatchObject({
-      releaseId: releases[0]._id, sprintId: sprints[0]._id,
-    });
+    const assignments = () => db.findOne('cards', { listId, syncExternalId: '1' }).scrum;
+    const expected = { releaseId: releases[0]._id, sprintId: sprints[0]._id };
+    expect(assignments()).toMatchObject(expected);
+    openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
+    await call(page, 'syncListNow', listId);
+    expect(assignments()).toMatchObject(expected);
+    expect(db.find('scrumSprints', { boardId: board.boardId })).toHaveLength(1);
   } finally {
     openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
