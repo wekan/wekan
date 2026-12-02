@@ -17,6 +17,7 @@ const Tokens = new Mongo.Collection('personalApiTokens', { defineMutationMethods
 const Usage = new Mongo.Collection('personalApiTokenUsage', { defineMutationMethods: false });
 const DAY = 86400000;
 const DEFAULT_DAYS = 90;
+// The verifier receives a 256-bit random token, never a user-chosen password.
 const hash = value => createHash('sha256').update(value).digest('hex');
 const publicFields = {
   _id: 0, publicId: 1, userId: 1, name: 1, scope: 1, boards: 1, createdAt: 1, expiresAt: 1, lastUsed: 1, revokedAt: 1,
