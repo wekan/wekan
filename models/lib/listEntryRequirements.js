@@ -16,6 +16,16 @@ function listEntryOptions(fields) {
   ];
 }
 
+function remapListEntryRequirements(requirements, customFields) {
+  if (!Array.isArray(requirements)) return [];
+  return [...new Set(requirements.flatMap(id => {
+    if (typeof id !== 'string') return [];
+    if (Object.hasOwn(DATES, id)) return [id];
+    const sourceId = id.startsWith('custom:') && id.slice(7);
+    return sourceId && Object.hasOwn(customFields, sourceId) ? [customKey(customFields[sourceId])] : [];
+  }))].slice(0, 100);
+}
+
 function hasValue(value) {
   if (typeof value === 'string') return value.trim() !== '';
   if (Array.isArray(value)) return value.some(hasValue);
@@ -36,4 +46,4 @@ function missingListEntryFields(list, card, definitions) {
   });
 }
 
-module.exports = { listEntryOptions, missingListEntryFields };
+module.exports = { listEntryOptions, missingListEntryFields, remapListEntryRequirements };

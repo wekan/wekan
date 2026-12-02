@@ -35,3 +35,26 @@ test('list entry rules prompt on card drop and refuse REST moves with missing fi
   expect(accepted.status(), await accepted.text()).toBe(200);
   expect(db.findOne('cards', { _id: card._id }).listId).toBe(to);
 });
+
+test('native board export and import preserve list entry rules with new custom field IDs', async ({ request, board, user }) => {
+  const headers = { Authorization: 'Bearer ' + user.token };
+  const oldList = db.findOne('lists', { _id: board.listIds[0] });
+  const field = db.uid('field');
+  db.insertOne('customFields', { _id: field, boardIds: [board.boardId], name: 'Waiting for', type: 'text', settings: {} });
+  db.updateOne('lists', { _id: oldList._id }, { $set: { entryRequirements: ['dueAt', 'custom:' + field] } });
+  const exported = await request.get('/api/boards/' + board.boardId + '/export', { headers });
+  expect(exported.status()).toBe(200);
+  const document = await exported.json();
+  expect(document.lists.find(list => list._id === oldList._id).entryRequirements).toEqual(['dueAt', 'custom:' + field]);
+  const imported = await request.post('/api/boards/import', { headers, data: { board: document } });
+  expect(imported.status(), await imported.text()).toBe(200);
+  const { _id: boardId } = await imported.json();
+  try {
+    const newField = db.findOne('customFields', { boardIds: boardId, name: 'Waiting for' });
+    expect(newField._id).not.toBe(field);
+    const list = db.findOne('lists', { boardId, title: oldList.title });
+    expect(list.entryRequirements).toEqual(['dueAt', 'custom:' + newField._id]);
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

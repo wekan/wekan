@@ -793,6 +793,9 @@ export class WekanCreator {
       }
       // WIP limit, flow policy, split, role restrictions (models/lib/wekanRecordFields.js).
       Object.assign(listToCreate, wekanRecordFields('lists', list, this._recordMaps()));
+      const { remapListEntryRequirements } = require('./lib/listEntryRequirements');
+      const requirements = remapListEntryRequirements(list.entryRequirements, this.customFields);
+      if (requirements.length) listToCreate.entryRequirements = requirements;
       const listId = await writeImportedEntity(Lists, listToCreate, {
         ids: this.lists,
         sourceId: list._id,
@@ -1204,11 +1207,12 @@ export class WekanCreator {
       { method: 'parseActivities' },
       { method: 'createBoardAndLabels', createsBoard: true },
       { method: 'applyFeatureProfileTemplate' },
+      // Entry requirements refer to custom fields by their new IDs.
+      { method: 'createCustomFields', source: 'customFields' },
       { method: 'createLists', source: 'lists' },
       { method: 'createSwimlanes', source: 'swimlanes' },
       // Board Settings name lists, so they come once the lists exist.
       { method: 'createBoardSettings' },
-      { method: 'createCustomFields', source: 'customFields' },
       { method: 'createCards', source: 'cards' },
       { method: 'createSubtasks', source: 'cards' },
       { method: 'createCardDependencies', source: 'cards' },
