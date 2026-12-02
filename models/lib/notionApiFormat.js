@@ -19,7 +19,7 @@ export function parseNotionApi(document) {
       title: page.title || 'Untitled',
       description: page.description || '',
       column_name: column,
-      ...(page.tags?.length ? { tags: page.tags } : {}),
+      ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
       ...(page.created ? { date_creation: page.created } : {}),
       ...(page.start ? { date_started: page.start } : {}),
       ...(page.due ? { date_due: page.due } : {}),

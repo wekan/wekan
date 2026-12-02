@@ -116,7 +116,7 @@ function apiSyncItemCount(type, raw) {
 
 const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira'];
 
-const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka'];
+const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka', 'notionapi'];
 const COMMENT_SYNC_SOURCES = ['taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
 const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks'];
 

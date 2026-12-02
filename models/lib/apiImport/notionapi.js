@@ -5,7 +5,6 @@ const MAX_RESULTS = 10000;
 const textOf = richText => Array.isArray(richText)
   ? richText.map(part => typeof part?.plain_text === 'string' ? part.plain_text : '').join('')
   : '';
-const valuesOf = object => Object.values(object || {});
 
 function notionRequest(credentials, request) {
   const headers = { Authorization: `Bearer ${credentials.token}`, 'Notion-Version': '2026-12-01' };
@@ -72,7 +71,11 @@ function pageDates(properties, dueKey, startKey) {
   return { start, due };
 }
 
-export async function fetch(credentials, id, request) {
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, { completeLabelsOnly: true });
+}
+
+export async function fetch(credentials, id, request, { completeLabelsOnly = false } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -102,14 +105,18 @@ export async function fetch(credentials, id, request) {
     seen.add(row.id);
     if (row.in_trash || row.archived) continue;
     const props = row.properties;
+    const tagValues = tags.map(name => props[name]?.multi_select);
+    const labels = tagValues.flatMap(options => Array.isArray(options)
+      ? options.map(option => option?.name).filter(name => typeof name === 'string' && name.trim()).map(name => name.trim())
+      : []);
+    const completeLabels = tagValues.every(options => Array.isArray(options)
+      && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     normalized.push({
       id: row.id,
       title: textOf(props[title]?.title).trim(),
       description: textOf(props[description]?.rich_text),
       status: props[status]?.[statusType]?.name,
-      tags: valuesOf(props).flatMap(property => Array.isArray(property?.multi_select)
-        ? property.multi_select.map(option => option?.name).filter(name => typeof name === 'string' && name)
-        : []),
+      ...(!completeLabelsOnly || completeLabels ? { tags: [...new Set(labels)] } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });

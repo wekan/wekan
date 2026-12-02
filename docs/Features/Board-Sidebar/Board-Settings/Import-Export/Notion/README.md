@@ -38,7 +38,9 @@ choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
 range, the start and end become the card's start and due dates unless the
 source has a separate Start property. Clearing a selected date in Notion
-clears it on the card. The Markdown & CSV route below imports page bodies.
+clears it on the card. Select **Labels** to mirror the multi-select properties.
+Labels added on the WeKan card are kept when a Notion label is removed.
+The Markdown & CSV route below imports page bodies.
 
 ### How to import
 

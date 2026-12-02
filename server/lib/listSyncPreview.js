@@ -54,7 +54,7 @@ function syncCoverage(parsed, source) {
     for (const [field, value] of Object.entries(task)) {
       if (field === 'externalId' || field === 'googleTaskOrder' || field === 'plankaLabelState' || !hasValue(value)) continue;
       const parent = field === 'parent_ref' && SUBTASK_SYNC_SOURCES.includes(source.type);
-      const sourceLabels = (field === 'tags' && source.type === 'jira') ||
+      const sourceLabels = (field === 'tags' && ['jira', 'notionapi'].includes(source.type)) ||
         (OPENPROJECT_LABEL_COLLECTIONS.some(collection => collection.field === field) && source.type === 'openproject') ||
         (field === 'microsoftTodoLabels' && source.type === 'mstodo') ||
         (field === 'plankaLabels' && source.type === 'planka');

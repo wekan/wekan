@@ -65,6 +65,7 @@ function selectedIssueLabelNames(task, type, previous = []) {
   }
   if (type === 'mstodo') return task.microsoftTodoLabels;
   if (type === 'planka') return task.plankaLabels;
+  if (type === 'notionapi') return Array.isArray(task.tags) ? task.tags : undefined;
   return jiraIssueLabelNames(task);
 }
 

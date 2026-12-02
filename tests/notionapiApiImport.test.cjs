@@ -77,3 +77,24 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
   delete result.pages[0].start;
   assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']), tasks);
 });
+
+test('Notion Sync keeps local labels, removes cleared remote labels, and ignores partial responses', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const { selectedIssueLabelNames, planIssueLabels } = require('../models/lib/listSyncIssueDetails.js');
+  const names = async tags => {
+    const properties = { ...card.properties };
+    if (tags === undefined) delete properties.Tags;
+    else properties.Tags = { multi_select: tags };
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? source
+      : { results: [{ ...card, properties }], has_more: false });
+    return selectedIssueLabelNames(parseNotionApi(raw).tasks[0], 'notionapi');
+  };
+  assert.deepEqual(await names([{ name: 'Maintenance' }, { name: 'Maintenance' }]), ['Maintenance']);
+  assert.equal(await names(undefined), undefined);
+  assert.equal(await names([{ name: 'Maintenance' }, {}]), undefined);
+  const local = { labelIds: ['local', 'remote'], syncLabelIds: ['remote'] };
+  assert.deepEqual(planIssueLabels(local, await names([]), new Map(), true), {
+    labelIds: ['local'], syncLabelIds: [],
+  });
+});
