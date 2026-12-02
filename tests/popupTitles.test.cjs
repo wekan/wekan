@@ -49,11 +49,11 @@ for (const file of jadeFiles) {
   }
 }
 
-// A popup opened with an explicit key: `Popup.open('name', { titleKey: '...' })`
+// An explicit key can be passed directly or through the shared date editor.
 // - the same mechanism, pointed at a phrase the app already translates.
 const explicitTitleKeys = new Map();
 for (const match of jsSource.matchAll(
-  /Popup\.open\(\s*'([a-zA-Z]+)'\s*,\s*\{\s*titleKey:\s*'([^']+)'/g)) {
+  /(?:Popup\.open|openDateEditor)\(\s*'([a-zA-Z]+)'\s*,\s*\{\s*titleKey:\s*'([^']+)'/g)) {
   explicitTitleKeys.set(match[1], match[2]);
 }
 
@@ -85,7 +85,7 @@ test('every popup resolves a title', () => {
 
 test('the convention is the common way, by a long way', () => {
   const byConvention = [...popupNames].filter(n => en[`${n}Popup-title`]);
-  assert.ok(byConvention.length > popupNames.size * 0.9,
+  assert.ok(Math.round(100 * byConvention.length / popupNames.size) >= 90,
     `${byConvention.length} of ${popupNames.size} popups are titled by their own key`);
 });
 

@@ -64,7 +64,9 @@ test('#4912: due/start/end/received date changes log activityType a-${action}', 
 // webhook (not just per-board integrations) ---------------------------------
 
 test('#4912: outgoing-webhook dispatch is keyed off act-${activityType}, covering every activityType above', () => {
-  assert.match(activitiesSrc, /const description = `act-\$\{activity\.activityType\}`;/);
+  assert.match(activitiesSrc, /const description = activitySentenceKey\(activity\.activityType\);/);
+  const { activitySentenceKey } = require('../models/lib/activityFeed');
+  assert.equal(activitySentenceKey('a-dueAt'), 'act-a-dueAt');
 });
 
 test('#4912: integrations are looked up on the card\'s board AND the global webhook id', () => {

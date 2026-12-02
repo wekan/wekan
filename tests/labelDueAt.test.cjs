@@ -56,8 +56,8 @@ test('a pre-existing label document (no dueAt at all) is unaffected: the field i
   assert.strictEqual(Object.prototype.hasOwnProperty.call(existingLabel, 'dueAt'), false);
 });
 
-test('Boards.addLabel/editLabel accept dueAt as a trailing optional argument', () => {
-  assert.match(boardsSrc, /async addLabel\(name, color, dueAt\)/);
+test('Boards.addLabel/editLabel accept the optional dueAt argument', () => {
+  assert.match(boardsSrc, /async addLabel\(name, color, dueAt, \{[^}]*\} = \{\}\)/);
   assert.match(boardsSrc, /async editLabel\(labelId, name, color, dueAt\)/);
 });
 
