@@ -161,6 +161,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d9302baefb1970da38a7746b05971053224db2a9">Import and sync Notion relations</a>. Thanks to xet7.</summary>
+
+With Dependencies selected, relations between pages in the same data source become related-card links. Sync preserves existing links when Notion omits a relation field.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3601445fdc3612a3ee349a0de9fa987c8b6b28bd">Sync Notion completion checkboxes</a>. Thanks to xet7.</summary>
 
 Select Due complete to mirror a Notion Done, Complete or Completed checkbox. Unchecking the box clears the completion mark on the card.
