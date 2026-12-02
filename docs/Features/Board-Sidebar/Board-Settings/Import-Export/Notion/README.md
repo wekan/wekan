@@ -38,7 +38,7 @@ mapping when **Labels** is selected.
 The full-board import page fetches page contents in batches. If the fetch
 leaves page contents pending, click **Fetch** again on the same page to
 continue before importing the board. The first page in a batch can supply
-up to 5 MiB of Markdown in one response.
+up to 5 MiB of Markdown across its responses.
 
 To create several boards at once, select multiple data sources and click
 **Import many boards**. Each board fetches up to eight batches of page
