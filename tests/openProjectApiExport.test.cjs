@@ -184,3 +184,32 @@ test('restores automatic scheduling after relationships and retains rejected pac
   assert.deepEqual(result, { created: [{ cardId: 'parent', id: 1 }, { cardId: 'child', id: 2 }],
     remaining: 0, skippedWorkFields: 1 });
 });
+
+test('exports uniquely matched destination status and priority links', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'state', type: 'text', name: 'OpenProject work package status' },
+    { _id: 'priority', type: 'text', name: 'OpenProject work package priority' },
+  ]);
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'state', value: 'New' }, { _id: 'priority', value: 'High' },
+  ] }, mappings);
+  assert.deepEqual(workFields, { status: 'New', priority: 'High' });
+  const result = await createOpenProjectWorkPackages(credentials, '5',
+    [{ cardId: 'one', title: 'First', workFields }], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        status: { writable: true, _links: { allowedValues: [
+          { title: 'New', href: '/api/v3/statuses/8' }, { title: 'New', href: '/api/v3/statuses/9' },
+        ] } },
+        priority: { writable: true, _embedded: { allowedValues: [
+          { name: 'High', _links: { self: { href: '/api/v3/priorities/4' } } },
+        ] }, _links: { allowedValues: [
+          { title: 'High', href: 'https://invalid.example/api/v3/priorities/3' },
+        ] } },
+      } } };
+      assert.deepEqual(body, { subject: 'First', _links: { priority: { href: '/api/v3/priorities/4' } } });
+      return { _type: 'WorkPackage', id: 1 };
+    });
+  assert.equal(result.skippedWorkFields, 1);
+});

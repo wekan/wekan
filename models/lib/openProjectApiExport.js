@@ -7,12 +7,17 @@ import openProjectDurations from './openProjectDurations.js';
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = openProjectDurations;
 
+const linkedFields = {
+  status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
+  priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
+};
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
   { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
+  ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
 ];
 
 export function openProjectExportWorkFields(definitions) {
@@ -40,7 +45,10 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (remote === 'duration') {
+    if (Object.hasOwn(linkedFields, remote)) {
+      if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
+      else skipped += 1;
+    } else if (remote === 'duration') {
       // Let the destination derive duration when both calendar dates are supplied.
       if (!(startDate && dueDate) && OPENPROJECT_TEXT_FIELDS.duration.valid(value)) payload[remote] = value;
       else skipped += 1;
@@ -60,6 +68,26 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
     } else skipped += 1;
   }
   return { payload, skipped, automatic };
+}
+
+function applyWorkField(body, field, value, property) {
+  if (property?.writable !== true) return false;
+  const path = linkedFields[field];
+  if (!path) {
+    body[field] = value;
+    return true;
+  }
+  const links = property._links?.allowedValues;
+  const embedded = property._embedded?.allowedValues;
+  const candidates = [
+    ...(Array.isArray(links) ? links : []),
+    ...(Array.isArray(embedded) ? embedded.map(item => ({ title: item?.name, href: item?._links?.self?.href })) : []),
+  ];
+  const matched = new Set(candidates.filter(link => link?.title === value &&
+    typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
+  if (matched.size !== 1) return false;
+  (body._links ||= {})[field] = { href: matched.values().next().value };
+  return true;
 }
 
 function requestFailure(error) {
@@ -175,8 +203,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       const schema = form?._type === 'Form' ? form._embedded?.schema : null;
       for (const field of workKeys) {
-        if (schema?.[field]?.writable === true) body[field] = work.payload[field];
-        else skipped += 1;
+        if (!applyWorkField(body, field, work.payload[field], schema?.[field])) skipped += 1;
       }
     }
     let result;
