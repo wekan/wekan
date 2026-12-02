@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/aad3d3cee20863d45869142a3339f62c5ec36414">Read Notion descriptions from text formulas</a>. Thanks to xet7.</summary>
+
+Notion API import and List Sync can combine the text of a Description
+formula with the page's Markdown. A missing or unsupported formula
+result leaves the synced description intact.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7d5c3db7524461b4de7d958109172f83c56fd3cd">Read Notion completion from boolean formulas</a>. Thanks to xet7.</summary>
 
 Notion API import and List Sync can use a boolean formula for card

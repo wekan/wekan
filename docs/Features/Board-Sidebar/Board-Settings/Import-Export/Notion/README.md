@@ -56,6 +56,11 @@ If there is no completion checkbox, WeKan can read a boolean formula named
 **Done**, **Complete**, or **Completed**. A missing, empty, or unsupported
 formula result leaves the synced completion state intact.
 
+A text formula named **Description** can provide the card description when
+there is no rich-text **Description** field. WeKan appends the page Markdown
+when available. A missing or unsupported formula result leaves a synced
+card description intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
