@@ -770,7 +770,7 @@ export function parseOpenProject(data) {
         if (link === null || link?.href === null) labelCollections[field] = [];
         else if (title) {
           labelCollections[field] = [prefix + title];
-          if (single) sourceLabels.push(prefix + title);
+          sourceLabels.push(prefix + title);
         }
         continue;
       }
@@ -782,7 +782,6 @@ export function parseOpenProject(data) {
     }
     const tags = [
       halTitle(links.type),
-      ...(!Array.isArray(links.categories) ? [halTitle(links.category)] : []),
       ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
       ...sourceLabels,
     ].filter(Boolean);

@@ -188,6 +188,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     _links: {
       budget: { href: '/api/v3/budgets/7', title: 'Operating budget' },
       project: { href: '/api/v3/projects/12', title: 'Delivery' },
+      category: { href: '/api/v3/categories/5', title: 'Operations' },
     },
     status: 'In progress',
     scheduleManually: false, ignoreNonWorkingDays: true,
@@ -241,6 +242,8 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(elements[0]._links.budget).toEqual({ title: 'Operating budget' });
     expect(elements[0]._links.project).toEqual({ title: 'Delivery' });
     expect(elements[0]._links.status).toEqual({ title: 'In progress' });
+    expect(elements[0]._links.category).toEqual({ title: 'Operations' });
+    expect(elements[0]._links.categories).toEqual([{ title: 'Operations' }]);
     const reimported = await request.post('/api/boards/import/openproject', {
       headers: headers(user.token), data: { board: document, membersMode: 'me' },
     });
@@ -250,6 +253,10 @@ test('OpenProject work package values survive import and export', async ({ reque
     const status = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject work package status' });
     expect(db.findOne('lists', { _id: restored.listId }).title).toBe('This week');
     expect(restored.customFields).toContainEqual({ _id: status._id, value: 'In progress' });
+    const restoredBoard = db.findOne('boards', { _id: reimportedBoardId });
+    const categoryLabels = restoredBoard.labels.filter(label => restored.labelIds.includes(label._id) &&
+      label.name?.includes('Operations'));
+    expect(categoryLabels.map(label => label.name)).toEqual(['OpenProject category: Operations']);
     const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
     expect(datesOnly.status()).toBe(200);
     const dates = (await datesOnly.json())._embedded.elements[0];
