@@ -834,9 +834,11 @@ test('OpenProject priority links round-trip as one priority', async () => {
   const output = formatters.openproject({ board: { title: 'Board' }, items: [
     { cardId: '1', title: 'Task', labels: task.tags },
     { cardId: '2', title: 'Ambiguous', labels: ['priority:High', 'priority:Low'] },
+    { cardId: '3', title: 'Edited', labels: ['priority:High'], customFields: { 'OpenProject work package priority': 'Low' } },
   ] });
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
   assert.equal(output._embedded.elements[1]._links.priority, undefined);
+  assert.deepEqual(output._embedded.elements[2]._links.priority, { title: 'Low' });
 });
 
 test('OpenProject project phase title round-trips separately from priority labels', async () => {

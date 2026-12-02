@@ -90,7 +90,8 @@ keeps the existing card value.
 
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
 definition name**, **OpenProject workspace name**, **OpenProject work package
-type** or **OpenProject work package status** to mirror the title into a board
+type**, **OpenProject work package status** or **OpenProject work package
+priority** to mirror the title into a board
 text field with that name. Mirroring the status keeps the card in its WeKan
 list. The workspace name is the title on each
 work package's project link, which can differ between cards. Sync keeps the
@@ -103,7 +104,10 @@ status name in the editable **OpenProject work package status** field.
 WeKan checks the work package's edit form for a unique allowed transition
 and updates the status using its current version. If the form does not allow
 the transition, Sync reports it and sends other valid edits. A status or
-saved-query filter limits this field to inbound Sync.
+saved-query filter limits this field to inbound Sync. The editable
+**OpenProject work package priority** field can write back a priority on
+an unfiltered list in the same way. JSON exports use the priority field
+when present and otherwise use an unambiguous priority label.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the

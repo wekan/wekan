@@ -438,3 +438,14 @@ test('OpenProject status write-back uses a unique transition from the versioned 
     { status: 'Done' }), /unfiltered list/);
   assert.equal(calls.length, 2);
 });
+
+test('OpenProject priority write-back ignores choices outside the priority resource', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const { context, calls } = harness([{ body: { _embedded: { schema: {
+    priority: { writable: true, _links: { allowedValues: [{ href: '/api/v3/statuses/6', title: 'High' }] } },
+  } } } }]);
+  assert.match(await context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
+    /priority as a unique allowed value/);
+  assert.equal(calls.length, 1);
+});

@@ -645,8 +645,10 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'progress'].includes(field)));
-  if (!source.statusId && !source.filterId && timeMappings.status && !timeMappings.status.openProjectReadOnly) {
-    writableTimeMappings.status = timeMappings.status;
+  if (!source.statusId && !source.filterId) {
+    for (const field of ['status', 'priority']) {
+      if (timeMappings[field] && !timeMappings[field].openProjectReadOnly) writableTimeMappings[field] = timeMappings[field];
+    }
   }
   const writableMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];

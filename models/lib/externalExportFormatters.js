@@ -624,8 +624,8 @@ export const formatters = {
               ? { wekanListName: i.listTitle } : {}),
             _links: {
               status: { title: i.listTitle },
-              ...customLinks,
               ...openProjectLabelLinks(i),
+              ...customLinks,
               ...(releaseOf(planning, i) ? { version: { href: `/api/v3/versions/${releaseOf(planning, i).number}`,
                 title: releaseOf(planning, i).name } } : {}),
               ...(itemReleaseIds(i).length ? { targetVersions: itemReleaseIds(i)
