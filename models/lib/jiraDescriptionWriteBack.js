@@ -245,7 +245,7 @@ function jiraCloudDescription(markdown, previous) {
 }
 
 function wikiInline(nodes, { table = false } = {}) {
-  return nodes.map(node => {
+  function render(node) {
     if (node.type === 'wikiImage') {
       if (table) unsupported();
       const attributes = node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
@@ -262,7 +262,7 @@ function wikiInline(nodes, { table = false } = {}) {
     let link;
     for (const mark of node.marks || []) {
       if (mark.type === 'link') link = mark.attrs.href;
-      else if (mark.type === 'textColor') text = `{color:${mark.attrs.color}}${text}{color}`;
+      else if (mark.type === 'textColor') continue;
       else if (mark.type === 'subsup') {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
         const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
@@ -284,7 +284,20 @@ function wikiInline(nodes, { table = false } = {}) {
     if (!link) return text;
     if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link)) unsupported();
     return `[${text}|${link}]`;
-  }).join('');
+  }
+
+  let out = '';
+  let activeColor;
+  for (const node of nodes) {
+    const color = node.marks?.find(mark => mark.type === 'textColor');
+    if (color !== activeColor) {
+      if (activeColor) out += '{color}';
+      if (color) out += `{color:${color.attrs.color}}`;
+      activeColor = color;
+    }
+    out += render(node);
+  }
+  return out + (activeColor ? '{color}' : '');
 }
 
 function wikiList(block, parents = '') {

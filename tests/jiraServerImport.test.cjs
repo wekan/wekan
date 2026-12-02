@@ -200,6 +200,11 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     assert.equal(jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown), wiki);
   }
 
+  const mixedColorWiki = 'Read {color:red}this *urgent* text{color}.';
+  const mixedColorMarkdown = 'Read <span style="color:red">this **urgent** text</span>.';
+  assert.equal(jiraWikiToMarkdown(mixedColorWiki), mixedColorMarkdown);
+  assert.equal(jiraDataCenterDescription(mixedColorMarkdown, mixedColorWiki, jiraWikiToMarkdown), mixedColorWiki);
+
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);
   assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);
