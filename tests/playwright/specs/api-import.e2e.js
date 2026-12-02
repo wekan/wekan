@@ -371,7 +371,8 @@ test('API batch selection reports each project and keeps failed projects availab
     await page.locator('.js-api-import-list').click();
     await page.locator('.js-api-import-select-all').click();
     const remember = page.locator('.js-api-import-remember-sync');
-    await expect(remember).not.toBeChecked();
+    if (service === 'notionapi') await expect(remember).toHaveCount(0);
+    else await expect(remember).not.toBeChecked();
     if (service === 'jira') await remember.check();
     await page.locator('.js-api-import-projects').click();
     const results = page.locator('.js-import-many-results');
