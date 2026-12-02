@@ -821,6 +821,9 @@ and import only the matching records.
 A unique match embedded on the work package takes precedence over same-name
 records in the project catalog.
 [Embedded planning matches](https://github.com/wekan/wekan/commit/2568d5692c6c3a204f9a24c04842f14fcfb55403).
+Filtered Sync uses an embedded match directly and fetches a catalog only
+when a named assignment still needs it.
+[Skip redundant catalog requests](https://github.com/wekan/wekan/commit/13f250804170170b84d1d6d34678bf0c19c01fce).
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
