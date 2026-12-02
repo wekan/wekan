@@ -178,6 +178,9 @@ template(name="featuresPerformance")
 //- Admin Panel / Settings / Security (moved from Problems on 2026-11-19).
 template(name="featuresSecurity")
   ul.setting-detail
+    if currentUser.isAdmin
+      li
+        +personalApiTokensAdmin
     li
       +adminPanelAllowedAddresses
     li

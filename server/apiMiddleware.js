@@ -103,6 +103,9 @@ WebApp.handlers.use(function parseBearerToken(req, res, next) {
 // 4. User authentication (replaces communitypackages:authenticate-user-by-token)
 // ---------------------------------------------------------------------------
 WebApp.handlers.use(async function authenticateByToken(req, res, next) {
+  if (isApiPath(req.url) && typeof req.authToken === 'string' && req.authToken.startsWith('wkp_')) {
+    return require('/server/personalApiTokens').authenticatePersonalApiToken(req, res, next);
+  }
   if (req.authToken) {
     try {
       const user = await require('/server/lib/activeUser').activeUserByToken(req.authToken, 'apiMiddleware', req);

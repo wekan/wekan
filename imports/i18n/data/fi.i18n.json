@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitean tietokannan migraatioversio",
   "gitea-orphans-delete": "Poista kaikki orvot",
   "gitea-orphans-delete-confirm": "Tämä poistaa Gitea-kansiosta lopullisesti orvot tiedostot, joita mikään tietokannassa ei käytä, ja tietokannan rivit, joiden tiedosto puuttuu. Se, mikä on poistohetkellä käytössä, säilytetään. Jatka kirjoittamalla orpojen määrä:",
-  "gitea-orphans-delete-wrong-number": "Kirjoitettu luku ei ole orpojen määrä. Mitään ei poistettu."
+  "gitea-orphans-delete-wrong-number": "Kirjoitettu luku ei ole orpojen määrä. Mitään ei poistettu.",
+  "personal-api-tokens": "Henkilökohtaiset API-tokenit",
+  "personal-api-token-max-days": "Enimmäisvoimassaoloaika (päivää)",
+  "personal-api-token-expiry": "Vanhenee",
+  "personal-api-token-scope": "Käyttöoikeudet",
+  "personal-api-token-write": "Luku ja kirjoitus",
+  "personal-api-token-board-ids": "Taulujen tunnisteet (pilkulla eroteltuina, valinnainen)",
+  "personal-api-token-once": "Kopioi token nyt. Se näytetään vain kerran.",
+  "personal-api-token-revoke": "Mitätöi token"
 }

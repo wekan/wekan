@@ -43,6 +43,7 @@ import '/server/lib/requestReportContext';
 import '/server/adminPanelAddresses';
 import '/server/00adminOnlyFieldBoundary';
 import '/server/apiMiddleware';
+import '/server/personalApiTokens';
 import '/server/apiAuthRoutes';
 // LockoutBleed (GHSA-2g94-9x3m-hv37): the DDP `login` half of the timing fix -
 // written then, never imported, so only the REST login was equalized.

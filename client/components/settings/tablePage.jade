@@ -30,43 +30,44 @@ template(name="tablePage")
     if statusTemplate
       .table-page-status
         +Template.dynamic(template=statusTemplate data=statusData)
-    .table-page-controls
-      input.js-table-page-search(type="search" placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" value="{{searchTerm}}")
-      //- Filters, actions and the total are ON by default: supply them and they
-      //- render. They came from Admin Panel / People, where they were hand-written
-      //- into that page's own markup; they are general enough for any table.
-      each filters
-        //- Named by its labelKey, or by its plain label when a filter gives one
-        //- (adminProblems.js) - a select with neither has no accessible name.
-        select.js-table-page-filter(data-filter="{{id}}" title="{{#if labelKey}}{{_ labelKey}}{{else}}{{label}}{{/if}}" aria-label="{{#if labelKey}}{{_ labelKey}}{{else}}{{label}}{{/if}}")
-          each options
-            option(value="{{value}}" selected="{{selected}}")
-              if labelKey
-                | {{_ labelKey}}
-              else
-                | {{label}}
-      each actions
-        button.js-table-page-action(data-action="{{id}}" class="{{cls}}")
-          if icon
-            i.fa(class="{{icon}}")
-          | {{_ labelKey}}
-      //- WP-10: the whole list as CSV (server/routes/adminCsvExport.js), for
-      //- the pages that pass csvLinks (client/lib/adminCsvLinks.js).
-      each csvLinks
-        a.js-table-page-csv.button(href="{{url}}" data-dataset="{{name}}" download)
-          i.fa.fa-download
-          |  {{_ labelKey}}
-      if total
-        span.table-page-total
-          if totalLabelKey
-            | {{_ totalLabelKey}}
-          | &nbsp;{{total}}
-      .table-page-pagination
-        button.js-table-page-prev(class="{{#unless hasPrev}}disabled{{/unless}}" title="{{_ 'previous'}}")
-          | &lt;
-        span.table-page-page-info {{page}} / {{totalPages}}
-        button.js-table-page-next(class="{{#unless hasNext}}disabled{{/unless}}" title="{{_ 'next'}}")
-          | &gt;
+    unless hideControls
+      .table-page-controls
+        input.js-table-page-search(type="search" placeholder="{{_ 'search'}}" aria-label="{{_ 'search'}}" value="{{searchTerm}}")
+        //- Filters, actions and the total are ON by default: supply them and they
+        //- render. They came from Admin Panel / People, where they were hand-written
+        //- into that page's own markup; they are general enough for any table.
+        each filters
+          //- Named by its labelKey, or by its plain label when a filter gives one
+          //- (adminProblems.js) - a select with neither has no accessible name.
+          select.js-table-page-filter(data-filter="{{id}}" title="{{#if labelKey}}{{_ labelKey}}{{else}}{{label}}{{/if}}" aria-label="{{#if labelKey}}{{_ labelKey}}{{else}}{{label}}{{/if}}")
+            each options
+              option(value="{{value}}" selected="{{selected}}")
+                if labelKey
+                  | {{_ labelKey}}
+                else
+                  | {{label}}
+        each actions
+          button.js-table-page-action(data-action="{{id}}" class="{{cls}}")
+            if icon
+              i.fa(class="{{icon}}")
+            | {{_ labelKey}}
+        //- WP-10: the whole list as CSV (server/routes/adminCsvExport.js), for
+        //- the pages that pass csvLinks (client/lib/adminCsvLinks.js).
+        each csvLinks
+          a.js-table-page-csv.button(href="{{url}}" data-dataset="{{name}}" download)
+            i.fa.fa-download
+            |  {{_ labelKey}}
+        if total
+          span.table-page-total
+            if totalLabelKey
+              | {{_ totalLabelKey}}
+            | &nbsp;{{total}}
+        .table-page-pagination
+          button.js-table-page-prev(class="{{#unless hasPrev}}disabled{{/unless}}" title="{{_ 'previous'}}")
+            | &lt;
+          span.table-page-page-info {{page}} / {{totalPages}}
+          button.js-table-page-next(class="{{#unless hasNext}}disabled{{/unless}}" title="{{_ 'next'}}")
+            | &gt;
     //- The table is ALWAYS rendered, empty or not. Its header carries controls on
     //- several pages - the "New" link of Organizations, Teams, People and
     //- Translation, the select-all pairs - so hiding the whole table when there

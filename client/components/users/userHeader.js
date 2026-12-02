@@ -1,5 +1,6 @@
 import { Accounts } from 'meteor/accounts-base';
 import '/client/components/forms/dateFormatSettings';
+import '/client/components/forms/personalApiTokens';
 import { accountOperationErrorKey } from '/client/lib/accountOperationError';
 import { languageFlags, languageLabelParts } from '/imports/i18n/languageFlags';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -585,6 +586,7 @@ Template.changeSettingsPopup.helpers({
 });
 
 Template.changeSettingsPopup.events({
+  'click .js-personal-api-tokens': Popup.open('personalApiTokens', { titleKey: 'personal-api-tokens' }),
   'keypress/paste #show-cards-count-at'() {
     let keyCode = event.keyCode;
     let charCode = String.fromCharCode(keyCode);

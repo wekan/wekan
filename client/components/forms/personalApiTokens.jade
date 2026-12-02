@@ -1,0 +1,72 @@
+template(name="personalApiTokensPopup")
+  if tokenPolicy
+    if tokenPolicy.enabled
+      form.js-create-personal-api-token
+        label
+          | {{_ 'name'}}
+          input(type="text" name="name" maxlength="100" required)
+        label
+          | {{_ 'personal-api-token-expiry'}}
+          input(type="datetime-local" name="expiresAt" value=expiryDefault required)
+        p.quiet {{_ 'personal-api-token-max-days'}} {{tokenPolicy.maxDays}}
+        label
+          | {{_ 'personal-api-token-scope'}}
+          select(name="scope")
+            option(value="read") {{_ 'read-only'}}
+            option(value="write") {{_ 'personal-api-token-write'}}
+        label
+          | {{_ 'personal-api-token-board-ids'}}
+          input(type="text" name="boards" autocomplete="off")
+        button.primary(type="submit") {{_ 'create'}}
+    else
+      p {{_ 'r-rule-disabled'}}
+    if secret
+      label
+        | {{_ 'personal-api-token-once'}}
+        textarea(readonly rows="3" autocomplete="off") {{secret}}
+    ul
+      each tokenRows
+        li
+          strong {{name}}
+          |  — {{_ scopeKey}}
+          div {{_ 'personal-api-token-expiry'}} {{expiresText}}
+          if lastUsedText
+            div {{_ 'api-last-called'}} {{lastUsedText}}
+          if revokedAt
+            span {{_ 'r-rule-disabled'}}
+          else
+            button.js-revoke-personal-api-token(type="button" data-id=publicId) {{_ 'personal-api-token-revoke'}}
+  if tokenError
+    p.error(role="alert") {{tokenError}}
+
+template(name="personalApiTokensAdmin")
+  section
+    h2.admin-pane-group-title {{_ 'personal-api-tokens'}}
+    if tokenPolicy
+      form.js-personal-api-token-policy
+        label
+          input(type="checkbox" name="enabled" checked=tokenPolicy.enabled)
+          |  {{_ 'r-rule-enabled'}}
+        label
+          | {{_ 'personal-api-token-max-days'}}
+          input(type="number" name="maxDays" min="1" max="365" value=tokenPolicy.maxDays required)
+        button.primary(type="submit") {{_ 'save'}}
+      ul
+        each tokenRows
+          li
+            strong {{username}}
+            |  — {{name}} — {{_ scopeKey}} —
+            if active
+              |  {{_ 'r-rule-enabled'}}
+            else
+              |  {{_ 'r-rule-disabled'}}
+            |  — {{expiresText}}
+      button.js-refresh-personal-api-token-report(type="button") {{_ 'refresh'}}
+      button.js-personal-api-token-csv(type="button") {{_ 'export-csv'}}
+      if hasPreviousTokenPage
+        button.js-personal-api-token-page(type="button" data-direction="-1") {{_ 'previous'}}
+      if hasNextTokenPage
+        button.js-personal-api-token-page(type="button" data-direction="1") {{_ 'next'}}
+      +tablePage(usageTable)
+    if tokenError
+      p.error(role="alert") {{tokenError}}
