@@ -1604,6 +1604,7 @@ export function parseJira(data) {
       tags: fields.labels || [],
       jiraFieldLabels: jiraSyncFieldLabels(fields),
       jiraPriority: fields.priority,
+      jiraOptionValues: { components: fields.components, fixVersions: fields.fixVersions, versions: fields.versions },
     };
   });
   return {

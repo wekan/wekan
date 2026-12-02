@@ -120,12 +120,15 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     const sourceNames = selectedLabels ? selectedIssueLabelNames(task, source.type,
       ['openproject', 'jira'].includes(source.type) ? (card.syncLabelIds || []).map(id => labelNameById.get(id)).filter(Boolean) : undefined) : undefined;
     const labelSnapshot = jiraLabelSnapshots?.get(card._id);
+    const { JIRA_OPTION_MARKERS, jiraOptionIds, jiraPriorityId } = require('/models/lib/jiraLabelWriteBack');
     const pendingJiraEdit = source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date &&
       card.jiraLabelBaseline?.since?.getTime() === source.jiraLabelWriteBackSince.getTime() &&
       (!labelSnapshot || !require('node:util').isDeepStrictEqual(labelSnapshot.localIds, card.labelIds || []) ||
         !jiraLabelsReflectWriteBack(task.tags, labelSnapshot.operations) ||
         (labelSnapshot.priorityId !== undefined && labelSnapshot.priorityId !==
-          require('/models/lib/jiraLabelWriteBack').jiraPriorityId(task.jiraPriority)));
+          jiraPriorityId(task.jiraPriority)) ||
+        Object.entries(labelSnapshot.optionIds || {}).some(([field, ids]) =>
+          JSON.stringify(ids) !== JSON.stringify(jiraOptionIds(task.jiraOptionValues?.[field]))));
     const msTodoLabelSince = source.type === 'mstodo' && source.writeBack && source.msTodoLabelWriteBackSince;
     const labelState = task?.microsoftTodoLabelState;
     const msTodoLabelSnapshot = msTodoLabelSnapshots?.get(card._id);
@@ -149,8 +152,13 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
         const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], task.tags, labelIdByName, source.jiraLabelWriteBackSince);
-        const priorityId = require('/models/lib/jiraLabelWriteBack').jiraPriorityId(task.jiraPriority);
+        const priorityId = jiraPriorityId(task.jiraPriority);
         if (priorityId !== undefined) baseline.priorityId = priorityId;
+        const optionIds = Object.fromEntries(Object.keys(JIRA_OPTION_MARKERS).flatMap(field => {
+          const ids = jiraOptionIds(task.jiraOptionValues?.[field]);
+          return ids ? [[field, ids]] : [];
+        }));
+        if (Object.keys(optionIds).length) baseline.optionIds = optionIds;
         if (!require('node:util').isDeepStrictEqual(card.jiraLabelBaseline, baseline)) changes.jiraLabelBaseline = baseline;
       }
       if (msTodoLabelSnapshots && msTodoLabelSince instanceof Date && labelState) {

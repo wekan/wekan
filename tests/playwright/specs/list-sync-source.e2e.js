@@ -431,7 +431,12 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/rest/api/2/issue/902/editmeta' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        fields: { priority: { required: jiraLabelWriteFixture.priorityRequired !== false, operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] } },
+        fields: {
+          priority: { required: jiraLabelWriteFixture.priorityRequired !== false, operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] },
+          components: { required: false, operations: ['set'], allowedValues: [{ id: '4', name: 'Frontend' }] },
+          fixVersions: { required: false, operations: ['set'], allowedValues: [{ id: '6', name: 'Later' }] },
+          versions: { required: false, operations: ['set'], allowedValues: [{ id: '8', name: '2.0' }] },
+        },
       }));
       return;
     }
@@ -439,7 +444,7 @@ test.beforeAll(async () => {
       const fixture = jiraLabelWriteFixture;
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote, priority: fixture.priority },
+          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote, priority: fixture.priority, ...fixture.options },
         }));
         return;
       }
@@ -452,6 +457,9 @@ test.beforeAll(async () => {
           if (fixture.reject) return res.writeHead(409).end();
           if (body.fields?.priority?.id === '2') fixture.priority = { id: '2', name: 'Low' };
           if (body.fields?.priority === null) fixture.priority = null;
+          for (const [field, name] of Object.entries({ components: 'Frontend', fixVersions: 'Later', versions: '2.0' })) {
+            if (body.fields?.[field]) fixture.options[field] = body.fields[field].map(({ id }) => ({ id, name }));
+          }
           const labels = new Set(fixture.remote);
           for (const op of body.update?.labels || []) {
             if (op.add) labels.add(op.add);
@@ -640,7 +648,7 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
           fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
-            components: [{ name: 'Backend' }], fixVersions: [{ name: 'Next' }], versions: [{ name: '1.0' }] } }],
+            ...jiraLabelWriteFixture.options } }],
       }));
       return;
     }
@@ -1976,7 +1984,9 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
   const marker = { _id: db.uid('jira-field-marker'), name: 'component:UI', color: 'red' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [local, marker] } } });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'LABELWRITE-1' });
-  const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false, priority: { id: '1', name: 'High' } };
+  const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false, priority: { id: '1', name: 'High' }, options: {
+    components: [{ id: '3', name: 'Backend' }], fixVersions: [{ id: '5', name: 'Next' }], versions: [{ id: '7', name: '1.0' }],
+  } };
   jiraLabelWriteFixture = fixture;
   try {
     await loginWithToken(page, user.id, user.token);
@@ -1990,13 +2000,15 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     expect(boardLabels.filter(label => card().labelIds.includes(label._id)).map(label => label.name)).toEqual(
       expect.arrayContaining(['remove-me', 'priority:High', 'component:Backend', 'version:Next', 'affects:1.0']));
     expect(baseline.remote).toEqual([{ id: boardLabels.find(label => label.name === 'remove-me')._id, name: 'remove-me' }]);
-    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id, marker._id] } });
+    const ordinaryId = baseline.remote[0].id;
+    const localIds = [...card().labelIds.filter(id => id !== ordinaryId), local._id, marker._id];
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: localIds } });
     fixture.remote.push('independent-remote');
 
     fixture.reject = true;
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
-    expect(card().labelIds).toEqual([local._id, marker._id]);
+    expect(card().labelIds).toEqual(localIds);
     expect(card().jiraLabelBaseline).toEqual(baseline);
 
     fixture.reject = false;
@@ -2029,6 +2041,19 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: { priority: null } });
     expect(card().jiraLabelBaseline.priorityId).toBe('none');
+    const replacements = ['component:Frontend', 'version:Later', 'affects:2.0'].map(name =>
+      ({ _id: db.uid('jira-option-marker'), name, color: 'blue' }));
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: replacements } } });
+    const replaced = new Set(db.findOne('boards', { _id: board.boardId }).labels
+      .filter(label => ['component:Backend', 'version:Next', 'affects:1.0'].includes(label.name)).map(label => label._id));
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [
+      ...card().labelIds.filter(id => !replaced.has(id)), ...replacements.map(label => label._id),
+    ] } });
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes.at(-1)).toEqual({ fields: {
+      components: [{ id: '4' }], fixVersions: [{ id: '6' }], versions: [{ id: '8' }],
+    } });
+    expect(card().jiraLabelBaseline.optionIds).toEqual({ components: ['4'], fixVersions: ['6'], versions: ['8'] });
   } finally {
     jiraLabelWriteFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

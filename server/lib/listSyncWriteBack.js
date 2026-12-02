@@ -32,7 +32,7 @@ import Cards from '/models/cards';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, updateJiraIssuePriority, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -738,7 +738,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1, customFields: 1, ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();
   if (sendLabels) {
-    const { planJiraLabelWriteBack, planJiraPriorityWriteBack } = require('/models/lib/jiraLabelWriteBack');
+    const { planJiraLabelWriteBack, planJiraPriorityWriteBack, planJiraOptionWriteBack } = require('/models/lib/jiraLabelWriteBack');
     const board = await Boards.findOneAsync(list.boardId);
     for (const card of cards) {
       if (card.archived || card.jiraLabelBaseline?.since?.getTime() !== source.jiraLabelWriteBackSince.getTime()) continue;
@@ -756,7 +756,10 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       }
       const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
       const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
-      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId });
+      const optionChanges = planJiraOptionWriteBack(card, board?.labels || [], issue.fields);
+      const optionIds = Object.keys(optionChanges).length
+        ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : {};
+      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
     }
   }
   const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableTimes), estimate: cardSyncEstimate(card, estimateMapping),

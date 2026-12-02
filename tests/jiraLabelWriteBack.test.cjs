@@ -67,3 +67,15 @@ test('Jira priority write-back requires a local change and an unchanged remote p
   assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: [] }, board.slice(1), { id: '1', name: 'High' }), undefined);
   assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: ['high', 'low'] }, board, { id: '1' }), undefined);
 });
+
+test('Jira component changes use the previous markers and refuse an independent remote change', () => {
+  const { jiraOptionIds, planJiraOptionWriteBack } = require('../models/lib/jiraLabelWriteBack');
+  const board = [{ _id: 'old', name: 'component:Backend' }, { _id: 'fresh', name: 'component:Frontend' }];
+  const card = { labelIds: ['fresh'], jiraLabelBaseline: { localIds: ['old'], optionIds: { components: ['3'] } } };
+  const remote = { components: [{ id: '3', name: 'Backend' }] };
+  assert.deepEqual(planJiraOptionWriteBack(card, board, remote), { components: ['frontend'] });
+  assert.deepEqual(planJiraOptionWriteBack({ ...card, labelIds: [] }, board, remote), { components: [] });
+  assert.deepEqual(planJiraOptionWriteBack(card, board.slice(1), remote), {});
+  assert.deepEqual(planJiraOptionWriteBack(card, board, { components: [{ id: '9', name: 'Backend' }] }), {});
+  assert.equal(jiraOptionIds([null]), undefined);
+});

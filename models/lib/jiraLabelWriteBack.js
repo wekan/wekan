@@ -57,9 +57,37 @@ function planJiraPriorityWriteBack(card, boardLabels, remote) {
   return byId.get(selected[0]).slice('priority:'.length).trim().toLowerCase();
 }
 
+const JIRA_OPTION_MARKERS = { components: 'component:', fixVersions: 'version:', versions: 'affects:' };
+
+function jiraOptionIds(values) {
+  if (!Array.isArray(values) || values.some(value => !value || !jiraPriorityId(value))) return undefined;
+  return [...new Set(values.map(value => value.id))].sort();
+}
+
+function planJiraOptionWriteBack(card, boardLabels, fields) {
+  const baseline = card.jiraLabelBaseline;
+  if (!baseline?.optionIds) return {};
+  const labels = new Map(boardLabels.map(label => [label._id, label.name?.trim().toLowerCase()]));
+  const plan = {};
+  for (const [field, prefix] of Object.entries(JIRA_OPTION_MARKERS)) {
+    const remote = fields?.[field];
+    const ids = jiraOptionIds(remote);
+    if (!ids || JSON.stringify(ids) !== JSON.stringify(baseline.optionIds[field])) continue;
+    const names = labelIds => [...new Set(labelIds.map(id => labels.get(id))
+      .filter(name => name?.startsWith(prefix)).map(name => name.slice(prefix.length).trim()).filter(Boolean))].sort();
+    const previous = names(baseline.localIds);
+    const selected = names(card.labelIds || []);
+    if (JSON.stringify(previous) === JSON.stringify(selected)) continue;
+    if (remote.every(option => typeof option.name === 'string' && previous.includes(option.name.trim().toLowerCase()))) {
+      plan[field] = selected;
+    }
+  }
+  return plan;
+}
+
 function jiraLabelsReflectWriteBack(sourceNames, operations) {
   const names = new Set(sourceNames);
   return operations.every(operation => operation.add ? names.has(operation.add) : !names.has(operation.remove));
 }
 
-module.exports = { jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };
+module.exports = { JIRA_OPTION_MARKERS, jiraOptionIds, planJiraOptionWriteBack, jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };

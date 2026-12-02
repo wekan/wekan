@@ -509,6 +509,41 @@ export async function updateJiraIssuePriority(source, credential, issue, name, a
   return jiraPriorityId(id ? { id } : null);
 }
 
+export async function updateJiraIssueOptions(source, credential, issue, optionChanges, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
+  const base = source.url.replace(/\/+$/, '');
+  const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${issue.id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const headers = { ...auth, Accept: 'application/json' };
+  const { body: metadata } = await fetchJson(`${url}/editmeta`, headers);
+  const { JIRA_OPTION_MARKERS, jiraOptionIds } = require('/models/lib/jiraLabelWriteBack');
+  const idsByField = {};
+  for (const [field, names] of Object.entries(optionChanges)) {
+    if (!Object.hasOwn(JIRA_OPTION_MARKERS, field)) continue;
+    const spec = metadata?.fields?.[field];
+    if (!Array.isArray(spec?.operations) || !spec.operations.includes('set')) continue;
+    if (!names.length && spec.required !== false) continue;
+    const allowed = Array.isArray(spec.allowedValues) ? spec.allowedValues : [];
+    const matches = names.map(name => new Set(allowed.filter(option => typeof option?.id === 'string' &&
+      /^[1-9]\d{0,15}$/.test(option.id) && option.archived !== true && typeof option.name === 'string' &&
+      option.name.trim().toLowerCase() === name).map(option => option.id)));
+    if (matches.every(match => match.size === 1)) idsByField[field] = [...new Set(matches.flatMap(match => [...match]))].sort();
+  }
+  const candidateFields = Object.keys(idsByField);
+  if (!candidateFields.length) return {};
+  const { body: current } = await fetchJson(`${url}?fields=${['project', ...candidateFields].join(',')}`, headers);
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase()) return {};
+  for (const field of candidateFields) {
+    if (JSON.stringify(jiraOptionIds(current.fields[field])) !== JSON.stringify(jiraOptionIds(issue.fields[field]))) delete idsByField[field];
+  }
+  const fields = Object.fromEntries(Object.entries(idsByField).map(([field, ids]) => [field, ids.map(id => ({ id }))]));
+  if (!Object.keys(fields).length || !await assertCurrent()) return {};
+  await writeSyncJson(url, 'PUT', auth, { fields }, true);
+  return idsByField;
+}
+
 export async function updateJiraIssueLabels(source, credential, issue, operations, assertCurrent) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
