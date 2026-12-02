@@ -112,6 +112,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8d3f8b4a1e22dcc9a91724d9ec361836c9ab0564">Reconcile tasks removed from Planka checklists</a>. Thanks to xet7.</summary>
+
+When a complete Planka v2 response shows that a task is gone from an existing
+list, List Sync removes its unchanged WeKan counterpart. Local edits and
+independently added items are preserved.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/761a0fd2f389f2a59970ca565fc4038ee4a69c6f">Sync checklist edits back to Planka</a>. Thanks to xet7.</summary>
 
 With Checklists and WeKan → Planka enabled, List Sync sends checklist and
