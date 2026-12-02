@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia, jiraCodeMacroOptions } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -317,6 +317,19 @@ function readJiraTableCell(tokens, inlineCards) {
   return blocks;
 }
 
+function wikiMacroFence(info) {
+  const match = /^(text|noformat) jira-macro:(\S+)$/.exec(info || '');
+  if (!match) return undefined;
+  let options;
+  try {
+    options = decodeURIComponent(match[2]);
+  } catch {
+    unsupported();
+  }
+  if (!jiraCodeMacroOptions(options) || encodeURIComponent(options) !== match[2]) unsupported();
+  return { language: match[1], wikiMacroOptions: options };
+}
+
 function markdownToAdf(markdown, { wiki = false, inlineCards, mediaByExpand = [] } = {}) {
   if (!markdown.trim()) return null;
   const tokens = parser.parse(markdown, {});
@@ -395,10 +408,11 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, mediaByExpand = []
         content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const language = token.info?.trim();
-        if (language && !safeLanguage.test(language)) unsupported();
+        const attrs = wiki && wikiMacroFence(language);
+        if (!attrs && language && !safeLanguage.test(language)) unsupported();
         content.push({
           type: 'codeBlock',
-          ...(language ? { attrs: { language } } : {}),
+          ...(language ? { attrs: attrs || { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
       } else if (token.type === 'table_open') {
@@ -543,6 +557,12 @@ function wikiBlock(block) {
   if (block.type === 'codeBlock') {
     const text = block.content?.[0]?.text || '';
     const language = block.attrs?.language;
+    const options = block.attrs?.wikiMacroOptions;
+    if (options) {
+      const macro = language === 'noformat' ? 'noformat' : 'code';
+      if (text.includes(`{${macro}}`)) unsupported();
+      return `{${macro}:${options}}\n${text}{${macro}}`;
+    }
     if (language === 'noformat') {
       if (/\{noformat(?::[^}]*)?\}/.test(text)) unsupported();
       return `{noformat}\n${text}{noformat}`;
@@ -557,8 +577,14 @@ function wikiBlock(block) {
 function jiraDataCenterDescription(markdown, previous, readWiki) {
   // A wiki field may contain macros and effects that have no Markdown
   // equivalent. Require the existing representation to survive the round trip.
-  if (previous !== null && (typeof previous !== 'string' ||
-      (markdownToWiki(readWiki(previous)) || '') !== previous.replace(/\r\n?/g, '\n'))) unsupported();
+  if (previous !== null) {
+    if (typeof previous !== 'string') unsupported();
+    const previousMarkdown = readWiki(previous);
+    if ((markdownToWiki(previousMarkdown) || '') !== previous.replace(/\r\n?/g, '\n')) unsupported();
+    const macroInfos = value => parser.parse(value, {}).filter(token =>
+      token.type === 'fence' && wikiMacroFence(token.info.trim())).map(token => token.info.trim());
+    if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();
+  }
   return markdownToWiki(markdown);
 }
 

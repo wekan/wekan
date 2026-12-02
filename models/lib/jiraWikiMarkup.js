@@ -98,6 +98,20 @@ function tableRow(line, keep) {
   return { header, cells };
 }
 
+// Keep only documented plain-text options. They are encoded in fence
+// metadata, never emitted as HTML or interpreted as styling by WeKan.
+export function jiraCodeMacroOptions(options) {
+  if (typeof options !== 'string' || options.length > 512 || !options.includes('=')) return false;
+  const seen = new Set();
+  for (const part of options.split('|')) {
+    const match = /^(title|borderStyle)=([^{}<>\x00-\x1f\x7f]+)$/.exec(part);
+    if (!match || seen.has(match[1])) return false;
+    if (match[1] === 'borderStyle' && !/^(?:solid|dashed|dotted|double|none)$/.test(match[2])) return false;
+    seen.add(match[1]);
+  }
+  return true;
+}
+
 export function jiraWikiToMarkdown(value) {
   if (typeof value !== 'string' || !value) return '';
   const kept = [];
@@ -108,6 +122,11 @@ export function jiraWikiToMarkdown(value) {
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
   text = text.replace(/\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g, (all, macro, options, body) => {
+    if (jiraCodeMacroOptions(options)) {
+      const language = macro === 'code' ? 'text' : 'noformat';
+      const info = language + ' jira-macro:' + encodeURIComponent(options);
+      return `\n${keep(fence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
+    }
     if (macro === 'noformat') {
       const block = options === undefined
         ? fence(body.replace(/^\n/, ''), 'noformat', { preserveBlankLines: true })
