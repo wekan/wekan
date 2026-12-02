@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/55831ca749b5cab891d6f1f2016894e5b885f957">Link Notion rollup targets across data sources</a>. Thanks to xet7.</summary>
+
+Notion List Sync resolves a relation rollup target by checking its page
+and parent data source before linking synchronized cards.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9380a71180556f8f4bf0f67c7e21bf2dd2046cb1">Sync Notion relation rollups within a data source</a>. Thanks to xet7.</summary>
 
 Notion List Sync uses Dependencies or Related pages rollups to link cards

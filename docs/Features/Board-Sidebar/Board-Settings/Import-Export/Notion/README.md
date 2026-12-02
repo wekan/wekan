@@ -86,9 +86,10 @@ matching People field. The same verified-email matching applies.
 Incomplete rollups preserve existing assignments.
 
 With **Dependencies** selected, a rollup named **Dependencies** or
-**Related pages** can supply links to pages in the same data source.
-If the rollup is empty or incomplete, or a target cannot be verified in
-that source, List Sync keeps existing links.
+**Related pages** can supply links to pages in the same or another data
+source. WeKan verifies up to 25 distinct external target pages per run.
+An empty or incomplete rollup, or a target that cannot be verified,
+keeps existing links intact.
 
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
