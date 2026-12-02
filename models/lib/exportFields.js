@@ -87,7 +87,10 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
   { key: 'kanboard', label: 'Kanboard', matches: document =>
     Array.isArray(document.tasks) && (Array.isArray(document.columns) || Array.isArray(document.swimlanes)) },
 ];
-const SCOPED_EXTERNAL_EXPORT_FORMATS = SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key);
+const SCOPED_EXTERNAL_EXPORT_FORMATS = [
+  ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
+  'csv', 'scsv', 'tsv',
+];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
     providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label)] },

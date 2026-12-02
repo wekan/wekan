@@ -585,8 +585,15 @@ if (Meteor.isServer) {
       return;
     }
 
-    // The same column selection applies to public and private boards.
+    const scope = externalExportScope('csv', req.query);
+    if (!scope) {
+      sendJsonResult(res, { code: 400, data: { error: 'Invalid export scope' } });
+      return;
+    }
+
+    // The same column selection and scope apply to public and private boards.
     const exportOptions = {
+      scope,
       fields: parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS),
     };
 

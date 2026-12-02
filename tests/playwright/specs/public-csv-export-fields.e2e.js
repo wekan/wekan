@@ -75,3 +75,23 @@ test('the public-board export menu applies its column checkboxes to CSV and TSV'
     expect(rows.slice(1).map(row => row[0]).sort()).toEqual(['Alpha Card', 'Beta Card', 'Gamma Card']);
   }
 });
+
+test('CSV exports only the selected list, swimlane or card', async ({ request, boardPage: page, board, user }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const url = `/api/boards/${board.boardId}/export/csv`;
+  const params = { authToken: user.token, fields: 'description' };
+  for (const [field, id] of Object.entries({ swimlaneId: card.swimlaneId, listId: card.listId, cardId: card._id })) {
+    const expected = db.find('cards', { boardId: board.boardId, [field === 'cardId' ? '_id' : field]: id });
+    const rows = await readRows(await request.get(url, { params: { ...params, [field]: id } }), ',');
+    expect(rows.slice(1).map(row => row[0]).sort()).toEqual(expected.map(row => row.title).sort());
+  }
+  expect((await request.get(url, { params: { ...params, listId: '' } })).status()).toBe(400);
+  const mismatchedRows = await readRows(await request.get(url, { params: { ...params, cardId: card._id, listId: 'other' } }), ',');
+  expect(mismatchedRows).toHaveLength(1);
+
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  const csv = page.locator('.js-pop-over a[href*="/export/csv?"]').first();
+  await expect(csv).toBeVisible();
+  expect(new URL(await csv.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+});

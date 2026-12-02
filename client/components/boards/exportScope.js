@@ -159,7 +159,7 @@ async function uploadZipImport(file, target) {
 // the other. One table, rendered by one template, is the answer to both.
 //
 // `scopes: ['board']` marks a format that only makes sense for a whole board -
-// the HTML archive, the dependency graph, the CSV columns, and the exports
+// the HTML archive, the dependency graph, and the exports
 // written for another tool unless it has a scoped export. Everything else is
 // offered wherever the popup is,
 // because `exportUrl` already carries the scope: a swimlane, a list and a card
@@ -203,7 +203,6 @@ const EXPORT_FORMAT_GROUPS = [
   {
     key: 'csv',
     heading: 'CSV',
-    scopes: BOARD_ONLY,
     entries: [
       { key: 'csv', icon: 'fa-upload', label: '(,)', path: 'export/csv', ext: 'csv', query: { delimiter: ',' } },
       { key: 'scsv', icon: 'fa-upload', label: '(;)', path: 'export/csv', ext: 'csv', query: { delimiter: ';' } },

@@ -886,7 +886,9 @@ export class Exporter {
     // neither the export switch nor the anonymization that build() applies.
     await assertExportEnabled('export:csv');
     const cardsRaw = require('/models/cards').default.rawCollection();
-    const cardSelector = { boardId: this._boardId, linkedId: { $in: ['', null] } };
+    const cardSelector = await this._scopedCardSelector(this._boardId);
+    if (this._scope.listId) cardSelector.listId = this._scope.listId;
+    if (this._scope.swimlaneId) cardSelector.swimlaneId = this._scope.swimlaneId;
 
     const board = await ReactiveCache.getBoard(this._boardId);
     const lookup = {

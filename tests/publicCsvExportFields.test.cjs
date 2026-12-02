@@ -11,9 +11,9 @@ const start = source.indexOf("  WebApp.handlers.get('/api/boards/:boardId/export
 const end = source.indexOf('\n  }));', start) + '\n  }));'.length;
 assert.ok(start >= 0 && end > start, 'CSV route exists');
 const fieldsSource = fs.readFileSync(path.join(__dirname, '../models/lib/exportFields.js'), 'utf8');
-const { parseExportFields, BOARD_EXPORT_FIELD_KEYS } = new Function(
+const { parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope } = new Function(
   fieldsSource.replace(/export \{[\s\S]*?\};/, '')
-    + '\nreturn { parseExportFields, BOARD_EXPORT_FIELD_KEYS };',
+    + '\nreturn { parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope };',
 )();
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -49,7 +49,8 @@ function fixture({ isPublic = true, missing = false, disabled = false, allowed =
         res.write('csv');
       }
     },
-    parseExportFields, BOARD_EXPORT_FIELD_KEYS,
+    parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope,
+    sendJsonResult(res, { code, data }) { res.writeHead(code); res.end(JSON.stringify(data)); },
     logExportDenied() {},
   });
   return {
@@ -76,7 +77,7 @@ for (const delimiter of [',', ';', '\t']) {
       assert.equal(res.status, 200);
       assert.deepEqual(f.exports, [{
         boardId: 'board', attachmentId: undefined,
-        options: { fields: ['description', 'dates'] }, delimiter, language: 'en',
+        options: { scope: {}, fields: ['description', 'dates'] }, delimiter, language: 'en',
       }]);
       assert.equal(res.headers['Content-Type'], delimiter === '\t' ? 'text/tsv' : 'text/csv; charset=utf-8');
       assert.equal(res.chunks.length, delimiter === '\t' ? 1 : 2, 'CSV retains its BOM');
@@ -98,5 +99,19 @@ for (const options of [{ missing: true }, { disabled: true }, { isPublic: false,
     const res = await f.get({ fields: 'description', authToken: 'token' });
     assert.equal(res.status, options.missing ? 404 : 403);
     assert.ok(f.exports.every(record => record.delimiter === undefined), 'no CSV was streamed');
+  });
+}
+
+for (const isPublic of [true, false]) {
+  test(`CSV forwards scope and refuses invalid scope (${isPublic ? 'public' : 'private'})`, async () => {
+    const f = fixture({ isPublic });
+    const params = { authToken: 'token' };
+    const scope = { swimlaneId: 'lane', listId: 'list', cardId: 'card' };
+    assert.equal((await f.get({ ...params, ...scope })).status, 200);
+    assert.deepEqual(f.exports[0].options.scope, scope);
+    for (const invalid of [{ cardId: '' }, { listId: ['list'] }, { checklistId: 'checklist' }]) {
+      assert.equal((await f.get({ ...params, ...invalid })).status, 400);
+    }
+    assert.equal(f.exports.length, 1);
   });
 }
