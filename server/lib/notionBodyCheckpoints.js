@@ -17,7 +17,10 @@ Meteor.startup(async () => {
 const lifetime = 60 * 60 * 1000;
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
-const maxBulkBytes = 64 * 1024 * 1024;
+// Bound both the stored snapshot and its expansion. Most Markdown compresses
+// much smaller than its decoded size.
+const maxBulkBytes = 256 * 1024 * 1024;
+const maxEncodedBytes = 64 * 1024 * 1024;
 const chunkSize = 8 * 1024 * 1024;
 
 export async function readNotionBodyCheckpoint(list, credential) {
@@ -48,7 +51,7 @@ export async function readNotionBulkCheckpoint(id) {
     if (pieces.length !== saved.parts || pieces.some((piece, index) => piece.part !== index)) return undefined;
     contents = pieces.map(piece => piece.contents).join('');
   }
-  if (!contents) return undefined;
+  if (!contents || contents.length > maxEncodedBytes) return undefined;
   return JSON.parse((await decompress(Buffer.from(contents, 'base64'), { maxOutputLength: maxBulkBytes })).toString());
 }
 
@@ -60,6 +63,7 @@ export async function writeNotionBulkCheckpoint(id, progress) {
   const bytes = Buffer.from(JSON.stringify(progress));
   if (bytes.length > maxBulkBytes) return false;
   const contents = (await compress(bytes)).toString('base64');
+  if (contents.length > maxEncodedBytes) return false;
   const expiresAt = new Date(Date.now() + lifetime);
   const previous = await NotionBodyCheckpoints.findOneAsync(id, { fields: { generation: 1 } });
   if (contents.length <= chunkSize) {

@@ -40,6 +40,23 @@ describe('Notion bulk checkpoint storage', function () {
     }
   });
 
+  it('resumes compressed Markdown snapshots larger than 64 MiB', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    this.timeout(15000);
+    const id = notionBulkCheckpointId(Random.id(), Random.id(), ['description'], Random.secret());
+    const body = 'Markdown paragraph. '.repeat(210000);
+    const progress = { cursor: 'next-page', document: {
+      pages: Array.from({ length: 17 }, (_, index) => ({ id: String(index), body })),
+    } };
+    try {
+      assert.ok(body.length * progress.document.pages.length > 64 * 1024 * 1024);
+      assert.equal(await writeNotionBulkCheckpoint(id, progress), true);
+      assert.deepEqual(await readNotionBulkCheckpoint(id), progress);
+    } finally {
+      await writeNotionBulkCheckpoint(id, null);
+    }
+  });
+
   it('splits a large page snapshot across MongoDB documents', async function () {
     if (!Meteor.isAppTest) this.skip();
     this.timeout(15000);

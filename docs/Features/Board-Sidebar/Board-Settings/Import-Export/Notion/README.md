@@ -54,8 +54,10 @@ To create several boards at once, select multiple data sources and click
 contents and reports any missing content through its import report. If a
 fetch pauses, that source stays available to retry. Repeat the import with the
 same source, token, and selected fields within one hour to continue from its
-server checkpoint. Each source checkpoint can hold up to 64 MiB before
-compression.
+server checkpoint. Each source checkpoint can hold up to 256 MiB of decoded
+data and 64 MiB after compression and storage encoding. If an incomplete
+source exceeds either limit, WeKan reports that it is too large to import
+and leaves it available for a smaller import.
 
 When importing into an existing board, choose **Notion (API)** in the
 destination's import menu. WeKan fetches up to eight batches at a time.

@@ -127,8 +127,8 @@ Meteor.methods({
               if (!complete) saved = await writeNotionBulkCheckpoint(checkpointId, checkpoint);
             },
           });
-          if (stalled || (!complete && saved)) {
-            result.push({ id, ok: false, error: 'history-request-retry' });
+          if (!complete) {
+            result.push({ id, ok: false, error: stalled || saved ? 'history-request-retry' : 'import-too-large' });
             continue;
           }
         } else {
