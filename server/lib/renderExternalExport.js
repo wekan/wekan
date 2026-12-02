@@ -503,7 +503,7 @@ async function streamExternalExport(res, boardId, format, fields, cardSelector) 
   if (!STREAMED[format] && !PAGED[format]) return false;
   const { externalExportPages, formatters } = require('/models/lib/externalExporters');
   const parts = STREAMED[format] ? STREAMED[format]() : { head: '', page: collected => formatters[format](collected), tail: '' };
-  const options = PAGED[format] ? { paged: true, ...PAGED[format] } : {};
+  const options = { ...(PAGED[format] ? { paged: true, ...PAGED[format] } : {}), cardSelector };
   res.writeHead(200, { 'Content-Type': `${TEXT_TYPES[format]}; charset=utf-8` });
   if (parts.head) res.write(parts.head);
   for await (const collected of externalExportPages(boardId, format, fields, 500, options)) {

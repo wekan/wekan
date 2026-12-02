@@ -56,3 +56,21 @@ test('external export rejects unsupported scopes and honors a supported card sco
     expect(await rejected.json()).toMatchObject({ error: 'Invalid export scope' });
   }
 });
+
+test('scoped Markdown downloads contain only the selected cards', async ({ request, boardPage: page, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const url = `/api/boards/${board.boardId}/export/markdown`;
+  for (const [field, id] of Object.entries({ swimlaneId: card.swimlaneId, listId: card.listId, cardId: card._id })) {
+    const response = await request.get(url, { params: { authToken: user.token, [field]: id } });
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/markdown');
+    const expected = db.find('cards', { boardId: board.boardId, [field === 'cardId' ? '_id' : field]: id });
+    const titles = (await response.text()).split('\n').filter(line => /^- \[.\] /.test(line)).map(line => line.slice(6));
+    expect(titles.sort()).toEqual(expected.map(row => row.title).sort());
+  }
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  const link = page.locator('.js-pop-over a[href*="/export/markdown?"]');
+  await expect(link).toBeVisible();
+  expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+});
