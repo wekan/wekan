@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.38 2026-12-02 WeKan ® release
 
 **Jira**, **OpenProject**, **Redmine**, **Asana**, **ClickUp**
 and **Linear** imports and List Sync carry more planning details, comments,
@@ -15,7 +15,7 @@ restore statuses, **Docker** checks application and database readiness, and
 **LDAP** supports ordered fallback servers. **Workload** uses each
 assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.38](CHANGELOG-big.md#v1338-2026-12-02-wekan--release)
 
 # v13.37 2026-11-30 WeKan ® release
 
@@ -57,14 +57,3 @@ Go**, so `docker exec -it wekan-ferretdb mongosh wekan` works again. The
 colours**.
 
 [All changes in v13.34](CHANGELOG-big.md#v1334-2026-11-26-wekan--release)
-
-# v13.33 2026-11-26 WeKan ® release
-
-The Docker entrypoint logs **no value read from the environment**
-(two GitHub CodeQL alerts). A **board export without archived items** moves a
-board to another WeKan without its archive, the **UCS App Center** publisher
-works with the distroless FerretDB image again, and **Walloon** is Walloon
-instead of French and invented words. Omi gets its Gitea orphan strings in every
-language, and the Azure Blob test no longer hangs.
-
-[All changes in v13.33](CHANGELOG-big.md#v1333-2026-11-26-wekan--release)
