@@ -112,6 +112,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/40c82a69902a0984c0b8281e82174ce46f0e948b">Sync deletions of comments sent to Planka</a>. Thanks to xet7.</summary>
+
+With Planka comment write-back enabled, deleting a previously sent WeKan
+comment also deletes the matching Planka comment if its text is unchanged.
+An independent Planka edit is preserved and reported as a conflict.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f605964731e1a5a13d5e1f2ff222b2726c3e5f3a">Sync edits to comments previously sent to Planka</a>. Thanks to xet7.</summary>
 
 WeKan sends edits to comments with a recorded Planka baseline. If the remote
