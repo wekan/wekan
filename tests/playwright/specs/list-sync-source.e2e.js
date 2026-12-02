@@ -986,9 +986,14 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
   plankaChecklistFixture = {
-    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
+    taskLists: [
+      { id: 'list-11', cardId: '90', name: 'Review', position: 1 },
+      { id: 'list-12', cardId: '90', name: 'Removed in Planka', position: 2 },
+      { id: 'list-13', cardId: '90', name: 'Empty in Planka', position: 3 },
+    ],
     tasks: [
       { id: 'task-22', taskListId: 'list-11', name: 'Check the pump', isCompleted: false, position: 1 },
+      { id: 'task-24', taskListId: 'list-12', name: 'Remove with list', isCompleted: false, position: 1 },
       { id: 'task-23', taskListId: 'list-11', name: 'Remove from source', isCompleted: false, position: 2 },
     ],
   };
@@ -1001,7 +1006,10 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     await expect(page.locator('[data-field="checklists"] .materialCheckBox')).toHaveClass(/is-checked/);
     await call(page, 'syncListNow', listId);
     const card = db.findOne('cards', { listId, syncExternalId: '90' });
-    const [checklist] = db.find('checklists', { cardId: card._id });
+    const checklist = db.findOne('checklists', { cardId: card._id, title: 'Review' });
+    const removedList = db.findOne('checklists', { cardId: card._id, title: 'Removed in Planka' });
+    const emptyList = db.findOne('checklists', { cardId: card._id, title: 'Empty in Planka' });
+    const removedChild = db.findOne('checklistItems', { checklistId: removedList._id });
     const item = db.findOne('checklistItems', { checklistId: checklist._id, title: 'Check the pump' });
     const removed = db.findOne('checklistItems', { checklistId: checklist._id, title: 'Remove from source' });
     expect(checklist.title).toBe('Review');
@@ -1010,18 +1018,28 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     plankaChecklistFixture.taskLists[0].name = 'Review renamed';
     plankaChecklistFixture.tasks[0] = { ...plankaChecklistFixture.tasks[0], name: 'Remote note', isCompleted: true };
     await call(page, 'syncListNow', listId);
-    expect(db.find('checklists', { cardId: card._id })).toMatchObject([{ _id: checklist._id, title: 'Review renamed' }]);
+    expect(db.findOne('checklists', { _id: checklist._id }).title).toBe('Review renamed');
     expect(db.findOne('checklistItems', { _id: item._id })).toMatchObject({ title: 'Local note', isFinished: true });
+    plankaChecklistFixture.taskLists = [];
     plankaChecklistFixture.tasks = [null];
     await call(page, 'syncListNow', listId);
     expect(db.findOne('checklistItems', { _id: removed._id })).toBeTruthy();
+    expect(db.findOne('checklists', { _id: removedList._id })).toBeTruthy();
+    plankaChecklistFixture.taskLists = [{ id: 'list-11', cardId: '90', name: 'Review renamed', position: 1 }];
     plankaChecklistFixture.tasks = [];
     await call(page, 'syncListNow', listId);
     expect(db.find('checklistItems', { checklistId: checklist._id })).toMatchObject([
       { _id: item._id, title: 'Local note', isFinished: true },
     ]);
+    expect(db.findOne('checklists', { _id: removedList._id })).toBeFalsy();
+    expect(db.findOne('checklists', { _id: emptyList._id })).toBeFalsy();
+    expect(db.findOne('checklistItems', { _id: removedChild._id })).toBeFalsy();
+    plankaChecklistFixture.taskLists = [];
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('checklists', { _id: checklist._id })).toBeTruthy();
     await page.goto(`/b/${board.boardId}/${board.slug}/${card._id}`);
     await expect(page.locator('.js-checklist-item').filter({ hasText: 'Local note' })).toBeVisible();
+    await expect(page.getByText('Removed in Planka', { exact: true })).toHaveCount(0);
   } finally {
     plankaChecklistFixture = null;
     db.deleteMany('listSyncCredentials', { listId });

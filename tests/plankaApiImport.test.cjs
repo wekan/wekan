@@ -391,6 +391,9 @@ async function main() {
     assert.equal(complete(v1Board()), false);
     board.included.tasks.push(null);
     assert.equal(complete(board), false);
+    assert.deepEqual(sync({ included: { taskLists: [], tasks: [] } }), []);
+    assert.equal(complete({ included: { taskLists: [], tasks: [] } }), true);
+    assert.equal(complete({ included: { tasks: [] } }), false);
   });
 
   await test('Planka checklist updates check the current board and skip a duplicated or relinked task', async () => {

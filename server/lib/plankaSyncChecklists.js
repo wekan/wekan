@@ -11,6 +11,18 @@ function checklistId(parts) {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
+const itemFields = ['title', 'isFinished', 'sort', 'dueAt', 'assigneeId', 'linkedCardId',
+  'plankaSyncTitle', 'plankaSyncFinished', 'plankaSyncSort'];
+const checklistFields = ['title', 'sort', 'dueAt', 'finishedAt', 'hideCheckedChecklistItems',
+  'hideAllChecklistItems', 'showChecklistAtMinicard', 'resetInterval', 'lastResetAt',
+  'plankaSyncTitle', 'plankaSyncSort'];
+
+function unchangedItem(item, sourceKey) {
+  return item.plankaSyncSourceKey === sourceKey &&
+    item.title === item.plankaSyncTitle && item.isFinished === item.plankaSyncFinished &&
+    item.sort === item.plankaSyncSort && !item.dueAt && !item.assigneeId && !item.linkedCardId;
+}
+
 async function mirrorRow(collection, identity, data, fields, assertCurrent) {
   const local = await collection.findOneAsync(identity);
   if (!local) {
@@ -38,7 +50,7 @@ async function mirrorRow(collection, identity, data, fields, assertCurrent) {
 }
 
 export async function syncPlankaChecklists({ card, scope, task, assertCurrent }) {
-  if (!task?.plankaChecklists?.length) return;
+  if (!task?.plankaChecklists) return;
   const assertCard = async () => {
     await assertCurrent();
     if (!await Cards.findOneAsync({
@@ -46,10 +58,15 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
     }, { fields: { _id: 1 } })) throw new Error('Card moved while synchronizing Planka checklists.');
   };
   const shared = { boardId: scope.boardId, cardId: card._id };
+  const visibleLists = [];
   for (const [sort, list] of task.plankaChecklists.entries()) {
     const id = checklistId(['planka-checklist', scope.syncSourceKey, card._id, list.externalId]);
+    visibleLists.push(id);
     await mirrorRow(Checklists, { _id: id, ...shared },
-      { title: list.title, plankaSyncTitle: list.title, sort },
+      { title: list.title, plankaSyncTitle: list.title, sort,
+        ...(list.externalId === 'legacy:tasks' ? {} : {
+          plankaSyncSourceKey: scope.syncSourceKey, plankaSyncSort: sort,
+        }) },
       [['title', 'plankaSyncTitle']], assertCard);
     const visibleItems = [];
     for (const [itemSort, item] of list.items.entries()) {
@@ -65,15 +82,39 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
       const owned = { ...shared, checklistId: id, plankaSyncSourceKey: scope.syncSourceKey };
       const missing = await ChecklistItems.find({ ...owned, _id: { $nin: visibleItems } }).fetchAsync();
       for (const item of missing) {
-        if (item.title !== item.plankaSyncTitle || item.isFinished !== item.plankaSyncFinished ||
-            item.sort !== item.plankaSyncSort || item.dueAt || item.assigneeId || item.linkedCardId) continue;
+        if (!unchangedItem(item, scope.syncSourceKey)) continue;
         await assertCard();
         await ChecklistItems.direct.removeAsync({
           ...owned, _id: item._id,
-          ...exactFieldSelector(item, ['title', 'isFinished', 'sort', 'dueAt', 'assigneeId', 'linkedCardId',
-            'plankaSyncTitle', 'plankaSyncFinished', 'plankaSyncSort']),
+          ...exactFieldSelector(item, itemFields),
         });
       }
+    }
+  }
+
+  if (!task.plankaChecklistsComplete) return;
+  const owned = { ...shared, plankaSyncSourceKey: scope.syncSourceKey };
+  const missing = await Checklists.find({ ...owned, _id: { $nin: visibleLists } }).fetchAsync();
+  for (const checklist of missing) {
+    if (checklist.title !== checklist.plankaSyncTitle || checklist.sort !== checklist.plankaSyncSort ||
+        checklist.dueAt || checklist.finishedAt || checklist.hideCheckedChecklistItems != null ||
+        checklist.hideAllChecklistItems != null || checklist.showChecklistAtMinicard != null ||
+        (checklist.resetInterval && checklist.resetInterval !== 'none') || checklist.lastResetAt) continue;
+    const children = { checklistId: checklist._id };
+    const items = await ChecklistItems.find(children).fetchAsync();
+    if (items.some(item => item.boardId !== shared.boardId || item.cardId !== shared.cardId ||
+        !unchangedItem(item, scope.syncSourceKey))) continue;
+    const parent = { ...owned, _id: checklist._id, ...exactFieldSelector(checklist, checklistFields) };
+    for (const item of items) {
+      await assertCard();
+      if (!await Checklists.findOneAsync(parent, { fields: { _id: 1 } })) break;
+      await ChecklistItems.direct.removeAsync({
+        ...owned, ...children, _id: item._id, ...exactFieldSelector(item, itemFields),
+      });
+    }
+    await assertCard();
+    if (!await ChecklistItems.findOneAsync(children, { fields: { _id: 1 } })) {
+      await Checklists.direct.removeAsync(parent);
     }
   }
 }
