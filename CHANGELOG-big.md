@@ -103,13 +103,25 @@ Which databases WeKan supports
 project and issue type, including due dates, labels, dependencies and subtasks
 where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
-use the same style in Legal Pages, board settings, and other forms.
+use the same style in Legal Pages, board settings, and other forms. **Planka**
+List Sync mirrors checklist edits and removes unchanged checklists deleted in
+Planka.
 
 This release updates the following dependencies:
 
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
 This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5c00556c53ca46d0ecde1b120379ccdd35d895a1">Reconcile checklists removed from Planka cards</a>. Thanks to xet7.</summary>
+
+When a complete Planka v2 response shows that a checklist is gone, List Sync
+removes its unchanged WeKan mirror and mirrored items. Lists with local edits
+or independently added items are preserved. Previously mirrored checklists
+gain deletion tracking the next time they are seen in Planka.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8d3f8b4a1e22dcc9a91724d9ec361836c9ab0564">Reconcile tasks removed from Planka checklists</a>. Thanks to xet7.</summary>

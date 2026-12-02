@@ -11,7 +11,9 @@ The export menu sends selected WeKan cards to a chosen **Jira**
 project and issue type, including due dates, labels, dependencies and subtasks
 where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
-use the same style in Legal Pages, board settings, and other forms.
+use the same style in Legal Pages, board settings, and other forms. **Planka**
+List Sync mirrors checklist edits and removes unchanged checklists deleted in
+Planka.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
