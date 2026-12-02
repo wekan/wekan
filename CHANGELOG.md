@@ -7,17 +7,12 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-A native **WeKan board import** keeps the required fields for
-moving cards into lists. The import checks also cover **Notion** and
-**Planka** synchronization metadata. New board labels save correctly,
-including names with multiple lines. OpenProject imports honor the
-People selection, and API exports can match assignees to users in the
-destination project. OpenProject API exports also preserve milestone dates
-when the destination type supports them. List Sync clears the old start date
-when an OpenProject work package becomes a milestone and can send compatible
-work package type changes back to OpenProject. Jira API exports preserve
-underlines, subscripts and superscripts. Jira Data Center List Sync retains
-panels and their code blocks when descriptions are edited.
+Native **WeKan board imports** preserve required list fields
+and handle **Notion** and **Planka** synchronization metadata. Multiline
+board labels save correctly. **OpenProject** transfers preserve assignees and
+milestone dates, and List Sync can write back compatible type changes.
+**Jira Data Center** retains panels in API export and List Sync, and Jira API
+exports preserve inline formatting.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
