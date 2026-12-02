@@ -220,6 +220,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraDataCenterDescription(coloredLinkMarkdown, coloredLinkWiki, jiraWikiToMarkdown), coloredLinkWiki);
   assert.throws(() => jiraCloudDescription(coloredLinkMarkdown.replace('red', '#ff0000'), null), /does not support/);
 
+  const coloredCodeWiki = 'Read {color:red}the {{--help}} flag{color}.';
+  const coloredCodeMarkdown = 'Read <span style="color:red">the `--help` flag</span>.';
+  assert.equal(jiraWikiToMarkdown(coloredCodeWiki), coloredCodeMarkdown);
+  assert.equal(jiraDataCenterDescription(coloredCodeMarkdown, coloredCodeWiki, jiraWikiToMarkdown), coloredCodeWiki);
+  assert.throws(() => jiraCloudDescription(coloredCodeMarkdown.replace('red', '#ff0000'), null), /does not support/);
+
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);
   assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);

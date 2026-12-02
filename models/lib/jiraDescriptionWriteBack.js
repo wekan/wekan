@@ -144,7 +144,8 @@ function inlineContent(tokens, wiki) {
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
-      if (token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
+      if (token.type === 'code_inline' && active.some(mark =>
+        mark.type !== 'link' && !(wiki && mark.type === 'textColor'))) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
       if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor', 'backgroundColor'].includes(mark.type))) unsupported();
