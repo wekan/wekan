@@ -203,6 +203,10 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         { type: 'hardBreak' },
         { type: 'hardBreak' },
         { type: 'text', text: 'Continued on a new line.' },
+      ] }, { type: 'heading', attrs: { level: 2 }, content: [
+        { type: 'text', text: 'Release notes' },
+        { type: 'hardBreak' },
+        { type: 'text', text: 'Build status' },
       ] }, { type: 'table', content: [
         { type: 'tableRow', content: [{ type: 'tableHeader', content: [
           { type: 'paragraph', content: [{ type: 'text', text: 'Steps' }] },
@@ -239,6 +243,9 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         const cell = cp.root.locator('td', { hasText: 'Build' });
         await expect(cell.locator('br')).toHaveCount(1);
         await expect(cell).toContainText('Verify');
+        const heading = cp.root.locator('h2', { hasText: 'Release notes' });
+        await expect(heading.locator('br')).toHaveCount(1);
+        await expect(heading).toContainText('Build status');
       }
       if (citation) {
         await expect(cp.root.locator('cite', { hasText: 'Project handbook' })).toBeVisible();

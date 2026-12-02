@@ -360,7 +360,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   const level = node.attrs?.level;
   if (node.type === 'heading' && Number.isInteger(level) && level >= 1 && level <= 6) {
-    const text = readText({ ...node, content }).replace(/[ \t]*\r?\n/g, ' ').trim();
+    const text = readText({ ...node, content }).replace(/ {2}\n/g, '<br>').replace(/[ \t]*\r?\n/g, ' ').trim();
     return { type: 'text', text: `\n${'#'.repeat(level)} ${text}\n\n` };
   }
   return { ...node, content };
