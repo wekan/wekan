@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3a325907a3ef069460a8583d3e29f07de1840179">Preserve inline code inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
+
+Jira Data Center export and write-back preserve inline code inside
+a description's text color macro.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/51882c280effe028ef40ba437eed3f4f064668a7">Preserve links inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 Jira Data Center export and write-back can keep supported links inside
