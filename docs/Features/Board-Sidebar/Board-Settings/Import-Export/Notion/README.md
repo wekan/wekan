@@ -61,6 +61,11 @@ there is no rich-text **Description** field. WeKan appends the page Markdown
 when available. A missing or unsupported formula result leaves a synced
 card description intact.
 
+In List Sync, select **Spent time (hours)** to read a number or a numeric
+formula named **Spent time (hours)** or **Time spent (hours)**. Values must
+be nonnegative. Use zero to reset spent time. An empty or invalid result
+leaves the card value intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
