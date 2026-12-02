@@ -540,9 +540,17 @@ function addStatus(rows, name, closed = CLOSED_LIST.test(name)) {
 // items, which have no card of their own, are on the last page, after the
 // other tasks, as in the whole project.
 export function formatTaiga(collected = {}, now = new Date()) {
-  const { board, lists, swimlanes, scrumSprints } = collected;
+  const { board, scoped } = collected;
   const paging = pagingOf(collected);
   const all = list(collected.page ? paging.all : paging.items);
+  const scopedRecords = (records, field) => {
+    if (!scoped) return list(records);
+    const ids = new Set(all.map(field));
+    return list(records).filter(record => ids.has(record?._id));
+  };
+  const lists = scopedRecords(collected.lists, item => item.listId);
+  const swimlanes = scopedRecords(collected.swimlanes, item => item.swimlaneId);
+  const scrumSprints = scopedRecords(collected.scrumSprints, item => item.scrum?.sprintId);
   const nowText = taigaDateTimeText(now);
   const byCard = new Map(all.map(item => [item.cardId, item]));
 

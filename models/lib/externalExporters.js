@@ -297,7 +297,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       ...(attachments.length ? { attachments: attachments.filter(att => att.meta && att.meta.cardId === c._id)
         .map(att => ({ id: att._id, name: att.name, size: att.size, type: att.type })) } : {}),
       listId: c.listId,
-      ...(format === 'kanboard' ? { swimlaneId: c.swimlaneId } : {}),
+      ...(['kanboard', 'taiga'].includes(format) ? { swimlaneId: c.swimlaneId } : {}),
       title: c.title,
       description: light ? '' : c.description || '',
       listTitle: listById[c.listId] || '',

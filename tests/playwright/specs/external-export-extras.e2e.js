@@ -54,7 +54,7 @@ test('external export rejects unsupported scopes and honors a supported card sco
     expect((await mismatched.json()).tasks).toEqual([]);
   }
   for (const [format, scope] of [
-    ['taiga', { cardId: card._id }],
+    ['trello', { cardId: card._id }],
     ['kanboard', { checklistId: card._id }],
     ['kanboard', { cardId: '' }],
   ]) {
@@ -213,4 +213,25 @@ test('scoped issue and Asana exports omit other cards and parent references', as
     await expect(link).toBeVisible();
     expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
   }
+});
+
+test('scoped Taiga exports limit project metadata and every card array', async ({ request, boardPage: page, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const list = db.findOne('lists', { _id: card.listId });
+  db.insertOne('lists', { _id: `${list._id}-taiga`, boardId: board.boardId, title: 'Unrelated Taiga status',
+    swimlaneId: card.swimlaneId, archived: false, sort: 100 });
+  const url = `/api/boards/${board.boardId}/export/taiga`;
+  const response = await request.get(url, { params: { authToken: user.token, cardId: card._id } });
+  expect(response.status()).toBe(200);
+  const project = await response.json();
+  expect(project.user_stories.map(item => item.subject)).toEqual(['Alpha Card']);
+  for (const type of ['epics', 'tasks', 'issues']) expect(project[type]).toEqual([]);
+  expect(project.us_statuses.map(status => status.name)).toEqual([list.title]);
+  const full = await request.get(url, { params: { authToken: user.token } });
+  expect((await full.json()).us_statuses.map(status => status.name)).toContain('Unrelated Taiga status');
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  const link = page.locator('.js-pop-over a[href*="/export/taiga?"]');
+  await expect(link).toBeVisible();
+  expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
 });

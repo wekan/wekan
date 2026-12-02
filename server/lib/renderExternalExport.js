@@ -172,7 +172,7 @@ const ARRAY_PLACE = '__wekan_paged_array__';
 // `paths` may be a function of the document around the arrays (Vikunja: three
 // arrays in each of its projects); `transform` makes the written document of
 // the formatter's (Vikunja's archive HTML).
-async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED[format].paths, transform = doc => doc) {
+async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED[format].paths, transform = doc => doc, cardSelector) {
   const { externalExportPages, formatters } = require('/models/lib/externalExporters');
   const { secureTransfer } = require('/server/lib/secureTransfer');
   const { containsFields } = require('/models/lib/adminOnlyCustomFields');
@@ -189,7 +189,7 @@ async function streamJsonArrays(res, boardId, format, fields, paths = JSON_PAGED
     if (!res.write(text)) await new Promise(resolve => res.once('drain', resolve));
   };
   const at = (doc, path) => path.reduce((node, key) => (node ? node[key] : undefined), doc) || [];
-  const pages = () => externalExportPages(boardId, format, fields, 500, { paged: true });
+  const pages = () => externalExportPages(boardId, format, fields, 500, { paged: true, cardSelector });
   // The document around the arrays, from the first page with no cards.
   let skeleton = null;
   for await (const collected of pages()) {
@@ -249,7 +249,7 @@ async function streamJsonExport(res, boardId, format, fields, cardSelector) {
   if (JSON_PAGED[format].paths) {
     // A formatter that writes its JSON as text (Super Productivity) is read as JSON.
     const transform = JSON_PAGED[format].text ? doc => JSON.parse(doc) : undefined;
-    return streamJsonArrays(res, boardId, format, fields, JSON_PAGED[format].paths, transform);
+    return streamJsonArrays(res, boardId, format, fields, JSON_PAGED[format].paths, transform, cardSelector);
   }
   const { path, nested, byList, text: asText } = JSON_PAGED[format];
   const formatted = collected => {
