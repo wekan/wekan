@@ -123,7 +123,9 @@ Completed import, export and sync changes are recorded in the
 - **Export to the service**: the OpenProject export menu creates work
   packages with their title, optional description, start and due dates,
   writable work estimates and progress, parent relationships, and supported
-  dependencies between selected cards.
+  dependencies between selected cards. The export can also match one card
+  assignee to an eligible destination user. Responsible and other person
+  fields remain open.
   The Jira export menu creates issues with a title, optional description,
   due dates, supported start dates, labels, matching priorities and versions, Jira component assignments,
   and mapped time estimates in the

@@ -10,7 +10,8 @@ make changes there.
 A native **WeKan board import** keeps the required fields for
 moving cards into lists. The import checks also cover **Notion** and
 **Planka** synchronization metadata. New board labels save correctly,
-including names with multiple lines.
+including names with multiple lines. OpenProject API exports can match a
+card assignee to a user in the destination project.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

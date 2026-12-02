@@ -102,7 +102,8 @@ Which databases WeKan supports
 **In short:** A native **WeKan board import** keeps the required fields for
 moving cards into lists. The import checks also cover **Notion** and
 **Planka** synchronization metadata. New board labels save correctly,
-including names with multiple lines.
+including names with multiple lines. OpenProject API exports can match a
+card assignee to a user in the destination project.
 
 This release fixes the following issues:
 
@@ -294,6 +295,15 @@ The export saves multiple mapped target versions when the destination's
 creation form confirms the full selection.
 
 </details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7269c2767f95e40364c137d6abf0d5afe7f2b26e">Export card assignees to OpenProject</a>. Thanks to xet7.</summary>
+
+With People selected, a card with one assignee can keep that assignment
+when exactly one eligible OpenProject user has the matching name.
+Export anonymization suppresses assignments.
+
+</details>
+
 
 # v13.39 2026-12-02 WeKan ® release
 
