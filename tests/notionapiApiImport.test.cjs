@@ -27,6 +27,11 @@ test('Notion searches data sources and queries all pages with the integration to
       assert.deepEqual(body.filter, { property: 'object', value: 'data_source' });
       return { results: [source], has_more: false };
     }
+    if (address.pathname === `/v1/pages/${card.id}/markdown`) {
+      assert.equal(method, 'GET');
+      assert.equal(address.searchParams.get('markdown_version'), 'v2');
+      return { object: 'page_markdown', id: card.id, markdown: '## Checklist\n- Read pressure', truncated: true, unknown_block_ids: [] };
+    }
     if (method === 'GET') return source;
     assert.equal(address.pathname, `/v1/data_sources/${id}/query`);
     assert.deepEqual(address.searchParams.getAll('filter_properties'), ['Name', 'Status', 'Description', 'Due', 'Tags']);
@@ -38,9 +43,10 @@ test('Notion searches data sources and queries all pages with the integration to
   const result = parseNotionApi(await fetch(credentials, id, request));
   assert.deepEqual(bodies, [{ result_type: 'page', page_size: 100 }, { result_type: 'page', page_size: 100, start_cursor: 'cursor-2' }]);
   assert.deepEqual(result.board, { name: 'Pumps' });
+  assert.deepEqual(result.unsupported, [{ path: '/pages/0/body', reason: 'Notion returned an incomplete page body.' }]);
   assert.deepEqual(result.columns, [{ title: 'Doing' }, { title: 'Done' }]);
   assert.deepEqual(result.tasks, [{
-    title: 'Inspect pump', description: 'Read gauge', ref: card.id, externalId: card.id, column_name: 'Doing',
+    title: 'Inspect pump', description: 'Read gauge\n\n## Checklist\n- Read pressure', ref: card.id, externalId: card.id, column_name: 'Doing',
     tags: ['Maintenance'], date_started: '2026-11-29T00:00:00.000Z', date_due: '2026-12-03T00:00:00.000Z',
   }]);
 });
@@ -67,7 +73,7 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
   const result = await fetch(credentials, id, async (url, { method }) => method === 'GET' ? source : {
     results: [{ ...card, properties: { ...card.properties, Due: { date: null } } }],
     has_more: false,
-  });
+  }, ['dates']);
   const { tasks } = parseNotionApi(result);
   assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']),
     [{ ...tasks[0], startDate: '', dueDate: '' }]);
@@ -97,4 +103,24 @@ test('Notion Sync keeps local labels, removes cleared remote labels, and ignores
   assert.deepEqual(planIssueLabels(local, await names([]), new Map(), true), {
     labelIds: ['local'], syncLabelIds: [],
   });
+});
+
+test('Notion import keeps card metadata when page-body access is denied or rate-limited', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const rows = [card, ...['e', 'f'].map(last => ({ ...card, id: card.id.slice(0, -1) + last }))];
+  const bodyCalls = [];
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: rows, has_more: false };
+    if (!url.includes('/markdown?')) return source;
+    bodyCalls.push(url);
+    throw Object.assign(new Error('Private error content'), { status: bodyCalls.length === 1 ? 403 : 429 });
+  };
+  const doc = await fetch(credentials, id, request, ['description']);
+  assert.deepEqual(doc.pages.map(page => page.bodyOmitted), ['permission', 'rate-limit', 'rate-limit']);
+  assert.equal(parseNotionApi(doc).tasks[0].description, 'Read gauge');
+  assert.doesNotMatch(JSON.stringify(doc), /Private error content/);
+  await fetch(credentials, id, request, ['dates']);
+  await fetchForSync(credentials, id, request);
+  assert.equal(bodyCalls.length, 2);
 });

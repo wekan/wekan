@@ -71,11 +71,50 @@ function pageDates(properties, dueKey, startKey) {
   return { start, due };
 }
 
-export function fetchForSync(credentials, id, request) {
-  return fetch(credentials, id, request, { completeLabelsOnly: true });
+const MAX_BODY_PAGES = 100;
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+async function readPageBodies(get, pages) {
+  let total = 0;
+  let nextRequestAt = 0;
+  for (const [index, page] of pages.entries()) {
+    if (index >= MAX_BODY_PAGES || total >= MAX_BODY_BYTES) {
+      page.bodyOmitted = 'limit';
+      continue;
+    }
+    const wait = nextRequestAt - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    nextRequestAt = Date.now() + 350;
+    let result;
+    try {
+      result = await get(`pages/${page.id}/markdown?markdown_version=v2`);
+    } catch (error) {
+      if (![403, 404, 429].includes(error.status)) throw error;
+      page.bodyOmitted = error.status === 429 ? 'rate-limit' : 'permission';
+      if (error.status !== 429) continue;
+      for (const pending of pages.slice(index + 1)) pending.bodyOmitted = 'rate-limit';
+      break;
+    }
+    if (result?.object !== 'page_markdown' || result.id !== page.id || typeof result.markdown !== 'string'
+      || typeof result.truncated !== 'boolean' || !Array.isArray(result.unknown_block_ids)) {
+      throw new Error('Invalid Notion page Markdown');
+    }
+    const bytes = Buffer.byteLength(result.markdown);
+    if (total + bytes > MAX_BODY_BYTES) {
+      page.bodyOmitted = 'limit';
+      continue;
+    }
+    total += bytes;
+    page.body = result.markdown;
+    if (result.truncated || result.unknown_block_ids.length) page.bodyOmitted = 'incomplete';
+  }
 }
 
-export async function fetch(credentials, id, request, { completeLabelsOnly = false } = {}) {
+export function fetchForSync(credentials, id, request) {
+  return fetch(credentials, id, request, undefined, { completeLabelsOnly: true });
+}
+
+export async function fetch(credentials, id, request, fields, { completeLabelsOnly = false } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -120,6 +159,9 @@ export async function fetch(credentials, id, request, { completeLabelsOnly = fal
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });
+  }
+  if (!completeLabelsOnly && (!fields?.length || fields.includes('description'))) {
+    await readPageBodies(get, normalized);
   }
   return {
     source: {

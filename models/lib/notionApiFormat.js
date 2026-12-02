@@ -9,15 +9,25 @@ export function parseNotionApi(document) {
     throw new Error('Invalid Notion data source');
   }
   const columns = new Set(document.source.statuses || []);
-  const tasks = document.pages.map(page => {
+  const unsupported = [];
+  const omittedBodies = {
+    limit: 'Notion page body exceeded the import limit.',
+    permission: 'The Notion connection could not read this page body.',
+    'rate-limit': 'Notion rate-limited the page body request.',
+    incomplete: 'Notion returned an incomplete page body.',
+  };
+  const tasks = document.pages.map((page, index) => {
     if (!isNotionId(page?.id) || typeof page.title !== 'string') throw new Error('Invalid Notion page');
     const column = page.status || 'To do';
     columns.add(column);
+    if (Object.hasOwn(omittedBodies, page.bodyOmitted)) {
+      unsupported.push({ path: `/pages/${index}/body`, reason: omittedBodies[page.bodyOmitted] });
+    }
     return {
       ref: page.id,
       externalId: page.id,
       title: page.title || 'Untitled',
-      description: page.description || '',
+      description: [page.description, page.body].filter(value => typeof value === 'string' && value.trim()).join('\n\n'),
       column_name: column,
       ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
       ...(page.created ? { date_creation: page.created } : {}),
@@ -25,7 +35,7 @@ export function parseNotionApi(document) {
       ...(page.due ? { date_due: page.due } : {}),
     };
   });
-  return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks };
+  return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks, unsupported };
 }
 
 export function addNotionSyncDates(document, tasks, fields = []) {
