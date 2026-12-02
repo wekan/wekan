@@ -42,7 +42,8 @@ test('label names preserve multiple lines when saved and reopened', async ({ boa
   await expect(input).toHaveCSS('resize', 'both');
   await pop.locator('.js-palette-color').first().click();
   await pop.locator('button.primary, button[type=submit]').first().click();
-  await expect.poll(() => db.findOne('boards', { _id: board.boardId }).labels.some(l => l.name === 'First line\nSecond line')).toBe(true);
+  await expect.poll(() => db.findOne('boards', { _id: board.boardId })?.labels ?? [])
+    .toContainEqual(expect.objectContaining({ name: 'First line\nSecond line' }));
   // Create goes back to the Labels popup and the card stays open, so clicking
   // its minicard again would close it. Close the popup and reopen the editor.
   await expect(pop.locator('li.js-card-label-item').filter({ hasText: 'First line' })).toHaveCount(1);

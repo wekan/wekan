@@ -3022,6 +3022,7 @@ Boards.helpers({
   },
 
   async addLabel(name, color, dueAt, { jiraComponent, jiraComponentUserIds } = {}) {
+    if (Meteor.isClient) return Meteor.callAsync('boards.addLabel', this._id, name, color, dueAt);
     const trimmedName = typeof name === 'string' ? name.trim() : name;
     if (!this.getLabel(trimmedName, color)) {
       const _id = Random.id(6);

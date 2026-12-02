@@ -219,7 +219,7 @@ Template.cardLabelsPopup.events({
 
 Template.createLabelPopup.events({
   // Create the new label
-  'submit .create-label'(event, templateInstance) {
+  async 'submit .create-label'(event, templateInstance) {
     event.preventDefault();
     const board = getCardLabelBoard(templateInstance.data);
     if (!board) {
@@ -245,7 +245,7 @@ Template.createLabelPopup.events({
     }
     color = color || getFallbackLabelColor();
     const dueAt = readLabelDueAt(templateInstance);
-    board.addLabel(name, color, dueAt);
+    await board.addLabel(name, color, dueAt);
     Popup.back();
   },
 });

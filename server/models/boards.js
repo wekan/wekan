@@ -138,6 +138,17 @@ const foreachRemovedMember = (doc, modifier, callback) => {
 };
 
 Meteor.methods({
+  async 'boards.addLabel'(boardId, name, color, dueAt) {
+    check(boardId, String);
+    check(name, String);
+    check(color, String);
+    check(dueAt, Match.Maybe(Date));
+    await Authentication.checkBoardAdmin(this.userId, boardId);
+    const board = await Boards.findOneAsync(boardId);
+    if (!board) throw new Meteor.Error('not-found');
+    return board.addLabel(name, color, dueAt);
+  },
+
   // #6947: Board Settings / Date's due date colours, a board admin's. A
   // threshold null goes back to the default; anything but 0 to a year of
   // hours is refused.
