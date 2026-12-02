@@ -102,8 +102,8 @@ Completed import, export and sync changes are recorded in the
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. One capability catalog
   should drive the available operations and directions. The remaining file
-  operations beyond the shared scoped JSON, ZIP, CSV and TSV file options
-  still need to use that catalog.
+  operations beyond the shared scoped JSON, ZIP, CSV, TSV and Markdown file
+  options still need to use that catalog.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
