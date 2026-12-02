@@ -72,6 +72,25 @@ match is saved.
 Up to 50 profiles can exist. Their order on the page is the order they are tried in
 (below).
 
+### Set a template for new boards
+
+Enter the ID of an existing board or template board in the profile's optional
+**Board ID** field and save. Leave the field empty to disable it. The template
+applies to regular boards created by users assigned to that profile, whether
+they use the browser or `POST /api/boards`. It takes priority over a personal
+default during ordinary browser creation. Users can still select a template
+explicitly from the browser's template picker.
+
+The new board starts with the template's active swimlanes and lists, labels,
+custom field definitions, and card, view and list-width settings. It has its
+own owner and visibility, and starts without the source board's cards or member
+list. Choose a source whose list and swimlane names, labels and field definitions
+are suitable for everyone assigned to the profile, even when the source is private.
+
+Imports use the template for defaults. WeKan imports keep explicit settings
+and existing structure from the file. Other importers keep their imported lists,
+swimlanes, labels and custom fields.
+
 ### Change or remove a profile
 
 Edit any field and press **Save**. **Remove profile** takes a profile off the page;
@@ -134,8 +153,8 @@ profile.
 ## How it works in WeKan
 
 - Stored on the settings document as `featureProfiles`:
-  `[{ _id, name, hidden: [featureKey], teamIds, orgIds }]`, published to every
-  client (it holds no secret: names, feature keys and team/organization ids).
+  `[{ _id, name, hidden: [featureKey], teamIds, orgIds, boardTemplateId? }]`. The public settings
+  projection excludes the source board ID.
 - A direct assignment is `featureProfileId` on the user, published only to that
   user. Clients may write only `username` and `profile.*` of their own user
   document, so a user cannot set or clear it.
@@ -160,8 +179,8 @@ So:
 
 - **Nobody without a profile is affected.** Adding the first profile changes
   nothing for anyone until it is assigned to somebody.
-- **It only hides.** No card, board or setting is deleted or changed. Removing the
-  profile shows everything exactly as it was.
+- **Visibility changes keep existing data.** Removing the profile makes its
+  hidden features available again, subject to the instance settings.
 - **It is not access control.** A profile never grants or takes away a permission:
   a hidden feature's data is still the user's, and other rights - board roles, list
   role exceptions, Admin Panel access - are unchanged. Use board roles for who may

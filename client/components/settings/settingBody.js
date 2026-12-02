@@ -611,6 +611,7 @@ function readFeatureProfiles(instance) {
     return {
       _id: row.dataset.profileId || undefined,
       name: $row.find('.js-feature-profile-name').val() || '',
+      boardTemplateId: $row.find('.js-feature-profile-board-template').val() || '',
       hidden: $row.find('.js-feature-profile-hide').toArray()
         .filter(a => $(a).find('.materialCheckBox').hasClass('is-checked')).map(a => a.dataset.feature),
       usernames: $row.find('.js-feature-profile-users').val() || '',
@@ -832,7 +833,8 @@ Template.tableVisibilityModeSettings.events({
       const unknown = [...result.unknown.usernames, ...result.unknown.teams, ...result.unknown.orgs];
       status.text(unknown.length ? `${TAPi18n.__('feature-profile-unknown')} ${unknown.join(', ')}` : TAPi18n.__('feature-saved'));
     } catch (error) {
-      status.text(error.reason || error.error || error.message);
+      status.text(['board-not-found', 'invalid-board-template'].includes(error.error)
+        ? TAPi18n.__('board-not-found') : error.reason || error.error || error.message);
     }
   },
 

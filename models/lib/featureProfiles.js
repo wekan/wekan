@@ -53,7 +53,9 @@ function cleanProfiles(input, featureKeys, newId) {
     const hidden = Array.isArray(raw.hidden) ? raw.hidden : [];
     const unknown = hidden.filter(key => !featureKeys.includes(key));
     if (unknown.length) return { error: 'unknown-feature', keys: unknown };
-    profiles.push({ _id: id, name, hidden: featureKeys.filter(key => hidden.includes(key)),
+    const boardTemplateId = typeof raw.boardTemplateId === 'string' ? raw.boardTemplateId.trim() : '';
+    if (boardTemplateId && !ID_RE.test(boardTemplateId)) return { error: 'invalid-board-template' };
+    profiles.push({ _id: id, name, ...(boardTemplateId ? { boardTemplateId } : {}), hidden: featureKeys.filter(key => hidden.includes(key)),
       teamIds: ids(raw.teamIds, MAX_GROUPS), orgIds: ids(raw.orgIds, MAX_GROUPS) });
   }
   return { profiles };

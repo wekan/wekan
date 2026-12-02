@@ -74,7 +74,8 @@ test('only a site admin saves profiles, and a user cannot change their own', () 
   // The client may write only username and profile.*: featureProfileId is neither.
   assert.match(read('server/permissions/users.js'), /isUserUpdateAllowed\(fields\)/);
   assert.match(read('server/publications/users.js'), /featureProfileId: 1,/);
-  assert.match(read('server/publications/settings.js'), /featureProfiles: 1,/);
+  assert.match(read('server/publications/settings.js'), /'featureProfiles\.hidden': 1,/);
+  assert.doesNotMatch(read('server/publications/settings.js'), /boardTemplateId/);
 });
 
 test('the page edits the profiles and the member menu tells the user', () => {
@@ -87,4 +88,12 @@ test('the page edits the profiles and the member menu tells the user', () => {
   assert.match(read('client/lib/instanceFeatures.js'), /'featureProfileId', 'teams', 'orgs'/);
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   assert.match(en['feature-profile-notice'], /__name__[\s\S]*__count__/);
+});
+
+test('a profile stores an optional, literal source board ID', () => {
+  const clean = boardTemplateId => P.cleanProfiles([{ name: 'Starter', boardTemplateId }], [], () => 'profile1');
+  assert.equal(clean(' 123-abc ').profiles[0].boardTemplateId, '123-abc');
+  assert.equal(clean('').profiles[0].boardTemplateId, undefined);
+  assert.equal(clean('some.url').error, 'invalid-board-template');
+  assert.match(read('client/components/settings/settingBody.jade'), /js-feature-profile-board-template/);
 });

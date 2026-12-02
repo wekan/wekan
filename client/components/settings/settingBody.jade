@@ -465,6 +465,10 @@ template(name='tableVisibilityModeSettings')
             .form-group
               label {{_ 'feature-profile-name'}}
               input.wekan-form-control.js-feature-profile-name(type="text" value=profile.name maxlength="100" aria-label="{{_ 'feature-profile-name'}}")
+            .form-group
+              label
+                | {{_ 'set-default-board-template'}} — {{_ 'board-id'}} ({{_ 'optional'}})
+                input.wekan-form-control.js-feature-profile-board-template(type="text" value=profile.boardTemplateId maxlength="64")
             .title {{_ 'feature-profile-hides'}}
             each row in profile.rows
               a.flex.js-toggle-feature.js-feature-profile-hide(data-feature=row.key)

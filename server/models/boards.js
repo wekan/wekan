@@ -188,6 +188,7 @@ Meteor.methods({
         type: Match.Maybe(String),
         migrationVersion: Match.Maybe(Number),
         swimlanes: Match.Maybe(Array),
+        personalTemplateSort: Match.Optional(Number),
       }),
     );
 
@@ -198,6 +199,7 @@ Meteor.methods({
       type = 'board',
       migrationVersion = 1,
       swimlanes = [],
+      personalTemplateSort,
     } = payload;
 
     for (const swimlane of swimlanes) {
@@ -218,6 +220,20 @@ Meteor.methods({
     // shared with every other path that creates a board (CreateBleed,
     // server/lib/boardCreationGuard.js).
     await assertMayCreateBoard(this.userId, { source: 'createBoardWithInitialSwimlanes', type });
+
+    const { featureProfileBoardTemplate, initializeFeatureProfileBoardTemplate } = require('/server/lib/featureProfileBoardTemplate');
+    const template = type === 'board' ? await featureProfileBoardTemplate(this.userId) : null;
+    if (!template && type === 'board' && Number.isFinite(personalTemplateSort)) {
+      const user = await Users.findOneAsync(this.userId, { fields: { 'profile.defaultBoardTemplateBoardId': 1 } });
+      const personal = user?.profile?.defaultBoardTemplateBoardId;
+      if (personal) {
+        try {
+          return await Meteor.callAsync('copyBoard', personal, { sort: personalTemplateSort, title, type: 'board' });
+        } catch (error) {
+          if (!['not-found', 'not-authorized'].includes(error.error)) throw error;
+        }
+      }
+    }
 
     // Apply the instance visibility policy on this server-side insert too.
     // Collection allow/deny does not run for insertAsync inside a method.
@@ -272,7 +288,8 @@ Meteor.methods({
       profilePointerSet['profile.templatesBoardId'] = boardId;
     }
 
-    for (const swimlane of swimlanes) {
+    const templateLaneId = template && await initializeFeatureProfileBoardTemplate(boardId, template);
+    for (const swimlane of templateLaneId ? [] : swimlanes) {
       const swimlaneId = await Swimlanes.insertAsync({
         title: swimlane.title,
         boardId,
@@ -1139,6 +1156,8 @@ WebApp.handlers.post('/api/boards', async function(req, res) {
     const allowPrivateOnly =
       (await TableVisibilityModeSettings.findOneAsync('tableVisibilityMode-allowPrivateOnly'))?.booleanValue;
     const permission = allowPrivateOnly ? 'private' : (req.body.permission || 'private');
+    const { featureProfileBoardTemplate, initializeFeatureProfileBoardTemplate } = require('/server/lib/featureProfileBoardTemplate');
+    const template = await featureProfileBoardTemplate(req.userId);
     const id = await Boards.insertAsync({
       title: req.body.title,
       members: [
@@ -1158,7 +1177,8 @@ WebApp.handlers.post('/api/boards', async function(req, res) {
       color: req.body.color || 'belize',
       migrationVersion: 1,
     });
-    const swimlaneId = await Swimlanes.insertAsync({
+    const templateLaneId = template && await initializeFeatureProfileBoardTemplate(id, template);
+    const swimlaneId = templateLaneId || await Swimlanes.insertAsync({
       title: getTranslatedString('default', 'Default'),
       boardId: id,
     });

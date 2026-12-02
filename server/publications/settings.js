@@ -79,7 +79,11 @@ const SETTING_FIELDS = {
   // organization ids they apply to. Every client needs them to hide what its
   // user's profile hides; they hold no secret. A user's own assignment is on
   // their own document (user-admin), never here.
-  featureProfiles: 1,
+  'featureProfiles._id': 1,
+  'featureProfiles.name': 1,
+  'featureProfiles.hidden': 1,
+  'featureProfiles.teamIds': 1,
+  'featureProfiles.orgIds': 1,
   // Which group kinds a template board may be shared with
   // (models/lib/sharedTemplatesScopes.js): every user's Templates view needs
   // it; no secret.

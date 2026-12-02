@@ -114,7 +114,7 @@ Meteor.methods({
     const teamName = new Map(teams.map(t => [t._id, t.teamDisplayName]));
     const orgName = new Map(orgs.map(o => [o._id, o.orgDisplayName]));
     return profiles.map(p => ({
-      _id: p._id, name: p.name, hidden: p.hidden || [],
+      _id: p._id, name: p.name, boardTemplateId: p.boardTemplateId || '', hidden: p.hidden || [],
       teams: (p.teamIds || []).map(id => teamName.get(id)).filter(Boolean),
       orgs: (p.orgIds || []).map(id => orgName.get(id)).filter(Boolean),
       usernames: users.filter(u => u.featureProfileId === p._id).map(u => u.username).filter(Boolean),
@@ -127,7 +127,7 @@ Meteor.methods({
   async saveFeatureProfiles(input) {
     await requireSiteAdmin();
     check(input, [Match.ObjectIncluding({ name: String, hidden: [String],
-      teams: Match.Optional(String), orgs: Match.Optional(String), usernames: Match.Optional(String) })]);
+      boardTemplateId: Match.Optional(String), teams: Match.Optional(String), orgs: Match.Optional(String), usernames: Match.Optional(String) })]);
     const Org = require('/models/org').default;
     const Team = require('/models/team').default;
     const { Random } = require('meteor/random');
@@ -142,13 +142,21 @@ Meteor.methods({
     };
     const prepared = [];
     for (const row of input) {
-      prepared.push({ _id: row._id, name: row.name, hidden: row.hidden,
+      prepared.push({ _id: row._id, name: row.name, hidden: row.hidden, boardTemplateId: row.boardTemplateId,
         teamIds: await resolve(parseNames(row.teams), Team, 'teamDisplayName', unknown.teams),
         orgIds: await resolve(parseNames(row.orgs), Org, 'orgDisplayName', unknown.orgs),
         usernames: parseNames(row.usernames) });
     }
     const cleaned = cleanProfiles(prepared, FEATURE_KEYS, () => Random.id());
     if (cleaned.error) throw new Meteor.Error(cleaned.error, cleaned.keys ? cleaned.keys.join(', ') : cleaned.name);
+    const { boardTemplateSelector } = require('/server/lib/featureProfileBoardTemplate');
+    const Boards = require('/models/boards').default;
+    const templateIds = [...new Set(cleaned.profiles.map(p => p.boardTemplateId).filter(Boolean))];
+    for (const id of templateIds) {
+      if (!await Boards.findOneAsync(boardTemplateSelector(id), { fields: { _id: 1 } })) {
+        throw new Meteor.Error('board-not-found', undefined, id);
+      }
+    }
     // Users: who is in which profile now. Everybody else loses a direct one.
     const assigned = new Map();
     cleaned.profiles.forEach((profile, i) => { for (const name of prepared[i].usernames) assigned.set(name, profile._id); });

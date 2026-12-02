@@ -80,3 +80,80 @@ test.describe('Feature profiles', () => {
     }
   });
 });
+
+test('#6982: profile board template applies to browser, REST and imports', async ({ page, request, adminUser, user, user2 }) => {
+  const saved = setting();
+  const source = db.seedBoard({ ownerId: adminUser.id, cardTitlesPerList: [['Source card']] });
+  const created = [source.boardId];
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const labels = [{ _id: 'sourceLabel', name: 'Review', color: 'green' }];
+  db.updateOne('boards', { _id: source.boardId }, { $set: { labels, autoWidth: true, defaultListWidth: 350 } });
+  db.insertOne('customFields', { _id: db.uid('field'), boardIds: [source.boardId], name: 'Order', type: 'text', settings: {} });
+  try {
+    db.updateOne('settings', { _id: saved._id }, { $set: { featureProfiles: [] } });
+    await loginWithToken(page, adminUser.id, adminUser.token);
+    await navigateInApp(page, '/admin/settings/feature-profiles');
+    await waitForMeteor(page);
+    await page.locator('.js-feature-profile-add').click();
+    await page.locator('.js-feature-profile-name').fill('Starter');
+    await page.locator('.js-feature-profile-users').fill(user.username);
+    await page.locator('.js-feature-profile-board-template').fill('missingBoard');
+    await page.locator('.js-feature-profiles-save').click();
+    await expect(page.locator('.js-feature-profiles-status')).toContainText('Board not found');
+    expect(setting().featureProfiles).toEqual([]);
+    await page.locator('.js-feature-profile-board-template').fill(source.boardId);
+    await page.locator('.js-feature-profiles-save').click();
+    await expect.poll(() => setting().featureProfiles[0]?.boardTemplateId).toBe(source.boardId);
+    await expect.poll(() => db.findOne('users', { _id: user.id }).featureProfileId).toBeTruthy();
+
+    await loginWithToken(page, user.id, user.token);
+    await navigateInApp(page, '/');
+    const title = 'Profile browser board ' + db.uid('');
+    await page.locator('.js-create-board').first().click();
+    const createPopup = page.locator('.js-pop-over');
+    await createPopup.locator('.js-new-board-title').fill(title);
+    await createPopup.locator('input[type="submit"]').click();
+    let browserId;
+    await expect.poll(() => {
+      browserId = db.findOne('boards', { title })?._id;
+      return browserId && db.countDocuments('lists', { boardId: browserId });
+    }).toBe(3);
+    created.push(browserId);
+    const rest = await request.post('/api/boards', { headers: auth, data: { title: 'From REST' } });
+    expect(rest.status()).toBe(200);
+    const { _id: restId, defaultSwimlaneId } = await rest.json();
+    created.push(restId);
+    expect(db.findOne('swimlanes', { _id: defaultSwimlaneId }).boardId).toBe(restId);
+
+    db.updateOne('boards', { _id: source.boardId }, { $set: { type: 'template-board' } });
+    const imported = await request.post('/api/boards/import', {
+      headers: auth, data: { board: { title: 'From import', defaultListWidth: 420, lists: [], cards: [], activities: [] } },
+    });
+    expect(imported.status(), await imported.text()).toBe(200);
+    const { _id: importId } = await imported.json();
+    created.push(importId);
+    expect(db.findOne('boards', { _id: importId }).defaultListWidth).toBe(420);
+
+    for (const id of [browserId, restId, importId]) {
+      const board = db.findOne('boards', { _id: id });
+      expect(board).toMatchObject({ autoWidth: true, permission: 'private' });
+      expect(board.members.map(member => member.userId)).toEqual([user.id]);
+      expect(board.labels).toEqual([{ _id: expect.any(String), name: 'Review', color: 'green' }]);
+      expect(board.labels[0]._id).not.toBe(labels[0]._id);
+      expect(db.find('lists', { boardId: id }).map(list => list.title).sort()).toEqual(['List A', 'List B', 'List C']);
+      expect(db.find('customFields', { boardIds: id }).map(field => field.name)).toEqual(['Order']);
+      expect(db.countDocuments('cards', { boardId: id })).toBe(0);
+    }
+    const unassigned = await request.post('/api/boards', {
+      headers: { Authorization: 'Bearer ' + user2.token }, data: { title: 'No profile' },
+    });
+    expect(unassigned.status()).toBe(200);
+    const { _id: blankId } = await unassigned.json();
+    created.push(blankId);
+    expect(db.countDocuments('lists', { boardId: blankId })).toBe(0);
+    expect(db.findOne('boards', { _id: blankId }).autoWidth).not.toBe(true);
+  } finally {
+    restore(saved);
+    db.cleanup({ boardIds: created });
+  }
+});

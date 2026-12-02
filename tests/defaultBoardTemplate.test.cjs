@@ -89,33 +89,14 @@ test('board creation reuses the EXACT copyBoard call the manual template picker 
   );
   assert.match(manualCall, /Meteor\.call\(\s*\n\s*'copyBoard',\s*\n\s*element\.linkedId,/);
 
-  // The automatic path (createBoardSubmit's blank-board branch) calls the
-  // SAME method the same way: 'copyBoard' with a board id and { type: 'board',
-  // title } - not a second, hand-rolled copy of board.copy()/board-copying
-  // logic.
-  const autoSection = boardHeaderJs.slice(
-    boardHeaderJs.indexOf('defaultTemplateBoardId'),
-    boardHeaderJs.indexOf('defaultTemplateBoardId') + 900,
-  );
-  assert.match(autoSection, /Meteor\.call\(\s*\n\s*'copyBoard',\s*\n\s*defaultTemplateBoardId,/);
-  assert.match(autoSection, /type: 'board',\s*\n\s*title,/);
-  assert.doesNotMatch(boardHeaderJs, /async copy\(/, 'boardHeader.js must not reimplement board.copy() itself');
+  assert.match(serverBoards, /Meteor\.callAsync\('copyBoard', personal, \{ sort: personalTemplateSort, title, type: 'board' }\)/);
+  assert.doesNotMatch(boardHeaderJs, /async copy\(/);
 });
 
-test('the default is read from the profile field cached by the toggle, needing no extra subscription', () => {
-  assert.match(
-    boardHeaderJs,
-    /currentUser\s*\n?\s*&&\s*currentUser\.profile\s*\n?\s*&&\s*currentUser\.profile\.defaultBoardTemplateBoardId/,
-  );
-});
-
-test('a user with no default set gets the UNCHANGED blank-board path', () => {
-  const section = boardHeaderJs.slice(
-    boardHeaderJs.indexOf('const visibility = tpl.visibility.get();'),
-    boardHeaderJs.indexOf("FlowRouter.go('board', { id: tpl.boardId.get(), slug });", boardHeaderJs.lastIndexOf('const visibility = tpl.visibility.get();')),
-  );
-  assert.match(section, /if \(!tpl\.boardId\.get\(\)\) \{/, 'blank-board creation only runs when copyBoard did not already set the id');
-  assert.match(section, /createBoardWithInitialSwimlanes/, 'the ORIGINAL blank-board method is still called, unchanged');
+test('the server prefers the feature-profile template and still supports the personal default', () => {
+  assert.match(serverBoards, /if \(!template && type === 'board' && Number\.isFinite\(personalTemplateSort\)\)/);
+  assert.match(serverBoards, /user\?\.profile\?\.defaultBoardTemplateBoardId/);
+  assert.match(boardHeaderJs, /createBoardWithInitialSwimlanes[\s\S]+personalTemplateSort:/);
 });
 
 test('the "Template" picker offers a per-row star to mark/unmark the default, without applying it', () => {

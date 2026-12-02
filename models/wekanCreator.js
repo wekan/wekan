@@ -807,6 +807,7 @@ export class WekanCreator {
   async createSwimlanes(wekanSwimlanes, boardId) {
     // If no swimlanes provided, create a default so cards still render
     if (!wekanSwimlanes || wekanSwimlanes.length === 0) {
+      if (this._defaultSwimlaneId) return;
       const swimlaneToCreate = {
         archived: false,
         boardId,
@@ -1202,6 +1203,7 @@ export class WekanCreator {
       { method: 'createPlaceholderUsers' },
       { method: 'parseActivities' },
       { method: 'createBoardAndLabels', createsBoard: true },
+      { method: 'applyFeatureProfileTemplate' },
       { method: 'createLists', source: 'lists' },
       { method: 'createSwimlanes', source: 'swimlanes' },
       // Board Settings name lists, so they come once the lists exist.
@@ -1229,6 +1231,13 @@ export class WekanCreator {
     if (!Meteor.isServer || !this.losses.length) return;
     await recordImportLosses({ source: 'wekan', unsupported: this.losses, boardId,
       boardTitle: board.title || undefined, userId: Meteor.userId() });
+  }
+
+  async applyFeatureProfileTemplate(board, boardId) {
+    if (!this.featureProfileBoardTemplate || wekanBoardType(board.type)) return;
+    const { applyFeatureProfileBoardTemplate } = require('/server/lib/featureProfileBoardTemplate');
+    const laneId = await applyFeatureProfileBoardTemplate(boardId, this.featureProfileBoardTemplate, board);
+    if (laneId) this._defaultSwimlaneId = laneId;
   }
 
   // Board Settings (models/lib/wekanBoardFields.js): one update, and when the

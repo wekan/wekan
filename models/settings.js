@@ -300,7 +300,7 @@ Settings.attachSchema(
       blackbox: true,
     },
     // #6837: feature profiles - [{ _id, name, hidden: [featureKey], teamIds,
-    // orgIds }], written only by saveFeatureProfiles (models/lib/featureProfiles.js).
+    // orgIds, boardTemplateId? }], written only by saveFeatureProfiles.
     featureProfiles: {
       type: Array,
       optional: true,

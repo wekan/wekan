@@ -445,7 +445,7 @@ test('old closed runs are removed; open ones are kept', async () => {
 test('every board import and copy runs under a run record, and the deadline stops its writer', () => {
   const imp = read('models/import.js');
   const importBoard = imp.slice(imp.indexOf('async importBoard('), imp.indexOf('async importScoped('));
-  assert.match(importBoard, /trackImport\(\{ userId: this\.userId, source: importSource, creator,\s+execute: \(\) => creator\.create\(importedBoard, replaceId\) \}\)/);
+  assert.match(importBoard, /trackImport\(\{ userId: this\.userId, source: importSource, creator,\s+execute: \(\) => createWithProfile\(creator, importedBoard, replaceId\) \}\)/);
   assert.match(importBoard, /withDeadline\(\s+tracked\.promise,/);
   assert.match(importBoard, /\(\) => \{ tracked\.abort\(\); return new Meteor\.Error\('import-timeout'/);
   const clone = imp.slice(imp.indexOf('async cloneBoard('));
@@ -455,7 +455,7 @@ test('every board import and copy runs under a run record, and the deadline stop
   const files = require('node:child_process').execFileSync('git', ['grep', '-l', '-E', 'new [A-Za-z]+Creator\\(',
     '--', 'server', 'models'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
   const offenders = [];
-  let tracked = 0;
+  let tracked = 1; // importBoard's shared profile-aware wrapper is checked above.
   for (const file of files) {
     if (file.includes('/tests/') || /Creator\.js$/.test(file)) continue;
     const lines = read(file).split('\n');
