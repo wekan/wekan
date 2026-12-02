@@ -245,8 +245,9 @@ string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
 line breaks write back as Jira wiki forced line breaks. On Data Center,
 quotes can also contain headings, horizontal rules and basic tables.
 Both formats support basic tables with a header row and one paragraph per
-cell. Cloud also supports ordered lists that start above one. Sync reports a write-back error when conversion would
-lose formatting from an existing Jira description or a WeKan edit.
+cell. Cloud also supports ordered lists that start above one and list items that
+begin with a fenced code block. Sync reports a write-back error when conversion
+would lose formatting from an existing Jira description or a WeKan edit.
 
 For Jira Software and Business projects, select **Comments** to mirror
 unrestricted issue comments. Edits replace the corresponding card comment,

@@ -9,6 +9,12 @@ const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
 
+function supportedListItem(blocks, wiki = false) {
+  const first = blocks?.[0]?.type;
+  return Array.isArray(blocks) && (first === 'paragraph' || (!wiki && first === 'codeBlock')) &&
+    blocks.every(block => listItemBlocks.includes(block?.type));
+}
+
 function unsupported() {
   throw new Error('Jira description write-back does not support this formatting.');
 }
@@ -63,8 +69,7 @@ function assertEditableBlock(block) {
         (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 1))) unsupported();
     for (const item of block.content) {
       if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
-          item.content?.[0]?.type !== 'paragraph' || !Array.isArray(item.content) ||
-          item.content.slice(1).some(child => !listItemBlocks.includes(child?.type))) unsupported();
+          !supportedListItem(item.content)) unsupported();
       for (const child of item.content) assertEditableBlock(child);
     }
   } else {
@@ -199,8 +204,7 @@ function markdownToAdf(markdown, { wiki = false } = {}) {
         while (tokens[index]?.type === 'list_item_open') {
           index++;
           const children = readBlocks('list_item_close');
-          if (children[0]?.type !== 'paragraph' ||
-              children.slice(1).some(child => !listItemBlocks.includes(child.type))) unsupported();
+          if (!supportedListItem(children, wiki)) unsupported();
           items.push({ type: 'listItem', content: children });
         }
         if (tokens[index++]?.type !== close) unsupported();

@@ -105,6 +105,14 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(outgoing.content[3].attrs.language, 'js');
   assertEquivalentDescription(cloudEdit, jiraTextToMarkdown(outgoing, adfPlainText));
   assert.equal(jiraCloudDescription('', outgoing), null);
+  const codeFirst = '- ~~~js\n  const ready = true;\n  ~~~\n- Check the result';
+  const codeList = jiraCloudDescription(codeFirst, null);
+  assert.deepEqual(codeList.content[0].content[0].content, [
+    { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;\n' }] },
+  ]);
+  assertEquivalentDescription(codeFirst, jiraTextToMarkdown(codeList, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(codeFirst, codeList), codeList);
+  assert.throws(() => jiraDataCenterDescription(codeFirst, null, jiraWikiToMarkdown), /does not support/);
   const titledLink = '[Runbook](https://example.test/guide "Review &quot;today&quot; &amp; deploy")';
   const titledAdf = jiraCloudDescription(titledLink, null);
   const mark = titledAdf.content[0].content[0].marks[0];
