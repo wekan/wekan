@@ -861,7 +861,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { description: '{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}' } : {}),
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority:High', 'version:Next', 'component:Backend'], components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }], timetracking: { originalEstimate: '90m' } } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }], timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

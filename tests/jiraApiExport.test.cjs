@@ -307,7 +307,7 @@ test('exports a priority label only as a uniquely allowed Jira priority ID', asy
         { fieldId: 'priority', allowedValues: options, operations }, { fieldId: 'labels' },
       ] };
       assert.deepEqual(request.body.fields.priority, expected);
-      assert.deepEqual(request.body.fields.labels, labels);
+      assert.deepEqual(request.body.fields.labels, expected ? undefined : labels);
       return { key: 'PROJ-9', id: '10003' };
     });
   }
@@ -326,6 +326,7 @@ test('exports fix and affected versions to the selected Jira issue type without 
     ] };
     assert.deepEqual(request.body.fields.fixVersions, [{ id: '2' }]);
     assert.deepEqual(request.body.fields.versions, [{ id: '1' }]);
+    assert.deepEqual(request.body.fields.labels, ['version:Old', 'affects:Ambiguous']);
     return { key: 'PROJ-9', id: '10003' };
   });
 });
@@ -344,7 +345,7 @@ test('exports explicitly tagged Jira components without treating ordinary labels
       { fieldId: 'labels' },
     ] };
     assert.deepEqual(request.body.fields.components, [{ id: '2' }, { id: '3' }]);
-    assert.deepEqual(request.body.fields.labels, labels);
+    assert.deepEqual(request.body.fields.labels, ['component:Ambiguous', 'Security']);
     return { key: 'PROJ-9', id: '10003' };
   });
 });

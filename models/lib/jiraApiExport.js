@@ -8,6 +8,10 @@ import { planImportedLinks } from './importedTaskPlan.js';
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
 const optionFields = new Set(['priority', ...Object.keys(optionLabels)]);
 
+function validLabel(name) {
+  return typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name);
+}
+
 function matchingOptionIds(options, name) {
   return [...new Set((options || []).filter(option => typeof option?.id === 'string' &&
     /^[1-9]\d{0,15}$/.test(option.id) && option.archived !== true && typeof option.name === 'string' &&
@@ -184,22 +188,17 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       requested.add('timetracking');
     }
     const names = [...new Set(labelNames || [])];
-    const priorities = names.filter(name => typeof name === 'string' && /^priority:\S/i.test(name))
-      .map(name => name.slice('priority:'.length).trim().toLowerCase());
-    const priority = priorities.length === 1 ? priorities[0] : undefined;
-    if (priority) requested.add('priority');
     const selectedOptions = {};
-    for (const [field, prefix] of Object.entries(optionLabels)) {
-      selectedOptions[field] = names.filter(name => typeof name === 'string' && name.toLowerCase().startsWith(prefix))
-        .map(name => name.slice(prefix.length).trim().toLowerCase()).filter(Boolean);
-      if (selectedOptions[field].length) requested.add(field);
+    for (const [field, prefix] of Object.entries({ priority: 'priority:', ...optionLabels })) {
+      const entries = names.filter(label => typeof label === 'string' && label.toLowerCase().startsWith(prefix))
+        .map(label => ({ label, name: label.slice(prefix.length).trim().toLowerCase() })).filter(entry => entry.name);
+      if (entries.length && (field !== 'priority' || entries.length === 1)) {
+        selectedOptions[field] = entries;
+        requested.add(field);
+      }
     }
-    const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
-    if (labels.length) {
-      fields.labels = labels;
-      requested.add('labels');
-    }
-    return { cardId, fields, typeId, startDate, priority, selectedOptions, skippedEstimates, invalidLabels: names.length - labels.length };
+    if (names.some(validLabel)) requested.add('labels');
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names };
   });
 
   if (parentOf.size) {
@@ -225,7 +224,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, priority, selectedOptions, skippedEstimates, invalidLabels } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -233,20 +232,23 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (startDate && startField) fields[startField] = startDate;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
-    const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
-    if (unavailableLabels) delete fields.labels;
-    if (priority) {
-      const matches = matchingOptionIds(available.get('priority'), priority);
-      if (matches.length === 1) fields.priority = { id: matches[0] };
-    }
-    for (const [field, values] of Object.entries(selectedOptions)) {
+    const mappedLabels = new Set();
+    for (const [field, entries] of Object.entries(selectedOptions)) {
       const ids = new Set();
-      for (const name of values) {
+      for (const { label, name } of entries) {
         const matches = matchingOptionIds(available.get(field), name);
-        if (matches.length === 1) ids.add(matches[0]);
+        if (matches.length !== 1) continue;
+        ids.add(matches[0]);
+        mappedLabels.add(label);
       }
-      if (ids.size) fields[field] = [...ids].map(id => ({ id }));
+      if (ids.size) {
+        const values = [...ids].map(id => ({ id }));
+        fields[field] = field === 'priority' ? values[0] : values;
+      }
     }
+    const remainingLabels = names.filter(label => !mappedLabels.has(label));
+    const validLabels = remainingLabels.filter(validLabel);
+    if (validLabels.length && available.has('labels')) fields.labels = validLabels;
     const unavailableEstimates = available.has('timetracking') ? 0 : Object.keys(fields.timetracking || {}).length;
     if (unavailableEstimates) delete fields.timetracking;
     let result;
@@ -267,7 +269,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     keysByIndex.set(index, key);
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;
-    skippedLabels += invalidLabels + unavailableLabels;
+    skippedLabels += remainingLabels.length - (fields.labels?.length || 0);
     skippedTimeEstimates += skippedEstimates + unavailableEstimates;
   }
   const dependencies = await exportIssueLinks(client, base, cards, created);
