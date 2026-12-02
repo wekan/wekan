@@ -78,6 +78,7 @@ export const Authentication = {
     const { memberReadsWholeBoard } = require('/models/lib/boardReadAccess');
     const normalAccess = board.members.some(e => memberReadsWholeBoard(e, userId));
     await Authentication.checkAdminOrCondition(userId, normalAccess);
+    return board;
   },
 
   // Helper function. Will throw an error if the user does not have the

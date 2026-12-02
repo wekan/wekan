@@ -61,3 +61,11 @@ test('the generated OpenAPI path documents the exact 404 response body', () => {
 });
 
 console.log(`\n${passed} tests passed`);
+
+test('board member directory documents only its public fields and access failures', () => {
+  const definition = openapi.split('  /api/boards/{board}/members:\n')[1].split('\n  /api/')[0];
+  const properties = definition.split('              properties:\n')[1].split("        '401':")[0];
+  const names = [...properties.matchAll(/^ {16}(\w+):$/gm)].map(match => match[1]);
+  assert.deepEqual(names, ['userId', 'username', 'fullname', 'initials', 'isActive', 'role']);
+  for (const code of [401, 403, 404]) assert.ok(definition.includes("'" + code + "':"));
+});

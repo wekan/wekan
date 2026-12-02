@@ -1,7 +1,7 @@
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { DDP } from 'meteor/ddp';
-import { check } from 'meteor/check';
+import { check, Match } from 'meteor/check';
 import { Random } from 'meteor/random';
 import { Authentication } from '/server/authentication';
 import { sendJsonResult } from '/server/apiMiddleware';
@@ -1081,6 +1081,49 @@ WebApp.handlers.get('/api/boards/:boardId', async function(req, res) {
     sendJsonResult(res, {
       code: 200,
       data: board,
+    });
+  } catch (error) {
+    sendJsonResult(res, publicErrorData(error));
+  }
+});
+
+/**
+ * @operation get_board_members
+ * @tag Boards
+ * @summary Get the names and roles of a board's members
+ * @description Uses the same access check as GET /api/boards/{boardId}.
+ * The response contains no email addresses. Inactive memberships have no role.
+ * A missing account or profile field is represented by null.
+ * @param {string} boardId the board ID
+ * @response 200 [{userId: string, username: string, fullname: string, initials: string, isActive: boolean, role: string}] Board member directory
+ * @response 401 Authentication required
+ * @response 403 Board access is forbidden
+ * @response 404 Board not found
+ */
+WebApp.handlers.get('/api/boards/:boardId/members', async function(req, res) {
+  try {
+    const board = await Authentication.checkBoardAccess(req.userId, req.params.boardId);
+    const members = board.members || [];
+    const users = await ReactiveCache.getUsers(
+      { _id: { $in: members.map(member => member.userId) } },
+      { fields: { username: 1, 'profile.fullname': 1, 'profile.initials': 1 } },
+    );
+    const usersById = new Map(users.map(user => [user._id, user]));
+    const { memberRoleOf } = require('/models/lib/boardRoleCapabilities');
+    res.setHeader('Cache-Control', 'private, no-store');
+    sendJsonResult(res, {
+      code: 200,
+      data: members.map(member => {
+        const user = usersById.get(member.userId);
+        return {
+          userId: member.userId,
+          username: user?.username ?? null,
+          fullname: user?.profile?.fullname ?? null,
+          initials: user?.profile?.initials ?? null,
+          isActive: member.isActive === true,
+          role: memberRoleOf(member),
+        };
+      }),
     });
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));

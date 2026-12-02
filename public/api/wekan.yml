@@ -3732,6 +3732,57 @@ paths:
         '200':
           description: |-
             200 response
+  /api/boards/{board}/members:
+    get:
+      operationId: get_board_members
+      summary: Get the names and roles of a board's members
+      description: |
+        Uses the same access check as GET /api/boards/{board}.
+        Inactive memberships have no role. Missing account and profile fields
+        are null. Email addresses are excluded.
+      tags:
+        - Boards
+      parameters:
+        - name: board
+          in: path
+          description: The board ID
+          type: string
+          required: true
+      produces:
+        - application/json
+      security:
+        - UserSecurity: []
+      responses:
+        '200':
+          description: Board member directory
+          schema:
+            type: array
+            items:
+              type: object
+              required: [userId, username, fullname, initials, isActive, role]
+              properties:
+                userId:
+                  type: string
+                username:
+                  type: string
+                  x-nullable: true
+                fullname:
+                  type: string
+                  x-nullable: true
+                initials:
+                  type: string
+                  x-nullable: true
+                isActive:
+                  type: boolean
+                role:
+                  type: string
+                  x-nullable: true
+        '401':
+          description: Authentication required
+        '403':
+          description: Board access is forbidden
+        '404':
+          description: Board not found
   /api/boards/{board}/members/{member}:
     post:
       operationId: post_board_member
