@@ -693,6 +693,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: {
+            targetVersions: { writable: true, _links: { allowedValues: [{ title: 'Next', href: '/api/v3/versions/4' }] } },
             type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } },
             priority: { writable: JSON.parse(body)._links?.type?.href === '/api/v3/types/3', _links: { allowedValues: [{ title: 'High', href: '/api/v3/priorities/4' }] } },
             estimatedTime: { writable: true }, storyPoints: { writable: true }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
@@ -708,6 +709,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [
+      { _id: 'version-label', name: 'version:Next', color: 'green' },
+    ] } });
     const estimated = db.uid('estimate');
     const progress = db.uid('progress');
     const points = db.uid('points');
@@ -723,7 +727,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['version-label'], customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -741,6 +745,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
     const workFields = page.locator('.js-export-field-toggle[data-field="custom-fields"]');
     if (await workFields.getAttribute('aria-checked') !== 'true') await workFields.click();
+    const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
+    if (await labels.getAttribute('aria-checked') !== 'true') await labels.click();
     await page.getByText('OpenProject API', { exact: true }).click();
     const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
     await form.locator('[name="url"]').fill(url);
@@ -765,7 +771,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09', _links: { type: { href: '/api/v3/types/3' } } } },
       { path: '/api/v3/projects/7/work_packages', method: 'POST', body: {
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
-        estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false, _links: { type: { href: '/api/v3/types/3' }, priority: { href: '/api/v3/priorities/4' } }, ...(scope === 'card' ? { percentageDone: 40 } : {}),
+        estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false, _links: { type: { href: '/api/v3/types/3' }, targetVersions: [{ href: '/api/v3/versions/4' }], priority: { href: '/api/v3/priorities/4' } }, ...(scope === 'card' ? { percentageDone: 40 } : {}),
       } },
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },

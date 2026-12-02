@@ -240,3 +240,24 @@ test('uses the matched work package type to resolve the rest of the create schem
   ]);
   assert.deepEqual(result, { created: [{ cardId: 'bug', id: 1 }], remaining: 0 });
 });
+
+test('exports mapped target and observed versions with the destination link shape', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportVersionValues } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = openProjectExportVersionValues(['version:Next', 'observed-in:Last', 'unrelated', 'version:Next']);
+  assert.deepEqual(workFields, { targetVersions: ['Next'], observedInVersions: ['Last'] });
+  const property = (title, id) => ({ writable: true, _links: { allowedValues: [{ title, href: '/api/v3/versions/' + id }] } });
+  for (const target of ['version', 'targetVersions']) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        [target]: property('Next', 4), observedInVersions: property('Last', 8),
+      } } };
+      const next = { href: '/api/v3/versions/4' };
+      assert.deepEqual(body._links, { [target]: target === 'version' ? next : [next],
+        observedInVersions: [{ href: '/api/v3/versions/8' }] });
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.equal(result.skippedWorkFields, undefined);
+  }
+});

@@ -5,6 +5,7 @@ import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
 
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
+import openProjectVersions from './openProjectVersions.js';
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = openProjectDurations;
 
@@ -41,9 +42,27 @@ export function openProjectExportWorkValues(card, mappings) {
   return values;
 }
 
+export function openProjectExportVersionValues(labelNames) {
+  const values = {};
+  for (const [field, prefix] of [
+    ['targetVersions', 'version:'],
+    ['observedInVersions', openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX],
+  ]) {
+    const names = [...new Set((labelNames || []).filter(name => typeof name === 'string' && name.startsWith(prefix))
+      .map(name => name.slice(prefix.length).trim()).filter(Boolean))];
+    if (names.length) values[field] = names;
+  }
+  return values;
+}
+
 function exportWorkPayload(values = {}, { startDate, dueDate }) {
   const payload = {};
   let skipped = 0;
+  for (const field of ['targetVersions', 'observedInVersions']) {
+    if (!Array.isArray(values[field]) || !values[field].length) continue;
+    if (values[field].every(OPENPROJECT_TEXT_FIELDS.priority.valid)) payload[field] = values[field];
+    else skipped += 1;
+  }
   let automatic = false;
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
@@ -76,13 +95,8 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   return { payload, skipped, automatic };
 }
 
-function applyWorkField(body, field, value, property) {
-  if (property?.writable !== true) return false;
-  const path = linkedFields[field];
-  if (!path) {
-    body[field] = value;
-    return true;
-  }
+function allowedWorkLink(value, property, path) {
+  if (property?.writable !== true) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
   const candidates = [
@@ -91,8 +105,29 @@ function applyWorkField(body, field, value, property) {
   ];
   const matched = new Set(candidates.filter(link => link?.title === value &&
     typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
-  if (matched.size !== 1) return false;
-  (body._links ||= {})[field] = { href: matched.values().next().value };
+  return matched.size === 1 ? { href: matched.values().next().value } : undefined;
+}
+
+function applyWorkField(body, field, value, schema) {
+  if (field === 'targetVersions' || field === 'observedInVersions') {
+    // Older servers only expose the single version link. Current servers
+    // may also limit targetVersions to one while the feature is rolled out.
+    if (field === 'targetVersions' && value.length !== 1) return false;
+    const target = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
+    const links = value.map(name => allowedWorkLink(name, schema?.[target], /^\/api\/v3\/versions\/[1-9]\d*$/));
+    if (links.some(link => !link)) return false;
+    (body._links ||= {})[target] = target === 'version' ? links[0] : links;
+    return true;
+  }
+  if (schema?.[field]?.writable !== true) return false;
+  const path = linkedFields[field];
+  if (!path) {
+    body[field] = value;
+    return true;
+  }
+  const link = allowedWorkLink(value, schema[field], path);
+  if (!link) return false;
+  (body._links ||= {})[field] = link;
   return true;
 }
 
@@ -204,7 +239,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         form = await request(`${target}/form`, { method: 'POST', headers, body });
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? form._embedded?.schema?.type : null;
-          if (!applyWorkField(body, 'type', type, typeProperty)) skipped += 1;
+          if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
           else if (workKeys.length) {
             form = await request(`${target}/form`, { method: 'POST', headers, body });
           }
@@ -218,7 +253,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       const schema = form?._type === 'Form' ? form._embedded?.schema : null;
       for (const field of workKeys) {
-        if (!applyWorkField(body, field, otherWork[field], schema?.[field])) skipped += 1;
+        if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
       }
     }
     let result;

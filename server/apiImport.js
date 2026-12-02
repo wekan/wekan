@@ -15,7 +15,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportVersionValues } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
@@ -191,17 +191,24 @@ Meteor.methods({
     const includeDependencies = !fields?.length || fields.includes('dependencies');
     const workMappings = fields?.includes('custom-fields')
       ? openProjectExportWorkFields(await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: ['number', 'text', 'checkbox'] } })) : new Map();
+    const includeLabels = fields?.includes('labels');
+    const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
+    const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
-        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size ? { customFields: 1 } : {}) },
+        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size ? { customFields: 1 } : {}),
+        ...(includeLabels ? { labelIds: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
-      ...(workMappings.size ? { workFields: openProjectExportWorkValues(card, workMappings) } : {}),
+      ...(workMappings.size || includeLabels ? { workFields: {
+        ...openProjectExportWorkValues(card, workMappings),
+        ...openProjectExportVersionValues(card.labelIds?.map(id => labelsById.get(id))),
+      } } : {}),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
