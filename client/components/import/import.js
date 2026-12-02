@@ -316,6 +316,7 @@ Template.import.onCreated(function () {
     // Who the file's people become (models/lib/importMembersMode.js): the
     // page's choice, or placeholders when the import skips the people step.
     this.membersMode = chosenMembersMode(skipMapping);
+    this.trelloZipUploadId = null;
     // "Import many boards": files chosen there are imported, each as its own
     // board, instead of the single file or text above.
     const manyEl = this.find('.js-import-many-files');
@@ -341,7 +342,7 @@ Template.import.onCreated(function () {
     if (spec.package) {
       const zipEl = this.find('.js-import-zip-file');
       if (zipEl && zipEl.files && zipEl.files[0]) {
-        await this.importTrelloZip(zipEl.files[0]);
+        await this.importTrelloZip(zipEl.files[0], this.membersMode === 'map' && !skipMapping);
         return;
       }
     }
@@ -551,31 +552,40 @@ Template.import.onCreated(function () {
     this.manyResults.set(results);
   };
 
-  this.importTrelloZip = async (zipFile) => {
+  this.importTrelloZip = async (zipFile, previewPeople) => {
     this.setError('');
     const wsEl = this.find('.js-import-workspace-name');
-    const workspaceName = wsEl && wsEl.value ? wsEl.value.trim() : '';
+    this.workspaceName = wsEl && wsEl.value ? wsEl.value.trim() : '';
 
     this.zipImporting.set(true);
     let result;
     try {
-      result = await postTrelloImport(zipFile, 'application/zip', {
-        membersMode: this.membersMode === 'me' ? 'me' : 'placeholder',
-      });
+      result = await postTrelloImport(zipFile, 'application/zip', previewPeople
+        ? { previewPeople: '1' } : { membersMode: this.membersMode === 'me' ? 'me' : 'placeholder' });
     } catch (e) {
-      this.zipImporting.set(false);
       this.setError((e && e.message) || 'import-trello-failed');
       return;
+    } finally {
+      this.zipImporting.set(false);
     }
-    this.zipImporting.set(false);
+    if (previewPeople) {
+      this.trelloZipUploadId = result.uploadId;
+      this.membersToMap.set(trelloGetMembersToMap(result));
+      if (result.members.length) this.nextStep();
+      else await this.finishImport();
+      return;
+    }
+    this.completeTrelloZip(result);
+  };
 
+  this.completeTrelloZip = result => {
     const boardIds = result.boardIds || [];
     if (!boardIds.length) {
       this.setError('import-trello-failed');
       return;
     }
-    if (workspaceName) {
-      boardIds.forEach(boardId => assignBoardToNamedWorkspace(boardId, workspaceName));
+    if (this.workspaceName) {
+      boardIds.forEach(boardId => assignBoardToNamedWorkspace(boardId, this.workspaceName));
     }
     Session.set('fromBoard', null);
     if (boardIds.length === 1) {
@@ -607,6 +617,25 @@ Template.import.onCreated(function () {
     // navigating away — that forces an empty re-render mid-teardown and can
     // throw "Can't select in removed DomRange". We navigate away, which
     // destroys the import templates.
+    if (this.trelloZipUploadId) {
+      if (this.zipImporting.get()) return;
+      this.zipImporting.set(true);
+      try {
+        const result = await postTrelloImport(
+          JSON.stringify({ uploadId: this.trelloZipUploadId, membersMapping: mappingById }),
+          'application/json', { commitZip: '1' },
+        );
+        this.completeTrelloZip(result);
+      } catch (e) {
+        this._currentStepIndex.set(0);
+        this.setError((e && e.message) || 'import-trello-failed');
+      } finally {
+        this.trelloZipUploadId = null;
+        this.zipImporting.set(false);
+      }
+      return;
+    }
+
     if (this.importSource === 'trello') {
       let result;
       try {

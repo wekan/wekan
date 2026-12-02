@@ -174,7 +174,7 @@ async function importSingleBoard(payload, userId) {
 }
 
 // Read and import every board in the zip file, returning { boardIds, errors }.
-async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEFAULT_TOTAL_UNCOMPRESSED) {
+async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEFAULT_TOTAL_UNCOMPRESSED, { preview, membersMapping } = {}) {
   const MAX_TOTAL_UNCOMPRESSED = maxUncompressed;
   const unzipper = require('unzipper');
   const zip = await unzipper.Open.file(zipPath);
@@ -230,6 +230,22 @@ async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEF
     boards.push(secureTransfer(data, { direction: 'import', source: 'import:trello-zip', userId }));
   }
 
+  if (!boards.length) throw new Error('import-trello-zip-no-boards');
+  if (preview) {
+    const people = new Map();
+    for (const board of boards) {
+      for (const member of Array.isArray(board.members) ? board.members : []) {
+        if (typeof member?.id !== 'string' || !member.id || people.has(member.id)) continue;
+        people.set(member.id, {
+          id: member.id,
+          username: typeof member.username === 'string' ? member.username : '',
+          fullName: typeof member.fullName === 'string' ? member.fullName : '',
+        });
+      }
+    }
+    return { members: [...people.values()] };
+  }
+
   // Match each board's attachments from its board-name subfolder. Each is
   // pointed at its zip entry, which TrelloCreator streams into storage through
   // the same per-file and total bounds the JSON files were read with.
@@ -275,15 +291,13 @@ async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEF
     }
   }
 
-  if (!boards.length) throw new Error('import-trello-zip-no-boards');
-
   // Create each board with the uploader as the current user so ownership,
   // activities and attachment writes are attributed correctly.
   const boardIds = [];
   const errors = [];
   for (const board of boards) {
     try {
-      const creator = new TrelloCreator({ membersMode });
+      const creator = new TrelloCreator({ membersMode, ...(membersMapping ? { membersMapping } : {}) });
       creator.attachmentStream = att => {
         const cand = att && att.zipEntryKey && entryByKey.get(att.zipEntryKey);
         return cand ? boundedZipEntryStream(cand.entry, MAX_FILE_BYTES, inflated) : null;
@@ -299,6 +313,34 @@ async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEF
     }
   }
   return { boardIds, errors };
+}
+
+const ZIP_PREVIEW_SOURCE = 'trello-zip-preview';
+const committingPreviews = new Set();
+
+async function trelloZipLimits(file) {
+  const Settings = require('/models/settings').default;
+  const { importLimitBytes, roomFor } = require('/server/lib/importDiskSpace');
+  const limit = importLimitBytes(await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } }));
+  if (!file) return limit;
+  const room = await roomFor(require('path').dirname(file));
+  return limit || (Number.isFinite(room) ? room : DEFAULT_TOTAL_UNCOMPRESSED);
+}
+
+async function commitZipPreview(payload, userId) {
+  const { takeUpload, removeUpload } = require('/server/lib/importUpload');
+  const uploadId = payload?.uploadId;
+  const upload = takeUpload(uploadId, userId, ZIP_PREVIEW_SOURCE);
+  if (!upload || committingPreviews.has(uploadId)) throw new Error('import-upload-failed');
+  committingPreviews.add(uploadId);
+  try {
+    return await importZipFile(upload.file, userId, 'map', await trelloZipLimits(upload.file), {
+      membersMapping: payload.membersMapping,
+    });
+  } finally {
+    await removeUpload(uploadId);
+    committingPreviews.delete(uploadId);
+  }
 }
 
 Meteor.startup(() => {
@@ -337,7 +379,8 @@ Meteor.startup(() => {
     if (contentType.includes('application/json')) {
       try {
         const payload = req.body || {};
-        const result = await importSingleBoard(payload, userId);
+        const result = req.query?.commitZip === '1'
+          ? await commitZipPreview(payload, userId) : await importSingleBoard(payload, userId);
         sendJson(200, result);
       } catch (e) {
         sendJson(400, { error: (e && e.message) || 'import-trello-failed' });
@@ -348,14 +391,14 @@ Meteor.startup(() => {
     // A .zip package: the body-parser does not touch application/zip, so the
     // raw stream is intact. It is written to a temporary file as it arrives,
     // under the same compressed-upload cap, and opened from there.
-    const Settings = require('/models/settings').default;
     const { receiveUpload, removeUpload } = require('/server/lib/importUpload');
-    const { importLimitBytes, roomFor } = require('/server/lib/importDiskSpace');
-    const limit = importLimitBytes(await Settings.findOneAsync({}, { fields: { importMaxMegabytes: 1 } }));
-    const membersMode = (req.query && req.query.membersMode) || '';
+    const limit = await trelloZipLimits();
+    const membersMode = req.query?.membersMode || '';
+    const preview = req.query?.previewPeople === '1';
+    let retained = false;
     let upload;
     try {
-      upload = await receiveUpload(req, { userId, source: 'trello', limit });
+      upload = await receiveUpload(req, { userId, source: preview ? ZIP_PREVIEW_SOURCE : 'trello', limit });
     } catch (e) {
       const code = e && e.code;
       sendJson(code === 'import-too-large' ? 413 : code === 'import-disk-full' ? 507 : 400,
@@ -363,14 +406,13 @@ Meteor.startup(() => {
       return;
     }
     try {
-      const room = await roomFor(require('path').dirname(upload.file));
-      const inflate = limit || (Number.isFinite(room) ? room : DEFAULT_TOTAL_UNCOMPRESSED);
-      const result = await importZipFile(upload.file, userId, membersMode, inflate);
-      sendJson(200, result);
+      const result = await importZipFile(upload.file, userId, membersMode, await trelloZipLimits(upload.file), { preview });
+      sendJson(200, preview ? { ...result, uploadId: upload.uploadId } : result);
+      retained = preview;
     } catch (e) {
       sendJson(400, { error: (e && e.message) || 'import-trello-zip-failed' });
     } finally {
-      await removeUpload(upload.uploadId);
+      if (!retained) await removeUpload(upload.uploadId);
     }
   });
 });

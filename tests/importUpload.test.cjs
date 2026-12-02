@@ -162,9 +162,12 @@ test('WeKan\'s own .zip and Trello\'s package use the same upload, limit and dis
   assert.match(zip, /message === 'import-disk-full' \? 507/);
   assert.doesNotMatch(zip, /5 \* 1024 \* 1024 \* 1024/, 'no fixed 5 GB cap: the limit, else the free space');
   const trello = read('server/routes/importTrelloZip.js');
-  assert.match(trello, /receiveUpload\(req, \{ userId, source: 'trello', limit \}\)/);
-  assert.match(trello, /importZipFile\(upload\.file, userId, membersMode, inflate\)/);
+  assert.match(trello, /receiveUpload\(req, \{ userId, source: preview \? ZIP_PREVIEW_SOURCE : 'trello', limit \}\)/);
+  assert.match(trello, /importZipFile\(upload\.file, userId, membersMode, await trelloZipLimits\(upload\.file\), \{ preview \}\)/);
   assert.doesNotMatch(trello, /const MAX_ZIP_BYTES = 200/, 'no fixed 200 MB cap');
+  assert.match(trello, /takeUpload\(uploadId, userId, ZIP_PREVIEW_SOURCE\)/);
+  assert.match(trello, /if \(!upload \|\| committingPreviews\.has\(uploadId\)\)/);
+  assert.match(trello, /if \(!retained\) await removeUpload\(upload\.uploadId\)/);
   assert.match(trello, /await removeUpload\(upload\.uploadId\)/, 'the upload is removed once imported');
 });
 

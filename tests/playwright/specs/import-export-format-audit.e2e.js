@@ -1188,52 +1188,27 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
     } else {
       await page.locator('#import-textarea').fill(trello);
     }
-    if (source === 'JSON') {
-      await page.locator('.js-import-members-mode[data-mode="map"]').click();
-      await page.locator('input.primary.wide[type="submit"]').click();
-      const member = page.locator('.mapping-list .js-select-member').filter({ hasText: 'Source member' });
-      await member.click();
-      const search = page.locator('.js-search-member-input');
-      await search.fill('missing-' + db.uniqueSuffix());
-      await expect(page.locator('.js-pop-over .manage-member-section')).toContainText('No results');
-      await search.fill(username);
-      await page.locator(`.js-select-import[data-id="${user2.id}"]`).click();
-      await expect(member).toHaveClass(/filled/);
-      await page.locator('.map-members input[type="submit"]').click();
-      await waitForImportedBoard(page);
-      imported = db.findOne('boards', { title });
-      expect(imported.members.find(member => member.userId === user2.id))
-        .toMatchObject({ isActive: false, isAdmin: false });
-      expect(db.findOne('cards', { boardId: imported._id, title: 'Task' }).members).toContain(user2.id);
-      return;
-    }
-    await page.locator('.js-trello-people').click();
-    const usernameField = page.getByRole('textbox', { name: 'Source member' });
-    await expect(usernameField).toBeVisible();
+    await page.locator('.js-import-members-mode[data-mode="map"]').click();
+    await page.locator('input.primary.wide[type="submit"]').click();
+    await expect(page.locator('.mapping-list .js-select-member')).toHaveCount(extra.length + 1);
     expect(db.findOne('boards', { title })).toBeNull();
-    await usernameField.fill('missing-' + db.uniqueSuffix());
-    await page.locator('.js-import-without-mapping').click();
-    await expect(page.locator('.js-trello-mapping-error')).toBeVisible();
-    expect(db.findOne('boards', { title })).toBeNull();
-    await usernameField.fill(username);
-    if (extra.length) {
-      const overrides = Object.fromEntries(extra.map(person => [person.id, username]));
-      expect(Buffer.byteLength(JSON.stringify(overrides))).toBeGreaterThan(8192);
-      await page.locator('.js-trello-member-username').evaluateAll((fields, overrides) => {
-        for (const field of fields) {
-          const username = overrides[field.dataset.personId];
-          if (username) field.value = username;
-        }
-      }, overrides);
-    }
-    await page.locator('.js-import-without-mapping').click();
+    const member = page.locator('.mapping-list .js-select-member').filter({ hasText: 'Source member' });
+    await member.click();
+    const search = page.locator('.js-search-member-input');
+    await search.fill('missing-' + db.uniqueSuffix());
+    await expect(page.locator('.js-pop-over .manage-member-section')).toContainText('No results');
+    await search.fill(username);
+    await page.locator(`.js-select-import[data-id="${user2.id}"]`).click();
+    await expect(member).toHaveClass(/filled/);
+    await page.locator('.map-members input[type="submit"]').click();
     await waitForImportedBoard(page);
     imported = db.findOne('boards', { title });
     expect(imported.members.find(member => member.userId === user2.id))
       .toMatchObject({ isActive: false, isAdmin: false });
-    expect(db.findOne('cards', { boardId: imported._id, title: 'Task' }).assignees).toContain(user2.id);
+    expect(db.findOne('cards', { boardId: imported._id, title: 'Task' }).members).toContain(user2.id);
   } finally {
     if (imported) db.cleanup({ boardIds: [imported._id] });
+    if (extra.length) db.deleteMany('users', { _id: { $in: extra.map(person => person.id) }, loginDisabled: true });
   }
 });
 
