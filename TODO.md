@@ -128,7 +128,8 @@ Completed import, export and sync changes are recorded in the
   due dates, supported start dates, labels and mapped time estimates in the
   selected project and issue type.
   It creates supported dependency links and exports first-level children
-  using the selected Jira subtask type. Support more fields in both services
+  using the selected Jira subtask type. Direct Jira Cloud export still strips
+  description background colors. Support more fields in both services
   and deeper Jira hierarchies where the target project supports them.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
