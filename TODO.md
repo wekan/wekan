@@ -112,8 +112,8 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Notion** still needs durable page-body resumption across reloads
     and between import attempts, support for assembled Markdown above the
-    5 MiB single-page limit, and support for other database property types
-    such as numeric estimates in List Sync.
+    5 MiB single-page limit, and support for more database property types
+    such as rollups in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,

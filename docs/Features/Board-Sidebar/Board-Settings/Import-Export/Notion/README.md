@@ -66,6 +66,12 @@ formula named **Spent time (hours)** or **Time spent (hours)**. Values must
 be nonnegative. Use zero to reset spent time. An empty or invalid result
 leaves the card value intact.
 
+Select **Estimate** in List Sync and choose a board-visible numeric custom
+field to receive **Story points** from a Notion number or numeric formula.
+Nonnegative estimates are imported as points. An explicit empty numeric
+value clears the mapped estimate. A missing or invalid value leaves it
+intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
