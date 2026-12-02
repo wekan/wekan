@@ -27,7 +27,7 @@ function harness(responses, extras = {}) {
       calls.push({ url, options });
       const response = responses.shift();
       if (!response) throw new Error('Unexpected request');
-      return { ok: true, status: response.status || 200, headers: new Headers(response.headers || {}), json: async () => response.body };
+      return { ok: (response.status || 200) < 400, status: response.status || 200, headers: new Headers(response.headers || {}), json: async () => response.body };
     } };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8')
@@ -570,14 +570,23 @@ test('Jira start date writes require edit metadata and an unchanged remote field
     fields: { [field]: { schema: { type: 'date' }, operations, required } },
   } });
   const extras = { require };
-  for (const [responses, value, expected] of [
+  for (const [responses, value, expected, skippedStartDate = false] of [
     [[metadata(['set']), { body: issue }, { status: 204 }], '2028-03-04', true],
     [[metadata(['set']), { body: { ...issue, fields: { [field]: '2028-03-02' } } }], '2028-03-04', false],
-    [[metadata([])], '2028-03-04', false],
-    [[metadata(['set'], true)], null, false],
+    [[metadata([])], '2028-03-04', false, true],
+    [[metadata(['set'], true)], null, false, true],
   ]) {
     const { context, calls } = harness(responses, extras);
-    assert.equal(await context.updateJiraIssue(source, credential, issue, { [field]: value }, async () => true, undefined, field), expected);
+    const result = await context.updateJiraIssue(source, credential, issue, { [field]: value }, async () => true, undefined, field);
+    assert.deepEqual({ ...result }, { updated: expected, skippedStartDate });
     assert.equal(calls.some(call => call.options.method === 'PUT'), expected);
   }
+  const current = { ...issue, fields: { ...issue.fields, summary: 'Old' } };
+  const { context, calls } = harness([{ status: 404 }, { body: current }, { status: 204 }], extras);
+  const updated = await context.updateJiraIssue(source, credential, current, {
+    summary: 'New', [field]: '2028-03-04',
+  }, async () => true, undefined, field);
+  assert.deepEqual({ ...updated }, { updated: true, skippedStartDate: true });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
+
 });

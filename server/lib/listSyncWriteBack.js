@@ -769,6 +769,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     startDate: card.startAt?.toISOString().slice(0, 10) || '',
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
   let invalidTimeEstimates = 0;
+  let skippedStartDates = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
@@ -808,10 +809,11 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     await assertCurrent();
-    const updated = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const { updated, skippedStartDate } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     }, timetracking, startDateField);
+    if (skippedStartDate) skippedStartDates += 1;
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
@@ -866,9 +868,14 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       send: (issue, body, claim) => addJiraServiceRequestComment(source, credential, issue, body, claim),
     });
   }
+  const warnings = [];
   if (invalidTimeEstimates) {
-    throw new Error(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
+    warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
+  if (skippedStartDates) {
+    warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);
+  }
+  if (warnings.length) throw new Error(warnings.join(' '));
 }
 
 async function writeJiraCommentEdits({ scope, cards, targets, assertCurrent, prepareBody, send, serviceRequest = false }) {

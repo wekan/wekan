@@ -495,6 +495,7 @@ test.beforeAll(async () => {
       }
     }
     if (url.pathname === '/rest/api/2/issue/901/editmeta') {
+      if (writableJiraIssue?.denyStartDateEditMetadata) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false } },
       }));
@@ -1438,6 +1439,16 @@ test('Jira List Sync syncs the selected Start date and distinguishes missing fro
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[1].body).toEqual({ fields: { customfield_105: null } });
     expect(card().startAt ?? null).toBeNull();
+    writableJiraIssue.denyStartDateEditMetadata = true;
+    db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Updated schedule', startAt: new Date('2028-03-05T00:00:00Z') } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[2].body).toEqual({ fields: { summary: 'Updated schedule' } });
+    expect(writableJiraIssue.fields.customfield_105).toBeNull();
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Jira did not allow 1 Start date edit');
+    delete writableJiraIssue.denyStartDateEditMetadata;
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[3].body).toEqual({ fields: { customfield_105: '2028-03-05' } });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
   } finally {
     writableJiraIssue = undefined;
     db.deleteMany('listSyncCredentials', { listId });
