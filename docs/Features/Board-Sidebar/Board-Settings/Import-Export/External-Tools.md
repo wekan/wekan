@@ -68,6 +68,7 @@ sources of the format.
 | [Linear](./Linear/README.md) | Issues CSV export | Linear CSV |
 | [Linear (API)](./Linear/README.md) | Choose a team with a personal API key | — |
 | [Notion](./Notion/README.md) | *Markdown & CSV* export `.zip`, or one database CSV | Notion database CSV |
+| [Notion (API)](./Notion/README.md) | Choose a shared data source with a Notion integration token | — |
 | [Redmine](./Redmine/README.md) | Issues list *Also available in: CSV* | Redmine issues CSV |
 | [Redmine (API)](./Redmine/README.md) | Choose a project with an API key | — |
 | [Fizzy](./Fizzy/README.md) | Account export or personal data export `.zip`, or one card's `.json` | Fizzy account export `.zip` (its account import reads it) |

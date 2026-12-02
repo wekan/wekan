@@ -850,7 +850,13 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
   try {
-    await navigateInApp(page, '/import/notionapi');
+    await navigateInApp(page, '/import');
+    const notion = page.locator('.js-select-import-source[data-source="notion"]');
+    const notionApi = page.locator('.js-select-import-source[data-source="notionapi"]');
+    const group = 'xpath=../preceding-sibling::li[contains(@class, "import-source-group")][1]';
+    await expect(notion.locator(group)).toBeVisible();
+    await expect(notionApi.locator(group)).toHaveText(await notion.locator(group).innerText());
+    await notionApi.click();
     await page.locator('#import-textarea').fill(JSON.stringify({
       source: { name: 'Notion project', statuses: ['Doing', 'Done'] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abc', title: 'Inspect pump', description: 'Read the gauge',

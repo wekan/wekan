@@ -193,7 +193,7 @@ test('a Jira file is uploaded too: its people and its estimate mapping come from
   const doc = { issues: [{ fields: { assignee: { accountId: 'a1', displayName: 'Ann' } } }, { fields: { assignee: { accountId: 'a1' } } }, { fields: {} }] };
   assert.deepStrictEqual(jiraGetMembersToMap(doc), [{ id: 'a1', username: 'Ann', fullName: 'Ann', wekanId: null }]);
   const page = read('client/components/import/import.js');
-  assert.match(page, /if \(file && \(spec\.creator === 'generalized' \|\| dataSource === 'jira' \|\| dataSource === 'csv'\)\)/);
+  assert.match(page, /if \(uploadFile && \(spec\.creator === 'generalized' \|\| dataSource === 'jira' \|\| dataSource === 'csv'\)\)/);
   assert.match(page, /Meteor\.callAsync\('importBoard', \{\}, \{ previewPeople: true, \.\.\.uploadData\(this\) \}, 'jira', null\)/);
   const importJs = read('models/import.js');
   assert.match(importJs, /check\(data\.wekanScrumMapping, Match\.Maybe\(Match\.ObjectIncluding\(\{ estimateFieldId: String \}\)\)\);/,
