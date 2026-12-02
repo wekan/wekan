@@ -55,10 +55,9 @@ same from a script through the REST API.
 7. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
-Before the dump is sent to the server, the page leaves out the attachment files
-that Taiga embeds in it as base64, and the project logo. Attachments are not
-imported, and without them the dump is much smaller. They are still counted in
-the loss report.
+WeKan copies files embedded in the dump to their cards when **Attachments**
+is selected. The import uses the configured attachment upload limit and reports
+missing, malformed or oversized files.
 
 ### How to import many boards at once
 
@@ -359,8 +358,7 @@ The export writes a dump with every key Taiga's exporter writes, in its order:
 
 The import reports these in the loss report:
 
-- attachments (the page leaves the embedded files out before sending; download
-  them from Taiga and attach them to the cards);
+- attachments whose data is missing, malformed or exceeds the upload limit;
 - the project logo;
 - wiki pages and wiki links;
 - the activity timeline;
@@ -381,8 +379,7 @@ place for a field, such as a start date or a card color on a story, loses it.
 ### How it is built and tested
 
 - `models/lib/taigaFormat.js` reads a dump (`parseTaiga`), writes one
-  (`formatTaiga`) and leaves the attachment files out on the import page
-  (`slimTaigaDump`).
+  (`formatTaiga`) and passes embedded files to the attachment importer.
 - `models/lib/externalScrumPlanning.js` (`taigaScrumPlanning`) turns
   milestones into Scrum sprints and backlog ranks.
 - `models/lib/externalParsers.js` registers the parser as `taiga`, and
@@ -400,8 +397,7 @@ place for a field, such as a start date or a card color on a story, loses it.
   - *Taiga: a project dump imports with its stories, tasks, epics, issues,
     comments, fields and sprint* pastes the fixture on the import page and
     checks lists, swimlanes, cards, subtasks, the epic parent, issue labels,
-    custom fields, the label color, the open sprint, and that no attachment
-    was imported;
+    custom fields, the label color, the open sprint and the imported attachment;
   - *Taiga: malformed JSON and a document that is not a dump are rejected*;
   - *every external export menu link returns text and refuses an unrelated
     user* includes the Taiga export link.

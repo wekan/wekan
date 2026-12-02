@@ -42,8 +42,8 @@
 //   client_requirement,
 //   team_requirement,
 //   due_date_reason, is_iocaine   -> custom fields of those names
-// API attachments keep a reference to their metadata endpoint. Reported
-// losses include embedded attachments in file dumps (see slimTaigaDump), wiki
+// Attachments use embedded bytes in dumps or a metadata reference from the API.
+// Reported losses include invalid attachments, wiki
 // pages and links, the activity timeline, issue votes, WIP limits, project
 // memberships, and links to stories of another project.
 //
@@ -154,20 +154,6 @@ const dayText = value => {
 
 const tagName = tag => (typeof tag === 'string' ? tag.trim()
   : Array.isArray(tag) && typeof tag[0] === 'string' ? tag[0].trim() : '');
-
-// The client leaves out embedded attachment bytes before sending a dump.
-// The parser still counts the files, and preserves API attachment references.
-export function slimTaigaDump(dump) {
-  if (!isObject(dump)) return dump;
-  const out = { ...dump };
-  const slim = items => list(items).map(item => (isObject(item) && Array.isArray(item.attachments)
-    ? { ...item, attachments: item.attachments.map(a => (isObject(a) ? { ...a, attached_file: null } : a)) } : item));
-  for (const key of ['epics', 'user_stories', 'tasks', 'issues', 'wiki_pages']) {
-    if (Array.isArray(dump[key])) out[key] = slim(dump[key]);
-  }
-  if (isObject(dump.logo)) out.logo = { name: str(dump.logo.name), data: '' };
-  return out;
-}
 
 // --- Import ------------------------------------------------------------------
 
@@ -296,11 +282,20 @@ export function parseTaiga(input) {
   const tasks = [];
   const planning = [];
   const push = (task, plan, item) => {
-    const files = list(item.attachments);
-    const downloadable = files.filter(file => attachmentAuth.taigaAttachmentPath(file?.path))
-      .map(file => ({ path: file.path, name: str(file.name) || 'attachment' }));
-    attachments += files.length - downloadable.length;
-    if (downloadable.length) task.attachments = downloadable;
+    const files = [];
+    for (const attachment of list(item.attachments)) {
+      const file = attachment?.attached_file;
+      const name = str(attachment?.name) || str(file?.name) || 'attachment';
+      if (attachmentAuth.taigaAttachmentPath(attachment?.path)) {
+        files.push({ path: attachment.path, name });
+      } else if (typeof file?.data === 'string' && file.data.length && file.data.length % 4 === 0
+          && /^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) {
+        files.push({ file: file.data, name });
+      } else {
+        attachments += 1;
+      }
+    }
+    if (files.length) task.attachments = files;
     planning[tasks.length] = plan;
     tasks.push(task.ref ? { ...task, externalId: task.ref } : task);
   };
@@ -422,7 +417,7 @@ export function parseTaiga(input) {
   if (!columns.length) addColumn(defaultStatus);
 
   // What has no place on a WeKan board.
-  if (attachments) lost('/attachments', `${attachments} attachment(s) are not imported: download them from Taiga and attach them to the cards`);
+  if (attachments) lost('/attachments', `${attachments} attachment(s) are not imported: missing file data or invalid attachment reference`);
   if (isObject(dump.logo) && str(dump.logo.name)) lost('/logo', 'the project logo is not imported');
   const wikiPages = list(dump.wiki_pages).length;
   if (wikiPages) lost('/wiki_pages', `${wikiPages} wiki page(s) are not imported: a WeKan board has no wiki`);

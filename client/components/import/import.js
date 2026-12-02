@@ -16,7 +16,6 @@ import {
 } from '/client/components/boards/exportScope';
 import { pruneImportDocument } from '/models/lib/importParts';
 import { importDeadlineFor } from '/models/lib/importDeadline';
-import { slimTaigaDump } from '/models/lib/taigaFormat';
 import { readBulkImportFiles, expandFiles, documentForFile, isGeneralizedSource } from '/models/lib/importManyFiles';
 import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImport } from '/models/lib/importSources';
 import { TAPi18n } from '/imports/i18n';
@@ -365,11 +364,13 @@ Template.import.onCreated(function () {
       }
       this.upload = null;
       this.uploadExtras = null;
-      // Jira too: its people are read from the uploaded file by the server.
-      if (file && (spec.creator === 'generalized' || dataSource === 'jira' || dataSource === 'csv')) {
+      const pastedTaiga = !file && dataSource === 'taiga' ? this.find('.js-import-json')?.value : '';
+      const uploadFile = file || (pastedTaiga?.trim() ? new Blob([pastedTaiga], { type: 'application/json' }) : null);
+      // Large Taiga dumps can also arrive as pasted JSON.
+      if (uploadFile && (spec.creator === 'generalized' || dataSource === 'jira' || dataSource === 'csv')) {
         // Streamed to the server's disk, never read into this page whole.
         try {
-          this.upload = await postImportUpload(dataSource, file);
+          this.upload = await postImportUpload(dataSource, uploadFile);
         } catch (e) {
           this.setError((e && e.message) || 'import-upload-failed');
           return;
@@ -434,9 +435,6 @@ Template.import.onCreated(function () {
       const wsEl = this.find('.js-import-workspace-name');
       this.workspaceName = wsEl && wsEl.value ? wsEl.value.trim() : '';
     }
-    // A Taiga dump embeds every attachment as base64; they are not imported,
-    // so they are not sent (models/lib/taigaFormat.js).
-    if (dataSource === 'taiga') doc = slimTaigaDump(doc);
     this.importedData.set(doc);
     // The people: the generalized importer's are read by the server's parser
     // (mapPeopleOrImport); WeKan, Trello and Jira read their own.
@@ -519,13 +517,22 @@ Template.import.onCreated(function () {
           results.push({ name, boardId, ok: true, error: '' });
           continue;
         }
+        if (source === 'taiga') {
+          const upload = await postImportUpload(source, new File([bytes], name.split('/').pop()));
+          const fields = selectedFields();
+          const boardId = await Meteor.callAsync('importBoard', {}, {
+            membersMapping: {}, membersMode, importFields: fields, uploadId: upload.uploadId,
+            ...auth, ...(split ? { splitBy: 'swimlane' } : {}),
+          }, source, null);
+          results.push({ name, boardId, ok: !!boardId, error: boardId ? '' : TAPi18n.__('error-json-malformed') });
+          continue;
+        }
         if (source === 'wekan') {
           doc = await readExportFile(new File([bytes], name.split('/').pop()));
           if (wekanExportIsEmpty(doc)) throw new Error(TAPi18n.__('error-import-empty-board'));
         } else {
           doc = documentForFile(source, name, bytes);
         }
-        if (source === 'taiga') doc = slimTaigaDump(doc);
         let boardId;
         if (source === 'trello') {
           const result = await postTrelloImport(JSON.stringify({ board: doc, membersMapping: {}, membersMode }), 'application/json');

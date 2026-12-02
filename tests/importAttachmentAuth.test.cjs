@@ -88,6 +88,22 @@ require('node:test').test('Redmine downloads authenticated attachment bytes thro
   assert.deepEqual(result, { buffer: bytes, type: 'application/octet-stream' });
 });
 
+require('node:test').test('Taiga embedded files respect the attachment upload limit', async () => {
+  const source = read('models/lib/importAttachmentDownload.js')
+    .replace(/^import .*$/m, '')
+    .replace(/^export /gm, '');
+  let limit = 5;
+  const requireImportDependency = id => {
+    assert.equal(id, '/server/lib/importAttachmentStream');
+    return { importAttachmentLimit: async () => limit };
+  };
+  const download = new Function('require', `${source}\nreturn downloadImportAttachment;`)(requireImportDependency);
+  const attachment = { file: 'SGVsbG8=' };
+  assert.deepEqual(await download('taiga', attachment), { buffer: Buffer.from('Hello'), type: null });
+  limit = 4;
+  assert.match((await download('taiga', attachment)).lost, /upload limit/);
+});
+
 test('Linear authorizes only downloads from its exact upload origin', () => {
   const url = 'https://uploads.linear.app/team/file/report.txt';
   const auth = { token: 'linear-key' };

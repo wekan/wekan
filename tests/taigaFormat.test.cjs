@@ -89,7 +89,7 @@ function collectedFrom(parsed) {
 }
 
 async function main() {
-  const { parseTaiga, formatTaiga, slimTaigaDump, taigaDate, taigaDateTimeText, wekanLabelColor, MAX_TAIGA_ITEMS } =
+  const { parseTaiga, formatTaiga, taigaDate, taigaDateTimeText, wekanLabelColor, MAX_TAIGA_ITEMS } =
     await import('../models/lib/taigaFormat.js');
   const { EXTERNAL_PARSERS } = await import('../models/lib/externalParsers.js');
   const { formatters, EXTERNAL_EXPORT_FORMATS } = await import('../models/lib/externalExportFormatters.js');
@@ -224,7 +224,7 @@ async function main() {
 
   await test('what has no place on a board is reported, never dropped silently', () => {
     const text = reasons(parseTaiga(fixture()));
-    for (const pattern of [/1 attachment\(s\) are not imported/, /1 wiki page\(s\)/, /1 wiki link\(s\)/,
+    for (const pattern of [/1 wiki page\(s\)/, /1 wiki link\(s\)/,
       /timeline \(2 event\(s\)\)/, /1 issue vote\(s\)/, /WIP limits of 1 status/, /2 project member\(s\)/,
       /a story of project "other-project" is not part of this import/]) {
       assert.match(text, pattern);
@@ -288,15 +288,15 @@ async function main() {
     }
   });
 
-  await test('the browser leaves the embedded files out, and the count stays', () => {
+  await test('embedded Taiga files are attached and malformed data is reported', () => {
     const dump = fixture();
-    const slim = slimTaigaDump(dump);
-    assert.equal(slim.user_stories[1 - 1].attachments[0].attached_file, null);
-    assert.equal(slim.user_stories[0].attachments[0].name, 'brief.txt');
-    assert.equal(dump.user_stories[0].attachments[0].attached_file.data, 'SGVsbG8=', 'the input is not changed');
-    assert.ok(!JSON.stringify(slim).includes('SGVsbG8='));
-    assert.match(reasons(parseTaiga(slim)), /1 attachment\(s\) are not imported/);
-    assert.equal(slimTaigaDump('x'), 'x');
+    const attachments = dump.user_stories[0].attachments;
+    attachments.push({ name: 'broken.txt', attached_file: { data: 'invalid!' } });
+    attachments.push({ attached_file: { name: 'stored.txt', data: 'YQ==' } });
+    const parsed = parseTaiga(dump);
+    const story = parsed.tasks.find(task => task.title === 'Write copy');
+    assert.deepEqual(story.attachments, [{ name: 'brief.txt', file: 'SGVsbG8=' }, { name: 'stored.txt', file: 'YQ==' }]);
+    assert.match(reasons(parsed), /1 attachment\(s\) are not imported/);
   });
 
   await test('export: every key Taiga writes, and every name it refers to exists', () => {
@@ -447,7 +447,6 @@ async function main() {
     assert.match(importJs, /case 'taiga':[\s\S]*?check\(board, Object\);[\s\S]*?EXTERNAL_PARSERS\.taiga\(importedBoard\)[\s\S]*?new KanboardCreator\(data, 'taiga'\)/);
     const client = read('client/components/import/import.js');
     assert.match(read('models/lib/importSources.js'), /\{ key: 'taiga', name: 'Taiga', \.\.\.JSON_SOURCE, instructionKey: 'api-import-desc' \}/); // the one list of sources
-    assert.match(client, /if \(dataSource === 'taiga'\) doc = slimTaigaDump\(doc\);/);
     assert.match(read('client/components/boards/exportScope.js'), /EXTERNAL_JSON_FILE_FORMATS\.map/);
     assert.match(read('models/lib/exportFields.js'), /key: 'taiga', label: 'Taiga'/);
     assert.match(read('models/lib/externalExporters.js'), /SCRUM_FORMATS = new Set\(\[[^\]]*'taiga'/);

@@ -82,6 +82,14 @@ export async function fetchImportedAttachment(url, { headers, maxRedirects = MAX
 export async function downloadImportAttachment(source, attachment, auth) {
   // Embedded in the export as base64: nothing to fetch.
   if (attachment && typeof attachment.file === 'string' && attachment.file) {
+    if (source === 'taiga') {
+      const { importAttachmentLimit } = require('/server/lib/importAttachmentStream');
+      const limit = await importAttachmentLimit();
+      const padding = attachment.file.endsWith('==') ? 2 : Number(attachment.file.endsWith('='));
+      if (limit && attachment.file.length / 4 * 3 - padding > limit) {
+        return { lost: 'larger than the attachment upload limit' };
+      }
+    }
     const buffer = Buffer.from(attachment.file, 'base64');
     return buffer.length ? { buffer, type: null } : { lost: 'empty file in the export' };
   }

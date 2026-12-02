@@ -1869,9 +1869,8 @@ test('Super Productivity: a backup imports with its projects, lists, labels and 
 // A Taiga project dump (tests/fixtures/taiga/project-dump.json): statuses as
 // lists, stories as cards with their tasks as subtasks, epics and issues in
 // swimlanes of their own, comments, custom fields, tag colors and the open
-// sprint (models/lib/taigaFormat.js). The page leaves the embedded attachment
-// bytes out before sending.
-test('Taiga: a project dump imports with its stories, tasks, epics, issues, comments, fields and sprint', async ({ loggedInPage: page }) => {
+// sprint (models/lib/taigaFormat.js), with embedded attachments.
+test('Taiga: a project dump imports with its stories, tasks, epics, issues, comments, fields and sprint', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/taiga');
@@ -1908,7 +1907,13 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
     const sprints = db.find('scrumSprints', { boardId });
     expect(sprints.map(sprint => [sprint.name, sprint.state])).toEqual([['Sprint 1', 'planned']]);
     expect(story.scrum.sprintId).toBe(sprints[0]._id);
-    expect(db.find('attachments', { 'meta.boardId': boardId })).toHaveLength(0);
+    const attachments = db.find('attachments', { 'meta.boardId': boardId });
+    expect(attachments).toMatchObject([{ name: 'brief.txt', size: 5, meta: { cardId: story._id } }]);
+    const file = await page.request.get(`/api/attachment/download/${attachments[0]._id}?raw=1`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    });
+    expect(file.ok()).toBe(true);
+    expect(await file.text()).toBe('Hello');
     await expect(page.locator('.minicard-title', { hasText: 'Write copy' })).toBeVisible();
     const bp = new BoardPage(page);
     await bp.openSidebar();
@@ -1916,8 +1921,12 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
     await page.locator('.js-pop-over .js-export-board').click();
     const anchor = page.locator('.js-pop-over a[href*="/export/taiga?"]');
     await expect(anchor).toBeVisible();
-    const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,dates,comments,labels,subtasks,scrum`);
+    const href = new URL(await anchor.getAttribute('href'), page.url());
+    const exportWithFields = fields => {
+      href.searchParams.set('fields', fields);
+      return page.request.get(href.href);
+    };
+    const response = await exportWithFields('description,dates,comments,labels,subtasks,scrum');
     expect(response.status()).toBe(200);
     const dump = await response.json();
     const exportedStory = dump.user_stories.find(row => row.subject === 'Write copy');
@@ -1929,7 +1938,7 @@ test('Taiga: a project dump imports with its stories, tasks, epics, issues, comm
     expect(dump.epics.find(row => row.subject === 'Content').related_user_stories)
       .toContainEqual(expect.objectContaining({ user_story: exportedStory.ref }));
     expect(dump.issues.find(row => row.subject === 'Broken footer link')).toMatchObject({ type: 'Bug', priority: 'High', severity: 'Critical' });
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportWithFields('description');
     expect(selected.status()).toBe(200);
     expect((await selected.json()).milestones).toEqual([]);
   } finally {
