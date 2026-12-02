@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7dd6ddbcefca5009408303fe8e07a8703e6c739e">Preserve Notion links when relation metadata disappears</a>. Thanks to xet7.</summary>
+
+Notion List Sync preserves cross-source card links when the current snapshot
+cannot verify the target data source. It can remove a link when the target
+source is still visible and the relation is confirmed empty.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9dc0a92771c7d1d64b3bd9aea6437ddac896a359">Sync Notion relations across data sources</a>. Thanks to xet7.</summary>
 
 With Dependencies selected, Notion List Sync links a related page from
