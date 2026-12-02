@@ -324,3 +324,27 @@ test('ignores a label collection belonging to a different workspace', async () =
   });
   assert.equal(result.skippedWorkFields, 1);
 });
+
+test('exports multiple target versions only when the create form confirms them', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const links = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/8' }];
+  for (const mode of ['accepted', 'rejected', 'truncated']) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: ['Next', 'Later'] } },
+    ], async (url, { body }) => {
+      if (!url.endsWith('/form')) {
+        assert.deepEqual(body._links, mode === 'accepted' ? { targetVersions: links } : undefined);
+        return { _type: 'WorkPackage', id: 1 };
+      }
+      if (!body._links) return { _type: 'Form', _embedded: { schema: {
+        targetVersions: { writable: true, _links: { allowedValues: links.map((link, index) =>
+          ({ ...link, title: index ? 'Later' : 'Next' })) } },
+      } } };
+      return { _type: 'Form', _embedded: {
+        validationErrors: mode === 'rejected' ? { targetVersions: {} } : {},
+        payload: { _links: { targetVersions: mode === 'truncated' ? links.slice(0, 1) : links } },
+      } };
+    });
+    assert.equal(result.skippedWorkFields, mode === 'accepted' ? undefined : 1);
+  }
+});

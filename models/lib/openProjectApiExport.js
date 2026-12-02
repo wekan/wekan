@@ -43,7 +43,7 @@ export function openProjectExportWorkValues(card, mappings) {
 }
 
 const labelCollections = {
-  targetVersions: { prefix: 'version:', legacy: 'version', singleValue: true, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
+  targetVersions: { prefix: 'version:', legacy: 'version', path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
   observedInVersions: { prefix: openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
   categories: { prefix: 'OpenProject category: ', legacy: 'category', path: /^\/api\/v3\/categories\/[1-9]\d*$/ },
   labels: { prefix: openProjectVersions.OPENPROJECT_LABEL_PREFIX, path: /^\/api\/v3\/labels\/[1-9]\d*$/ },
@@ -118,8 +118,7 @@ function applyWorkField(body, field, value, schema) {
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
     const single = collection.single || target !== field;
-    // Some releases expose targetVersions while enforcing one assignment.
-    if ((single || collection.singleValue) && value.length !== 1) return false;
+    if (single && value.length !== 1) return false;
     const links = value.map(name => allowedWorkLink(name, schema?.[target], collection.path));
     if (links.some(link => !link)) return false;
     (body._links ||= {})[target] = single ? links[0] : links;
@@ -160,6 +159,22 @@ async function readWorkspaceLabels(request, base, path, headers) {
     if (rows.length === 0) return undefined;
   }
   return undefined;
+}
+
+async function confirmsMultipleVersions(request, formUrl, headers, body) {
+  try {
+    const form = await request(formUrl, { method: 'POST', headers, body });
+    if (form?._type !== 'Form') return false;
+    const { validationErrors, payload } = form._embedded || {};
+    const confirmed = payload?._links?.targetVersions;
+    const submitted = body._links.targetVersions;
+    if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed) ||
+        confirmed.length !== submitted.length) return false;
+    const hrefs = new Set(confirmed.map(link => link?.href));
+    return submitted.every(({ href }) => hrefs.has(href));
+  } catch {
+    return false;
+  }
 }
 
 function requestFailure(error) {
@@ -293,6 +308,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       for (const field of workKeys) {
         if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
+      }
+      // Some releases expose the array field but enforce one assignment.
+      if (body._links?.targetVersions?.length > 1 &&
+          !await confirmsMultipleVersions(request, `${target}/form`, headers, body)) {
+        delete body._links.targetVersions;
+        if (!Object.keys(body._links).length) delete body._links;
+        skipped += 1;
       }
     }
     let result;

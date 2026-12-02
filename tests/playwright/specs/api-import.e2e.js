@@ -663,6 +663,7 @@ for (const [service, title] of [
 
 for (const scope of ['card', 'list']) test(`OpenProject API export sends only the selected WeKan ${scope} to the chosen project`, async ({ boardPage: page, board }) => {
   const calls = [];
+  const versions = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/7' }];
   const server = http.createServer((request, response) => {
     if (request.method === 'GET' && request.url === '/api/v3/work_packages/21') {
       calls.push({ method: 'GET', path: request.url });
@@ -699,13 +700,19 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(result));
         return;
       }
+      if (request.url.endsWith('/form') && JSON.parse(body)._links?.targetVersions?.length > 1) {
+        response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          _type: 'Form', _embedded: { validationErrors: {}, payload: { _links: { targetVersions: versions } } },
+        }));
+        return;
+      }
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: {
             labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/7/labels' } } },
             categories: { writable: true, _links: { allowedValues: [{ title: 'Incident', href: '/api/v3/categories/4' }] } },
             projectPhase: { writable: true, _links: { allowedValues: [{ title: 'Delivery', href: '/api/v3/project_phases/9' }] } },
-            targetVersions: { writable: true, _links: { allowedValues: [{ title: 'Next', href: '/api/v3/versions/4' }] } },
+            targetVersions: { writable: true, _links: { allowedValues: versions.map((link, index) => ({ ...link, title: index ? 'Later' : 'Next' })) } },
             type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } },
             priority: { writable: JSON.parse(body)._links?.type?.href === '/api/v3/types/3', _links: { allowedValues: [{ title: 'High', href: '/api/v3/priorities/4' }] } },
             estimatedTime: { writable: true }, storyPoints: { writable: true }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
@@ -724,6 +731,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [
       { _id: 'work-package-label', name: 'OpenProject label: Urgent', color: 'red' },
       { _id: 'version-label', name: 'version:Next', color: 'green' },
+      { _id: 'later-version-label', name: 'version:Later', color: 'green' },
       { _id: 'category-label', name: 'OpenProject category: Incident', color: 'blue' },
       { _id: 'phase-label', name: 'OpenProject phase: Delivery', color: 'yellow' },
     ] } });
@@ -742,7 +750,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label'], customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label', ...(scope === 'card' ? ['later-version-label'] : [])], customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -785,11 +793,16 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       { path: '/api/v3/projects/7/work_packages/form', method: 'POST', body: {
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09', _links: { type: { href: '/api/v3/types/3' } } } },
       { path: '/api/v3/workspaces/7/labels?offset=1&pageSize=100', method: 'GET' },
-      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: {
-        subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
-        estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false, _links: { type: { href: '/api/v3/types/3' }, targetVersions: [{ href: '/api/v3/versions/4' }],
-          categories: [{ href: '/api/v3/categories/4' }], labels: [{ href: '/api/v3/labels/8' }], projectPhase: { href: '/api/v3/project_phases/9' }, priority: { href: '/api/v3/priorities/4' } }, ...(scope === 'card' ? { percentageDone: 40 } : {}),
-      } },
+      ...[...(scope === 'card' ? ['/form'] : []), ''].map(suffix => ({
+        path: '/api/v3/projects/7/work_packages' + suffix, method: 'POST', body: {
+          subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
+          estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false,
+          _links: { type: { href: '/api/v3/types/3' }, targetVersions: scope === 'card' ? versions : versions.slice(0, 1),
+            categories: [{ href: '/api/v3/categories/4' }], labels: [{ href: '/api/v3/labels/8' }],
+            projectPhase: { href: '/api/v3/project_phases/9' }, priority: { href: '/api/v3/priorities/4' } },
+          ...(scope === 'card' ? { percentageDone: 40 } : {}),
+        },
+      })),
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',
