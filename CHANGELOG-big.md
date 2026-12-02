@@ -188,6 +188,14 @@ the parent on the selected issue type.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e6db086827b6ae2fb192ae34125b4157029f6230">Preserve deeper Jira Cloud issue hierarchies in exports</a>. Thanks to xet7.</summary>
+
+Exports include parent levels above epics when project metadata provides a
+unique creatable type at every level and allows the required parent links.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**

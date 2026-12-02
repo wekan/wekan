@@ -131,9 +131,9 @@ Completed import, export and sync changes are recorded in the
   and mapped time estimates in the
   selected project and issue type.
   It creates supported dependency links and exports first-level children
-  using the selected Jira subtask type. Support more fields in both services
-  and Jira hierarchies beyond three levels where the target supports them.
-  Verify the Jira Cloud three-level export against a live project.
+  using the selected Jira subtask type. Support more fields in both services.
+  Verify the Jira Cloud hierarchy export against a live project with levels
+  above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.
