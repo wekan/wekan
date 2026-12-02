@@ -829,26 +829,32 @@ export const formatters = {
     };
   },
   // ZenKit-style export (stages + items), the adapter shape the importer reads.
-  zenkit: ({ board, lists, items }) => ({
-    title: board.title,
-    stages: lists.map(l => ({ name: l.title })),
-    items: items.map(i => ({
-      id: i.cardId,
-      title: i.title,
-      description: i.description,
-      stage_name: i.listTitle,
-      due: i.dueAt,
-      tags: i.labels,
-      ...(has(i.startAt) ? { start: i.startAt } : {}),
-      ...(has(i.createdAt) ? { created_at: i.createdAt } : {}),
-      ...(has(i.parentCardId) ? { parent_id: i.parentCardId } : {}),
-      ...(has(i.owner) || list(i.assignees).length ? { assignees: [i.owner, ...list(i.assignees)].filter(has) } : {}),
-      ...(Object.keys(i.customFields || {}).length ? { fields: i.customFields } : {}),
-      ...(list(i.checklists).length ? { checklists: i.checklists.map(c => ({
-        name: c.title, items: list(c.items).map(x => ({ text: x.title, checked: Boolean(x.done) })) })) } : {}),
-      ...(list(i.comments).length ? { comments: i.comments.map(c => ({ text: c.text, author: c.author, date: c.date })) } : {}),
-    })),
-  }),
+  zenkit: collected => {
+    const { board, lists, scoped } = collected;
+    const { items, all } = pagingOf(collected);
+    const cardIds = scoped ? new Set(all.map(item => item.cardId)) : null;
+    const listIds = scoped ? new Set(all.map(item => item.listId)) : null;
+    return {
+      title: board.title,
+      stages: lists.filter(stage => !listIds || listIds.has(stage._id)).map(l => ({ name: l.title })),
+      items: items.map(i => ({
+        id: i.cardId,
+        title: i.title,
+        description: i.description,
+        stage_name: i.listTitle,
+        due: i.dueAt,
+        tags: i.labels,
+        ...(has(i.startAt) ? { start: i.startAt } : {}),
+        ...(has(i.createdAt) ? { created_at: i.createdAt } : {}),
+        ...(has(i.parentCardId) && (!cardIds || cardIds.has(i.parentCardId)) ? { parent_id: i.parentCardId } : {}),
+        ...(has(i.owner) || list(i.assignees).length ? { assignees: [i.owner, ...list(i.assignees)].filter(has) } : {}),
+        ...(Object.keys(i.customFields || {}).length ? { fields: i.customFields } : {}),
+        ...(list(i.checklists).length ? { checklists: i.checklists.map(c => ({
+          name: c.title, items: list(c.items).map(x => ({ text: x.title, checked: Boolean(x.done) })) })) } : {}),
+        ...(list(i.comments).length ? { comments: i.comments.map(c => ({ text: c.text, author: c.author, date: c.date })) } : {}),
+      })),
+    };
+  },
   // Markdown "task list" kanban - the convention several markdown-kanban tools
   // use (Obsidian Kanban and similar): `## List name` headings, `- [ ]`/`- [x]`
   // items underneath, indented continuation lines as the item's description.

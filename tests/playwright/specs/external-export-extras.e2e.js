@@ -177,7 +177,9 @@ test('scoped issue and Asana exports omit other cards and parent references', as
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const parent = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });
   db.updateOne('cards', { _id: card._id }, { $set: { parentId: parent._id } });
-  const formats = ['asana', 'github', 'gitlab', 'gitea', 'forgejo'];
+  db.insertOne('lists', { _id: `${card.listId}-zenkit`, boardId: board.boardId, title: 'Unrelated Zenkit stage',
+    swimlaneId: card.swimlaneId, archived: false, sort: 100 });
+  const formats = ['asana', 'github', 'gitlab', 'gitea', 'forgejo', 'zenkit'];
   for (const format of formats) {
     const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
       params: { authToken: user.token, cardId: card._id },
@@ -189,6 +191,10 @@ test('scoped issue and Asana exports omit other cards and parent references', as
       expect(data.data[0].parent).toBeUndefined();
       const full = await request.get(`/api/boards/${board.boardId}/export/asana`, { params: { authToken: user.token } });
       expect((await full.json()).data.find(task => task.name === 'Alpha Card').parent).toEqual({ gid: parent._id });
+    } else if (format === 'zenkit') {
+      expect(data.items.map(item => item.title)).toEqual(['Alpha Card']);
+      expect(data.items[0].parent_id).toBeUndefined();
+      expect(data.stages.map(stage => stage.name)).toEqual([data.items[0].stage_name]);
     } else {
       expect(data.map(issue => issue.title), format).toEqual(['Alpha Card']);
     }
