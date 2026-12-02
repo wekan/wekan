@@ -117,6 +117,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/57710d36ce41bd05b41249e8b3467148e93d8d18">Group daily notification emails by board and card</a>. Thanks to rmb82 and xet7.</summary>
+
+Daily digests group events by board and card. Addressed mentions use the
+immediate e-mail delay and follow the recipient's e-mail preferences.
+[Issue #6978](https://github.com/wekan/wekan/issues/6978).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/39dbfae71125c303d0773396584251867736151b">Set a default board template per feature profile</a>. Thanks to rmb82 and xet7.</summary>
 
 Site administrators enter the ID of an existing board or template board in
