@@ -363,7 +363,8 @@ test('API batch selection reports each project and keeps failed projects availab
       meteor.applyAsync = function (name, ...args) {
         if (name !== 'apiImportProjects') return originalApply.call(this, name, ...args);
         window.__projectImportCalls.push(args);
-        return Promise.resolve([{ id: 'A', ok: true }, { id: 'B', ok: false, error: 'api-import-failed' }]);
+        return Promise.resolve([{ id: 'A', ok: true },
+          { id: 'B', ok: false, error: args[0][0] === 'notionapi' ? 'history-request-retry' : 'api-import-failed' }]);
       };
     });
     if (service !== 'notionapi') await page.locator('#api-import-url').fill('https://example.test');
@@ -378,6 +379,7 @@ test('API batch selection reports each project and keeps failed projects availab
     const results = page.locator('.js-import-many-results');
     await expect(results.locator('.is-imported')).toContainText('First project');
     await expect(results.locator('.is-failed')).toContainText('Second project');
+    if (service === 'notionapi') await expect(results.locator('.is-failed')).toContainText('Try again');
     await expect(page.locator('.js-api-import-item option')).toHaveText(['Second project']);
     await expect(page.locator('#api-import-token')).toHaveValue('');
     const [args, options] = await page.evaluate(() => window.__projectImportCalls.at(-1));

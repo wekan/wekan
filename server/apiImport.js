@@ -107,10 +107,24 @@ Meteor.methods({
     const result = [];
     for (const id of new Set(ids)) {
       try {
-        const document = service === 'notionapi'
-          ? await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
-            { importBodyAfter: cursor }))
-          : await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
+        let document;
+        if (service === 'notionapi') {
+          let lastCursor = '';
+          let stalled = false;
+          document = await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
+            { importBodyAfter: cursor }), 8, {
+            onProgress: checkpoint => {
+              stalled = checkpoint.cursor !== null && checkpoint.cursor === lastCursor;
+              lastCursor = checkpoint.cursor;
+            },
+          });
+          if (stalled) {
+            result.push({ id, ok: false, error: 'history-request-retry' });
+            continue;
+          }
+        } else {
+          document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
+        }
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
           { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
             ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, service, null);
