@@ -37,6 +37,10 @@ The full-board import page fetches page contents in batches. If the fetch
 leaves page contents pending, click **Fetch** again on the same page to
 continue before importing the board.
 
+To create several boards at once, select multiple data sources and click
+**Import many boards**. Each board fetches up to eight batches of page
+contents and reports any missing content through its import report.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
