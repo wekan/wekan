@@ -116,6 +116,13 @@ Select a Taiga project to import its user stories, tasks, issues and epics. Task
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/61d8ecebe946eda3d84c6cbd1c6020ca135800fe">Import and sync Taiga card comments</a>. Thanks to xet7.</summary>
+
+Taiga API imports bring in visible comments with their authors and dates. Enable Comments in List Sync to mirror edits and deletions as well.
+
+</details>
+
 **List Sync**
 
 <details>

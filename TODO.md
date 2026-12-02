@@ -111,7 +111,7 @@ Completed import, export and sync changes are recorded in the
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Taiga** still needs API import and List Sync support for additional
-    records such as comments and attachments.
+    records such as attachments.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.
