@@ -6,7 +6,7 @@
 // terms asks again.
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { loginWithToken } = require('../helpers/auth');
+const { loginWithToken, navigateInApp } = require('../helpers/auth');
 
 const save = (page, form) => page.evaluate(f => Meteor.callAsync('saveLegalPage', 'terms', f)
   .catch(e => `error: ${e.error} ${e.reason || e.message}`), form);
@@ -55,4 +55,51 @@ test('the terms must be accepted, and each new version again', async ({ page, us
     db.deleteMany('legalPages', { _id: 'terms' });
     db.updateOne('users', { _id: user.id }, { $set: { isAdmin: false }, $unset: { legalAcceptances: 1 } });
   }
+});
+
+test('Legal pages uses Admin Panel checkbox styling and saves publication', async ({ page, adminUser }) => {
+  await loginWithToken(page, adminUser.id, adminUser.token);
+  db.deleteMany('legalPages', { _id: 'privacy' });
+  try {
+    await page.evaluate(() => Meteor.callAsync('setLanguage', 'en'));
+    await navigateInApp(page, '/admin/settings');
+    await page.getByText('Legal pages', { exact: true }).click();
+    const editor = page.locator('.legal-page-editor[data-page="privacy"]');
+    const publish = editor.locator('.js-legal-enabled');
+    const acceptance = editor.locator('.js-legal-require-acceptance');
+
+    for (const checkbox of [publish, acceptance]) {
+      await expect(checkbox).toBeVisible();
+      await expect(checkbox).not.toBeChecked();
+      await expect(checkbox).toHaveCSS('appearance', 'none');
+      await expect(checkbox).toHaveCSS('width', '13px');
+      await checkbox.focus();
+      await checkbox.press('Space');
+      await expect(checkbox).toBeChecked();
+      await expect(checkbox).toHaveCSS('border-bottom-color', 'rgb(60, 181, 0)');
+    }
+
+    await acceptance.press('Space');
+    await expect(acceptance).not.toBeChecked();
+    await editor.locator('.js-legal-title').fill('Test privacy page');
+    await editor.locator('.js-legal-body').fill('Privacy details.');
+    await editor.locator('.js-legal-save').click();
+    await expect.poll(() => db.findOne('legalPages', { _id: 'privacy' })?.enabled).toBe(true);
+    await expect(publish).toBeChecked();
+  } finally {
+    db.deleteMany('legalPages', { _id: 'privacy' });
+  }
+});
+
+test('the board Draggable toggle uses the same material checkbox', async ({ boardPage: page, board }) => {
+  await page.evaluate(() => Popup.open('boardListSettings')({
+    currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+  }));
+  const checkbox = page.locator('.js-board-drag-setting[data-kind="list"]');
+  await expect(checkbox).toBeChecked();
+  await expect(checkbox).toHaveCSS('appearance', 'none');
+  await expect(checkbox).toHaveCSS('border-bottom-color', 'rgb(60, 181, 0)');
+  await checkbox.uncheck();
+  await expect(checkbox).toHaveCSS('width', '13px');
+  await expect.poll(() => db.findOne('boards', { _id: board.boardId })?.allowsListDragging).toBe(false);
 });

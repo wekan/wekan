@@ -1,19 +1,6 @@
 'use strict';
 
-// ONE checkbox look for the whole Admin Panel.
-//
-// WeKan hides the native checkbox app-wide (forms.css) and draws its own square
-// with a green tick — `.materialCheckBox`, which is what Admin Panel / Settings /
-// Announcement shows. But several panes use a real <input type="checkbox">: the
-// storage Read toggles, the Organizations and Teams feature columns, the Backup
-// checkboxes, the Problems summary. Those were either invisible (nothing re-enabled
-// them) or re-enabled pane by pane and then drawn by the BROWSER — on Ubuntu a big
-// orange box that ignored the chosen theme entirely and matched nothing else on the
-// page, at a different size in each pane.
-//
-// These are CSS source guards; there is no browser here to render anything.
-//
-// Run: node tests/adminCheckboxStyle.test.cjs
+// Admin checkboxes use the application-wide material style.
 
 const assert = require('assert');
 const fs = require('fs');
@@ -33,79 +20,30 @@ const forms = read('client/components/forms/forms.css');
 
 console.log('adminCheckboxStyle:');
 
-test('the Admin Panel styles its native checkboxes itself', () => {
-  const box = rule(admin, '.setting-content input[type="checkbox"] {');
-  assert.ok(/appearance: none;/.test(box) && /-webkit-appearance: none;/.test(box),
-    'the browser\'s own rendering is taken out of it - that was the orange box');
-  // …and they are visible at all, which the app-wide rule otherwise prevents. It
-  // hides in THREE ways - display, visibility and a -9999px inline offset - so all
-  // three must be undone. Undoing two leaves the box 9999px to the side: invisible
-  // when unchecked, and visible when checked only because the checked state sets its
-  // own offset. "Only the tick shows" is what that looks like.
-  const hide = rule(forms, '[type="checkbox"]:not(:checked),');
-  for (const prop of ['display', 'visibility', 'inset-inline-start']) {
-    assert.ok(new RegExp(`${prop}:`).test(hide), `the app-wide rule hides with ${prop}`);
-    assert.ok(new RegExp(`${prop}:`).test(box), `so the Admin Panel must undo ${prop}`);
+const native = 'input[type="checkbox"]:not(.toggle-switch)';
+
+test('native checkboxes render without the size or padding of a text field', () => {
+  const box = rule(forms, native + ' {');
+  for (const declaration of ['display: inline-block;', 'visibility: visible;',
+    'inset-inline-start: auto;', 'appearance: none;', 'min-height: 0;', 'padding: 0;',
+    'box-sizing: content-box;']) {
+    assert.ok(box.includes(declaration), declaration);
   }
-  assert.ok(/inset-inline-start: auto;/.test(box), 'the offset is undone, not repeated');
-  assert.ok(/\[type="checkbox"\]:not\(:checked\),\n\[type="checkbox"\]:checked \{[\s\S]*?display: none;/.test(forms),
-    'the app-wide hiding rule is still there for everything outside the Admin Panel');
+  assert.match(rule(forms, 'input.toggle-switch[type="checkbox"] {'), /display: none;/);
 });
 
-test('the form-field styling of every input is undone for a checkbox', () => {
-  // forms.css styles `input:not([type=file])` as a form FIELD: a grey background, a
-  // 6px radius, padding, a bottom margin - and `min-height: 41px`. The material
-  // declarations override the rest, but nothing overrode the height floor, so a 13px
-  // box was drawn as a tall rectangle and the tick it becomes was stretched with it.
-  // `input[type="radio"]` in that same file resets it for exactly this reason.
-  const field = rule(forms, 'input:not([type=file]),');
-  assert.ok(/min-height: 41px;/.test(field), 'the floor that has to be undone');
-  const box = rule(admin, '.setting-content input[type="checkbox"] {');
-  assert.ok(/min-height: 0;/.test(box), 'undone, or the box is 41px tall');
-  // …and everything else that rule sets is overridden too.
-  for (const [prop, value] of [['background', 'transparent'], ['padding', '0'],
-    ['margin', '0'], ['display', 'inline-block'], ['box-sizing', 'content-box']]) {
-    assert.ok(new RegExp(`${prop}: ${value};`).test(box), `${prop} must be reset`);
-  }
-});
-
-test('an Admin Panel checkbox IS the material checkbox, declaration for declaration', () => {
-  // Not "looks a bit like it": every declaration of .materialCheckBox and of
-  // .materialCheckBox.is-checked must be here, so the unchecked square, the checked
-  // tick AND the `transition: 0.2s` that animates between them are the same. Drawing
-  // only a tick with a pseudo-element gets the checked state right and loses the
-  // other two - which is exactly what was wrong before.
-  // COMMENTS FIRST, then declarations. A `/* … */` explaining why a rule is
-  // what it is can easily contain a colon, and a line of one was read as a
-  // declaration the other rule was then missing.
-  const decls = block => new Set(block.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
-    .map(line => line.trim().replace(/;$/, ''))
-    .filter(line => line.includes(':')));
-  const missing = (from, to) => [...decls(from)].filter(d => !decls(to).has(d));
-
-  const unchecked = rule(admin, '.setting-content input[type="checkbox"] {');
-  assert.deepStrictEqual(missing(rule(forms, '.materialCheckBox {'), unchecked), [],
-    'the unchecked box is the material one - the grey square, and the transition');
-  assert.ok(/transition: 0\.2s;/.test(unchecked), 'which is what animates the change');
-
-  const checked = rule(admin, '.setting-content input[type="checkbox"]:checked {');
-  assert.deepStrictEqual(missing(rule(forms, '.materialCheckBox.is-checked {'), checked), [],
-    'and the checked state is the material one: the square morphs into the tick');
-
-  // The tick is green, not the theme accent: WeKan's tick is green everywhere.
-  assert.ok(/border-bottom: 2px solid #3cb500;/.test(checked));
-  assert.ok(!/--theme-accent/.test(checked), 'the tick does not follow the theme');
+test('native and material checkboxes use the same square and the same tick', () => {
+  const box = rule(forms, native + ',\n.materialCheckBox {');
+  const tick = rule(forms, native + ':checked,\n.materialCheckBox.is-checked {');
+  assert.match(box, /width: 13px;[\s\S]*height: 13px;/);
+  assert.match(box, /transition: 0\.2s;/);
+  assert.match(tick, /border-bottom: 2px solid #3cb500;/);
+  assert.match(tick, /transform: rotate\(40deg\);/);
 });
 
 test('disabled and focus states are handled', () => {
-  // The Grey Icons feature is gone (one icon set: Font Awesome), and so is the
-  // body.grey-icons-enabled variant of the tick that used to be asserted here.
-  // Assert the REMOVAL instead, so a half-revert cannot bring back a selector
-  // that nothing sets.
-  assert.ok(!/grey-icons/.test(admin), 'no grey-icons variant remains in this stylesheet');
-  const disabled = rule(admin, '.setting-content input[type="checkbox"]:disabled {');
-  assert.ok(/opacity: 0\.6;/.test(disabled));
-  assert.ok(/:focus-visible/.test(admin), 'and a keyboard user can see the focus');
+  assert.match(rule(forms, native + ':disabled {'), /opacity: 0\.6;/);
+  assert.match(rule(forms, native + ':focus-visible {'), /outline: 2px solid/);
 });
 
 test('no pane re-enables or re-sizes checkboxes on its own any more', () => {
@@ -178,7 +116,7 @@ test('several checkboxes side by side are one row', () => {
 test('a checkbox written as label > input gets its gap', () => {
   // The `.materialCheckBox` markup is an anchor with a box and a span; a native one
   // written as `label > input + text` has nothing between the box and the words.
-  const gap = rule(admin, '.setting-content label > input[type="checkbox"] {');
+  const gap = rule(forms, 'label > ' + native + ':not(:checked) {');
   assert.ok(/margin-inline-end: 6px;/.test(gap), 'logical margin, so RTL is right too');
 });
 

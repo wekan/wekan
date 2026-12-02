@@ -110,13 +110,7 @@ test('negative: the flow is written only by the validated method, never by a dir
   assert.match(method, /throw new Meteor\.Error\('expedite-limit'\)/);
   assert.match(method, /flowModifier\(patch, \{ userId, now: new Date\(\), listId: card\.listId \}\)/, 'who, when and which list are the server\'s');
   assert.match(read('server/models/cards.js'), /import '\/server\/lib\/cardFlowMethod';/);
-  // The Blocked checkbox is a native one, which the app-wide rule hides three
-  // ways; all three are undone or it cannot be ticked (found by the UI spec).
-  const css = read('client/components/cards/cardFlow.css');
-  const rule = css.slice(css.indexOf('.card-flow-blocked-toggle input[type="checkbox"] {'));
-  for (const decl of ['display: inline-block;', 'visibility: visible;', 'inset-inline-start: auto;']) {
-    assert.ok(rule.slice(0, rule.indexOf('}')).includes(decl), `the Blocked checkbox: ${decl}`);
-  }
+  assert.match(read('client/components/cards/cardFlow.jade'), /input\.js-card-flow-blocked\(type="checkbox"/);
   // Nothing else writes flow.* from the client.
   const clientFiles = fs.readdirSync(path.join(__dirname, '..', 'client/components/cards')).filter(f => f.endsWith('.js'));
   for (const file of clientFiles) {

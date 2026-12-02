@@ -1,12 +1,6 @@
 'use strict';
 
-// client/components/forms/forms.css hides every native checkbox (display,
-// visibility and an offset); WeKan draws .materialCheckBox instead. A page
-// that uses labelled native checkboxes has to show them again, or its
-// checkboxes are a label with nothing to tick and no ticked state to see -
-// which is how the Budget and billing, Workload and Cloud Panel pages were
-// until Playwright tried to tick one. Each such page undoes all three.
-// Run: node tests/nativeCheckboxesShown.test.cjs
+// Billing, workload, and cloud pages use the shared checkbox style.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -19,14 +13,14 @@ const PAGES = [
   { jade: 'client/components/cloud/cloudPanel.jade', css: 'client/components/cloud/cloudPanel.css', scope: '.cloud-panel' },
 ];
 
-assert.match(read('client/components/forms/forms.css'), /\[type="checkbox"\]:not\(:checked\),\n\[type="checkbox"\]:checked \{[^}]*display: none;/,
-  'the rule this guard answers is still there');
+const forms = read('client/components/forms/forms.css');
+const box = /input\[type="checkbox"\]:not\(\.toggle-switch\) \{([^}]*)\}/.exec(forms);
+assert.ok(box, 'native checkboxes use the shared form rule');
+for (const decl of ['display: inline-block', 'visibility: visible', 'inset-inline-start: auto']) {
+  assert.ok(box[1].includes(decl), decl);
+}
 for (const { jade, css, scope } of PAGES) {
   assert.match(read(jade), /input\(type="checkbox"/, `${jade} has native checkboxes`);
-  const rule = new RegExp(`${scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} input\\[type="checkbox"\\][^{]*\\{([^}]*)\\}`).exec(read(css));
-  assert.ok(rule, `${css} shows the native checkboxes of ${scope}`);
-  for (const decl of ['display: inline-block', 'visibility: visible', 'position: static']) {
-    assert.ok(rule[1].includes(decl), `${css}: ${decl}`);
-  }
+  assert.ok(!read(css).includes(scope + ' input[type="checkbox"]'), `${css} uses the shared style`);
 }
 console.log(`nativeCheckboxesShown: ${PAGES.length} pages show their checkboxes`);

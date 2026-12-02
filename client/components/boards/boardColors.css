@@ -1457,7 +1457,7 @@ THEME - Apple Glass Pastel
   color: #111827;
 }
 
-.board-color-appleglasspastel input:focus,
+.board-color-appleglasspastel input:where(:not([type="checkbox"])):focus,
 .board-color-appleglasspastel textarea:focus,
 .board-color-appleglasspastel select:focus {
   border-color: #2563eb;
@@ -2396,7 +2396,7 @@ THEME - Modern Dark
   background-color: #777 !important;
 }
 .board-color-moderndark button,
-.board-color-moderndark input:not([type=file]),
+.board-color-moderndark input:not([type=file]):where(:not([type="checkbox"])),
 .board-color-moderndark select,
 .board-color-moderndark textarea {
   border-radius: 7px;
@@ -3340,7 +3340,7 @@ THEME - Clean Dark
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
-.board-color-cleandark input {
+.board-color-cleandark input:where(:not([type="checkbox"])) {
   font-size:  calc(16px * var(--wekan-ui-font-scale, 1));
   font-weight: 400;
   line-height: calc(24px * var(--wekan-ui-font-scale, 1));
@@ -4103,7 +4103,7 @@ THEME - Clean Light
   box-shadow: none;
 }
 
-.board-color-cleanlight input {
+.board-color-cleanlight input:where(:not([type="checkbox"])) {
   font-size:  calc(16px * var(--wekan-ui-font-scale, 1));
   font-weight: 400;
   line-height: calc(24px * var(--wekan-ui-font-scale, 1));
@@ -4117,8 +4117,8 @@ THEME - Clean Light
   color: rgba(10, 10, 20, 0.5) !important;
 }
 
-.board-color-cleanlight input:focus,
-.board-color-cleandark input:focus {
+.board-color-cleanlight input:where(:not([type="checkbox"])):focus,
+.board-color-cleandark input:where(:not([type="checkbox"])):focus {
   border: none !important;
   box-shadow: none !important;
 }

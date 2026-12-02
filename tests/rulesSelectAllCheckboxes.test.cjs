@@ -1,24 +1,7 @@
 'use strict';
 
-// #6749: Rules -> "Select all" / "Unselect all" appeared to do nothing.
+// #6749: bulk and individual selection must update the visible checkboxes.
 // Run: node tests/rulesSelectAllCheckboxes.test.cjs
-//
-// The handlers were never the problem: they set Session 'selectedRuleIds' and
-// each row's `checked=isSelected` followed it. The checkboxes those buttons
-// change were INVISIBLE - client/components/forms/forms.css hides every native
-// checkbox app-wide (display: none, visibility: hidden, position: absolute and
-// a -9999px offset, because WeKan draws its own .materialCheckBox), and the
-// rules list uses native ones with nothing undoing that. So the state changed
-// and nothing on screen did; a rule could not be ticked by hand for "Delete
-// selected" / "Export selected" either.
-//
-// This suite pins:
-//   - the select-all / unselect-all / single-toggle logic, run for real with
-//     several rules on the board (the reported case);
-//   - that the rules list checkbox overrides every part of the hiding rule, with
-//     a selector that outranks `[type="checkbox"]:checked`;
-//   - and, as the negative test, that NO native checkbox anywhere under
-//     client/components/rules is left hidden by that rule.
 
 const assert = require('assert');
 const fs = require('fs');
@@ -145,81 +128,22 @@ function cssRules(css) {
   return out;
 }
 
-const formsCss = cssRules(read('client/components/forms/forms.css'));
-const hideRule = formsCss.find(r => r.selectors.includes('[type="checkbox"]:checked')
-  && r.selectors.includes('[type="checkbox"]:not(:checked)'));
+test('rules checkboxes use the shared material checkbox style', () => {
+  const formsCss = cssRules(read('client/components/forms/forms.css'));
+  const box = formsCss.find(rule => rule.selectors.includes('input[type="checkbox"]:not(.toggle-switch)'));
+  assert.ok(box);
+  assert.strictEqual(box.decls.display, 'inline-block');
+  assert.strictEqual(box.decls.visibility, 'visible');
+  assert.strictEqual(box.decls['min-height'], '0');
+  assert.strictEqual(box.decls['inset-inline-start'], 'auto');
 
-test('forms.css still hides native checkboxes app-wide (what is being undone)', () => {
-  assert.ok(hideRule, 'the app-wide checkbox hiding rule moved; update this suite');
-  assert.strictEqual(hideRule.decls.display, 'none');
-  assert.strictEqual(hideRule.decls.visibility, 'hidden');
-});
-
-// What a rule must say to undo each hiding declaration of forms.css.
-const UNDO = {
-  display: v => v !== 'none',
-  visibility: v => v === 'visible',
-  position: v => v === 'static' || v === 'relative',
-  'inset-inline-start': v => v === 'auto' || /^-?\d+(px)?$/.test(v) && Math.abs(parseInt(v, 10)) < 50,
-};
-
-function assertUndoes(decls, where) {
-  for (const prop of Object.keys(hideRule.decls)) {
-    if (!UNDO[prop]) continue;
-    assert.ok(prop in decls && UNDO[prop](decls[prop]),
-      `${where} must undo forms.css "${prop}: ${hideRule.decls[prop]}" (has ${decls[prop]})`);
+  const rulesCss = cssRules(read('client/components/rules/rules.css'));
+  for (const rule of rulesCss) {
+    if (!rule.selectors.some(selector => /js-rule-select|email-(attachments|discussion|card-details)/.test(selector))) continue;
+    assert.notStrictEqual(rule.decls.display, 'none');
+    assert.notStrictEqual(rule.decls.visibility, 'hidden');
+    assert.notStrictEqual(rule.decls.appearance, 'auto');
   }
-}
-
-const rulesCss = cssRules(read('client/components/rules/rules.css'));
-
-test('the rules list checkbox is visible, and outranks [type="checkbox"]:checked', () => {
-  const rule = rulesCss.find(r => r.selectors.some(s => /\.js-rule-select\[type="checkbox"\]/.test(s)));
-  assert.ok(rule, 'rules.css needs a .js-rule-select[type="checkbox"] override');
-  assertUndoes(rule.decls, '.js-rule-select');
-  assert.strictEqual(rule.decls['min-height'], '0',
-    'forms.css gives every input a 41px min-height; a checkbox must not inherit it');
-  const sel = rule.selectors.find(s => /\.js-rule-select/.test(s));
-  // Specificity: at least two classes plus the attribute, i.e. above (0,2,0).
-  const classesAndAttrs = (sel.match(/\.[\w-]+|\[[^\]]+\]/g) || []).length;
-  assert.ok(classesAndAttrs >= 3, `selector "${sel}" is not more specific than forms.css`);
-  // No later rule hides it again.
-  for (const r of rulesCss) {
-    if (!r.selectors.some(s => /js-rule-select/.test(s))) continue;
-    assert.notStrictEqual(r.decls.display, 'none');
-    assert.notStrictEqual(r.decls.visibility, 'hidden');
-  }
-});
-
-test('negative: no native checkbox under client/components/rules is left hidden', () => {
-  const dir = path.join(ROOT, 'client/components/rules');
-  const jadeFiles = [];
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.jade')) jadeFiles.push(p);
-    }
-  }(dir));
-  const allCss = fs.readdirSync(dir).filter(f => f.endsWith('.css'))
-    .flatMap(f => cssRules(fs.readFileSync(path.join(dir, f), 'utf8')));
-  let checked = 0;
-  for (const file of jadeFiles) {
-    const lines = fs.readFileSync(file, 'utf8').split('\n');
-    for (const line of lines) {
-      const m = line.match(/^\s*input((?:[.#][\w-]+)*)\(([^)]*type="checkbox"[^)]*)\)/);
-      if (!m || /materialCheckBox/.test(line)) continue;
-      const hooks = (m[1].match(/[.#][\w-]+/g) || []);
-      const idAttr = m[2].match(/\bid="([^"]+)"/);
-      if (idAttr) hooks.push(`#${idAttr[1]}`);
-      assert.ok(hooks.length, `${path.relative(ROOT, file)}: "${line.trim()}" has no class or id to style it by`);
-      const covering = allCss.filter(r => r.selectors.some(s => hooks.some(h => s.includes(h))));
-      assert.ok(covering.length, `${path.relative(ROOT, file)}: "${line.trim()}" is hidden by forms.css`);
-      const merged = Object.assign({}, ...covering.map(r => r.decls));
-      assertUndoes(merged, `${path.relative(ROOT, file)} ${hooks.join('')}`);
-      checked += 1;
-    }
-  }
-  assert.ok(checked >= 4, `expected the rules checkboxes to be found, found ${checked}`);
 });
 
 console.log(`rulesSelectAllCheckboxes: ${passed} passed`);

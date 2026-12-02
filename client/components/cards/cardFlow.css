@@ -1,20 +1,4 @@
 /* The Kanban and Scrum flow fields (docs/Features/Cards/Flow-Fields.md). */
-/* Blocked is a labelled native checkbox; the app-wide material form rule hides
-   native checkboxes three ways (display, visibility, an offset), so all three
-   are undone, as in scrumView.css. */
-.card-flow-blocked-toggle input[type="checkbox"] {
-  display: inline-block;
-  visibility: visible;
-  position: static;
-  inset-inline-start: auto;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  margin: 0;
-  margin-inline-end: 4px;
-  padding: 0;
-  vertical-align: middle;
-}
 .card-details-item-flow-blocked.is-blocked .card-details-item-title,
 .card-flow-blocked-text {
   color: #c0392b;

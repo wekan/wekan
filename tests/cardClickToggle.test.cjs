@@ -35,7 +35,7 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
 const listBody = read('client/components/lists/listBody.js');
-const settingCss = read('client/components/settings/settingBody.css');
+const formsCss = read('client/components/forms/forms.css');
 const problemsJade = read('client/components/settings/problemsSummary.jade');
 
 let passed = 0;
@@ -152,23 +152,23 @@ test('multi-selection still wins over everything', () => {
 // ── the Problems page checkbox ──────────────────────────────────────────────
 
 test('the checked checkbox is still the rotated tick', () => {
-  const at = settingCss.indexOf('.setting-content input[type="checkbox"]:checked {');
+  const at = formsCss.indexOf('input[type="checkbox"]:not(.toggle-switch):checked,');
   assert.notStrictEqual(at, -1, 'the checked style must still exist');
-  const rule = settingCss.slice(at, settingCss.indexOf('}', at));
+  const rule = formsCss.slice(at, formsCss.indexOf('}', at));
   assert.ok(/transform: rotate\(40deg\)/.test(rule),
     'the tick IS the rotation - this fix is about the focus ring, not the tick');
 });
 
 test('the focus ring is not drawn on the rotated element', () => {
-  assert.ok(/\.setting-content input\[type="checkbox"\]:focus[\s\S]{0,120}outline: none/.test(settingCss),
+  assert.ok(/label > input\[type="checkbox"\]:not\(\.toggle-switch\):focus-visible[\s\S]{0,120}outline: none/.test(formsCss),
     'a ring around a 40deg-rotated box renders as the blue diamond in the report');
 });
 
 test('...but focus is still visible, on the row that is not rotated', () => {
-  assert.ok(/label:has\(> input\[type="checkbox"\]:focus-visible\)[\s\S]{0,160}outline: 2px solid/.test(settingCss),
+  assert.ok(/label:has\(> input\[type="checkbox"\]:not\(\.toggle-switch\):focus-visible\)[\s\S]{0,160}outline: 2px solid/.test(formsCss),
     'removing focus indication outright would be worse than the glitch; it moves ' +
     'to the containing label');
-  assert.ok(/:focus-visible/.test(settingCss),
+  assert.ok(/:focus-visible/.test(formsCss),
     'and :focus-visible, so a mouse click does not leave a ring behind');
 });
 

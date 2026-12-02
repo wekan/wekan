@@ -212,11 +212,7 @@
 .shop-saved {
   color: #2e7d32;
 }
-/* The shop's forms use labelled native checkboxes and radio buttons, not the
-   hidden material inputs of the rest of WeKan. */
-.shop-view input[type="checkbox"],
-.shop-view input[type="radio"],
-.shop-settings input[type="checkbox"] {
+.shop-view input[type="radio"] {
   display: inline-block;
   visibility: visible;
   position: static;

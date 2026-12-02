@@ -357,13 +357,32 @@ form.inlined-form .custom-field-copy-control > a.fa-copy,
 .add-controls .quiet {
   white-space: nowrap;
 }
-[type="checkbox"]:not(:checked),
-[type="checkbox"]:checked {
+/* Real checkboxes share the material geometry. Toggle switches draw their
+   own track and keep the input visually hidden. */
+input.toggle-switch[type="checkbox"] {
   position: absolute;
   inset-inline-start: -9999px;
   visibility: hidden;
   display: none;
 }
+
+input[type="checkbox"]:not(.toggle-switch) {
+  display: inline-block;
+  visibility: visible;
+  inset-inline-start: auto;
+  top: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: content-box;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  vertical-align: middle;
+}
+
+input[type="checkbox"]:not(.toggle-switch),
 .materialCheckBox {
   position: relative;
   width: 13px;
@@ -393,6 +412,7 @@ form.inlined-form .custom-field-copy-control > a.fa-copy,
    its box, "out of box". `left: -3px` and `margin-right: 6px` put it on the
    square's left edge in both directions, and 7 + 4 + 6 = 17px is still the
    square's width, so the label beside it does not move. */
+input[type="checkbox"]:not(.toggle-switch):checked,
 .materialCheckBox.is-checked {
   top: -4px;
   left: -3px;
@@ -408,6 +428,34 @@ form.inlined-form .custom-field-copy-control > a.fa-copy,
   backface-visibility: hidden;
   transform-origin: 100% 100%;
 }
+input[type="checkbox"]:not(.toggle-switch):checked {
+  border-radius: 0;
+}
+
+input[type="checkbox"]:not(.toggle-switch):disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+input[type="checkbox"]:not(.toggle-switch):focus-visible {
+  outline: 2px solid var(--theme-accent, #2573a7);
+  outline-offset: 2px;
+}
+
+label:has(> input[type="checkbox"]:not(.toggle-switch):focus-visible) {
+  outline: 2px solid var(--theme-accent, #2573a7);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+label > input[type="checkbox"]:not(.toggle-switch):focus-visible {
+  outline: none;
+}
+
+label > input[type="checkbox"]:not(.toggle-switch):not(:checked) {
+  margin-inline-end: 6px;
+}
+
 .button-link {
   background: #fff;
   background: linear-gradient(#fff, #f5f5f5);

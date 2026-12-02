@@ -4,7 +4,7 @@
 .scrum-view form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding-block: 12px; }
 .scrum-view label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
 .scrum-view textarea { resize: both; min-width: 140px; max-width: 100%; box-sizing: border-box; }
-.scrum-view select, .scrum-view input { max-width: 100%; box-sizing: border-box; }
+.scrum-view select, .scrum-view input:where(:not([type="checkbox"])) { max-width: 100%; box-sizing: border-box; }
 .scrum-view button { white-space: normal; height: auto; min-height: 32px; }
 .scrum-planning { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
 .scrum-table-scroll { max-width: 100%; overflow-x: auto; }
@@ -17,22 +17,6 @@
 .scrum-metadata label { display: block; margin-block: 6px; }
 .scrum-metadata textarea { resize: both; max-width: 100%; box-sizing: border-box; }
 .scrum-field-settings label { gap: 8px; align-items: center; margin-block: 8px; }
-/* Scrum forms use labelled native checkboxes; global material form rules hide them. */
-.scrum-view input[type="checkbox"], .scrum-field-settings input[type="checkbox"] {
-  display: inline-block;
-  visibility: visible;
-  position: static;
-  inset-inline-start: auto;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  flex: 0 0 16px;
-  padding: 0;
-  margin: 0;
-  appearance: auto;
-  cursor: pointer;
-}
-
 .scrum-chart { margin-block: 16px; border-block-end: 1px solid currentColor; }
 .scrum-chart-row { margin: 12px 0; overflow-wrap: anywhere; }
 .scrum-chart-series { display: grid; grid-template-columns: minmax(100px, 1fr) 3fr; gap: 4px 12px; margin-block: 8px; }

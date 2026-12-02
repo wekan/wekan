@@ -577,12 +577,12 @@ Template.boardBody.onRendered(function () {
     style.id = 'wekan-accessible-focus-style';
     style.innerHTML = `
       /* Focus indicator */
-      button:focus, [role="button"]:focus, a:focus, input:focus, select:focus, textarea:focus, .dropdown-menu:focus, .js-board-view-swimlanes:focus, .js-add-card:focus {
+      button:focus, [role="button"]:focus, a:focus, input:not([type="checkbox"]):focus, select:focus, textarea:focus, .dropdown-menu:focus, .js-board-view-swimlanes:focus, .js-add-card:focus {
         outline: 3px solid #005fcc !important;
         outline-offset: 2px !important;
       }
       /* Input borders */
-      input, textarea, select {
+      input:not([type="checkbox"]), textarea, select {
         border: 2px solid #222 !important;
       }
       /* Plus icon for adding a new card */

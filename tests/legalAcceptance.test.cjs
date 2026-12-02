@@ -124,7 +124,7 @@ test('the person sees what they accepted, and the administrator where to require
 test('negative: the account schema keeps the acceptances, and the boxes can be seen', () => {
   const users = read('models/users.js');
   assert.match(users, /legalAcceptances: \{[\s\S]{0,400}?type: Object,\s*optional: true,\s*blackbox: true,/);
-  const css = read('client/components/legal/legalAcceptance.css');
-  // Emergency access's box (P3) shares the same reset.
-  assert.match(css, /\.legal-acceptance-page input\[type="checkbox"\],\s*\.legal-page-check input\[type="checkbox"\],\s*\.impersonate-emergency input\[type="checkbox"\],\s*\.attachment-encryption-new input\[type="checkbox"\] \{[^}]*visibility: visible;[^}]*appearance: auto;/);
+  const css = read('client/components/forms/forms.css');
+  assert.match(css, /input\[type="checkbox"\]:not\(\.toggle-switch\) \{[^}]*visibility: visible;[^}]*appearance: none;/);
+  assert.doesNotMatch(read('client/components/legal/legalAcceptance.css'), /appearance: auto;/);
 });

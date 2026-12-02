@@ -19,10 +19,6 @@
   margin: 0;
   font-weight: normal;
 }
-.from-text-choice input[type="checkbox"] {
-  width: auto;
-  margin: 0;
-}
 .from-text-title {
   overflow-wrap: anywhere;
 }

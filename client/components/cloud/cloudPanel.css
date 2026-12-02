@@ -59,23 +59,6 @@
   color: #777;
 }
 
-/* Labelled native checkboxes: the app-wide material form rule
-   (client/components/forms/forms.css) hides native checkboxes three ways -
-   display, visibility, an offset - which left these with a label and no box
-   to tick or see ticked. All three are undone, as in cardFlow.css. */
-.cloud-panel input[type="checkbox"] {
-  display: inline-block;
-  visibility: visible;
-  position: static;
-  inset-inline-start: auto;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  margin: 0;
-  margin-inline-end: 4px;
-  flex: none;
-}
-
 /* Support tickets: the support board's Open / In progress / Done lists, side
    by side as Board View / Lists draws a board, wrapping on a narrow screen. */
 .cloud-ticket-columns {
