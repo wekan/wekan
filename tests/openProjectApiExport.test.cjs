@@ -242,8 +242,8 @@ test('uses the matched work package type to resolve the rest of the create schem
 });
 
 test('exports mapped target and observed versions with the destination link shape', async () => {
-  const { createOpenProjectWorkPackages, openProjectExportVersionValues } = await import('../models/lib/openProjectApiExport.js');
-  const workFields = openProjectExportVersionValues(['version:Next', 'observed-in:Last', 'unrelated', 'version:Next']);
+  const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = openProjectExportLabelValues(['version:Next', 'observed-in:Last', 'unrelated', 'version:Next']);
   assert.deepEqual(workFields, { targetVersions: ['Next'], observedInVersions: ['Last'] });
   const property = (title, id) => ({ writable: true, _links: { allowedValues: [{ title, href: '/api/v3/versions/' + id }] } });
   for (const target of ['version', 'targetVersions']) {
@@ -259,5 +259,26 @@ test('exports mapped target and observed versions with the destination link shap
       return { _type: 'WorkPackage', id: 1 };
     });
     assert.equal(result.skippedWorkFields, undefined);
+  }
+});
+
+test('exports categories and project phase from imported labels', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = openProjectExportLabelValues(['OpenProject category: Incident', 'OpenProject phase: Delivery']);
+  assert.deepEqual(workFields, { categories: ['Incident'], projectPhase: ['Delivery'] });
+  const property = (title, href) => ({ writable: true, _links: { allowedValues: [{ title, href }] } });
+  for (const field of ['categories', 'category']) {
+    await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        [field]: property('Incident', '/api/v3/categories/4'),
+        projectPhase: property('Delivery', '/api/v3/project_phases/9'),
+      } } };
+      const category = { href: '/api/v3/categories/4' };
+      assert.deepEqual(body._links, { [field]: field === 'category' ? category : [category],
+        projectPhase: { href: '/api/v3/project_phases/9' } });
+      return { _type: 'WorkPackage', id: 1 };
+    });
   }
 });

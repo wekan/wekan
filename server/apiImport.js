@@ -15,7 +15,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportVersionValues } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
@@ -207,7 +207,7 @@ Meteor.methods({
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(workMappings.size || includeLabels ? { workFields: {
         ...openProjectExportWorkValues(card, workMappings),
-        ...openProjectExportVersionValues(card.labelIds?.map(id => labelsById.get(id))),
+        ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
       } } : {}),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

@@ -42,12 +42,16 @@ export function openProjectExportWorkValues(card, mappings) {
   return values;
 }
 
-export function openProjectExportVersionValues(labelNames) {
+const labelCollections = {
+  targetVersions: { prefix: 'version:', legacy: 'version', singleValue: true, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
+  observedInVersions: { prefix: openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
+  categories: { prefix: 'OpenProject category: ', legacy: 'category', path: /^\/api\/v3\/categories\/[1-9]\d*$/ },
+  projectPhase: { prefix: 'OpenProject phase: ', single: true, path: /^\/api\/v3\/project_phases\/[1-9]\d*$/ },
+};
+
+export function openProjectExportLabelValues(labelNames) {
   const values = {};
-  for (const [field, prefix] of [
-    ['targetVersions', 'version:'],
-    ['observedInVersions', openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX],
-  ]) {
+  for (const [field, { prefix }] of Object.entries(labelCollections)) {
     const names = [...new Set((labelNames || []).filter(name => typeof name === 'string' && name.startsWith(prefix))
       .map(name => name.slice(prefix.length).trim()).filter(Boolean))];
     if (names.length) values[field] = names;
@@ -58,7 +62,7 @@ export function openProjectExportVersionValues(labelNames) {
 function exportWorkPayload(values = {}, { startDate, dueDate }) {
   const payload = {};
   let skipped = 0;
-  for (const field of ['targetVersions', 'observedInVersions']) {
+  for (const field of Object.keys(labelCollections)) {
     if (!Array.isArray(values[field]) || !values[field].length) continue;
     if (values[field].every(OPENPROJECT_TEXT_FIELDS.priority.valid)) payload[field] = values[field];
     else skipped += 1;
@@ -109,14 +113,15 @@ function allowedWorkLink(value, property, path) {
 }
 
 function applyWorkField(body, field, value, schema) {
-  if (field === 'targetVersions' || field === 'observedInVersions') {
-    // Older servers only expose the single version link. Current servers
-    // may also limit targetVersions to one while the feature is rolled out.
-    if (field === 'targetVersions' && value.length !== 1) return false;
-    const target = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
-    const links = value.map(name => allowedWorkLink(name, schema?.[target], /^\/api\/v3\/versions\/[1-9]\d*$/));
+  const collection = labelCollections[field];
+  if (collection) {
+    const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
+    const single = collection.single || target !== field;
+    // Some releases expose targetVersions while enforcing one assignment.
+    if ((single || collection.singleValue) && value.length !== 1) return false;
+    const links = value.map(name => allowedWorkLink(name, schema?.[target], collection.path));
     if (links.some(link => !link)) return false;
-    (body._links ||= {})[target] = target === 'version' ? links[0] : links;
+    (body._links ||= {})[target] = single ? links[0] : links;
     return true;
   }
   if (schema?.[field]?.writable !== true) return false;

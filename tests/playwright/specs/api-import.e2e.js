@@ -693,6 +693,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: {
+            categories: { writable: true, _links: { allowedValues: [{ title: 'Incident', href: '/api/v3/categories/4' }] } },
+            projectPhase: { writable: true, _links: { allowedValues: [{ title: 'Delivery', href: '/api/v3/project_phases/9' }] } },
             targetVersions: { writable: true, _links: { allowedValues: [{ title: 'Next', href: '/api/v3/versions/4' }] } },
             type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } },
             priority: { writable: JSON.parse(body)._links?.type?.href === '/api/v3/types/3', _links: { allowedValues: [{ title: 'High', href: '/api/v3/priorities/4' }] } },
@@ -711,6 +713,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [
       { _id: 'version-label', name: 'version:Next', color: 'green' },
+      { _id: 'category-label', name: 'OpenProject category: Incident', color: 'blue' },
+      { _id: 'phase-label', name: 'OpenProject phase: Delivery', color: 'yellow' },
     ] } });
     const estimated = db.uid('estimate');
     const progress = db.uid('progress');
@@ -727,7 +731,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      labelIds: ['version-label'], customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['version-label', 'category-label', 'phase-label'], customFields: [{ _id: type, value: 'Bug' }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -771,7 +775,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09', _links: { type: { href: '/api/v3/types/3' } } } },
       { path: '/api/v3/projects/7/work_packages', method: 'POST', body: {
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
-        estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false, _links: { type: { href: '/api/v3/types/3' }, targetVersions: [{ href: '/api/v3/versions/4' }], priority: { href: '/api/v3/priorities/4' } }, ...(scope === 'card' ? { percentageDone: 40 } : {}),
+        estimatedTime: 'PT5400S', storyPoints: 0, ignoreNonWorkingDays: false, _links: { type: { href: '/api/v3/types/3' }, targetVersions: [{ href: '/api/v3/versions/4' }],
+          categories: [{ href: '/api/v3/categories/4' }], projectPhase: { href: '/api/v3/project_phases/9' }, priority: { href: '/api/v3/priorities/4' } }, ...(scope === 'card' ? { percentageDone: 40 } : {}),
       } },
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
