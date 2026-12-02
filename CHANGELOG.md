@@ -13,7 +13,7 @@ board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates and budgets. List Sync can write back compatible type
 changes and budget choices.
 **Jira** transfers retain description panels and API exports preserve inline
-formatting. List Sync can also read a Jira start date.
+formatting. List Sync can also read and update Jira start dates.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
