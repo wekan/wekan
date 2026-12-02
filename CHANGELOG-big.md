@@ -161,6 +161,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/8ba3c8b2c00486fc0817211782afef65b9c90ee4">Continue Notion Markdown sync across runs</a>. Thanks to xet7.</summary>
+
+When Notion List Sync reaches its Markdown request or size budget, the next run continues with the remaining pages. The full page list still drives card reconciliation.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d25057f95bc28d335ce3da33186dfdaa0233d230">Sync Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
 
 With Description selected, Notion List Sync combines the Description property and page Markdown. If the body is unavailable or incomplete, Sync preserves the card's previous description.

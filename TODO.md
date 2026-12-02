@@ -110,9 +110,9 @@ Completed import, export and sync changes are recorded in the
   - **monday.com, Wrike** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Notion** still needs to resume page-body imports and Sync after the
-    per-run request or size limit, and support other database property types
-    in List Sync.
+  - **Notion** still needs resumable one-time page-body imports, continuation
+    within a single page that exceeds the Sync budget, and support for other
+    database property types in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.
