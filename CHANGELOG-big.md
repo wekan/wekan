@@ -155,6 +155,14 @@ present, OpenProject calculates the duration.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ddcd0339c5897024f61d90bcc47885567918bc0a">Restore OpenProject automatic scheduling after exporting relationships</a>. Thanks to xet7.</summary>
+
+WeKan restores automatic scheduling after creating the work packages and
+their relationships, when the destination accepts the scheduling change.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
