@@ -230,6 +230,14 @@ finish verifying dependencies that exceed the 25-page lookup budget.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/36179889f9ea1b790c9ed5ca987dbecf8610fc2b">Preserve Jira Cloud disclosure media during description write-back</a>. Thanks to xet7.</summary>
+
+Card descriptions display references to Jira media in expandable sections.
+Text edits can be written back while preserving the original media blocks.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
