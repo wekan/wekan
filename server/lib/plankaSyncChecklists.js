@@ -27,6 +27,11 @@ async function mirrorRow(collection, identity, data, fields, assertCurrent) {
     updates[field] = data[field];
     updates[baseline] = data[field];
   }
+  if (data.plankaSyncSourceKey && local.plankaSyncSourceKey === undefined) {
+    guard.plankaSyncSourceKey = { $exists: false };
+    updates.plankaSyncSourceKey = data.plankaSyncSourceKey;
+    updates.plankaSyncSort = data.plankaSyncSort;
+  }
   if (!Object.keys(updates).length) return;
   await assertCurrent();
   await collection.direct.updateAsync(guard, { $set: updates });
@@ -46,12 +51,29 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
     await mirrorRow(Checklists, { _id: id, ...shared },
       { title: list.title, plankaSyncTitle: list.title, sort },
       [['title', 'plankaSyncTitle']], assertCard);
+    const visibleItems = [];
     for (const [itemSort, item] of list.items.entries()) {
       const itemId = checklistId(['planka-item', id, item.externalId]);
+      visibleItems.push(itemId);
       await mirrorRow(ChecklistItems, { _id: itemId, checklistId: id, ...shared },
         { title: item.title, plankaSyncTitle: item.title, isFinished: item.isFinished,
-          plankaSyncFinished: item.isFinished, sort: itemSort },
+          plankaSyncFinished: item.isFinished, sort: itemSort, plankaSyncSort: itemSort,
+          plankaSyncSourceKey: scope.syncSourceKey },
         [['title', 'plankaSyncTitle'], ['isFinished', 'plankaSyncFinished']], assertCard);
+    }
+    if (task.plankaChecklistsComplete && list.externalId !== 'legacy:tasks') {
+      const owned = { ...shared, checklistId: id, plankaSyncSourceKey: scope.syncSourceKey };
+      const missing = await ChecklistItems.find({ ...owned, _id: { $nin: visibleItems } }).fetchAsync();
+      for (const item of missing) {
+        if (item.title !== item.plankaSyncTitle || item.isFinished !== item.plankaSyncFinished ||
+            item.sort !== item.plankaSyncSort || item.dueAt || item.assigneeId || item.linkedCardId) continue;
+        await assertCard();
+        await ChecklistItems.direct.removeAsync({
+          ...owned, _id: item._id,
+          ...exactFieldSelector(item, ['title', 'isFinished', 'sort', 'dueAt', 'assigneeId', 'linkedCardId',
+            'plankaSyncTitle', 'plankaSyncFinished', 'plankaSyncSort']),
+        });
+      }
     }
   }
 }

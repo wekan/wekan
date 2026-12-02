@@ -205,9 +205,9 @@ export function parsePlankaApi(input) {
   }
   // Checklists: v2's task lists, or v1's tasks straight on the card as one.
   const checklistsOf = new Map();
-  const taskLists = new Map(array(included.taskLists).map(taskList => [id(taskList.id), taskList]));
+  const taskLists = new Map(array(included.taskLists).filter(isObject).map(taskList => [id(taskList.id), taskList]));
   const tasksIn = new Map();
-  for (const task of array(included.tasks).sort(byPosition)) {
+  for (const task of array(included.tasks).filter(isObject).sort(byPosition)) {
     const key = task.taskListId != null ? `list:${id(task.taskListId)}` : `card:${id(task.cardId)}`;
     if (!tasksIn.has(key)) tasksIn.set(key, []);
     const title = text(task.name).trim();
@@ -343,7 +343,7 @@ export function addPlankaSyncChecklists(planka, tasks) {
   const listsByCard = new Map(tasks.map(task => [task.externalId, []]));
   const lists = new Map();
   const validId = value => /^[A-Za-z0-9_-]{1,64}$/.test(id(value));
-  for (const row of array(included.taskLists).sort(byPosition)) {
+  for (const row of array(included.taskLists).filter(isObject).sort(byPosition)) {
     if (!row || !validId(row.id) || !listsByCard.has(id(row.cardId))) continue;
     const externalId = id(row.id);
     if (lists.has(externalId)) continue;
@@ -370,5 +370,16 @@ export function addPlankaSyncChecklists(planka, tasks) {
     list.items.push({ externalId, title, isFinished: row.isCompleted });
     taskIds.add(externalId);
   }
-  return tasks.map(task => ({ ...task, plankaChecklists: listsByCard.get(task.externalId) }));
+  // The documented board response supplies the full arrays in Planka v2.
+  // An incomplete or malformed snapshot cannot establish a deletion.
+  const sourceLists = array(included.taskLists);
+  const knownLists = new Set(sourceLists.filter(Boolean).map(row => id(row.id)));
+  const sourceTaskIds = new Set(included.tasks.filter(Boolean).map(row => id(row.id)));
+  const complete = Array.isArray(included.taskLists) &&
+    knownLists.size === sourceLists.length && sourceLists.every(row => row && validId(row.id) && validId(row.cardId)) &&
+    sourceTaskIds.size === included.tasks.length && included.tasks.every(row =>
+      row && validId(row.id) && knownLists.has(id(row.taskListId)) &&
+      text(row.name).trim() && typeof row.isCompleted === 'boolean');
+  return tasks.map(task => ({ ...task, plankaChecklists: listsByCard.get(task.externalId),
+    plankaChecklistsComplete: complete }));
 }

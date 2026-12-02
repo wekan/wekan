@@ -386,6 +386,11 @@ async function main() {
     assert.equal(sync(board)[1].externalId, 'tl1');
     assert.equal(sync(board)[1].title, 'Renamed');
     assert.equal(sync(v1Board())[0].externalId, 'legacy:tasks');
+    const complete = value => addPlankaSyncChecklists(value, [{ externalId: 'c1' }])[0].plankaChecklistsComplete;
+    assert.equal(complete(board), true);
+    assert.equal(complete(v1Board()), false);
+    board.included.tasks.push(null);
+    assert.equal(complete(board), false);
   });
 
   await test('Planka checklist updates check the current board and skip a duplicated or relinked task', async () => {

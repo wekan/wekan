@@ -13,6 +13,8 @@ const ChecklistItems = new Mongo.Collection('checklistItems');
 ChecklistItems.attachSchema(
   new SimpleSchema({
     plankaSyncTitle: { type: String, optional: true },
+    plankaSyncSourceKey: { type: String, optional: true },
+    plankaSyncSort: { type: Number, optional: true },
     plankaSyncFinished: { type: Boolean, optional: true },
     title: {
       /**

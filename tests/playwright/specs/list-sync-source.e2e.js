@@ -987,7 +987,10 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
   plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
   plankaChecklistFixture = {
     taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
-    tasks: [{ id: 'task-22', taskListId: 'list-11', name: 'Check the pump', isCompleted: false, position: 1 }],
+    tasks: [
+      { id: 'task-22', taskListId: 'list-11', name: 'Check the pump', isCompleted: false, position: 1 },
+      { id: 'task-23', taskListId: 'list-11', name: 'Remove from source', isCompleted: false, position: 2 },
+    ],
   };
   await loginWithToken(page, user.id, user.token);
   await openBoard(page, board.boardId, board.slug);
@@ -999,7 +1002,8 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     await call(page, 'syncListNow', listId);
     const card = db.findOne('cards', { listId, syncExternalId: '90' });
     const [checklist] = db.find('checklists', { cardId: card._id });
-    const [item] = db.find('checklistItems', { checklistId: checklist._id });
+    const item = db.findOne('checklistItems', { checklistId: checklist._id, title: 'Check the pump' });
+    const removed = db.findOne('checklistItems', { checklistId: checklist._id, title: 'Remove from source' });
     expect(checklist.title).toBe('Review');
     expect(item).toMatchObject({ title: 'Check the pump', isFinished: false });
     db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Local note' } });
@@ -1007,6 +1011,12 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     plankaChecklistFixture.tasks[0] = { ...plankaChecklistFixture.tasks[0], name: 'Remote note', isCompleted: true };
     await call(page, 'syncListNow', listId);
     expect(db.find('checklists', { cardId: card._id })).toMatchObject([{ _id: checklist._id, title: 'Review renamed' }]);
+    expect(db.findOne('checklistItems', { _id: item._id })).toMatchObject({ title: 'Local note', isFinished: true });
+    plankaChecklistFixture.tasks = [null];
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('checklistItems', { _id: removed._id })).toBeTruthy();
+    plankaChecklistFixture.tasks = [];
+    await call(page, 'syncListNow', listId);
     expect(db.find('checklistItems', { checklistId: checklist._id })).toMatchObject([
       { _id: item._id, title: 'Local note', isFinished: true },
     ]);
