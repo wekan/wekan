@@ -115,6 +115,23 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c1452a5e977b023c1e00acc430641731a4a2c279">Add personal API tokens with an admin audit report</a>. Thanks to rmb82 and xet7.</summary>
+
+Admin Panel / Settings / Security enables personal API tokens and caps
+their lifetime. The feature starts disabled and requires WITH_API=true.
+Members can create and revoke tokens in Member Settings. WeKan stores
+token hashes and checks expiry, permissions and board scope on the server.
+
+Tokens can read board, member, list, swimlane and card endpoints. Write
+tokens can also create, edit, archive and restore cards. The admin report
+includes users, addresses, actions, first and last use, and CSV export.
+Country flags and map links use location headers from a trusted proxy.
+
+[Issue #6976](https://github.com/wekan/wekan/issues/6976).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/54694983063f1a03bfb5e0731523b3db248d1088">Look up board member names through REST</a>. Thanks to rmb82 and xet7.</summary>
 
 GET /api/boards/:boardId/members returns member IDs, usernames, full
