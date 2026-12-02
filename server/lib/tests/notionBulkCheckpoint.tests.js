@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { Meteor } from 'meteor/meteor';
 import { Random } from 'meteor/random';
@@ -34,6 +35,26 @@ describe('Notion bulk checkpoint storage', function () {
       await writeNotionBulkCheckpoint(id, progress);
       await writeNotionBulkCheckpoint(id, null);
       assert.equal(await NotionBodyCheckpoints.findOneAsync(id), undefined);
+    } finally {
+      await writeNotionBulkCheckpoint(id, null);
+    }
+  });
+
+  it('splits a large page snapshot across MongoDB documents', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    this.timeout(15000);
+    const id = notionBulkCheckpointId(Random.id(), Random.id(), ['description'], Random.secret());
+    const progress = { cursor: Random.id(), document: {
+      pages: Array.from({ length: 4 }, () => ({ id: Random.id(), body: randomBytes(4 * 1024 * 1024).toString('base64') })),
+    } };
+    try {
+      assert.equal(await writeNotionBulkCheckpoint(id, progress), true);
+      const manifest = await NotionBodyCheckpoints.findOneAsync(id);
+      assert.ok(manifest.parts > 1);
+      assert.deepEqual(await readNotionBulkCheckpoint(id), progress);
+      await writeNotionBulkCheckpoint(id, { cursor: 'smaller' });
+      assert.equal(await NotionBodyCheckpoints.find({ bulkCheckpointId: id }).countAsync(), 0);
+      assert.deepEqual(await readNotionBulkCheckpoint(id), { cursor: 'smaller' });
     } finally {
       await writeNotionBulkCheckpoint(id, null);
     }
