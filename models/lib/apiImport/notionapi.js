@@ -416,6 +416,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     if (property?.type !== 'relation' || !isNotionId(target) || (!forSync && target !== id)) return [];
     return [{ name, ...(target !== id ? { externalSourceId: target } : {}) }];
   }) : [];
+  const relationRollups = forSync && includeRelations ? rollupNames.filter(name =>
+    ['dependencies', 'related pages'].includes(name.trim().toLowerCase())) : [];
   const checkedSources = new Map();
   for (const { externalSourceId } of relations) {
     if (!externalSourceId || checkedSources.has(externalSourceId)) continue;
@@ -443,10 +445,11 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       (property?.type === 'rollup' && ['labels', 'tags'].includes(name.trim().toLowerCase()))
     ));
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, spentTimeField, estimateField, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name)]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, spentTimeField, estimateField, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name), ...relationRollups]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
+  const sourcePageIds = new Set(rows.filter(row => row?.parent?.data_source_id === id).map(row => row.id));
   const statusType = source.properties[status]?.type;
   const seen = new Set();
   const normalized = [];
@@ -467,7 +470,23 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       : []);
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
-    const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    let links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    if (links && relationRollups.length) {
+      const ids = new Set(links.relations);
+      for (const name of relationRollups) {
+        const entries = calculatedProperty(props[name], 'rollup', 'array');
+        if (!Array.isArray(entries) || !entries.length || entries.some(entry =>
+          entry?.type !== 'relation' || !Array.isArray(entry.relation) ||
+          entry.relation.some(link => !isNotionId(link?.id) || !sourcePageIds.has(link.id)))) {
+          links = undefined;
+          break;
+        }
+        for (const entry of entries) {
+          for (const link of entry.relation) if (link.id !== row.id) ids.add(link.id);
+        }
+      }
+      if (links) links.relations = [...ids];
+    }
     const formula = props[description]?.formula;
     const descriptionText = formulaDescription
       ? formula?.type === 'string' ? formula.string : undefined

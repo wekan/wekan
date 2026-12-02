@@ -670,3 +670,22 @@ test('Notion Sync reads verified members from a named people rollup and tracks i
   assert.equal(await load([]), undefined);
   assert.equal(await load([item], true), undefined);
 });
+
+test('Notion Sync reads relation rollups only when their targets belong to the same data source', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const target = '00aa1234-1234-1234-1234-123456789ab3';
+  const schema = { ...source, properties: { ...source.properties, Dependencies: { type: 'rollup' } } };
+  const load = async array => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return schema;
+      assert.ok(new URL(url).searchParams.getAll('filter_properties').includes('Dependencies'));
+      const Dependencies = { rollup: { type: 'array', array } };
+      return { results: [{ ...card, properties: { ...card.properties, Dependencies } }, { ...card, id: target }], has_more: false };
+    }, ['dependencies']);
+    return raw.pages[0].relations;
+  };
+  assert.deepEqual(await load([{ type: 'relation', relation: [{ id: card.id }, { id: target }, { id: target }] }]), [target]);
+  assert.equal(await load([{ type: 'relation', relation: [{ id }] }]), undefined);
+  assert.equal(await load([{ type: 'number', number: 2 }]), undefined);
+  assert.equal(await load([]), undefined);
+});
