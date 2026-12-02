@@ -808,6 +808,14 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1be0f407d7972a7d3f21b5bb4b17d7f83f7c5af3">Preserve OpenProject work package types on cards</a>. Thanks to xet7.</summary>
+
+Keep the work package type as a text field through import, List Sync
+and JSON export. Sync reflects a type change on an existing card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ead814881e2019a0f3b0ada27376218c19df9452">Report OpenProject linked text accurately in Sync preview</a>. Thanks to xet7.</summary>
 
 Distinguish links that provide a title, omit it or explicitly clear it.
