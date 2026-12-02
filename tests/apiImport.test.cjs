@@ -133,6 +133,10 @@ require('node:test').test('scoped API import uses the selected provider and reje
       cards: [{ id: 'C', listId: 'L', name: 'Issue' }] } } },
     kanbanflow: { board: { columns: [{ uniqueId: 'L', name: 'Doing' }] }, tasks: [{ _id: 'C', columnId: 'L', name: 'Issue' }] },
     basecamp: { basecamp: true, project: { name: 'Project' }, todolists: [{ title: 'Doing', todos: [{ id: 3, title: 'Issue' }] }] },
+    onenote: { onenote: true, notebooks: [{ displayName: 'Notebook', sections: [
+      { displayName: 'Section', pages: [{ id: 'p1', title: 'Issue', content: '<p>Note</p>' }] },
+    ] }] },
+    teams: { teams: true, chats: [{ id: 'c1', topic: 'Issue', messages: [] }] },
   };
   const convert = (scopedApiSource, scopedApiDocument) => scopedExternalDocument({ scopedApiSource, scopedApiDocument });
   for (const [service, payload] of Object.entries(payloads)) {
@@ -142,7 +146,7 @@ require('node:test').test('scoped API import uses the selected provider and reje
   }
   assert.throws(() => convert('redmineapi', payloads.linearapi), /Invalid redmineapi import document shape/);
   assert.throws(() => convert('redmineapi', { ...payloads.redmineapi, issues: [] }), /API import contains no cards/);
-  assert.throws(() => convert('teams', { value: [] }), /Unsupported scoped API import/);
+  assert.throws(() => convert('trellolist', { trello: true, cards: [] }), /Unsupported scoped API import/);
 });
 
 require('node:test').test('scoped Microsoft To Do keeps reminders and Todoist accepts a complete export without warnings', async () => {

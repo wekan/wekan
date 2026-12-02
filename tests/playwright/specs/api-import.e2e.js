@@ -505,6 +505,7 @@ for (const [service, title] of [
   ['linearapi', 'Inspect seal'], ['clickupapi', 'Open valve'],
   ['mstodo', 'Buy milk'], ['googletasks', 'Buy bulbs'], ['todoistapi', 'Return bottles'], ['googlekeep', 'Ideas'],
   ['planka', 'Planka card'], ['kanbanflow', 'KanbanFlow card'], ['basecamp', 'Basecamp task'],
+  ['onenote', 'Subpage'], ['teams', 'Teams chat'],
 ]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.evaluate(({ card, fetched }) => {
@@ -531,6 +532,16 @@ for (const [service, title] of [
     });
   }, { card: target, fetched: {
     redmineapi: FETCHED.redmineapi,
+    onenote: { onenote: true, notebooks: [{ id: 'nb', displayName: 'Notebook', sections: [
+      { id: 's1', displayName: 'Section', pages: [
+        { id: 'p1', title: 'Notebook page', level: 0, order: 0, content: '<p>Parent note</p>' },
+        { id: 'p2', title: 'Subpage', level: 1, order: 1, content: '<p>This is the subpage</p>' },
+      ] },
+    ] }] },
+    teams: { teams: true, chats: [{ id: 'c1', topic: 'Teams chat', chatType: 'group', kind: 'chat', messages: [
+      { id: 'm1', messageType: 'message', createdDateTime: '2026-11-20T10:00:00Z',
+        from: { user: { id: 'u1', displayName: 'Team member' } }, body: { contentType: 'text', content: 'Ready to review' } },
+    ] }] },
     planka: { planka: { item: { id: 'B', name: 'Board' }, included: {
       lists: [{ id: 'L', name: 'Doing', type: 'active' }],
       cards: [{ id: 'C', listId: 'L', name: 'Planka card' }],
@@ -568,12 +579,16 @@ for (const [service, title] of [
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
   const imported = db.findOne('cards', { boardId: board.boardId, title });
-  const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk' }[service];
+  const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk', onenote: 'Notebook page' }[service];
   if (parentTitle) {
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });
     expect(imported.parentId).toBe(parent._id);
   }
   if (service === 'mstodo') expect(new Date(imported.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
+  if (service === 'onenote') expect(imported.description).toBe('This is the subpage');
+  if (service === 'teams') {
+    await expect.poll(() => db.findOne('card_comments', { cardId: imported._id })?.text).toContain('Ready to review');
+  }
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
     [service, credentials, 'my-project', expect.any(Array)],
   ]);

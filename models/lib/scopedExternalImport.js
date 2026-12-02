@@ -1,4 +1,4 @@
-import { apiImportService } from './apiImportServices.js';
+import { boardApiImportService } from './apiImportServices.js';
 import { validateImportSourceShape } from './importSourceShape.js';
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
@@ -135,7 +135,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const apiSource = document.scopedApiSource;
   if (apiSource !== undefined) {
     document = document.scopedApiDocument;
-    if (typeof apiSource !== 'string' || !apiImportService(apiSource)?.scoped ||
+    if (typeof apiSource !== 'string' || !boardApiImportService(apiSource) ||
         !document || Array.isArray(document) || typeof document !== 'object') {
       throw new Error('Unsupported scoped API import');
     }

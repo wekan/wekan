@@ -22,12 +22,12 @@
 // self-hosted one; a hosted service's address is fixed in its client.
 
 const API_IMPORT_SERVICES = [
-  { key: 'planka', name: 'Planka', scoped: true, fields: [
+  { key: 'planka', name: 'Planka', fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
   ] },
-  { key: 'mstodo', name: 'Microsoft To Do', scoped: true, fields: [
+  { key: 'mstodo', name: 'Microsoft To Do', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'onenote', name: 'Microsoft OneNote', fields: [
@@ -36,40 +36,40 @@ const API_IMPORT_SERVICES = [
   { key: 'teams', name: 'Microsoft Teams', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'kanbanflow', name: 'KanbanFlow', scoped: true, fields: [
+  { key: 'kanbanflow', name: 'KanbanFlow', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'basecamp', name: 'Basecamp', scoped: true, fields: [
+  { key: 'basecamp', name: 'Basecamp', fields: [
     { name: 'account', label: 'api-import-account', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'googletasks', name: 'Google Tasks', scoped: true, fields: [
+  { key: 'googletasks', name: 'Google Tasks', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'googlekeep', name: 'Google Keep', scoped: true, fields: [
+  { key: 'googlekeep', name: 'Google Keep', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'todoistapi', name: 'Todoist', scoped: true, fields: [
+  { key: 'todoistapi', name: 'Todoist', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'openproject', name: 'OpenProject', batch: true, scoped: true, fields: [
+  { key: 'openproject', name: 'OpenProject', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'redmineapi', name: 'Redmine', batch: true, scoped: true, fields: [
+  { key: 'redmineapi', name: 'Redmine', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'asana', name: 'Asana', batch: true, scoped: true, fields: [
+  { key: 'asana', name: 'Asana', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'clickupapi', name: 'ClickUp', batch: true, scoped: true, fields: [
+  { key: 'clickupapi', name: 'ClickUp', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'linearapi', name: 'Linear', batch: true, scoped: true, fields: [
+  { key: 'linearapi', name: 'Linear', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'jira', name: 'Jira', batch: true, scoped: true, fields: [
+  { key: 'jira', name: 'Jira', batch: true, fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
@@ -88,10 +88,8 @@ const apiImportService = key => API_IMPORT_SERVICES.find(service => service.key 
 
 // Listing can also serve List Sync. Only services with a board import may
 // fetch a document for the Add Board import page.
-function boardApiImportService(key) {
-  const service = apiImportService(key);
-  return service && !service.syncOnly ? service : null;
-}
+const BOARD_API_IMPORT_SERVICES = API_IMPORT_SERVICES.filter(service => !service.syncOnly);
+const boardApiImportService = key => BOARD_API_IMPORT_SERVICES.find(service => service.key === key) || null;
 
 // The credentials a call may carry: the service's own fields, strings, each
 // required one present. Throws on anything else, so a method never forwards
@@ -121,4 +119,4 @@ function cleanApiImportCredentials(key, input) {
   return clean;
 }
 
-module.exports = { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };
+module.exports = { API_IMPORT_SERVICES, BOARD_API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };

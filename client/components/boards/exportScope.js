@@ -1,4 +1,4 @@
-import { API_IMPORT_SERVICES } from '/models/lib/apiImportServices';
+import { BOARD_API_IMPORT_SERVICES } from '/models/lib/apiImportServices';
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
 import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension, scopedImportFileFormat } from '/models/lib/exportFields';
@@ -460,7 +460,7 @@ async function applyScopedDocument(template, doc, target, attachmentAuth, people
 
 Template.exportScopeBody.helpers({
   scopedApiServices() {
-    return Meteor.settings.public?.sandstorm ? [] : API_IMPORT_SERVICES.filter(service => service.scoped);
+    return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES;
   },
   scopedApiImportSelection() {
     const template = Template.instance();
