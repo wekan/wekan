@@ -898,6 +898,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/aa9c9dc8caf7696d66dc75b2dfc83a7b5c3a629f">Keep Jira Cloud paragraph markers literal</a>. Thanks to xet7.</summary>
+
+Jira Cloud paragraph text starting with a list marker or containing a
+line of dashes stays visible as text in WeKan.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9f3ea4e1314f54829daf3513dad5f173eca0dff3">Preserve literal Jira Cloud punctuation</a>. Thanks to xet7.</summary>
 
 Unmarked Jira Cloud text keeps characters such as asterisks and
