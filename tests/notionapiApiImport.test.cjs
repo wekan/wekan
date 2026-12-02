@@ -305,6 +305,28 @@ test('Notion Sync mirrors named completion checkboxes and preserves a missing va
   assert.equal((await load(undefined)).dueComplete, undefined);
 });
 
+test('Notion Sync reads only boolean completion formulas and prefers a checkbox', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const load = async (formula, checkbox) => {
+    const properties = { ...card.properties, Done: { formula } };
+    const schema = { ...source, properties: { ...source.properties, Done: { type: 'formula' } } };
+    if (checkbox !== undefined) {
+      properties.Completed = { checkbox };
+      schema.properties.Completed = { type: 'checkbox' };
+    }
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? schema
+      : { results: [{ ...card, properties }], has_more: false }, ['dueComplete']);
+    return addNotionSyncFields(raw, parseNotionApi(raw).tasks, ['dueComplete'])[0].dueComplete;
+  };
+  assert.equal(await load({ type: 'boolean', boolean: true }), true);
+  assert.equal(await load({ type: 'boolean', boolean: false }), false);
+  assert.equal(await load({ type: 'boolean', boolean: true }, false), false);
+  for (const formula of [undefined, { type: 'boolean', boolean: null }, { type: 'string', string: 'true' }]) {
+    assert.equal(await load(formula), undefined);
+  }
+});
+
 test('Notion recovers paginated self-relations and preserves incomplete relation values in Sync', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');

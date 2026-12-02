@@ -363,14 +363,15 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const description = Object.keys(source.properties).find(name => source.properties[name]?.type === 'rich_text' && name.toLowerCase() === 'description');
   const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
   const formulaNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'formula');
-  const namedDate = (names, aliases) => names.find(name => aliases.includes(name.trim().toLowerCase()));
+  const namedProperty = (names, aliases) => names.find(name => aliases.includes(name.trim().toLowerCase()));
   const startAliases = ['start date', 'start'];
   const dueAliases = ['due date', 'due', 'date'];
-  const startDate = namedDate(dateNames, startAliases) || namedDate(formulaNames, startAliases);
+  const startDate = namedProperty(dateNames, startAliases) || namedProperty(formulaNames, startAliases);
   const otherDates = dateNames.filter(name => name !== startDate);
-  const dueDate = namedDate(otherDates, dueAliases) || otherDates[0] || namedDate(formulaNames, dueAliases);
-  const completion = Object.keys(source.properties).find(name => source.properties[name]?.type === 'checkbox'
-    && ['done', 'complete', 'completed'].includes(name.trim().toLowerCase()));
+  const dueDate = namedProperty(otherDates, dueAliases) || otherDates[0] || namedProperty(formulaNames, dueAliases);
+  const completionAliases = ['done', 'complete', 'completed'];
+  const completion = namedProperty(Object.keys(source.properties).filter(name => source.properties[name]?.type === 'checkbox'),
+    completionAliases) || namedProperty(formulaNames, completionAliases);
   const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
   const relations = includeRelations ? Object.entries(source.properties).flatMap(([name, property]) => {
     const target = property?.relation?.data_source_id;
@@ -422,6 +423,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    const completionProperty = props[completion];
+    const complete = source.properties[completion]?.type === 'formula'
+      ? completionProperty?.formula?.type === 'boolean' ? completionProperty.formula.boolean : undefined
+      : completionProperty?.checkbox;
     const people = peopleField ? await pagePeople(get, row, peopleField, peopleReads) : undefined;
     normalized.push({
       id: row.id,
@@ -430,7 +435,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       description: textOf(props[description]?.rich_text),
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
-      ...(typeof props[completion]?.checkbox === 'boolean' ? { complete: props[completion].checkbox } : {}),
+      ...(typeof complete === 'boolean' ? { complete } : {}),
       ...(links && (forSync || links.relations.length) ? { relations: links.relations } : {}),
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
       ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
