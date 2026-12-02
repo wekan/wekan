@@ -813,6 +813,8 @@ from the server and custom field columns in the streaming workbook.
 Keep the source status as a text field through import, List Sync
 and JSON export. Sync keeps cards in their WeKan list, and JSON
 preserves the source status and list name independently.
+Older exports with a plain-text status also populate the card field.
+[Legacy status and JSON round trip](https://github.com/wekan/wekan/commit/4cbcdf67a9416459eb9a043b91a380ea1a287d7f).
 
 </details>
 
