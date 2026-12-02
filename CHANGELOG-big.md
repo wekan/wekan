@@ -808,6 +808,14 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ead814881e2019a0f3b0ada27376218c19df9452">Report OpenProject linked text accurately in Sync preview</a>. Thanks to xet7.</summary>
+
+Distinguish links that provide a title, omit it or explicitly clear it.
+The report shows paths and counts without exposing the source values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/01716b1344ef9c672c335bacb2dcc8107ccb872a">Preserve OpenProject workspace names on cards</a>. Thanks to xet7.</summary>
 
 Keep each work package's workspace name through import, List Sync
