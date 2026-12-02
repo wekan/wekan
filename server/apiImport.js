@@ -9,6 +9,12 @@ import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import { assertImportEnabled } from '/models/lib/importExportSecurity';
 import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
+import { ReactiveCache } from '/imports/reactiveCache';
+import { Exporter } from '/models/exporter';
+import { externalExportScope } from '/models/lib/exportFields';
+import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
+import { createOpenProjectWorkPackages } from '/models/lib/openProjectApiExport';
+import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
 import * as mstodo from '/models/lib/apiImport/mstodo';
 import * as onenote from '/models/lib/apiImport/onenote';
@@ -86,6 +92,45 @@ Meteor.methods({
     return result;
   },
 
+  async apiExportOpenProject(boardId, scope, credentials, projectId, fields) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(projectId, String);
+    check(fields, Match.Optional([String]));
+    if (!this.userId) throw new Meteor.Error('error-notAuthorized');
+    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+    await assertExportEnabled('export:openproject-api');
+    const cardScope = externalExportScope('openproject', scope);
+    if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
+      throw new Meteor.Error('invalid-export-scope');
+    }
+    const exporter = new Exporter(boardId, undefined, { scope: cardScope, excludeArchived: true });
+    const user = await ReactiveCache.getUser(this.userId);
+    if (!user || !(await exporter.canExport(user))) throw new Meteor.Error('error-notAuthorized');
+    let clean;
+    try {
+      clean = cleanApiImportCredentials('openproject', credentials);
+    } catch (error) {
+      throw new Meteor.Error('api-import-credentials', error.message);
+    }
+
+    const includeDescription = !fields?.length || fields.includes('description');
+    const selector = await exporter._scopedCardSelector(boardId);
+    const cards = await ReactiveCache.getCards(selector, {
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}) },
+      sort: { sort: 1, _id: 1 },
+    });
+    const records = cards.map(({ _id, title, description }) => ({ cardId: _id, title, description }));
+    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
+    try {
+      return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest);
+    } catch (error) {
+      throw new Meteor.Error('api-export-failed', error.message);
+    }
+  },
+
   async apiImportFetch(service, credentials, id, fields) {
     check(service, String);
     check(credentials, Match.Any);
@@ -106,3 +151,5 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['apiImportList', 'apiImp
   connectionId: () => true }, 10, 60000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'apiImportProjects', userId: id => Boolean(id) }, 2, 60000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'apiExportOpenProject', userId: id => Boolean(id) }, 2, 60000);

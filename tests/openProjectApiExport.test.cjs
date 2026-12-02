@@ -1,0 +1,49 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const credentials = { url: 'https://projects.example.test/subpath', token: 'test-token' };
+const cards = [
+  { cardId: 'one', title: ' First  ', description: '## Details' },
+  { cardId: 'two', title: 'Second' },
+  { cardId: 'three', title: 'Third' },
+];
+const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { href: '/api/v3/workspaces/5' } } });
+
+test('creates work packages in the chosen project in card order', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, options) => {
+    sent.push({ url, ...options });
+    return packageResponse(sent.length);
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }, { cardId: 'three', id: 3 }], remaining: 0 });
+  assert.ok(sent.every(call => call.url === 'https://projects.example.test/subpath/api/v3/projects/5/work_packages' &&
+    call.method === 'POST' && call.headers.Authorization === `Basic ${Buffer.from('apikey:test-token').toString('base64')}`));
+  assert.deepEqual(sent[0].body, { subject: 'First', description: { format: 'markdown', raw: '## Details' } });
+  assert.deepEqual(sent[1].body, { subject: 'Second' });
+});
+
+test('rejects invalid input before the first write', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const request = () => assert.fail('must not send a request');
+  await assert.rejects(createOpenProjectWorkPackages(credentials, '5/other', cards, request), /Invalid OpenProject project ID/);
+  await assert.rejects(createOpenProjectWorkPackages(credentials, '5', [...cards, { title: ' ' }], request), /needs a title/);
+});
+
+test('reports confirmed progress and stops when the next creation fails or is unconfirmed', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  for (const [status, outcome] of [[422, 'rejected'], [0, 'unknown'], [503, 'unknown']]) {
+    let calls = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', cards, async () => {
+      if (++calls === 1) return packageResponse(1);
+      throw Object.assign(new Error('private response body'), { status });
+    });
+    assert.equal(calls, 2);
+    assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }], stoppedAt: 'two', outcome, status, remaining: 1 });
+  }
+  const wrongProject = { ...packageResponse(1), _links: { project: { href: '/api/v3/projects/6' } } };
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async () => wrongProject);
+  assert.deepEqual(result, { created: [], stoppedAt: 'one', outcome: 'unknown', status: 0, remaining: 2 });
+});

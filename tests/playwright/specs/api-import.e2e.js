@@ -598,3 +598,29 @@ for (const [service, title] of [
     [service, credentials, 'my-project', expect.any(Array)],
   ]);
 });
+
+test('OpenProject API export sends only the selected WeKan card to the chosen project', async ({ boardPage: page, board }) => {
+  const calls = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.setEncoding('utf8');
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+        _type: 'WorkPackage', id: 21, _links: { project: { href: '/api/v3/projects/7' } },
+      }));
+    });
+  });
+  const url = await listenReachable(server);
+  try {
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject',
+      boardId, { cardId }, { url, token: 'test-token' }, '7', ['dates']),
+    { boardId: board.boardId, cardId: card._id, url });
+    expect(result).toEqual({ created: [{ cardId: card._id, id: 21 }], remaining: 0 });
+    expect(calls).toEqual([{ path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card' } }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

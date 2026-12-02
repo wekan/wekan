@@ -3,11 +3,15 @@ import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanni
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
-function reader(credentials, request) {
-  const headers = {
-    Authorization: `Basic ${Buffer.from(`apikey:${credentials.token}`).toString('base64')}`,
+export function openProjectApiHeaders(token) {
+  return {
+    Authorization: `Basic ${Buffer.from(`apikey:${token}`).toString('base64')}`,
     Accept: 'application/hal+json',
   };
+}
+
+function reader(credentials, request) {
+  const headers = openProjectApiHeaders(credentials.token);
   return path => request(credentials.url + path, { method: 'GET', headers });
 }
 
