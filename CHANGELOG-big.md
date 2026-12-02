@@ -146,6 +146,15 @@ icon uses dark blue on a light background.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7b1a65c40aa44d9d6ea9e388d9e0d7acc9cc5aa0">Export OpenProject work package scheduling fields</a>. Thanks to xet7.</summary>
+
+Card and list exports send the mapped scheduling duration and non-working
+day setting when the destination allows them. When both calendar dates are
+present, OpenProject calculates the duration.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**

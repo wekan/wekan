@@ -132,7 +132,8 @@ Completed import, export and sync changes are recorded in the
   selected project and issue type.
   It creates supported dependency links and exports first-level children
   using the selected Jira subtask type. Support more fields in both services
-  and deeper Jira hierarchies where the target project supports them.
+  and deeper Jira hierarchies where the target project supports them. OpenProject
+  automatic scheduling still needs handling after dependencies are created.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.
