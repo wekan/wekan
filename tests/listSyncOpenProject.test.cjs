@@ -503,3 +503,29 @@ test('OpenProject writes a work package type only after the versioned form confi
     credential, workPackage, { type: 'Bug' }), /unfiltered list/);
   assert.equal(filtered.calls.length, 0);
 });
+
+test('OpenProject writes or clears a budget through the current project edit form', async () => {
+  const { openProjectBudgetLinks } = await import('../models/lib/apiImport/openproject.js');
+  const budgetPath = '/api/v3/projects/10/budgets';
+  const href = '/api/v3/budgets/12';
+  const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
+  const form = (path, writable = true) => ({ body: { _embedded: { schema: {
+    budget: { writable, _links: { allowedValues: { href: path } } },
+  } } } });
+  const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+    { _type: 'Budget', subject: 'Operations', id: 12, _links: { self: { href } } },
+  ] } } };
+  const confirmed = href => ({ body: { id: 41, _links: { budget: { href } } } });
+  const credential = { token: 'fixture' };
+  const valid = harness([form(budgetPath), catalog, confirmed(href)], { openProjectBudgetLinks });
+  assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: 'Operations' }), undefined);
+  assert.equal(new URL(valid.calls[1].url).pathname, budgetPath);
+  assert.deepEqual(JSON.parse(valid.calls[2].options.body), { lockVersion: 7, _links: { budget: { href } } });
+  const clear = harness([form(budgetPath), confirmed(null)]);
+  await clear.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: null });
+  assert.deepEqual(JSON.parse(clear.calls[1].options.body), { lockVersion: 7, _links: { budget: { href: null } } });
+  const foreign = harness([form('/api/v3/projects/11/budgets')]);
+  assert.match(await foreign.context.updateOpenProjectWorkPackage(config, credential, workPackage, { budget: 'Operations' }),
+    /not report this budget/);
+  assert.equal(foreign.calls.length, 1);
+});

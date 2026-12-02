@@ -1,4 +1,4 @@
-import { openProjectApiHeaders } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectBudgetLinks } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -105,13 +105,13 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   return { payload, skipped, automatic };
 }
 
-function allowedWorkLink(value, property, path) {
+function allowedWorkLink(value, property, path, titleField = 'name') {
   if (property?.writable !== true) return undefined;
   const links = property._links?.allowedValues;
   const embedded = property._embedded?.allowedValues;
   const candidates = [
     ...(Array.isArray(links) ? links : []),
-    ...(Array.isArray(embedded) ? embedded.map(item => ({ title: item?.name, href: item?._links?.self?.href })) : []),
+    ...(Array.isArray(embedded) ? embedded.map(item => ({ title: item?.[titleField], href: item?._links?.self?.href })) : []),
   ];
   const matched = new Set(candidates.filter(link => link?.title === value &&
     typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
@@ -135,7 +135,7 @@ function applyWorkField(body, field, value, schema) {
     body[field] = value;
     return true;
   }
-  const link = allowedWorkLink(value, schema[field], path);
+  const link = allowedWorkLink(value, schema[field], path, field === 'budget' ? 'subject' : 'name');
   if (!link) return false;
   (body._links ||= {})[field] = link;
   return true;
@@ -164,21 +164,6 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
     if (rows.length === 0) return undefined;
   }
   return undefined;
-}
-
-async function readProjectBudgets(request, base, path, headers) {
-  const page = await request(base + path, { method: 'GET', headers });
-  const rows = page?._embedded?.elements;
-  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
-      rows.length !== page.count || rows.length > 10000) return undefined;
-  const ids = new Set();
-  for (const row of rows) {
-    if (row?._type !== 'Budget' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== `/api/v3/budgets/${row.id}` ||
-        !OPENPROJECT_TEXT_FIELDS.budget.valid(row.subject)) return undefined;
-    ids.add(row.id);
-  }
-  return rows.map(row => ({ title: row.subject, href: row._links.self.href }));
 }
 
 async function confirmsMultipleVersions(request, formUrl, headers, body) {
@@ -348,7 +333,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       if (workKeys.includes('budget') && schema?.budget?.writable === true &&
           schema.budget._links?.allowedValues?.href === budgetPath) {
-        budgetChoices ??= readProjectBudgets(request, credentials.url, budgetPath, headers).catch(() => undefined);
+        budgetChoices ??= request(credentials.url + budgetPath, { method: 'GET', headers })
+          .then(openProjectBudgetLinks).catch(() => undefined);
         const allowedValues = await budgetChoices;
         if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
       }

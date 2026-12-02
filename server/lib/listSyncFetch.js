@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectBudgetLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
@@ -770,23 +770,39 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     warnings.push('OpenProject milestones do not have a start date.');
   }
   const linkFields = [
+    ['budget', /^\/api\/v3\/budgets\/[1-9]\d*$/],
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
     ['type', /^\/api\/v3\/types\/[1-9]\d*$/],
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],
   ].filter(([field]) => Object.hasOwn(fields, field));
   if (linkFields.length) {
-    if (source.statusId || source.filterId || linkFields.some(([field]) => typeof fields[field] !== 'string' || !fields[field].trim())) {
-      throw new Error('OpenProject status, priority and type write-back require a named value on an unfiltered list.');
+    if (source.statusId || source.filterId || linkFields.some(([field]) =>
+        !(field === 'budget' && fields.budget === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
+      throw new Error('OpenProject link fields require an allowed value on an unfiltered list.');
     }
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
     if (stillCurrent && !await stillCurrent()) return;
     for (const [field, path] of linkFields) {
       const property = form?._embedded?.schema?.[field];
-      const links = property?._links?.allowedValues;
+      let links = property?._links?.allowedValues;
+      if (field === 'budget' && property?.writable === true) {
+        if (fields.budget === null) {
+          (payload._links ||= {}).budget = { href: null };
+          continue;
+        }
+        const project = workPackage._links?.project?.href;
+        const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
+        const budgetsPath = projectId ? `/api/v3/projects/${projectId}/budgets` : undefined;
+        if (budgetsPath && links?.href === budgetsPath) {
+          links = await fetchJson(base + budgetsPath, { ...auth, Accept: 'application/hal+json' })
+            .then(({ body }) => openProjectBudgetLinks(body)).catch(() => undefined);
+          if (stillCurrent && !await stillCurrent()) return;
+        }
+      }
       const embedded = property?._embedded?.allowedValues;
       const candidates = [
         ...(Array.isArray(links) ? links : []),
-        ...(Array.isArray(embedded) ? embedded.map(value => ({ title: value?.name, href: value?._links?.self?.href })) : []),
+        ...(Array.isArray(embedded) ? embedded.map(value => ({ title: field === 'budget' ? value?.subject : value?.name, href: value?._links?.self?.href })) : []),
       ];
       const matches = new Set(candidates.filter(link => link?.title === fields[field] &&
         typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
