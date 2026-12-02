@@ -815,6 +815,9 @@ card to that record and keep its planning metadata.
 List Sync also matches unique titles in the available project catalog or
 embedded records. Ambiguous matches leave existing assignments in place.
 [List Sync title matching](https://github.com/wekan/wekan/commit/fc438993aa4d88dc4f9b7e2f42889fcf1375feef).
+Filtered lists look up named sprint and version assignments when needed,
+and import only the matching records.
+[Filtered list planning lookup](https://github.com/wekan/wekan/commit/7e52d5eb3242c951786115a13c07b5a2b62b6860).
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
