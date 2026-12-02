@@ -616,8 +616,14 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      if (request.url.endsWith('/form')) {
+        response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+          _type: 'Form', _embedded: { schema: { estimatedTime: { writable: true }, percentageDone: { writable: scope === 'card' } } },
+        }));
+        return;
+      }
       const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
-        _type: 'WorkPackage', id: 19 + calls.length, _links: { project: { href: '/api/v3/projects/7' } },
+        _type: 'WorkPackage', id: 19 + calls.filter(call => !call.path.endsWith('/form')).length, _links: { project: { href: '/api/v3/projects/7' } },
       };
       response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(result));
     });
@@ -625,7 +631,12 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
+    const estimated = db.uid('estimate');
+    const progress = db.uid('progress');
+    db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
+    db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
         $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: card._id, sort: -1,
@@ -640,6 +651,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     }, { scope, source });
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
+    const workFields = page.locator('.js-export-field-toggle[data-field="custom-fields"]');
+    if (await workFields.getAttribute('aria-checked') !== 'true') await workFields.click();
     await page.getByText('OpenProject API', { exact: true }).click();
     const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
     await form.locator('[name="url"]').fill(url);
@@ -650,11 +663,19 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(scope === 'list' ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
-    if (scope === 'list') await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
+    if (scope === 'list') {
+      await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
+      await expect(form.getByText('Custom Fields — Skipped 1')).toBeVisible();
+    }
     await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
     expect(calls).toEqual([
       { method: 'GET', path: '/api/v3/projects' },
-      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
+      { path: '/api/v3/projects/7/work_packages/form', method: 'POST', body: {
+        subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
+      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: {
+        subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
+        estimatedTime: 'PT5400S', ...(scope === 'card' ? { percentageDone: 40 } : {}),
+      } },
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',

@@ -88,3 +88,31 @@ test('creates each selected dependency once and preserves confirmed work package
     dependencyFailure: { outcome: 'unknown', status: 503, remaining: 0 },
   });
 });
+
+test('uses the work package create schema for mapped durations and progress', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'estimate', type: 'number', name: 'Estimated time (hours)' },
+    { _id: 'private', type: 'number', name: 'Remaining time (hours)', adminOnly: true },
+    { _id: 'progress', type: 'number', name: 'Progress (%)' },
+  ]);
+  assert.deepEqual(openProjectExportWorkValues({ customFields: [
+    { _id: 'estimate', value: 0 }, { _id: 'private', value: 3 }, { _id: 'progress', value: 30 },
+  ] }, mappings), { estimatedTime: 0, percentageDone: 30 });
+  const calls = [];
+  const result = await createOpenProjectWorkPackages({ url: 'https://project.example', token: 'test-token' }, '7',
+    [{ cardId: 'one', title: 'First', workFields: { estimatedTime: 0, remainingTime: 0.00001, percentageDone: 30 } }],
+    async (url, { method, body }) => {
+      calls.push([new URL(url).pathname, method, { ...body }]);
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        estimatedTime: { writable: true }, percentageDone: { writable: false },
+      } } };
+      return { _type: 'WorkPackage', id: 41 };
+    });
+  assert.deepEqual(calls, [
+    ['/api/v3/projects/7/work_packages/form', 'POST', { subject: 'First' }],
+    ['/api/v3/projects/7/work_packages', 'POST', { subject: 'First', estimatedTime: 'PT0S' }],
+  ]);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
+});

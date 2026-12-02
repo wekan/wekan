@@ -13,7 +13,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
@@ -156,15 +156,20 @@ Meteor.methods({
     const includeDates = !fields?.length || fields.includes('dates');
     const includeSubtasks = !fields?.length || fields.includes('subtasks');
     const includeDependencies = !fields?.length || fields.includes('dependencies');
+    const workMappings = fields?.includes('custom-fields')
+      ? openProjectExportWorkFields(await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number' })) : new Map();
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1 } : {}),
-        ...(includeDependencies ? { cardDependencies: 1 } : {}) },
+        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size ? { customFields: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, startAt, dueAt, parentId, cardDependencies }) =>
-      ({ cardId: _id, title, description, startAt, dueAt, parentId, cardDependencies }));
+    const records = cards.map(card => ({
+      cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt,
+      parentId: card.parentId, cardDependencies: card.cardDependencies,
+      ...(workMappings.size ? { workFields: openProjectExportWorkValues(card, workMappings) } : {}),
+    }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
     try {
@@ -188,7 +193,7 @@ Meteor.methods({
     const includeLabels = fields?.includes('labels');
     const includeEstimates = fields?.includes('custom-fields');
     const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
-    const timeFields = includeEstimates ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number' }) : [];
+    const timeFields = includeEstimates ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number', adminOnly: { $ne: true } }) : [];
     const estimateSelection = new Set(['custom-fields']);
     const includeDependencies = fields?.includes('dependencies');
     const includeSubtasks = fields?.includes('subtasks');
