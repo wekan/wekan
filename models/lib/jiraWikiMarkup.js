@@ -54,7 +54,7 @@ function inline(line, keep) {
     const name = src.trim();
     if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
     const alt = /^alt=([\p{L}\p{N} ._()'-]+)$/u.exec(options || '')?.[1];
-    const label = alt === undefined ? name.split('/').pop() : alt.replace(/_/g, '\\_');
+    const label = escapeAdfSpanText(alt ?? name.split('/').pop());
     const destination = /[()]/.test(name) ? `<${name}>` : name;
     return keep(`![${label}](${destination})`);
   });
@@ -287,8 +287,10 @@ function adfTableToMarkdown(node, readText) {
   const width = rows[0]?.content?.length;
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
+  // ADF text rendering already escapes literal backslashes. At the table
+  // boundary only pipes need one extra escape, including pipes after a slash.
   const rendered = rows.map(row => row.content.map(cell =>
-    adfTableCellMarkdown(cell, readText).replace(/\|/g, '\\|')
+    adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
       .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));

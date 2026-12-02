@@ -677,7 +677,7 @@ require('node:test').test('Jira Cloud status badges retain metadata and read the
   assert.deepEqual(updated.content[0].content[1], { ...status, attrs: { ...status.attrs, text: 'Ready for *review* & <check>' } });
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
   assert.throws(() => jiraCloudDescription(markdown.replace('#AABBCC', 'invalid'), doc), /formatting/);
-  assert.throws(() => jiraCloudDescription(markdown.replace('%7B', '%ZZ'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replaceAll('%7B', '%ZZ'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription('<span data-jira-status="yellow/%5B%5D">Label</span>', null), /formatting/);
   const table = { ...doc, content: [{ type: 'table', content: [{ type: 'tableRow', content: [
     { type: 'tableHeader', content: [{ type: 'paragraph', content: [
