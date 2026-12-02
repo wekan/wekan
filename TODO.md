@@ -118,8 +118,9 @@ Completed import, export and sync changes are recorded in the
 - **Export to the service**: the OpenProject export menu creates work
   packages with their title, optional description, start and due dates,
   parent relationships, and supported dependencies between selected cards.
-  Support more fields and implement direct Jira issue creation from a WeKan
-  board, swimlane, list or card.
+  Support more fields. Jira's scoped export method creates issues with a
+  title and optional description. Add its export menu with project and
+  issue-type selection, and support more fields and relationships.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.

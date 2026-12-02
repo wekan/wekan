@@ -846,6 +846,7 @@ The file picker also accepts [Asana and Zenkit JSON](https://github.com/wekan/we
 [Direct OpenProject export](https://github.com/wekan/wekan/commit/bc56d73487f95b7a638c069e617b43b1e956af10) includes the start and due dates when Dates is selected.
 [Direct OpenProject export keeps parent relationships](https://github.com/wekan/wekan/commit/abdfe81baa1c79f3bf17b7e8e30741dddf825e6b) when Subtasks is selected and both cards are exported.
 [Direct OpenProject export creates blocking, duplicate and related links](https://github.com/wekan/wekan/commit/66c1633431fc331fad3e2997937b4d674c8571ee) between exported cards when Dependencies is selected.
+[Scoped Jira export method](https://github.com/wekan/wekan/commit/6ca7f6768479668283681b83fba1e8408a7695f6) creates issues in Jira Cloud and Data Center for selected WeKan cards.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/869b89495c5bdd5a0f6c71046f36b988027f2ac4">Export a card, list, or swimlane as CSV or TSV</a>. Thanks to xet7.</summary>
