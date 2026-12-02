@@ -195,6 +195,10 @@ function adfMarkedText(text, marks, wrapLink = true) {
   return text.slice(0, start) + result + text.slice(start + body.length);
 }
 
+function isEmptyAdfParagraph(node) {
+  return node?.type === 'paragraph' && !node.content?.length;
+}
+
 function adfListToMarkdown(node, readText, alternateMarker = false) {
   const start = node.attrs?.order;
   const ordered = node.type === 'orderedList';
@@ -209,10 +213,11 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
     const children = Array.isArray(item?.content) ? item.content : [];
     // A blank line after a bare Markdown marker would move the next block out
     // of the list item. ADF can start the item with an empty paragraph.
-    const firstContent = children.findIndex(child => child?.type !== 'paragraph' || child.content?.length);
+    const firstContent = children.findIndex(child => !isEmptyAdfParagraph(child));
     const startsWithNestedList = ['bulletList', 'orderedList'].includes(children[firstContent]?.type);
     const start = firstContent < 0 ? children.length : firstContent;
     const visibleChildren = children.slice(startsWithNestedList ? Math.max(0, start - 1) : start);
+    let previousNestedType;
     let alternateNestedMarker = false;
     const body = visibleChildren.map((child, childIndex) => {
       const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
@@ -222,9 +227,11 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
           child.attrs.order !== 1 && previous?.type === 'paragraph' && previous.content?.length;
         const separator = needsBlankLine ? '\n\n' : childIndex ? '\n' : '';
         // Markdown joins adjacent lists with the same marker.
-        alternateNestedMarker = previous?.type === child.type && !alternateNestedMarker;
+        alternateNestedMarker = previousNestedType === child.type && !alternateNestedMarker;
+        previousNestedType = child.type;
         return separator + adfListToMarkdown(child, readText, alternateNestedMarker);
       }
+      if (!isEmptyAdfParagraph(child)) previousNestedType = undefined;
       const text = readText(adfWithMarkdown(child, readText));
       return (childIndex ? '\n\n' : '') + (child?.type === 'codeBlock' ? text.replace(/^\n+|\n+$/g, '') : text);
     }).join('');
@@ -264,8 +271,10 @@ function adfMarkdownContent(nodes, readText) {
   let alternateListMarker = false;
   for (const node of nodes) {
     const listType = ['bulletList', 'orderedList'].includes(node?.type) ? node.type : undefined;
-    alternateListMarker = Boolean(listType && listType === previousListType && !alternateListMarker);
-    previousListType = listType;
+    if (!isEmptyAdfParagraph(node)) {
+      alternateListMarker = Boolean(listType && listType === previousListType && !alternateListMarker);
+      previousListType = listType;
+    }
     const link = node?.type === 'text' && typeof node.text === 'string' &&
       Array.isArray(node.marks) && adfLink(node.marks);
     if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title) flush();

@@ -129,6 +129,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     assertEquivalentDescription(markdown, canonical);
     assert.deepEqual(jiraCloudDescription(canonical, adf), adf);
   }
+  for (const [markdown, parent] of [
+    ['- First\n\n+ Second', doc => doc],
+    ['- Parent\n  1. First\n  4) Second', doc => doc.content[0].content[0]],
+  ]) {
+    const adf = jiraCloudDescription(markdown, null);
+    const padded = structuredClone(adf);
+    parent(padded).content.splice(-1, 0, { type: 'paragraph' }, { type: 'paragraph', content: [] });
+    assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(padded, adfPlainText), padded), adf);
+  }
   assert.throws(() => jiraDataCenterDescription(zeroBased, null, jiraWikiToMarkdown), /does not support/);
   const paddedCodeList = structuredClone(codeList);
   paddedCodeList.content[0].content[0].content.unshift({ type: 'paragraph' });
