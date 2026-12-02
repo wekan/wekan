@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.38
+  version: v13.39
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -1861,6 +1861,32 @@ paths:
               error:
                 type: string
   /api/boards/{board}/cards/bulk:
+    put:
+      operationId: put_board_cards_bulk
+      tags:
+        - Cards
+      consumes:
+        - multipart/form-data
+        - application/json
+      parameters:
+        - name: cards
+          in: formData
+          description: the cards value
+          type: string
+          required: true
+        - name: board
+          in: path
+          description: the board value
+          type: string
+          required: true
+      produces:
+        - application/json
+      security:
+          - UserSecurity: []
+      responses:
+        '200':
+          description: |-
+            200 response
     delete:
       operationId: delete_board_cards_bulk
       tags:
@@ -2816,6 +2842,48 @@ paths:
         '200':
           description: |-
             200 response
+  /api/boards/{board}/labels/{label}:
+    delete:
+      operationId: delete_board_label
+      summary: Remove a label from the board and its cards
+      tags:
+        - Boards
+        - Boards
+      parameters:
+        - name: board
+          in: path
+          description: |
+            the board ID
+          type: string
+          required: true
+        - name: label
+          in: path
+          description: |
+            the label ID
+          type: string
+          required: true
+      produces:
+        - application/json
+      security:
+          - UserSecurity: []
+      responses:
+        '200':
+          description: |-
+            Label removed
+          schema:
+            type: object
+            properties:
+              _id:
+                type: string
+        '404':
+          description: |-
+            Label not found on this board
+        '412':
+          description: |-
+            Board revision no longer matches
+        '428':
+          description: |-
+            Board revision required
   /api/boards/{board}/lists:
     get:
       operationId: get_board_lists
@@ -3079,81 +3147,6 @@ paths:
         - multipart/form-data
         - application/json
       parameters:
-        - name: moveReason
-          in: formData
-          description: the moveReason value
-          type: string
-          required: true
-        - name: title
-          in: formData
-          description: the title value
-          type: string
-          required: true
-        - name: parentId
-          in: formData
-          description: the parentId value
-          type: string
-          required: true
-        - name: color
-          in: formData
-          description: the color value
-          type: string
-          required: true
-        - name: vote
-          in: formData
-          description: the vote value
-          type: string
-          required: true
-        - name: poker
-          in: formData
-          description: the poker value
-          type: string
-          required: true
-        - name: labelIds
-          in: formData
-          description: the labelIds value
-          type: string
-          required: true
-        - name: requestedBy
-          in: formData
-          description: the requestedBy value
-          type: string
-          required: true
-        - name: assignedBy
-          in: formData
-          description: the assignedBy value
-          type: string
-          required: true
-        - name: spentTime
-          in: formData
-          description: the spentTime value
-          type: string
-          required: true
-        - name: customFields
-          in: formData
-          description: the customFields value
-          type: string
-          required: true
-        - name: members
-          in: formData
-          description: the members value
-          type: string
-          required: true
-        - name: assignees
-          in: formData
-          description: the assignees value
-          type: string
-          required: true
-        - name: stickers
-          in: formData
-          description: the stickers value
-          type: string
-          required: true
-        - name: locations
-          in: formData
-          description: the locations value
-          type: string
-          required: true
         - name: board
           in: path
           description: the board value
@@ -3737,52 +3730,53 @@ paths:
       operationId: get_board_members
       summary: Get the names and roles of a board's members
       description: |
-        Uses the same access check as GET /api/boards/{board}.
-        Inactive memberships have no role. Missing account and profile fields
-        are null. Email addresses are excluded.
+        Uses the same access check as GET /api/boards/{boardId}.
+         The response contains no email addresses. Inactive memberships have no role.
+         A missing account or profile field is represented by null.
       tags:
+        - Boards
         - Boards
       parameters:
         - name: board
           in: path
-          description: The board ID
+          description: |
+            the board ID
           type: string
           required: true
       produces:
         - application/json
       security:
-        - UserSecurity: []
+          - UserSecurity: []
       responses:
         '200':
-          description: Board member directory
+          description: |-
+            Board member directory
           schema:
             type: array
             items:
               type: object
-              required: [userId, username, fullname, initials, isActive, role]
               properties:
                 userId:
                   type: string
                 username:
                   type: string
-                  x-nullable: true
                 fullname:
                   type: string
-                  x-nullable: true
                 initials:
                   type: string
-                  x-nullable: true
                 isActive:
                   type: boolean
                 role:
                   type: string
-                  x-nullable: true
         '401':
-          description: Authentication required
+          description: |-
+            Authentication required
         '403':
-          description: Board access is forbidden
+          description: |-
+            Board access is forbidden
         '404':
-          description: Board not found
+          description: |-
+            Board not found
   /api/boards/{board}/members/{member}:
     post:
       operationId: post_board_member
@@ -5894,6 +5888,12 @@ definitions:
            existing board with no value stored sees no behaviour change.
         type: boolean
         x-nullable: true
+      showCardAvatarFullNames:
+        type: boolean
+        x-nullable: true
+      showMinicardAvatarFullNames:
+        type: boolean
+        x-nullable: true
       allowsAssignee:
         description: |
            Does the board allows assignee?
@@ -6175,6 +6175,9 @@ definitions:
            - true: list widths are PERSONAL — each user keeps their own widths in
              their profile (or localStorage when not logged in).
         type: boolean
+      defaultListWidth:
+        type: number
+        x-nullable: true
       autoWidth:
         description: |
            Shared (per-board) auto-width for all lists (#6409). When true, lists
@@ -6280,6 +6283,12 @@ definitions:
         description: |
            Does the board allows received date on minicard?
         type: boolean
+      showMinicardDateTime:
+        type: boolean
+        x-nullable: true
+      showMinicardDateRelative:
+        type: boolean
+        x-nullable: true
       dateFormatOverride:
         type: boolean
         x-nullable: true
@@ -6816,6 +6825,15 @@ definitions:
       openProjectSentCommentId:
         type: string
         x-nullable: true
+      plankaCommentSendStartedAt:
+        type: string
+        x-nullable: true
+      plankaSentCommentId:
+        type: string
+        x-nullable: true
+      plankaCommentSentBaseline:
+        $ref: "#/definitions/CardCommentsPlankacommentsentbaseline"
+        x-nullable: true
       syncCommentId:
         description: |
            List sync: the tracker's own id of the comment this one mirrors
@@ -6865,6 +6883,19 @@ definitions:
           type: string
     required:
       - details
+  CardCommentsPlankacommentsentbaseline:
+    type: object
+    properties:
+      sourceKey:
+        type: string
+      cardId:
+        type: string
+      text:
+        type: string
+    required:
+      - sourceKey
+      - cardId
+      - text
   CardCommentsOpenprojectactivitydetaillengths:
     type: object
   Cards:
@@ -7053,6 +7084,12 @@ definitions:
         $ref: "#/definitions/CardsGoogletaskparentbaseline"
         x-nullable: true
       syncDependencyKeys:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      notionSyncedMemberIds:
         type: array
         items:
           type: string
@@ -7471,6 +7508,10 @@ definitions:
     properties:
       since:
         type: string
+      priorityId:
+        type: string
+      optionIds:
+        $ref: "#/definitions/CardsJiralabelbaselineOptionids"
       localIds:
         type: array
         items:
@@ -7483,6 +7524,24 @@ definitions:
       - since
       - localIds
       - remote
+  CardsJiralabelbaselineOptionids:
+    type: object
+    properties:
+      components:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+      fixVersions:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+      versions:
+        type: array
+        items:
+          type: string
+          x-nullable: true
   CardsMstodolabelbaseline:
     type: object
     properties:
@@ -7827,6 +7886,24 @@ definitions:
     type: object
     description:  An item in a checklist
     properties:
+      plankaSyncTitle:
+        type: string
+        x-nullable: true
+      plankaRemoteId:
+        type: string
+        x-nullable: true
+      plankaCreateStartedAt:
+        type: string
+        x-nullable: true
+      plankaSyncSourceKey:
+        type: string
+        x-nullable: true
+      plankaSyncSort:
+        type: number
+        x-nullable: true
+      plankaSyncFinished:
+        type: boolean
+        x-nullable: true
       title:
         description: |
            the text of the item
@@ -7907,6 +7984,21 @@ definitions:
            reactive cursor filtered by boardId (a new checklist on a new card then
            publishes reactively). Kept in sync on insert, on checklist move to
            another card, and when the card moves to another board.
+        type: string
+        x-nullable: true
+      plankaRemoteId:
+        type: string
+        x-nullable: true
+      plankaCreateStartedAt:
+        type: string
+        x-nullable: true
+      plankaSyncSourceKey:
+        type: string
+        x-nullable: true
+      plankaSyncSort:
+        type: number
+        x-nullable: true
+      plankaSyncTitle:
         type: string
         x-nullable: true
       title:
@@ -8243,6 +8335,15 @@ definitions:
       notificationDelivery:
         type: object
         x-nullable: true
+      signingSecret:
+        type: string
+        x-nullable: true
+      changedFields:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
       token:
         description: |
            token of the integration
@@ -8325,6 +8426,12 @@ definitions:
         description: |
            the board associated to this list
         type: string
+      entryRequirements:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
       swimlaneId:
         description: |
            the swimlane associated to this list. Optional for backward compatibility
@@ -8505,6 +8612,8 @@ definitions:
         type: string
       enabled:
         type: boolean
+      notionBodyAfter:
+        type: string
       lastSyncedAt:
         type: string
       lastSyncError:
@@ -8892,6 +9001,12 @@ definitions:
           - dd-mm-yyyy-date-only
           - mm-dd-yyyy-date-only
         x-nullable: true
+      showCardAvatarFullNames:
+        type: boolean
+        x-nullable: true
+      showMinicardAvatarFullNames:
+        type: boolean
+        x-nullable: true
       hideBoardMemberList:
         type: boolean
         x-nullable: true
@@ -8936,6 +9051,9 @@ definitions:
         x-nullable: true
       legalNotice:
         type: string
+        x-nullable: true
+      commentEditorHints:
+        type: object
         x-nullable: true
       customPrivateBoardDesc:
         type: string
