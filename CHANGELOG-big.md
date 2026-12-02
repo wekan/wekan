@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/01cccd24b0944e29a312cd86d424aae3ac5b76f7">Restore larger Notion bulk import checkpoints</a>. Thanks to xet7.</summary>
+
+WeKan can split a compressed Notion bulk checkpoint across MongoDB
+documents. The uncompressed checkpoint limit is 64 MiB.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b9d99c4589453286f4813fb400d41a457676effc">Resume paused Notion bulk fetches</a>. Thanks to xet7.</summary>
 
 A paused Notion bulk fetch can resume from a short-lived server checkpoint
