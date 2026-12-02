@@ -39,7 +39,7 @@ function planJiraLabelWriteBack(card, boardLabels, remoteLabels) {
 }
 
 function jiraPriorityId(priority) {
-  if (priority === null) return '';
+  if (priority === null) return 'none';
   return typeof priority?.id === 'string' && /^[1-9]\d{0,15}$/.test(priority.id) ? priority.id : undefined;
 }
 
@@ -49,6 +49,10 @@ function planJiraPriorityWriteBack(card, boardLabels, remote) {
   const previous = new Set(baseline.localIds);
   const byId = new Map(boardLabels.map(label => [label._id, label.name]));
   const selected = (card.labelIds || []).filter(id => /^priority:\S/i.test(byId.get(id) || ''));
+  if (!selected.length && typeof remote?.name === 'string') {
+    const marker = `priority:${remote.name.trim()}`.toLowerCase();
+    if ([...previous].some(id => byId.get(id)?.toLowerCase() === marker)) return null;
+  }
   if (selected.length !== 1 || previous.has(selected[0])) return undefined;
   return byId.get(selected[0]).slice('priority:'.length).trim().toLowerCase();
 }

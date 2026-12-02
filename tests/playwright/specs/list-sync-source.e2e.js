@@ -431,7 +431,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/rest/api/2/issue/902/editmeta' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        fields: { priority: { operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] } },
+        fields: { priority: { required: jiraLabelWriteFixture.priorityRequired !== false, operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] } },
       }));
       return;
     }
@@ -451,6 +451,7 @@ test.beforeAll(async () => {
           fixture.writes.push(body);
           if (fixture.reject) return res.writeHead(409).end();
           if (body.fields?.priority?.id === '2') fixture.priority = { id: '2', name: 'Low' };
+          if (body.fields?.priority === null) fixture.priority = null;
           const labels = new Set(fixture.remote);
           for (const op of body.update?.labels || []) {
             if (op.add) labels.add(op.add);
@@ -2023,6 +2024,11 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: { priority: { id: '2' } } });
     expect(card().jiraLabelBaseline.priorityId).toBe('2');
+    fixture.priorityRequired = false;
+    db.updateOne('cards', { _id: card()._id }, { $pull: { labelIds: low._id } });
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes.at(-1)).toEqual({ fields: { priority: null } });
+    expect(card().jiraLabelBaseline.priorityId).toBe('none');
   } finally {
     jiraLabelWriteFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

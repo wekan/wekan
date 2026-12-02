@@ -63,6 +63,7 @@ test('Jira priority write-back requires a local change and an unchanged remote p
   const card = { labelIds: ['low'], jiraLabelBaseline: { localIds: ['high'], priorityId: '1' } };
   assert.equal(planJiraPriorityWriteBack(card, board, { id: '1' }), 'low');
   assert.equal(planJiraPriorityWriteBack(card, board, { id: '3' }), undefined);
-  assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: [] }, board, { id: '1' }), undefined);
+  assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: [] }, board, { id: '1', name: 'High' }), null);
+  assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: [] }, board.slice(1), { id: '1', name: 'High' }), undefined);
   assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: ['high', 'low'] }, board, { id: '1' }), undefined);
 });

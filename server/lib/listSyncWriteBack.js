@@ -755,7 +755,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         if (!updated) throw new Error('Jira labels changed during write-back. Sync will retry.');
       }
       const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
-      const priorityId = priority ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
+      const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
       jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId });
     }
   }
