@@ -66,7 +66,7 @@ function assertEditableBlock(block) {
   } else if (['bulletList', 'orderedList'].includes(block?.type)) {
     if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
         Object.keys(block.attrs || {}).some(attr => block.type !== 'orderedList' || attr !== 'order') ||
-        (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 1))) unsupported();
+        (block.attrs?.order !== undefined && (!Number.isSafeInteger(block.attrs.order) || block.attrs.order < 0))) unsupported();
     for (const item of block.content) {
       if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
           !supportedListItem(item.content)) unsupported();
@@ -199,7 +199,7 @@ function markdownToAdf(markdown, { wiki = false } = {}) {
         const ordered = token.type === 'ordered_list_open';
         const close = ordered ? 'ordered_list_close' : 'bullet_list_close';
         const order = Number(token.attrGet('start') ?? 1);
-        if (!Number.isSafeInteger(order) || order < 1) unsupported();
+        if (!Number.isSafeInteger(order) || order < 0) unsupported();
         const items = [];
         while (tokens[index]?.type === 'list_item_open') {
           index++;

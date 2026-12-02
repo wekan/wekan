@@ -198,7 +198,7 @@ function adfMarkedText(text, marks, wrapLink = true) {
 function adfListToMarkdown(node, readText) {
   const start = node.attrs?.order;
   const ordered = node.type === 'orderedList';
-  const order = Number.isSafeInteger(start) && start > 0 ? start : 1;
+  const order = Number.isSafeInteger(start) && start >= 0 ? start : 1;
   return node.content.map((item, index) => {
     const marker = ordered ? `${order + index}. ` : '- ';
     const children = Array.isArray(item?.content) ? item.content : [];
