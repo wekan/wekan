@@ -33,6 +33,10 @@ Give a Notion connection read access to the database. In WeKan choose
 list, the Description property sets the card description, and date and
 multi-select properties provide date and label data.
 
+The full-board import page fetches page contents in batches. If the fetch
+leaves page contents pending, click **Fetch** again on the same page to
+continue before importing the board.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date

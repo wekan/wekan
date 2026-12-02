@@ -110,8 +110,8 @@ Completed import, export and sync changes are recorded in the
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
-  - **Notion** still needs resumable one-time page-body imports, support for
-    assembled Markdown above the 5 MiB single-page limit, and additional
+  - **Notion** still needs durable page-body resumption across reloads and for bulk
+    or scoped one-time imports, support for assembled Markdown above the 5 MiB single-page limit, and additional
     database property types in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields.
