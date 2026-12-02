@@ -258,33 +258,19 @@ export class TrelloCreator {
     if (bgImage && /^https?:\/\//i.test(bgImage)) {
       boardToCreate.backgroundImageURL = bgImage;
     }
-    // now add other members
-    if (trelloBoard.memberships) {
-      trelloBoard.memberships.forEach(trelloMembership => {
-        const trelloId = trelloMembership.idMember;
-        // do we have a mapping?
-        if (this.members[trelloId]) {
-          const wekanId = this.members[trelloId];
-          // do we already have it in our list?
-          const wekanMember = boardToCreate.members.find(
-            wekanMember => wekanMember.userId === wekanId,
-          );
-          if (wekanMember) {
-            // we're already mapped, but maybe with lower rights
-            if (!wekanMember.isAdmin) {
-              wekanMember.isAdmin = this.getAdmin(trelloMembership.memberType);
-            }
-          } else {
-            boardToCreate.members.push({
-              userId: wekanId,
-              isAdmin: this.getAdmin(trelloMembership.memberType),
-              isActive: true,
-              isNoComments: false,
-              isCommentOnly: false,
-              swimlaneId: false,
-            });
-          }
-        }
+    // Imported identities remain available for historical references and
+    // reconciliation. Membership and roles in the source confer no access.
+    const sourceMemberIds = [
+      ...(trelloBoard.members || []).map(member => member?.id),
+      ...(trelloBoard.memberships || []).map(membership => membership?.idMember),
+    ];
+    const importerId = boardToCreate.members[0].userId;
+    const importedUserIds = new Set(sourceMemberIds.filter(Boolean).map(id => this.members[id]));
+    for (const userId of importedUserIds) {
+      if (typeof userId !== 'string' || !userId || userId === importerId) continue;
+      boardToCreate.members.push({
+        userId, wekanId: userId, isActive: false, isAdmin: false,
+        isNoComments: false, isCommentOnly: false, swimlaneId: false,
       });
     }
     if (trelloBoard.labels) {
@@ -919,10 +905,6 @@ export class TrelloCreator {
         }
       }
     }
-  }
-
-  getAdmin(trelloMemberType) {
-    return trelloMemberType === 'admin';
   }
 
   getStickerIcon(trelloStickerName) {

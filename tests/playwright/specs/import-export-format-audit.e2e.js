@@ -1096,6 +1096,7 @@ test('Trello import resolves existing usernames and keeps unmatched people inact
   const title = 'Trello people ' + db.uniqueSuffix();
   const document = {
     name: title, prefs: { background: 'blue', permissionLevel: 'private' },
+    memberships: [{ idMember: 'existing', memberType: 'normal' }],
     members: [{ id: 'existing', username, fullName: 'Existing user' },
       { id: 'unmatched', username: 'trello-' + db.uniqueSuffix(), fullName: 'Imported reviewer' }],
     lists: [{ id: 'list', name: 'List', pos: 1, closed: false }],
@@ -1120,7 +1121,7 @@ test('Trello import resolves existing usernames and keeps unmatched people inact
     expect(db.findOne('users', { _id: placeholder })).toMatchObject({
       loginDisabled: true, profile: { fullname: 'Imported reviewer' },
     });
-    expect(card.assignees).toEqual(expect.arrayContaining([user2.id, placeholder]));
+    expect(card.members).toEqual(expect.arrayContaining([user2.id, placeholder]));
     for (const userId of [user2.id, placeholder]) {
       expect(board.members.find(member => member.userId === userId)).toMatchObject({ isActive: false, isAdmin: false });
     }
@@ -1156,6 +1157,20 @@ for (const source of ['ZIP', 'JSON']) test(`Trello ${source} member mapping over
       });
     } else {
       await page.locator('#import-textarea').fill(trello);
+    }
+    if (source === 'JSON') {
+      await page.locator('.js-import-members-mode[data-mode="map"]').click();
+      await page.locator('input.primary.wide[type="submit"]').click();
+      await page.locator('.mapping-list .js-select-member').filter({ hasText: 'Source member' }).click();
+      await page.locator('.js-search-member-input').fill(username);
+      await page.locator(`.js-select-import[data-id="${user2.id}"]`).click();
+      await page.locator('.map-members input[type="submit"]').click();
+      await waitForImportedBoard(page);
+      imported = db.findOne('boards', { title });
+      expect(imported.members.find(member => member.userId === user2.id))
+        .toMatchObject({ isActive: false, isAdmin: false });
+      expect(db.findOne('cards', { boardId: imported._id, title: 'Task' }).members).toContain(user2.id);
+      return;
     }
     await page.locator('.js-trello-people').click();
     const usernameField = page.getByRole('textbox', { name: 'Source member' });

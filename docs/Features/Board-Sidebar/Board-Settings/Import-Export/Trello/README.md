@@ -64,7 +64,9 @@ same from a script through the REST API.
    users; members with the same username are matched for you. Map them and
    click **Done**, or click **Import without mapping members (map later)**.
    Members left unmapped are brought in as placeholder users, so cards,
-   comments and activities keep the original person.
+   comments and activities keep the original person. Imported members appear
+   as inactive on the new board. A WeKan board administrator can grant access
+   from the board's member settings.
 5. Read the loss report on the import page. It is also kept in **Admin Panel →
    Problems → Recovery**.
 
