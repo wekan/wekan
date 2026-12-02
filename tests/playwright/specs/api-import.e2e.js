@@ -1142,3 +1142,34 @@ test('Notion API documents become cards in lists with their dates and labels', a
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira Cloud import shows media references inside expandable card descriptions', async ({ loggedInPage: page }) => {
+  let boardId;
+  try {
+    await navigateInApp(page, '/import');
+    await page.locator('.js-select-import-source[data-source="jira"]').click();
+    await page.locator('#import-textarea').fill(JSON.stringify({ issues: [{
+      key: 'PROJ-1',
+      fields: { summary: 'Check the media', status: { name: 'To do' },
+        description: { type: 'doc', version: 1, content: [{ type: 'expand',
+          attrs: { title: 'Supporting files' }, content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Read this first' }] },
+            { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
+              { type: 'media', attrs: { id: 'existing-media-id', type: 'file', collection: 'jira' } },
+            ] },
+          ],
+        }] },
+      },
+    }] }));
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    await page.locator('.minicard-title', { hasText: 'Check the media' }).click();
+    const disclosure = page.locator('.js-card-details details').filter({ hasText: 'Supporting files' });
+    await disclosure.locator('summary').click();
+    await expect(disclosure.locator('code')).toHaveText('[Jira media 1]');
+    await expect(disclosure).toContainText('Read this first');
+  } finally {
+    if (boardId) db.cleanup({ boardIds: [boardId] });
+  }
+});

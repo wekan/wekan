@@ -769,3 +769,29 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
+
+require('node:test').test('editing a Jira Cloud disclosure preserves its media blocks', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const media = { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
+    { type: 'media', attrs: { id: 'existing-media-id', type: 'file', collection: 'jira' } },
+  ] };
+  const mediaGroup = { type: 'mediaGroup', content: [
+    { type: 'media', attrs: { id: 'existing-group-item', type: 'file', collection: 'jira' } },
+  ] };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'expand', attrs: { title: 'Checks' }, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] }, media,
+    { type: 'paragraph', content: [{ type: 'text', text: 'After' }] }, mediaGroup,
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /\[Jira media 1\]/);
+  assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  const updated = jiraCloudDescription(markdown.replace('Before', 'Reviewed'), doc);
+  assert.equal(updated.content[0].content[0].content[0].text, 'Reviewed');
+  assert.deepEqual(updated.content[0].content[1], media);
+  assert.deepEqual(updated.content[0].content[3], mediaGroup);
+  assert.throws(() => jiraCloudDescription(markdown.replace('[Jira media 1]', '[Jira media 2]'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace(/`\[Jira media 1\]`/, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
+});

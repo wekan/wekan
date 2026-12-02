@@ -393,9 +393,18 @@ export function jiraAdfExpandTitle(attrs) {
   return typeof attrs?.title === 'string' && !/[\x00-\x1f\x7f]/.test(attrs.title) ? attrs.title : undefined;
 }
 
+export function jiraAdfExpandMedia(node) {
+  return ['mediaSingle', 'mediaGroup'].includes(node?.type) && Array.isArray(node.content) &&
+    node.content.length > 0 && (node.type !== 'mediaSingle' || node.content.length === 1) &&
+    node.content.every(child => child?.type === 'media' && typeof child.attrs?.id === 'string');
+}
+
+const expandMediaMarker = Symbol();
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node[expandMediaMarker]) return { type: 'text', text: node[expandMediaMarker] };
   if (node.type === 'mention' || node.type === 'emoji') {
     const isMention = node.type === 'mention';
     const attrs = isMention ? jiraAdfMentionAttributes(node.attrs) : jiraAdfEmojiAttributes(node.attrs);
@@ -448,7 +457,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     const list = adfListToMarkdown(node, readText, alternateListMarker);
     return { type: 'text', text: `\n${list}\n\n` };
   }
-  const content = adfMarkdownContent(node.content, readText);
+  let mediaIndex = 0;
+  const children = node.type === 'expand' ? node.content.map(child => jiraAdfExpandMedia(child)
+    ? { [expandMediaMarker]: '\x60[Jira media ' + (++mediaIndex) + ']\x60' } : child) : node.content;
+  const content = adfMarkdownContent(children, readText);
   if (node.type === 'expand') {
     const title = jiraAdfExpandTitle(node.attrs);
     const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
