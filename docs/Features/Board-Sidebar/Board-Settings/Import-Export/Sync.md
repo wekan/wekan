@@ -949,10 +949,11 @@ What a source value means:
 
 Each source sprint or release is found on the list's board by its source id
 first (the record's `provenance` - the source system, the server URL and the
-id, as the Jira import also records it), then by name (case and surrounding
-spaces ignored), skipping a record another source id of the same server already
-claims and, for a sprint, one that is closed or cancelled. Records of any other
-board are never read or used. A record that is not found is created on the
+id, as the Jira import also records it). Matching by name ignores case and
+surrounding spaces and requires one source record and one eligible local
+record. A local record claimed by another source id of the same server is
+ineligible. Closed or cancelled sprints are also ineligible. Matching uses
+the list's board. A record that is not found is created on the
 board with the source's name, goal or description and dates (a GitLab
 iteration without a title is named by its dates), as a planned sprint, or as a
 planned or released release (Jira's `released`, a closed milestone). A date that
@@ -969,7 +970,12 @@ sprints from the project's Scrum boards as planned WeKan sprints. These
 records can be created even without issue assignments. An unfiltered
 OpenProject list also creates missing sprints defined by its project and
 releases for versions available to that project, including records with no
-work package assignments. A preview creates nothing.
+work package assignments. An OpenProject link that gives only a title uses
+a unique match embedded on the work package first, then a unique match in
+the available catalog. A filtered list fetches the catalog when a named
+assignment needs it and creates only records attached to its cards.
+Unresolved links leave existing assignments in place. A preview reports
+resolved links, explicit clears and unresolved links without creating records.
 
 The card's planning is compared with the planning Sync last applied, stored in
 the card's source baseline (`syncLastSource.sprint`, an empty string for no
