@@ -114,7 +114,7 @@ Completed import, export and sync changes are recorded in the
     and between import attempts, support for assembled Markdown above the
     5 MiB single-page limit, and verification of relation rollups beyond
     the 25 external page lookups available in one List Sync run when
-    the targets have no verified direct relations.
+    the targets have no verified direct relations anywhere in the source.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
