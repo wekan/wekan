@@ -107,8 +107,8 @@ Completed import, export and sync changes are recorded in the
   lookup. Scoped API import and direct Jira and OpenProject export use the
   provider catalog. New API providers and additional Sync targets still
   need to use the shared definitions.
-  - **monday.com** and the other file-only providers still need API import
-    and Sync using stable external task IDs. See
+  - **Other file-only providers** still need API import and Sync using
+    stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Notion** still needs resumable one-time page-body imports, continuation
     within a single page that exceeds the Sync budget, and support for other

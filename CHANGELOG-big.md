@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f79727b43f8867a26066d8a9e2f3fa151ec34f53">Import and synchronize monday.com boards</a>. Thanks to xet7.</summary>
+
+WeKan reads monday.com groups, active items and direct subitems through the
+API. List Sync uses stable item IDs and can mirror named date and status
+columns.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/087a1e345d1d4c66e5c9331085969a35e3cf0f18">Import and synchronize Wrike projects through the API</a>. Thanks to xet7.</summary>
 
 WeKan imports Wrike folders and projects with their tasks, dates, completion
@@ -8712,152 +8721,5 @@ never taken from another platform's bundle.
 - [list-sync-estimate's checkbox test no longer depends on the order an index returns](https://github.com/wekan/wekan/commit/af76406d127568b45b0e76659160a8821cdf00a2) -
   it expected an unsorted find of activities in insertion order, which
   activities' cardId/createdAt index returns newest first. Thanks to xet7.
-
-Thanks to above GitHub users for their contributions and translators for their translations.
-
-# v13.07 2026-11-12 WeKan ® release
-
-**In short:** **ListLockAttachBleed** is fixed: when a list refuses a role
-write access, that refusal now also holds for the attachment API's upload,
-delete, copy and move. **CodeQL** alerts #602 and #603 in the tests are fixed,
-**fast-xml-parser** is updated to 5.12.0, spent time reads as a **duration**,
-the **indexes** that LDAP, card member and History queries need are added, and
-Admin Panel → Problems can **Clear** resolved problems, which also age out.
-
-This release fixes the following CRITICAL SECURITY ISSUE of [ListLockAttachBleed](https://wekan.fi/hall-of-fame/listlockattachbleed/):
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/7bb3e13ba9">A list that refuses a role write access refuses its attachment API writes too</a>. Thanks to Furkan Derse and xet7.</summary>
-
-[ListLockAttachBleed](https://wekan.fi/hall-of-fame/listlockattachbleed/),
-reported by email, its GitHub security advisory awaited. A board admin can
-refuse a role write access in one list (#4527). The card screen, the card and
-checklist routes ([ListLockBleed](https://wekan.fi/hall-of-fame/listlockbleed/))
-and the interface's own attachment upload and delete applied that refusal, but
-the attachment API's upload, delete, copy and move, over REST and DDP, asked
-only for board write access and the assigned-only rule. A normal member the
-list refused could therefore still add and remove files on its cards. Every
-attachment write that names a card now asks that card's list as well, a move
-both the card it takes the file from and the one it puts it on, and the
-refusal shows in Admin Panel / Problems. `tests/listLockAttachments.test.cjs`
-runs the guard on the reported case and fails on any attachment write in the
-tree without the list check beside it, and
-`tests/playwright/specs/list-lock-attachments.e2e.js` replays the writes
-against a running server.
-
-</details>
-
-and fixes the following SECURITY ISSUES found by GitHub CodeQL code scanning:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/2b65b713a0f7b537efbe7c25bb2a8b454e88d1ad">Alerts #602 and #603: no test hands a path to a shell at all</a>. Thanks to GitHub CodeQL and xet7.</summary>
-
-The fix for #601 passed the paths to `bash -c` as arguments rather than
-pasting them into the script, but that still hands a temporary path to a
-shell, and CodeQL flagged the two umask tests in
-`tests/releaseDownloads.test.cjs` again. They no longer use a shell: `fetch.sh`
-runs as bash's program with its arguments, the umask is set on the test's
-process and put back, and `chmod +x` is `fs.chmodSync`. The macOS sandbox test
-runs its probes as programs the same way. The guard now refuses any value
-given to a shell's `-c` script as an argument, and found one more test doing
-it. The findings were in tests, not in WeKan, so there is no attempt to show in
-Admin Panel → Problems.
-
-</details>
-
-and adds the following new features:
-
-**The Admin Panel** - Problems, and getting rid of the ones that are handled.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/fefabbf113">Problems has a Clear button, and resolved problems age out on their own</a>. Thanks to Raymond-Voogt and xet7.</summary>
-
-The problem streams were append-only, and Acknowledge only reset the "new"
-count, so a problem fixed long ago stayed in the table and buried the ones
-that are live now. Clear, beside Acknowledge, calls the admin-only
-`clearEventLog`, which deletes the checked streams' events up to now and
-stamps the acknowledgement. Anything that happens after the click shows as a
-new problem again, and an unknown stream in the list clears nothing. A daily
-sweep, claimed once per installation, deletes events older than
-`EVENTLOG_RETENTION_DAYS` (default 90, `0` keeps them forever); a recurring
-problem's folded row keeps a recent date, so it stays. The setting is listed
-on every platform and in the Helm chart, and the button is translated to
-every language. `tests/eventLogClearAndRetention.test.cjs` runs Clear and the
-sweep on an in-memory log, including a non-admin and an unknown stream, and
-`tests/playwright/specs/problems-clear.e2e.js` clears one stream in the UI.
-
-</details>
-
-and updates the following dependencies:
-
-- [**fast-xml-parser 5.11.2 → 5.12.0**](https://github.com/wekan/wekan/commit/a76a19058ac896651ccd30311c36d48ee7f47b86) — Dependabot
-  alert #188: with `stopNodes`, an unterminated stop node made it rescan the
-  rest of the input from every `<`, O(n²) CPU; 5.12.0 stops at the first
-  failed scan. Brought in by the Azure and Google Cloud storage clients. The
-  test runs the alert's input and pins that no lockfile resolves an older
-  version. Thanks to dependabot.
-
-and fixes the following bugs:
-
-**Cards** - how spent time is shown.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/3e8e8039ff">Spent time is shown as a duration, not decimal hours</a>. Thanks to brlin-tw and xet7.</summary>
-
-A card's spent time showed as decimal hours, such as 12.58 for 12 hours and
-35 minutes, which reads as twelve hours and fifty-eight minutes. The badge now
-shows `12h35m`, drops the units that are zero and shows `0s` for none, and its
-tooltip keeps the rounded hours. The formatter is
-`models/lib/spentTimeFormat.js`; `tests/spentTimeFormat.test.cjs` pins it and
-`tests/playwright/specs/spent-time-format.e2e.js` checks the badge. A
-follow-up imports it the way `cardTime.js` imports its other helpers.
-
-</details>
-
-**The REST API** - logging out a token.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/fd59a8ff70">POST /api/deletetoken waits for the token to be deleted before answering</a>. Thanks to AhmedLukman and xet7.</summary>
-
-`Accounts.destroyToken` was not awaited, so the route answered success before
-the token was gone, and a failed database write never reached its error
-handler. It is awaited now. `tests/restTokenRevocation.test.cjs` covers a slow
-and a failed deletion, authorization and session isolation, and
-`tests/playwright/specs/rest-token-revocation.e2e.js` logs a browser out with
-it.
-
-</details>
-
-**Database indexes** - the queries that scanned whole collections.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/8dc77a89d8">Indexes for the LDAP id, cards' assignees and members, and History by entity and hash</a>. Thanks to Raymond-Voogt and xet7.</summary>
-
-An LDAP login looked the user up by `services.ldap.id`, a member's cards were
-found by `assignees` and `members`, and the card history by entity and by
-integrity hash, all without an index, so each scanned its whole collection on
-a large installation. They have indexes now, the LDAP one sparse.
-`tests/cardQueryIndexes.test.cjs` and `tests/ldapAndHistoryIndexes.test.cjs`
-pin them.
-
-</details>
-
-and adds the following developer tool:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/801f8956fe813a5da0264abf660c18363d2d3bc2">releases/sec downloads a GitHub organization's Security and quality alerts with gh</a>. Thanks to xet7.</summary>
-
-`releases/sec/download-github-security.sh wekan` saves every repository's
-Dependabot, code scanning, secret scanning and security advisory alerts to
-`.tools/log/sec/<organization>/<repository>/<YYYY-MM-DD_HH-MM-SS>/`, a
-directory per kind with a file per alert and a `SUMMARY.md` of the open ones.
-It runs the GitHub CLI outside the editor's sandbox, where `gh` and its login
-are, so the alerts can be read and fixed from the files inside it. A kind
-GitHub does not answer is recorded with its reason, a secret scanning alert's
-secret is redacted unless asked for, and a name that is not a GitHub name is
-refused before it becomes a path. The test runs it against a stand-in `gh`;
-see `releases/sec/README.md`.
-
-</details>
 
 Thanks to above GitHub users for their contributions and translators for their translations.
