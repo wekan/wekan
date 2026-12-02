@@ -46,6 +46,7 @@ const labelCollections = {
   targetVersions: { prefix: 'version:', legacy: 'version', singleValue: true, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
   observedInVersions: { prefix: openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
   categories: { prefix: 'OpenProject category: ', legacy: 'category', path: /^\/api\/v3\/categories\/[1-9]\d*$/ },
+  labels: { prefix: openProjectVersions.OPENPROJECT_LABEL_PREFIX, path: /^\/api\/v3\/labels\/[1-9]\d*$/ },
   projectPhase: { prefix: 'OpenProject phase: ', single: true, path: /^\/api\/v3\/project_phases\/[1-9]\d*$/ },
 };
 
@@ -134,6 +135,31 @@ function applyWorkField(body, field, value, schema) {
   if (!link) return false;
   (body._links ||= {})[field] = link;
   return true;
+}
+
+async function readWorkspaceLabels(request, base, path, headers) {
+  const elements = [];
+  const pageSize = 100;
+  const ids = new Set();
+  let total;
+  for (let offset = 1; offset <= 100; offset += 1) {
+    const query = new URLSearchParams({ offset, pageSize });
+    const page = await request(`${base}${path}?${query}`, { method: 'GET', headers });
+    const rows = page?._embedded?.elements;
+    if (page?._type !== 'Collection' || page.offset !== offset || !Array.isArray(rows) ||
+        rows.length > pageSize || !Number.isSafeInteger(page.total) || page.total < elements.length + rows.length ||
+        (total !== undefined && total !== page.total)) return undefined;
+    total = page.total;
+    for (const row of rows) {
+      if (row?._type !== 'Label' || !Number.isSafeInteger(row.id) || row.id < 1 ||
+          row._links?.self?.href !== `/api/v3/labels/${row.id}` || ids.has(row.id)) return undefined;
+      ids.add(row.id);
+    }
+    elements.push(...rows);
+    if (elements.length === page.total) return elements;
+    if (rows.length === 0) return undefined;
+  }
+  return undefined;
 }
 
 function requestFailure(error) {
@@ -231,6 +257,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   });
   const created = [];
   const createdIds = new Map();
+  const workspaceLabelsPath = `/api/v3/workspaces/${projectId}/labels`;
+  let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
@@ -256,7 +284,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         }
         if (type !== undefined) skipped += 1;
       }
-      const schema = form?._type === 'Form' ? form._embedded?.schema : null;
+      let schema = form?._type === 'Form' ? form._embedded?.schema : null;
+      if (workKeys.includes('labels') && schema?.labels?.writable === true &&
+          schema.labels._links?.allowedValues?.href === workspaceLabelsPath) {
+        workspaceLabels ??= readWorkspaceLabels(request, credentials.url, workspaceLabelsPath, headers).catch(() => undefined);
+        const allowedValues = await workspaceLabels;
+        if (allowedValues) schema = { ...schema, labels: { ...schema.labels, _embedded: { allowedValues } } };
+      }
       for (const field of workKeys) {
         if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
       }

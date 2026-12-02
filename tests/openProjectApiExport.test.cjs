@@ -282,3 +282,45 @@ test('exports categories and project phase from imported labels', async () => {
     });
   }
 });
+
+test('resolves labels from the destination workspace collection', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
+  const workFields = openProjectExportLabelValues(['OpenProject label: Urgent', 'Unrelated']);
+  assert.deepEqual(workFields, { labels: ['Urgent'] });
+  const calls = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'First', workFields },
+  ], async (url, { method, body }) => {
+    const { pathname, searchParams } = new URL(url);
+    calls.push(pathname);
+    if (pathname.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/5/labels' } } },
+    } } };
+    if (method === 'GET') {
+      const offset = Number(searchParams.get('offset'));
+      const id = offset === 1 ? 3 : 8;
+      return { _type: 'Collection', offset, total: 2, _embedded: { elements: [
+        { _type: 'Label', id, name: offset === 1 ? 'Other' : 'Urgent', _links: { self: { href: '/api/v3/labels/' + id } } },
+      ] } };
+    }
+    assert.deepEqual(body._links, { labels: [{ href: '/api/v3/labels/8' }] });
+    return { _type: 'WorkPackage', id: 1 };
+  });
+  assert.equal(calls.filter(path => path.endsWith('/workspaces/5/labels')).length, 2);
+  assert.equal(result.skippedWorkFields, undefined);
+});
+
+test('ignores a label collection belonging to a different workspace', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'First', workFields: { labels: ['Urgent'] } },
+  ], async (url, { method, body }) => {
+    assert.equal(method, 'POST');
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/6/labels' } } },
+    } } };
+    assert.deepEqual(body, { subject: 'First' });
+    return { _type: 'WorkPackage', id: 1 };
+  });
+  assert.equal(result.skippedWorkFields, 1);
+});
