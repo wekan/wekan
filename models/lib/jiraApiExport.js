@@ -146,7 +146,13 @@ function planJiraSubtasks(cards, subtaskTypeId) {
     skippedParents: parentIds.reduce((count, ids) => count + ids.length, 0) - parentOf.size };
 }
 
-function planJiraCloudThreeLevels(cards, fallback, rootTypeId, issueTypeId, subtaskTypeId) {
+async function planJiraCloudHierarchy(cards, fallback, levels, issueTypeId, subtaskTypeId, canSetParent) {
+  const typesByLevel = new Map([[-1, [subtaskTypeId]], [0, [issueTypeId]]]);
+  for (const { id, hierarchyLevel } of levels) {
+    if (hierarchyLevel < 1) continue;
+    if (!typesByLevel.has(hierarchyLevel)) typesByLevel.set(hierarchyLevel, []);
+    typesByLevel.get(hierarchyLevel).push(id);
+  }
   const parentOf = new Map(fallback.parentOf);
   const sourceParents = new Map(fallback.parents.map(({ index, parent }) => [index, parent]));
   const roots = new Map();
@@ -162,11 +168,19 @@ function planJiraCloudThreeLevels(cards, fallback, rootTypeId, issueTypeId, subt
   }
   const types = new Map();
   for (const [root, descendants] of roots) {
-    if (!descendants.some(({ depth }) => depth === 2) || descendants.some(({ depth }) => depth > 2)) continue;
-    types.set(root, rootTypeId);
+    const rootLevel = descendants.reduce((max, { depth }) => Math.max(max, depth - 1), 0);
+    if (!rootLevel || rootLevel >= typesByLevel.size) continue;
+    const typeAt = [];
+    for (let level = 0; level <= rootLevel; level += 1) {
+      const candidates = typesByLevel.get(level);
+      if (candidates?.length !== 1 || (level < rootLevel && !await canSetParent(candidates[0]))) break;
+      typeAt.push(candidates[0]);
+    }
+    if (typeAt.length !== rootLevel + 1) continue;
+    types.set(root, typeAt[rootLevel]);
     for (const { index, depth } of descendants) {
       parentOf.set(index, sourceParents.get(index));
-      types.set(index, depth === 1 ? issueTypeId : subtaskTypeId);
+      types.set(index, typeAt[rootLevel - depth] || subtaskTypeId);
     }
   }
   if (!types.size) return fallback;
@@ -195,11 +209,17 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const children = new Set(hierarchy.parents.map(({ index }) => index));
     if (cloud && hierarchy.parents.some(({ parent }) => children.has(parent))) {
       const levels = await listJiraCloudCreateHierarchy(client, projectKey, createTypes);
-      const roots = levels.filter(type => type.hierarchyLevel === 1);
-      if (roots.length === 1 && levels.some(type => type.id === issueTypeId && type.hierarchyLevel === 0) &&
-          levels.some(type => type.id === subtaskTypeId && type.hierarchyLevel === -1) &&
-          (await availableCreateFields(client, projectKey, issueTypeId, new Set(['parent']))).has('parent')) {
-        hierarchy = planJiraCloudThreeLevels(cards, hierarchy, roots[0].id, issueTypeId, subtaskTypeId);
+      if (levels.some(type => type.id === issueTypeId && type.hierarchyLevel === 0) &&
+          levels.some(type => type.id === subtaskTypeId && type.hierarchyLevel === -1)) {
+        const parentFields = new Map();
+        async function canSetParent(typeId) {
+          if (!parentFields.has(typeId)) {
+            const fields = await availableCreateFields(client, projectKey, typeId, new Set(['parent']));
+            parentFields.set(typeId, fields.has('parent'));
+          }
+          return parentFields.get(typeId);
+        }
+        hierarchy = await planJiraCloudHierarchy(cards, hierarchy, levels, issueTypeId, subtaskTypeId, canSetParent);
       }
     }
   }
