@@ -1551,6 +1551,21 @@ export function parseMarkdownKanban(text) {
 // (server/listSync.js), which is why `externalId` (the issue key, e.g.
 // "PROJ-1") is included here - JiraCreator does not need it, sync does, to
 // match a re-fetched issue back to the card it already created.
+function jiraSyncFieldLabels(fields) {
+  const values = {};
+  if (fields.priority === null) values['priority:'] = [];
+  else if (typeof fields.priority?.name === 'string' && fields.priority.name.trim()) {
+    values['priority:'] = [fields.priority.name.trim()];
+  }
+  for (const [field, prefix] of Object.entries({ components: 'component:', fixVersions: 'version:', versions: 'affects:' })) {
+    const rows = fields[field];
+    if (Array.isArray(rows) && rows.every(row => typeof row?.name === 'string' && row.name.trim())) {
+      values[prefix] = rows.map(row => row.name.trim());
+    }
+  }
+  return values;
+}
+
 export function parseJira(data) {
   const issues = Array.isArray(data) ? data : data.issues || [];
   // Server and Data Center (REST v2) give wiki markup; Cloud v3 gives ADF.
@@ -1587,6 +1602,7 @@ export function parseJira(data) {
         (fields.assignee.accountId || fields.assignee.name || fields.assignee.emailAddress),
       requested_by: reporter && (reporter.displayName || reporter.name || reporter.emailAddress),
       tags: fields.labels || [],
+      jiraFieldLabels: jiraSyncFieldLabels(fields),
     };
   });
   return {

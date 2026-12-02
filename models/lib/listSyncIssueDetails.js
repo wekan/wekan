@@ -58,6 +58,14 @@ function jiraIssueLabelNames(task) {
 }
 
 function selectedIssueLabelNames(task, type, previous = []) {
+  if (type === 'jira') {
+    const labels = jiraIssueLabelNames(task);
+    const derived = task.jiraFieldLabels || {};
+    for (const prefix of ['priority:', 'component:', 'version:', 'affects:']) {
+      labels.push(...(derived[prefix]?.map(name => prefix + name) ?? previous.filter(name => name.startsWith(prefix))));
+    }
+    return [...new Set(labels)];
+  }
   if (type === 'openproject') {
     if (!OPENPROJECT_LABEL_COLLECTIONS.some(({ field }) => Array.isArray(task[field]))) return undefined;
     return OPENPROJECT_LABEL_COLLECTIONS.flatMap(({ field, prefix }) =>

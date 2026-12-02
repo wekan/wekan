@@ -118,12 +118,12 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       });
     }
     const sourceNames = selectedLabels ? selectedIssueLabelNames(task, source.type,
-      source.type === 'openproject' ? (card.syncLabelIds || []).map(id => labelNameById.get(id)).filter(Boolean) : undefined) : undefined;
+      ['openproject', 'jira'].includes(source.type) ? (card.syncLabelIds || []).map(id => labelNameById.get(id)).filter(Boolean) : undefined) : undefined;
     const labelSnapshot = jiraLabelSnapshots?.get(card._id);
     const pendingJiraEdit = source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date &&
       card.jiraLabelBaseline?.since?.getTime() === source.jiraLabelWriteBackSince.getTime() &&
       (!labelSnapshot || !require('node:util').isDeepStrictEqual(labelSnapshot.localIds, card.labelIds || []) ||
-        !jiraLabelsReflectWriteBack(sourceNames, labelSnapshot.operations));
+        !jiraLabelsReflectWriteBack(task.tags, labelSnapshot.operations));
     const msTodoLabelSince = source.type === 'mstodo' && source.writeBack && source.msTodoLabelWriteBackSince;
     const labelState = task?.microsoftTodoLabelState;
     const msTodoLabelSnapshot = msTodoLabelSnapshots?.get(card._id);
@@ -146,7 +146,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     if (sourceNames !== undefined && !pendingJiraEdit && !pendingMsTodoEdit && !pendingPlankaEdit) {
       const changes = planIssueLabels(card, sourceNames, labelIdByName, true);
       if (source.type === 'jira' && source.writeBack && source.jiraLabelWriteBackSince instanceof Date) {
-        const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], sourceNames, labelIdByName, source.jiraLabelWriteBackSince);
+        const baseline = jiraLabelBaseline(changes.labelIds || card.labelIds || [], task.tags, labelIdByName, source.jiraLabelWriteBackSince);
         if (!require('node:util').isDeepStrictEqual(card.jiraLabelBaseline, baseline)) changes.jiraLabelBaseline = baseline;
       }
       if (msTodoLabelSnapshots && msTodoLabelSince instanceof Date && labelState) {

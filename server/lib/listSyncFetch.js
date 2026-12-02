@@ -225,7 +225,8 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
     fields.push(estimateFieldId);
   }
   if (planning.sprintField) fields.push(planning.sprintField);
-  if (planning.releases) fields.push('fixVersions');
+  if (planning.labels) fields.push('priority', 'components', 'versions');
+  if (planning.releases || planning.labels) fields.push('fixVersions');
   if (planning.dependencies) fields.push('issuelinks');
   if (planning.subtasks) fields.push('parent');
   if (planning.comments || planning.voterIdentities || planning.history) fields.push('security');
@@ -309,7 +310,7 @@ export async function fetchJiraIssues(syncSource, credential) {
       ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
     };
   };
-  const planning = { releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
+  const planning = { labels, releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
     subtasks: fields.includes('subtasks'), votes: fields.includes('jiraVotes'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
@@ -317,7 +318,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels'] : []), ...(planning.votes ? ['votes'] : [])];
+  const extraFields = [...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {

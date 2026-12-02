@@ -631,7 +631,8 @@ test.beforeAll(async () => {
     if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
-          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search } }],
+          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search, priority: { name: 'High' },
+            components: [{ name: 'Backend' }], fixVersions: [{ name: 'Next' }], versions: [{ name: '1.0' }] } }],
       }));
       return;
     }
@@ -1977,7 +1978,10 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     await call(page, 'setListSyncSource', listId, config);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const baseline = card().jiraLabelBaseline;
-    expect(baseline.remote).toEqual([{ id: card().labelIds[0], name: 'remove-me' }]);
+    const boardLabels = db.findOne('boards', { _id: board.boardId }).labels;
+    expect(boardLabels.filter(label => card().labelIds.includes(label._id)).map(label => label.name)).toEqual(
+      expect.arrayContaining(['remove-me', 'priority:High', 'component:Backend', 'version:Next', 'affects:1.0']));
+    expect(baseline.remote).toEqual([{ id: boardLabels.find(label => label.name === 'remove-me')._id, name: 'remove-me' }]);
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id, marker._id] } });
     fixture.remote.push('independent-remote');
 

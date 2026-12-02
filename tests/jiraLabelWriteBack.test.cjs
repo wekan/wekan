@@ -45,3 +45,14 @@ test('Jira label write-back keeps field markers local and still removes genuine 
   assert.deepEqual(planJiraLabelWriteBack(card, boardLabels, ['stays-remote', markers[0]]),
     [{ add: 'new-local' }, { remove: markers[0] }]);
 });
+
+test('Jira combines ordinary labels with independent field markers and preserves omitted fields', async () => {
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails');
+  const [task] = parseJira({ issues: [{ key: 'AB-1', fields: {
+    labels: ['ordinary'], priority: { name: 'High' }, components: [], versions: [{ name: '1.0' }],
+  } }] }).tasks;
+  assert.deepEqual(task.tags, ['ordinary']);
+  assert.deepEqual(selectedIssueLabelNames(task, 'jira', ['component:Old', 'version:Next']),
+    ['ordinary', 'priority:High', 'version:Next', 'affects:1.0']);
+});
