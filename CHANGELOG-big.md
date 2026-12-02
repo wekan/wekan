@@ -99,7 +99,7 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards.
+**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates when Jira allows them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards.
 
 This release adds the following new features:
 
@@ -130,6 +130,13 @@ The scoped export method sends titles and optional descriptions to Jira Cloud an
 <summary><a href="https://github.com/wekan/wekan/commit/e2c78f34d775213204f482f7d3f272428aa8548a">Choose a Jira project and issue type from the export menu</a>. Thanks to xet7.</summary>
 
 Search for Jira projects, select a project and one of its available issue types, and export the selected WeKan cards. The results list the Jira issues created.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6400b6a6ba3789135b8fbf0b8dc6fcb6c53d05fd">Include selected due dates in direct Jira exports</a>. Thanks to xet7.</summary>
+
+Select Dates to send each card’s due date. If Jira hides the field for the selected project and issue type, the export reports how many dates it skipped.
 
 </details>
 
