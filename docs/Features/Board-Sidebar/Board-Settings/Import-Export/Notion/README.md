@@ -30,8 +30,10 @@ same from a script through the REST API.
 Give a Notion connection read access to the database. In WeKan choose
 **Notion (API)**, enter the connection token, and select a data source using
 **List what can be imported**. Each row becomes a card. The status sets the
-list, the Description property sets the card description, and date and
-multi-select properties provide date and label data.
+list and the Description property sets the card description. Date fields
+provide dates. Single-select and multi-select options provide labels,
+excluding the property used for status. List Sync uses the same label
+mapping when **Labels** is selected.
 
 The full-board import page fetches page contents in batches. If the fetch
 leaves page contents pending, click **Fetch** again on the same page to
