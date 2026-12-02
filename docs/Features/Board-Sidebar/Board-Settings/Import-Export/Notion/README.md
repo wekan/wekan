@@ -52,7 +52,9 @@ tab. Completing the import removes the checkpoint.
 To create several boards at once, select multiple data sources and click
 **Import many boards**. Each board fetches up to eight batches of page
 contents and reports any missing content through its import report. If a
-fetch stalls, only that source is left available to retry.
+fetch pauses, that source stays available to retry. Repeat the import with the
+same source, token, and selected fields within one hour to continue from its
+server checkpoint, when it fits the storage limit.
 
 When importing into an existing board, choose **Notion (API)** in the
 destination's import menu. WeKan fetches up to eight batches at a time.

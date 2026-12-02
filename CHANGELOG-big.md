@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b9d99c4589453286f4813fb400d41a457676effc">Resume paused Notion bulk fetches</a>. Thanks to xet7.</summary>
+
+A paused Notion bulk fetch can resume from a short-lived server checkpoint
+when retried by the same user with the same source, fields, and token.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/61a87a80b363206cd27eff4841de401fa402932e">Restore oversized Notion import checkpoints</a>. Thanks to xet7.</summary>
 
 When an encrypted Notion checkpoint exceeds the tab storage quota,
