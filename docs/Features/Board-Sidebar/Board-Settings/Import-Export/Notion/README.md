@@ -80,6 +80,11 @@ A rollup named **Labels** or **Tags** can also supply card labels when it
 returns select or multi-select values. An empty array, incomplete result,
 or unsupported entry leaves synced labels intact.
 
+With **Members** selected, a single rollup named **Assignee**,
+**Assignees**, **Owner**, or **Members** can supply people when there is no
+matching People field. The same verified-email matching applies.
+Incomplete rollups preserve existing assignments.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date

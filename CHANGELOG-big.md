@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b11bb436e27e10a9fe9e5412ee763096de08c199">Read Notion members from people rollups</a>. Thanks to xet7.</summary>
+
+Notion List Sync can use a people rollup to match verified email addresses
+to board members. Incomplete results preserve existing assignments.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/a9a1863df76d807c764c4ba0b424f0aa90626061">Read Notion label rollups</a>. Thanks to xet7.</summary>
 
 Notion import and List Sync can use select options from a Labels or Tags
