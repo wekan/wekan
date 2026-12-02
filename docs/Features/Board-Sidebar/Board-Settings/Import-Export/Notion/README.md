@@ -47,6 +47,11 @@ When importing into an existing board, choose **Notion (API)** in the
 destination's import menu. WeKan fetches up to eight batches of page contents
 before creating cards.
 
+When an ordinary date field is unavailable for a date role, WeKan can
+read a date-returning formula named **Start**, **Start date**, **Due**,
+**Due date**, or **Date**. An explicit empty date result clears the
+selected synced dates. Missing or unsupported results leave them intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date

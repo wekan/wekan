@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/79c3d7440bfdf6c02d50709c786b66f69060393a">Read dates from Notion formula properties</a>. Thanks to xet7.</summary>
+
+Notion API import and List Sync can use date-returning formulas for start
+and due dates. Unavailable formula results leave synced dates intact.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2dee6aeac2df4647a0886558c23b1fa1c4112e46">Use Notion single-select options as card labels</a>. Thanks to xet7.</summary>
 
 Notion API import and List Sync use single-select options such as Priority
