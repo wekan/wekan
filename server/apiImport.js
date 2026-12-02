@@ -51,6 +51,29 @@ async function prepare(userId, service, credentials) {
 // Only the message - origin and status - reaches the page.
 const failure = error => new Meteor.Error('api-import-failed', String((error && error.message) || error).slice(0, 300));
 
+async function prepareOpenProjectExport(userId, boardId, scope, credentials) {
+  if (!userId) throw new Meteor.Error('error-notAuthorized');
+  if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
+  await assertExportEnabled('export:openproject-api');
+  const cardScope = externalExportScope('openproject', scope);
+  if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
+    throw new Meteor.Error('invalid-export-scope');
+  }
+  const exporter = new Exporter(boardId, undefined, { scope: cardScope, excludeArchived: true });
+  const user = await ReactiveCache.getUser(userId);
+  if (!user || !(await exporter.canExport(user))) throw new Meteor.Error('error-notAuthorized');
+  try {
+    return { exporter, user, clean: cleanApiImportCredentials('openproject', credentials) };
+  } catch (error) {
+    throw new Meteor.Error('api-import-credentials', error.message);
+  }
+}
+
+function apiProjectChoices(items) {
+  return (Array.isArray(items) ? items : []).slice(0, 1000)
+    .map(item => ({ id: String(item.id).slice(0, MAX_ID_LENGTH), name: String(item.name || item.id).slice(0, 300) }));
+}
+
 Meteor.methods({
   async apiImportList(service, credentials) {
     check(service, String);
@@ -58,8 +81,7 @@ Meteor.methods({
     const clean = await prepare(this.userId, service, credentials);
     try {
       const items = await CLIENTS[service].list(clean, apiImportRequest);
-      return (Array.isArray(items) ? items : []).slice(0, 1000)
-        .map(item => ({ id: String(item.id).slice(0, MAX_ID_LENGTH), name: String(item.name || item.id).slice(0, 300) }));
+      return apiProjectChoices(items);
     } catch (error) { throw failure(error); }
   },
 
@@ -92,29 +114,25 @@ Meteor.methods({
     return result;
   },
 
+  async apiExportListOpenProject(boardId, scope, credentials) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    const { clean } = await prepareOpenProjectExport(this.userId, boardId, scope, credentials);
+    try {
+      return apiProjectChoices(await openproject.list(clean, apiImportRequest));
+    } catch (error) {
+      throw failure(error);
+    }
+  },
+
   async apiExportOpenProject(boardId, scope, credentials, projectId, fields) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
     check(projectId, String);
     check(fields, Match.Optional([String]));
-    if (!this.userId) throw new Meteor.Error('error-notAuthorized');
-    if (Meteor.settings?.public?.sandstorm) throw new Meteor.Error('api-import-unavailable');
-    await assertExportEnabled('export:openproject-api');
-    const cardScope = externalExportScope('openproject', scope);
-    if (!cardScope || Object.keys(cardScope).length !== Object.keys(scope).length) {
-      throw new Meteor.Error('invalid-export-scope');
-    }
-    const exporter = new Exporter(boardId, undefined, { scope: cardScope, excludeArchived: true });
-    const user = await ReactiveCache.getUser(this.userId);
-    if (!user || !(await exporter.canExport(user))) throw new Meteor.Error('error-notAuthorized');
-    let clean;
-    try {
-      clean = cleanApiImportCredentials('openproject', credentials);
-    } catch (error) {
-      throw new Meteor.Error('api-import-credentials', error.message);
-    }
-
+    const { exporter, user, clean } = await prepareOpenProjectExport(this.userId, boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
@@ -153,3 +171,5 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['apiImportList', 'apiImp
 DDPRateLimiter.addRule({ type: 'method', name: 'apiImportProjects', userId: id => Boolean(id) }, 2, 60000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'apiExportOpenProject', userId: id => Boolean(id) }, 2, 60000);
+
+DDPRateLimiter.addRule({ type: 'method', name: 'apiExportListOpenProject', userId: id => Boolean(id) }, 10, 60000);

@@ -111,6 +111,41 @@ template(name="exportScopeBody")
           if importDone
             p.quiet {{_ 'import-done'}} {{importDone}}
       else
+        if canExportToOpenProject
+          details
+            summary OpenProject API
+            form.js-openproject-export-form
+              label
+                | {{_ 'api-import-url'}}
+                input.js-openproject-export-credential(type="url" name="url" required disabled=openProjectExportBusy)
+              label
+                | {{_ 'api-import-token'}}
+                input.js-openproject-export-credential(type="password" name="token" autocomplete="off" required disabled=openProjectExportBusy)
+              button(type="submit" value="list" disabled=openProjectExportBusy) {{_ 'search'}}
+              if openProjectExportProjects.length
+                label
+                  | {{_ 'list-sync-project-key'}}
+                  select(name="project" disabled=openProjectExportBusy)
+                    each openProjectExportProjects
+                      option(value=id) {{name}}
+                button.primary(type="submit" value="export" disabled=openProjectExportBusy) {{_ 'export'}}
+              if openProjectExportBusy
+                p(role="status") {{_ 'loading'}}
+              if openProjectExportMessage
+                p(role="status") {{_ openProjectExportMessage}}
+              with openProjectExportResult
+                p(role="status") {{_ 'completed'}} {{created.length}}
+                ul
+                  each created
+                    li {{id}}
+                if stoppedAt
+                  p(role="status")
+                    if openProjectExportUnknown
+                      | {{_ 'flow-unknown'}} ({{stoppedAt}})
+                    else
+                      | {{_ 'error'}} {{status}} ({{stoppedAt}})
+                  if remaining
+                    p {{_ 'pending'}} {{remaining}}
         each formatGroups
           if heading
             hr

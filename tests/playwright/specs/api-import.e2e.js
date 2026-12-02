@@ -602,6 +602,13 @@ for (const [service, title] of [
 test('OpenProject API export sends only the selected WeKan card to the chosen project', async ({ boardPage: page, board }) => {
   const calls = [];
   const server = http.createServer((request, response) => {
+    if (request.method === 'GET') {
+      calls.push({ method: 'GET', path: new URL(request.url, 'http://localhost').pathname });
+      response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+        total: 2, _embedded: { elements: [{ id: 6, name: 'Other project' }, { id: 7, name: 'Target project' }] },
+      }));
+      return;
+    }
     let body = '';
     request.setEncoding('utf8');
     request.on('data', chunk => { body += chunk; });
@@ -615,11 +622,29 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportOpenProject',
-      boardId, { cardId }, { url, token: 'test-token' }, '7', ['dates']),
-    { boardId: board.boardId, cardId: card._id, url });
-    expect(result).toEqual({ created: [{ cardId: card._id, id: 21 }], remaining: 0 });
-    expect(calls).toEqual([{ path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card' } }]);
+    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit' } });
+    await page.evaluate(card => {
+      Popup.open('exportCard', { dataContext: card })({
+        currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+      });
+    }, card);
+    const description = page.locator('.js-export-field-toggle[data-field="description"]');
+    if (await description.getAttribute('aria-checked') === 'true') await description.click();
+    await page.getByText('OpenProject API', { exact: true }).click();
+    const form = page.locator('.js-openproject-export-form');
+    await form.locator('[name="url"]').fill(url);
+    await form.locator('[name="token"]').fill('test-token');
+    await form.locator('[value="list"]').click();
+    await form.locator('[name="project"]').selectOption({ label: 'Target project' });
+    await expect.poll(() => calls).toEqual([{ method: 'GET', path: '/api/v3/projects' }]);
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('[name="token"]')).toHaveValue('');
+    await expect(form.getByRole('status')).toContainText('Completed 1');
+    await expect(form.locator('li')).toHaveText('21');
+    expect(calls).toEqual([
+      { method: 'GET', path: '/api/v3/projects' },
+      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card' } },
+    ]);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
