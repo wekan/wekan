@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/784b2708324b664c230bd69ca96def00eed53011">Preserve a selected parent in OpenProject exports</a>. Thanks to xet7.</summary>
+
+OpenProject API export uses the first selected parent of a WeKan subtask.
+If the primary parent is outside the export scope, another selected parent
+can be used. The result counts parent links it could not preserve.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/05fbecd54dee21831bb2a29d6927dcf1bbae11aa">Export work estimates and progress to OpenProject</a>. Thanks to xet7.</summary>
 
 With Custom Fields selected, direct OpenProject export sends mapped work
