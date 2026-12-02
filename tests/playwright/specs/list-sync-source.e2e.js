@@ -1824,7 +1824,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
+      fields: ['title', 'startDate', 'dueDate', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="displayId"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -1864,7 +1864,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: attributes, value: true });
     expect(card().syncLastSource.createdAt).toBe(sourceCreatedAt);
     const localCreatedAt = card().createdAt;
-    openProjectScheduleFlags = { hasProjectAttributes: false, displayId: 'MOVED-17', scheduleManually: false, dueDate: null, readonly: false };
+    openProjectScheduleFlags = { hasProjectAttributes: false, displayId: 'MOVED-17', scheduleManually: false, startDate: '2028-03-02', dueDate: null, readonly: false };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: false }, { _id: days, value: false }, { _id: milestone, value: false }, { _id: readonly, value: false }, { _id: identifier, value: 'MOVED-17' }]));
     expect(card().syncLastSource).toMatchObject({ scheduleManually: false, ignoreNonWorkingDays: false, openProjectMilestone: false, readonly: false, displayId: 'MOVED-17' });
@@ -1879,6 +1879,15 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: workPackageType, value: 'Bug' });
     expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'Done' });
     expect(card().listId).toBe(listId);
+    expect(card().startAt).toBe('2028-03-02T00:00:00.000Z');
+    delete openProjectScheduleFlags.startDate;
+    delete openProjectScheduleFlags.dueDate;
+    openProjectScheduleFlags.date = '2028-03-04';
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().startAt ?? null).toBeNull();
+    expect(card().dueAt).toBe('2028-03-04T00:00:00.000Z');
+    expect(card().syncLastSource).toMatchObject({ startDate: '', dueDate: '2028-03-04', openProjectMilestone: true });
+
     openProjectWorkspace = null;
     const clearing = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
     expect(clearing).toContainEqual(expect.objectContaining({

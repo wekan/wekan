@@ -766,6 +766,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     payload.storyPoints = points;
   }
   const warnings = [];
+  if (dueField === 'date' && fields.startDate) {
+    warnings.push('OpenProject milestones do not have a start date.');
+  }
   const linkFields = [
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],

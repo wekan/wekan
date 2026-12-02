@@ -265,6 +265,9 @@ test('selected OpenProject milestone dates distinguish null from missing and rej
   assert.deepEqual(addIssueDueDates('openproject', { _embedded: { elements } }, tasks), [
     { externalId: '1', dueDate: '2028-02-29' }, { externalId: '2', dueDate: '' }, { externalId: '3' },
   ]);
+  assert.deepEqual(addIssueDueDates('openproject', { _embedded: { elements } }, tasks, 'startDate'), [
+    { externalId: '1', startDate: '' }, { externalId: '2', startDate: '' }, { externalId: '3' },
+  ]);
   elements[0].date = '2028-02-30';
   assert.throws(() => addIssueDueDates('openproject', { _embedded: { elements } }, tasks), /invalid due date/);
 });
@@ -334,8 +337,9 @@ test('OpenProject write-back requires a version and sends the selected fields to
 
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
-  await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },
-    { dueDate: '' });
+  const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },
+    { dueDate: '', startDate: '2028-02-29' });
+  assert.match(warning, /milestones do not have a start date/);
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 2, date: null });
 });
 
