@@ -201,7 +201,9 @@ function adfMarkedText(text, marks, wrapLink = true) {
   const body = text.trim();
   if (!body) return text;
   const safeLink = adfLink(marks);
-  let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>#&!]/g, '\\$&');
+  let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>#&!]/g, '\\$&')
+    .replace(/^([ \t]*)([-+=])(?=[ \t]|[-=]*[ \t]*$)/gm, '$1\\$2')
+    .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/gm, '$1\\$2');
   if (types.has('em')) result = `*${result}*`;
   if (types.has('strong')) result = `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
@@ -291,11 +293,11 @@ function adfMarkdownContent(nodes, readText) {
   for (let index = 0; index < nodes.length; index++) {
     let node = nodes[index];
     // Adjacent ADF runs with identical marks form a single Markdown span.
-    if (node?.type === 'text' && typeof node.text === 'string' && node.marks?.length) {
-      const marks = JSON.stringify(node.marks);
+    if (node?.type === 'text' && typeof node.text === 'string') {
+      const marks = JSON.stringify(node.marks || []);
       let text = node.text;
       while (nodes[index + 1]?.type === 'text' && typeof nodes[index + 1].text === 'string' &&
-          JSON.stringify(nodes[index + 1].marks) === marks) {
+          JSON.stringify(nodes[index + 1].marks || []) === marks) {
         text += nodes[++index].text;
       }
       node = { ...node, text };

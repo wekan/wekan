@@ -535,3 +535,13 @@ require('node:test').test('unmarked Jira Cloud text round-trips literal Markdown
   const markdown = jiraTextToMarkdown(adf, adfPlainText);
   assert.deepEqual(jiraCloudDescription(markdown, adf), adf);
 });
+
+require('node:test').test('Jira Cloud paragraph text round-trips list and rule markers', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const content = ['1. Checklist title', '2) Literal number', '+ Added', '- Removed', '---', '===']
+    .map(text => ({ type: 'paragraph', content: [{ type: 'text', text }] }));
+  const adf = { version: 1, type: 'doc', content };
+  assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(adf, adfPlainText), adf), adf);
+});

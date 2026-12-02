@@ -198,7 +198,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         { type: 'text', text: 'the rep', marks: [{ type: 'underline' }] },
         { type: 'text', text: 'ort', marks: [{ type: 'underline' }] },
         { type: 'text', text: '.' },
-      ] }],
+      ] }, { type: 'paragraph', content: [{ type: 'text', text: '1. Literal number' }] }],
     } } },
   ] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
@@ -216,6 +216,9 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       const cp = new CardPage(page);
       await cp.waitForOpen();
       await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
+      if (!citation) {
+        await expect(cp.root.locator('p', { hasText: '1. Literal number' })).toBeVisible();
+      }
       if (citation) {
         await expect(cp.root.locator('cite', { hasText: 'Project handbook' })).toBeVisible();
         const paragraph = cp.root.locator('p', { hasText: 'Continue here.' });
