@@ -808,6 +808,15 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/aa7434ceb551a5181549e6747c5c41bb78f29986">Write back OpenProject work package status</a>. Thanks to xet7.</summary>
+
+On an unfiltered list with write-back enabled, an editable status field
+can send a transition allowed by the work package's edit form. Sync uses
+the current work package version and confirms the destination status.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ba4d2210dd3a299f489746b3191349d80486e240">Resolve OpenProject planning links that contain only a title</a>. Thanks to xet7.</summary>
 
 When an embedded version or sprint has a unique matching title, assign the
