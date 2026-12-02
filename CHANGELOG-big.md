@@ -163,6 +163,8 @@ the conversion.
 When a Jira Cloud list item starts with an empty paragraph, keep its code
 block inside the list item in WeKan.
 [Code blocks after empty paragraphs](https://github.com/wekan/wekan/commit/00df37be5d5ca60be9164b48d912868eeea5e4d4).
+Ordered lists can start at zero in Jira Cloud import and write-back.
+[Zero-based ordered lists](https://github.com/wekan/wekan/commit/8e5cca1b07b436101dcff3dddbd56f92dd807453).
 
 </details>
 
