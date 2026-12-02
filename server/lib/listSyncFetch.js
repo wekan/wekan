@@ -578,8 +578,10 @@ export async function addOpenProjectComment(source, credential, item, text, clai
   const { body: current } = await fetchJson(url, { ...auth, Accept: 'application/hal+json' });
   if (current?.id !== item.id || current._links?.project?.href !== projectHref || !await claim()) return null;
   const comment = await writeSyncJson(`${url}/activities`, 'POST', auth, { comment: { raw: text } });
+  const workPackageHref = comment?._links?.workPackage?.href;
   if (!Number.isSafeInteger(comment?.id) || comment.id < 1 || comment.internal === true ||
-      comment.comment?.raw !== text || !new RegExp(`/api/v3/work_packages/${item.id}/?$`).test(comment._links?.workPackage?.href)) {
+      comment.comment?.raw !== text || typeof workPackageHref !== 'string' ||
+      !workPackageHref.replace(/\/$/, '').endsWith(`/api/v3/work_packages/${item.id}`)) {
     throw new Error('OpenProject did not confirm the comment.');
   }
   return String(comment.id);

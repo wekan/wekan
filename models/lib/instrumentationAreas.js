@@ -22,7 +22,7 @@ const AREAS = [
   { id: 'billing', labelKey: 'billing-title', pattern: /^billing|^timeEntr/i },
   // The Cloud Panel (server/cloudPanel.js), before People's "domain".
   { id: 'cloud', labelKey: 'cloud', pattern: /^cloudPanel/i },
-  { id: 'problems', labelKey: 'problems', pattern: /eventlog|problem|instrumentation|cpu|statistic|selfcheck|report|repair|recovery|integrity|filestatus|brokencard|systemstatus|checknewest|progress|status$/i },
+  { id: 'problems', labelKey: 'problems', pattern: /eventlog|problem|instrumentation|cpu|statistic|selfcheck|report|repair|recovery|integrity|filestatus|brokencard|systemstatus|checknewest|progress|^datahealth|status$/i },
   { id: 'rules', labelKey: 'rules', pattern: /rule|trigger|action|^bot|bots?run/i },
   { id: 'history', labelKey: 'history', pattern: /history|activities|activityfeed|position|timeline|undo|redo/i },
   { id: 'people', labelKey: 'people', pattern: /user|people|member|org|team|domain|group|profile|language|setinitials|tenant|anonymiz|myadmin|invit|^setemail|usernameandemail|emailverified|customboardrole|avatar|audit|dataaccess/i },
@@ -36,7 +36,7 @@ const AREAS = [
   { id: 'search', labelKey: 'search', pattern: /search|filter|textmatch|movementmatch|facet/i },
   { id: 'swimlanes', labelKey: 'swimlanes', pattern: /swimlane/i },
   { id: 'lists', labelKey: 'lists', pattern: /list|wip/i },
-  { id: 'cards', labelKey: 'cards', pattern: /card|vote|poker/i },
+  { id: 'cards', labelKey: 'cards', pattern: /card|vote|poker|^assigneeEffort\.|^setDrawingColors$/i },
   { id: 'boards', labelKey: 'boards', pattern: /^shop|board|workspace|template|view|scrum|sprint|calendar|chart|chat|map|starred|dependenc|archive|quit|clone|key$|^vcs|(?<!re)move|copy/i },
   { id: 'settings', labelKey: 'settings', pattern: /setting|config|feature|translation|theme|customui|matomo|webhook|dateformat|startday|calendarsystem|limit|api|version|accessibility|optional|accountsetting|softlimit|^set(leftmenu|mobilemode|sidebar|ui|permanentdelete)|^toggle|sitelogo|imageurl|unsaved-edits|activitypub|adminpanel|legalpage|legalcontact|legalacceptance|retentionoverview|compliancecheck|ropadraft|registrationminimumage|mysession|logoutuser/i },
 ];

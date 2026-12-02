@@ -234,7 +234,7 @@ function wikiInline(nodes, { table = false } = {}) {
     if (table && text.includes('|')) unsupported();
     if (!node.marks?.some(mark => mark.type === 'code')) {
       if (/[{}\\]/.test(text)) unsupported();
-      text = text.replace(/[\[\]]/g, '\\$&');
+      text = text.replace(/[\[\]\\]/g, '\\$&');
     }
     let link;
     for (const mark of node.marks || []) {

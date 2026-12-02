@@ -81,6 +81,7 @@ test('names land in the area a person would look for them in', () => {
     notificationCards: 'notifications', 'api.attachment.download': 'attachments',
     applyListWidthToStorage: 'lists', applySwimlaneHeightToStorage: 'swimlanes',
     moveChecklist: 'checklists', addSubtaskCard: 'subtasks', setCardCustomFieldCheckbox: 'custom-fields',
+    'assigneeEffort.set': 'cards', setDrawingColors: 'cards', dataHealthScanNow: 'problems',
     'cards.vote': 'cards', board: 'boards', removeBoardDependency: 'boards',
     getInstrumentationReport: 'problems', backupStatus: 'backup', 'attachmentMigration.getProgress': 'migrations',
     importReportForBoard: 'import', passkeyRegister: 'login', 'customBoardRoles.save': 'people',

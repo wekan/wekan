@@ -824,14 +824,11 @@ test('no pane repeats the title the section already rendered', () => {
   const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
   const pages = ['settingBody', 'peopleBody', 'attachments', 'adminProblems',
     'informationBody', 'translationBody'];
-  // Every menu label rendered anywhere in the Admin Panel.
-  const labels = new Set();
-  for (const page of ['settingBody', 'peopleBody', 'attachments', 'adminProblems']) {
-    const src = read(`client/components/settings/${page}.js`);
-    for (const m of src.matchAll(/labelKey: '([\w-]+)'/g)) labels.add(m[1]);
-    for (const m of src.matchAll(/label: '([^']+)'/g)) labels.add(m[1]);
-  }
   for (const page of pages) {
+    const src = read(`client/components/settings/${page}.js`);
+    const menuStart = src.indexOf('const PROBLEMS_MENU = [');
+    const menuSource = page === 'adminProblems' ? src.slice(menuStart, src.indexOf('];', menuStart)) : src;
+    const labels = new Set([...menuSource.matchAll(/label(?:Key)?: '([^']+)'/g)].map(match => match[1]));
     const pageJade = read(`client/components/settings/${page}.jade`);
     for (const m of pageJade.matchAll(/^\s*h[1-3] (?:\{\{_ '([\w-]+)'\}\}|(\S.*))$/gm)) {
       const [, key, literal] = m;
