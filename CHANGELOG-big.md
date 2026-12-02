@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/497f8864fb594ee3670d79d63c4fe35cdf4e2cc0">Keep Jira component assignments ready for re-export</a>. Thanks to xet7.</summary>
+
+Jira import adds an explicit `component:` label alongside each assigned
+component's existing label. Jira API export can use that marker to
+restore the assignment when the destination allows it.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/16a6b02c70b8d464feb7737c2542e2fee7903931">Show full names beside card avatars</a>. Thanks to semx802 and xet7.</summary>
 
 Board Settings / Card lets boards show full names beside avatars
