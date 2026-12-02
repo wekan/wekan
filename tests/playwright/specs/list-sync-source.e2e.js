@@ -3012,7 +3012,7 @@ test('switching projects isolates overlapping IDs, archives and credentials thro
     await expect.poll(() => db.find('cards', { listId, syncExternalId: 'SAME-1' }).length).toBe(2);
     expect(db.findOne('cards', { _id: first._id }).title).toBe(first.title);
     expect(db.findOne('cards', { _id: first._id }).archived).toBe(false);
-    expect(requests.at(-1).auth).toBe(`Basic ${Buffer.from(':two-test-token').toString('base64')}`);
+    expect(requests.at(-1).auth).toBe('Bearer two-test-token');
     emptyProjects.add('TWO');
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, archived: 1 });
     expect(db.findOne('cards', { _id: first._id }).archived).toBe(false);
@@ -3058,7 +3058,7 @@ test('only the committed credential version is used and clearing cannot adopt an
     db.insertOne('listSyncCredentials', { _id: `staged-${listId}`, configurationId: `staged-${listId}`,
       listId, sourceKey: syncSourceKey(config), token: 'unfinished-test-token' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
-    expect(requests.at(-1).auth).toBe(`Basic ${Buffer.from(':committed-test-token').toString('base64')}`);
+    expect(requests.at(-1).auth).toBe('Bearer committed-test-token');
     await call(page, 'setListSyncSource', listId, null);
     expect(await call(page, 'hasListSyncCredential', listId)).toBe(false);
     expect(db.findOne('listSyncCredentials', { _id: saved.syncRevision })).toBeNull();
@@ -3185,7 +3185,7 @@ test('credential cleanup keeps the selected token usable and later settings save
     expect(db.findOne('lists', { _id: listId }).syncRevision).toBe(selected.syncRevision);
     expect(await call(page, 'hasListSyncCredential', listId)).toBe(true);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
-    expect(requests.at(-1).auth).toBe(`Basic ${Buffer.from(':cleanup-selected-token').toString('base64')}`);
+    expect(requests.at(-1).auth).toBe('Bearer cleanup-selected-token');
     await call(page, 'setListSyncSource', listId, { ...config, token: null });
     const saved = db.findOne('lists', { _id: listId });
     expect(db.findOne('listSyncCredentials', { _id: saved.syncRevision }).generation).toBe(1);
