@@ -794,6 +794,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fee91e9db5f1d702292ae96692aabf1a96d47d4b">Keep Jira Data Center color around formatted text</a>. Thanks to xet7.</summary>
+
+Jira Data Center receives a single color macro when a colored span
+contains bold or other supported inline formatting.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/713addf4a620c522dcca095802fa2621223d92a0">Preserve description text color in Jira API export</a>. Thanks to xet7.</summary>
 
 Direct Jira API export keeps supported inline text colors in descriptions.
