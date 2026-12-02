@@ -55,7 +55,7 @@ export function addNotionSyncFields(document, tasks, fields = []) {
   return tasks.map(task => {
     const page = pages.get(task.externalId);
     const result = { ...task };
-    if (page?.bodyOmitted) delete result.description;
+    if (page?.bodyOmitted || page?.descriptionUnavailable) delete result.description;
     return {
       ...result,
       ...(fields.includes('dueComplete') && typeof page?.complete === 'boolean' ? { dueComplete: page.complete } : {}),

@@ -360,10 +360,13 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const title = propertyName(source.properties, 'title', ['name', 'title']);
   const status = propertyName(source.properties, 'status', ['status']) ||
     Object.keys(source.properties).find(name => source.properties[name]?.type === 'select' && name.toLowerCase() === 'status');
-  const description = Object.keys(source.properties).find(name => source.properties[name]?.type === 'rich_text' && name.toLowerCase() === 'description');
   const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
   const formulaNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'formula');
   const namedProperty = (names, aliases) => names.find(name => aliases.includes(name.trim().toLowerCase()));
+  const descriptionAliases = ['description'];
+  const description = namedProperty(Object.keys(source.properties).filter(name => source.properties[name]?.type === 'rich_text'),
+    descriptionAliases) || namedProperty(formulaNames, descriptionAliases);
+  const formulaDescription = source.properties[description]?.type === 'formula';
   const startAliases = ['start date', 'start'];
   const dueAliases = ['due date', 'due', 'date'];
   const startDate = namedProperty(dateNames, startAliases) || namedProperty(formulaNames, startAliases);
@@ -423,6 +426,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
+    const formula = props[description]?.formula;
+    const descriptionText = formulaDescription
+      ? formula?.type === 'string' ? formula.string : undefined
+      : textOf(props[description]?.rich_text);
     const completionProperty = props[completion];
     const complete = source.properties[completion]?.type === 'formula'
       ? completionProperty?.formula?.type === 'boolean' ? completionProperty.formula.boolean : undefined
@@ -432,7 +439,9 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       id: row.id,
       ...(people ? { people } : {}),
       title: textOf(props[title]?.title).trim(),
-      description: textOf(props[description]?.rich_text),
+      description: typeof descriptionText === 'string' ? descriptionText : '',
+      ...(forSync && formulaDescription && descriptionText !== null && typeof descriptionText !== 'string'
+        ? { descriptionUnavailable: true } : {}),
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof complete === 'boolean' ? { complete } : {}),

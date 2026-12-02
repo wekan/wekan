@@ -84,6 +84,26 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
   assert.deepEqual(addNotionSyncFields(result, tasks, ['startDate', 'dueDate']), tasks);
 });
 
+test('Notion description formulas combine with page Markdown and preserve incomplete Sync descriptions', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const schema = { ...source, properties: { ...source.properties, Description: { type: 'formula' } } };
+  const load = async formula => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (url.includes('/markdown?')) return { object: 'page_markdown', id: card.id, markdown: 'Page body',
+        truncated: false, unknown_block_ids: [] };
+      if (method === 'GET') return schema;
+      return { results: [{ ...card, properties: { ...card.properties, Description: { formula } } }], has_more: false };
+    }, ['description']);
+    return addNotionSyncFields(raw, parseNotionApi(raw).tasks, ['description'])[0].description;
+  };
+  assert.equal(await load({ type: 'string', string: 'Computed summary' }), 'Computed summary\n\nPage body');
+  assert.equal(await load({ type: 'string', string: null }), 'Page body');
+  for (const formula of [undefined, { type: 'unsupported' }, { type: 'number', number: 123 }]) {
+    assert.equal(await load(formula), undefined);
+  }
+});
+
 test('Notion Sync reads date formula ranges and skips unavailable or non-date results', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');

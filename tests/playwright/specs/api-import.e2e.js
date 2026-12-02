@@ -977,7 +977,7 @@ test('Notion API documents become cards in lists with their dates and labels', a
     await notionApi.click();
     await page.locator('#import-textarea').fill(JSON.stringify({
       source: { name: 'Notion project', statuses: ['Doing', 'Done'] },
-      pages: [{ id: '00aa1234-1234-1234-1234-123456789abc', title: 'Inspect pump', description: 'Read the gauge',
+      pages: [{ id: '00aa1234-1234-1234-1234-123456789abc', title: 'Inspect pump', description: 'Computed summary',
         body: '## Checklist\n- Read pressure\n  - Recovered detail', status: 'Doing', tags: ['Maintenance', 'Urgent'], start: '2026-11-29', due: '2026-12-03' }],
     }));
     await page.locator('.js-import-without-mapping').click();
@@ -987,7 +987,7 @@ test('Notion API documents become cards in lists with their dates and labels', a
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId, title: 'Inspect pump' });
     expect(board.title).toBe('Notion project');
-    expect(card.description).toBe('Read the gauge\n\n## Checklist\n- Read pressure\n  - Recovered detail');
+    expect(card.description).toBe('Computed summary\n\n## Checklist\n- Read pressure\n  - Recovered detail');
     expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
     expect(card.labelIds).toEqual(expect.arrayContaining(
       ['Maintenance', 'Urgent'].map(name => board.labels.find(label => label.name === name)._id)));
