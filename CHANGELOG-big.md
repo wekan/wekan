@@ -808,6 +808,15 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/01716b1344ef9c672c335bacb2dcc8107ccb872a">Preserve OpenProject workspace names on cards</a>. Thanks to xet7.</summary>
+
+Keep each work package's workspace name through import, List Sync
+and JSON export. The export records the WeKan board title separately
+so it survives re-import even when cards belong to different workspaces.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b99093224b6aaf74eecb4238f70d0bc917d3f589">Preserve OpenProject phase definition names</a>. Thanks to xet7.</summary>
 
 Keep the phase definition name in a text field through import, List Sync
