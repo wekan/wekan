@@ -56,3 +56,11 @@ assert.match(
 );
 
 console.log('cardDateContext6615: 13 tests passed');
+
+const boardFields = require('../models/lib/wekanBoardFields');
+const boardMethods = fs.readFileSync(path.join(root, 'server/models/boards.js'), 'utf8');
+for (const field of ['showMinicardDateTime', 'showMinicardDateRelative']) {
+  assert.ok(Object.values(boardFields).some(value => Array.isArray(value) && value.includes(field)),
+    field + ' survives board cloning and import');
+}
+assert.match(boardMethods, /async setBoardMinicardDateDisplay[\s\S]*?allowIsBoardAdmin\(this\.userId, board\)/);

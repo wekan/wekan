@@ -5,6 +5,18 @@ template(name="boardDateSettingsPopup")
     a.flex.js-show-week-of-year-toggle(title="{{_ 'show-week-of-year'}}")
       i.fa(class="{{#if isShowWeekOfYear}}fa-check{{else}}fa-square-o{{/if}}")
       span {{_ 'show-week-of-year'}}
+  hr
+  strong {{_ 'show-on-minicard'}}
+  div
+    label
+      input.js-minicard-date-display(type="checkbox" data-field="showMinicardDateTime" checked=showMinicardDateTime disabled=notBoardAdmin)
+      |  {{_ 'time'}}
+  div
+    label
+      input.js-minicard-date-display(type="checkbox" data-field="showMinicardDateRelative" checked=showMinicardDateRelative disabled=notBoardAdmin)
+      |  {{_ 'remaining_time'}}
+  if minicardDateDisplayError
+    p.error(role="alert") {{minicardDateDisplayError}}
   //- #6947: when this board's due dates turn amber and red, in hours. A
     board admin's; everybody else reads them.
   hr

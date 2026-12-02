@@ -1,5 +1,6 @@
 import { TAPi18n } from '/imports/i18n';
 import { ReactiveCache } from '/imports/reactiveCache';
+import { Utils } from '/client/lib/utils';
 import { currentUserWith } from '/client/lib/currentUserWith';
 import {
   setupDatePicker,
@@ -364,7 +365,19 @@ for (const [kind, spec] of Object.entries(CARD_DATE_KINDS)) {
         this.date.set(new Date(spec.read(cardFromDateContext())));
       });
     });
-    Template[name].helpers(cardDateHelpers(spec.helpers));
+    const helpers = cardDateHelpers(spec.helpers);
+    if (name.startsWith('minicard')) {
+      helpers.showDate = function () {
+        const tpl = Template.instance();
+        const card = cardFromDateContext();
+        const board = ReactiveCache.getBoard(card.boardId);
+        const date = tpl.date.get();
+        const formatted = formatCardDateForDisplay(date, board?.showMinicardDateTime !== false);
+        if (kind !== 'Due' || board?.showMinicardDateRelative === false || card.getEnd()) return formatted;
+        return formatted + ' (' + dueCountdownText(date, tpl.now.get()) + ')';
+      };
+    }
+    Template[name].helpers(helpers);
     Template[name].events({
       'click .js-edit-date': openDateEditor(spec.editor),
     });
@@ -382,7 +395,7 @@ Template.minicardCustomFieldDate.onCreated(function () {
 
 Template.minicardCustomFieldDate.helpers(cardDateHelpers({
   showDate() {
-    return formatCardDateForDisplay(Template.instance().date.get(), true);
+    return formatCardDateForDisplay(Template.instance().date.get(), Utils.getCurrentBoard()?.showMinicardDateTime !== false);
   },
   showTitle() {
     const tpl = Template.instance();

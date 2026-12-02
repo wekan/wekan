@@ -121,6 +121,7 @@ Template.dateFormatEditor.events({
 // #687: the board's CalDAV link, for board admins (server/caldavSync.js).
 Template.boardDateSettingsPopup.onCreated(function () {
   this.dueThresholdsError = new ReactiveVar('');
+  this.minicardDateDisplayError = new ReactiveVar('');
   this.caldav = new ReactiveVar({ url: '', username: '', enabled: false, hasPassword: false });
   this.caldavMessage = new ReactiveVar('');
   const board = Utils.getCurrentBoard();
@@ -134,6 +135,9 @@ Template.boardDateSettingsPopup.helpers({
   dueSoonHours() { return dueThresholdsOf(Utils.getCurrentBoard()).soonHours; },
   overdueAfterHours() { return dueThresholdsOf(Utils.getCurrentBoard()).overdueAfterHours; },
   notBoardAdmin() { return !ReactiveCache.getCurrentUser()?.isBoardAdmin(); },
+  showMinicardDateTime() { return Utils.getCurrentBoard()?.showMinicardDateTime !== false; },
+  showMinicardDateRelative() { return Utils.getCurrentBoard()?.showMinicardDateRelative !== false; },
+  minicardDateDisplayError() { return Template.instance().minicardDateDisplayError.get(); },
   dueThresholdsError() { return Template.instance().dueThresholdsError.get(); },
   caldav() { return Template.instance().caldav.get(); },
   caldavMessage() { return Template.instance().caldavMessage.get(); },
@@ -145,6 +149,19 @@ Template.boardDateSettingsPopup.helpers({
 });
 
 Template.boardDateSettingsPopup.events({
+  async 'change .js-minicard-date-display'(event, tpl) {
+    const board = Utils.getCurrentBoard();
+    if (!board) return;
+    const input = event.currentTarget;
+    const { field } = input.dataset;
+    tpl.minicardDateDisplayError.set('');
+    try {
+      await Meteor.callAsync('setBoardMinicardDateDisplay', board._id, field, input.checked);
+    } catch (error) {
+      input.checked = Utils.getCurrentBoard()?.[field] !== false;
+      tpl.minicardDateDisplayError.set(error.reason || error.message);
+    }
+  },
   // An empty field is the default again (null).
   async 'submit .js-due-thresholds-form'(event, tpl) {
     event.preventDefault();

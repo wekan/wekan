@@ -1669,6 +1669,8 @@ Boards.attachSchema(
       defaultValue: true,
     },
 
+    showMinicardDateTime: { type: Boolean, optional: true },
+    showMinicardDateRelative: { type: Boolean, optional: true },
     dateFormatOverride: { type: Boolean, optional: true },
     // #6947: hours before the due date a card is due soon, and after it a
     // card is overdue (models/lib/dueDateThresholds.js; unset: 48 and 0).

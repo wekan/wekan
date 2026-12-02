@@ -155,6 +155,16 @@ Meteor.methods({
     if (overdueAfterHours === null) $unset.overdueAfterHours = ''; else $set.overdueAfterHours = overdueAfterHours;
     return Boards.updateAsync(boardId, { ...(Object.keys($set).length ? { $set } : {}), ...(Object.keys($unset).length ? { $unset } : {}) });
   },
+  async setBoardMinicardDateDisplay(boardId, field, enabled) {
+    check(boardId, String);
+    check(field, Match.OneOf('showMinicardDateTime', 'showMinicardDateRelative'));
+    check(enabled, Boolean);
+    const board = await ReactiveCache.getBoard(boardId);
+    if (!this.userId || !board || !allowIsBoardAdmin(this.userId, board)) {
+      throw new Meteor.Error('not-authorized');
+    }
+    return Boards.updateAsync(boardId, { $set: { [field]: enabled } });
+  },
   async setBoardDateFormat(boardId, dateFormat, override) {
     check(boardId, String);
     check(dateFormat, String);
