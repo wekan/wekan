@@ -76,6 +76,10 @@ Date rollups can supply start or due dates. Numeric rollups can supply spent
 hours or story points. Use the same field names as for formulas. Empty,
 incomplete, or unsupported rollups leave existing synced values intact.
 
+A rollup named **Labels** or **Tags** can also supply card labels when it
+returns select or multi-select values. An empty array, incomplete result,
+or unsupported entry leaves synced labels intact.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date

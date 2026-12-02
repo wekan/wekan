@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a9a1863df76d807c764c4ba0b424f0aa90626061">Read Notion label rollups</a>. Thanks to xet7.</summary>
+
+Notion import and List Sync can use select options from a Labels or Tags
+rollup as card labels. Incomplete rollups preserve existing synced labels.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c37461a7b88ebb092f3cc38162ceee9b0fbc784a">Read dates and numbers from Notion rollups</a>. Thanks to xet7.</summary>
 
 Notion List Sync accepts date and numeric rollups for start and due dates,
