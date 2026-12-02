@@ -862,6 +862,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3f5bdc839b406d40911856e47972a2480f8bf81b">Avoid duplicate Jira labels for mapped fields</a>. Thanks to xet7.</summary>
+
+Jira API export sends a matched priority, component, or version in its
+corresponding field only. Unmatched markers still use normal label export.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/16e95a3ef1a7a88d19215fc380ab8bacc82541f1">Keep description highlights in Jira Cloud API export</a>. Thanks to xet7.</summary>
 
 Direct Jira Cloud export preserves supported hexadecimal background
