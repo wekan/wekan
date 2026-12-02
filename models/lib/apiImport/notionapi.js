@@ -1,4 +1,4 @@
-import { isNotionId } from '../notionApiFormat.js';
+import { isNotionId, MAX_NOTION_IMPORT_MARKDOWN_BYTES } from '../notionApiFormat.js';
 
 const API = 'https://api.notion.com/v1';
 const MAX_RESULTS = 10000;
@@ -163,7 +163,7 @@ async function recoverPageMarkdown(getMarkdown, id, maxPageBytes, ancestors = []
 }
 
 async function readPageBodies(get, pages, after, resume, forSync) {
-  const maxPageBytes = MAX_PAGE_BYTES;
+  const maxPageBytes = forSync ? MAX_PAGE_BYTES : MAX_NOTION_IMPORT_MARKDOWN_BYTES;
   let total = 0;
   let received = 0;
   let downloadBudget = MAX_BODY_BYTES;

@@ -1,3 +1,5 @@
+export const MAX_NOTION_IMPORT_MARKDOWN_BYTES = 7 * 1024 * 1024;
+
 const NOTION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 export function isNotionId(value) {

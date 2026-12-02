@@ -139,4 +139,12 @@ test('a text export is made from sanitized values, not sanitized as HTML afterwa
   assert.doesNotMatch(build, /secureTransfer\(await collect\(/, 'negative: never the collected documents whole');
 });
 
+test('a path-specific string budget counts UTF-8 bytes and leaves other fields bounded', () => {
+  const options = { maxString: 3, maxStringForPath: path => path === '/pages/0/body' ? 8 : undefined };
+  assert.deepStrictEqual(boundary.sanitizeTransferValue({ pages: [{ body: 'éééé' }] }, options).value,
+    { pages: [{ body: 'éééé' }] });
+  assert.throws(() => boundary.sanitizeTransferValue({ pages: [{ body: 'ééééé' }] }, options), /string limit exceeded/);
+  assert.throws(() => boundary.sanitizeTransferValue({ pages: [{ title: 'long' }] }, options), /string limit exceeded/);
+});
+
 console.log(`\nimportExportBoundary: ${passed} tests passed`);

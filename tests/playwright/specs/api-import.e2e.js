@@ -1109,6 +1109,8 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
 
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
+  const body = '## Checklist\n- Read pressure\n  - Recovered detail\n\n' +
+    'Long Notion page. '.repeat(350000) + '\n\nEnd of imported page';
   try {
     await navigateInApp(page, '/import');
     const notion = page.locator('.js-select-import-source[data-source="notion"]');
@@ -1120,7 +1122,7 @@ test('Notion API documents become cards in lists with their dates and labels', a
     await page.locator('#import-textarea').fill(JSON.stringify({
       source: { name: 'Notion project', statuses: ['Doing', 'Done'] },
       pages: [{ id: '00aa1234-1234-1234-1234-123456789abc', title: 'Inspect pump', description: 'Computed summary',
-        body: '## Checklist\n- Read pressure\n  - Recovered detail', status: 'Doing', tags: ['Maintenance', 'Urgent'], start: '2026-11-29', due: '2026-12-03' }],
+        body, status: 'Doing', tags: ['Maintenance', 'Urgent'], start: '2026-11-29', due: '2026-12-03' }],
     }));
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
@@ -1129,7 +1131,9 @@ test('Notion API documents become cards in lists with their dates and labels', a
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId, title: 'Inspect pump' });
     expect(board.title).toBe('Notion project');
-    expect(card.description).toBe('Computed summary\n\n## Checklist\n- Read pressure\n  - Recovered detail');
+    expect(card.description.length).toBe('Computed summary\n\n'.length + body.length);
+    expect(card.description.startsWith('Computed summary\n\n## Checklist')).toBe(true);
+    expect(card.description.endsWith('End of imported page')).toBe(true);
     expect(db.findOne('lists', { _id: card.listId }).title).toBe('Doing');
     expect(card.labelIds).toEqual(expect.arrayContaining(
       ['Maintenance', 'Urgent'].map(name => board.labels.find(label => label.name === name)._id)));

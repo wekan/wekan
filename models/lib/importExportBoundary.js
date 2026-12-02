@@ -53,11 +53,16 @@ function sanitizeTransferValue(input, options = {}) {
       // Canonical JSON and the Excel transport legitimately carry base64.
       // Give syntactically-valid base64 a separate cap while retaining a much
       // smaller limit for attacker-controlled prose/markup.
-      const binaryLimit = value.length > limits.maxString
+      const pathLimit = options.maxStringForPath?.(path);
+      const stringLimit = pathLimit ?? limits.maxString;
+      const binaryLimit = value.length > stringLimit
         && /\/(?:file|avatarFile|excelBase64)$/.test(path)
         && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value)
-        ? limits.maxBinaryString : limits.maxString;
-      if (value.length > binaryLimit) throw boundaryError(`Import/export string limit exceeded at ${path}`, 'limit');
+        ? limits.maxBinaryString : stringLimit;
+      if (value.length > binaryLimit ||
+          (pathLimit !== undefined && new TextEncoder().encode(value).byteLength > pathLimit)) {
+        throw boundaryError(`Import/export string limit exceeded at ${path}`, 'limit');
+      }
       // Avoid running multi-megabyte base64 attachment bodies through DOMPurify,
       // but do pass every string that can carry active markup, a script URL or
       // CSS payload through WeKan's established server sanitizer.

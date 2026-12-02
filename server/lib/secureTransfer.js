@@ -1,4 +1,5 @@
 import { sanitizeTransferValue } from '/models/lib/importExportBoundary';
+import { MAX_NOTION_IMPORT_MARKDOWN_BYTES } from '/models/lib/notionApiFormat';
 import { sanitizeInput } from '/server/lib/inputSanitizer';
 
 // Server wrapper around the pure structural boundary. This is deliberately the
@@ -21,6 +22,8 @@ export function secureTransfer(value, context = {}) {
       maxNodes: context.maxNodes,
       maxArray: context.maxArray,
       maxString: context.maxString,
+      maxStringForPath: path => context.direction === 'import' && context.source === 'import:notionapi' &&
+        /^\/pages\/\d+\/body$/.test(path) ? MAX_NOTION_IMPORT_MARKDOWN_BYTES : undefined,
       maxBinaryString: context.maxBinaryString,
     });
     if (result.warnings.length) {
