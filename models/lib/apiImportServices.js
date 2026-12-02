@@ -27,7 +27,7 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username', required: true },
     { name: 'password', label: 'api-import-password', secret: true, required: true },
   ] },
-  { key: 'mstodo', name: 'Microsoft To Do', fields: [
+  { key: 'mstodo', name: 'Microsoft To Do', scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'onenote', name: 'Microsoft OneNote', fields: [
@@ -43,13 +43,13 @@ const API_IMPORT_SERVICES = [
     { name: 'account', label: 'api-import-account', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'googletasks', name: 'Google Tasks', fields: [
+  { key: 'googletasks', name: 'Google Tasks', scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'googlekeep', name: 'Google Keep', fields: [
+  { key: 'googlekeep', name: 'Google Keep', scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'todoistapi', name: 'Todoist', fields: [
+  { key: 'todoistapi', name: 'Todoist', scoped: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
   { key: 'openproject', name: 'OpenProject', batch: true, scoped: true, fields: [

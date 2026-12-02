@@ -124,7 +124,8 @@ function gitlabTasks(document) {
 
 const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt, obsidian: parseObsidianKanban };
 const scopedParsers = { deck: deckTasks, github: githubTasks, gitlab: gitlabTasks, kanboard: kanboardTasks, openproject: openProjectTasks, taiga: parseTaiga,
-  asana: parseAsana, zenkit: parseZenkit, taskwarrior: document => parseTaskwarrior(document.scopedJsonRows) };
+  asana: parseAsana, zenkit: parseZenkit, taskwarrior: document => parseTaskwarrior(document.scopedJsonRows),
+  googletasks: document => EXTERNAL_PARSERS.googletasks(document, { syncSubtasks: true }) };
 
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
@@ -210,7 +211,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     ? [...tasks, { custom_fields: {}, openProjectChoiceCatalogs: parsed.openProjectChoiceCatalogs }]
     : tasks;
   const { fields, unsupported: fieldLosses } = planImportedCustomFields(fieldSources);
-  const warnings = jira ? jiraPageWarnings(document) : parsed.warnings;
+  const warnings = jira ? jiraPageWarnings(document) : parsed.warnings || [];
   const links = planImportedLinks(tasks.map(task => ({
     ref: task.ref,
     parent_ref: includeSubtasks ? task.parent_ref : undefined,
@@ -222,7 +223,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const unsupported = [
     ...fieldLosses,
     ...links.unsupported,
-    ...(jira ? tasks.flatMap(task => task.unsupported) : parsed.unsupported),
+    ...(jira ? tasks.flatMap(task => task.unsupported) : parsed.unsupported || []),
   ];
   const customFields = fields.map((field, index) => ({ ...field, _id: `field-${index + 1}` }));
   if (estimate) customFields.push({ _id: estimate.sourceId, name: `Jira estimate (${estimate.unit})`, type: 'number',
@@ -284,7 +285,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       parentId: parents.has(index) ? cardIdAt(parents.get(index)) : undefined,
       cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),
       receivedAt: importedDate(task.date_received), createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
-      modifiedAt: importedDate(task.date_modified),
+      modifiedAt: importedDate(task.date_modified), reminderAt: importedDate(task.date_reminder),
       endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),

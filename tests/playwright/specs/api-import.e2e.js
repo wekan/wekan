@@ -503,6 +503,7 @@ test('Redmine imports a selected project and syncs the same source into a list',
 for (const [service, title] of [
   ['jira', '[API-2] API child'], ['redmineapi', 'Replace valve'],
   ['linearapi', 'Inspect seal'], ['clickupapi', 'Open valve'],
+  ['mstodo', 'Buy milk'], ['googletasks', 'Buy bulbs'], ['todoistapi', 'Return bottles'], ['googlekeep', 'Ideas'],
 ]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   await page.evaluate(({ card, fetched }) => {
@@ -529,6 +530,10 @@ for (const [service, title] of [
     });
   }, { card: target, fetched: {
     redmineapi: FETCHED.redmineapi,
+    mstodo: FETCHED.mstodo,
+    googletasks: FETCHED.googletasks,
+    todoistapi: FETCHED.todoistapi,
+    googlekeep: FETCHED.googlekeep,
     linearapi: { ...FETCHED.linearapi, issues: FETCHED.linearapi.issues.map(issue => ({ ...issue, attachments: [] })) },
     clickupapi: { ...FETCHED.clickupapi, tasks: FETCHED.clickupapi.tasks.map(task => ({ ...task, attachments: [] })) },
   } });
@@ -549,10 +554,13 @@ for (const [service, title] of [
   await expect(page.locator('#api-import-token')).toHaveValue('');
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
-  if (service === 'jira') {
-    const parent = db.findOne('cards', { boardId: board.boardId, title: '[API-1] API parent' });
-    expect(db.findOne('cards', { boardId: board.boardId, title }).parentId).toBe(parent._id);
+  const imported = db.findOne('cards', { boardId: board.boardId, title });
+  const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk' }[service];
+  if (parentTitle) {
+    const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });
+    expect(imported.parentId).toBe(parent._id);
   }
+  if (service === 'mstodo') expect(new Date(imported.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual([
     [service, { ...(address ? { url: address } : {}), token: 'test-token' }, 'my-project', expect.any(Array)],
   ]);

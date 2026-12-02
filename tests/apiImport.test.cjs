@@ -138,5 +138,28 @@ require('node:test').test('scoped API import uses the selected provider and reje
   }
   assert.throws(() => convert('redmineapi', payloads.linearapi), /Invalid redmineapi import document shape/);
   assert.throws(() => convert('redmineapi', { ...payloads.redmineapi, issues: [] }), /API import contains no cards/);
-  assert.throws(() => convert('googlekeep', { notes: [] }), /Unsupported scoped API import/);
+  assert.throws(() => convert('teams', { value: [] }), /Unsupported scoped API import/);
+});
+
+require('node:test').test('scoped Microsoft To Do keeps reminders and Todoist accepts a complete export without warnings', async () => {
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const reminder = scopedExternalDocument({ scopedApiSource: 'mstodo', scopedApiDocument: { mstodo: true, lists: [
+    { id: 'list', displayName: 'Tasks', tasks: [{ id: 'a', title: 'Remind me', isReminderOn: true,
+      reminderDateTime: { dateTime: '2026-10-04T08:30:00', timeZone: 'UTC' } }] },
+  ] } });
+  assert.equal(reminder.cards[0].reminderAt.toISOString(), '2026-10-04T08:30:00.000Z');
+  const todoist = scopedExternalDocument({ scopedApiSource: 'todoistapi', scopedApiDocument: {
+    project: { name: 'Project' }, sections: [], tasks: [
+      { id: 'a', content: 'Parent' }, { id: 'b', content: 'Child', parent_id: 'a' },
+    ],
+  } });
+  assert.equal(todoist.cards[1].parentId, todoist.cards[0]._id);
+  assert.deepEqual(todoist.importWarnings, []);
+  assert.deepEqual(todoist.importUnsupported, []);
+  const google = scopedExternalDocument({ scopedApiSource: 'googletasks', scopedApiDocument: {
+    googletasks: true, lists: [{ id: 'list', title: 'Tasks', tasks: [
+      { id: 'a', title: 'Parent' }, { id: 'b', title: 'Child', parent: 'a' },
+    ] }],
+  } });
+  assert.equal(google.cards[1].parentId, google.cards[0]._id);
 });
