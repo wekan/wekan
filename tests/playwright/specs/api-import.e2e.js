@@ -696,6 +696,15 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       }));
       return;
     }
+    if (request.method === 'GET' && request.url === '/api/v3/projects/7/budgets') {
+      calls.push({ method: 'GET', path: request.url });
+      response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+        _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+          { _type: 'Budget', id: 12, subject: 'Operations', _links: { self: { href: '/api/v3/budgets/12' } } },
+        ] },
+      }));
+      return;
+    }
     if (request.method === 'GET') {
       calls.push({ method: 'GET', path: new URL(request.url, 'http://localhost').pathname });
       response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
@@ -724,6 +733,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
           _type: 'Form', _embedded: { schema: {
+            budget: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/7/budgets' } } },
             assignee: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/7/available_assignees' } } },
             labels: { writable: true, _links: { allowedValues: { href: '/api/v3/workspaces/7/labels' } } },
             categories: { writable: true, _links: { allowedValues: [{ title: 'Incident', href: '/api/v3/categories/4' }] } },
@@ -756,6 +766,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const progress = db.uid('progress');
     const points = db.uid('points');
     db.insertOne('customFields', { _id: points, boardIds: [board.boardId], name: 'Story points', type: 'number' });
+    const budget = db.uid('budget');
+    db.insertOne('customFields', { _id: budget, boardIds: [board.boardId], name: 'OpenProject budget name', type: 'text' });
     const priority = db.uid('priority');
     const type = db.uid('type');
     const milestone = db.uid('milestone');
@@ -770,7 +782,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
       assignees: [assignee._id],
-      labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label', ...(scope === 'card' ? ['later-version-label'] : [])], customFields: [{ _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label', ...(scope === 'card' ? ['later-version-label'] : [])], customFields: [{ _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -815,6 +827,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       { path: '/api/v3/projects/7/work_packages/form', method: 'POST', body: {
         subject: 'Alpha Card', ...(isMilestone ? {} : dateRange), _links: { type: { href: '/api/v3/types/3' } } } },
       { path: '/api/v3/workspaces/7/labels?offset=1&pageSize=100', method: 'GET' },
+      { path: '/api/v3/projects/7/budgets', method: 'GET' },
       ...(scope === 'card' ? [{ path: '/api/v3/workspaces/7/available_assignees?offset=1&pageSize=100', method: 'GET' }] : []),
       ...[...(scope === 'card' ? ['/form'] : []), ''].map(suffix => ({
         path: '/api/v3/projects/7/work_packages' + suffix, method: 'POST', body: {
@@ -823,7 +836,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
           _links: { type: { href: '/api/v3/types/3' }, targetVersions: scope === 'card' ? versions : versions.slice(0, 1),
             categories: [{ href: '/api/v3/categories/4' }], labels: [{ href: '/api/v3/labels/8' }],
             ...(scope === 'card' ? { assignee: { href: '/api/v3/users/11' } } : {}),
-            projectPhase: { href: '/api/v3/project_phases/9' }, priority: { href: '/api/v3/priorities/4' } },
+            projectPhase: { href: '/api/v3/project_phases/9' }, budget: { href: '/api/v3/budgets/12' }, priority: { href: '/api/v3/priorities/4' } },
           ...(scope === 'card' ? { percentageDone: 40 } : {}),
         },
       })),

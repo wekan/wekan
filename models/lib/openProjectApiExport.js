@@ -10,6 +10,7 @@ import openProjectVersions from './openProjectVersions.js';
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
 
 const linkedFields = {
+  budget: /^\/api\/v3\/budgets\/[1-9]\d*$/,
   type: /^\/api\/v3\/types\/[1-9]\d*$/,
   status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
@@ -165,6 +166,21 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
   return undefined;
 }
 
+async function readProjectBudgets(request, base, path, headers) {
+  const page = await request(base + path, { method: 'GET', headers });
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
+      rows.length !== page.count || rows.length > 10000) return undefined;
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== 'Budget' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
+        row._links?.self?.href !== `/api/v3/budgets/${row.id}` ||
+        !OPENPROJECT_TEXT_FIELDS.budget.valid(row.subject)) return undefined;
+    ids.add(row.id);
+  }
+  return rows.map(row => ({ title: row.subject, href: row._links.self.href }));
+}
+
 async function confirmsMultipleVersions(request, formUrl, headers, body) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
@@ -281,6 +297,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const assigneePaths = [`/api/v3/projects/${projectId}/available_assignees`,
     `/api/v3/workspaces/${projectId}/available_assignees`];
   const assigneeChoices = new Map();
+  const budgetPath = `/api/v3/projects/${projectId}/budgets`;
+  let budgetChoices;
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, assigneeName } = requests[index];
@@ -327,6 +345,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             Number.isSafeInteger(row.id) && row.id > 0 && row.id).catch(() => undefined);
         const allowedValues = await workspaceLabels;
         if (allowedValues) schema = { ...schema, labels: { ...schema.labels, _embedded: { allowedValues } } };
+      }
+      if (workKeys.includes('budget') && schema?.budget?.writable === true &&
+          schema.budget._links?.allowedValues?.href === budgetPath) {
+        budgetChoices ??= readProjectBudgets(request, credentials.url, budgetPath, headers).catch(() => undefined);
+        const allowedValues = await budgetChoices;
+        if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
       }
       for (const field of workKeys) {
         if (field !== 'assignee') {
