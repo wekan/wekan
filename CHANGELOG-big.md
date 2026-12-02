@@ -284,6 +284,13 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c412d82185f6e81ffc285d83775575629f486a07">Allow file and pasted imports with empty API credentials</a>. Thanks to xet7.</summary>
+
+Importing a file or pasted export can open the member mapping step even when the import page also offers an API fetch form. Fetching from the API still requires its credentials.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/38d6ba562fe9a33730ae87f66dfb88a6394e5927">Use the same checkbox style throughout WeKan</a>. Thanks to xet7.</summary>
 
 Legal Pages, board settings, filters, and other forms share the same checkbox square and tick. The controls retain their keyboard and save behavior.
