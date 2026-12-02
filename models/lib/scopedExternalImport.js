@@ -289,7 +289,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
-      color: task.color, recurrence: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
+      color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],

@@ -19,6 +19,7 @@ import { CARD_COLORS, LABEL_COLORS } from '/models/metadata/colors';
 import { isHexColor } from '/models/lib/contrastColor';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { CARD_EXPORT_FIELD_KEYS } from '/models/lib/exportFields';
+import { RECURRENCES } from '/models/lib/recurrenceMap';
 const { jiraTimeEntries } = require('/models/lib/jiraTimeEntries');
 const { sumHours } = require('/models/lib/timeEntries');
 const { openProjectChoicePath } = require('/models/lib/openProjectVersions');
@@ -414,8 +415,8 @@ class ScopedImporter {
         if (reminderAt) toCreate.reminderAt = reminderAt;
         if (typeof card.spentTime === 'number') toCreate.spentTime = card.spentTime;
         if (this._externalSource && card.dueComplete && toCreate.dueAt) toCreate.dueComplete = true;
-        if (this._externalSource === 'kanboard' && ['daily', 'weekly', 'monthly'].includes(card.recurrence)) {
-          toCreate.recurrenceInterval = card.recurrence;
+        if (RECURRENCES.includes(card.recurrenceInterval)) {
+          toCreate.recurrenceInterval = card.recurrenceInterval;
           toCreate.lastRecurrenceAt = this._now();
         }
         if (typeof card.isOvertime === 'boolean') toCreate.isOvertime = card.isOvertime;

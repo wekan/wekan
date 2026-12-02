@@ -80,6 +80,7 @@ const FETCHED = {
     { id: 't1', title: 'Buy milk', status: 'notStarted', importance: 'high', body: { content: 'Two litres', contentType: 'text' },
       isReminderOn: true, reminderDateTime: { dateTime: '2026-10-04T08:30:00', timeZone: 'UTC' },
       dueDateTime: { dateTime: '2026-10-05T00:00:00', timeZone: 'UTC' },
+      recurrence: { pattern: { type: 'daily', interval: 1 }, range: { type: 'noEnd' } },
       checklistItems: [{ displayName: 'Check the fridge', isChecked: true }] },
     { id: 't2', title: 'Return books', status: 'completed', completedDateTime: { dateTime: '2026-10-01T10:00:00.0000000', timeZone: 'UTC' } },
   ] }] },
@@ -584,7 +585,11 @@ for (const [service, title] of [
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });
     expect(imported.parentId).toBe(parent._id);
   }
-  if (service === 'mstodo') expect(new Date(imported.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
+  if (service === 'mstodo') {
+    expect(new Date(imported.reminderAt).toISOString()).toBe('2026-10-04T08:30:00.000Z');
+    expect(imported.recurrenceInterval).toBe('daily');
+    expect(Date.now() - new Date(imported.lastRecurrenceAt).getTime()).toBeLessThan(60000);
+  }
   if (service === 'onenote') expect(imported.description).toBe('This is the subpage');
   if (service === 'teams') {
     await expect.poll(() => db.findOne('card_comments', { cardId: imported._id })?.text).toContain('Ready to review');

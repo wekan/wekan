@@ -65,7 +65,7 @@ test('an import is refused beside another board\'s list, swimlane or card, and a
 test('scoped import remaps selected card links only to cards in the same file', async ({ loggedInPage: page, board }) => {
   const existing = db.findOne('cards', { boardId: board.boardId });
   const document = { _format: 'wekan-board-1.0.0', cards: [
-    { _id: 'root', title: 'Imported root', cardDependencies: [
+    { _id: 'root', title: 'Imported root', recurrenceInterval: 'weekly', lastRecurrenceAt: '2021-01-01T00:00:00.000Z', cardDependencies: [
       { cardId: 'child', type: 'blocks' }, { cardId: existing._id, type: 'related-to' },
     ] },
     { _id: 'child', title: 'Imported child', parentId: 'root' },
@@ -76,17 +76,20 @@ test('scoped import remaps selected card links only to cards in the same file', 
     Meteor.callAsync('importScoped', target, document, fields), {
     target: { boardId: board.boardId, cardId: existing._id }, document, fields,
   });
-  expect(await importFile(['subtasks', 'dependencies'])).toMatchObject({ cards: 4 });
+  expect(await importFile(['subtasks', 'dependencies', 'dates'])).toMatchObject({ cards: 4 });
   const card = title => db.findOne('cards', { boardId: board.boardId, title });
   const root = card('Imported root');
   const child = card('Imported child');
   expect(child.parentId).toBe(root._id);
+  expect(root.recurrenceInterval).toBe('weekly');
+  expect(Date.now() - new Date(root.lastRecurrenceAt).getTime()).toBeLessThan(60000);
   expect(root.cardDependencies).toEqual([expect.objectContaining({ cardId: child._id, type: 'blocks' })]);
   expect(card('Cycle A').parentId).toBeFalsy();
   expect(card('Cycle B').parentId).toBeFalsy();
   expect(await importFile(['description'])).toMatchObject({ cards: 4 });
   const [withoutLinks] = db.find('cards', { boardId: board.boardId, title: 'Imported root', _id: { $ne: root._id } });
   expect(withoutLinks.cardDependencies || []).toEqual([]);
+  expect(withoutLinks.recurrenceInterval).toBe('none');
   const [withoutParent] = db.find('cards', { boardId: board.boardId, title: 'Imported child', _id: { $ne: child._id } });
   expect(withoutParent.parentId).toBeFalsy();
 });

@@ -153,9 +153,11 @@ require('node:test').test('scoped Microsoft To Do keeps reminders and Todoist ac
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const reminder = scopedExternalDocument({ scopedApiSource: 'mstodo', scopedApiDocument: { mstodo: true, lists: [
     { id: 'list', displayName: 'Tasks', tasks: [{ id: 'a', title: 'Remind me', isReminderOn: true,
-      reminderDateTime: { dateTime: '2026-10-04T08:30:00', timeZone: 'UTC' } }] },
+      reminderDateTime: { dateTime: '2026-10-04T08:30:00', timeZone: 'UTC' },
+      recurrence: { pattern: { type: 'daily', interval: 1 } } }] },
   ] } });
   assert.equal(reminder.cards[0].reminderAt.toISOString(), '2026-10-04T08:30:00.000Z');
+  assert.equal(reminder.cards[0].recurrenceInterval, 'daily');
   const todoist = scopedExternalDocument({ scopedApiSource: 'todoistapi', scopedApiDocument: {
     project: { name: 'Project' }, sections: [], tasks: [
       { id: 'a', content: 'Parent' }, { id: 'b', content: 'Child', parent_id: 'a' },
