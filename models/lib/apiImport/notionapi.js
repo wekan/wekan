@@ -67,6 +67,22 @@ function calculatedProperty(property, kind, valueType) {
   return kind === 'rollup' && value === null ? undefined : value;
 }
 
+function rollupLabelOptions(property) {
+  const values = calculatedProperty(property, 'rollup', 'array');
+  if (!Array.isArray(values) || !values.length) return undefined;
+  const options = [];
+  for (const value of values) {
+    if (value?.type === 'select') {
+      if (value.select !== null) options.push(value.select);
+    } else if (value?.type === 'multi_select' && Array.isArray(value.multi_select)) {
+      options.push(...value.multi_select);
+    } else {
+      return undefined;
+    }
+  }
+  return options;
+}
+
 function dateProperty(property, type) {
   if (type === 'formula' || type === 'rollup') return calculatedProperty(property, type, 'date');
   return property?.date;
@@ -416,7 +432,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const peopleField = peopleFields.length === 1 ? peopleFields[0] : undefined;
   const peopleReads = { users: new Map(), rateLimited: false, nextRequestAt: 0 };
   const labelProperties = Object.entries(source.properties)
-    .filter(([name, property]) => name !== status && ['select', 'multi_select'].includes(property?.type));
+    .filter(([name, property]) => name !== status && (
+      ['select', 'multi_select'].includes(property?.type) ||
+      (property?.type === 'rollup' && ['labels', 'tags'].includes(name.trim().toLowerCase()))
+    ));
   const query = new URLSearchParams();
   for (const name of [title, status, description, dueDate, startDate, completion, spentTimeField, estimateField, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name)]) {
     if (name) query.append('filter_properties', name);
@@ -432,6 +451,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     if (row.in_trash || row.archived) continue;
     const props = row.properties;
     const tagValues = labelProperties.map(([name, { type }]) => {
+      if (type === 'rollup') return rollupLabelOptions(props[name]);
       const value = props[name]?.[type];
       if (type === 'multi_select' || value === undefined) return value;
       return value === null ? [] : [value];

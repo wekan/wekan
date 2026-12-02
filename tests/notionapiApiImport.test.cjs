@@ -626,3 +626,26 @@ test('Notion Sync maps numeric story points to a board-visible field and clears 
       [...(expected === null ? [] : [{ _id: 'points', value: expected }]), { _id: 'other', value: 7 }]);
   }
 });
+
+test('Notion Sync merges select options from label rollups and preserves labels on incomplete results', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
+  const schema = { ...source, properties: { ...source.properties, Labels: { type: 'rollup' } } };
+  const names = async (array, hasMore = false) => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return schema;
+      assert.ok(new URL(url).searchParams.getAll('filter_properties').includes('Labels'));
+      const Labels = { has_more: hasMore, rollup: { type: 'array', array } };
+      return { results: [{ ...card, properties: { ...card.properties, Labels } }], has_more: false };
+    }, ['labels']);
+    return selectedIssueLabelNames(parseNotionApi(raw).tasks[0], 'notionapi');
+  };
+  const options = [{ type: 'select', select: { name: 'Urgent' } },
+    { type: 'multi_select', multi_select: [{ name: 'Maintenance' }, { name: 'Waiting' }] }];
+  assert.deepEqual(await names(options), ['Maintenance', 'Urgent', 'Waiting']);
+  assert.deepEqual(await names([{ type: 'select', select: null }]), ['Maintenance']);
+  assert.equal(await names([]), undefined);
+  assert.equal(await names(options, true), undefined);
+  assert.equal(await names([...options, { type: 'number', number: 2 }]), undefined);
+});
