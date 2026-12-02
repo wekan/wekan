@@ -53,6 +53,25 @@ const wp = (id, subject) => ({ _type: 'WorkPackage', id, subject, description: {
   _links: { status: { title: 'In progress' } } });
 const config = { url: 'https://openproject.example/', projectKey: 'demo-project' };
 
+test('OpenProject confirms a new comment only for the requested work package', async () => {
+  const item = { id: 41, _links: { project: { href: '/api/v3/projects/7' } } };
+  const send = href => {
+    const { context, calls } = harness([
+      { body: item },
+      { body: { id: 53, comment: { raw: 'Example' }, _links: { workPackage: { href } } } },
+    ]);
+    const result = context.addOpenProjectComment(config, { token: 'fixture' }, item, 'Example', async () => true);
+    return { result, calls };
+  };
+  const { result, calls } = send('https://openproject.example/api/v3/work_packages/41/');
+  assert.equal(await result, '53');
+  assert.equal(new URL(calls[1].url).pathname, '/api/v3/work_packages/41/activities');
+  assert.deepEqual(JSON.parse(calls[1].options.body), { comment: { raw: 'Example' } });
+  for (const href of ['/api/v3/work_packages/141', '/api/v3/work_packages/41/activities', 41]) {
+    await assert.rejects(send(href).result, /did not confirm the comment/);
+  }
+});
+
 test('OpenProject: every page and status, with the API key as Basic apikey', async () => {
   const { context, calls } = harness([
     { body: { _type: 'WorkPackageCollection', total: 3, count: 2, pageSize: 100, offset: 1, _embedded: { elements: [wp(1, 'One'), wp(2, 'Two')] } } },
