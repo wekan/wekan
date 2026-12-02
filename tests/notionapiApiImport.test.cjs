@@ -84,6 +84,30 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
   assert.deepEqual(addNotionSyncFields(result, tasks, ['startDate', 'dueDate']), tasks);
 });
 
+test('Notion Sync maps single-select options to labels while preserving incomplete responses', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
+  const schema = { ...source, properties: { ...source.properties,
+    Status: { type: 'select' }, Priority: { type: 'select' } } };
+  const names = async priority => {
+    const properties = { ...card.properties, Status: { select: { name: 'Doing' } }, Tags: { multi_select: [] } };
+    if (priority !== undefined) properties.Priority = { select: priority };
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return schema;
+      assert.ok(new URL(url).searchParams.getAll('filter_properties').includes('Priority'));
+      return { results: [{ ...card, properties }], has_more: false };
+    }, ['labels']);
+    const { tasks } = parseNotionApi(raw);
+    assert.equal(tasks[0].column_name, 'Doing');
+    return selectedIssueLabelNames(tasks[0], 'notionapi');
+  };
+  assert.deepEqual(await names({ name: 'Urgent' }), ['Urgent']);
+  assert.deepEqual(await names(null), []);
+  assert.equal(await names(undefined), undefined);
+  assert.equal(await names({ name: '' }), undefined);
+});
+
 test('Notion Sync keeps local labels, removes cleared remote labels, and ignores partial responses', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');

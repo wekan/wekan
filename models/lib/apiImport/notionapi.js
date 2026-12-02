@@ -385,9 +385,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ['assignee', 'assignees', 'owner', 'members'].includes(name.trim().toLowerCase())) : [];
   const peopleField = peopleFields.length === 1 ? peopleFields[0] : undefined;
   const peopleReads = { users: new Map(), rateLimited: false, nextRequestAt: 0 };
-  const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
+  const labelProperties = Object.entries(source.properties)
+    .filter(([name, property]) => name !== status && ['select', 'multi_select'].includes(property?.type));
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, peopleField, ...tags, ...relations.map(relation => relation.name)]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name)]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -400,7 +401,11 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     seen.add(row.id);
     if (row.in_trash || row.archived) continue;
     const props = row.properties;
-    const tagValues = tags.map(name => props[name]?.multi_select);
+    const tagValues = labelProperties.map(([name, { type }]) => {
+      const value = props[name]?.[type];
+      if (type === 'multi_select' || value === undefined) return value;
+      return value === null ? [] : [value];
+    });
     const labels = tagValues.flatMap(options => Array.isArray(options)
       ? options.map(option => option?.name).filter(name => typeof name === 'string' && name.trim()).map(name => name.trim())
       : []);
