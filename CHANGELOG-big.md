@@ -115,6 +115,18 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d140a378136d0ac01e1ed88b197e9ca91b798466">Require REST revisions for board titles, view settings, lists and swimlanes</a>. Thanks to rmb82 and xet7.</summary>
+
+Send the current resource ETag as `If-Match` when editing a board
+title, view settings, list or swimlane, or when deleting a board
+label. A stale revision cannot overwrite a concurrent edit. The
+Python CLI fetches revisions for its board-title and list commands.
+The same update adds board list-width settings and lets REST clients
+share a list across swimlanes.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/63247d0f18dfa00786f7ee21a6925dc268895dc1">Sign outgoing webhooks and filter by changed card fields</a>. Thanks to rmb82 and xet7.</summary>
 
 An outgoing webhook can sign its request body and timestamp with a
