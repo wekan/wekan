@@ -171,6 +171,8 @@ paragraph and preserve every item when the numbering crosses nine digits.
 Keep adjacent lists separate, including nested lists with independent
 numbering.
 [Adjacent Jira Cloud lists](https://github.com/wekan/wekan/commit/1d7ed914e1f899d766ef968a6dfa55748371dacf).
+Empty paragraphs between Jira Cloud lists also preserve the list boundaries.
+[Lists separated by empty paragraphs](https://github.com/wekan/wekan/commit/2c32e8d02d5d077975b230e5c7f595793ad495fd).
 
 </details>
 
