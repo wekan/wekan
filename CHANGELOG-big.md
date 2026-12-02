@@ -163,6 +163,14 @@ their relationships, when the destination accepts the scheduling change.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/150f26e6afc1fd4d07bf676a5e14fc642fe980d4">Export OpenProject status and priority by destination name</a>. Thanks to xet7.</summary>
+
+Card and list exports match imported status and priority names against the
+destination's inline allowed values. Unknown or ambiguous values are skipped.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
