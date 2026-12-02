@@ -132,6 +132,16 @@ test.beforeAll(async () => {
       return;
     }
     const plankaChecklistPatch = /^\/planka\/api\/(task-lists|tasks)\/([^/]+)$/.exec(url.pathname);
+    if (req.method === 'DELETE' && plankaChecklistPatch && plankaChecklistFixture) {
+      const isList = plankaChecklistPatch[1] === 'task-lists';
+      const rows = isList ? plankaChecklistFixture.taskLists : plankaChecklistFixture.tasks;
+      const index = rows.findIndex(row => row.id === plankaChecklistPatch[2]);
+      if (index < 0) { res.writeHead(404).end(); return; }
+      const [item] = rows.splice(index, 1);
+      if (isList) plankaChecklistFixture.tasks = plankaChecklistFixture.tasks.filter(row => row.taskListId !== item.id);
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      return;
+    }
     if (req.method === 'PATCH' && plankaChecklistPatch && plankaChecklistFixture) {
       const rows = plankaChecklistPatch[1] === 'task-lists' ? plankaChecklistFixture.taskLists : plankaChecklistFixture.tasks;
       const item = rows.find(row => row.id === plankaChecklistPatch[2]);
@@ -1136,6 +1146,51 @@ test('Planka List Sync writes new checklists and tasks once and keeps their WeKa
     await expect(page.locator('.js-checklist-item').filter({ hasText: 'New task' })).toHaveCount(1);
   } finally {
     plankaChecklistFixture = null;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync writes checklist deletions and preserves remote additions', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaChecklistFixture = {
+    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
+    tasks: [{ id: 'task-22', taskListId: 'list-11', name: 'Inspect', isCompleted: false, position: 1 }],
+  };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'checklists'], writeBack: true });
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const [checklist] = db.find('checklists', { cardId: card._id });
+    const [item] = db.find('checklistItems', { checklistId: checklist._id });
+    const path = `/api/boards/${board.boardId}/cards/${card._id}/checklists/${checklist._id}`;
+    const auth = { headers: { Authorization: `Bearer ${user.token}` } };
+    expect((await page.request.delete(`${path}/items/${item._id}`, auth)).status()).toBe(200);
+    expect(db.findOne('plankaChecklistDeletes', { localId: item._id })).toMatchObject({ remoteTaskId: 'task-22' });
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.tasks).toEqual([]);
+
+    expect((await page.request.delete(path, auth)).status()).toBe(200);
+    plankaChecklistFixture.tasks.push({ id: 'task-23', taskListId: 'list-11', name: 'Remote addition',
+      isCompleted: true, position: 1 });
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.taskLists).toHaveLength(1);
+    expect(plankaChecklistFixture.tasks).toHaveLength(1);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unavailable for deletion');
+    expect(db.find('checklists', { cardId: card._id })).toEqual([]);
+    plankaChecklistFixture.tasks = [];
+    await call(page, 'syncListNow', listId);
+    expect(plankaChecklistFixture.taskLists).toEqual([]);
+    expect(db.find('plankaChecklistDeletes', { cardId: card._id })).toEqual([]);
+    await page.goto(`/b/${board.boardId}/${board.slug}/${card._id}`);
+    await expect(page.getByText('Review', { exact: true })).toHaveCount(0);
+  } finally {
+    plankaChecklistFixture = null;
+    db.deleteMany('plankaChecklistDeletes', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

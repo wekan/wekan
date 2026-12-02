@@ -3,6 +3,7 @@ import Cards from '/models/cards';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
 import { addPlankaSyncChecklists } from '/models/lib/plankaApiFormat';
+import { PlankaChecklistDeletes, plankaChecklistHash } from '/server/lib/plankaChecklistDeletes';
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
 // The identity survives renames and reordering. Include the source and card
@@ -56,6 +57,11 @@ async function mirrorRow(collection, identity, data, fields, assertCurrent) {
     updates.plankaSyncSourceKey = data.plankaSyncSourceKey;
     updates.plankaSyncSort = data.plankaSyncSort;
   }
+  if (data.plankaRemoteId && local.plankaRemoteId === undefined &&
+      (local.plankaSyncSourceKey === undefined || local.plankaSyncSourceKey === data.plankaSyncSourceKey)) {
+    guard.plankaRemoteId = { $exists: false };
+    updates.plankaRemoteId = data.plankaRemoteId;
+  }
   if (!Object.keys(updates).length) return;
   await assertCurrent();
   await collection.direct.updateAsync(guard, { $set: updates });
@@ -70,29 +76,34 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
     }, { fields: { _id: 1 } })) throw new Error('Card moved while synchronizing Planka checklists.');
   };
   const shared = { boardId: scope.boardId, cardId: card._id };
+  const pending = await PlankaChecklistDeletes.find({ ...shared, listId: scope.listId,
+    sourceKey: scope.syncSourceKey, externalCardId: card.syncExternalId }).fetchAsync();
   const visibleLists = [];
   for (const [sort, list] of task.plankaChecklists.entries()) {
     const identity = await remoteIdentity(Checklists, shared, scope.syncSourceKey, list.externalId,
       ['planka-checklist', scope.syncSourceKey, card._id, list.externalId]);
-    if (!identity) continue;
+    if (!identity || (pending.some(row => !row.remoteTaskId && row.remoteListId === list.externalId) &&
+        !await Checklists.findOneAsync(identity, { fields: { _id: 1 } }))) continue;
     const id = identity._id;
     visibleLists.push(id);
     await mirrorRow(Checklists, identity,
       { title: list.title, plankaSyncTitle: list.title, sort,
         ...(list.externalId === 'legacy:tasks' ? {} : {
-          plankaSyncSourceKey: scope.syncSourceKey, plankaSyncSort: sort,
+          plankaSyncSourceKey: scope.syncSourceKey, plankaSyncSort: sort, plankaRemoteId: list.externalId,
         }) },
       [['title', 'plankaSyncTitle']], assertCard);
     const visibleItems = [];
     for (const [itemSort, item] of list.items.entries()) {
       const identity = await remoteIdentity(ChecklistItems, { ...shared, checklistId: id }, scope.syncSourceKey,
         item.externalId, ['planka-item', id, item.externalId]);
-      if (!identity) continue;
+      if (!identity || (pending.some(row => row.remoteListId === list.externalId && row.remoteTaskId === item.externalId) &&
+          !await ChecklistItems.findOneAsync(identity, { fields: { _id: 1 } }))) continue;
       visibleItems.push(identity._id);
       await mirrorRow(ChecklistItems, identity,
         { title: item.title, plankaSyncTitle: item.title, isFinished: item.isFinished,
           plankaSyncFinished: item.isFinished, sort: itemSort, plankaSyncSort: itemSort,
-          plankaSyncSourceKey: scope.syncSourceKey },
+          plankaSyncSourceKey: scope.syncSourceKey,
+          ...(list.externalId === 'legacy:tasks' ? {} : { plankaRemoteId: item.externalId }) },
         [['title', 'plankaSyncTitle'], ['isFinished', 'plankaSyncFinished']], assertCard);
     }
     if (task.plankaChecklistsComplete && list.externalId !== 'legacy:tasks') {
@@ -136,7 +147,7 @@ export async function syncPlankaChecklists({ card, scope, task, assertCurrent })
   }
 }
 
-export async function writePlankaChecklistEdits({ board, scope, cards, assertCurrent, patch, create, since, limit }) {
+export async function writePlankaChecklistEdits({ board, scope, cards, assertCurrent, patch, create, remove, since, limit }) {
   const localCards = new Map(cards.filter(card => !card.archived).map(card => [card.syncExternalId, card]));
   const tasks = addPlankaSyncChecklists(board, [...localCards.keys()].map(externalId => ({ externalId })));
   let writes = 0;
@@ -217,6 +228,27 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
     return created;
   }
 
+  const active = new Map([...localCards.values()].map(card => [card._id, card]));
+  const pending = await PlankaChecklistDeletes.find({
+    boardId: scope.boardId, listId: scope.listId, sourceKey: scope.syncSourceKey,
+    cardId: { $in: [...active.keys()] },
+  }, { sort: { remoteTaskId: -1, _id: 1 }, limit }).fetchAsync();
+  let deleteConflict = false;
+  for (const row of pending) {
+    if (active.get(row.cardId).syncExternalId !== row.externalCardId) continue;
+    const collection = row.remoteTaskId ? ChecklistItems : Checklists;
+    if (await collection.findOneAsync(row.localId, { fields: { _id: 1 } })) continue;
+    const deleted = await remove({ cardId: row.externalCardId, listId: row.remoteListId, taskId: row.remoteTaskId },
+      (title, items) => plankaChecklistHash(title, items) === row.previousHash, async () => {
+        await assertCurrent();
+        return !!await Cards.findOneAsync({ ...scope, _id: row.cardId,
+          syncExternalId: row.externalCardId, archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } })
+          && !await collection.findOneAsync(row.localId, { fields: { _id: 1 } });
+      });
+    if (deleted) await PlankaChecklistDeletes.removeAsync(row._id);
+    else deleteConflict = true;
+  }
+
   for (const task of tasks) {
     const card = localCards.get(task.externalId);
     const shared = { boardId: scope.boardId, cardId: card._id };
@@ -248,5 +280,6 @@ export async function writePlankaChecklistEdits({ board, scope, cards, assertCur
       }
     }
   }
+  if (deleteConflict) throw new Error('A Planka checklist or task changed or is unavailable for deletion.');
   if (conflict) throw new Error('A Planka checklist or task changed or is unavailable for editing.');
 }

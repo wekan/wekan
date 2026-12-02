@@ -1065,8 +1065,8 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
       source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
       prepareBody: text => ({ text }), send,
     });
-  } : undefined, sendChecklists ? (board, patch, create) => writePlankaChecklistEdits({
-    board, scope, cards: eligibleCards, assertCurrent, patch, create, since: source.writeBackSince, limit: MAX_WRITES_PER_RUN,
+  } : undefined, sendChecklists ? (board, patch, create, remove) => writePlankaChecklistEdits({
+    board, scope, cards: eligibleCards, assertCurrent, patch, create, remove, since: source.writeBackSince, limit: MAX_WRITES_PER_RUN,
   }) : undefined);
 }
 

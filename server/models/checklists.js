@@ -1,3 +1,4 @@
+import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
 import { parseDueAt, checklistWithItems } from '/server/lib/checklistDeadlines';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -133,6 +134,7 @@ Checklists.after.insert(async (userId, doc) => {
 });
 
 Checklists.before.remove(async (userId, doc) => {
+  if (doc.plankaRemoteId) await rememberPlankaChecklistDeletion(doc, await ReactiveCache.getCard(doc.cardId), false);
   // A durable rule removeChecklist writes this activity from its saved plan.
   if (deferSyncChecklistRecording('checklistActivity', doc)) return;
   try {

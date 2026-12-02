@@ -7,6 +7,16 @@ import { denyForgedCardChildInsert } from '/server/lib/cardChildStamp';
 import { canEditCardOrLinkedCard } from '/server/lib/linkedCardPermission';
 const { workerMayToggleChecklistItem } = require('/models/lib/workerChecklistItemToggle');
 
+// Planka bindings can authorize remote writes and must come from Sync.
+const isPlankaSyncField = field => field.startsWith('planka');
+ChecklistItems.deny({
+  insert: (userId, doc) => Object.keys(doc).some(isPlankaSyncField),
+  update: (userId, doc, fields, modifier) =>
+    [...fields, ...Object.values(modifier?.$rename || {})].some(field =>
+      typeof field === 'string' && isPlankaSyncField(field)),
+  fetch: [],
+});
+
 ChecklistItems.allow({
   async insert(userId, doc) {
     // ReadOnly users cannot create checklist items

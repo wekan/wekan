@@ -258,7 +258,12 @@ List Sync also sends checklist and task renames and changes to completion.
 A source change to the same field is reported as a conflict. If a complete
 Planka v2 response omits a previously synchronized list or task, Sync removes
 its unchanged WeKan counterpart. Local edits and independently added items
-are preserved.
+are preserved. Deleting a synchronized checklist or task in WeKan queues a
+deletion for the next sync. Sync checks that the Planka title, task completion
+and checklist membership still match the last synchronized values. Remote
+changes and linked Planka tasks prevent deletion and produce a conflict.
+Previously mirrored checklists and tasks gain outbound deletion tracking
+after they are seen again during sync.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

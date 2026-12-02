@@ -1,3 +1,4 @@
+import { rememberPlankaChecklistDeletion } from '/server/lib/plankaChecklistDeletes';
 import { parseDueAt } from '/server/lib/checklistDeadlines';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -76,6 +77,7 @@ ChecklistItems.after.insert(async (userId, doc) => {
 });
 
 ChecklistItems.before.remove(async (userId, doc) => {
+  if (doc.plankaRemoteId) await rememberPlankaChecklistDeletion(doc, await ReactiveCache.getCard(doc.cardId), true);
   try {
     await itemRemover(userId, doc);
     // When a whole list/card is deleted, the parent card may already be gone
@@ -285,6 +287,7 @@ WebApp.handlers.delete(
     // ListLockBleed (GHSA-4734-8vrg-8j3w): the list's refusal holds over REST too (#4527).
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), card.listId, 'write', 'rest:checklist-item');
 
+    await rememberPlankaChecklistDeletion(checklistItem, card, true);
     await ChecklistItems.direct.removeAsync({ _id: paramItemId });
     sendJsonResult(res, {
       code: 200,

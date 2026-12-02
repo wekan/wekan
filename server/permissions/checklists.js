@@ -5,6 +5,16 @@ import { tripCanaryDeny } from '/server/lib/canary';
 import { denyForgedCardChildInsert } from '/server/lib/cardChildStamp';
 import { canEditCardOrLinkedCard } from '/server/lib/linkedCardPermission';
 
+// Planka bindings can authorize remote writes and must come from Sync.
+const isPlankaSyncField = field => field.startsWith('planka');
+Checklists.deny({
+  insert: (userId, doc) => Object.keys(doc).some(isPlankaSyncField),
+  update: (userId, doc, fields, modifier) =>
+    [...fields, ...Object.values(modifier?.$rename || {})].some(field =>
+      typeof field === 'string' && isPlankaSyncField(field)),
+  fetch: [],
+});
+
 Checklists.allow({
   async insert(userId, doc) {
     // ReadOnly users cannot create checklists

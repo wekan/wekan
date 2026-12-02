@@ -272,6 +272,37 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
         }
         return remoteId;
       };
+      const remove = async ({ cardId, listId, taskId }, matches, stillCurrent) => {
+        if (![cardId, listId, ...(taskId ? [taskId] : [])].every(value => value && idOf(value) === value)) return false;
+        const latest = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
+        const included = latest?.included;
+        if (idOf(latest?.item?.id) !== boardId || !Array.isArray(included?.cards) ||
+            !Array.isArray(included.taskLists) || !Array.isArray(included.tasks)) return false;
+        const cardMatches = included.cards.filter(row => idOf(row?.id) === cardId);
+        if (cardMatches.length !== 1 || !cards.has(cardId) ||
+            idOf(cardMatches[0].listId) !== idOf(cards.get(cardId).listId)) return false;
+        const validRows = (rows, parent) => rows.every(row => idOf(row?.id) && idOf(row?.[parent]) &&
+          typeof row.name === 'string') && new Set(rows.map(row => idOf(row.id))).size === rows.length;
+        if (!validRows(included.taskLists, 'cardId') || !validRows(included.tasks, 'taskListId') ||
+            included.tasks.some(row => typeof row.isCompleted !== 'boolean')) return false;
+        const list = included.taskLists.find(row => idOf(row.id) === listId);
+        const task = taskId && included.tasks.find(row => idOf(row.id) === taskId);
+        if (list && idOf(list.cardId) !== cardId) return false;
+        if (task && (!list || idOf(task.taskListId) !== listId)) return false;
+        if (!(taskId ? task : list)) return !!await stillCurrent();
+        const children = taskId ? [task] : included.tasks.filter(row => idOf(row.taskListId) === listId);
+        if (children.some(row => row.linkedCardId)) return false;
+        const baseline = taskId ? task.isCompleted : children.map(row =>
+          [idOf(row.id), row.name.trim(), row.isCompleted]).sort();
+        if (!matches((taskId ? task : list).name.trim(), baseline) || !await stillCurrent()) return false;
+        const route = taskId ? 'tasks' : 'task-lists';
+        const targetId = taskId || listId;
+        const result = await request(`${session.url}/api/${route}/${encodeURIComponent(targetId)}`, {
+          method: 'DELETE', headers: session.headers,
+        });
+        if (idOf(result?.item?.id) !== targetId) throw new Error('Planka did not confirm the checklist deletion');
+        return true;
+      };
       await writeChecklists(board, async ({ cardId, listId, taskId, values, previous }, stillCurrent) => {
         if (![cardId, listId, ...(taskId ? [taskId] : [])].every(value => idOf(value) === value)) return false;
         const latest = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
@@ -306,7 +337,7 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
           throw new Error('Planka did not confirm the checklist update');
         }
         return true;
-      }, create);
+      }, create, remove);
     }
   } finally {
     await logout(session, request);
