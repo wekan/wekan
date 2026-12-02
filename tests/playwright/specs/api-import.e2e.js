@@ -1017,10 +1017,19 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
     await page.locator('.js-api-import-item').selectOption({ label: 'Notion project' });
     await page.locator('.js-api-import-fetch').click();
   };
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'wekan.notionImportProgress' && value.length > 1024) {
+        throw new DOMException('Test quota exceeded', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    };
+  });
   await fetch(false);
   await expect(page.locator('#import-textarea')).toHaveValue(/Private first body/);
   const stored = await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'));
-  expect(stored).toContain('contents');
+  expect(JSON.parse(stored).id).toBeTruthy();
   expect(stored.length).toBeLessThan(1024 * 1024);
   expect(stored).not.toMatch(/Private first body|fixture-secret/);
   await page.evaluate(() => {
