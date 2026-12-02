@@ -833,6 +833,8 @@ The file picker also accepts [Asana and Zenkit JSON](https://github.com/wekan/we
 
 **File exports**
 
+[Scoped OpenProject export method](https://github.com/wekan/wekan/commit/69e26769ab99c7765167ffa16369cd36ed906b08) creates work packages from selected WeKan cards and reports confirmed creations if a batch stops.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/869b89495c5bdd5a0f6c71046f36b988027f2ac4">Export a card, list, or swimlane as CSV or TSV</a>. Thanks to xet7.</summary>
 
