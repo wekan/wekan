@@ -972,6 +972,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ff79beec5229cebe5d65f6c0c73eeed1b7244386">Preserve Jira Cloud smart links</a>. Thanks to xet7.</summary>
+
+URL-only smart links appear as clickable links on imported cards.
+List Sync retains their original Jira node type when the link is kept.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b658199017afcd9cedec9266ed9f11755d6c548f">Keep literal backslashes in Jira Data Center descriptions</a>. Thanks to xet7.</summary>
 
 Jira API export and List Sync preserve backslashes in Windows paths
