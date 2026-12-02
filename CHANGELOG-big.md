@@ -801,6 +801,16 @@ an existing board and leaves its sprints and releases untouched.
 
 </details>
 
+**File imports**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0f7f912eebc4372ccb5369653626376e69265d4f">Import Markdown Kanban files from scoped menus</a>. Thanks to xet7.</summary>
+
+Open Import from a board, swimlane, list or card and choose a `.md` file.
+The import uses the selected fields and preserves Markdown checklist items.
+
+</details>
+
 **File exports**
 
 <details>
