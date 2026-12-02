@@ -1008,6 +1008,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6ecc6191aa65eefd7246a423368081c58734dabf">Preserve Jira Cloud emoji</a>. Thanks to xet7.</summary>
+
+Jira Cloud emoji appear on imported cards with their Unicode text or
+short name. API export and List Sync preserve their emoji service IDs.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/50121bdbcd6531b0afbbeb66cbc95c152b802434">Preserve Jira Cloud mentions</a>. Thanks to xet7.</summary>
 
 Imported mentions show their Jira display labels on WeKan cards.

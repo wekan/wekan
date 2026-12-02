@@ -309,6 +309,11 @@ Custom hexadecimal colors use a neutral outline in WeKan.
 Imported Jira Cloud mentions display the Jira label in WeKan. Jira Cloud API
 export and List Sync write-back use the original account ID or collection.
 [Jira ADF mention node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mention/).
+
+Imported Jira Cloud emoji show the supplied text or the emoji's short name.
+Jira Cloud API export and List Sync write-back preserve the short name,
+text and any emoji service ID.
+[Jira ADF emoji node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/emoji/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when
 conversion would lose formatting from an existing Jira description or a
