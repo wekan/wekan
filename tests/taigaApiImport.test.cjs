@@ -1,0 +1,59 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const credentials = { url: 'https://taiga.example.test/api/v1', token: 'test-token' };
+const project = { id: 25, name: 'Pumps', transfer_token: 'remote-secret',
+  us_statuses: [{ id: 3, name: 'In progress', order: 2 }],
+  swimlanes: [{ id: 4, name: 'Field', order: 1 }] };
+
+test('lists Taiga projects belonging to the signed-in user', async () => {
+  const { list } = await import('../models/lib/apiImport/taiga.js');
+  const paths = [];
+  const items = await list(credentials, async (url, { method, headers }) => {
+    assert.equal(method, 'GET');
+    assert.equal(headers.Authorization, 'Bearer test-token');
+    assert.equal(headers['x-disable-pagination'], 'True');
+    const path = url.slice(credentials.url.length);
+    paths.push(path);
+    return path === '/users/me' ? { id: 4 } : [project, { id: 'bad', name: 'Ignored' }];
+  });
+  assert.deepEqual(paths, ['/users/me', '/projects?member=4']);
+  assert.deepEqual(items, [{ id: '25', name: 'Pumps' }]);
+});
+
+test('maps Taiga REST work items to the existing parser and preserves story references', async () => {
+  const { fetch } = await import('../models/lib/apiImport/taiga.js');
+  const { parseTaiga } = await import('../models/lib/taigaFormat.js');
+  const story = { id: 99, project: 25, ref: 61, subject: 'Pump', status: 3, swimlane: 4 };
+  const doc = await fetch(credentials, '25', async url => {
+    const path = url.slice(credentials.url.length);
+    if (path === '/projects/25') return project;
+    if (path === '/userstories?project=25') return [story];
+    if (path === '/userstories/99') return { ...story, description: 'First inspection', responsible_token: 'remote-secret' };
+    if (path === '/tasks?project=25') return [
+      { id: 104, project: 25, ref: 62, subject: 'Check seal', user_story: 99, description: '' },
+    ];
+    if (path === '/issues?project=25' || path === '/epics?project=25') return [];
+    assert.fail(path);
+  });
+  assert.doesNotMatch(JSON.stringify(doc), /remote-secret/);
+  const parsed = parseTaiga(doc);
+  assert.equal(parsed.tasks[0].ref, 'us-61');
+  assert.equal(parsed.tasks[0].description, 'First inspection');
+  assert.equal(parsed.tasks[0].swimlane_name, 'Field');
+  assert.equal(parsed.tasks[1].parent_ref, 'us-61');
+});
+
+test('refuses other-project rows and invalid IDs before reading item details', async () => {
+  const { fetch } = await import('../models/lib/apiImport/taiga.js');
+  await assert.rejects(fetch(credentials, '../25', () => assert.fail('Unexpected request')), /Choose a Taiga project/);
+  await assert.rejects(fetch(credentials, '25', async url => {
+    const path = url.slice(credentials.url.length);
+    if (path === '/projects/25') return project;
+    if (path === '/userstories?project=25') return [{ id: 90, project: 26, ref: 7 }];
+    assert.match(path, /^\/(tasks|issues|epics)\?project=25$/);
+    return [];
+  }), /Invalid or oversized Taiga work item list/);
+});

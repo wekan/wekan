@@ -446,7 +446,7 @@ async function main() {
     const importJs = read('models/import.js');
     assert.match(importJs, /case 'taiga':[\s\S]*?check\(board, Object\);[\s\S]*?EXTERNAL_PARSERS\.taiga\(importedBoard\)[\s\S]*?new KanboardCreator\(data, 'taiga'\)/);
     const client = read('client/components/import/import.js');
-    assert.match(read('models/lib/importSources.js'), /\{ key: 'taiga', name: 'Taiga', \.\.\.JSON_SOURCE \}/); // the one list of sources
+    assert.match(read('models/lib/importSources.js'), /\{ key: 'taiga', name: 'Taiga', \.\.\.JSON_SOURCE, instructionKey: 'api-import-desc' \}/); // the one list of sources
     assert.match(client, /if \(dataSource === 'taiga'\) doc = slimTaigaDump\(doc\);/);
     assert.match(read('client/components/boards/exportScope.js'), /EXTERNAL_JSON_FILE_FORMATS\.map/);
     assert.match(read('models/lib/exportFields.js'), /key: 'taiga', label: 'Taiga'/);

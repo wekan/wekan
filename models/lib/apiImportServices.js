@@ -87,6 +87,10 @@ const API_IMPORT_SERVICES = [
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'taiga', name: 'Taiga', fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   // One list of a Trello board, for List Sync only (models/lib/apiSyncSources.js):
   // the Sync popup lists what there is with apiImportList; it is no import of
   // the import page - a whole board is imported by server/trelloApiImport.js.

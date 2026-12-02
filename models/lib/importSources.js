@@ -89,7 +89,7 @@ export const IMPORT_SOURCES = [
   { key: 'tasksorg', name: 'Tasks.org', ...JSON_SOURCE },
   { key: 'monday', name: 'monday.com', ...EXCEL },
   { key: 'superproductivity', name: 'Super Productivity', ...TEXT, files: ['.json'] },
-  { key: 'taiga', name: 'Taiga', ...JSON_SOURCE },
+  { key: 'taiga', name: 'Taiga', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'vikunja', name: 'Vikunja', ...TEXT, files: ['.zip', '.json'], zipSend: 'zip' },
   { key: 'wrike', name: 'Wrike', ...EXCEL },
   { key: 'teamwork', name: 'Teamwork.com', ...EXCEL },

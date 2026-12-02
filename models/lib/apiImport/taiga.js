@@ -1,0 +1,127 @@
+import { MAX_TAIGA_ITEMS } from '../taigaFormat.js';
+
+const isId = value => typeof value === 'string' ? /^[1-9]\d{0,15}$/.test(value)
+  : Number.isSafeInteger(value) && value > 0;
+const rows = value => Array.isArray(value) ? value : [];
+const nameById = values => new Map(rows(values).filter(row => isId(row?.id) && typeof row.name === 'string')
+  .map(row => [String(row.id), row.name]));
+const lookup = (map, id) => map.get(String(id));
+
+function taigaGet({ url, token }, request) {
+  const base = url.replace(/\/api\/v1$/, '');
+  const headers = { Authorization: `Bearer ${token}`, 'x-disable-pagination': 'True' };
+  return path => request(`${base}/api/v1/${path}`, { method: 'GET', headers });
+}
+
+export async function list(credentials, request) {
+  const get = taigaGet(credentials, request);
+  const account = await get('users/me');
+  if (!isId(account?.id)) throw new Error('Invalid Taiga account');
+  const projects = await get(`projects?member=${account.id}`);
+  if (!Array.isArray(projects)) throw new Error('Invalid Taiga project list');
+  return projects.filter(project => isId(project?.id) && typeof project.name === 'string' && project.name.trim())
+    .map(({ id, name }) => ({ id: String(id), name }));
+}
+
+const resourceNames = ['userstories', 'tasks', 'issues', 'epics'];
+
+export async function fetch(credentials, projectId, request) {
+  if (typeof projectId !== 'string' || !isId(projectId)) throw new Error('Choose a Taiga project');
+  const get = taigaGet(credentials, request);
+  const project = await get(`projects/${projectId}`);
+  if (String(project?.id) !== projectId || typeof project.name !== 'string' || !Array.isArray(project.us_statuses)) {
+    throw new Error('Invalid Taiga project');
+  }
+
+  const collections = await Promise.all(resourceNames.map(resource => get(`${resource}?project=${projectId}`)));
+  const matches = row => String(row?.project) === projectId && isId(row.id) && isId(row.ref);
+  if (collections.some(collection => !Array.isArray(collection) || !collection.every(matches)) ||
+      collections.reduce((total, collection) => total + collection.length, 0) > MAX_TAIGA_ITEMS) {
+    throw new Error('Invalid or oversized Taiga work item list');
+  }
+
+  const items = Object.fromEntries(resourceNames.map((name, index) => [name, collections[index].slice()]));
+  const details = [];
+  for (const resource of resourceNames) {
+    const seenIds = new Set();
+    const seenRefs = new Set();
+    for (const [index, item] of items[resource].entries()) {
+      const id = String(item.id);
+      const ref = String(item.ref);
+      if (seenIds.has(id) || seenRefs.has(ref)) throw new Error('Repeated Taiga work item');
+      seenIds.add(id);
+      seenRefs.add(ref);
+      if (typeof item.description !== 'string') details.push({ resource, index, item });
+    }
+  }
+  for (let offset = 0; offset < details.length; offset += 8) {
+    await Promise.all(details.slice(offset, offset + 8).map(async ({ resource, index, item }) => {
+      const detail = await get(`${resource}/${item.id}`);
+      if (!matches(detail) || String(detail.id) !== String(item.id) || String(detail.ref) !== String(item.ref)) {
+        throw new Error('Unexpected Taiga work item');
+      }
+      items[resource][index] = { ...item, ...detail };
+    }));
+  }
+
+  const statusFields = { userstories: 'us_statuses', tasks: 'task_statuses', issues: 'issue_statuses', epics: 'epic_statuses' };
+  const names = Object.fromEntries(Object.entries(statusFields).map(([resource, key]) => [resource, nameById(project[key])]));
+  const swimlanes = nameById(project.swimlanes);
+  const issueTypes = nameById(project.issue_types);
+  const priorities = nameById(project.priorities);
+  const severities = nameById(project.severities);
+  const storyRefs = new Map(items.userstories.map(item => [String(item.id), item.ref]));
+  const epicIds = new Set(items.epics.map(item => String(item.id)));
+  const storiesByEpic = new Map();
+  for (const story of items.userstories) {
+    for (const epic of rows(story.epics)) {
+      if (!epicIds.has(String(epic?.id)) || String(epic?.project?.id) !== projectId) continue;
+      const refs = storiesByEpic.get(String(epic.id)) || [];
+      refs.push({ user_story: story.ref });
+      storiesByEpic.set(String(epic.id), refs);
+    }
+  }
+
+  const common = (item, resource) => ({
+    ref: item.ref,
+    subject: item.subject,
+    description: item.description,
+    status: lookup(names[resource], item.status) || item.status_extra_info?.name,
+    assigned_to: item.assigned_to_extra_info?.username,
+    owner: item.owner_extra_info?.username,
+    tags: item.tags,
+    created_date: item.created_date,
+    due_date: item.due_date,
+    is_blocked: item.is_blocked,
+    blocked_note: item.blocked_note,
+  });
+  const orderedMetadata = values => rows(values).map(row => ({
+    name: row?.name, order: row?.order, is_archived: row?.is_archived, wip_limit: row?.wip_limit,
+  }));
+  return {
+    name: project.name,
+    us_statuses: orderedMetadata(project.us_statuses),
+    epic_statuses: orderedMetadata(project.epic_statuses),
+    swimlanes: orderedMetadata(project.swimlanes),
+    default_us_status: lookup(names.userstories, project.default_us_status),
+    default_epic_status: lookup(names.epics, project.default_epic_status),
+    default_issue_status: lookup(names.issues, project.default_issue_status),
+    user_stories: items.userstories.map(item => ({
+      ...common(item, 'userstories'), swimlane: lookup(swimlanes, item.swimlane),
+      kanban_order: item.kanban_order, finish_date: item.finish_date,
+      client_requirement: item.client_requirement, team_requirement: item.team_requirement,
+    })),
+    tasks: items.tasks.map(item => ({
+      ...common(item, 'tasks'), user_story: lookup(storyRefs, item.user_story),
+      us_order: item.us_order, finished_date: item.finished_date, is_iocaine: item.is_iocaine,
+    })),
+    issues: items.issues.map(item => ({
+      ...common(item, 'issues'), type: lookup(issueTypes, item.type),
+      priority: lookup(priorities, item.priority), severity: lookup(severities, item.severity),
+    })),
+    epics: items.epics.map(item => ({
+      ...common(item, 'epics'), color: item.color, epics_order: item.epics_order,
+      related_user_stories: storiesByEpic.get(String(item.id)),
+    })),
+  };
+}

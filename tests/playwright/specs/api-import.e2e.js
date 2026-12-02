@@ -25,6 +25,7 @@ const FIELDS = {
   clickupapi: ['token'],
   linearapi: ['token'],
   jira: ['url', 'username', 'token'],
+  taiga: ['url', 'token'],
 };
 
 // What each fetch returns, small.
@@ -780,6 +781,49 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       ] : []),
     ]);
   } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('Taiga API imports a selected project and its story tasks', async ({ loggedInPage: page }) => {
+  const story = { id: 9, project: 25, ref: 4, subject: 'Taiga story', status: 3 };
+  const replies = new Map([
+    ['/api/v1/users/me', { id: 2 }],
+    ['/api/v1/projects?member=2', [{ id: 25, name: 'Taiga API board' }]],
+    ['/api/v1/projects/25', { id: 25, name: 'Taiga API board', us_statuses: [{ id: 3, name: 'Doing', order: 1 }] }],
+    ['/api/v1/userstories?project=25', [story]],
+    ['/api/v1/userstories/9', { ...story, description: 'Fetched description' }],
+    ['/api/v1/tasks?project=25', [{ id: 10, project: 25, ref: 5, subject: 'Taiga child', description: '', user_story: 9 }]],
+    ['/api/v1/epics?project=25', []],
+    ['/api/v1/issues?project=25', []],
+  ]);
+  const server = http.createServer((request, response) => {
+    if (request.headers.authorization !== 'Bearer taiga-token' || !replies.has(request.url)) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(replies.get(request.url)));
+  });
+  const url = await listenReachable(server);
+  let boardId;
+  try {
+    await navigateInApp(page, '/import/taiga');
+    await page.locator('#api-import-url').fill(url);
+    const token = page.locator('#api-import-token');
+    await token.fill('taiga-token');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption({ label: 'Taiga API board' });
+    await page.locator('.js-api-import-fetch').click();
+    await expect(token).toHaveValue('');
+    await expect(page.locator('#import-textarea')).toHaveValue(/Fetched description/);
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
+    boardId = page.url().match(/\/b\/([^/]+)/)[1];
+    const storyCard = db.findOne('cards', { boardId, title: 'Taiga story' });
+    expect(storyCard.description).toBe('Fetched description');
+    expect(db.findOne('cards', { boardId, title: 'Taiga child' }).parentId).toBe(storyCard._id);
+  } finally {
+    if (boardId) db.deleteMany('boards', { _id: boardId });
     await new Promise(resolve => server.close(resolve));
   }
 });
