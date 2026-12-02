@@ -1113,6 +1113,27 @@ Cards.before.insert(async (userId, doc) => {
   }
 });
 
+const { missingListEntryFields } = require('/models/lib/listEntryRequirements');
+
+async function cardEntryRequirements(before, modifier) {
+  const set = modifier.$set || {};
+  if (!set.listId || set.listId === before.listId) return [];
+  const boardId = set.boardId || before.boardId;
+  const list = await Lists.findOneAsync({ _id: set.listId, boardId, archived: false, deletedAt: null });
+  if (!list?.entryRequirements?.length) return [];
+  const { modifiedCard } = require('/server/lib/adminOnlyCustomFields');
+  const projected = modifiedCard(before, modifier);
+  const definitions = await ReactiveCache.getCustomFields({ boardIds: boardId });
+  return missingListEntryFields(list, projected, definitions);
+}
+
+Cards.before.update(async (userId, doc, fields, modifier) => {
+  const missing = await cardEntryRequirements(doc, modifier);
+  if (missing.length) {
+    throw new Meteor.Error('list-entry-requirements', 'Required card fields are missing', JSON.stringify(missing));
+  }
+});
+
 // #6940: time is added with $inc, which MongoDB and FerretDB refuse on a
 // stored null (imported cards had spentTime: null). The $inc of a field that
 // is not a number becomes the $set of the sum - models/lib/spentTime.js.
@@ -2247,6 +2268,11 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
     ...(Object.keys(changes).length ? { $set: changes } : {}),
     ...(Object.keys(clear).length ? { $unset: clear } : {}),
   };
+  const missingFields = await cardEntryRequirements(beforeEdit, modifier);
+  if (missingFields.length) {
+    return reply({ code: 422, data: { error: 'Required card fields are missing',
+      code: 'list-entry-requirements', missingFields } });
+  }
   const matched = await Cards.direct.updateAsync(revisionSelector(Cards, scope, beforeEdit), modifier,
     { removeEmptyStrings: false });
   if (!matched) return reply({ code: 412, data: { error: 'Revision no longer matches', code: 'revision-conflict' } });
@@ -2311,7 +2337,7 @@ WebApp.handlers.put('/api/boards/:boardId/cards/bulk', async function(req, res) 
     }
     const { code, data } = result;
     results.push({ cardId: typeof cardId === 'string' ? cardId : null, status: code,
-      updated: code === 200, ...(code === 200 ? {} : { reason: data?.error || data?.message, code: data?.code }) });
+      updated: code === 200, ...(code === 200 ? {} : { reason: data?.error || data?.message, code: data?.code, missingFields: data?.missingFields }) });
   }
   sendJsonResult(res, { code: 200, data: { results } });
 });

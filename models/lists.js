@@ -157,6 +157,8 @@ Lists.attachSchema(
        */
       type: String,
     },
+    entryRequirements: { type: Array, optional: true, maxCount: 100 },
+    'entryRequirements.$': { type: String },
     swimlaneId: {
       /**
        * the swimlane associated to this list. Optional for backward compatibility

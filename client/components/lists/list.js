@@ -20,6 +20,14 @@ import {
 require('/client/lib/jquery-ui.js');
 
 const { calculateIndex } = Utils;
+const { missingListEntryFields } = require('/models/lib/listEntryRequirements');
+
+function promptListEntryFields(card, list, missing) {
+  const fields = missing.map(field => field.name || TAPi18n.__(field.labelKey));
+  window.alert([TAPi18n.__('moveCardPopup-title') + ' — ' + list.title, ...fields.map(field => '* ' + field)].join('\n'));
+  Utils.goCardId(card._id);
+}
+
 
 // ---------------------------------------------------------------------------
 // #6409 List width: a single, simple model.
@@ -426,6 +434,20 @@ Template.listBody.onRendered(function () {
       // DOM in its initial state. The card move is then handled reactively by
       // Blaze with the below query.
       $cards.sortable('cancel');
+
+      if (listData.entryRequirements?.length) {
+        const cards = MultiSelection.isActive()
+          ? ReactiveCache.getCards(MultiSelection.getMongoSelector()) : [droppedCard];
+        const definitions = ReactiveCache.getCustomFields({ boardIds: targetBoardId });
+        for (const card of cards) {
+          if (card.listId === listId) continue;
+          const missing = missingListEntryFields(listData, card, definitions);
+          if (!missing.length) continue;
+          if (boardComponent) boardComponent.setIsDragging(false);
+          promptListEntryFields(card, listData, missing);
+          return;
+        }
+      }
 
       // #3826: the drop landed between two cards whose sorts do not strictly
       // increase (duplicate -1 sorts from subtask creation, or legacy data).

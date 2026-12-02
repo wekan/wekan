@@ -45,6 +45,17 @@ Lists.deny({
   fetch: ['boardId'],
 });
 
+// The dedicated method validates board ownership of each custom field ID.
+Lists.deny({
+  insert(userId, doc) {
+    return Object.hasOwn(doc, 'entryRequirements');
+  },
+  update(userId, doc, fields) {
+    return fields.includes('entryRequirements');
+  },
+  fetch: [],
+});
+
 // Admin Panel / Settings / Features: a list's policy text and its split into
 // Doing and Done are written only while the instance offers them; the list
 // header hides both otherwise (models/lib/featureServerGates.js). Clearing

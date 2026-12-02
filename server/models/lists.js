@@ -74,6 +74,19 @@ async function softRemoveList({ userId, list }) {
 }
 
 Meteor.methods({
+  async setListEntryRequirements(listId, requirements) {
+    check(listId, String);
+    check(requirements, [String]);
+    if (requirements.length > 100) throw new Meteor.Error('invalid-list-entry-requirements');
+    const list = await Lists.findOneAsync({ _id: listId, archived: false, deletedAt: null });
+    if (!list) throw new Meteor.Error('not-found');
+    await Authentication.checkBoardAdmin(this.userId, list.boardId);
+    const { listEntryOptions } = require('/models/lib/listEntryRequirements');
+    const options = new Set(listEntryOptions(await ReactiveCache.getCustomFields({ boardIds: list.boardId })).map(option => option.id));
+    if (requirements.some(id => !options.has(id))) throw new Meteor.Error('invalid-list-entry-requirements');
+    await Lists.updateAsync(listId, { $set: { entryRequirements: [...new Set(requirements)] } });
+  },
+
   // Soft-delete a list (the ordinary "Delete list" action). Marks it + its cards
   // deleted; restorable from the Recycle Bin / undo. Idempotent.
   async 'lists.softRemove'(listId) {

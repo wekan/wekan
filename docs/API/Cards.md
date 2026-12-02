@@ -192,3 +192,11 @@ Read the `results` array even when the response is HTTP 200. Its entries
 follow request order and report each card's `status` and `updated` flag.
 A stale revision returns 412 and a missing revision returns 428 for that
 entry. Successful cards are updated independently and appear in activity.
+
+### Required fields when moving into a list
+
+If the destination has an entry rule, a single-card update can supply the
+required dates or custom field values in the same revision-protected request.
+A refusal returns HTTP 422 with `code: "list-entry-requirements"` and a
+`missingFields` array. The card stays in its current list. Bulk updates report
+the same status and missing fields on the affected card's result.

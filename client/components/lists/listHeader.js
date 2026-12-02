@@ -624,6 +624,7 @@ Template.listActionPopup.events({
     Meteor.call('setStickyListHeaders', list.boardId, enabled);
     Popup.back();
   },
+  'click .js-list-entry-requirements': Popup.open('listEntryRequirements', { titleKey: 'moveCardPopup-title' }),
   'click .js-set-wip-limit': Popup.open('setWipLimit'),
   'click .js-list-policy': Popup.open('listPolicy'),
   async 'click .js-toggle-list-split'(event) {

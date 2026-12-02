@@ -86,6 +86,15 @@ From [models/lib/boardFlowPolicies.js](../../../models/lib/boardFlowPolicies.js)
 - **Committed**: a list is at or after the commitment point when its position
   in the board's lists sorted by `sort` is at or after the commitment list's.
 
+## Required fields for moving cards into a list
+
+A board administrator can open a list menu and choose **Move Card — Custom
+Fields / Date \***. Select the dates and editable custom fields that cards need
+before they can move into that list. An empty selection allows normal moves.
+
+If a dropped card is missing a value, WeKan shows the required fields and opens
+the card for editing. Fill the fields and retry the move.
+
 ## How it works in WeKan
 
 - Pure rules: [models/lib/boardFlowPolicies.js](../../../models/lib/boardFlowPolicies.js)

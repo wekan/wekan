@@ -28,6 +28,7 @@ export const RECORDS = {
     copied: ['wipLimit', 'policy', 'split', 'cardsUseListColor', 'starred'],
     notCopied: {
       deletedAt: TRASH, deletedBy: TRASH, deleteBatchId: TRASH,
+      entryRequirements: 'custom field IDs belong to the exporting board',
       linkedBoardId: 'a board of the exporting WeKan', linkedListId: 'a list of another board of the exporting WeKan',
       scrum: SCRUM, scrumRevision: SCRUM,
       syncCredentialFence: SYNC, syncCredentialGeneration: SYNC, syncCredentialIncarnation: SYNC, syncRevision: SYNC,

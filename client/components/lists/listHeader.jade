@@ -273,6 +273,10 @@ template(name="listActionPopup")
         if currentUser.isBoardAdmin
           ul.pop-over-list
             li
+              a.js-list-entry-requirements
+                i.fa.fa-check-square-o
+                | {{_ 'moveCardPopup-title'}} — {{_ 'custom-fields'}} / {{_ 'date'}} *
+            li
               a.js-set-wip-limit
                 i.fa.fa-ban
                 | {{#if isWipLimitEnabled }}{{_ 'edit-wip-limit'}}{{else}}{{_ 'setWipLimitPopup-title'}}{{/if}}

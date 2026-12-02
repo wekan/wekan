@@ -132,3 +132,29 @@ Template.minicardSplitDone.events({
       .catch(error => window.alert((error && (error.reason || error.error)) || String(error)));
   },
 });
+
+const { listEntryOptions } = require('/models/lib/listEntryRequirements');
+
+Template.listEntryRequirementsPopup.helpers({
+  entryOptions() {
+    const list = ReactiveCache.getList(this._id) || this;
+    return listEntryOptions(ReactiveCache.getCustomFields({ boardIds: list.boardId })).map(option => ({
+      ...option, checked: list.entryRequirements?.includes(option.id),
+    }));
+  },
+  entryLabel() {
+    return this.name || TAPi18n.__(this.labelKey);
+  },
+});
+Template.listEntryRequirementsPopup.events({
+  async 'submit .js-list-entry-requirements-form'(event, instance) {
+    event.preventDefault();
+    const requirements = [...event.currentTarget.querySelectorAll('input:checked')].map(input => input.value);
+    try {
+      await Meteor.callAsync('setListEntryRequirements', this._id, requirements);
+      Popup.back();
+    } catch (error) {
+      instance.find('.js-list-entry-requirements-status').textContent = error.reason || error.message;
+    }
+  },
+});

@@ -76,3 +76,14 @@ template(name="minicardSplitDone")
       if splitDone
         span.minicard-split-toggle.is-done(title="{{_ 'split-done'}}")
           i.fa.fa-check-circle
+
+template(name="listEntryRequirementsPopup")
+  form.js-list-entry-requirements-form
+    fieldset
+      legend {{_ 'moveCardPopup-title'}} — {{_ 'custom-fields'}} / {{_ 'date'}} *
+      each entryOptions
+        label
+          input(type="checkbox" value=id checked=checked)
+          |  {{entryLabel}}
+    button.primary(type="submit") {{_ 'save'}}
+    p.js-list-entry-requirements-status(role="status")
