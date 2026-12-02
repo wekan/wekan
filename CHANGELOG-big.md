@@ -108,7 +108,8 @@ destination project. OpenProject API exports also preserve milestone dates
 when the destination type supports them. List Sync clears the old start date
 when an OpenProject work package becomes a milestone and can send compatible
 work package type changes back to OpenProject. Jira API exports preserve
-underlines, subscripts and superscripts.
+underlines, subscripts and superscripts. Jira Data Center List Sync retains
+panels and their code blocks when descriptions are edited.
 
 This release fixes the following issues:
 
@@ -361,6 +362,13 @@ citations.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a2e20d533563fb9825df951ad08a859b09eb043">Preserve Jira Data Center panels during description write-back</a>. Thanks to xet7.</summary>
+
+List Sync can write back edits inside a panel while preserving its
+validated options and nested code or noformat blocks.
+
+</details>
 
 # v13.39 2026-12-02 WeKan ® release
 
