@@ -94,17 +94,20 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
   const replacements = new Map();
   const placeholder = /^([ \t]*)<unknown\s+([^<>]*?)\/>[ \t]*$/gm;
   const unresolved = new Set(ids);
+  let budgetLimited = false;
   for (const marker of result.markdown.matchAll(placeholder)) {
     const url = marker[2].match(/(?:^|\s)url="([^"]+)"/)?.[1];
     const block = url && unknownBlockReference(url, ids);
     if (!block || block === id || ancestors.includes(block) || ancestors.length >= 8 || replacements.has(block)) continue;
     try {
       const recovered = await recoverPageMarkdown(getMarkdown, block, [...ancestors, id]);
+      budgetLimited ||= recovered.budgetLimited === true;
       replacements.set(block, recovered.markdown);
       if (!recovered.truncated && !recovered.unknown_block_ids.length) unresolved.delete(block);
     } catch (error) {
       if (![403, 404, 429].includes(error.status) && error.code !== 'notion-body-limit') throw error;
-      if (error.status === 429 || error.code === 'notion-body-limit') break;
+      if (error.code === 'notion-body-limit') budgetLimited = true;
+      if (error.status === 429 || budgetLimited) break;
     }
   }
   let expandedBytes = Buffer.byteLength(result.markdown);
@@ -123,7 +126,7 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
     expandedBytes += delta;
     return lines.map(line => indent + line).join('\n');
   });
-  return { ...result, markdown, truncated: ids.length === 0 || unresolved.size > 0
+  return { ...result, markdown, budgetLimited, truncated: ids.length === 0 || unresolved.size > 0
     || ids.length !== result.unknown_block_ids.length, unknown_block_ids: [...unresolved] };
 }
 
@@ -135,6 +138,7 @@ async function readPageBodies(get, pages, after) {
   let rateLimited = false;
   let next = '';
   let limited = false;
+  let deferred = false;
   const compareId = (a, b) => a.localeCompare(b, 'en');
   const ordered = after === undefined ? pages : [...pages].sort((a, b) => compareId(a.id, b.id));
   const pending = after ? ordered.filter(page => compareId(page.id, after) > 0) : ordered;
@@ -174,15 +178,24 @@ async function readPageBodies(get, pages, after) {
       limited = true;
       continue;
     }
-    if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
+    if (deferred || requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
       limited = true;
       page.bodyOmitted = 'limit';
       continue;
     }
+    const startedWithFullBudget = requests === 0;
     try {
       const result = await recoverPageMarkdown(getMarkdown, page.id);
+      // Keep the cursor before a deferred page so its next attempt starts with a full budget.
+      if (after !== undefined && result.budgetLimited && !startedWithFullBudget) {
+        deferred = true;
+        limited = true;
+        page.bodyOmitted = 'limit';
+        continue;
+      }
       const bytes = Buffer.byteLength(result.markdown);
       if (total + bytes > MAX_BODY_BYTES) {
+        deferred = after !== undefined;
         limited = true;
         page.bodyOmitted = 'limit';
         continue;
@@ -197,7 +210,8 @@ async function readPageBodies(get, pages, after) {
         page.bodyOmitted = 'limit';
         // Retry this page with an empty budget on the next Sync, unless it
         // was already the first page with the entire budget available.
-        if (!next) next = page.id;
+        if (startedWithFullBudget) next = page.id;
+        else deferred = after !== undefined;
         limited = true;
       }
       else if (error.status === 429) {

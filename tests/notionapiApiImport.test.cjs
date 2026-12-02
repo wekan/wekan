@@ -217,6 +217,29 @@ test('Notion Sync resumes the next Markdown batch without dropping pages from th
   assert.equal(last.nextBodyAfter, '');
 });
 
+test('Notion Sync retries a page whose nested Markdown exhausted the previous batch', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const second = { ...card, id: card.id.slice(0, -1) + 'e' };
+  const block = '00aa1234-1234-1234-1234-123456789ab1';
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: [second, card], has_more: false };
+    if (!url.includes('/markdown?')) return source;
+    const target = new URL(url).pathname.split('/')[3];
+    if (target === second.id) return { object: 'page_markdown', id: target,
+      markdown: `Before\n<unknown url="https://www.notion.so/${block}"/>\nAfter`,
+      truncated: true, unknown_block_ids: [block] };
+    return { object: 'page_markdown', id: target, markdown: 'x'.repeat((target === card.id ? 3 : 2) * 1024 * 1024),
+      truncated: false, unknown_block_ids: [] };
+  };
+  const first = await fetchForSync(credentials, id, request, ['description']);
+  assert.equal(first.nextBodyAfter, card.id);
+  assert.equal(first.pages[0].bodyOmitted, 'limit');
+  const last = await fetchForSync(credentials, id, request, ['description'], first.nextBodyAfter);
+  assert.equal(last.pages[0].bodyOmitted, undefined);
+  assert.equal(last.pages[0].body.length, 2 * 1024 * 1024 + 'Before\n\nAfter'.length);
+  assert.equal(last.nextBodyAfter, '');
+});
+
 test('Notion Sync mirrors named completion checkboxes and preserves a missing value', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
