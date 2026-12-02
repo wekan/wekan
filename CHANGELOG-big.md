@@ -105,7 +105,8 @@ board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates and budgets. List Sync can write back compatible type
 changes and budget choices.
 **Jira** transfers retain description panels and API exports preserve inline
-formatting. List Sync can also read and update Jira start dates.
+formatting. List Sync can also read and update Jira start dates. The
+**Univention App Center** package starts with the shell-free WeKan image.
 
 This release fixes the following issues:
 
@@ -423,6 +424,15 @@ the most recent source value.
 
 Other fields can still sync when Jira does not allow an edit to the Start
 date. List Sync reports the skipped date in its write-back warning.
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a7b9cb757d150331270bc5fb5ced483b0dc3beba">Prepare Univention App Center releases for the shell-free WeKan image</a>. Thanks to the Univention App Center team and xet7.</summary>
+
+Compose starts WeKan with Node after checking the UCS migration marker.
+The installation hook uses the migration helper bundled in the WeKan
+image. See the [Compose and installation hook changes](https://github.com/wekan/univention/commit/aa1636b3682c2fbb82b8b332957dc066d5a36a14)
+in the Univention repository.
 
 </details>
 
