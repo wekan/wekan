@@ -62,7 +62,7 @@ FROM --platform=$BUILDPLATFORM debian:trixie AS bundle
 
 ARG TARGETARCH
 ARG TARGETVARIANT
-ARG VERSION=13.37
+ARG VERSION=13.38
 ARG DEBIAN_FRONTEND=noninteractive
 
 COPY --chmod=755 releases/check-telemetry.py /tmp/check-telemetry.py
@@ -293,7 +293,7 @@ LABEL org.opencontainers.image.source="https://github.com/wekan/wekan"
 ENV \
     DEBUG=false \
     DDP_TRANSPORT=sockjs \
-    NODE_VERSION=v26.13.1 \
+    NODE_VERSION=v26.14.0 \
     METEOR_RELEASE=METEOR@3.6.1 \
     USE_EDGE=false \
     NPM_VERSION=12.2.3 \

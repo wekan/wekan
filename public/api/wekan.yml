@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.37
+  version: v13.38
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -1199,6 +1199,25 @@ paths:
                 type: number
               cardAgingDays3:
                 type: number
+  /api/boards/{board}/cards:
+    get:
+      operationId: get_board_cards
+      tags:
+        - Cards
+      parameters:
+        - name: board
+          in: path
+          description: the board value
+          type: string
+          required: true
+      produces:
+        - application/json
+      security:
+          - UserSecurity: []
+      responses:
+        '200':
+          description: |-
+            200 response
   /api/boards/{board}/cards/{card}/checklists:
     get:
       operationId: get_board_card_checklists
@@ -1519,6 +1538,11 @@ paths:
         - multipart/form-data
         - application/json
       parameters:
+        - name: parentId
+          in: formData
+          description: the parentId value
+          type: string
+          required: true
         - name: board
           in: path
           description: the board value
@@ -1994,6 +2018,25 @@ paths:
             one of dashboard, burndown, burnup, cumulativeFlow,
             controlChart, cycleTime, flowEfficiency, leadTime, throughputHistogram, wipRun,
             time
+          type: string
+          required: true
+      produces:
+        - application/json
+      security:
+          - UserSecurity: []
+      responses:
+        '200':
+          description: |-
+            200 response
+  /api/boards/{board}/comments:
+    get:
+      operationId: get_board_comments
+      tags:
+        - CardComments
+      parameters:
+        - name: board
+          in: path
+          description: the board value
           type: string
           required: true
       produces:
@@ -5324,6 +5367,9 @@ definitions:
     type: object
     description:  This is a Board.
     properties:
+      assigneeEffortSettings:
+        type: object
+        x-nullable: true
       scrum:
         type: object
         x-nullable: true
@@ -5428,6 +5474,9 @@ definitions:
            An interrupted import is discarded only from the board that carries
            its run's id.
         type: string
+        x-nullable: true
+      importSyncSource:
+        $ref: "#/definitions/BoardsImportsyncsource"
         x-nullable: true
       importUsernames:
         description: |
@@ -6411,6 +6460,22 @@ definitions:
         type: string
       updatedAt:
         type: string
+  BoardsImportsyncsource:
+    type: object
+    properties:
+      type:
+        type: string
+        enum:
+          - jira
+          - openproject
+      url:
+        type: string
+      projectKey:
+        type: string
+    required:
+      - type
+      - url
+      - projectKey
   BoardsScrumimportlosses:
     type: object
   BoardsLabels:
@@ -6424,6 +6489,40 @@ definitions:
         description: |
            Name of a label
         type: string
+      jiraComponent:
+        $ref: "#/definitions/BoardsLabelsJiracomponent"
+      id:
+        type: string
+      description:
+        type: string
+      leadDisplayName:
+        type: string
+      assigneeDisplayName:
+        type: string
+      realAssigneeDisplayName:
+        type: string
+      leadUserId:
+        type: string
+      assigneeUserId:
+        type: string
+      realAssigneeUserId:
+        type: string
+      assigneeType:
+        type: string
+        enum:
+          - project_default
+          - component_lead
+          - project_lead
+          - unassigned
+      realAssigneeType:
+        type: string
+        enum:
+          - project_default
+          - component_lead
+          - project_lead
+          - unassigned
+      isAssigneeTypeValid:
+        type: boolean
       color:
         description: |
            color of a label.
@@ -6637,6 +6736,35 @@ definitions:
         type: string
       modifiedAt:
         type: string
+      openProjectJournal:
+        $ref: "#/definitions/CardCommentsOpenprojectjournal"
+        x-nullable: true
+      openProjectActivityDetailLengths:
+        type: array
+        items:
+          $ref: "#/definitions/CardCommentsOpenprojectactivitydetaillengths"
+        x-nullable: true
+      todoistSendStartedAt:
+        type: string
+        x-nullable: true
+      jiraCommentSendStartedAt:
+        type: string
+        x-nullable: true
+      jiraCommentDeliveryId:
+        type: string
+        x-nullable: true
+      jiraSentCommentId:
+        type: string
+        x-nullable: true
+      jiraCommentSentBaseline:
+        $ref: "#/definitions/CardCommentsJiracommentsentbaseline"
+        x-nullable: true
+      openProjectCommentSendStartedAt:
+        type: string
+        x-nullable: true
+      openProjectSentCommentId:
+        type: string
+        x-nullable: true
       syncCommentId:
         description: |
            List sync: the tracker's own id of the comment this one mirrors
@@ -6654,6 +6782,40 @@ definitions:
       - createdAt
       - modifiedAt
       - userId
+  CardCommentsJiracommentsentbaseline:
+    type: object
+    properties:
+      sourceKey:
+        type: string
+      serviceRequest:
+        type: boolean
+      remoteId:
+        type: string
+      issueKey:
+        type: string
+      text:
+        type: string
+    required:
+      - sourceKey
+      - issueKey
+      - text
+  CardCommentsOpenprojectjournal:
+    type: object
+    properties:
+      id:
+        type: string
+      author:
+        type: string
+      comment:
+        type: string
+      details:
+        type: array
+        items:
+          type: string
+    required:
+      - details
+  CardCommentsOpenprojectactivitydetaillengths:
+    type: object
   Cards:
     type: object
     properties:
@@ -6830,11 +6992,35 @@ definitions:
       syncSourceKey:
         type: string
         x-nullable: true
+      syncParentId:
+        type: string
+        x-nullable: true
+      googleTaskOrderBaseline:
+        $ref: "#/definitions/CardsGoogletaskorderbaseline"
+        x-nullable: true
+      googleTaskParentBaseline:
+        $ref: "#/definitions/CardsGoogletaskparentbaseline"
+        x-nullable: true
+      syncDependencyKeys:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
       syncLabelIds:
         type: array
         items:
           type: string
           x-nullable: true
+        x-nullable: true
+      plankaLabelBaseline:
+        $ref: "#/definitions/CardsPlankalabelbaseline"
+        x-nullable: true
+      msTodoLabelBaseline:
+        $ref: "#/definitions/CardsMstodolabelbaseline"
+        x-nullable: true
+      jiraLabelBaseline:
+        $ref: "#/definitions/CardsJiralabelbaseline"
         x-nullable: true
       syncIssueState:
         type: string
@@ -6845,8 +7031,41 @@ definitions:
       syncLastSource:
         $ref: "#/definitions/CardsSynclastsource"
         x-nullable: true
+      jiraIssueHistory:
+        type: array
+        items:
+          $ref: "#/definitions/CardsJiraissuehistory"
+        x-nullable: true
+      jiraSyncedVoterIds:
+        type: array
+        items:
+          type: string
+          x-nullable: true
+        x-nullable: true
+      openProjectTimeEntriesOmitted:
+        $ref: "#/definitions/CardsOpenprojecttimeentriesomitted"
+        x-nullable: true
+      openProjectTimeEntries:
+        type: array
+        items:
+          $ref: "#/definitions/CardsOpenprojecttimeentries"
+        x-nullable: true
+      syncMsTodoPreviousStatus:
+        type: string
+        enum:
+          - notstarted
+          - inprogress
+          - waitingonothers
+          - deferred
+        x-nullable: true
+      syncArchivedFromSourceAt:
+        type: string
+        x-nullable: true
       syncClosedByWeKan:
         type: boolean
+        x-nullable: true
+      syncTodoistOccurrence:
+        $ref: "#/definitions/CardsSynctodoistoccurrence"
         x-nullable: true
       syncExternalId:
         type: string
@@ -6916,6 +7135,9 @@ definitions:
            (server/emailToCard.js, server/emailView.js).
         type: object
         x-nullable: true
+      reminderAt:
+        type: string
+        x-nullable: true
       startAt:
         description: |
            Date the card was started to be worked on
@@ -6981,6 +7203,9 @@ definitions:
         description: |
            How much time has been spent on this
         type: number
+        x-nullable: true
+      assigneeEffort:
+        type: object
         x-nullable: true
       estimatedHours:
         description: |
@@ -7170,6 +7395,84 @@ definitions:
       - userId
       - type
       - showActivities
+  CardsGoogletaskorderbaseline:
+    type: object
+    properties:
+      since:
+        type: string
+      signature:
+        type: string
+    required:
+      - since
+      - signature
+  CardsGoogletaskparentbaseline:
+    type: object
+    properties:
+      since:
+        type: string
+      parent:
+        type: string
+    required:
+      - since
+      - parent
+  CardsJiralabelbaseline:
+    type: object
+    properties:
+      since:
+        type: string
+      localIds:
+        type: array
+        items:
+          type: string
+      remote:
+        type: array
+        items:
+          $ref: "#/definitions/CardsJiralabelbaselineRemote"
+    required:
+      - since
+      - localIds
+      - remote
+  CardsMstodolabelbaseline:
+    type: object
+    properties:
+      since:
+        type: string
+      localNames:
+        type: array
+        items:
+          type: string
+      categories:
+        type: array
+        items:
+          type: string
+      importance:
+        type: string
+        enum:
+          - low
+          - normal
+          - high
+    required:
+      - since
+      - localNames
+      - categories
+      - importance
+  CardsPlankalabelbaseline:
+    type: object
+    properties:
+      since:
+        type: string
+      localIds:
+        type: array
+        items:
+          type: string
+      remote:
+        type: array
+        items:
+          $ref: "#/definitions/CardsPlankalabelbaselineRemote"
+    required:
+      - since
+      - localIds
+      - remote
   CardsPoker:
     type: object
     properties:
@@ -7256,6 +7559,14 @@ definitions:
   CardsSynclastsource:
     type: object
     properties:
+      reminderDate:
+        type: string
+      startDate:
+        type: string
+      dueDate:
+        type: string
+      dueComplete:
+        type: boolean
       title:
         type: string
       description:
@@ -7267,6 +7578,94 @@ definitions:
       remainingEstimate:
         type: number
       originalEstimateMapping:
+        type: string
+      jiraVotes:
+        $ref: "#/definitions/CardsSynclastsourceJiravotes"
+      jiraVotesMapping:
+        type: string
+      progress:
+        type: number
+      derivedStartDate:
+        type: string
+      derivedDueDate:
+        type: string
+      derivedStartDateMapping:
+        type: string
+      derivedDueDateMapping:
+        type: string
+      openProjectMilestone:
+        type: boolean
+      openProjectMilestoneMapping:
+        type: string
+      scheduleManually:
+        type: boolean
+      ignoreNonWorkingDays:
+        type: boolean
+      scheduleManuallyMapping:
+        type: string
+      createdAt:
+        type: string
+      createdAtMapping:
+        type: string
+      updatedAt:
+        type: string
+      updatedAtMapping:
+        type: string
+      budget:
+        type: string
+      budgetMapping:
+        type: string
+      projectPhaseDefinition:
+        type: string
+      projectPhaseDefinitionMapping:
+        type: string
+      project:
+        type: string
+      projectMapping:
+        type: string
+      type:
+        type: string
+      typeMapping:
+        type: string
+      status:
+        type: string
+      statusMapping:
+        type: string
+      priority:
+        type: string
+      priorityMapping:
+        type: string
+      displayId:
+        type: string
+      displayIdMapping:
+        type: string
+      duration:
+        type: string
+      durationMapping:
+        type: string
+      readonly:
+        type: boolean
+      readonlyMapping:
+        type: string
+      hasProjectAttributes:
+        type: boolean
+      hasProjectAttributesMapping:
+        type: string
+      ignoreNonWorkingDaysMapping:
+        type: string
+      derivedEstimatedTime:
+        type: number
+      derivedRemainingTime:
+        type: number
+      derivedPercentageDone:
+        type: number
+      derivedEstimatedTimeMapping:
+        type: string
+      derivedRemainingTimeMapping:
+        type: string
+      derivedPercentageDoneMapping:
+        type: string
+      progressMapping:
         type: string
       remainingEstimateMapping:
         type: string
@@ -7281,6 +7680,16 @@ definitions:
         items:
           type: string
           x-nullable: true
+  CardsSynctodoistoccurrence:
+    type: object
+    properties:
+      since:
+        type: string
+      date:
+        type: string
+    required:
+      - since
+      - date
   CardsVote:
     type: object
     properties:
@@ -7316,6 +7725,47 @@ definitions:
     type: object
   CardsCustomfieldlinks:
     type: object
+  CardsPlankalabelbaselineRemote:
+    type: object
+    properties:
+      id:
+        type: string
+      localId:
+        type: string
+      name:
+        type: string
+    required:
+      - id
+      - localId
+      - name
+  CardsJiralabelbaselineRemote:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    required:
+      - id
+      - name
+  CardsJiraissuehistory:
+    type: object
+  CardsOpenprojecttimeentries:
+    type: object
+    properties:
+      id:
+        type: string
+      hours:
+        type: number
+      date:
+        type: string
+      author:
+        type: string
+      note:
+        type: string
+    required:
+      - id
+      - hours
   CardsStickers:
     type: object
   CardsLocations:
@@ -7590,6 +8040,21 @@ definitions:
         type: string
       jiraEstimateUnit:
         type: string
+      openProjectCommentKey:
+        type: string
+      openProjectDateOnly:
+        type: boolean
+      openProjectScalarType:
+        type: string
+        enum:
+          - integer
+          - float
+          - boolean
+          - string
+      openProjectLink:
+        type: boolean
+      openProjectFormattable:
+        type: boolean
       currencyCode:
         type: string
       dropdownItems:
@@ -7933,6 +8398,10 @@ definitions:
            Jira project key, or "owner/repo" for GitHub/Gitea, or numeric project
            id for GitLab, or the project's id or identifier for OpenProject
         type: string
+      statusId:
+        type: string
+      filterId:
+        type: string
       timeMappingIdentities:
         type: object
       estimateCustomFieldId:
@@ -7957,7 +8426,31 @@ definitions:
         type: boolean
       writeBack:
         type: boolean
+      openProjectTimeActivityId:
+        $ref: "#/definitions/ListsSyncsourceOpenprojecttimeactivityid"
+      openProjectTimeSince:
+        type: string
+      jiraServicePublicCommentsSince:
+        type: string
+      plankaLabelWriteBackSince:
+        type: string
+      msTodoLabelWriteBackSince:
+        type: string
+      jiraLabelWriteBackSince:
+        type: string
       writeBackSince:
+        type: string
+      trelloStateSince:
+        type: string
+      mstodoStateSince:
+        type: string
+      googleTaskOrderWriteBackSince:
+        type: string
+      googleTaskParentWriteBackSince:
+        type: string
+      googleTasksStateSince:
+        type: string
+      todoistStateSince:
         type: string
       enabled:
         type: boolean
