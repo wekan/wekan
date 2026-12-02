@@ -99,7 +99,7 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates, labels and dependencies where Jira supports them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards. **Checkboxes** use the same style in Legal Pages, board settings, and other forms.
+**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates, labels, dependencies and subtasks where Jira supports them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards. **Checkboxes** use the same style in Legal Pages, board settings, and other forms.
 
 **Dependency security**
 
@@ -155,6 +155,13 @@ Select Labels to export the names of the labels on each card. WeKan counts label
 <summary><a href="https://github.com/wekan/wekan/commit/3ded7736cac6021ac4acf52a074e9504e01d0a11">Export card dependencies as Jira issue links</a>. Thanks to xet7.</summary>
 
 Select Dependencies to create supported blocking, duplicate, and related links after the selected issues are created. The result reports skipped links and any link failure separately from the issues created.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/f4dca7fa8bca86c450b462fc6936d4825d8e6900">Export selected child cards as Jira subtasks</a>. Thanks to xet7.</summary>
+
+Select Subtasks and choose a Jira subtask type. WeKan first creates the selected parent issue, then creates the child under it. The result counts secondary parent links, deeper levels and parents outside the export that were skipped.
 
 </details>
 
