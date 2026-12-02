@@ -408,6 +408,9 @@ including its quotes, into `If-Match` on these writes:
 - `PUT /api/boards/:boardId/boardViewSettings` uses the settings response.
 - `PUT /api/boards/:boardId/lists/:listId` and
   `PUT /api/boards/:boardId/swimlanes/:swimlaneId` use the item read.
+- Card `PUT` and `POST .../customFields/:customFieldId` use the revision
+  from `GET /api/cards/:cardId` or the list-scoped card read. Use the
+  global card read to obtain the revision of an archived card.
 
 A missing header returns `428 revision-required`. An invalid header returns
 `400 invalid-revision`. A stale revision returns `412 revision-conflict`.

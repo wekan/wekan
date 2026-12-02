@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 
@@ -45,7 +47,7 @@ test('board card sync returns changed cards, departures and conditional response
     const delta = `${base}/cards?modifiedSince=${encodeURIComponent(since)}`;
     expect((await request.post(`${path(archived)}/archive`, { headers })).status()).toBe(200);
     expect((await request.delete(path(deleted), { headers })).status()).toBe(200);
-    expect((await request.put(path(moved), { headers, data: {
+    expect((await putWithRevision(request, path(moved), { headers, data: {
       newBoardId: destination.boardId,
       newListId: destination.listIds[0],
       newSwimlaneId: destination.swimlaneId,

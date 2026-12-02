@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { loginWithToken, openBoard, navigateInApp } = require('../helpers/auth');
@@ -49,7 +51,7 @@ test('#6976: personal API tokens are opt-in, scoped, private and auditable', asy
     expect((await request.get('/api/boards/' + other.boardId, auth(readToken))).status()).toBe(403);
     expect((await request.get('/api/users', auth(readToken))).status()).toBe(403);
     expect((await request.put(cardUrl, { ...auth(readToken), data: { title: 'Blocked' } })).status()).toBe(403);
-    expect((await request.put(cardUrl, { ...auth(writeToken), data: { title: 'Token edit' } })).status()).toBe(200);
+    expect((await putWithRevision(request, cardUrl, { ...auth(writeToken), data: { title: 'Token edit' } })).status()).toBe(200);
     expect(db.findOne('cards', { _id: card._id }).title).toBe('Token edit');
 
     await expect.poll(() => db.find('personalApiTokenUsage', { userId: user.id }).length).toBe(2);

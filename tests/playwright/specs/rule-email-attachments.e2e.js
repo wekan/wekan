@@ -1,4 +1,6 @@
 'use strict';
+
+const { putWithRevision } = require('../helpers/restRevision');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { navigateInApp } = require('../helpers/auth');
@@ -124,7 +126,7 @@ test(`email rule form and SMTP carry only live triggering-card bytes from ${back
       swimlaneName: '*', cardTitle: '*', userId: '*',
     }, { ...action, emailTo: 'moved@example.invalid' });
     const movedMails = () => sink.messages.filter(mail => mail.recipients.includes('moved@example.invalid'));
-    const move = (from, to, token = user.token) => request.put(
+    const move = (from, to, token = user.token) => putWithRevision(request,
       `/api/boards/${board.boardId}/lists/${from}/cards/${card._id}`,
       { headers: { Authorization: `Bearer ${token}` }, data: { listId: to } },
     );

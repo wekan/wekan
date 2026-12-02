@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 /**
  * RaceBleed (GHSA-3vjg-3p4q-8fwh): a card DELETE racing a move to another
  * board must never leave the card alive without its children.
@@ -72,7 +74,7 @@ test.describe('RaceBleed: card DELETE racing a cross-board move', () => {
     try {
       const { cardId, checklistId } = seedCardWithChecklist({ ...board, owner: user }, 0);
       const url = `/api/boards/${board.boardId}/lists/${board.listIds[0]}/cards/${cardId}`;
-      const moveRes = await request.put(url, {
+      const moveRes = await putWithRevision(request, url, {
         headers: authHeaders(user.token, true),
         data: { newBoardId: other.boardId, newSwimlaneId: other.swimlaneId, newListId: other.listIds[0] },
       });
@@ -104,7 +106,7 @@ test.describe('RaceBleed: card DELETE racing a cross-board move', () => {
         const { cardId, checklistId, itemId } = seedCardWithChecklist({ ...board, owner: user }, round);
         const url = `/api/boards/${board.boardId}/lists/${board.listIds[0]}/cards/${cardId}`;
         const [moveRes, deleteRes] = await Promise.all([
-          request.put(url, {
+          putWithRevision(request, url, {
             headers: authHeaders(user.token, true),
             data: { newBoardId: other.boardId, newSwimlaneId: other.swimlaneId, newListId: other.listIds[0] },
           }),

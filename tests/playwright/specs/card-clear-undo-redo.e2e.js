@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 // Clearing a card's title or description is an edit, not a deletion: the old
 // value goes into History, Ctrl+Z puts it back and Ctrl+Y clears it again.
 // Admin Panel / Problems / Delete (enablePermanentDelete) has no say in it -
@@ -43,8 +45,8 @@ test('a title cleared in the card details is undone and redone', async ({ boardP
 test('a description cleared over REST is undone and redone', async ({ boardPage: page, request, user, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const path = cardPath(card);
-  expect((await request.put(path, { headers: auth(user), data: { description: 'Kept in History' } })).status()).toBe(200);
-  expect((await request.put(path, { headers: auth(user), data: { description: '' } })).status()).toBe(200);
+  expect((await putWithRevision(request, path, { headers: auth(user), data: { description: 'Kept in History' } })).status()).toBe(200);
+  expect((await putWithRevision(request, path, { headers: auth(user), data: { description: '' } })).status()).toBe(200);
   expect(db.findOne('cards', { _id: card._id }).description).toBe('');
   expect(rows(card._id, 'description').some(row => row.changeType === 'removed'
     && row.previousContent.value === 'Kept in History')).toBe(true);
@@ -57,7 +59,7 @@ test('a description cleared over REST is undone and redone', async ({ boardPage:
 
 test('a REST title of only spaces clears the title instead of failing', async ({ request, user, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-  const response = await request.put(cardPath(card), { headers: auth(user), data: { title: '   ' } });
+  const response = await putWithRevision(request, cardPath(card), { headers: auth(user), data: { title: '   ' } });
   expect(response.status()).toBe(200);
   expect(db.findOne('cards', { _id: card._id }).title).toBe('');
 });
@@ -66,6 +68,6 @@ test('negative: clearing an already empty title records nothing', async ({ reque
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('cards', { _id: card._id }, { $set: { title: '' } });
   const before = rows(card._id, 'title').length;
-  expect((await request.put(cardPath(card), { headers: auth(user), data: { title: '' } })).status()).toBe(200);
+  expect((await putWithRevision(request, cardPath(card), { headers: auth(user), data: { title: '' } })).status()).toBe(200);
   expect(rows(card._id, 'title')).toHaveLength(before);
 });

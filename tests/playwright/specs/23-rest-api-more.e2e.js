@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 /**
  * Spec 23 — REST API coverage for endpoints not exercised by spec 17
  *
@@ -259,21 +261,21 @@ test.describe('REST API: rules + card sub-resources + core CRUD', () => {
     const cardId = listCards(board.boardId, listId)[0]._id;
     const base = `/api/boards/${board.boardId}/lists/${listId}/cards/${cardId}`;
 
-    let res = await request.put(base, {
+    let res = await putWithRevision(request, base, {
       headers: authHeaders(user.token, true),
       data: { dueComplete: true },
     });
     expect(res.status()).toBe(200);
     expect(db.getCard(cardId).dueComplete).toBe(true);
 
-    res = await request.put(base, {
+    res = await putWithRevision(request, base, {
       headers: authHeaders(user.token, true),
       data: { stickers: [{ icon: 'taco-cool' }] },
     });
     expect(res.status()).toBe(200);
     expect((db.getCard(cardId).stickers || []).length).toBe(1);
 
-    res = await request.put(base, {
+    res = await putWithRevision(request, base, {
       headers: authHeaders(user.token, true),
       data: { locations: [{ name: 'HQ', address: 'Helsinki', latitude: 60.17, longitude: 24.94 }] },
     });
@@ -297,7 +299,7 @@ test.describe('REST API: rules + card sub-resources + core CRUD', () => {
     const getRes = await request.get(`${base}/${_id}`, { headers: authHeaders(user.token) });
     expect(getRes.status()).toBe(200);
 
-    const putRes = await request.put(`${base}/${_id}`, {
+    const putRes = await putWithRevision(request, `${base}/${_id}`, {
       headers: authHeaders(user.token, true),
       data: { title: 'Renamed Swimlane' },
     });
@@ -323,7 +325,7 @@ test.describe('REST API: rules + card sub-resources + core CRUD', () => {
     const getRes = await request.get(`${base}/${_id}`, { headers: authHeaders(user.token) });
     expect(getRes.status()).toBe(200);
 
-    const putRes = await request.put(`${base}/${_id}`, {
+    const putRes = await putWithRevision(request, `${base}/${_id}`, {
       headers: authHeaders(user.token, true),
       data: { title: 'Renamed List' },
     });

@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 /**
  * #6793 — "Comments shows only on originating board."
  *
@@ -101,7 +103,7 @@ test.describe('Comments follow a card moved to another board (#6793)', () => {
     });
     await expect.poll(() => commentBoards(cardId)).toEqual([board.boardId]);
 
-    const there = await request.put(`/api/boards/${board.boardId}/lists/${srcList}/cards/${cardId}`, {
+    const there = await putWithRevision(request, `/api/boards/${board.boardId}/lists/${srcList}/cards/${cardId}`, {
       headers: authHeaders(user.token),
       data: { newBoardId: target.boardId, newSwimlaneId: target.swimlaneId, newListId: target.listIds[0] },
     });
@@ -113,7 +115,7 @@ test.describe('Comments follow a card moved to another board (#6793)', () => {
     expect(db.find('card_comments', { cardId, boardId: board.boardId })).toHaveLength(0);
 
     // 4. And back - the reporter's "it reappears" now simply means it follows.
-    const back = await request.put(`/api/boards/${target.boardId}/lists/${target.listIds[0]}/cards/${cardId}`, {
+    const back = await putWithRevision(request, `/api/boards/${target.boardId}/lists/${target.listIds[0]}/cards/${cardId}`, {
       headers: authHeaders(user.token),
       data: { newBoardId: board.boardId, newSwimlaneId: board.swimlaneId, newListId: srcList },
     });
@@ -130,7 +132,7 @@ test.describe('Comments follow a card moved to another board (#6793)', () => {
       _id: commentId, cardId, boardId: board.boardId, userId: board.owner.id,
       text: 'stays where its card stays', createdAt: now, modifiedAt: now,
     });
-    const res = await request.put(`/api/boards/${board.boardId}/lists/${board.listIds[2]}/cards/${cardId}`, {
+    const res = await putWithRevision(request, `/api/boards/${board.boardId}/lists/${board.listIds[2]}/cards/${cardId}`, {
       headers: authHeaders(user2.token),
       data: { newBoardId: target.boardId, newSwimlaneId: target.swimlaneId, newListId: target.listIds[0] },
     });

@@ -154,15 +154,19 @@ If *nix:  chmod +x api.py => ./api.py users
     python3 api.py editallteamfeature FIELD true|false # Set one team feature on ALL teams
 """
 
-def put_with_revision(url, resource_url, headers, **options):
+def request_with_revision(method, url, resource_url, headers, **options):
     current = requests.get(resource_url, headers=headers)
     current.raise_for_status()
     revision = current.headers.get('ETag')
     if not revision:
         raise RuntimeError('The resource response did not include a revision (ETag)')
-    response = requests.put(url, headers={**headers, 'If-Match': revision}, **options)
+    response = requests.request(method, url, headers={**headers, 'If-Match': revision}, **options)
     response.raise_for_status()
     return response
+
+
+def put_with_revision(url, resource_url, headers, **options):
+    return request_with_revision('PUT', url, resource_url, headers, **options)
 
 
 if arguments == 0:
@@ -333,7 +337,7 @@ if arguments == 8:
             if new_card_id:
                 edcard = wekanurl + apiboards + boardid + s + l + s + listid + s + cs + s + new_card_id
                 put_data = {'labelIds': labelIds}
-                requests.put(edcard, data=put_data, headers=headers)
+                put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
                 print("=== EDIT CARD ===\n")
                 body = requests.get(edcard, headers=headers)
                 data2 = body.text.replace('}', "}\n")
@@ -376,7 +380,7 @@ if arguments == 6:
         print(edcard)
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {'title': '{}'.format(newcardtitle), 'description': '{}'.format(newcarddescription)}
-        requests.put(edcard, data=put_data, headers=headers)
+        put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
         print("=== EDIT CARD ===\n")
         body = requests.get(edcard, headers=headers)
         data2 = body.text.replace('}',"}\n")
@@ -396,7 +400,7 @@ if arguments == 6:
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         post_data = {'_id': '{}'.format(customfieldid), 'value': '{}'.format(newcustomfieldvalue)}
         #print(post_data)
-        body = requests.post(edfield, data=post_data, headers=headers)
+        body = request_with_revision('POST', edfield, wekanurl + '/api/cards/' + cardid, headers, data=post_data)
         print("=== EDIT CUSTOMFIELD ===\n")
         data2 = body.text.replace('}',"}\n")
         print(data2)
@@ -415,7 +419,7 @@ if arguments == 5:
         print(edcard)
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {'labelIds': labelIds}
-        requests.put(edcard, data=put_data, headers=headers)
+        put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
         print("=== ADD LABEL ===\n")
         body = requests.get(edcard, headers=headers)
         data2 = body.text.replace('}',"}\n")
@@ -441,7 +445,7 @@ if arguments == 5:
         print(edcard)
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {'color': '{}'.format(newcolor)}  
-        requests.put(edcard, data=put_data, headers=headers)
+        put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
         print("=== EDIT CARD COLOR ===\n")
         body = requests.get(edcard, headers=headers)
         data2 = body.text.replace('}', "}\n")
@@ -1428,7 +1432,7 @@ if arguments >= 1:
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
         # Empty array clears the field; send as JSON so the array type is preserved.
         put_data = {field: ids if ids else []}
-        body = requests.put(edcard, json=put_data, headers=headers)
+        body = put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, json=put_data)
         print("=== SET CARD {} ===\n".format(field.upper()))
         print(body.text)
         # ------- SET CARD MEMBERS / ASSIGNEES END -----------
@@ -1457,7 +1461,7 @@ if arguments >= 1:
         edcard = wekanurl + apiboards + boardid + s + l + s + listid + s + cs + s + cardid
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {datemap[datetype]: datevalue}
-        requests.put(edcard, data=put_data, headers=headers)
+        put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
         print("=== SET CARD DATE {} ===\n".format(datetype.upper()))
         print(body.text)
         # ------- SET CARD DATE END -----------
@@ -1478,7 +1482,7 @@ if arguments >= 1:
         # NOTE: this REPLACES the card's labels. Bulk add/remove (merge) is not yet
         # implemented server-side, see Issue #5819 in CHANGELOG-big.md "Upcoming".
         put_data = {'labelIds': labelids if labelids else []}
-        body = requests.put(edcard, json=put_data, headers=headers)
+        body = put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, json=put_data)
         print("=== SET CARD LABELS ===\n")
         print(body.text)
         # ------- SET CARD LABELS END -----------
@@ -1501,7 +1505,7 @@ if arguments >= 1:
             'newSwimlaneId': newswimlaneid,
             'newListId': newlistid,
         }
-        requests.put(edcard, data=put_data, headers=headers)
+        put_with_revision(edcard, wekanurl + '/api/cards/' + cardid, headers, data=put_data)
         print("=== MOVE CARD ===\n")
         print(body.text)
         # ------- MOVE CARD END -----------
@@ -1899,7 +1903,7 @@ if arguments >= 5 and sys.argv[1] == 'setcardcomplete':
     dueComplete = sys.argv[5]
     url = wekanurl + apiboards + boardid + s + l + s + listid + s + cs + s + cardid
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
-    body = requests.put(url, json={'dueComplete': dueComplete}, headers=headers)
+    body = put_with_revision(url, wekanurl + '/api/cards/' + cardid, headers, json={'dueComplete': dueComplete})
     print(body.text)
 
 if arguments >= 5 and sys.argv[1] == 'setcardstickers':
@@ -1909,7 +1913,7 @@ if arguments >= 5 and sys.argv[1] == 'setcardstickers':
     stickers = json.loads(sys.argv[5])
     url = wekanurl + apiboards + boardid + s + l + s + listid + s + cs + s + cardid
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
-    body = requests.put(url, json={'stickers': stickers}, headers=headers)
+    body = put_with_revision(url, wekanurl + '/api/cards/' + cardid, headers, json={'stickers': stickers})
     print(body.text)
 
 if arguments >= 5 and sys.argv[1] == 'setcardlocations':
@@ -1919,7 +1923,7 @@ if arguments >= 5 and sys.argv[1] == 'setcardlocations':
     locations = json.loads(sys.argv[5])
     url = wekanurl + apiboards + boardid + s + l + s + listid + s + cs + s + cardid
     headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey), 'Content-Type': 'application/json'}
-    body = requests.put(url, json={'locations': locations}, headers=headers)
+    body = put_with_revision(url, wekanurl + '/api/cards/' + cardid, headers, json={'locations': locations})
     print(body.text)
 
 # ------- CARD STICKERS / LOCATIONS / COMPLETE END -----------

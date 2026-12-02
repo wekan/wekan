@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 /**
  * Spec 17 — REST API: data correctness + permissions
  *
@@ -286,7 +288,7 @@ test.describe('REST API: data + permissions', () => {
     const cardId = listCards(board.boardId, listId)[0]._id;
     const base = `/api/boards/${board.boardId}/lists/${listId}/cards/${cardId}`;
 
-    let res = await request.put(base, {
+    let res = await putWithRevision(request, base, {
       headers: authHeaders(user.token, true),
       data: { dueAt: '2026-06-07T12:00:00.000Z' },
     });
@@ -294,7 +296,7 @@ test.describe('REST API: data + permissions', () => {
     expect(db.getCard(cardId).dueAt).toBeTruthy();
 
     // Empty string clears it (the #5846 fix).
-    res = await request.put(base, { headers: authHeaders(user.token, true), data: { dueAt: '' } });
+    res = await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { dueAt: '' } });
     expect(res.status()).toBe(200);
     expect(db.getCard(cardId).dueAt == null).toBe(true);
   });
@@ -306,7 +308,7 @@ test.describe('REST API: data + permissions', () => {
     const base = `/api/boards/${board.boardId}/lists/${listId}/cards/${cardId}`;
 
     // Set a member via card PUT.
-    let res = await request.put(base, {
+    let res = await putWithRevision(request, base, {
       headers: authHeaders(user.token, true),
       data: { members: [user.id] },
     });
@@ -316,7 +318,7 @@ test.describe('REST API: data + permissions', () => {
     // Clearing with an empty string removes the last member and stores [] — the
     // #3697 fix. Before, this was a no-op (truthiness guard) or stored null,
     // which then broke editing the card's members in the UI.
-    res = await request.put(base, { headers: authHeaders(user.token, true), data: { members: '' } });
+    res = await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { members: '' } });
     expect(res.status()).toBe(200);
     let card = db.getCard(cardId);
     expect(Array.isArray(card.members)).toBe(true);
@@ -324,17 +326,17 @@ test.describe('REST API: data + permissions', () => {
     expect(card.members).not.toBe(null);
 
     // Clearing with null likewise yields [] (not null).
-    await request.put(base, { headers: authHeaders(user.token, true), data: { members: [user.id] } });
-    res = await request.put(base, { headers: authHeaders(user.token, true), data: { members: null } });
+    await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { members: [user.id] } });
+    res = await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { members: null } });
     expect(res.status()).toBe(200);
     card = db.getCard(cardId);
     expect(Array.isArray(card.members)).toBe(true);
     expect(card.members).toEqual([]);
 
     // Same guarantee for assignees.
-    await request.put(base, { headers: authHeaders(user.token, true), data: { assignees: [user.id] } });
+    await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { assignees: [user.id] } });
     expect(db.getCard(cardId).assignees).toEqual([user.id]);
-    res = await request.put(base, { headers: authHeaders(user.token, true), data: { assignees: '' } });
+    res = await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { assignees: '' } });
     expect(res.status()).toBe(200);
     card = db.getCard(cardId);
     expect(Array.isArray(card.assignees)).toBe(true);
@@ -721,8 +723,8 @@ test.describe('REST API: data + permissions', () => {
     const base = `/api/boards/${board.boardId}/lists/${listId}/cards/${cardId}`;
 
     // Make the current user a member of the card, and give it a due date.
-    await request.put(base, { headers: authHeaders(user.token, true), data: { members: [user.id] } });
-    await request.put(base, { headers: authHeaders(user.token, true), data: { dueAt: '2026-06-07T12:00:00.000Z' } });
+    await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { members: [user.id] } });
+    await putWithRevision(request, base, { headers: authHeaders(user.token, true), data: { dueAt: '2026-06-07T12:00:00.000Z' } });
 
     let res = await request.get('/api/user/cards', { headers: authHeaders(user.token) });
     expect(res.status()).toBe(200);

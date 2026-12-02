@@ -1,4 +1,6 @@
 'use strict';
+
+const { putWithRevision } = require('../helpers/restRevision');
 // #2076: a "moved forward" trigger fires when a card moves to a later list,
 // and not when it moves back.
 const { test, expect } = require('../fixtures');
@@ -15,11 +17,11 @@ test('a moved-forward rule colours a card moved to a later list, not one moved b
     await expect.poll(() => db.find('rules', { boardId: board.boardId }).length).toBe(1);
     const alpha = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     const beta = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });
-    const forward = await request.put(`/api/boards/${board.boardId}/lists/${first}/cards/${alpha._id}`,
+    const forward = await putWithRevision(request, `/api/boards/${board.boardId}/lists/${first}/cards/${alpha._id}`,
       { headers: headers(user.token), data: { listId: second } });
     expect(forward.status()).toBe(200);
     await expect.poll(() => db.findOne('cards', { _id: alpha._id }).color, { timeout: 15_000 }).toBe('red');
-    const back = await request.put(`/api/boards/${board.boardId}/lists/${second}/cards/${beta._id}`,
+    const back = await putWithRevision(request, `/api/boards/${board.boardId}/lists/${second}/cards/${beta._id}`,
       { headers: headers(user.token), data: { listId: first } });
     expect(back.status()).toBe(200);
     await page.waitForTimeout(2000);

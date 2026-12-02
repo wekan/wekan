@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const BoardPage = require('../pages/BoardPage');
@@ -26,12 +28,12 @@ test('REST clears a card title in JSON and form requests and updates the board',
     : new BoardPage(page).cardTitlesInList(card.listId);
 
   for (const format of ['data', 'form']) {
-    const rename = await request.put(path, { headers, data: { title: 'Title to clear' } });
+    const rename = await putWithRevision(request, path, { headers, data: { title: 'Title to clear' } });
     expect(rename.status()).toBe(200);
     if (targetsWeLite) await page.reload();
     await expect(titles).toHaveText(['Title to clear']);
 
-    const clear = await request.put(path, { headers, [format]: { title: '' } });
+    const clear = await putWithRevision(request, path, { headers, [format]: { title: '' } });
     expect(clear.status()).toBe(200);
     expect(await clear.json()).toEqual({ _id: card._id });
     expect(db.findOne('cards', { _id: card._id }).title).toBe('');
@@ -52,7 +54,7 @@ test('REST clears a card title in JSON and form requests and updates the board',
 
   if (targetsWeLite) expect(await page.context().cookies()).toEqual([]);
 
-  const repeatClear = await request.put(path, { headers, data: { title: '' } });
+  const repeatClear = await putWithRevision(request, path, { headers, data: { title: '' } });
   expect(repeatClear.status()).toBe(200);
   expect(db.findOne('cards', { _id: card._id }).title).toBe('');
 });
@@ -67,7 +69,7 @@ test('REST returns 404 without changing the title of an archived card', async ({
   expect(archived).toMatchObject({ archived: true, title: card.title });
 
   for (const title of ['', 'Renamed']) {
-    const response = await request.put(path, { headers, data: { title } });
+    const response = await putWithRevision(request, path, { headers, data: { title } }, "/api/cards/" + card._id);
     expect(response.status()).toBe(404);
     expect(db.findOne('cards', { _id: card._id })).toMatchObject({ archived: true, title: card.title });
   }
@@ -77,12 +79,12 @@ test('REST refuses an invalid title before saving other fields and preserves an 
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const path = cardPath(card);
   const headers = auth(user);
-  const invalid = await request.put(path, { headers, data: { title: null, description: 'Other edit' } });
+  const invalid = await putWithRevision(request, path, { headers, data: { title: null, description: 'Other edit' } });
   expect(invalid.status()).toBe(400);
   expect(await invalid.json()).toEqual({ error: 'Invalid title' });
   expect(db.findOne('cards', { _id: card._id })).toEqual(card);
 
-  const edit = await request.put(path, { headers, data: { description: 'Other edit' } });
+  const edit = await putWithRevision(request, path, { headers, data: { description: 'Other edit' } });
   expect(edit.status()).toBe(200);
   expect(db.findOne('cards', { _id: card._id })).toMatchObject({
     title: card.title,

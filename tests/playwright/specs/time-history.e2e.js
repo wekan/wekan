@@ -1,6 +1,7 @@
 'use strict';
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const { putWithRevision } = require('../helpers/restRevision');
 const BoardPage = require('../pages/BoardPage');
 const CardPage = require('../pages/CardPage');
 
@@ -36,14 +37,14 @@ test(`REST time corrections, move reasons, retained activity and report authors 
   const headers = { Authorization: `Bearer ${user.token}` };
   const endpoint = `/api/boards/${board.boardId}/lists/${source.listId}/cards/${source._id}`;
   for (const spentTime of [4, 2, 0]) {
-    const response = await page.request.put(endpoint, { headers, data: { spentTime } });
+    const response = await putWithRevision(page.request, endpoint, { headers, data: { spentTime } });
     expect(response.status()).toBe(200);
   }
   expect(db.getCard(source._id).spentTime).toBe(0);
   const changes = db.find('changeHistory', { entityId: source._id, 'newContent.field': 'spentTime' });
   expect(changes).toHaveLength(3);
   expect(changes.every(row => row.userId === user.id)).toBe(true);
-  const invalid = await page.request.put(endpoint, { headers, data: { spentTime: -1 } });
+  const invalid = await putWithRevision(page.request, endpoint, { headers, data: { spentTime: -1 } });
   expect(invalid.status()).toBe(400);
   await page.locator('.js-toggle-board-view').first().click();
   await page.locator('.js-open-time-view').click();
@@ -58,7 +59,7 @@ test(`REST time corrections, move reasons, retained activity and report authors 
     expect(response.status()).toBe(200);
     expect((await response.body()).length).toBeGreaterThan(500);
   }
-  const moved = await page.request.put(endpoint, { headers, data: { listId: board.listIds[1], moveReason: 'Awaiting delivery' } });
+  const moved = await putWithRevision(page.request, endpoint, { headers, data: { listId: board.listIds[1], moveReason: 'Awaiting delivery' } });
   expect(moved.status()).toBe(200);
   const move = db.findOne('changeHistory', { entityId: source._id, group: 'position' });
   expect(move.newContent.lastMoveReason).toBe('Awaiting delivery');

@@ -1,5 +1,7 @@
 'use strict';
 
+const { putWithRevision } = require('../helpers/restRevision');
+
 /**
  * Spec 40 — REST API: move a card to another list (#6423 regression)
  *
@@ -32,7 +34,7 @@ test.describe('REST API: move card to another list (#6423)', () => {
     const destList = board.listIds[1];
     const cardId = db.find('cards', { boardId: board.boardId, listId: srcList, archived: false })[0]._id;
 
-    const res = await request.put(
+    const res = await putWithRevision(request,
       `/api/boards/${board.boardId}/lists/${srcList}/cards/${cardId}`,
       { headers: authHeaders(user.token, true), data: { listId: destList } },
     );
@@ -59,7 +61,7 @@ test.describe('REST API: move card to another list (#6423)', () => {
     const cardId = db.find('cards', { boardId: board.boardId, listId: a, archived: false })[0]._id;
 
     for (const target of [b, a, b]) {
-      const res = await request.put(
+      const res = await putWithRevision(request,
         `/api/boards/${board.boardId}/lists/${cardCurrentList(cardId)}/cards/${cardId}`,
         { headers: authHeaders(user.token, true), data: { listId: target }, timeout: 30_000 },
       );
@@ -77,7 +79,7 @@ test.describe('REST API: move card to another list (#6423)', () => {
     const destList = board.listIds[1];
     const cardId = db.find('cards', { boardId: board.boardId, listId: srcList, archived: false })[0]._id;
 
-    const res = await request.put(
+    const res = await putWithRevision(request,
       `/api/boards/${board.boardId}/lists/${srcList}/cards/${cardId}`,
       { headers: authHeaders(user2.token, true), data: { listId: destList } },
     );

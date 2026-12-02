@@ -1,3 +1,4 @@
+import { sendRevision, checkRevision, writeRevision } from '/server/lib/restRevision';
 import { restAssigneeEffort, restCardWithAssigneeEffort } from '/server/lib/assigneeEffort';
 import { parseModifiedSince, removedBoardCardIds } from '/server/lib/restBoardCardChanges';
 import { restCardRelatedCounts } from '/server/lib/restCardRelatedCounts';
@@ -1584,16 +1585,13 @@ WebApp.handlers.get('/api/boards/:boardId/cards', async function(req, res) {
 // (e.g. to read its listId) and then de-archive it via PUT archive=false.
 WebApp.handlers.get('/api/cards/:cardId', async function(req, res) {
   const paramCardId = req.params.cardId;
-  const card = await ReactiveCache.getCard({ _id: paramCardId, deletedAt: null });
+  const card = await Cards.findOneAsync({ _id: paramCardId, deletedAt: null }, { transform: null });
   if (!card) {
     sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
     return;
   }
   await Authentication.checkBoardAccess(req.userId, card.boardId);
-  sendJsonResult(res, {
-    code: 200,
-    data: await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)),
-  });
+  sendRevision(res, card, await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)));
 });
 
 WebApp.handlers.get(
@@ -1606,21 +1604,18 @@ WebApp.handlers.get(
     // No active card of this board and list with that id: 404, as the global
     // GET answers. It used to answer 200 with an empty body (#6862). The board
     // check stays first, so a stranger learns nothing about which ids exist.
-    const card = await ReactiveCache.getCard({
+    const card = await Cards.findOneAsync({
       _id: paramCardId,
       listId: paramListId,
       boardId: paramBoardId,
       archived: false,
       deletedAt: null,
-    });
+    }, { transform: null });
     if (!card) {
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
       return;
     }
-    sendJsonResult(res, {
-      code: 200,
-      data: await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)),
-    });
+    sendRevision(res, card, await restCardWithAssigneeEffort(await cardWithChecklists(card, ReactiveCache)));
   },
 );
 
@@ -1940,20 +1935,23 @@ WebApp.handlers.put(
     const moveParams = normalizeMoveParams(req.body);
     const moveReason = typeof req.body.moveReason === 'string' ? req.body.moveReason.trim().slice(0, 1000) : '';
     const { newBoardId, newSwimlaneId, newListId } = moveParams;
-    let updated = false;
+    const scope = { _id: paramCardId, boardId: paramBoardId, listId: paramListId, deletedAt: null };
+    const changes = {};
+    const clear = {};
     await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), paramListId); // #4527
     // #4527: a move INTO a list that refuses this role is refused too.
     if (typeof newListId === 'string' && newListId && newListId !== paramListId) {
       await assertListNotRefused(req.userId, await ReactiveCache.getBoard(newBoardId || paramBoardId), newListId, 'moveCard');
     }
-    const beforeEdit = await Cards.findOneAsync({ _id: paramCardId, boardId: paramBoardId, listId: paramListId });
+    const beforeEdit = await Cards.findOneAsync(scope, { transform: null });
     // A card that is not on this board and list is not edited here: the move
     // branches below would otherwise act on the card id alone, on any board.
     if (!beforeEdit) {
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
       return;
     }
+    if (!checkRevision(req, res, beforeEdit)) return;
     // Validate supplied scalars before the first write, including empty strings.
     const scalars = parseCardScalarFields(req.body);
     if (scalars.error) {
@@ -1966,22 +1964,10 @@ WebApp.handlers.put(
       if (process.env.DEBUG === 'true' && newTitle !== req.body.title) {
         console.warn('Sanitized card title input:', req.body.title, '->', newTitle);
       }
-      const matchedCount = await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { title: newTitle } },
-        // Always: '' is a value here, and a title of only spaces is trimmed to
-        // '' by the default clean, which would then remove it and leave an
-        // empty modifier (a 500).
-        { removeEmptyStrings: false },
-      );
-      updated = matchedCount > 0;
+      if (beforeEdit.archived === false) changes.title = newTitle;
     }
     if ('sort' in scalars.set) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { sort: scalars.set.sort } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.sort = scalars.set.sort;
     }
     if (req.body.parentId) {
       // GHSA-jvv9-498p-hxrg: a parent card may live on another board, and write
@@ -1996,27 +1982,13 @@ WebApp.handlers.put(
       }
       // #3626: over REST, parentId makes that card the ONE parent, as it did
       // before cards could have several - parentIds follows it.
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: parentFields([req.body.parentId]) },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) Object.assign(changes, parentFields([req.body.parentId]));
     }
     if ('description' in scalars.set) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { description: scalars.set.description } },
-        // #6877: '' clears the description; the default clean would remove it.
-        { removeEmptyStrings: false },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.description = scalars.set.description;
     }
     if (req.body.color) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { color: req.body.color } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.color = req.body.color;
     }
     if (req.body.vote) {
       const newVote = req.body.vote;
@@ -2026,11 +1998,7 @@ WebApp.handlers.put(
       if (!Object.prototype.hasOwnProperty.call(newVote, 'allowNonBoardMembers')) {
         newVote.allowNonBoardMembers = false;
       }
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { vote: newVote } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.vote = newVote;
     }
     if (req.body.poker) {
       const newPoker = req.body.poker;
@@ -2047,36 +2015,20 @@ WebApp.handlers.put(
       if (!Object.prototype.hasOwnProperty.call(newPoker, 'allowNonBoardMembers')) {
         newPoker.allowNonBoardMembers = false;
       }
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { poker: newPoker } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.poker = newPoker;
     }
     if (req.body.labelIds) {
       let newlabelIds = req.body.labelIds;
       if (typeof newlabelIds === 'string') {
         newlabelIds = newlabelIds === '' ? null : [newlabelIds];
       }
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { labelIds: newlabelIds } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.labelIds = newlabelIds;
     }
     if (req.body.requestedBy) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { requestedBy: req.body.requestedBy } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.requestedBy = req.body.requestedBy;
     }
     if (req.body.assignedBy) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { assignedBy: req.body.assignedBy } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.assignedBy = req.body.assignedBy;
     }
     // Issue #5846: add/remove card dates. Previously each date was only written
     // when the body value was truthy (if (req.body.receivedAt)), so an empty
@@ -2092,21 +2044,13 @@ WebApp.handlers.put(
         // string is stripped by schema cleaning and the date reverts. Parse a
         // non-clear value into a real Date so it persists. An unparseable value
         // is skipped rather than written (which would have silently dropped it).
-        let modifier;
-        if (isClear) {
-          modifier = { $unset: { [dateField]: '' } };
-        } else {
-          const parsed = parseCardDate(value);
-          if (!parsed) {
-            continue;
+        if (beforeEdit.archived === false) {
+          if (isClear) clear[dateField] = '';
+          else {
+            const parsed = parseCardDate(value);
+            if (parsed) changes[dateField] = parsed;
           }
-          modifier = { $set: { [dateField]: parsed } };
         }
-        await Cards.direct.updateAsync(
-          { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-          modifier,
-        );
-        updated = true;
       }
     }
     if (req.body.spentTime !== undefined) {
@@ -2115,29 +2059,13 @@ WebApp.handlers.put(
         sendJsonResult(res, { code: 400, data: { error: 'Invalid spentTime' } });
         return;
       }
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { spentTime: hours } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.spentTime = hours;
     }
     if ('isOverTime' in scalars.set) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        // Keep the REST parameter spelling; the schema and UI use isOvertime.
-        { $set: { isOvertime: scalars.set.isOverTime } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.isOvertime = scalars.set.isOverTime;
     }
     if (req.body.customFields) {
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { customFields: req.body.customFields } },
-      );
-      updated = true;
-      // #5681: `.direct` skips the hook that carries linked custom fields.
-      const { propagateLinkedCustomFields } = require('/server/models/customFieldLinks');
-      await propagateLinkedCustomFields(await Cards.findOneAsync(paramCardId), beforeEdit.customFields);
+      if (beforeEdit.archived === false) changes.customFields = req.body.customFields;
     }
     // #3697: accept any "clear" payload (null / "" / [] / a single id) and always
     // store a String[] — never null — so removing the last member/assignee over
@@ -2150,11 +2078,7 @@ WebApp.handlers.put(
         putBoard,
         coerceRestArrayParam(req.body.members),
       );
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { members: newmembers } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.members = newmembers;
     }
     if (req.body.assignees !== undefined) {
       // GHSA-whxm-pxgj-7wqv: same rule for assignees.
@@ -2163,11 +2087,7 @@ WebApp.handlers.put(
         putAssignBoard,
         coerceRestArrayParam(req.body.assignees),
       );
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { assignees: newassignees } },
-      );
-      updated = true;
+      if (beforeEdit.archived === false) changes.assignees = newassignees;
     }
     // #6572: a body that names a swimlane or list belonging to ANOTHER board is
     // refused, and a cross-board move is only ever done by the isBoardMove
@@ -2203,14 +2123,7 @@ WebApp.handlers.put(
         });
         return;
       }
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { swimlaneId: moveParams.swimlaneId } },
-      );
-      updated = true;
-      // The attachments' swimlane meta, as the hook skipped by `.direct` would (#6793).
-      await syncCardChildrenBoard(paramCardId,
-        { boardId: paramBoardId, swimlaneId: moveParams.swimlaneId }, beforeEdit);
+      if (beforeEdit.archived === false) changes.swimlaneId = moveParams.swimlaneId;
     }
     if (moveParams.listId && !moveParams.isBoardMove) {
       const sameBoardList = await ReactiveCache.getList({
@@ -2238,19 +2151,7 @@ WebApp.handlers.put(
         { sort: ['sort'] },
       );
       const topSort = computeTopSort((destSiblings || []).map(c => c.sort));
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { listId: destListId, sort: topSort, lastMoveReason: moveReason } },
-      );
-      updated = true;
-      // The attachments' list meta, as the hook skipped by `.direct` would (#6793).
-      await syncCardChildrenBoard(paramCardId, { boardId: paramBoardId, listId: destListId }, beforeEdit);
-
-      const card = await ReactiveCache.getCard(paramCardId);
-      // cardMove() does fieldNames.includes(...), so this MUST be an array of
-      // changed field names — not an object. Passing { fieldName: 'listId' }
-      // threw "fieldNames.includes is not a function" (HTTP 500). See #6423.
-      await cardMove(req.userId, card, ['listId'], paramListId);
+      if (beforeEdit.archived === false) Object.assign(changes, { listId: destListId, sort: topSort, lastMoveReason: moveReason });
     }
     if (moveParams.isBoardMove) {
       await Authentication.checkBoardWriteAccess(req.userId, newBoardId);
@@ -2286,61 +2187,26 @@ WebApp.handlers.put(
         { sort: ['sort'] },
       );
       const topSort = computeTopSort((destSiblings || []).map(c => c.sort));
-      const movedCount = await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-        { $set: { boardId: newBoardId, swimlaneId: newSwimlaneId, listId: newListId, sort: topSort, lastMoveReason: moveReason } },
-      );
-      // RaceBleed (GHSA-3vjg-3p4q-8fwh): a card deleted (or moved) by another
-      // request since it was looked up is no longer where this selector says,
-      // so the move matched nothing. That is a 404, not a 500 from cardMove
-      // dereferencing a card that is gone - and nothing below may run for it.
-      if (!movedCount) {
-        sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
-        return;
+      if (beforeEdit.archived === false) {
+        Object.assign(changes, { boardId: newBoardId, swimlaneId: newSwimlaneId, listId: newListId, sort: topSort, lastMoveReason: moveReason });
       }
-      updated = true;
-
-      const card = await ReactiveCache.getCard(paramCardId);
-      // #6793: `.direct` skips the Cards.after.update hook that re-homes the
-      // card's comments, reactions, text notes, checklists, items and
-      // attachments, so a card moved by REST arrived on the new board without
-      // them. Do here what the hook does on every other path - from the card as
-      // it now is, so a write that matched nothing moves nothing.
-      await syncCardChildrenBoard(paramCardId, (await Cards.findOneAsync(paramCardId)) || {}, beforeEdit);
-      await cardMove(req.userId, card, ['boardId', 'swimlaneId', 'listId'], paramListId, beforeEdit?.swimlaneId, paramBoardId);
     }
-    // Issue #5546: archive / de-archive a card. The selector intentionally does
-    // NOT pin listId: a caller who only wants to set archived=false cannot
-    // reliably supply the archived card's listId (the list-scoped GET hides
-    // archived cards), so matching on board + card id is enough. `archived:
-    // !archive` still guards against a redundant no-op write.
+    // The global card read supplies a revision even for archived cards.
     if ('archive' in req.body) {
       const archive = String(req.body.archive).toLowerCase() === 'true';
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, boardId: paramBoardId, archived: !archive },
-        { $set: { archived: archive } },
-      );
-      updated = true;
+      changes.archived = archive;
     }
     // Trello-style "complete" checkbox (independent of the due date).
     if ('dueComplete' in req.body) {
       const dueComplete = String(req.body.dueComplete).toLowerCase() === 'true';
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId },
-        { $set: { dueComplete } },
-      );
-      updated = true;
+      changes.dueComplete = dueComplete;
     }
     // Stickers: an array of { icon, highlight } (JSON, or a JSON string when
     // sent form-encoded).
     if (req.body.stickers) {
       let stickers = req.body.stickers;
       if (typeof stickers === 'string') stickers = JSON.parse(stickers);
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId },
-        { $set: { stickers } },
-      );
-      updated = true;
+      changes.stickers = stickers;
     }
     // Locations: an array of { name, address, latitude, longitude } (JSON, or a
     // JSON string when sent form-encoded).
@@ -2361,26 +2227,33 @@ WebApp.handlers.put(
           out.longitude = Number(loc.longitude);
         return out;
       });
-      await Cards.direct.updateAsync(
-        { _id: paramCardId, listId: paramListId, boardId: paramBoardId },
-        { $set: { locations } },
-      );
-      updated = true;
+      changes.locations = locations;
     }
 
-    if (!updated) {
+    if (!Object.keys(changes).length && !Object.keys(clear).length) {
       sendJsonResult(res, { code: 404, data: { message: 'Error' } });
       return;
     }
 
-    // These legacy REST writes use .direct and bypass collection hooks.
-    // Record their authenticated before/after diff in the same History store.
-    if (beforeEdit) {
-      const afterEdit = await Cards.findOneAsync(paramCardId);
-      if (afterEdit) {
-        const { recordUpdate } = require('/server/models/changeHistoryHooks');
-        await recordUpdate('card', req.userId, afterEdit, [...new Set([...Object.keys(beforeEdit), ...Object.keys(afterEdit)])], beforeEdit);
+    const modifier = {
+      ...(Object.keys(changes).length ? { $set: changes } : {}),
+      ...(Object.keys(clear).length ? { $unset: clear } : {}),
+    };
+    if (!await writeRevision(res, Cards, scope, beforeEdit, modifier, { removeEmptyStrings: false })) return;
+
+    const afterEdit = await Cards.findOneAsync(paramCardId);
+    if (afterEdit) {
+      const moved = ['boardId', 'swimlaneId', 'listId'].filter(field => beforeEdit[field] !== afterEdit[field]);
+      if (moved.length) {
+        await syncCardChildrenBoard(paramCardId, afterEdit, beforeEdit);
+        await cardMove(req.userId, afterEdit, moved, paramListId, beforeEdit.swimlaneId, paramBoardId);
       }
+      if (Object.hasOwn(changes, 'customFields')) {
+        const { propagateLinkedCustomFields } = require('/server/models/customFieldLinks');
+        await propagateLinkedCustomFields(afterEdit, beforeEdit.customFields);
+      }
+      const { recordUpdate } = require('/server/models/changeHistoryHooks');
+      await recordUpdate('card', req.userId, afterEdit, [...Object.keys(changes), ...Object.keys(clear)], beforeEdit);
     }
 
     sendJsonResult(res, { code: 200, data: { _id: paramCardId } });
@@ -2697,16 +2570,13 @@ WebApp.handlers.post(
     const paramCustomFieldValue = req.body.value;
     await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
     await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), paramListId); // #4527
-    const card = await ReactiveCache.getCard({
-      _id: paramCardId,
-      listId: paramListId,
-      boardId: paramBoardId,
-      archived: false,
-    });
+    const scope = { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false, deletedAt: null };
+    const card = await Cards.findOneAsync(scope, { transform: null });
     if (!card) {
       sendJsonResult(res, { code: 404, data: { error: 'Card not found' } });
       return;
     }
+    if (!checkRevision(req, res, card)) return;
     const customFields = card.customFields || [];
     if (!customFields.some(field => field._id === paramCustomFieldId)) {
       sendJsonResult(res, { code: 409, data: { error: 'Custom field is not attached to this card' } });
@@ -2715,10 +2585,7 @@ WebApp.handlers.post(
     const updatedCustomFields = customFields.map(cf =>
       cf._id === paramCustomFieldId ? { _id: cf._id, value: paramCustomFieldValue } : cf,
     );
-    await Cards.direct.updateAsync(
-      { _id: paramCardId, listId: paramListId, boardId: paramBoardId, archived: false },
-      { $set: { customFields: updatedCustomFields } },
-    );
+    if (!await writeRevision(res, Cards, scope, card, { $set: { customFields: updatedCustomFields } })) return;
     // #5681: `.direct` skips the hook that carries linked custom fields.
     const { propagateLinkedCustomFields } = require('/server/models/customFieldLinks');
     await propagateLinkedCustomFields(await Cards.findOneAsync(paramCardId), card.customFields);

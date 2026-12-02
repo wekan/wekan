@@ -1,4 +1,6 @@
 'use strict';
+
+const { putWithRevision } = require('../helpers/restRevision');
 // #4294 / #3195 (maintainer decision 2026-09-29): a trigger value may use the
 // action variables. "When a card is moved to the list named in its
 // {customField:Target}" fires only for the card whose field names that list.
@@ -8,7 +10,7 @@ const db = require('../helpers/db');
 const call = (page, method, ...args) => page.evaluate(({ method, args }) => Meteor.callAsync(method, ...args), { method, args });
 
 async function move(request, user, board, card, listId) {
-  const res = await request.put(`/api/boards/${board.boardId}/lists/${card.listId}/cards/${card._id}`, {
+  const res = await putWithRevision(request, `/api/boards/${board.boardId}/lists/${card.listId}/cards/${card._id}`, {
     headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
     data: { listId, swimlaneId: board.swimlaneId },
   });
