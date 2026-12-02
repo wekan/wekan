@@ -214,6 +214,14 @@ source value for conflict detection.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/79d170689326688128fc6294d2b40334454a1936">Allow up to six MiB of Markdown per Notion List Sync page</a>. Thanks to xet7.</summary>
+
+Notion List Sync can assemble up to 6 MiB of Markdown per page across
+runs, with room in the card document for the conflict-detection baseline.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
