@@ -432,9 +432,10 @@ test('Redmine imports a selected project and syncs the same source into a list',
   let importedBoardId;
   try {
     expect(await call('apiImportList', 'redmineapi', { url, token })).toEqual([{ id: '4', name: project.name }]);
-    expect(await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments'], 'me'))
-      .toEqual([{ id: '4', ok: true }]);
-    importedBoardId = db.findOne('boards', { title: project.name })._id;
+    const imported = await call('apiImportProjects', 'redmineapi', { url, token }, ['4'], ['description', 'dependencies', 'comments', 'attachments'], 'me');
+    expect(imported).toEqual([{ id: '4', ok: true, boardId: expect.any(String) }]);
+    importedBoardId = imported[0].boardId;
+    expect(db.findOne('boards', { _id: importedBoardId })?.title).toBe(project.name);
     const pump = db.findOne('cards', { boardId: importedBoardId, title: subject });
     const valve = db.findOne('cards', { boardId: importedBoardId, title: 'Open valve' });
     expect(pump.cardDependencies.map(({ cardId, type }) => [cardId, type])).toEqual([[valve._id, 'blocks']]);
