@@ -1138,10 +1138,7 @@ Template.importMapMembersAddPopup.events({
       }
     }
   },
-  'keyup .js-search-member-input'(event, tpl) {
-    if (event.keyCode === 13) {
-      return; // handled on keydown
-    }
+  'input .js-search-member-input'(event, tpl) {
     const query = event.target.value.trim();
 
     if (tpl.searchTimeout) {
