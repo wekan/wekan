@@ -49,7 +49,6 @@ async function writeImportedAttachment(stream, { fileName, type, meta, userId, d
       fileName: fileName || 'attachment',
       type: type || 'application/octet-stream',
       userId,
-      size: Number.isFinite(declaredSize) ? declaredSize : undefined,
       meta,
     }, fileStoreStrategyFactory);
   } catch (error) {

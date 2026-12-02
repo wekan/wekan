@@ -436,6 +436,7 @@ test('Trello ZIP imports comment, checklist and exact attachment bytes; JSON rou
     expect(db.find('card_comments', { boardId: board._id }).map(c => c.text)).toContain(expected.comment);
     const attachments = db.find('attachments', { 'meta.boardId': board._id });
     expect(attachments).toHaveLength(1);
+    expect(attachments[0].size).toBe(bytes.length);
     await openBoard(page, board._id, board.slug);
     const file = await page.request.get(`/api/attachment/download/${attachments[0]._id}?raw=1`, {
       headers: { Authorization: `Bearer ${user.token}` },

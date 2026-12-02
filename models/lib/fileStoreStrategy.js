@@ -1141,7 +1141,7 @@ export const moveToStorage = async function(fileObj, storageDestination, fileSto
 // Meteor-Files call that takes a path rather than a Buffer - `write()` takes a
 // Buffer, which is the thing to avoid here.
 export const addAttachmentFromStream = function(
-  readStream, { fileName, type, meta, userId, size }, factory,
+  readStream, { fileName, type, meta, userId }, factory,
 ) {
   return new Promise((resolve, reject) => {
     const collection = (factory && factory.collection) || Attachments;
@@ -1172,7 +1172,8 @@ export const addAttachmentFromStream = function(
           type: type || 'application/octet-stream',
           meta,
           userId,
-          size,
+          // The completed stream determines the stored length.
+          size: writeStream.bytesWritten,
           fileId: new ObjectId().toString(),
         },
         true,

@@ -64,6 +64,7 @@ async function main() {
     // called, so every streamed import attachment waited forever.
     const fss = read('models/lib/fileStoreStrategy.js');
     const add = fss.slice(fss.indexOf('export const addAttachmentFromStream'), fss.indexOf('export const copyFile'));
+    assert.match(add, /size: writeStream\.bytesWritten/, 'the stored size comes from the completed stream');
     assert.match(add, /Promise\.resolve\(collection\.addFile\(/);
     assert.match(add, /\)\)\.then\(resolve, fail\);/);
     // Negative: no call anywhere hands addFile a function.

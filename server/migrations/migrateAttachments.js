@@ -67,7 +67,6 @@ if (Meteor.isServer) {
           type: oldAttachment.type,
           meta: oldAttachment.meta,
           userId: oldAttachment.userId || this.userId,
-          size: oldAttachment.size,
         });
 
         if (uploader) {
