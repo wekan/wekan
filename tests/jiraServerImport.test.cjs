@@ -331,6 +331,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     { type: 'text', text: String.raw`folder\|label` },
   ];
   assert.match(jiraTextToMarkdown(pathTable, adfPlainText), /\| folder\\\\\\\|label \|/);
+  const multilineTable = structuredClone(cloudTable);
+  multilineTable.content[0].content[1].content[0].content[0].content = [
+    { type: 'text', text: 'Build' },
+    { type: 'hardBreak' },
+    { type: 'text', text: 'Verify' },
+  ];
+  const multilineMarkdown = jiraTextToMarkdown(multilineTable, adfPlainText);
+  assert.match(multilineMarkdown, /Build<br>Verify/);
+  assert.deepEqual(jiraCloudDescription(multilineMarkdown, multilineTable), multilineTable);
   const wikiTable = '||Item||State||\n|*Build*|[Guide|https://example.org/guide]|\n|Review| |';
   assert.equal(jiraDataCenterDescription(descriptionTable, wikiTable, jiraWikiToMarkdown), wikiTable);
   assertEquivalentDescription(descriptionTable, jiraWikiToMarkdown(wikiTable));

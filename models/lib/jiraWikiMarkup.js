@@ -268,7 +268,8 @@ function adfTableToMarkdown(node, readText) {
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
   const rendered = rows.map(row => row.content.map(cell =>
-    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/[ \t]*\n+/g, ' ')));
+    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|')
+      .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
