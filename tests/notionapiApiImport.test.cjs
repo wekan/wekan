@@ -589,3 +589,33 @@ test('Notion Sync reads only selected nonnegative spent hours from numbers and f
   for (const number of [null, -1, Infinity]) assert.equal(await load('number', { number }), undefined);
   assert.equal(await load('number', { number: 2 }, ['title']), undefined);
 });
+
+test('Notion Sync maps numeric story points to a board-visible field and clears explicit empty estimates', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
+  const { syncEstimateMapping, addSyncEstimates, estimateChanges } = require('../models/lib/listSyncEstimate.js');
+  const settings = { type: 'notionapi', fields: ['estimate'], estimateCustomFieldId: 'points' };
+  const definition = { type: 'number', _id: 'points' };
+  const mapping = syncEstimateMapping(settings, definition);
+  assert.throws(() => syncEstimateMapping(settings, { ...definition, adminOnly: true }), /board-visible/);
+  const local = { customFields: [{ _id: 'points', value: 8 }, { _id: 'other', value: 7 }] };
+  for (const [type, property, expected] of [
+    ['number', { number: 2.5 }, 2.5],
+    ['formula', { formula: { type: 'number', number: 0 } }, 0],
+    ['formula', { formula: { type: 'number', number: null } }, null],
+    ['formula', { formula: { type: 'unsupported' } }, undefined],
+    ['number', { number: -1 }, undefined],
+  ]) {
+    const name = 'Story points';
+    const schema = { ...source, properties: { ...source.properties, [name]: { type } } };
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return schema;
+      assert.ok(new URL(url).searchParams.getAll('filter_properties').includes(name));
+      return { results: [{ ...card, properties: { ...card.properties, [name]: property } }], has_more: false };
+    }, settings.fields);
+    const [task] = addSyncEstimates(parseNotionApi(raw).tasks, raw, mapping);
+    assert.equal(task.estimate, expected);
+    if (expected !== undefined) assert.deepEqual(estimateChanges({ estimate: task.estimate }, local, mapping).customFields,
+      [...(expected === null ? [] : [{ _id: 'points', value: expected }]), { _id: 'other', value: 7 }]);
+  }
+});

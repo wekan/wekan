@@ -141,7 +141,7 @@ function listSyncFields(type) {
     ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), ...Object.keys(OPENPROJECT_TEXT_FIELDS), 'openProjectMilestone', 'estimate'];
   return [
     'title', 'description',
-    ...(type === 'gitlab' ? ['estimate'] : []),
+    ...(['gitlab', 'notionapi'].includes(type) ? ['estimate'] : []),
     ...planning,
     ...(DEPENDENCY_SYNC_SOURCES.includes(type) ? ['dependencies'] : []),
     ...(SUBTASK_SYNC_SOURCES.includes(type) ? ['subtasks'] : []),

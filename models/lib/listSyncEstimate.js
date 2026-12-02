@@ -22,6 +22,13 @@ function syncEstimateMapping(source, definition) {
     return { estimateFieldId: source.estimateSourceField, estimateUnit: unit, localFieldId: definition._id,
       provider: 'gitlab', identity: JSON.stringify([definition._id, `gitlab:${source.estimateSourceField}`, unit]) };
   }
+  if (source.type === 'notionapi') {
+    if (!definition || definition.type !== 'number' || definition.adminOnly || definition._id !== source.estimateCustomFieldId) {
+      invalid('Select a board-visible numeric field for Notion story points.');
+    }
+    return { estimateFieldId: 'estimate', estimateUnit: 'points', localFieldId: definition._id,
+      provider: 'notionapi', identity: JSON.stringify([definition._id, 'notionapi:storyPoints', 'points']) };
+  }
   if (source.type === 'openproject') {
     if (!definition || definition.type !== 'number' || definition.adminOnly || definition._id !== source.estimateCustomFieldId) {
       invalid('Select a board-visible numeric field for OpenProject story points.');
@@ -55,6 +62,8 @@ function addSyncEstimates(tasks, raw, mapping) {
   let values;
   if (mapping.provider === 'openproject') {
     values = new Map((raw._embedded?.elements || []).map(item => [String(item.id), item.storyPoints]));
+  } else if (mapping.provider === 'notionapi') {
+    values = new Map((raw.pages || []).map(page => [page.id, page.estimate]));
   } else if (mapping.provider === 'gitlab') {
     values = new Map(issues.map(issue => [String(issue.iid ?? issue.id), gitlabEstimate(issue, mapping.estimateFieldId)]));
   } else {
@@ -67,7 +76,7 @@ function addSyncEstimates(tasks, raw, mapping) {
       invalid('Invalid OpenProject storyPoints: expected a nonnegative integer or null.');
     }
     if (estimate !== null && (typeof estimate !== 'number' || !Number.isFinite(estimate) || estimate < 0 || estimate > 1e12)) {
-      invalid(`Invalid ${({ gitlab: 'GitLab', openproject: 'OpenProject' })[mapping.provider] || 'Jira'} estimate: expected a nonnegative number or null.`);
+      invalid(`Invalid ${({ gitlab: 'GitLab', openproject: 'OpenProject', notionapi: 'Notion' })[mapping.provider] || 'Jira'} estimate: expected a nonnegative number or null.`);
     }
     return { ...task, estimate };
   });

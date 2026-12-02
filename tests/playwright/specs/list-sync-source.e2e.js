@@ -3458,6 +3458,8 @@ test('List Sync provider capabilities control project lookup and write-back choi
   const url = page.locator('.js-list-sync-url');
 
   await provider.selectOption('notionapi');
+  await page.locator('.js-toggle-sync-field[data-field="estimate"]').click();
+  await expect(page.locator('.js-list-sync-estimate-field')).toBeVisible();
   const notionSpent = page.locator('.js-toggle-sync-field[data-field="spentTime"]');
   await expect(notionSpent).toBeVisible();
   await notionSpent.click();

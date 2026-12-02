@@ -549,7 +549,7 @@ template(name="listSyncPopup")
             each syncEstimateFields
               option(value=_id selected=selected) {{name}}
           p.quiet {{_ 'sync-estimate-field-gitlab-hint'}}
-        else if syncEstimateOpenProject
+        else if syncEstimateBoardNumber
           label {{_ 'sync-estimate-field-gitlab'}}
           select.js-list-sync-estimate-field
             option(value="") {{_ 'sync-estimate-field-gitlab'}}

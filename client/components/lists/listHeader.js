@@ -1088,10 +1088,10 @@ Template.listSyncPopup.helpers({
     ];
   },
   syncEstimateEnabled() {
-    return ['jira', 'gitlab', 'openproject'].includes(Template.instance().selectedSyncType.get()) &&
+    return ['jira', 'gitlab', 'openproject', 'notionapi'].includes(Template.instance().selectedSyncType.get()) &&
       Template.instance().selectedSyncFields.get().includes('estimate');
   },
-  syncEstimateOpenProject() { return Template.instance().selectedSyncType.get() === 'openproject'; },
+  syncEstimateBoardNumber() { return ['openproject', 'notionapi'].includes(Template.instance().selectedSyncType.get()); },
   syncEstimateGitlab() { return Template.instance().selectedSyncType.get() === 'gitlab'; },
   syncEstimateSources() {
     const selected = Template.instance().selectedEstimateSource.get();
@@ -1104,7 +1104,7 @@ Template.listSyncPopup.helpers({
     const type = Template.instance().selectedSyncType.get();
     const fields = ReactiveCache.getCustomFields({ boardIds: Template.currentData().boardId, type: 'number' });
     // GitLab writes into any numeric field the administrator picks.
-    if (type === 'openproject') return fields.filter(field => !field.adminOnly)
+    if (['openproject', 'notionapi'].includes(type)) return fields.filter(field => !field.adminOnly)
       .map(field => ({ _id: field._id, selected: field._id === selected, name: field.name }));
     if (type === 'gitlab') return fields.map(field => ({ _id: field._id, selected: field._id === selected, name: field.name }));
     return fields
@@ -1394,7 +1394,7 @@ Template.listSyncPopup.events({
         ? { openProjectTimeActivityId: tpl.find('.js-openproject-time-activity-id')?.value || '' } : {}),
       enabled: tpl.selectedSyncEnabled.get(),
       fields: tpl.selectedSyncFields.get(),
-      ...(['jira', 'gitlab', 'openproject'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')
+      ...(['jira', 'gitlab', 'openproject', 'notionapi'].includes(type) && tpl.selectedSyncFields.get().includes('estimate')
         ? { estimateCustomFieldId: tpl.selectedEstimateField.get(),
           ...(type === 'gitlab' ? { estimateSourceField: tpl.selectedEstimateSource.get() } : {}) } : {}),
       ...tpl.selectedSyncOperations.get(),
