@@ -808,6 +808,15 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/809294f7c36e55eb0ac3caa21232b8144b3b6ded">Preserve single OpenProject categories through JSON</a>. Thanks to xet7.</summary>
+
+Import a single category using the same card label as List Sync.
+Export a single category in both link formats. Multiple categories use
+the collection link.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/9832f833ba0c1c78c526e4cd8064c9bdfa98a7cd">Preserve OpenProject work package status on cards</a>. Thanks to xet7.</summary>
 
 Keep the source status as a text field through import, List Sync
