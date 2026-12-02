@@ -188,7 +188,7 @@ export function importedChecklists(checklists, members = {}) {
 // `boardMemberIds` are the new board's members. A source watcher becomes a
 // card watcher only when mapped to one of them: watching grants no access,
 // but a watcher outside a private board must not receive its notifications.
-export function planImportedTask(task, { members = {}, allowedColors = [], boardMemberIds = [], now } = {}) {
+export function planImportedTask(task, { members = {}, allowedColors = [], boardMemberIds = [], source, now } = {}) {
   const card = {
     title: text(task.title) || 'Imported task',
     description: text(task.description),
@@ -236,6 +236,10 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
     .filter(key => (typeof key === 'string' && key) || (typeof key === 'number' && Number.isFinite(key)))
     .map(key => members[key])
     .filter(Boolean))];
+  if (source === 'openproject' && task.owner_username) {
+    const assigneeId = members[task.owner_username];
+    if (boardMemberIds.includes(assigneeId)) card.assignees = [assigneeId];
+  }
   const watcherKeys = (Array.isArray(task.watchers) ? task.watchers : [])
     .filter(key => (typeof key === 'string' && key) || (typeof key === 'number' && Number.isFinite(key)));
   const watcherIds = [...new Set(watcherKeys.map(key => members[key]).filter(id => id && boardMemberIds.includes(id)))];

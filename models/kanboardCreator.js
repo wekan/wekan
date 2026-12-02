@@ -239,7 +239,7 @@ export class KanboardCreator {
       const sourceListId = this.source === 'deck' && Number.isSafeInteger(task.column_index)
         ? this.listIdsByColumn[task.column_index] : undefined;
       const swimlaneName = task.swimlane_name || task.swimlane || 'Default';
-      const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS,
+      const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS, source: this.source,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
       const cardToCreate = {
         ...plan.card,

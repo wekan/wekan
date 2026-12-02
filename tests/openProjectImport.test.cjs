@@ -59,8 +59,19 @@ async function main() {
   assert.deepEqual(task.watchers, ['op-assignee']);
   const watched = planImportedTask(task, { members: { 'op-assignee': 'u1' }, boardMemberIds: ['u1'] });
   assert.deepEqual([watched.watcherIds, watched.unwatchedCount], [['u1'], 0]);
+  const assigned = planImportedTask(task, { source: 'openproject',
+    members: { 'op-assignee': 'u1' }, boardMemberIds: ['u1'] });
+  assert.deepEqual(assigned.card.assignees, ['u1']);
+  assert.equal(watched.card.assignees, undefined, 'generic import keeps its membership behavior');
+  assert.equal(planImportedTask(task, { source: 'openproject',
+    members: { 'op-assignee': 'u1' }, boardMemberIds: [] }).card.assignees, undefined);
   const unmapped = planImportedTask(task, { members: {}, boardMemberIds: ['u1'] });
   assert.deepEqual([unmapped.watcherIds, unmapped.unwatchedCount], [[], 1], 'an unmapped watcher is counted');
+
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  const peopleMapping = [{ source: 'op-assignee', userId: 'u1' }];
+  assert.deepEqual(scopedExternalDocument(fixture, { peopleMapping }).cards[0].assignees, ['u1']);
+  assert.equal(scopedExternalDocument(fixture, { peopleMapping, includePeople: false }).cards[0].assignees, undefined);
 
   const plan = planImportedTask(task, { members: {} });
   assert.equal(plan.card.startAt.toISOString(), '2026-09-01T00:00:00.000Z');

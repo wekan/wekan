@@ -350,13 +350,19 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     expect(assignedCard.members).toEqual([user2.id]);
     expect(assignedCard.watchers).toEqual([]);
     expect(time(assignedCard._id)).toContainEqual(expect.objectContaining({ hours: 0.5, userId: user2.id, note: 'Mapped time' }));
-    const opTime = { _embedded: { elements: [{ id: 6, subject: 'OpenProject mapped time', _embedded: {
+    const opTime = { _embedded: { elements: [{ id: 6, subject: 'OpenProject mapped time',
+      _links: { assignee: { title: 'OP logger', href: '/api/v3/users/11' },
+        responsible: { title: 'OP responsible', href: '/api/v3/users/12' } },
+      _embedded: {
       timeEntries: [{ hours: 'PT1H', spentOn: '2028-03-05', _links: { user: { title: 'OP logger' } } }],
     } }] } };
     expect(await page.evaluate(({ scope, opTime, userId }) => Meteor.callAsync('importScoped', scope, opTime,
-      ['people', 'dates'], null, { mapping: [{ source: 'OP logger', userId }] }),
+      ['people', 'dates'], null, { mapping: [{ source: 'OP logger', userId }, { source: 'OP responsible', userId: Meteor.userId() }] }),
     { scope, opTime, userId: user2.id })).toMatchObject({ cards: 1 });
-    expect(time(card('OpenProject mapped time')._id)).toContainEqual(expect.objectContaining({ hours: 1, userId: user2.id }));
+    const opCard = card('OpenProject mapped time');
+    expect(opCard.assignees).toEqual([user2.id]);
+    expect(opCard.members).toEqual(expect.arrayContaining([user2.id, jira.userId]));
+    expect(time(opCard._id)).toContainEqual(expect.objectContaining({ hours: 1, userId: user2.id }));
     const deck = { title: 'Deck board', stacks: [{ title: 'Deck stack', cards: [{
       title: 'Scoped Deck card', description: 'Deck notes', duedate: '2028-03-05T12:00:00Z',
       done: '2028-03-06T12:00:00Z', labels: [{ title: 'Deck label', color: '0082c9' }],

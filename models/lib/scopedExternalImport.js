@@ -277,6 +277,8 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
           ? `#${tag.color}` : tag?.color });
       labelIds.push(labels.get(name)._id);
     }
+    const openProjectAssignee = sourceKey === 'openproject' && task.owner_username
+      ? resolve(task.owner_username) : undefined;
     cards.push({
       _id: cardId, title: task.title, description: task.description, labelIds,
       customFields: [...importedCustomFieldValues(task, fields).map(field => ({ _id: fieldIds.get(field.name), value: field.value })),
@@ -293,6 +295,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],
+      ...(openProjectAssignee ? { assignees: [openProjectAssignee] } : {}),
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
       scrum: task.scrum,
       ...(jira && task.jiraHistory?.length ? {

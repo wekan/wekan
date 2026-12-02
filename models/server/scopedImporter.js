@@ -400,6 +400,9 @@ class ScopedImporter {
         if (this._externalSource) {
           const canMap = id => (id === this._userId || board.hasAdmin(this._userId)) && board.isActiveMember(id);
           toCreate.members = (card.members || []).filter(canMap);
+          if (this._externalSource === 'openproject') {
+            toCreate.assignees = (card.assignees || []).filter(canMap);
+          }
           toCreate.watchers = (card.watchers || []).filter(canMap);
         }
         toCreate.requesters = (card.requesters || []).filter(userId => boardMemberIds.has(userId));
