@@ -11,6 +11,18 @@ const { waitForImportedBoard } = require('../helpers/import');
 const sources = ['jira', 'kanboard', 'deck', 'openproject', 'github', 'gitlab', 'gitea', 'forgejo', 'asana', 'zenkit'];
 const read = source => JSON.parse(fs.readFileSync(path.join(fixtures, `${source === 'zenkit' ? 'zenkit-adapter' : source}.json`)));
 
+function exportRequest(page, url, user) {
+  const request = new URL(url, page.url());
+  request.searchParams.set('authToken', user.token);
+  return page.request.get(request.href);
+}
+
+function exportFields(page, url, fields, user) {
+  const request = new URL(url, page.url());
+  request.searchParams.set('fields', fields);
+  return exportRequest(page, request, user);
+}
+
 for (const source of sources) {
   test(`${source}: import adapter fixture text through the UI`, async ({ loggedInPage: page }, info) => {
     let boardId;
@@ -152,7 +164,7 @@ const FIDELITY = {
   },
 };
 
-test('zenkit: API entries import stages, checklists, fields and hierarchy', async ({ loggedInPage: page }) => {
+test('zenkit: API entries import stages, checklists, fields and hierarchy', async ({ loggedInPage: page, user }) => {
   const doc = JSON.parse(fs.readFileSync(path.join(fixtures, 'zenkit-api.json')));
   let boardId;
   try {
@@ -171,7 +183,7 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
     expect([lists[first.listId], lists[child.listId]]).toEqual(['Audit list', 'Done']);
     expect(db.find('checklistItems', { boardId }).map(i => [i.title, i.isFinished])).toEqual([['Audit item', true]]);
     const href = `/api/boards/${boardId}/export/zenkit`;
-    const exportResponse = await page.request.get(`${href}?fields=description,checklists,subtasks,custom-fields`);
+    const exportResponse = await exportFields(page, href, 'description,checklists,subtasks,custom-fields', user);
     expect(exportResponse.status()).toBe(200);
     const exported = await exportResponse.json();
     expect(exported.stages).toEqual(expect.arrayContaining([{ name: 'Audit list' }, { name: 'Done' }]));
@@ -180,7 +192,7 @@ test('zenkit: API entries import stages, checklists, fields and hierarchy', asyn
       fields: { 'Audit points': 5 }, checklists: [{ items: [{ text: 'Audit item', checked: true }] }],
     });
     expect(exported.items.find(item => item.id === child._id)).toMatchObject({ parent_id: first._id, stage_name: 'Done' });
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     for (const item of (await selected.json()).items) {
       for (const key of ['parent_id', 'fields', 'checklists']) expect(item).not.toHaveProperty(key);
@@ -248,7 +260,7 @@ test('openproject: parent hierarchy and relations link the imported cards', asyn
 });
 
 for (const [source, want] of Object.entries(FIDELITY)) {
-  test(`${source}: comments, checklists and card fields survive a UI import`, async ({ loggedInPage: page }) => {
+  test(`${source}: comments, checklists and card fields survive a UI import`, async ({ loggedInPage: page, user }) => {
     let boardId;
     try {
       await navigateInApp(page, `/import/${source}`);
@@ -283,7 +295,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
       if (source === 'asana') {
         expect(card.spentTime).toBe(1.25);
         const href = `/api/boards/${boardId}/export/asana`;
-        const response = await page.request.get(`${href}?fields=description,comments,checklists,custom-fields,dates`);
+        const response = await exportFields(page, href, 'description,comments,checklists,custom-fields,dates', user);
         expect(response.status()).toBe(200);
         const { data: [task] } = await response.json();
         expect(task).toMatchObject({
@@ -294,7 +306,7 @@ for (const [source, want] of Object.entries(FIDELITY)) {
             { name: 'Audit points', number_value: 5 }, { name: 'Audit stage', text_value: 'Review' },
           ]),
         });
-        const selected = await page.request.get(`${href}?fields=description`);
+        const selected = await exportFields(page, href, 'description', user);
         expect(selected.status()).toBe(200);
         const { data: [descriptionOnly] } = await selected.json();
         for (const key of ['actual_time_minutes', 'stories', 'subtasks', 'custom_fields']) {
@@ -1529,6 +1541,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
   const { unzipSync, strFromU8 } = require('../../../node_modules/fflate');
   const extra = db.seedBoard({ ownerId: user.id, title: 'Second: board' });
   const other = db.seedBoard({ ownerId: user2.id, title: 'Other board' });
+  const requestExport = url => exportRequest(page, url, user);
   try {
     await navigateInApp(page, '/');
     const menu = page.locator('.js-export-all-boards');
@@ -1540,36 +1553,38 @@ test('Export all boards ZIP only includes selected boards the user may export', 
       await expect(page.locator(`a.export-all-boards-format[href*="/api/export-all-boards/${format}"]`).last()).toBeVisible();
     }
     const endpoint = '/api/export-all-boards/markdown';
-    const response = await page.request.get(`${endpoint}?boardIds=${board.boardId},${extra.boardId},${other.boardId}&fields=description`);
+    const response = await requestExport(`${endpoint}?boardIds=${board.boardId},${extra.boardId},${other.boardId}&fields=description`);
     expect(response.status()).toBe(200);
     const files = unzipSync(new Uint8Array(await response.body()));
     expect(Object.keys(files)).toHaveLength(2);
     expect(strFromU8(files['Second-board.md'])).toContain('# Second: board');
-    expect((await page.request.get(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
+    expect((await requestExport(`${endpoint}?boardIds=${other.boardId}`)).status()).toBe(404);
     const ids = Array.from({ length: 1000 }, (_, index) => String(index));
-    expect((await page.request.get(`${endpoint}?boardIds=${ids.join(',')},${extra.boardId}`)).status()).toBe(404);
+    expect((await requestExport(`${endpoint}?boardIds=${ids.join(',')},${extra.boardId}`)).status()).toBe(404);
     const withinLimit = ['0', '../invalid', ...ids.slice(0, 999), extra.boardId].join(',');
-    const limited = await page.request.get(`${endpoint}?boardIds=${withinLimit}`);
+    const limited = await requestExport(`${endpoint}?boardIds=${withinLimit}`);
     expect(limited.status()).toBe(200);
     expect(Object.keys(unzipSync(new Uint8Array(await limited.body())))).toEqual(['Second-board.md']);
     const Papa = require('papaparse');
     for (const [format, filename, delimiter] of [['csv', 'Second-board.csv', ','], ['scsv', 'Second-board.csv', ';'], ['tsv', 'Second-board.tsv', '\t']]) {
       await expect(page.locator(`a.export-all-boards-format[href$="/${format}"], a.export-all-boards-format[href*="/${format}?"]`).first()).toBeVisible();
-      const result = await page.request.get(`/api/export-all-boards/${format}?boardIds=${extra.boardId}&fields=description`);
+      const result = await requestExport(`/api/export-all-boards/${format}?boardIds=${extra.boardId}&fields=description`);
       expect(result.status()).toBe(200);
       const entries = unzipSync(new Uint8Array(await result.body()));
-      expect(Object.keys(entries)).toEqual([filename]);
+      expect(Object.keys(entries), entries['skipped.txt'] && strFromU8(entries['skipped.txt'])).toEqual([filename]);
       const table = Papa.parse(strFromU8(entries[filename]), { delimiter, skipEmptyLines: true }).data;
-      expect(table[0]).toEqual(expect.arrayContaining(['Title', 'Description']));
+      expect(table[0]).toContain('Title');
+      expect(table[0]).toContain('Description');
+      expect(table[0]).not.toContain('Labels');
     }
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/wekan"]').first()).toBeVisible();
-    const json = await page.request.get(`/api/export-all-boards/wekan?boardIds=${extra.boardId}&fields=description&attachments=false`);
+    const json = await requestExport(`/api/export-all-boards/wekan?boardIds=${extra.boardId}&fields=description&attachments=false`);
     expect(json.status()).toBe(200);
     const entries = unzipSync(new Uint8Array(await json.body()));
     expect(Object.keys(entries)).toEqual(['Second-board.json']);
     expect(JSON.parse(strFromU8(entries['Second-board.json']))).toMatchObject({ title: 'Second: board', comments: [] });
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/vikunja"]').first()).toBeVisible();
-    const vikunja = await page.request.get(`/api/export-all-boards/vikunja?boardIds=${extra.boardId}&fields=description`);
+    const vikunja = await requestExport(`/api/export-all-boards/vikunja?boardIds=${extra.boardId}&fields=description`);
     expect(vikunja.status()).toBe(200);
     const archives = unzipSync(new Uint8Array(await vikunja.body()));
     expect(Object.keys(archives)).toEqual(['Second-board.zip']);
@@ -1578,7 +1593,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/excel"]').first()).toBeVisible();
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/planner"]').first()).toBeVisible();
-    const planner = await page.request.get(`/api/export-all-boards/planner?boardIds=${board.boardId}`);
+    const planner = await requestExport(`/api/export-all-boards/planner?boardIds=${board.boardId}`);
     expect(planner.status()).toBe(200);
     const plans = unzipSync(new Uint8Array(await planner.body()));
     expect(Object.keys(plans)).toHaveLength(1);
@@ -1590,7 +1605,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(tasks.getRow(5).values.slice(1, 4)).toEqual(['Task ID', 'Task Name', 'Bucket Name']);
     expect(tasks.getSheetValues().flat()).toContain('Alpha Card');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/teamwork"]').first()).toBeVisible();
-    const teamwork = await page.request.get(`/api/export-all-boards/teamwork?boardIds=${board.boardId}&fields=description`);
+    const teamwork = await requestExport(`/api/export-all-boards/teamwork?boardIds=${board.boardId}&fields=description`);
     expect(teamwork.status()).toBe(200);
     const [teamworkFile] = Object.values(unzipSync(new Uint8Array(await teamwork.body())));
     const teamworkBook = new ExcelJS.Workbook();
@@ -1599,7 +1614,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(teamworkSheet.getRow(1).values.slice(1, 5)).toEqual(['Tasklist', 'Task', 'Description', 'Assign to']);
     expect(teamworkSheet.getSheetValues().flat()).toContain('Alpha Card');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/businessmap"]').first()).toBeVisible();
-    const businessmap = await page.request.get(`/api/export-all-boards/businessmap?boardIds=${board.boardId}&fields=description`);
+    const businessmap = await requestExport(`/api/export-all-boards/businessmap?boardIds=${board.boardId}&fields=description`);
     expect(businessmap.status()).toBe(200);
     const [businessmapFile] = Object.values(unzipSync(new Uint8Array(await businessmap.body())));
     const businessmapBook = new ExcelJS.Workbook();
@@ -1608,7 +1623,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     expect(businessmapSheet.getRow(1).values.slice(1, 5)).toEqual(['Title', 'Description', 'Column', 'Lane']);
     expect(businessmapSheet.getSheetValues().flat()).toContain('Alpha Card');
     await expect(page.locator('a.export-all-boards-format[href*="/api/export-all-boards/monday"]').first()).toBeVisible();
-    const monday = await page.request.get(`/api/export-all-boards/monday?boardIds=${board.boardId}&fields=description`);
+    const monday = await requestExport(`/api/export-all-boards/monday?boardIds=${board.boardId}&fields=description`);
     expect(monday.status()).toBe(200);
     const [mondayFile] = Object.values(unzipSync(new Uint8Array(await monday.body())));
     const mondayBook = new ExcelJS.Workbook();
@@ -1616,7 +1631,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
     const [mondaySheet] = mondayBook.worksheets;
     expect(mondaySheet.getRow(1).values.slice(1, 5)).toEqual(['Name', 'Group', 'Status', 'Person']);
     expect(mondaySheet.getSheetValues().flat()).toContain('Alpha Card');
-    const excel = await page.request.get(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
+    const excel = await requestExport(`/api/export-all-boards/excel?boardIds=${board.boardId},${extra.boardId},${other.boardId}`);
     expect(excel.status()).toBe(200);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await excel.body());
@@ -1632,7 +1647,7 @@ test('Export all boards ZIP only includes selected boards the user may export', 
 
 // Pivotal Tracker's stories CSV: states as lists, repeated Owned By, Comment
 // and Task columns, the estimate as the Story points field.
-test('Pivotal Tracker: a stories CSV imports with its states, labels, comments and tasks', async ({ loggedInPage: page }) => {
+test('Pivotal Tracker: a stories CSV imports with its states, labels, comments and tasks', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/pivotal');
@@ -1661,7 +1676,7 @@ test('Pivotal Tracker: a stories CSV imports with its states, labels, comments a
     expect(items.map(item => [item.title, item.isFinished]).sort()).toEqual([['Call', true], ['Pay', false]]);
     const Papa = require('papaparse');
     const href = `/api/boards/${boardId}/export/pivotal`;
-    const download = await page.request.get(`${href}?fields=description,labels,dates,people,checklists,comments,custom-fields`);
+    const download = await exportFields(page, href, 'description,labels,dates,people,checklists,comments,custom-fields', user);
     expect(download.status()).toBe(200);
     expect(download.headers()['content-type']).toContain('text/csv');
     const parsed = Papa.parse(await download.text(), { skipEmptyLines: true });
@@ -1673,7 +1688,7 @@ test('Pivotal Tracker: a stories CSV imports with its states, labels, comments a
     expect(story[header.indexOf('Comment')]).toContain('Looks good');
     expect(story.slice(header.indexOf('Task'))).toEqual(['Call', 'completed', 'Pay', 'not completed']);
     expect(rows.find(row => row[0] === 'Finished story')[header.indexOf('Accepted at')]).toBe('Sep 3, 2026');
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const [selectedHeader, ...selectedRows] = Papa.parse(await selected.text(), { skipEmptyLines: true }).data;
     expect(selectedHeader).not.toContain('Comment');
@@ -1685,7 +1700,7 @@ test('Pivotal Tracker: a stories CSV imports with its states, labels, comments a
 
 // Redmine's issues CSV in a ';' locale with its byte order mark: statuses as
 // lists, the tracker as a label, the parent id and "Related issues".
-test('Redmine: an issues CSV imports with its statuses, tracker, parent task and relations', async ({ loggedInPage: page }) => {
+test('Redmine: an issues CSV imports with its statuses, tracker, parent task and relations', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/redmine');
@@ -1715,7 +1730,7 @@ test('Redmine: an issues CSV imports with its statuses, tracker, parent task and
     expect(db.find('customFields', { boardIds: boardId }).map(field => field.name).sort()).toEqual(['Estimated time', 'Priority']);
     const Papa = require('papaparse');
     const href = `/api/boards/${boardId}/export/redmine`;
-    const download = await page.request.get(`${href}?fields=description,labels,dates,subtasks,dependencies,custom-fields`);
+    const download = await exportFields(page, href, 'description,labels,dates,subtasks,dependencies,custom-fields', user);
     expect(download.status()).toBe(200);
     expect((await download.body()).subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
     const parsed = Papa.parse(await download.text(), { header: true, skipEmptyLines: true });
@@ -1725,7 +1740,7 @@ test('Redmine: an issues CSV imports with its statuses, tracker, parent task and
       Description: 'Two of them; DN50', 'Due date': '2026-10-05', 'Estimated time': '3.00', 'Blocked by': footer._id,
     });
     expect(parsed.data.find(row => row.Subject === 'Child task')['Parent task']).toBe(open._id);
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
       expect(row).toMatchObject({ Tracker: '', Priority: '', 'Due date': '', 'Estimated time': '', 'Blocked by': '', 'Parent task': '' });
@@ -1736,7 +1751,7 @@ test('Redmine: an issues CSV imports with its statuses, tracker, parent task and
 
 // A Tasks.org backup as its exporter writes it: defaults left out, the list
 // from caldavTasks[].calendar, a subtask from remoteParent, priority 0 = high.
-test('Tasks.org: a backup imports with its lists, notes, tags, priority, due date and subtask', async ({ loggedInPage: page }) => {
+test('Tasks.org: a backup imports with its lists, notes, tags, priority, due date and subtask', async ({ loggedInPage: page, user }) => {
   const due = Date.UTC(2026, 9, 10, 8, 0) + 1000;
   const backup = { version: 151300, timestamp: due, data: {
     tasks: [
@@ -1779,8 +1794,8 @@ test('Tasks.org: a backup imports with its lists, notes, tags, priority, due dat
     await page.locator('.js-pop-over .js-export-board').click();
     const anchor = page.locator('.js-pop-over a[href*="/export/tasksorg?"]');
     await expect(anchor).toBeVisible();
-    const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,labels,dates,subtasks`);
+    const href = await anchor.getAttribute('href');
+    const response = await exportFields(page, href, 'description,labels,dates,subtasks', user);
     expect(response.status()).toBe(200);
     const exported = await response.json();
     expect(exported.version).toBe(151300);
@@ -1791,7 +1806,7 @@ test('Tasks.org: a backup imports with its lists, notes, tags, priority, due dat
     expect(child.task.completionDate).toBe(due);
     expect(child.caldavTasks[0].remoteParent).toBe(parent.task.remoteId);
     expect(exported.data.caldavCalendars.find(calendar => calendar.uuid === parent.caldavTasks[0].calendar).name).toBe('Doing');
-    const restricted = await page.request.get(`${href}?fields=description`);
+    const restricted = await exportFields(page, href, 'description', user);
     expect(restricted.status()).toBe(200);
     const limited = (await restricted.json()).data.tasks.find(entry => entry.task.title === expected.title);
     expect(limited.task.dueDate).toBeUndefined();
@@ -1801,7 +1816,7 @@ test('Tasks.org: a backup imports with its lists, notes, tags, priority, due dat
 
 // A Super Productivity backup: projects as swimlanes, done state and the
 // in-progress tag as lists, tags as labels, a sub-task as a sub-task card.
-test('Super Productivity: a backup imports with its projects, lists, labels and sub-tasks', async ({ loggedInPage: page }) => {
+test('Super Productivity: a backup imports with its projects, lists, labels and sub-tasks', async ({ loggedInPage: page, user }) => {
   let boardId;
   const advancedCfg = { worklogExportSettings: { cols: ['DATE'], roundWorkTimeTo: null, roundStartTimeTo: null, roundEndTimeTo: null, groupBy: 'DATE', separateTasksBy: '' } };
   const task = (id, fields) => ({ id, subTaskIds: [], timeSpentOnDay: {}, timeSpent: 0, timeEstimate: 0, isDone: false, notes: '', tagIds: [], created: 1733000000000, attachments: [], projectId: 'p1', ...fields });
@@ -1849,8 +1864,8 @@ test('Super Productivity: a backup imports with its projects, lists, labels and 
     await page.locator('.js-pop-over .js-export-board').click();
     const anchor = page.locator('.js-pop-over a[href*="/export/superproductivity?"]');
     await expect(anchor).toBeVisible();
-    const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,dates,labels,subtasks`);
+    const href = await anchor.getAttribute('href');
+    const response = await exportFields(page, href, 'description,dates,labels,subtasks', user);
     expect(response.status()).toBe(200);
     const exported = await response.json();
     const tasks = Object.values(exported.data.task.entities);
@@ -1964,7 +1979,7 @@ test('Taiga: malformed JSON and a document that is not a dump are rejected', asy
 });
 
 // A ClickUp workspace export: status, list, assignee, tags, a due date in milliseconds and a subtask.
-test('ClickUp: a task export imports with its status, list, tags, due date and subtask', async ({ loggedInPage: page }) => {
+test('ClickUp: a task export imports with its status, list, tags, due date and subtask', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/clickup');
@@ -1992,7 +2007,7 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
     const child = cards.find(card => card.title === 'Child task');
     const Papa = require('papaparse');
     const href = `/api/boards/${boardId}/export/clickup`;
-    const response = await page.request.get(`${href}?fields=description,labels,dates,subtasks,custom-fields`);
+    const response = await exportFields(page, href, 'description,labels,dates,subtasks,custom-fields', user);
     expect(response.status()).toBe(200);
     const parsed = Papa.parse(await response.text(), { header: true, skipEmptyLines: true });
     expect(parsed.errors).toEqual([]);
@@ -2002,7 +2017,7 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
       'Subtask IDs': `[${child._id}]`, 'Time Spent': '4500000', Priority: 'high',
     });
     expect(parsed.data.find(row => row['Task ID'] === child._id)['Parent ID']).toBe(open._id);
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
       expect(row).toMatchObject({ Tags: '', Priority: '', 'Parent ID': '', 'Subtask IDs': '', 'Due date': '', 'Time Spent': '' });
@@ -2012,7 +2027,7 @@ test('ClickUp: a task export imports with its status, list, tags, due date and s
 });
 
 // A TickTick backup: the preamble, a list as swimlane, a column, tags, a due date and a checklist.
-test('TickTick: a backup imports with its list, column, tags, due date and checklist', async ({ loggedInPage: page }) => {
+test('TickTick: a backup imports with its list, column, tags, due date and checklist', async ({ loggedInPage: page, user }) => {
   let boardId;
   const q = value => `"${String(value).replace(/"/g, '""')}"`;
   try {
@@ -2034,7 +2049,7 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
     expect(db.find('swimlanes', { boardId }).map(lane => lane.title)).toContain('Sprint');
     db.updateOne('cards', { _id: card._id }, { $set: { recurrenceInterval: 'weekly' } });
     const href = `/api/boards/${boardId}/export/ticktick`;
-    const response = await page.request.get(`${href}?fields=description,labels,dates,checklists,custom-fields`);
+    const response = await exportFields(page, href, 'description,labels,dates,checklists,custom-fields', user);
     expect(response.status()).toBe(200);
     const Papa = require('papaparse');
     const parseTasks = csv => Papa.parse(csv.slice(csv.indexOf('"Folder Name"')), { header: true, skipEmptyLines: true });
@@ -2045,7 +2060,7 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
       'Due Date': '2026-10-10T08:00:00+0000', 'Is All Day': 'false',
       'Folder Name': 'Office', Priority: '5', Repeat: 'RRULE:FREQ=WEEKLY;INTERVAL=1',
     });
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     expect(parseTasks(await selected.text()).data[0]).toMatchObject({
       Kind: 'TEXT', Content: 'Two of them', 'Due Date': '', Repeat: '', 'Folder Name': '', Priority: '0',
@@ -2055,7 +2070,7 @@ test('TickTick: a backup imports with its list, column, tags, due date and check
 });
 
 // Linear's CSV export: statuses, a team swimlane, labels, priority and the parent issue.
-test('Linear: a CSV export imports with its statuses, team, labels, priority and parent issue', async ({ loggedInPage: page }) => {
+test('Linear: a CSV export imports with its statuses, team, labels, priority and parent issue', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/linear');
@@ -2080,7 +2095,7 @@ test('Linear: a CSV export imports with its statuses, team, labels, priority and
     const Papa = require('papaparse');
     db.updateOne('cards', { _id: child._id }, { $set: { description: '=1+1' } });
     const href = `/api/boards/${boardId}/export/linear`;
-    const exportResponse = await page.request.get(`${href}?fields=description,dates,labels,subtasks,custom-fields`);
+    const exportResponse = await exportFields(page, href, 'description,dates,labels,subtasks,custom-fields', user);
     expect(exportResponse.status()).toBe(200);
     expect(exportResponse.headers()['content-type']).toContain('text/csv');
     const parsed = Papa.parse(await exportResponse.text(), { header: true, skipEmptyLines: true });
@@ -2092,7 +2107,7 @@ test('Linear: a CSV export imports with its statuses, team, labels, priority and
     expect(parsed.data.find(row => row.ID === child._id)).toMatchObject({
       'Parent issue': open._id, Description: "'=1+1",
     });
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     for (const row of Papa.parse(await selected.text(), { header: true, skipEmptyLines: true }).data) {
       expect(row).toMatchObject({ Priority: 'No priority', Labels: '', 'Due Date': '', 'Parent issue': '' });
@@ -2103,7 +2118,7 @@ test('Linear: a CSV export imports with its statuses, team, labels, priority and
 
 // A Quire project CSV in the shape of the sample file Quire's guide links:
 // repeated ID columns give the depth, dates are "Jun 2, 2026" (models/lib/quireCsvFormat.js).
-test('Quire: a project CSV imports with its statuses, subtask, tags, dates and priority', async ({ loggedInPage: page }) => {
+test('Quire: a project CSV imports with its statuses, subtask, tags, dates and priority', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/quire');
@@ -2129,7 +2144,7 @@ test('Quire: a project CSV imports with its statuses, subtask, tags, dates and p
     expect(db.find('customFields', { boardIds: boardId }).map(field => field.name)).toContain('Priority');
     const Papa = require('papaparse');
     const href = `/api/boards/${boardId}/export/quire`;
-    const download = await page.request.get(`${href}?fields=description,labels,dates,subtasks,custom-fields`);
+    const download = await exportFields(page, href, 'description,labels,dates,subtasks,custom-fields', user);
     expect(download.status()).toBe(200);
     expect(download.headers()['content-type']).toContain('text/csv');
     const parsed = Papa.parse(await download.text(), { skipEmptyLines: true });
@@ -2142,7 +2157,7 @@ test('Quire: a project CSV imports with its statuses, subtask, tags, dates and p
     expect(childRow[1]).toBe(parentRow[0]);
     expect(childRow[4]).toBe('Oct 5, 2026');
     expect(parentRow.filter((_, index) => header[index] === 'Tag').sort()).toEqual([expected.label, 'UI'].sort());
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const [, ...selectedRows] = Papa.parse(await selected.text(), { skipEmptyLines: true }).data;
     for (const row of selectedRows) expect([row[1], row[4], row[5], row[6], row[7], row[9]]).toEqual(['', '', 'Medium', '', '', '']);
@@ -2152,7 +2167,7 @@ test('Quire: a project CSV imports with its statuses, subtask, tags, dates and p
 
 // An Obsidian Kanban plugin board: a lane limit, tags, a date, a Complete lane
 // and the settings footer (models/lib/obsidianKanbanFormat.js).
-test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due date and done cards', async ({ loggedInPage: page }) => {
+test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due date and done cards', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/obsidian');
@@ -2184,8 +2199,8 @@ test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due d
     await page.locator('.js-pop-over .js-export-board').click();
     const anchor = page.locator('.js-pop-over a[href*="/export/obsidian?"]');
     await expect(anchor).toBeVisible();
-    const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,labels,dates`);
+    const href = await anchor.getAttribute('href');
+    const response = await exportFields(page, href, 'description,labels,dates', user);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/markdown');
     const markdown = await response.text();
@@ -2195,7 +2210,7 @@ test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due d
     expect(markdown).toContain('    Two of them');
     expect(markdown).toContain('- [x] Finished task');
     expect(markdown).toContain('%% kanban:settings');
-    const selected = await page.request.get(`${href}?fields=labels`);
+    const selected = await exportFields(page, href, 'labels', user);
     expect(selected.status()).toBe(200);
     const selectedMarkdown = await selected.text();
     expect(selectedMarkdown).not.toContain('Two of them');
@@ -2204,7 +2219,7 @@ test('Obsidian Kanban: a plugin board imports with its lanes, limit, tags, due d
 });
 
 // MeisterTask's own import sample shape: sections, notes, due date, status and tags.
-test('MeisterTask: a project CSV imports with its sections, notes, due date and tags', async ({ loggedInPage: page }) => {
+test('MeisterTask: a project CSV imports with its sections, notes, due date and tags', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/meistertask');
@@ -2229,7 +2244,7 @@ test('MeisterTask: a project CSV imports with its sections, notes, due date and 
     const completed = cards.find(card => card.title === 'Finished task');
     db.updateOne('cards', { _id: completed._id }, { $set: { endAt: new Date('2026-10-09T08:00:00Z') } });
     const href = `/api/boards/${boardId}/export/meistertask`;
-    const download = await page.request.get(`${href}?fields=description,labels,dates`);
+    const download = await exportFields(page, href, 'description,labels,dates', user);
     expect(download.status()).toBe(200);
     expect(download.headers()['content-type']).toContain('text/csv');
     const csv = await download.text();
@@ -2238,7 +2253,7 @@ test('MeisterTask: a project CSV imports with its sections, notes, due date and 
     expect(csv).toContain('From MeisterTask,Done,Finished task,,,2,');
     expect(csv).toContain(expected.label);
     expect(csv).toContain('urgent');
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const descriptionOnly = await selected.text();
     for (const detail of [expected.label, 'urgent', '2026-10-10']) expect(descriptionOnly).not.toContain(detail);
@@ -2711,7 +2726,7 @@ test('Notion: an export .zip imports through the page with its status lists, pag
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
-test('Notion: a pasted database CSV imports, and a zip without a database is refused', async ({ loggedInPage: page }) => {
+test('Notion: a pasted database CSV imports, and a zip without a database is refused', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/notion');
@@ -2728,7 +2743,7 @@ test('Notion: a pasted database CSV imports, and a zip without a database is ref
     expect(db.find('cards', { boardId }).map(card => card.title).sort()).toEqual([expected.title, 'Other'].sort());
     const Papa = require('papaparse');
     const href = `/api/boards/${boardId}/export/notion`;
-    const response = await page.request.get(`${href}?fields=dates,custom-fields`);
+    const response = await exportFields(page, href, 'dates,custom-fields', user);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/csv');
     const data = Papa.parse(await response.text(), { header: true, skipEmptyLines: true });
@@ -2736,7 +2751,7 @@ test('Notion: a pasted database CSV imports, and a zip without a database is ref
     expect(data.data.find(row => row.Name === expected.title)).toMatchObject({ Status: 'Doing', Approved: 'Yes', Due: '10/10/2026' });
     expect(data.data.find(row => row.Name === 'Other')).toMatchObject({ Status: 'Review', Approved: 'No', Due: '' });
     expect(data.meta.fields).not.toContain('Swimlane');
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const selectedData = Papa.parse(await selected.text(), { header: true, skipEmptyLines: true });
     expect(selectedData.meta.fields).not.toContain('Approved');
@@ -2833,7 +2848,7 @@ test('Plane: a pasted JSON export imports, and broken text or a zip without expo
 
 // Focalboard's board.jsonl: the group-by property's lists, labels, dates, the
 // card's text, checklist and comments (models/lib/focalboardFormat.js).
-test('Focalboard: a board.jsonl imports with its lists, labels, description, checklist and comments', async ({ loggedInPage: page }) => {
+test('Focalboard: a board.jsonl imports with its lists, labels, description, checklist and comments', async ({ loggedInPage: page, user }) => {
   let boardId;
   const line = (type, data) => JSON.stringify({ type, data });
   try {
@@ -2874,10 +2889,11 @@ test('Focalboard: a board.jsonl imports with its lists, labels, description, che
     await page.locator('.js-pop-over .js-export-board').click();
     const anchor = page.locator('.js-pop-over a[href*="/export/focalboard?"]');
     await expect(anchor).toBeVisible();
-    const href = (await anchor.getAttribute('href')).split('?')[0];
-    const response = await page.request.get(`${href}?fields=description,labels,dates,checklists,comments`);
+    const href = await anchor.getAttribute('href');
+    const response = await exportFields(page, href, 'description,labels,dates,checklists,comments', user);
     expect(response.status()).toBe(200);
-    expect(response.headers()['content-disposition']).toContain('.boardarchive');
+    await expect(anchor).toHaveAttribute('download', /\.jsonl$/);
+    expect(response.headers()['content-type']).toContain('application/x-ndjson');
     const [header, boardLine, ...blockLines] = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
     expect(header.version).toBe(1);
     const blocks = blockLines.map(line => line.data);
@@ -2890,7 +2906,7 @@ test('Focalboard: a board.jsonl imports with its lists, labels, description, che
     const content = exported.fields.contentOrder.map(id => blocks.find(block => block.id === id));
     expect(content).toMatchObject([{ type: 'text', title: 'Two of them' }, { type: 'checkbox', title: 'Call vendor', fields: { value: true } }]);
     expect(blocks.find(block => block.type === 'comment' && block.parentId === exported.id).title).toContain('Ordered');
-    const limited = await page.request.get(`${href}?fields=dates`);
+    const limited = await exportFields(page, href, 'dates', user);
     expect(limited.status()).toBe(200);
     expect(await limited.text()).not.toMatch(/Two of them|Call vendor|Ordered/);
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
@@ -2898,7 +2914,7 @@ test('Focalboard: a board.jsonl imports with its lists, labels, description, che
 
 // A Todoist project template: sections, @labels and priority, the description,
 // sub-tasks as a checklist and notes as comments (models/lib/todoistCsvFormat.js).
-test('Todoist: a project template imports with its sections, labels, description, sub-tasks and notes', async ({ loggedInPage: page }) => {
+test('Todoist: a project template imports with its sections, labels, description, sub-tasks and notes', async ({ loggedInPage: page, user }) => {
   let boardId;
   const label = expected.label.replace(/ /g, '_');
   try {
@@ -2933,7 +2949,7 @@ test('Todoist: a project template imports with its sections, labels, description
     db.insertOne('checklistItems', { _id: 'todoist-' + open._id, boardId, cardId: open._id,
       checklistId, title: 'Completed checklist entry', isFinished: true, sort: 99 });
     const href = `/api/boards/${boardId}/export/todoist`;
-    const download = await page.request.get(`${href}?fields=description,labels,dates,checklists,comments`);
+    const download = await exportFields(page, href, 'description,labels,dates,checklists,comments', user);
     expect(download.status()).toBe(200);
     expect(download.headers()['content-type']).toContain('text/csv');
     const csv = await download.text();
@@ -2943,7 +2959,7 @@ test('Todoist: a project template imports with its sections, labels, description
     expect(csv).toContain('task,Call vendor,,4,2');
     expect(csv).toContain('note,Ordered');
     expect(csv).not.toContain('Completed checklist entry');
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const descriptionOnly = await selected.text();
     for (const detail of ['2026-10-09', 'Call vendor', 'note,Ordered', `@${label}`]) expect(descriptionOnly).not.toContain(detail);
@@ -3044,7 +3060,7 @@ test('todo.txt: tasks import with their list, labels, priority and dates', async
 });
 
 // Taskwarrior's export: an array of task objects, with dependencies by uuid.
-test('Taskwarrior: tasks import with their list, labels, dates, annotations and dependencies', async ({ loggedInPage: page }) => {
+test('Taskwarrior: tasks import with their list, labels, dates, annotations and dependencies', async ({ loggedInPage: page, user }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import/taskwarrior');
@@ -3073,7 +3089,7 @@ test('Taskwarrior: tasks import with their list, labels, dates, annotations and 
     expect((done.cardDependencies || []).map(dep => dep.cardId)).toEqual([open._id]);
     db.updateOne('cards', { _id: open._id }, { $set: { recurrenceInterval: 'weekly' } });
     const href = `/api/boards/${boardId}/export/taskwarrior`;
-    const exportResponse = await page.request.get(`${href}?fields=labels,dates,comments,dependencies`);
+    const exportResponse = await exportFields(page, href, 'labels,dates,comments,dependencies', user);
     expect(exportResponse.status()).toBe(200);
     const tasks = await exportResponse.json();
     const waiting = tasks.find(task => task.description === 'Finished task');
@@ -3084,7 +3100,7 @@ test('Taskwarrior: tasks import with their list, labels, dates, annotations and 
       annotations: [expect.objectContaining({ description: expect.stringContaining('Call the vendor') })],
     });
     expect(waiting).toMatchObject({ status: 'completed', end: '20261009T120000Z', depends: [blocker.uuid] });
-    const selected = await page.request.get(`${href}?fields=description`);
+    const selected = await exportFields(page, href, 'description', user);
     expect(selected.status()).toBe(200);
     const selectedTasks = await selected.json();
     expect(selectedTasks.map(task => task.uuid)).toEqual(tasks.map(task => task.uuid));
@@ -3342,7 +3358,7 @@ for (const language of ['ary', 'ckb', 'ku', 'bho', 'mai', 'or_IN', 'kok', 'tk_TM
   });
 }
 
-test('kanboard: task links import as a parent card and one dependency per link', async ({ loggedInPage: page }) => {
+test('kanboard: task links import as a parent card and one dependency per link', async ({ loggedInPage: page, user }) => {
   // Kanboard keeps each link from both tasks; getAllTaskLinks lists the
   // OTHER task as task_id. Both rows of a link make one parent or dependency.
   const doc = {
@@ -3375,7 +3391,7 @@ test('kanboard: task links import as a parent card and one dependency per link',
     const events = db.find('recoveryEvents', { boardIds: boardId });
     expect(events.map(e => e.detail).join('\n')).toContain('/tasks/2/links/1');
     await expect(page.locator('.minicard')).toHaveCount(3);
-    const exported = await page.request.get(`/api/boards/${boardId}/export/kanboard?fields=description,dependencies,subtasks`);
+    const exported = await exportFields(page, `/api/boards/${boardId}/export/kanboard`, 'description,dependencies,subtasks', user);
     expect(exported.status()).toBe(200);
     const { tasks } = await exported.json();
     const byTitle = Object.fromEntries(tasks.map(task => [task.title, task]));
@@ -3392,7 +3408,7 @@ test('kanboard: task links import as a parent card and one dependency per link',
   } finally { if (boardId) db.cleanup({ boardIds: [boardId] }); }
 });
 
-test('github: an embedded issue comment becomes a card comment, not description text', async ({ loggedInPage: page }) => {
+test('github: an embedded issue comment becomes a card comment, not description text', async ({ loggedInPage: page, user }) => {
   const issues = [{
     number: 5, created_at: '2026-08-31T12:00:00.000Z', title: 'GitHub commented issue', body: 'Issue body only', state: 'open', comments: 1,
     comments_data: [{ id: 50, body: 'Embedded GitHub reply', user: { login: 'gh-commenter' }, created_at: '2026-09-02T10:00:00Z' }],
@@ -3415,35 +3431,35 @@ test('github: an embedded issue comment becomes a card comment, not description 
     const authorLogin = db.findOne('users', { _id: comments[0].userId }).username;
     for (const format of ['github', 'gitea', 'forgejo']) {
       const href = `/api/boards/${boardId}/export/${format}`;
-      const full = await page.request.get(`${href}?fields=description,comments,people,dates`);
+      const full = await exportFields(page, href, 'description,comments,people,dates', user);
       expect(full.status()).toBe(200);
       const [issue] = await full.json();
       expect(issue).toMatchObject({
         title: card.title, body: card.description, state: 'open',
         comments_data: [{ body: 'Embedded GitHub reply', user: { login: authorLogin }, created_at: '2026-09-02T10:00:00.000Z' }],
       });
-      const selected = await page.request.get(`${href}?fields=description`);
+      const selected = await exportFields(page, href, 'description', user);
       expect(selected.status()).toBe(200);
       const [bodyOnly] = await selected.json();
       expect(bodyOnly).toMatchObject({ body: card.description });
       for (const key of ['comments_data', 'user', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
     }
     const gitlab = `/api/boards/${boardId}/export/gitlab`;
-    const full = await page.request.get(`${gitlab}?fields=description,comments,people,dates`);
+    const full = await exportFields(page, gitlab, 'description,comments,people,dates', user);
     expect(full.status()).toBe(200);
     const [issue] = await full.json();
     expect(issue).toMatchObject({
       title: card.title, description: card.description, state: 'opened',
       notes: [{ body: 'Embedded GitHub reply', author: { username: authorLogin }, created_at: '2026-09-02T10:00:00.000Z', system: false }],
     });
-    const selected = await page.request.get(`${gitlab}?fields=description`);
+    const selected = await exportFields(page, gitlab, 'description', user);
     expect(selected.status()).toBe(200);
     const [bodyOnly] = await selected.json();
     expect(bodyOnly.description).toBe(card.description);
     for (const key of ['notes', 'author', 'created_at']) expect(bodyOnly).not.toHaveProperty(key);
     await page.locator('.minicard .minicard-title').first().click();
     await expect(page.locator('.comment-text').first()).toContainText('Embedded GitHub reply');
-    const exported = await page.request.get(`/api/boards/${boardId}/export/github?fields=description,dates`);
+    const exported = await exportFields(page, `/api/boards/${boardId}/export/github`, 'description,dates', user);
     expect(exported.status()).toBe(200);
     await navigateInApp(page, '/import/github');
     await page.locator('#import-textarea').fill(await exported.text());
@@ -3455,7 +3471,7 @@ test('github: an embedded issue comment becomes a card comment, not description 
   } finally { db.cleanup({ boardIds: [boardId, roundTripId].filter(Boolean) }); }
 });
 
-test('GitLab export maps selected board planning to iterations and milestones', async ({ boardPage: page, board, user2 }) => {
+test('GitLab export maps selected board planning to iterations and milestones', async ({ boardPage: page, board, user2, user }) => {
   const id = db.uniqueSuffix();
   const sprint = `sprint-${id}`;
   const release = `release-${id}`;
@@ -3470,14 +3486,14 @@ test('GitLab export maps selected board planning to iterations and milestones', 
     db.updateOne('cards', { _id: card._id }, { $set: { scrum: { sprintId: sprint, releaseIds: [release] } } });
     db.updateOne('cards', { _id: second._id }, { $set: { scrum: { sprintId: cancelled } } });
     const href = `/api/boards/${board.boardId}/export/gitlab`;
-    const response = await page.request.get(`${href}?fields=scrum`);
+    const response = await exportFields(page, href, 'scrum', user);
     expect(response.status()).toBe(200);
     const issues = await response.json();
     const issue = issues.find(row => row.title === card.title);
     expect(issue.iteration).toEqual({ id: 1, iid: 1, title: 'Sprint', description: 'Ship', state: 2, start_date: '2026-10-01', due_date: '2026-10-14' });
     expect(issue.milestone).toEqual({ id: 1, iid: 1, title: 'Release', description: 'Notes', state: 'closed', start_date: '2026-10-01', due_date: '2026-10-14' });
     expect(issues.find(row => row.title === second.title)).not.toHaveProperty('iteration');
-    const omitted = await page.request.get(`${href}?fields=description`);
+    const omitted = await exportFields(page, href, 'description', user);
     expect(omitted.status()).toBe(200);
     const omittedIssue = (await omitted.json()).find(row => row.title === card.title);
     expect(omittedIssue).not.toHaveProperty('iteration');

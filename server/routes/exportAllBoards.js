@@ -57,21 +57,10 @@ async function exportableBoards(user, wanted) {
 
 // One board's file, as its own export writes it.
 async function boardFile(board, format, user, req) {
-  const language = (user.profile && user.profile.language) || 'en';
   const redact = async data => {
     const { containsFields } = require('/models/lib/adminOnlyCustomFields');
     return containsFields(data) ? require('/server/lib/adminOnlyCustomFields').redactFields(data, user._id, board._id) : data;
   };
-  if (format === 'csv' || format === 'scsv' || format === 'tsv') {
-    const { Exporter } = require('/models/exporter');
-    const exporter = new Exporter(board._id, undefined, {
-      excludeAttachments: req.query.attachments === 'false',
-      userLanguage: language,
-      fields: parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS),
-    });
-    exporter._customFieldViewerId = user._id;
-    return exporter.buildCsv({ csv: ',', scsv: ';', tsv: '\t' }[format], language);
-  }
   const rendered = await require('/server/lib/renderExternalExport').renderExternalExport(board._id, format,
     parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS));
   return rendered.json !== undefined ? JSON.stringify(await redact(rendered.json)) : rendered.body;
@@ -142,20 +131,18 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
       zip.add(entry);
       entry.push(typeof content === 'string' ? strToU8(content) : new Uint8Array(content), true);
     };
-    // A WeKan JSON board is written into its entry piece by piece by the same
-    // streaming exporter the single board export uses - attachments as base64
-    // in aligned chunks - so no board is ever held whole in memory. The
-    // response's backpressure paces it: a write waits while the response's
-    // buffer is full.
-    const streamWekanBoard = async (name, board) => {
+    const delimiter = { csv: ',', scsv: ';', tsv: '\t' }[format];
+    // Use the single-board streaming exporters and forward ZIP backpressure.
+    const streamBoard = async (name, board) => {
       const entry = new ZipDeflate(name, { level: 6 });
       zip.add(entry);
       const { Exporter } = require('/models/exporter');
-      const exporter = new Exporter(board._id, undefined, {
+      const exporterOptions = {
         excludeAttachments: req.query.attachments === 'false',
         userLanguage: (user.profile && user.profile.language) || 'en',
         fields: parseExportFields(req.query && req.query.fields, BOARD_EXPORT_FIELD_KEYS),
-      });
+      };
+      const exporter = new Exporter(board._id, undefined, exporterOptions);
       exporter._customFieldViewerId = user._id;
       const sink = {
         write(text) {
@@ -166,7 +153,8 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
         removeListener: (event, fn) => res.removeListener(event, fn),
       };
       try {
-        await exporter.buildStream(sink);
+        if (delimiter) await exporter.buildCsvStream(sink, delimiter, exporterOptions.userLanguage);
+        else await exporter.buildStream(sink);
       } finally {
         entry.push(new Uint8Array(0), true);
       }
@@ -175,7 +163,7 @@ WebApp.handlers.get('/api/export-all-boards/:format', safeRoute(async function (
       const names = uniqueFileNames(boards.map(board => board.title), extensionOf(format));
       for (let i = 0; i < boards.length; i += 1) {
         try {
-          if (format === 'wekan') await streamWekanBoard(names[i], boards[i]);
+          if (format === 'wekan' || delimiter) await streamBoard(names[i], boards[i]);
           else add(names[i], await boardFile(boards[i], format, user, req));
         } catch (error) {
           skipped.push(`${boards[i].title} (${boards[i]._id}): ${(error && (error.reason || error.message)) || error}`);
