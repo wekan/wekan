@@ -100,8 +100,10 @@ test('each flow field is a Board Settings / Card row, off until turned on, and a
 test('negative: the flow is written only by the validated method, never by a direct client write', () => {
   const cards = read('models/cards.js');
   assert.match(cards, /flow: \{ type: Object, optional: true, blackbox: true \}/);
-  assert.match(cards, /\|\| field === 'flow' \|\| field\.startsWith\('flow\.'\)\);/, 'a client $set of flow is denied');
-  assert.match(cards, /doc\.flow !== undefined; \}/, 'and so is an insert carrying one');
+  const deny = cards.slice(cards.indexOf('Cards.deny({')).split('\n  });')[0];
+  assert.match(deny, /update\(userId, doc, fields\) \{[\s\S]*?return fields\.some\(field =>[\s\S]*?\|\| field === 'flow' \|\| field\.startsWith\('flow\.'\)/,
+    'a client $set of flow is denied');
+  assert.match(deny, /insert\(userId, doc\) \{ return [^\n]+doc\.flow !== undefined/, 'and so is an insert carrying one');
   const method = read('server/lib/cardFlowMethod.js');
   assert.match(method, /canEditCardOrLinkedCard\(userId, card, board\)/, 'the card edit right');
   assert.match(method, /isAssignedOnlyMember\(board, userId\)/, 'an assigned-only member, only their own cards');
