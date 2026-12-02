@@ -160,6 +160,9 @@ converting to Jira Cloud ADF and when revising an existing Jira list.
 Empty list items and items that contain only a nested list also survive
 the conversion.
 [Empty and nested-only list items](https://github.com/wekan/wekan/commit/17a7e9f50ba604d33e968c50e27dbcee294a1960).
+When a Jira Cloud list item starts with an empty paragraph, keep its code
+block inside the list item in WeKan.
+[Code blocks after empty paragraphs](https://github.com/wekan/wekan/commit/00df37be5d5ca60be9164b48d912868eeea5e4d4).
 
 </details>
 
