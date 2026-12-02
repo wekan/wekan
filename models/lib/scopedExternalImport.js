@@ -1,6 +1,8 @@
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
 import { parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
+import { parseOrgMode } from './orgModeFormat.js';
+import { parseTodoTxt } from './todoTxtFormat.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
@@ -82,6 +84,7 @@ function kanboardTasks(document) {
   return parseKanboard(document);
 }
 
+const scopedTextParsers = { markdown: parseMarkdownKanban, orgmode: parseOrgMode, todotxt: parseTodoTxt };
 const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: openProjectTasks };
 
 // The scoped importer creates new IDs and applies the selected fields. These
@@ -90,16 +93,18 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
   previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
-  const markdown = document.scopedTextFormat === 'markdown' && typeof document.text === 'string';
-  const source = markdown ? { key: 'markdown' } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
+  const textFormat = document.scopedTextFormat;
+  const parseText = typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
+    ? scopedTextParsers[textFormat] : null;
+  const source = parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
     ? validateJiraEstimateMapping(document) : null;
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
-  const parsed = jira ? null : markdown ? parseMarkdownKanban(document.text) : scopedParsers[source.key](document);
-  if (markdown && !parsed.tasks.length) throw new Error('Markdown import contains no cards');
+  const parsed = jira ? null : parseText ? parseText(document.text) : scopedParsers[source.key](document);
+  if (parseText && !parsed.tasks.length) throw new Error('Text import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {

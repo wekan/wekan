@@ -139,6 +139,15 @@ async function main() {
     assert.throws(() => scopedExternalDocument({ scopedTextFormat: 'markdown', text: '# Empty' }), /contains no cards/);
   });
 
+  test('scoped Org mode and todo.txt imports use their declared format', () => {
+    for (const [scopedTextFormat, text] of [['orgmode', '* Inbox\n** TODO Example'], ['todotxt', 'Example +Inbox']]) {
+      const result = scopedExternalDocument({ scopedTextFormat, text });
+      assert.equal(result.externalSource, scopedTextFormat);
+      assert.deepEqual(result.cards.map(card => card.title), ['Example']);
+    }
+    assert.throws(() => scopedExternalDocument({ scopedTextFormat: 'constructor', text: 'Example' }), /Unknown scoped import/);
+  });
+
   console.log(`\nmarkdownImportExport: ${passed} tests passed`);
 }
 

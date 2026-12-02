@@ -100,6 +100,8 @@ const SCOPED_FILE_FORMATS = {
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
   md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban'], scopedTextFormat: 'markdown' },
+  org: { label: 'Org mode', mimeType: 'text/x-org', providers: ['Org mode'], scopedTextFormat: 'orgmode' },
+  txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'], scopedTextFormat: 'todotxt' },
 };
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {
