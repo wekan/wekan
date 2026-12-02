@@ -18,7 +18,7 @@ import { normalizeScrumTransfer } from './scrumTransfer.js';
 import { scopedGithubIssues, scopedGitlabIssues, SCOPED_EXTERNAL_JSON_FORMATS } from './exportFields.js';
 import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
-import { importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
+import { importedBlockedFlow, importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
 function jiraTasks(document, includeScrum, planning, estimateMapping) {
   const issues = document.issues;
@@ -289,6 +289,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
+      flow: importedBlockedFlow(task.blocked, task.blocked_reason),
       color: task.color, recurrenceInterval: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
       assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],

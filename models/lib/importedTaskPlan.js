@@ -107,6 +107,12 @@ export function importedEmail(email) {
   };
 }
 
+export function importedBlockedFlow(blocked, reason) {
+  if (blocked !== true) return null;
+  const blockedReason = text(reason).trim().slice(0, 1000);
+  return { blocked: true, ...(blockedReason ? { blockedReason } : {}) };
+}
+
 // A comment is attributed to the mapped WeKan user when the source author was
 // mapped. Otherwise it is posted by the importing user, and the source
 // author's name leads the text so who wrote it is not lost.
@@ -209,9 +215,8 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
   if (email) card.email = email;
   if (task.due_complete === true && card.dueAt) card.dueComplete = true;
   // Blocked, with its reason: the card's Blocked flow field.
-  if (task.blocked === true) {
-    card.flow = { blocked: true, ...(text(task.blocked_reason).trim() ? { blockedReason: text(task.blocked_reason).trim().slice(0, 1000) } : {}) };
-  }
+  const blockedFlow = importedBlockedFlow(task.blocked, task.blocked_reason);
+  if (blockedFlow) card.flow = blockedFlow;
   // A repeating source task repeats here too. Its last occurrence counts as
   // now: from its creation date, the recurrence job would make a copy of
   // every imported card at once.

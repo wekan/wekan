@@ -65,7 +65,8 @@ test('an import is refused beside another board\'s list, swimlane or card, and a
 test('scoped import remaps selected card links only to cards in the same file', async ({ loggedInPage: page, board }) => {
   const existing = db.findOne('cards', { boardId: board.boardId });
   const document = { _format: 'wekan-board-1.0.0', cards: [
-    { _id: 'root', title: 'Imported root', recurrenceInterval: 'weekly', lastRecurrenceAt: '2021-01-01T00:00:00.000Z', cardDependencies: [
+    { _id: 'root', title: 'Imported root', recurrenceInterval: 'weekly', lastRecurrenceAt: '2021-01-01T00:00:00.000Z',
+      flow: { blocked: true, blockedReason: '  Needs approval  ', blockedBy: 'source-user' }, cardDependencies: [
       { cardId: 'child', type: 'blocks' }, { cardId: existing._id, type: 'related-to' },
     ] },
     { _id: 'child', title: 'Imported child', parentId: 'root' },
@@ -82,6 +83,7 @@ test('scoped import remaps selected card links only to cards in the same file', 
   const child = card('Imported child');
   expect(child.parentId).toBe(root._id);
   expect(root.recurrenceInterval).toBe('weekly');
+  expect(root.flow).toEqual({ blocked: true, blockedReason: 'Needs approval' });
   expect(Date.now() - new Date(root.lastRecurrenceAt).getTime()).toBeLessThan(60000);
   expect(root.cardDependencies).toEqual([expect.objectContaining({ cardId: child._id, type: 'blocks' })]);
   expect(card('Cycle A').parentId).toBeFalsy();
@@ -171,7 +173,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
         status: 'pending', description: 'Taskwarrior card' }]), 'Taskwarrior card'],
       ['gitlab.json', 'application/json', JSON.stringify([{ iid: 42, title: 'GitLab issue', state: 'opened' }]), 'GitLab issue'],
       ['forgejo.json', 'application/json', JSON.stringify([{ number: 42, title: 'Forgejo issue', state: 'open' }]), 'Forgejo issue'],
-      ['taiga.json', 'application/json', JSON.stringify({ user_stories: [{ ref: 1, subject: 'Taiga story' }] }), 'Taiga story'],
+      ['taiga.json', 'application/json', JSON.stringify({ user_stories: [{ ref: 1, subject: 'Taiga story', is_blocked: true, blocked_note: 'Waiting for review' }] }), 'Taiga story'],
       ['board.org', 'text/x-org', '* Imported\n** TODO Org card', 'Org card'],
       ['todo.txt', 'text/plain', 'todo.txt card +Imported', 'todo.txt card'],
       ['board.opml', 'text/x-opml', '<opml><body><outline text="Imported"><outline text="OPML card"/></outline></body></opml>', 'OPML card'],
@@ -183,6 +185,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
         .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
     }
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'Taiga story' }).flow)
+      .toEqual({ blocked: true, blockedReason: 'Waiting for review' });
     const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Cards');

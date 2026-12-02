@@ -469,13 +469,17 @@ async function main() {
   });
 
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
-  await test('scoped Taiga import preserves parent references within the file', () => {
-    const result = scopedExternalDocument({ user_stories: [{ ref: 1, subject: 'Story' }],
+  await test('scoped Taiga import preserves blockers and parent references within the file', () => {
+    const result = scopedExternalDocument({ user_stories: [
+      { ref: 1, subject: 'Story', is_blocked: true, blocked_note: '  Waiting for review  ' },
+    ],
       tasks: [{ ref: 2, subject: 'Task', user_story: 1 }] });
     const story = result.cards.find(card => card.title === 'Story');
     const task = result.cards.find(card => card.title === 'Task');
     assert.equal(result.externalSource, 'taiga');
     assert.equal(task.parentId, story._id);
+    assert.deepEqual(story.flow, { blocked: true, blockedReason: 'Waiting for review' });
+    assert.equal(task.flow, null);
   });
 
   console.log(`taigaFormat: ${passed} passed`);

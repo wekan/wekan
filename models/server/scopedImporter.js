@@ -12,7 +12,7 @@ import ChecklistItems from '/models/checklistItems';
 import CustomFields from '/models/customFields';
 import TimeEntries from '/models/timeEntries';
 import { sortsAfter } from '/models/lib/insertPosition';
-import { importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
+import { importedBlockedFlow, importedDate, planImportedLinks, threadImportedComments } from '/models/lib/importedTaskPlan';
 import { insertImportedComments, recordImportLosses } from '/models/lib/importedCardChildren';
 import { linkImportedImages } from '/models/lib/jiraWikiMarkup';
 import { CARD_COLORS, LABEL_COLORS } from '/models/metadata/colors';
@@ -385,6 +385,8 @@ class ScopedImporter {
           ? { jiraIssueHistory: card.jiraIssueHistory } : {}),
       };
       if (toCreate.archived) toCreate.archivedAt = this._now();
+      const blockedFlow = importedBlockedFlow(card.flow?.blocked, card.flow?.blockedReason);
+      if (blockedFlow) toCreate.flow = blockedFlow;
       if (this._externalSource && CARD_COLORS.includes(card.color)) toCreate.color = card.color;
       if (this.hasField('description') && card.description) {
         toCreate.description = card.description;
