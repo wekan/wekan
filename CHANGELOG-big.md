@@ -165,6 +165,13 @@ Select Subtasks and choose a Jira subtask type. WeKan first creates the selected
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ada3f88d649c6b05e1a35c9e21c97f51fc206f19">Share Jira and OpenProject service definitions across API import and export</a>. Thanks to xet7.</summary>
+
+Direct export uses the provider catalog for credentials, supported export fields, and the methods that list targets and create issues.
+
+</details>
+
 This release fixes the following bugs:
 
 <details>

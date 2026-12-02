@@ -104,9 +104,9 @@ Completed import, export and sync changes are recorded in the
   should drive the available operations and directions. The scoped file
   catalog now supplies import formats and export scope and extensions.
   List Sync and its settings share provider directions and API project
-  lookup. Scoped import menus use all existing board API import providers.
-  Direct API exports, new API providers and additional Sync targets
-  still need to use the provider definitions.
+  lookup. Scoped API import and direct Jira and OpenProject export use the
+  provider catalog. New API providers and additional Sync targets still
+  need to use the shared definitions.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
