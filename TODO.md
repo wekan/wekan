@@ -122,7 +122,8 @@ Completed import, export and sync changes are recorded in the
   packages with their title, optional description, start and due dates,
   parent relationships, and supported dependencies between selected cards.
   The Jira export menu creates issues with a title, optional description,
-  due dates, supported start dates and labels in the selected project and issue type.
+  due dates, supported start dates, labels and mapped time estimates in the
+  selected project and issue type.
   It creates supported dependency links and exports first-level children
   using the selected Jira subtask type. Support more fields in both services
   and deeper Jira hierarchies where the target project supports them.

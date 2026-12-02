@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d6d45ec303d28dd917a82244dc5d8b78c1d31be8">Export mapped Jira time estimates</a>. Thanks to xet7.</summary>
+
+With Custom Fields selected, direct Jira export sends the original and
+remaining estimates from mapped WeKan fields when the Jira issue type
+supports time tracking. Estimates that cannot be sent are counted in the
+export report.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1294885c333c692bbdb5d033a9d23934703d8d77">Export WeKan start dates to Jira</a>. Thanks to xet7.</summary>
 
 With Dates selected in Jira API export, WeKan sends each card's start date
