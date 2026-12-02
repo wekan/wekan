@@ -22,7 +22,8 @@ function identity(activity) {
 // part, the default since #4434), `groupKey` and `deliverAt`. Checked as
 // enqueue checks them, so a plan never holds a job the replay would refuse.
 const EMAIL_JOB_KEYS = ['userId', 'eventId', 'subject', 'html', 'language', 'cardId', 'boardId'];
-const EMAIL_JOB_OPTIONAL = ['text', 'groupKey', 'deliverAt'];
+const { validDigestHeadings } = require('./dailyEmailDigest');
+const EMAIL_JOB_OPTIONAL = ['text', 'groupKey', 'deliverAt', 'digestHeadings'];
 function emailJobShape(job) {
   if (!job || Array.isArray(job) || typeof job !== 'object') return false;
   const names = Object.keys(job);
@@ -30,7 +31,7 @@ function emailJobShape(job) {
     names.every(key => EMAIL_JOB_KEYS.includes(key) || EMAIL_JOB_OPTIONAL.includes(key)) &&
     (job.text === undefined || typeof job.text === 'string') &&
     (job.groupKey === undefined || (typeof job.groupKey === 'string' && job.groupKey.length > 0 && job.groupKey.length <= 300)) &&
-    (job.deliverAt === undefined || Number.isFinite(job.deliverAt));
+    (job.deliverAt === undefined || Number.isFinite(job.deliverAt)) && validDigestHeadings(job.digestHeadings);
 }
 function validateRecipient(row, plan) {
   if (!keys(row,'userId,tray,email') || !text(row.userId) || typeof row.tray !== 'boolean') fail();

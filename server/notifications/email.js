@@ -10,6 +10,7 @@ const {
   safeEmailSubject,
   buildHtmlNotificationLine,
 } = require('/models/lib/emailNotificationSafety');
+const { dailyDigestDelivery } = require('/server/lib/dailyEmailDigest');
 const { substituteVars } = require('/models/lib/ruleVarsSubstitute');
 const {
   channelOf,
@@ -36,6 +37,7 @@ export async function prepareActivityEmail(user, title, description, params) {
   const lan = user.getLanguage();
   const memberOverride = user.profile && user.profile.notifyOverrideEmail;
   const memberDelivery = channelOf(user.profile && user.profile.notificationDelivery, 'email');
+  const mentioned = params.mentionedUserIds?.has(userId);
   params = structuredClone(params);
 
   // 3-tier Notification Settings: admin default -> board override ->
@@ -147,6 +149,8 @@ export async function prepareActivityEmail(user, title, description, params) {
   // #5171: only what differs from the built-in delivery is added, so a job
   // under default settings is exactly the job WeKan always queued.
   if (clear) job.text = clear.text;
+  const digest = dailyDigestDelivery(delivery, params, mentioned, new Date(), nextDeliveryAt);
+  if (digest) return { ...job, ...digest };
   const groupKey = delivery.from.grouping === 'default' ? null
     : groupKeyFor(delivery.grouping, { boardId: job.boardId, cardId: job.cardId, eventId: job.eventId });
   if (groupKey && delivery.grouping !== 'all') job.groupKey = groupKey;

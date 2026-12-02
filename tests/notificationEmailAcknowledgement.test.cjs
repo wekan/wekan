@@ -23,6 +23,17 @@ test('production subscriber persists rendered metadata with stable activity iden
   assert.equal(jobs[0].userId, 'watcher'); assert.equal(jobs[0].eventId, 'activity');
   assert.equal(jobs[0].language, 'fi'); assert.equal(jobs[0].cardId, 'card');
   assert.equal(jobs[0].subject, 'Title'); assert.match(jobs[0].html, /Description/);
+
+  const profile = { notificationDelivery: { email: { schedule: 'daily', dailyTime: '15:30' } } };
+  const mention = { activityId: 'comment', boardId: 'board', cardId: 'card', board: 'Work', card: 'Planning' };
+  Object.defineProperty(mention, 'mentionedUserIds', { value: new Set(['mentioned']) });
+  for (const id of ['mentioned', 'watcher']) {
+    await notify({ _id: id, profile, getLanguage: () => 'fi' }, 'Mention', 'Description', mention);
+  }
+  assert.equal(jobs[1].groupKey, 'mention');
+  assert.equal(jobs[1].deliverAt, undefined);
+  assert.match(jobs[2].groupKey, /^daily:/);
+  assert.deepEqual(jobs[2].digestHeadings, ['Work', 'Planning']);
 });
 test('outbox collections are server-only and the scan reschedules even after failure', () => {
   const queue = fs.readFileSync(require.resolve('../server/notifications/emailQueue.js'), 'utf8');

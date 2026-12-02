@@ -11,7 +11,8 @@ const fail = () => { throw new Error('activity-notification-plan-invalid'); };
 // and its scheduled time (models/lib/notificationDelivery.js); a job without
 // them is the original shape, so plans saved before still validate.
 const EMAIL_JOB_KEYS = ['boardId', 'cardId', 'eventId', 'html', 'language', 'subject', 'userId'];
-const EMAIL_JOB_OPTIONAL = ['deliverAt', 'groupKey', 'text'];
+const { validDigestHeadings } = require('./dailyEmailDigest');
+const EMAIL_JOB_OPTIONAL = ['deliverAt', 'groupKey', 'text', 'digestHeadings'];
 const emailJobKeys = job => !!job && !Array.isArray(job) && typeof job === 'object' &&
   EMAIL_JOB_KEYS.every(key => Object.hasOwn(job, key)) &&
   Object.keys(job).every(key => EMAIL_JOB_KEYS.includes(key) || EMAIL_JOB_OPTIONAL.includes(key));
@@ -38,7 +39,7 @@ function validatePlanShape(plan) {
         /[\r\n]/.test(job.subject) || typeof job.html !== 'string' ||
         (job.text !== undefined && typeof job.text !== 'string') ||
         (job.groupKey !== undefined && !text(job.groupKey)) ||
-        (job.deliverAt !== undefined && !Number.isFinite(job.deliverAt))) fail();
+        (job.deliverAt !== undefined && !Number.isFinite(job.deliverAt)) || !validDigestHeadings(job.digestHeadings)) fail();
   }
   if (calculateObjectSize(plan) > 14 * 1024 * 1024) fail();
 }

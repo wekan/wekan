@@ -259,6 +259,7 @@ export async function prepareActivityNotification(userId, doc) {
     }
     params.comment = normalizeActivityText(comment?.text);
     let hasMentions = false;
+    const mentionedUserIds = new Set();
     if (board) {
       const knownUsers = [];
       for (const member of board.members) {
@@ -286,6 +287,7 @@ export async function prepareActivityNotification(userId, doc) {
             }
           }
           watchers = [...new Set([...watchers, ...validUserIds])];
+          for (const id of validUserIds) mentionedUserIds.add(id);
           title = 'act-atUserComment';
           hasMentions = true;
         } else if (activity.boardId && username === 'board_assignees') {
@@ -302,6 +304,7 @@ export async function prepareActivityNotification(userId, doc) {
             }
           }
           watchers = [...new Set([...watchers, ...assigneeIds])];
+          for (const id of assigneeIds) mentionedUserIds.add(id);
           title = 'act-atUserComment';
           hasMentions = true;
         } else if (activity.cardId && username === 'card_members') {
@@ -315,6 +318,7 @@ export async function prepareActivityNotification(userId, doc) {
               }
             }
             watchers = [...new Set([...watchers, ...validMembers])];
+            for (const id of validMembers) mentionedUserIds.add(id);
           }
           title = 'act-atUserComment';
           hasMentions = true;
@@ -329,6 +333,7 @@ export async function prepareActivityNotification(userId, doc) {
               }
             }
             watchers = [...new Set([...watchers, ...validAssignees])];
+            for (const id of validAssignees) mentionedUserIds.add(id);
           }
           title = 'act-atUserComment';
           hasMentions = true;
@@ -342,6 +347,7 @@ export async function prepareActivityNotification(userId, doc) {
           params.atEmails = atUser.emails;
           title = 'act-atUserComment';
           watchers = [...new Set([...watchers, atUser.userId])];
+          mentionedUserIds.add(atUser.userId);
           hasMentions = true;
         }
       }
@@ -349,6 +355,9 @@ export async function prepareActivityNotification(userId, doc) {
     if (comment) {
       params.commentId = comment._id;
     }
+    // Delivery uses the exact recipient, while webhook/event fields retain
+    // their existing shape.
+    Object.defineProperty(params, 'mentionedUserIds', { value: mentionedUserIds });
     params.hasMentions = hasMentions;
   }
 

@@ -37,6 +37,10 @@ sets their own.
    choose the **Layout** (*One sentence (classic)* or *Clearly arranged: board,
    who, card in bold*) and, under **Show**, the parts.
 3. Choose the grouping and the schedule, and optionally quiet hours.
+   For **Email → Once a day**, messages due at the same time are combined
+   into a digest organized by board and card. Addressed @mentions use the
+   immediate e-mail delay, even during quiet hours. The recipient's e-mail
+   preference still controls whether they receive mail.
 4. Choose "Default" to clear a level's value so it inherits.
 5. Save.
 

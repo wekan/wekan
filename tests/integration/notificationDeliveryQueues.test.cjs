@@ -169,3 +169,30 @@ test('tray: a scheduled entry carries its showAt; an unscheduled entry is unchan
   assert.deepEqual(profile.notifications, [{ activity: 'a1', read: null, showAt: 1791000000000 }, { activity: 'a2', read: null }]);
   await assert.rejects(tray.deliver('u', 'a3', { showAt: 'later' }), /show-at-invalid/);
 });
+
+test('e-mail: mentions send first and a daily slot groups boards and cards after restart', { skip: !uri }, async t => {
+  const f = await emailFixture(t);
+  const deliverAt = f.now().getTime() + 60000;
+  const scheduled = { deliverAt, groupKey: 'daily:' + deliverAt };
+  for (const [event, boardId, cardId, boardTitle, cardTitle] of [
+    ['first', 'a', '1', 'Board A', 'Card 1'],
+    ['second', 'b', '2', 'Board B', 'Card 2'],
+    ['third', 'a', '1', 'Board A', 'Card 1'],
+  ]) {
+    await f.queue.enqueue(f.job(event, {
+      ...scheduled, boardId, cardId, text: event, digestHeadings: [boardTitle, cardTitle],
+    }));
+    f.advance(1);
+  }
+  await f.queue.enqueue(f.job('mention', { groupKey: 'mention' }));
+  f.advance(100);
+  await f.queue.drain();
+  assert.equal(f.sent.length, 1);
+  assert.equal(f.sent[0].html, '<p>mention</p>');
+  f.advance(60000);
+  await createEmailOutbox(f.options).drain();
+  assert.equal(f.sent.length, 2);
+  assert.match(f.sent[1].html, /<h2>Board A<\/h2>[\s\S]*<h3>Card 1<\/h3>[\s\S]*first[\s\S]*third[\s\S]*<h2>Board B<\/h2>/);
+  assert.match(f.sent[1].text, /Board A[\s\S]*Card 1[\s\S]*first[\s\S]*third[\s\S]*Board B/);
+  assert.equal(await f.jobs.countDocuments({ state: 'sent', digestHeadings: { $exists: true } }), 0);
+});

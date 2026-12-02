@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { idFor, matchesEmailJob } = require('./emailReceiptIdentity');
 const { withSyncLease } = require('./syncLease');
 const { calculateObjectSize } = require('bson');
+const { renderEmailBatch, validDigestHeadings } = require('./dailyEmailDigest');
 const { PAYLOAD_FIELDS } = require('./emailOutboxControl');
 const { MAX_EMAIL_ATTEMPTS, emailRetryDecision } = require('./emailRetryPolicy');
 
@@ -19,7 +20,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
   // delivery settings (models/lib/notificationDelivery.js). All three are
   // optional: a job without them is delivered exactly as before.
   async function enqueue({ userId, eventId = randomUUID(), subject, html, language, cardId = null, boardId = null,
-    text, groupKey, deliverAt }) {
+    text, groupKey, deliverAt, digestHeadings }) {
     if (![userId, eventId, subject, html, language].every(value => typeof value === 'string') ||
         !userId || !eventId || !language || /[\r\n]/.test(subject) ||
         subject.length > 10000 ||
@@ -27,13 +28,14 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
         (boardId !== null && typeof boardId !== 'string') ||
         (text !== undefined && typeof text !== 'string') ||
         (groupKey !== undefined && (typeof groupKey !== 'string' || !groupKey || groupKey.length > 300)) ||
-        (deliverAt !== undefined && !Number.isFinite(deliverAt))) throw new Error('invalid-email-job');
+        (deliverAt !== undefined && !Number.isFinite(deliverAt)) || !validDigestHeadings(digestHeadings)) throw new Error('invalid-email-job');
     const _id = idFor(userId, eventId), createdAt = now();
     const due = deliverAt !== undefined
       ? new Date(Math.max(deliverAt, createdAt.getTime()))
       : new Date(createdAt.getTime() + delayMs);
     const job = { _id, userId, eventId, subject, html, language, cardId, boardId,
       ...(text !== undefined ? { text } : {}), ...(groupKey !== undefined ? { groupKey } : {}),
+      ...(digestHeadings !== undefined ? { digestHeadings } : {}),
       state: 'pending', attempts: 0, cycleAttempts: 0, createdAt,
       nextAttemptAt: due };
     if (calculateObjectSize(job) > MAX_JOB_BYTES) throw new Error('email-job-too-large');
@@ -83,7 +85,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
               const key = job.groupKey ?? null;
               if (batchKey === undefined) batchKey = key;
               else if (key !== batchKey) continue;
-              const bytes = Buffer.byteLength(job.html);
+              const bytes = Buffer.byteLength(job.html) + Buffer.byteLength((job.digestHeadings || []).join(''));
               if (batch.length && size + bytes > MAX_DIGEST_BYTES) break;
               batch.push(job); size += bytes;
             }
@@ -123,7 +125,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
             await assertCurrent();
             if (!user) {
               await jobs.updateMany(selector, { $set: { state: 'cancelled', finishedAt: now() },
-                $unset: { html: '', text: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' } });
+                $unset: { html: '', text: '', digestHeadings: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' } });
               return;
             }
             const permitted = [], cancelled = [];
@@ -134,7 +136,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
             await assertCurrent();
             if (cancelled.length) await jobs.updateMany({ _id: { $in: cancelled }, userId, state: 'pending', attemptId }, {
               $set: { state: 'cancelled', finishedAt: now() },
-              $unset: { html: '', text: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' },
+              $unset: { html: '', text: '', digestHeadings: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' },
             });
             batch = permitted;
             if (!batch.length) return;
@@ -145,11 +147,8 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
             const first = batch[0], last = [...batch].reverse().find(job => job.cardId);
             await assertCurrent();
             phase = 'smtp';
-            // #5171: a plain-text alternative only when every item has one.
-            const plain = batch.every(job => typeof job.text === 'string')
-              ? { text: batch.map(job => job.text).join('\n\n') } : {};
             const result = await send({ to: address.toLowerCase(), from: from(), subject: first.subject,
-              html: batch.map(job => job.html).join('<br/>\n\n'), language: first.language, ...plain,
+              language: first.language, ...renderEmailBatch(batch),
               userId, replyTo: replyTo(last?.cardId, userId) });
             // Meteor's development console output and hook-suppressed sends can
             // resolve without delivering mail. Only a transport's accepted
@@ -161,7 +160,7 @@ function createEmailOutbox({ jobs, leases, controls, getUser, send, replyTo, fro
             phase = 'acknowledgement';
             await assertCurrent();
             await jobs.updateMany(selector, { $set: { state: 'sent', finishedAt: now() },
-              $unset: { html: '', text: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' } });
+              $unset: { html: '', text: '', digestHeadings: '', subject: '', language: '', cardId: '', nextAttemptAt: '', lastFailure: '' } });
             const confirmed = await jobs.countDocuments({ _id: { $in: ids }, userId, state: 'sent' });
             if (confirmed !== ids.length) throw new Error('email-acknowledgement-incomplete');
           } catch (error) {
