@@ -88,13 +88,18 @@ export function scopedGitlabIssues(document) {
 export function scopedGithubIssues(document) {
   const issues = document.scopedJsonRows ?? document.issues;
   return Array.isArray(issues) && issues.length > 0 && issues.every(issue =>
-    typeof issue?.title === 'string' && ['open', 'closed'].includes(issue.state) &&
+    typeof issue?.title === 'string' && !Number.isSafeInteger(issue.iid) && ['open', 'closed'].includes(issue.state) &&
     (Number.isSafeInteger(issue.number) || (Object.hasOwn(issue, 'body') && Array.isArray(issue.labels)))) ? issues : null;
 }
 
-const SCOPED_EXTERNAL_JSON_FORMATS = [
-  { key: 'gitlab', label: 'GitLab', matches: document => Boolean(scopedGitlabIssues(document)) },
+// The menu uses this order for downloads. Import matchers are present only for
+// formats the same menu can read. The forge formats share GitHub's matcher.
+const EXTERNAL_JSON_FILE_FORMATS = [
+  { key: 'trello', label: 'Trello', boardOnly: true },
   { key: 'github', label: 'GitHub', importLabel: 'GitHub / Gitea / Forgejo', matches: document => Boolean(scopedGithubIssues(document)) },
+  { key: 'gitlab', label: 'GitLab', matches: document => Boolean(scopedGitlabIssues(document)) },
+  { key: 'gitea', label: 'Gitea' },
+  { key: 'forgejo', label: 'Forgejo' },
   { key: 'jira', label: 'Jira', matches: document => Object.hasOwn(document, 'issues') },
   { key: 'openproject', label: 'OpenProject', matches: document =>
     Object.hasOwn(document._embedded || {}, 'elements') || Object.hasOwn(document, 'elements') },
@@ -111,12 +116,12 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
     document.scopedJsonRows.length > 0 && document.scopedJsonRows.every(task =>
       typeof task?.uuid === 'string' && typeof task.status === 'string' && typeof task.description === 'string') },
 ];
+const SCOPED_EXTERNAL_JSON_FORMATS = EXTERNAL_JSON_FILE_FORMATS.filter(format => format.matches);
 const SCOPED_EXTERNAL_EXPORT_FORMATS = [
-  ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
+  ...EXTERNAL_JSON_FILE_FORMATS.filter(format => !format.boardOnly).map(format => format.key),
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
-  'gitea', 'forgejo',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
@@ -226,6 +231,7 @@ export {
   csvColumnMask,
   applyMask,
   SCOPED_EXTERNAL_EXPORT_FORMATS,
+  EXTERNAL_JSON_FILE_FORMATS,
   SCOPED_EXTERNAL_JSON_FORMATS,
   SCOPED_FILE_FORMATS,
   SINGLE_BOARD_STREAMING_FORMATS,

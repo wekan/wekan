@@ -105,7 +105,7 @@ async function main() {
     assert.match(read('models/import.js'), /case 'taskwarrior':[\s\S]*?check\(board, String\);[\s\S]*?new KanboardCreator\(data, 'taskwarrior'\)/);
     assert.match(read('server/lib/renderExternalExport.js'), /taskwarrior: 'application\/json'/);
     assert.match(read('models/lib/exportFields.js'), /key: 'taskwarrior', label: 'Taskwarrior'/);
-    assert.match(read('client/components/boards/exportScope.js'), /SCOPED_EXTERNAL_JSON_FORMATS\.map/);
+    assert.match(read('client/components/boards/exportScope.js'), /EXTERNAL_JSON_FILE_FORMATS\.map/);
     // Its details are on its own page, which the coverage index links.
     const docPage = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Taskwarrior/README.md');
     // The format details are a subsection of How it works in WeKan, since every

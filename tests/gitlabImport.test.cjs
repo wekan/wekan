@@ -133,6 +133,8 @@ async function main() {
       assert.deepEqual(result.labels.map(label => label.name), ['Bug']);
       assert.ok(result.importUnsupported.some(loss => loss.path === '/1/links/1'));
     }
+    const closed = { ...second, body: 'Extra details', labels: [] };
+    assert.equal(scopedExternalDocument({ scopedJsonRows: [closed] }).externalSource, 'gitlab');
     const exported = formatters.gitlab({ items: [{ title: 'Exported', listTitle: 'Open' }] });
     assert.equal(scopedExternalDocument({ scopedJsonRows: exported }).cards[0].title, 'Exported');
     assert.throws(() => scopedExternalDocument({ scopedJsonRows: [first, { ...second, project_id: 8 }] }),

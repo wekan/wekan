@@ -34,7 +34,7 @@ const jade = read('client/components/sidebar/sidebar.jade');
 const js = read('client/components/sidebar/sidebar.js');
 const scopeJade = read('client/components/boards/exportScope.jade');
 const scopeJs = read('client/components/boards/exportScope.js');
-const { SCOPED_EXTERNAL_JSON_FORMATS } = require('../models/lib/exportFields');
+const { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS } = require('../models/lib/exportFields');
 const css = read('client/components/sidebar/sidebar.css');
 
 // The formats table - the one place an entry, its group and its scope are
@@ -59,8 +59,7 @@ test('the formats appear in the order asked for', () => {
     "key: 'dep-json'", "key: 'dep-svg'",
     "key: 'csv'", "key: 'scsv'", "key: 'tsv'",
     "key: 'json'", "key: 'json-no-attachments'", "key: 'zip'",
-    "'trello'",
-    "'github'", "'gitlab'", "'gitea'", "'forgejo'", "...SCOPED_EXTERNAL_JSON_FORMATS",
+    "...EXTERNAL_JSON_FILE_FORMATS",
   ];
   let previous = -1;
   for (const entry of order) {
@@ -99,7 +98,7 @@ test('an entry under a subheading says only what it is', () => {
   assert.ok(!/label: '[^']*[Ee]xport \//.test(table), 'no entry repeats the menu it is in');
   assert.ok(/label: '\(,\)'/.test(table) && /label: '\(;\)'/.test(table)
     && /label: 'TSV'/.test(table), 'the CSV entries are just their separators');
-  assert.ok(/'Trello'/.test(table) && SCOPED_EXTERNAL_JSON_FORMATS.some(format => format.label === 'Zenkit'),
+  assert.ok(EXTERNAL_JSON_FILE_FORMATS.some(format => format.label === 'Trello') && SCOPED_EXTERNAL_JSON_FORMATS.some(format => format.label === 'Zenkit'),
     'and the JSON dialects are just their names');
 });
 
@@ -149,7 +148,7 @@ test('a board-only format is offered on a board and nowhere else', () => {
 test('the .zip sits with the JSON it is a container for', () => {
   const jsonHeading = table.indexOf("heading: 'JSON'");
   const zip = table.indexOf("key: 'zip'");
-  const externalFormats = table.indexOf("...SCOPED_EXTERNAL_JSON_FORMATS");
+  const externalFormats = table.indexOf("...EXTERNAL_JSON_FILE_FORMATS");
   assert.ok(jsonHeading < zip && zip < externalFormats,
     'after the two JSON entries and before the dialects');
 });
@@ -161,11 +160,12 @@ test('every format that existed before is still offered (negative)', () => {
     'html-export-board', 'js-export-dependencies-json', 'js-export-dependencies-svg']) {
     assert.ok(table.includes(kept), `${kept} survived the combining`);
   }
-  for (const dialect of ['trello', 'github', 'gitlab',
-    'gitea', 'forgejo']) {
-    assert.ok(table.includes(`'${dialect}'`), `${dialect} is still exported`);
-  }
-  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key), ['gitlab', 'github', 'jira', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit', 'taskwarrior']);
+  assert.deepStrictEqual(EXTERNAL_JSON_FILE_FORMATS.slice(0, 5).map(({ key }) => key),
+    ['trello', 'github', 'gitlab', 'gitea', 'forgejo']);
+  assert.deepStrictEqual(EXTERNAL_JSON_FILE_FORMATS.filter(({ boardOnly }) => boardOnly).map(({ key }) => key),
+    ['trello']);
+  assert.deepStrictEqual(SCOPED_EXTERNAL_JSON_FORMATS.map(({ key }) => key),
+    ['github', 'gitlab', 'jira', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit', 'taskwarrior']);
   // ...and the five the other three menus had are still theirs, because they
   // carry no scope marker at all.
   for (const shared of ["key: 'pdf'", "key: 'excel'", "key: 'json'",

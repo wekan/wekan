@@ -448,7 +448,7 @@ async function main() {
     const client = read('client/components/import/import.js');
     assert.match(read('models/lib/importSources.js'), /\{ key: 'taiga', name: 'Taiga', \.\.\.JSON_SOURCE \}/); // the one list of sources
     assert.match(client, /if \(dataSource === 'taiga'\) doc = slimTaigaDump\(doc\);/);
-    assert.match(read('client/components/boards/exportScope.js'), /SCOPED_EXTERNAL_JSON_FORMATS\.map/);
+    assert.match(read('client/components/boards/exportScope.js'), /EXTERNAL_JSON_FILE_FORMATS\.map/);
     assert.match(read('models/lib/exportFields.js'), /key: 'taiga', label: 'Taiga'/);
     assert.match(read('models/lib/externalExporters.js'), /SCRUM_FORMATS = new Set\(\[[^\]]*'taiga'/);
     const creator = read('models/kanboardCreator.js');

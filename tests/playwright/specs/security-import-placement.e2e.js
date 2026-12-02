@@ -146,7 +146,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       });
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
-    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, GitLab, GitHub / Gitea / Forgejo, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), ZIP (WeKan)');
+    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, GitHub / Gitea / Forgejo, GitLab, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), ZIP (WeKan)');
     await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
@@ -412,4 +412,19 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('recoveryEvents', { boardIds: board.boardId, type: 'import-completed-with-warnings' });
   }
+});
+
+test('scoped JSON export menu offers each supported provider once in order', async ({ boardPage: page, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  const options = page.locator('.js-pop-over a[href*="/export/"]');
+  const formats = ['jira', 'github', 'openproject', 'deck', 'kanboard', 'taiga', 'asana', 'zenkit',
+    'gitlab', 'gitea', 'forgejo', 'taskwarrior'];
+  for (const format of formats) {
+    await expect(options.and(page.locator(`a[href*="/export/${format}?"]`))).toHaveCount(1);
+  }
+  await expect(options.and(page.locator('a[href*="/export/trello?"]'))).toHaveCount(0);
+  const keys = await options.evaluateAll(nodes => nodes.map(node => new URL(node.href).pathname.split('/').at(-1)));
+  expect(keys.filter(format => formats.includes(format))).toEqual(formats);
 });

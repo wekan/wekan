@@ -1,6 +1,6 @@
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
-import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension } from '/models/lib/exportFields';
+import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
 // cardDetails.js and by the import page, and any of them can be evaluated
 // before client/features/boards.js gets to the .jade - at which point
@@ -309,22 +309,10 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'businessmap', icon: 'fa-table', label: 'Businessmap (Kanbanize)', path: 'export/businessmap', ext: 'xlsx' },
       { key: 'quire', icon: 'fa-sitemap', label: 'Quire', path: 'export/quire', ext: 'csv' },
       { key: 'notion', icon: 'fa-table', label: 'Notion', path: 'export/notion', ext: 'csv' },
-      ...[
-        ['trello', 'Trello'], ['github', 'GitHub'], ['gitlab', 'GitLab'],
-        ['gitea', 'Gitea'], ['forgejo', 'Forgejo'],
-      ].map(([format, label]) => ({
-        key: format,
-        icon: 'fa-upload',
-        label,
-        path: `export/${format}`,
-        ext: 'json',
-        ...(SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) ? {} : { scopes: BOARD_ONLY }),
+      ...EXTERNAL_JSON_FILE_FORMATS.map(({ key, label, boardOnly }) => ({
+        key, label, icon: key === 'taskwarrior' ? 'fa-terminal' : 'fa-upload', path: `export/${key}`, ext: 'json',
+        ...(boardOnly ? { scopes: BOARD_ONLY } : {}),
       })),
-      ...SCOPED_EXTERNAL_JSON_FORMATS
-        .filter(({ key }) => key !== 'github' && key !== 'gitlab')
-        .map(({ key, label }) => ({
-          key, label, icon: key === 'taskwarrior' ? 'fa-terminal' : 'fa-upload', path: `export/${key}`, ext: 'json',
-        })),
     ],
   },
 ];
