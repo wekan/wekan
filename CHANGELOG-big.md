@@ -115,6 +115,17 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/16a6b02c70b8d464feb7737c2542e2fee7903931">Show full names beside card avatars</a>. Thanks to semx802 and xet7.</summary>
+
+Board Settings / Card lets boards show full names beside avatars
+independently on minicards and opened cards. Admin Panel / Settings /
+Appearance supplies the defaults. Both options start off.
+
+[Issue #6983](https://github.com/wekan/wekan/issues/6983).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f74c35e8463d867b81bdb6ddee0cc9be180705a1">Set Jira issue components during API export</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira API export maps explicit `component:` labels
