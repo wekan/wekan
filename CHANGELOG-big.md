@@ -287,6 +287,14 @@ when the destination supplies its allowed labels as a paginated collection.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a2923a65915dffcb9c7f2f336cdcf254c9a8a7cc">Export multiple OpenProject target versions when the form confirms them</a>. Thanks to xet7.</summary>
+
+The export saves multiple mapped target versions when the destination's
+creation form confirms the full selection.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
