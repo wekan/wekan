@@ -517,18 +517,15 @@ export async function updateJiraIssueOptions(source, credential, issue, optionCh
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const headers = { ...auth, Accept: 'application/json' };
   const { body: metadata } = await fetchJson(`${url}/editmeta`, headers);
-  const { JIRA_OPTION_MARKERS, jiraOptionIds } = require('/models/lib/jiraLabelWriteBack');
+  const { JIRA_OPTION_MARKERS, jiraOptionIds, jiraOptionWriteBackIds } = require('/models/lib/jiraLabelWriteBack');
   const idsByField = {};
   for (const [field, names] of Object.entries(optionChanges)) {
     if (!Object.hasOwn(JIRA_OPTION_MARKERS, field)) continue;
     const spec = metadata?.fields?.[field];
     if (!Array.isArray(spec?.operations) || !spec.operations.includes('set')) continue;
     if (!names.length && spec.required !== false) continue;
-    const allowed = Array.isArray(spec.allowedValues) ? spec.allowedValues : [];
-    const matches = names.map(name => new Set(allowed.filter(option => typeof option?.id === 'string' &&
-      /^[1-9]\d{0,15}$/.test(option.id) && option.archived !== true && typeof option.name === 'string' &&
-      option.name.trim().toLowerCase() === name).map(option => option.id)));
-    if (matches.every(match => match.size === 1)) idsByField[field] = [...new Set(matches.flatMap(match => [...match]))].sort();
+    const ids = jiraOptionWriteBackIds(names, spec.allowedValues, issue.fields[field]);
+    if (ids) idsByField[field] = ids;
   }
   const candidateFields = Object.keys(idsByField);
   if (!candidateFields.length) return {};

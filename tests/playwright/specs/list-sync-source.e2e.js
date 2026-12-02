@@ -458,7 +458,10 @@ test.beforeAll(async () => {
           if (body.fields?.priority?.id === '2') fixture.priority = { id: '2', name: 'Low' };
           if (body.fields?.priority === null) fixture.priority = null;
           for (const [field, name] of Object.entries({ components: 'Frontend', fixVersions: 'Later', versions: '2.0' })) {
-            if (body.fields?.[field]) fixture.options[field] = body.fields[field].map(({ id }) => ({ id, name }));
+            if (body.fields?.[field]) {
+              fixture.options[field] = body.fields[field].map(({ id }) =>
+                fixture.options[field].find(option => option.id === id) || { id, name });
+            }
           }
           const labels = new Set(fixture.remote);
           for (const op of body.update?.labels || []) {
@@ -1985,7 +1988,7 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [local, marker] } } });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'LABELWRITE-1' });
   const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false, priority: { id: '1', name: 'High' }, options: {
-    components: [{ id: '3', name: 'Backend' }], fixVersions: [{ id: '5', name: 'Next' }], versions: [{ id: '7', name: '1.0' }],
+    components: [{ id: '3', name: 'Backend' }], fixVersions: [{ id: '5', name: 'Next', archived: true }], versions: [{ id: '7', name: '1.0' }],
   } };
   jiraLabelWriteFixture = fixture;
   try {
@@ -2050,15 +2053,15 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
       ({ _id: db.uid('jira-option-marker'), name, color: 'blue' }));
     db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: replacements } } });
     const replaced = new Set(db.findOne('boards', { _id: board.boardId }).labels
-      .filter(label => ['component:Backend', 'version:Next', 'affects:1.0'].includes(label.name)).map(label => label._id));
+      .filter(label => ['component:Backend', 'affects:1.0'].includes(label.name)).map(label => label._id));
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [
       ...card().labelIds.filter(id => !replaced.has(id)), ...replacements.map(label => label._id),
     ] } });
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: {
-      components: [{ id: '4' }], fixVersions: [{ id: '6' }], versions: [{ id: '8' }],
+      components: [{ id: '4' }], fixVersions: [{ id: '5' }, { id: '6' }], versions: [{ id: '8' }],
     } });
-    expect(card().jiraLabelBaseline.optionIds).toEqual({ components: ['4'], fixVersions: ['6'], versions: ['8'] });
+    expect(card().jiraLabelBaseline.optionIds).toEqual({ components: ['4'], fixVersions: ['5', '6'], versions: ['8'] });
     expect(card().labelIds).toContain(marker._id);
   } finally {
     jiraLabelWriteFixture = undefined;

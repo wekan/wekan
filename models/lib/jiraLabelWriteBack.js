@@ -64,6 +64,25 @@ function jiraOptionIds(values) {
   return [...new Set(values.map(value => value.id))].sort();
 }
 
+// A retained option can be absent from edit metadata, for example when archived.
+function jiraOptionWriteBackIds(names, allowedValues, attachedValues) {
+  const matchingIds = (values, name, includeArchived) => new Set(
+    (Array.isArray(values) ? values : [])
+      .filter(option => (includeArchived || option?.archived !== true) &&
+        typeof option?.name === 'string' && option.name.trim().toLowerCase() === name &&
+        jiraPriorityId(option))
+      .map(option => option.id),
+  );
+  const ids = new Set();
+  for (const name of names) {
+    const attached = matchingIds(attachedValues, name, true);
+    const matches = attached.size ? attached : matchingIds(allowedValues, name, false);
+    if (matches.size !== 1) return undefined;
+    ids.add(matches.values().next().value);
+  }
+  return [...ids].sort();
+}
+
 function planJiraOptionWriteBack(card, boardLabels, fields) {
   const baseline = card.jiraLabelBaseline;
   if (!baseline?.optionIds) return {};
@@ -93,4 +112,4 @@ function jiraLabelsReflectWriteBack(sourceNames, operations) {
   return operations.every(operation => operation.add ? names.has(operation.add) : !names.has(operation.remove));
 }
 
-module.exports = { JIRA_OPTION_MARKERS, jiraOptionIds, planJiraOptionWriteBack, jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };
+module.exports = { JIRA_OPTION_MARKERS, jiraOptionIds, jiraOptionWriteBackIds, planJiraOptionWriteBack, jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };

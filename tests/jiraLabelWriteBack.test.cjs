@@ -83,3 +83,12 @@ test('Jira component changes use the previous markers and refuse an independent 
   assert.deepEqual(planJiraOptionWriteBack(existing, [...board, localOnly], remote), { components: ['frontend'] });
   assert.equal(jiraOptionIds([null]), undefined);
 });
+
+test('Jira option write-back retains an attached archived version while adding an available version', () => {
+  const { jiraOptionWriteBackIds } = require('../models/lib/jiraLabelWriteBack');
+  const next = { id: '5', name: 'Next', archived: true };
+  const later = { id: '6', name: 'Later' };
+  assert.deepEqual(jiraOptionWriteBackIds(['later', 'next'], [later], [next]), ['5', '6']);
+  assert.equal(jiraOptionWriteBackIds(['next'], [later, next], []), undefined);
+  assert.equal(jiraOptionWriteBackIds(['next'], [later], [next, { ...next, id: '7' }]), undefined);
+});
