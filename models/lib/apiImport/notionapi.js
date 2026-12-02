@@ -127,12 +127,22 @@ async function recoverPageMarkdown(getMarkdown, id, ancestors = []) {
     || ids.length !== result.unknown_block_ids.length, unknown_block_ids: [...unresolved] };
 }
 
-async function readPageBodies(get, pages) {
+async function readPageBodies(get, pages, after) {
   let total = 0;
   let received = 0;
   let requests = 0;
   let nextRequestAt = 0;
   let rateLimited = false;
+  let next = '';
+  let limited = false;
+  const compareId = (a, b) => a.localeCompare(b, 'en');
+  const ordered = after === undefined ? pages : [...pages].sort((a, b) => compareId(a.id, b.id));
+  const pending = after ? ordered.filter(page => compareId(page.id, after) > 0) : ordered;
+  const batch = pending.length ? pending : ordered;
+  const selected = new Set(batch);
+  for (const page of pages) {
+    if (!selected.has(page)) page.bodyOmitted = 'limit';
+  }
   const getMarkdown = async id => {
     if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
@@ -158,35 +168,56 @@ async function readPageBodies(get, pages) {
     }
     return result;
   };
-  for (const page of pages) {
+  for (const page of batch) {
     if (rateLimited) {
       page.bodyOmitted = 'rate-limit';
+      limited = true;
+      continue;
+    }
+    if (requests >= MAX_BODY_PAGES || received >= MAX_BODY_BYTES) {
+      limited = true;
+      page.bodyOmitted = 'limit';
       continue;
     }
     try {
       const result = await recoverPageMarkdown(getMarkdown, page.id);
       const bytes = Buffer.byteLength(result.markdown);
       if (total + bytes > MAX_BODY_BYTES) {
+        limited = true;
         page.bodyOmitted = 'limit';
         continue;
       }
       total += bytes;
+      if (!rateLimited) next = page.id;
+      else limited = true;
       page.body = result.markdown;
       if (result.truncated || result.unknown_block_ids.length) page.bodyOmitted = 'incomplete';
     } catch (error) {
-      if (error.code === 'notion-body-limit') page.bodyOmitted = 'limit';
-      else if (error.status === 429) page.bodyOmitted = 'rate-limit';
-      else if ([403, 404].includes(error.status)) page.bodyOmitted = 'permission';
+      if (error.code === 'notion-body-limit') {
+        page.bodyOmitted = 'limit';
+        // Retry this page with an empty budget on the next Sync, unless it
+        // was already the first page with the entire budget available.
+        if (!next) next = page.id;
+        limited = true;
+      }
+      else if (error.status === 429) {
+        page.bodyOmitted = 'rate-limit';
+        limited = true;
+      } else if ([403, 404].includes(error.status)) {
+        page.bodyOmitted = 'permission';
+        next = page.id;
+      }
       else throw error;
     }
   }
+  return limited ? next || after || '' : '';
 }
 
-export function fetchForSync(credentials, id, request, fields = ['title', 'description']) {
-  return fetch(credentials, id, request, fields, { forSync: true });
+export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '') {
+  return fetch(credentials, id, request, fields, { forSync: true, after });
 }
 
-export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
+export async function fetch(credentials, id, request, fields, { forSync = false, after } = {}) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
   const source = await get(`data_sources/${id}`);
@@ -232,10 +263,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
       ...pageDates(props, dueDate, startDate),
     });
   }
-  if (fields?.includes('description') || (!forSync && !fields?.length)) {
-    await readPageBodies(get, normalized);
-  }
+  const nextBodyAfter = fields?.includes('description') || (!forSync && !fields?.length)
+    ? await readPageBodies(get, normalized, forSync ? after : undefined) : undefined;
   return {
+    ...(forSync && nextBodyAfter !== undefined ? { nextBodyAfter } : {}),
     source: {
       name: textOf(source.title).trim() || 'Untitled',
       statuses: (source.properties[status]?.[statusType]?.options || [])

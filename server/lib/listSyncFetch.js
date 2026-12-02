@@ -892,6 +892,7 @@ function apiSyncFetcher(type, client, request = () => apiImportRequest) {
       const api = client();
       const fields = DEPENDENCY_SYNC_SOURCES.includes(type) || SUBTASK_SYNC_SOURCES.includes(type) || ['todoistapi', 'notionapi'].includes(type)
         ? [syncSource.fields] : [];
+      if (type === 'notionapi') fields.push(syncSource.notionBodyAfter);
       return await (api.fetchForSync || api.fetch)(sign, String(syncSource.projectKey || ''), request(), ...fields);
     } catch (error) {
       throw syncFetchError(error);

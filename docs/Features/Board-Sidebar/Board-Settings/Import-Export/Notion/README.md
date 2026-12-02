@@ -47,8 +47,10 @@ fetches the listed blocks and inserts available content back in place.
 One import makes up to 100 Markdown requests, including block requests,
 and retains up to 4 MiB of Markdown. The loss report identifies unavailable
 or incomplete bodies. With **Description** selected, List Sync also appends
-page Markdown under the same limits. If Notion returns an incomplete body
-or a body cannot be fetched, the synced card keeps its existing description.
+page Markdown under the same limits. When a run reaches the budget,
+the next successful run continues with the remaining pages. If Notion
+returns an incomplete body or a body cannot be fetched, the synced card
+keeps its existing description.
 
 ### How to import
 

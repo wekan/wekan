@@ -152,6 +152,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: source,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
+  let notionBodyAfter;
   let openProjectEntries;
   let jiraVoterSnapshots;
   let todoistOccurrenceTasks;
@@ -205,6 +206,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source, credential);
     validateImportSourceShape(source.type, raw);
+    if (source.type === 'notionapi') notionBodyAfter = raw.nextBodyAfter;
     if (source.type === 'jira' && source.fields?.includes('jiraVoterIdentities')) {
       jiraVoterSnapshots = raw.jiraVoterSnapshots;
     }
@@ -792,7 +794,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     await assertCurrent();
     await Lists.updateAsync(listSelector, {
-      $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '' },
+      $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '',
+        ...(notionBodyAfter !== undefined ? { 'syncSource.notionBodyAfter': notionBodyAfter } : {}) },
     });
     return withSourceDetails({ created: plan.toCreate.length, updated: plan.toUpdate.length, archived: plan.toArchive.length, durable: true,
       ...(planningSkipped ? { planningSkipped } : {}) });
@@ -862,7 +865,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
 
   await assertCurrent();
   await Lists.updateAsync(listSelector, {
-    $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '' },
+    $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '',
+      ...(notionBodyAfter !== undefined ? { 'syncSource.notionBodyAfter': notionBodyAfter } : {}) },
   });
 
   return withSourceDetails({

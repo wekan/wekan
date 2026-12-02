@@ -256,6 +256,8 @@ Meteor.methods({
           trelloStateSince: oldKey === sourceKey && list.syncSource?.trelloStateSince
             ? list.syncSource.trelloStateSince : new Date(),
         } : {}),
+        ...(source.type === 'notionapi' && oldKey === sourceKey && list.syncSource?.notionBodyAfter
+          ? { notionBodyAfter: list.syncSource.notionBodyAfter } : {}),
         fields: (config.fields || ['title', 'description']).filter(field => listSyncFields(source.type).includes(field)),
         ...(Object.keys(timeMappings).length ? { timeMappingIdentities: timeMappingIdentities(timeMappings) } : {}),
         ...(estimateMapping ? { estimateCustomFieldId: estimateMapping.localFieldId,

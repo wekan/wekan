@@ -190,3 +190,29 @@ test('Notion does not follow unlisted block links or mark inaccessible Markdown 
   assert.equal(doc.pages[0].body, markdown);
   assert.equal(doc.pages[0].bodyOmitted, 'incomplete');
 });
+
+test('Notion Sync resumes the next Markdown batch without dropping pages from the snapshot', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const second = { ...card, id: card.id.slice(0, -1) + 'e' };
+  const requests = [];
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: [second, card], has_more: false };
+    if (!url.includes('/markdown?')) return source;
+    const block = new URL(url).pathname.split('/')[3];
+    requests.push(block);
+    const size = block === card.id ? 3 : 2;
+    return { object: 'page_markdown', id: block, markdown: 'x'.repeat(size * 1024 * 1024),
+      truncated: false, unknown_block_ids: [] };
+  };
+  const first = await fetchForSync(credentials, id, request, ['description']);
+  assert.deepEqual(requests, [card.id, second.id]);
+  assert.deepEqual(first.pages.map(page => page.id), [second.id, card.id]);
+  assert.equal(first.nextBodyAfter, card.id);
+  assert.equal(first.pages[0].bodyOmitted, 'limit');
+  requests.length = 0;
+  const last = await fetchForSync(credentials, id, request, ['description'], first.nextBodyAfter);
+  assert.deepEqual(requests, [second.id]);
+  assert.equal(last.pages[0].body.length, 2 * 1024 * 1024);
+  assert.equal(last.pages[1].bodyOmitted, 'limit');
+  assert.equal(last.nextBodyAfter, '');
+});

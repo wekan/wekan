@@ -412,6 +412,7 @@ Lists.attachSchema(
       optional: true,
       defaultValue: true,
     },
+    'syncSource.notionBodyAfter': { type: String, optional: true, max: 36 },
     'syncSource.lastSyncedAt': {
       type: Date,
       optional: true,
