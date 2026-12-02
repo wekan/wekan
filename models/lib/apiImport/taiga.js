@@ -79,10 +79,12 @@ async function readAttachments(get, items, projectId) {
 }
 
 export function fetchForSync(credentials, projectId, request, fields) {
-  return fetch(credentials, projectId, request, ['title', ...(fields || [])]);
+  return fetchProject(credentials, projectId, request, ['title', ...(fields || [])]);
 }
 
-export async function fetch(credentials, projectId, request, fields) {
+export { fetchProject as fetch };
+
+async function fetchProject(credentials, projectId, request, fields) {
   if (typeof projectId !== 'string' || !isId(projectId)) throw new Error('Choose a Taiga project');
   const get = taigaGet(credentials, request);
   const project = await get(`projects/${projectId}`);
