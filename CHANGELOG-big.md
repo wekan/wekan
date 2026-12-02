@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/80ecb7bee4faa9e05e70d540d1bca2771a799807">Read card date and list history through REST</a>. Thanks to rmb82 and xet7.</summary>
+
+The card history endpoint returns previous and new values, the author and
+the time of changes to the card's start date, due date, end date or list.
+[Issue #6971](https://github.com/wekan/wekan/issues/6971).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c1452a5e977b023c1e00acc430641731a4a2c279">Add personal API tokens with an admin audit report</a>. Thanks to rmb82 and xet7.</summary>
 
 Admin Panel / Settings / Security enables personal API tokens and caps
