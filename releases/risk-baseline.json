@@ -38,8 +38,8 @@
       "https://api\\.todoist\\.com/api/v1",
       "https://developer\\.todoist\\.com/api/v1/"
     ],
-    "models/lib/apiSyncSources.js": [
-      "https://api\\.todoist\\.com"
+    "models/lib/apiImport/notionapi.js": [
+      "https://api\\.notion\\.com/v1"
     ],
     "models/lib/paymentCodes.js": [
       "https://paypal\\.me/?.*"
@@ -230,6 +230,7 @@
       "https://api\\.clickup\\.com",
       "https://app\\.asana\\.com",
       "https://api\\.todoist\\.com",
+      "https://api\\.notion\\.com",
       "https://api\\.trello\\.com(/.*)?",
       "https://graph\\.microsoft\\.com(/.*)?",
       "https://tasks\\.googleapis\\.com(/.*)?",

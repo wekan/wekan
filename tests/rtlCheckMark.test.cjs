@@ -67,11 +67,16 @@ test('the shared check mark is drawn with physical borders, rotated', () => {
   assert.doesNotMatch(tick, /inset-inline|margin-inline/);
 });
 
-test('the Admin Panel checkboxes (#6786\'s screenshot) are drawn the same way', () => {
-  const setting = fs.readFileSync(path.join(ROOT, 'client/components/settings/settingBody.css'), 'utf8');
-  const tick = /\.setting-content input\[type="checkbox"\]:checked \{([\s\S]*?)\n\}/.exec(setting)[1];
-  assert.match(tick, /border-right: 2px solid #3cb500/);
-  assert.match(tick, /transform: rotate\(40deg\)/);
+test('native Admin Panel checkboxes use the same physical tick rule as custom checkboxes', () => {
+  const nativeSelector = 'input[type="checkbox"]:not(.toggle-switch):checked';
+  const tick = checkedRules().find(rule => rule.selector.includes(nativeSelector) &&
+    rule.selector.includes('.materialCheckBox.is-checked'));
+  assert.ok(tick, 'the native and custom checkbox selectors share one rule');
+  assert.match(tick.body, /border-right: 2px solid #3cb500/);
+  assert.match(tick.body, /transform: rotate\(40deg\)/);
+  assert.ok(!checkedRules().some(rule => rule.where.startsWith('client/components/settings/') &&
+    rule.selector.includes('input[type="checkbox"]') && /border-right|rotate\(/.test(rule.body)),
+  'the settings do not override the shared tick');
 });
 
 test('negative, whole tree: no checked state draws its tick with a logical border', () => {
