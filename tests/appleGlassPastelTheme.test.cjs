@@ -122,7 +122,7 @@ test('the header bars are glass with dark text; blue is the primary action and t
     `.${CLASS} input[type=submit].primary`,
     `.${CLASS} .sidebar .sidebar-content .sidebar-btn`,
   ]) {
-    assert.ok(rule(selector).includes('#2563eb'), `${selector} uses #2563eb`);
+    assert.match(rule(selector), /#1e40af/, `${selector} uses the higher-contrast blue`);
   }
 });
 

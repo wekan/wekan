@@ -1424,10 +1424,10 @@ THEME - Apple Glass Pastel
 .board-color-appleglasspastel input.primary,
 .board-color-appleglasspastel .sidebar .sidebar-content .sidebar-btn,
 .board-color-appleglasspastel .selected-calendar-picker button.primary {
-  /* Tinted glass: the blue with a highlight across its upper half. */
+  /* Keep white text readable across the glass highlight. */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
-    #2563eb;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 55%),
+    #1e40af;
   border: 0;
   border-radius: 999px;
   box-shadow:
@@ -1442,8 +1442,18 @@ THEME - Apple Glass Pastel
 .board-color-appleglasspastel button.primary:hover,
 .board-color-appleglasspastel input.primary:hover,
 .board-color-appleglasspastel .selected-calendar-picker button.primary:hover {
-  background: #1d4ed8;
+  background: #1e3a8a;
   color: #fff;
+}
+
+.board-color-appleglasspastel .card-details button.js-reminder-date.add-label {
+  background: #dbeafe;
+}
+.board-color-appleglasspastel .card-details button.js-reminder-date.add-label:hover {
+  background: #bfdbfe;
+}
+.board-color-appleglasspastel .card-details button.js-reminder-date.add-label .fa {
+  color: #1e3a8a;
 }
 
 .board-color-appleglasspastel input[type="email"],
