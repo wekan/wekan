@@ -36,3 +36,12 @@ test('Jira label pull waits for search results to reflect each local change', ()
   assert.equal(jiraLabelsReflectWriteBack(['new-remote'], operations), false);
   assert.equal(jiraLabelsReflectWriteBack(['new-local', 'new-remote'], operations), true);
 });
+
+test('Jira label write-back keeps field markers local and still removes genuine remote labels', () => {
+  const markers = ['priority:High', 'version:Next', 'affects:Old', 'component:UI'];
+  const boardLabels = [...labels, ...markers.map((name, index) => ({ _id: String(index), name }))];
+  const markerBaseline = { ...baseline, remote: [...baseline.remote, { id: '0', name: markers[0] }] };
+  const card = { labelIds: ['p', 'a', 's', '1', '2', '3'], jiraLabelBaseline: markerBaseline };
+  assert.deepEqual(planJiraLabelWriteBack(card, boardLabels, ['stays-remote', markers[0]]),
+    [{ add: 'new-local' }, { remove: markers[0] }]);
+});

@@ -1964,7 +1964,8 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
 test('Jira List Sync writes label deltas and preserves edits through retries', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const local = { _id: db.uid('jira-write-label'), name: 'local-addition', color: 'blue' };
-  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
+  const marker = { _id: db.uid('jira-field-marker'), name: 'component:UI', color: 'red' };
+  db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [local, marker] } } });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'LABELWRITE-1' });
   const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false };
   jiraLabelWriteFixture = fixture;
@@ -1977,13 +1978,13 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const baseline = card().jiraLabelBaseline;
     expect(baseline.remote).toEqual([{ id: card().labelIds[0], name: 'remove-me' }]);
-    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id, marker._id] } });
     fixture.remote.push('independent-remote');
 
     fixture.reject = true;
     await call(page, 'syncListNow', listId);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
-    expect(card().labelIds).toEqual([local._id]);
+    expect(card().labelIds).toEqual([local._id, marker._id]);
     expect(card().jiraLabelBaseline).toEqual(baseline);
 
     fixture.reject = false;

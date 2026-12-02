@@ -26,10 +26,11 @@ function planJiraLabelWriteBack(card, boardLabels, remoteLabels) {
     const name = byId.get(id);
     return typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name) && nameCounts.get(name) === 1 ? name : undefined;
   };
+  const fieldMarker = /^(?:priority|version|affects|component):/i;
   const ops = [];
   for (const id of current) {
     const name = editableName(id);
-    if (!previous.has(id) && name && !remote.has(name)) ops.push({ add: name });
+    if (!previous.has(id) && name && !fieldMarker.test(name) && !remote.has(name)) ops.push({ add: name });
   }
   for (const { id, name } of baseline.remote) {
     if (!current.has(id) && remote.has(name) && editableName(id) === name) ops.push({ remove: name });
