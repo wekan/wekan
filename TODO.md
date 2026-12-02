@@ -105,7 +105,7 @@ Completed import, export and sync changes are recorded in the
   operations beyond the shared scoped JSON, ZIP, CSV, TSV, Markdown, OPML,
   Org mode, Leo, Obsidian Kanban, todo.txt, Taskwarrior JSON, task CSV and
   supported scoped workbooks, mail, notes, provider JSON downloads and
-  Markdown, Org mode, todo.txt, OPML and Leo imports still need to use that catalog.
+  Markdown, Obsidian Kanban, Org mode, todo.txt, OPML and Leo imports still need to use that catalog.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
