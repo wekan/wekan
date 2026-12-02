@@ -961,6 +961,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b658199017afcd9cedec9266ed9f11755d6c548f">Keep literal backslashes in Jira Data Center descriptions</a>. Thanks to xet7.</summary>
+
+Jira API export and List Sync preserve backslashes in Windows paths
+and other description text.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ab68a6587454b9db34bf6685916a892e5cf7daac">Keep Jira Data Center inline code emphasis</a>. Thanks to xet7.</summary>
 
 List Sync writes bold or italic inline code back to Jira Data Center
