@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6024c3529f303e25aa3ebc0d42b27963360b7f20">Keep queued Notion page checkpoints</a>. Thanks to xet7.</summary>
+
+Notion List Sync retains a valid page checkpoint when an earlier page uses
+up the next run's budget. Retaining it without new fragments keeps its
+original expiry.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/4531f1e4910dcffb26c5aa32f8733865444d15c4">Resume interrupted Notion page Markdown in List Sync</a>. Thanks to xet7.</summary>
 
 When nested Notion Markdown reaches a request limit, List Sync can resume
