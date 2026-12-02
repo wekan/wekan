@@ -5,14 +5,19 @@ import { cardParentIds } from './cardParents.js';
 import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 
-const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD } = openProjectDurations;
+const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = openProjectDurations;
 
-const workFields = [...Object.values(OPENPROJECT_TIME_FIELDS), OPENPROJECT_PROGRESS_FIELD];
+const workFields = [
+  ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
+  { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
+  { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
+  { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
+];
 
 export function openProjectExportWorkFields(definitions) {
   const mappings = new Map();
-  for (const { name, remote } of workFields) {
-    const matches = definitions.filter(field => field.type === 'number' && field.name === name);
+  for (const { name, remote, type } of workFields) {
+    const matches = definitions.filter(field => field.type === type && field.name === name);
     if (matches.length === 1 && !matches[0].adminOnly) mappings.set(remote, matches[0]._id);
   }
   return mappings;
@@ -22,30 +27,36 @@ export function openProjectExportWorkValues(card, mappings) {
   const values = {};
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
-    if (entries.length === 1 && typeof entries[0].value === 'number') values[remote] = entries[0].value;
+    if (entries.length === 1) values[remote] = entries[0].value;
   }
   return values;
 }
 
-function exportWorkPayload(values = {}) {
+function exportWorkPayload(values = {}, { startDate, dueDate }) {
   const payload = {};
   let skipped = 0;
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (remote === OPENPROJECT_PROGRESS_FIELD.remote) {
+    if (remote === 'duration') {
+      // Let the destination derive duration when both calendar dates are supplied.
+      if (!(startDate && dueDate) && OPENPROJECT_TEXT_FIELDS.duration.valid(value)) payload[remote] = value;
+      else skipped += 1;
+    } else if (remote === 'ignoreNonWorkingDays') {
+      if (typeof value === 'boolean') payload[remote] = value;
+      else skipped += 1;
+    } else if (remote === OPENPROJECT_PROGRESS_FIELD.remote) {
       if (Number.isInteger(value) && value >= 0 && value <= 100) payload[remote] = value;
       else skipped += 1;
-    } else {
+    } else if (typeof value === 'number' && value >= 0 && value <= 1e12) {
       const seconds = Math.round(value * 3600);
-      if (typeof value === 'number' && value >= 0 && value <= 1e12 && Number.isSafeInteger(seconds) &&
-          Math.abs(seconds / 3600 - value) <= Number.EPSILON * Math.max(1, value)) payload[remote] = `PT${seconds}S`;
-      else skipped += 1;
-    }
+      if (Number.isSafeInteger(seconds) && Math.abs(seconds / 3600 - value) <= Number.EPSILON * Math.max(1, value)) {
+        payload[remote] = `PT${seconds}S`;
+      } else skipped += 1;
+    } else skipped += 1;
   }
   return { payload, skipped };
 }
-
 
 function requestFailure(error) {
   const status = Number.isSafeInteger(error?.status) ? error.status : 0;
@@ -91,7 +102,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const dueDate = exportDay(card.dueAt);
     return {
       cardId: card.cardId,
-      work: exportWorkPayload(card.workFields),
+      work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
         subject,
         ...(startDate ? { startDate } : {}),

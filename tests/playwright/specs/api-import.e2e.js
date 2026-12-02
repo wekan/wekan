@@ -668,7 +668,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
       if (request.url.endsWith('/form')) {
         response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-          _type: 'Form', _embedded: { schema: { estimatedTime: { writable: true }, percentageDone: { writable: scope === 'card' } } },
+          _type: 'Form', _embedded: { schema: { estimatedTime: { writable: true }, ignoreNonWorkingDays: { writable: true }, percentageDone: { writable: scope === 'card' } } },
         }));
         return;
       }
@@ -683,10 +683,12 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     const estimated = db.uid('estimate');
     const progress = db.uid('progress');
+    const nonWorkingDays = db.uid('nonWorkingDays');
+    db.insertOne('customFields', { _id: nonWorkingDays, boardIds: [board.boardId], name: 'OpenProject allow non-working days', type: 'checkbox' });
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
+      customFields: [{ _id: estimated, value: 1.5 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false }], description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
         $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: 'outside-selection', parentIds: ['outside-selection', card._id], sort: -1,
@@ -725,7 +727,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
       { path: '/api/v3/projects/7/work_packages', method: 'POST', body: {
         subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09',
-        estimatedTime: 'PT5400S', ...(scope === 'card' ? { percentageDone: 40 } : {}),
+        estimatedTime: 'PT5400S', ignoreNonWorkingDays: false, ...(scope === 'card' ? { percentageDone: 40 } : {}),
       } },
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },

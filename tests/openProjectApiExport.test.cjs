@@ -116,3 +116,33 @@ test('uses the work package create schema for mapped durations and progress', as
   ]);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 41 }], remaining: 0, skippedWorkFields: 2 });
 });
+
+test('exports mapped scheduling fields only when consistent and writable', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const mappings = openProjectExportWorkFields([
+    { _id: 'duration', type: 'text', name: 'OpenProject scheduled duration' },
+    { _id: 'days', type: 'checkbox', name: 'OpenProject allow non-working days' },
+  ]);
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'duration', value: 'P4D' }, { _id: 'days', value: false },
+  ] }, mappings);
+  assert.deepEqual(workFields, { duration: 'P4D', ignoreNonWorkingDays: false });
+  const created = [];
+  const cards = [
+    { cardId: 'one', title: 'First', startAt: new Date('2026-12-03'), workFields },
+    { cardId: 'two', title: 'Second', startAt: new Date('2026-12-03'), dueAt: new Date('2026-12-09'), workFields },
+  ];
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards, async (url, { body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      duration: { writable: true }, ignoreNonWorkingDays: { writable: body.subject === 'First' },
+    } } };
+    created.push(body);
+    return { _type: 'WorkPackage', id: created.length };
+  });
+  assert.deepEqual(created, [
+    { subject: 'First', startDate: '2026-12-03', duration: 'P4D', ignoreNonWorkingDays: false },
+    { subject: 'Second', startDate: '2026-12-03', dueDate: '2026-12-09' },
+  ]);
+  assert.equal(result.skippedWorkFields, 2);
+});

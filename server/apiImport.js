@@ -190,7 +190,7 @@ Meteor.methods({
     const includeSubtasks = !fields?.length || fields.includes('subtasks');
     const includeDependencies = !fields?.length || fields.includes('dependencies');
     const workMappings = fields?.includes('custom-fields')
-      ? openProjectExportWorkFields(await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number' })) : new Map();
+      ? openProjectExportWorkFields(await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: ['number', 'text', 'checkbox'] } })) : new Map();
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
