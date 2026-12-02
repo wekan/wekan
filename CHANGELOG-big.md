@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ce2fefdf12509c516f63c0aec3b68567c05c9d72">Keep previously synced Wrike and monday.com subtasks</a>. Thanks to xet7.</summary>
+
+Turning off Subtasks pauses updates to known children from Wrike and
+monday.com. Their cards stay in WeKan while the source still contains them.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/f79727b43f8867a26066d8a9e2f3fa151ec34f53">Import and synchronize monday.com boards</a>. Thanks to xet7.</summary>
 
 WeKan reads monday.com groups, active items and direct subitems through the
