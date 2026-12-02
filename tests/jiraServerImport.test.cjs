@@ -616,3 +616,23 @@ require('node:test').test('Jira Data Center writes literal backslashes without c
   assertEquivalentDescription(markdown, jiraWikiToMarkdown(wiki));
   assert.equal(jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown), wiki);
 });
+
+require('node:test').test('Jira Cloud URL cards stay clickable and retain their ADF type on write-back', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const url = 'https://example.test/guide?q=build&view=1';
+  const inlineCard = { type: 'inlineCard', attrs: { url } };
+  const adf = { version: 1, type: 'doc', content: [{
+    type: 'paragraph', content: [{ type: 'text', text: 'Read ' }, inlineCard],
+  }] };
+  const markdown = jiraTextToMarkdown(adf, adfPlainText);
+  assert.equal(markdown, 'Read <' + url + '>');
+  const updated = jiraCloudDescription(markdown.replace('Read', 'Review'), adf);
+  assert.deepEqual(updated.content[0].content[1], inlineCard);
+  assertEquivalentDescription('Review <' + url + '>', jiraTextToMarkdown(updated, adfPlainText));
+  assert.equal(jiraCloudDescription(markdown, null).content[0].content[1].type, 'text');
+  const dataCard = { ...inlineCard, attrs: { data: { name: 'Guide' } } };
+  adf.content[0].content[1] = dataCard;
+  assert.throws(() => jiraCloudDescription('Review', adf), /does not support/);
+});

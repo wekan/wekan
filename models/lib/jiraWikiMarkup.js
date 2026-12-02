@@ -328,6 +328,12 @@ function adfMarkdownContent(nodes, readText) {
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'inlineCard') {
+    const url = node.attrs?.url;
+    if (typeof url === 'string' && /^https?:\/\//i.test(url) && !/[\s<>\\\x00-\x1f\x7f]/.test(url)) {
+      return { type: 'text', text: '<' + url + '>' };
+    }
+  }
   if (node.type === 'hardBreak') return { type: 'text', text: '  \n' };
   if (node.type === 'rule') return { type: 'text', text: '\n\n---\n\n' };
   if (node.type === 'codeBlock') {
