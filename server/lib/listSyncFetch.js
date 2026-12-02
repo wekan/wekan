@@ -22,7 +22,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { openProjectVersionLinks, openProjectTitleKey } from '/models/lib/openProjectVersions';
+import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
@@ -798,10 +798,12 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     elements.push(...rows);
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
-      const titleOnly = link => link?.href === undefined && Boolean(openProjectTitleKey(link?.title));
+      const needsLookup = (item, link, kind) => link?.href === undefined && Boolean(openProjectTitleKey(link?.title)) &&
+        !openProjectPlanningAssignmentId(item, link, kind);
       const lookupFields = catalogEligible ? [] : fields.filter(field =>
-        field === 'sprint' ? elements.some(item => titleOnly(item?._links?.sprint))
-          : field === 'releases' && elements.some(item => openProjectVersionLinks(item)?.some(titleOnly)));
+        field === 'sprint' ? elements.some(item => needsLookup(item, item?._links?.sprint, 'sprint'))
+          : field === 'releases' && elements.some(item => openProjectVersionLinks(item)
+            ?.some(link => needsLookup(item, link, 'version'))));
       const readLookup = async () => {
         if (!lookupFields.length) return undefined;
         let id = projectId;

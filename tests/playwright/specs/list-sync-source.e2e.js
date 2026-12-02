@@ -19,6 +19,7 @@ let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
+let openProjectCatalogRequests = 0;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -209,6 +210,7 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/sprints') {
+      openProjectCatalogRequests++;
       const versions = url.pathname.endsWith('/versions');
       const elements = versions ? [
         { id: 81, name: 'Unassigned OpenProject version' },
@@ -2853,8 +2855,13 @@ test('OpenProject catalog Sync resolves named assignments on a filtered list', a
     expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum).toMatchObject({
       releaseId: releases[0]._id, sprintId: sprints[0]._id,
     });
-    openProjectCatalogWorkPackage._embedded = { version: { id: 84, name: releases[0].name } };
+    openProjectCatalogWorkPackage._embedded = {
+      version: { id: 84, name: releases[0].name },
+      sprint: { id: 82, name: sprints[0].name },
+    };
+    const catalogRequests = openProjectCatalogRequests;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(openProjectCatalogRequests).toBe(catalogRequests);
     const direct = db.findOne('scrumReleases', { boardId: board.boardId, 'provenance.recordId': '84' });
     expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum.releaseId).toBe(direct._id);
   } finally {

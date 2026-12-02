@@ -387,3 +387,23 @@ test('OpenProject reads the project catalog only for selected title-only plannin
     '/api/v3/projects/8/versions',
   ]);
 });
+
+
+test('OpenProject filtered Sync uses embedded planning without fetching a project catalog', async () => {
+  const { readOpenProjectPlanning } = await import('../models/lib/apiImport/openproject.js');
+  const { sourcePlanning } = require('../models/lib/listSyncPlanning');
+  const item = wp(1, 'Embedded planning');
+  item._links.sprint = { title: 'Sprint' };
+  item._links.version = { title: 'Release' };
+  item._embedded = { sprint: { id: 8, name: 'Sprint' }, version: { id: 9, name: 'Release' } };
+  const { context, calls } = harness([
+    { body: { total: 1, _embedded: { elements: [item] } } },
+  ], { readOpenProjectPlanning });
+  const fields = ['sprint', 'releases'];
+  const result = await context.fetchOpenProjectWorkPackages({ ...config, fields, statusId: '4' }, { token: 'test' });
+  assert.equal(result.openProjectPlanningLookup, undefined);
+  assert.equal(calls.length, 1);
+  const planning = sourcePlanning('openproject', result, fields).get('1');
+  assert.equal(planning.sprint.recordId, '8');
+  assert.equal(planning.releases[0].recordId, '9');
+});

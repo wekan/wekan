@@ -83,7 +83,7 @@ function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
     .filter(record => openProjectTitleKey(record?.name) === title && /^\d+$/.test(String(record?.id)))
     .map(record => String(record.id)));
   if (matchingIds.size === 1) return matchingIds.values().next().value;
-  return matchingIds.size === 0 ? idsByTitle.get(title) : undefined;
+  return matchingIds.size === 0 ? idsByTitle?.get(title) : undefined;
 }
 
 module.exports = { openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
