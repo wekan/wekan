@@ -792,7 +792,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
       customFields: [{ _id: estimateId, value: 1.5 }],
-      description: '<span style="color:red">Review **Warning** now</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+      description: '<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> now</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],

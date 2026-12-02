@@ -23,6 +23,18 @@ test('exports to Cloud and Data Center with their respective authentication and 
   }
 });
 
+test('exports highlighted Cloud descriptions as ADF background marks', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'Issue', description: '<span style="background-color:#fedec8">Marked</span>' }];
+  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+    assert.equal(url, credentials.url + '/rest/api/3/issue');
+    assert.deepEqual(options.body.fields.description.content[0].content,
+      [{ type: 'text', text: 'Marked', marks: [{ type: 'backgroundColor', attrs: { color: '#fedec8' } }] }]);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+});
+
 test('rejects invalid selection before writing and reports an unconfirmed response', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };

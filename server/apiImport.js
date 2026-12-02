@@ -246,7 +246,9 @@ Meteor.methods({
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
-    const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:jira-api' });
+    const safeRecords = secureTransfer(records, {
+      direction: 'export', source: 'export:jira-api', jiraCloud: jira.jiraApiClient(clean, apiImportRequest).cloud,
+    });
     try {
       return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest, includeSubtasks ? subtaskTypeId : undefined);
     } catch (error) {

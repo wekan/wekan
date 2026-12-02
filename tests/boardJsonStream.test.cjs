@@ -140,6 +140,13 @@ function response() {
     }), [{ description: 'Warning' }]);
     assert.equal(sanitizeInput('<span style="color:red;position:fixed">One</span><span style="position:fixed">Two</span>',
       { allowJiraTextColor: true }), '<span style="color:red">One</span>Two');
+    const highlight = '<span style="background-color:#fedec8">Marked</span>';
+    assert.deepEqual(secureTransfer([{ description: highlight, title: highlight }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    }), [{ description: highlight, title: 'Marked' }]);
+    assert.deepEqual(secureTransfer([{ description: highlight }], {
+      direction: 'export', source: 'export:jira-api',
+    }), [{ description: 'Marked' }]);
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

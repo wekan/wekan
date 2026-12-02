@@ -1,7 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 
 // Server-side input sanitization to prevent CSS injection and XSS attacks
-export function sanitizeInput(input, { allowJiraTextColor = false } = {}) {
+export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBackgroundColor = false } = {}) {
   if (typeof input !== 'string') {
     return input;
   }
@@ -18,6 +18,7 @@ export function sanitizeInput(input, { allowJiraTextColor = false } = {}) {
     allowedAttributes: { span: ['style'] },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
+      ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
     } },
     exclusiveFilter: frame => frame.tag === 'span' && !frame.attribs.style ? 'excludeTag' : false,
   });

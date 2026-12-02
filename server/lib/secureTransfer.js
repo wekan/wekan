@@ -8,10 +8,14 @@ export function secureTransfer(value, context = {}) {
   try {
     const result = sanitizeTransferValue(value, {
       direction: context.direction || 'import',
-      sanitizeHtml: (input, path) => sanitizeInput(input, {
-        allowJiraTextColor: context.direction === 'export' && context.source === 'export:jira-api' &&
-          /^\/\d+\/description$/.test(path),
-      }),
+      sanitizeHtml: (input, path) => {
+        const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
+          /^\/\d+\/description$/.test(path);
+        return sanitizeInput(input, {
+          allowJiraTextColor: jiraDescription,
+          allowJiraBackgroundColor: jiraDescription && context.jiraCloud === true,
+        });
+      },
       maxDepth: context.maxDepth,
       maxNodes: context.maxNodes,
       maxArray: context.maxArray,
