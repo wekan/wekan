@@ -430,7 +430,7 @@ template(name="cardFieldSectionMembers")
           if currentBoard.allowsMembers
             .card-details-item.card-details-item-members
               each userId in getMembers
-                +userAvatar(userId=userId cardId=_id)
+                +cardUserAvatar(userId=userId cardId=_id board=currentBoard side="card")
                 | {{! XXX Hack to hide syntaxic coloration /// }}
               if canModifyCard
                 unless currentUser.isWorker
@@ -443,7 +443,7 @@ template(name="cardFieldSectionMembers")
                 i.fa.fa-user
                 | {{_ 'assignee'}}
               each userId in getAssignees
-                +userAvatar(userId=userId cardId=_id assignee=true)
+                +cardUserAvatar(userId=userId cardId=_id assignee=true board=currentBoard side="card")
                 | {{! XXX Hack to hide syntaxic coloration /// }}
               if canModifyCard
                 a.assignee.add-assignee.card-details-item-add-button.js-add-assignees(title="{{_ 'assignee'}}")
@@ -460,7 +460,7 @@ template(name="cardFieldSectionMembers")
                 i.fa.fa-user
                 | {{_ 'creator'}}
 
-              +userAvatar(userId=userId noRemove=true)
+              +cardUserAvatar(userId=userId noRemove=true board=currentBoard side="card")
               | {{! XXX Hack to hide syntaxic coloration /// }}
 
 
@@ -479,7 +479,7 @@ template(name="cardFieldSectionMembers")
                     +editCardRequesterForm
                   else
                     each userId in getRequesters
-                      +userAvatar(userId=userId cardId=_id noRemove=true)
+                      +cardUserAvatar(userId=userId cardId=_id noRemove=true board=currentBoard side="card")
                     if getRequestedBy
                       +viewer
                         = getRequestedBy
@@ -495,7 +495,7 @@ template(name="cardFieldSectionMembers")
                           i.fa.fa-plus(aria-hidden="true")
               else
                 each userId in getRequesters
-                  +userAvatar(userId=userId noRemove=true)
+                  +cardUserAvatar(userId=userId noRemove=true board=currentBoard side="card")
                 if getRequestedBy
                   +viewer
                     = getRequestedBy
@@ -512,7 +512,7 @@ template(name="cardFieldSectionMembers")
                     +editCardAssignerForm
                   else
                     each userId in getAssigners
-                      +userAvatar(userId=userId cardId=_id noRemove=true)
+                      +cardUserAvatar(userId=userId cardId=_id noRemove=true board=currentBoard side="card")
                     if getAssignedBy
                       +viewer
                         = getAssignedBy
@@ -528,7 +528,7 @@ template(name="cardFieldSectionMembers")
                           i.fa.fa-plus(aria-hidden="true")
               else
                 each userId in getAssigners
-                  +userAvatar(userId=userId noRemove=true)
+                  +cardUserAvatar(userId=userId noRemove=true board=currentBoard side="card")
                 if getAssignedBy
                   +viewer
                     = getAssignedBy

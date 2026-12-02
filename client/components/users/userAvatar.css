@@ -222,3 +222,20 @@
 .member .member-account-badge.inactive {
   background: #95a5a6;
 }
+
+.card-avatar-with-name {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  max-width: 100%;
+  gap: 2px;
+}
+
+.card-avatar-with-name .member {
+  flex: 0 0 24px;
+}
+
+.card-avatar-full-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

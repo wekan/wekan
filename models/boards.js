@@ -1175,6 +1175,8 @@ Boards.attachSchema(
       optional: true,
     },
 
+    showCardAvatarFullNames: { type: Boolean, optional: true },
+    showMinicardAvatarFullNames: { type: Boolean, optional: true },
     allowsAssignee: {
       /**
        * Does the board allows assignee?

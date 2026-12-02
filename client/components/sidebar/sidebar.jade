@@ -358,6 +358,9 @@ template(name="cardSettingsInline")
         i.fa(class="{{#if paneCollapsed}}fa-caret-right{{else}}fa-caret-down{{/if}}" aria-hidden="true")
       h3.card-settings-pane-title {{paneTitle}}
     .card-settings-pane-body.js-card-settings-pane-body(hidden=paneCollapsed)
+      label.card-settings-board-option
+        input.js-board-avatar-full-names(type="checkbox" checked=avatarFullNamesEnabled disabled="{{#unless canModifyBoard}}disabled{{/unless}}")
+        |  {{_ 'avatars'}} — {{_ 'fullname'}}
       .card-settings-inline-sections.js-card-settings-sections-sortable(data-side="{{showSide}}")
         each section in inlineSections
           +cardSettingsInlineSection(section=section side=showSide)

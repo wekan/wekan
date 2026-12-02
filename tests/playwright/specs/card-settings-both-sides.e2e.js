@@ -104,3 +104,60 @@ test('rows for what had none: card color and the description badge, each side on
   await expect(cp.root.locator('.card-details-header')).toHaveClass(/card-details-green/);
   await expect(cp.root.locator('.card-details-description-badge')).toBeVisible();
 });
+
+test('full names beside avatars follow independent board and admin settings', async ({ boardPage: page, board, user, adminUser, browser }) => {
+  const { loginWithToken, navigateInApp } = require('../helpers/auth');
+  const fields = ['showCardAvatarFullNames', 'showMinicardAvatarFullNames'];
+  const settings = db.findOne('settings', {});
+  const settingsSelector = { _id: settings._id };
+  const boardSelector = { _id: board.boardId };
+  const bp = new BoardPage(page);
+  const cp = new CardPage(page);
+  const admin = await browser.newPage();
+  try {
+    db.updateOne('settings', settingsSelector, { $unset: Object.fromEntries(fields.map(field => [field, ''])) });
+    db.updateOne('boards', boardSelector, { $set: { allowsMembers: true, allowsMembersOnMinicard: true } });
+    db.updateOne('users', { _id: user.id }, { $set: { 'profile.fullname': 'Ada Lovelace' } });
+    db.updateOne('cards', { boardId: board.boardId, title: 'Alpha Card' }, { $set: { members: [user.id] } });
+    await page.reload();
+    const mini = bp.minicard(board.listIds[0], 'Alpha Card');
+    await expect(mini.locator('.minicard-members .member')).toBeVisible();
+    await expect(mini.locator('.card-avatar-full-name')).toHaveCount(0);
+
+    await loginWithToken(admin, adminUser.id, adminUser.token);
+    await navigateInApp(admin, '/admin/settings/appearance');
+    const globalMini = admin.locator('.js-admin-avatar-full-names[data-side="minicard"]');
+    const globalCard = admin.locator('.js-admin-avatar-full-names[data-side="card"]');
+    await expect(globalMini).not.toBeChecked();
+    await expect(globalCard).not.toBeChecked();
+    await globalMini.check();
+    await expect.poll(() => db.findOne('settings', settingsSelector).showMinicardAvatarFullNames).toBe(true);
+    await expect(mini.locator('.minicard-members .card-avatar-full-name')).toHaveText('Ada Lovelace');
+
+    await page.evaluate(() => {
+      Popup.close();
+      Popup.open('boardCardSettings').call({ currentData: () => ({}) }, {
+        currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+      });
+    });
+    const pane = side => page.locator(`.js-pop-over[data-popup="boardCardSettingsPopup"] .js-card-settings-pane[data-side="${side}"] .js-board-avatar-full-names`);
+    await expect(pane('minicard')).toBeChecked();
+    await expect(pane('card')).not.toBeChecked();
+    await pane('minicard').uncheck();
+    await pane('card').check();
+    await expect.poll(() => db.findOne('boards', boardSelector)).toMatchObject({
+      showMinicardAvatarFullNames: false, showCardAvatarFullNames: true,
+    });
+    await page.evaluate(() => Popup.close());
+    await expect(mini.locator('.card-avatar-full-name')).toHaveCount(0);
+    await bp.clickCard(board.listIds[0], 'Alpha Card');
+    await cp.waitForOpen();
+    await expect(cp.root.locator('.card-details-item-members .card-avatar-full-name')).toHaveText('Ada Lovelace');
+  } finally {
+    await admin.close();
+    for (const field of fields) {
+      db.updateOne('settings', settingsSelector, settings[field] === undefined
+        ? { $unset: { [field]: '' } } : { $set: { [field]: settings[field] } });
+    }
+  }
+});

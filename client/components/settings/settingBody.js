@@ -1,3 +1,4 @@
+import { cardAvatarNameField } from '/models/lib/cardAvatarNames';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { Session } from 'meteor/session';
 import { leftMenuData, paneTitle } from '/models/lib/leftMenu';
@@ -706,6 +707,12 @@ function saveVisibilitySettings($set) {
 }
 
 Template.tableVisibilityModeSettings.events({
+  async 'change .js-admin-avatar-full-names'(event) {
+    const settings = ReactiveCache.getCurrentSetting();
+    const field = cardAvatarNameField(event.currentTarget.dataset.side);
+    if (!settings?._id) return;
+    await Settings.updateAsync(settings._id, { $set: { [field]: event.currentTarget.checked } });
+  },
   async 'change input.js-site-logo-upload'(event, tpl) {
     const input = event.currentTarget;
     const file = input.files?.[0];

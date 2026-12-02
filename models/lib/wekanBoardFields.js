@@ -26,7 +26,7 @@ export const BOARD_COPIED = [
   'allowsBadgeAttachmentOnMinicard', 'allowsAttachmentCountOnCard', 'allowsChecklistCountBadgeOnCard',
   'allowsCardSortingByNumberOnMinicard', 'allowsCardNumber', 'notifyOverrideTray', 'notifyOverrideEmail',
   'dueReminderDays', 'dueReminderWebhook', 'allowsCardNumberOnMinicard', 'allowsActivities', 'allowsLabels',
-  'allowsLabelsOnMinicard', 'allowsCreator', 'allowsCreatorOnMinicard', 'showLabelText', 'allowsAssignee',
+  'allowsLabelsOnMinicard', 'allowsCreator', 'allowsCreatorOnMinicard', 'showLabelText', 'showCardAvatarFullNames', 'showMinicardAvatarFullNames', 'allowsAssignee',
   'allowsAssigneeOnMinicard', 'allowsMembers', 'allowsMembersOnMinicard', 'allowsRequestedBy',
   'allowsRequestedByOnMinicard', 'allowsCardSortingByNumber', 'allowsShowLists', 'allowsAssignedBy',
   'allowsAssignedByOnMinicard', 'allowsShowListsOnMinicard', 'allowsSwimlaneNameOnMinicard',

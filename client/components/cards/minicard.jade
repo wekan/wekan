@@ -393,17 +393,17 @@ template(name="minicard")
                 if getAssignees
                   .minicard-assignees.js-minicard-assignees
                     each getAssignees
-                      +userAvatar(userId=this)
+                      +cardUserAvatar(userId=this board=currentBoard side="minicard")
             if $eq field "members"
               if showMembers
                 if getMembers
                   .minicard-members.js-minicard-members
                     each getMembers
-                      +userAvatar(userId=this)
+                      +cardUserAvatar(userId=this board=currentBoard side="minicard")
             if $eq field "creator"
               if showCreatorOnMinicard
                 .minicard-creator
-                  +userAvatar(userId=getCreatorId noRemove=true)
+                  +cardUserAvatar(userId=getCreatorId noRemove=true board=currentBoard side="minicard")
             if $eq field "checklists"
               if shouldShowChecklistAtMinicard
                 each shouldShowChecklistAtMinicard
@@ -466,7 +466,7 @@ template(name="minicard")
                   .minicard-requested-by(title="{{_ 'requested-by'}}")
                     i.fa.fa-shopping-cart
                     each userId in getRequesters
-                      +userAvatar(userId=userId noRemove=true)
+                      +cardUserAvatar(userId=userId noRemove=true board=currentBoard side="minicard")
                     if getRequestedBy
                       span {{ getRequestedBy }}
             if $eq field "assignedBy"
@@ -475,7 +475,7 @@ template(name="minicard")
                   .minicard-assigned-by(title="{{_ 'assigned-by'}}")
                     i.fa.fa-user-plus
                     each userId in getAssigners
-                      +userAvatar(userId=userId noRemove=true)
+                      +cardUserAvatar(userId=userId noRemove=true board=currentBoard side="minicard")
                     if getAssignedBy
                       span {{ getAssignedBy }}
             if $eq field "flowtime"

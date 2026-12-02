@@ -883,6 +883,8 @@ const REST_SETTINGS_FIELDS = [
   'hideLogo',
   'hideCardCounterList',
   'hideBoardMemberList',
+  'showCardAvatarFullNames',
+  'showMinicardAvatarFullNames',
   'customLoginLogoImageUrl',
   'customLoginLogoLinkUrl',
   'customHelpLinkUrl',

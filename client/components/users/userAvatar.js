@@ -1,3 +1,4 @@
+import { showsCardAvatarNames } from '/models/lib/cardAvatarNames';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -43,6 +44,14 @@ const AVATAR_USER_FIELDS = {
   authenticationMethod: 1,
   isActive: 1,
 };
+
+Template.cardUserAvatar.helpers({
+  avatarFullName() {
+    if (!showsCardAvatarNames(this.board, ReactiveCache.getCurrentSetting(), this.side)) return '';
+    const user = ReactiveCache.getUser(this.userId, { fields: INITIALS_USER_FIELDS });
+    return user?.profile?.fullname?.trim() || '';
+  },
+});
 
 Template.userAvatar.helpers({
   // WCAG 2.5.3 Label in Name: an avatar drawn as initials shows those letters as

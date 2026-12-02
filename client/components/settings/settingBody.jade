@@ -490,6 +490,18 @@ template(name='tableVisibilityModeSettings')
       //- admin sets for their Organization (models/lib/tenantAdmin.js themeTarget).
       if isSiteAdmin
         li
+          h2.admin-pane-group-title {{_ 'avatars'}} — {{_ 'fullname'}}
+        li.tableVisibilityMode-form
+          label
+            input.js-admin-avatar-full-names(type="checkbox" data-side="minicard" checked=currentSetting.showMinicardAvatarFullNames)
+            |  {{_ 'show-on-minicard'}}
+        li.tableVisibilityMode-form
+          label
+            input.js-admin-avatar-full-names(type="checkbox" data-side="card" checked=currentSetting.showCardAvatarFullNames)
+            |  {{_ 'show-on-card'}}
+        li.admin-pane-group-separator
+          hr
+        li
           h2.admin-pane-group-title {{_ 'all-boards-hide'}}
         //- One checkbox per setting instead of a Yes/No pair: each of these is on or
         //- off, and the group's own title already says what ticking one means (All

@@ -1,3 +1,11 @@
+template(name="cardUserAvatar")
+  if avatarFullName
+    span.card-avatar-with-name
+      +userAvatar
+      span.card-avatar-full-name(aria-hidden="true")= avatarFullName
+  else
+    +userAvatar
+
 template(name="userAvatar")
   //- WCAG 2.5.3 Label in Name: the visible text of an initials avatar is its initials,
   //- so the accessible name starts with them (initialsInName). A picture has no text.

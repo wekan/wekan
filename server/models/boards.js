@@ -1354,6 +1354,8 @@ const BOARD_CARD_SETTING_KEYS = [
   'allowsLabels',
   'allowsCreator',
   'allowsAssignee',
+  'showCardAvatarFullNames',
+  'showMinicardAvatarFullNames',
   'allowsMembers',
   'allowsRequestedBy',
   'allowsCardSortingByNumber',
