@@ -690,7 +690,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
-          ...(dueDateAvailable ? [{ fieldId: 'labels' }] : []),
+          ...(dueDateAvailable ? [{ fieldId: 'labels' },
+            { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] }] : []),
         ] });
       }
       if (url.pathname === '/rest/api/2/issueLinkType') {
@@ -718,7 +719,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       labels: [{ _id: 'labelone', name: 'priority', color: 'green' }],
     } });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+      description: 'Details to omit', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: card._id,
@@ -761,6 +762,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     await expect(form.locator('li')).toHaveText(listExport ? ['PROJ-9', 'PROJ-10'] : ['PROJ-9']);
     if (listExport) await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
     if (exportMode === 'hidden in Jira') {
+      await expect(form.getByText('Start Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
     }
@@ -772,7 +774,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(dueDateAvailable ? { duedate: '2026-12-09', labels: ['priority'] } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'] } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

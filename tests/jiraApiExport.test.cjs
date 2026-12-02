@@ -90,6 +90,29 @@ test('exports valid due dates as calendar dates and omits unavailable dates', as
   assert.equal(Object.hasOwn(payloads[2], 'duedate'), false);
 });
 
+test('exports a start date only when there is one writable date field on the create screen', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', startAt: '2026-12-08T01:00:00+02:00' }];
+  const first = { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] };
+  for (const [second, ambiguous] of [[{ ...first, fieldId: 'customfield_10401' }, true],
+    [{ ...first, fieldId: 'customfield_10401', operations: [] }, false]]) {
+    const offsets = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      if (method === 'GET') {
+        const startAt = Number(new URL(url).searchParams.get('startAt'));
+        offsets.push(startAt);
+        return { fields: [startAt ? second : first], startAt, total: 2 };
+      }
+      assert.equal(body.fields.customfield_10400, ambiguous ? undefined : '2026-12-07');
+      assert.equal(Object.hasOwn(body.fields, 'customfield_10401'), false);
+      return { key: 'PROJ-9' };
+    });
+    assert.deepEqual(offsets, [0, 1]);
+    assert.equal(result.skippedStartDates, ambiguous ? 1 : undefined);
+  }
+});
+
 test('reports due dates skipped when the selected Jira issue type hides the field', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

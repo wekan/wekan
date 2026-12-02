@@ -6,7 +6,20 @@ import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 
 async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, requested) {
-  const available = new Set();
+  const available = new Map();
+  const startDates = new Set();
+  const wantsStart = requested.has('startDate');
+  function registerField(field, metadata) {
+    if (field !== 'startDate' && requested.has(field)) available.set(field, field);
+    if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
+        typeof metadata?.name === 'string' && metadata.name.trim().toLowerCase() === 'start date' &&
+        metadata.schema?.type === 'date' &&
+        (metadata.operations === undefined || (Array.isArray(metadata.operations) && metadata.operations.includes('set')))) startDates.add(field);
+  }
+  function finish() {
+    if (startDates.size === 1) available.set('startDate', [...startDates][0]);
+    return available;
+  }
   const base = `/rest/api/${cloud ? '3' : '2'}/issue/createmeta`;
   let offset = 0;
   for (let page = 0; page < 200; page += 1) {
@@ -19,7 +32,8 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       const project = legacy?.projects?.find(project => project.key === projectKey);
       const fields = project?.issuetypes?.find(type => type.id === issueTypeId)?.fields;
       if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new Error('Invalid Jira create field metadata');
-      return new Set([...requested].filter(field => Object.hasOwn(fields, field)));
+      Object.entries(fields).forEach(([field, metadata]) => registerField(field, metadata));
+      return finish();
     }
     const rows = cloud ? result?.fields : result?.values;
     const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
@@ -30,10 +44,10 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
     }
     for (const row of rows) {
       const field = row?.fieldId ?? row?.key ?? row?.schema?.system;
-      if (requested.has(field)) available.add(field);
+      registerField(field, row);
     }
     offset += rows.length;
-    if (available.size === requested.size || result.last === true || offset === result.total) return available;
+    if ((!wantsStart && available.size === requested.size) || result.last === true || offset === result.total) return finish();
     if (!rows.length) throw new Error('Incomplete Jira create field metadata');
   }
   throw new Error('Jira create field pagination did not finish');
@@ -117,7 +131,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { cloud, post } = client;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, labelNames }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames }, index) => {
     const typeId = parentOf.has(index) ? subtaskTypeId : issueTypeId;
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -133,13 +147,15 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       fields.duedate = dueDate;
       requested.add('duedate');
     }
+    const startDate = exportDay(startAt);
+    if (startDate) requested.add('startDate');
     const names = [...new Set(labelNames || [])];
     const labels = names.filter(name => typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name));
     if (labels.length) {
       fields.labels = labels;
       requested.add('labels');
     }
-    return { cardId, fields, typeId, invalidLabels: names.length - labels.length };
+    return { cardId, fields, typeId, startDate, invalidLabels: names.length - labels.length };
   });
 
   if (parentOf.size) {
@@ -149,22 +165,26 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const availableByType = new Map();
   for (const [typeId, requested] of requestedByType) {
     availableByType.set(typeId, requested.size
-      ? await availableCreateFields(client, projectKey, typeId, requested) : new Set());
+      ? await availableCreateFields(client, projectKey, typeId, requested) : new Map());
   }
   let skippedDueDates = 0;
+  let skippedStartDates = 0;
   let skippedLabels = 0;
   const omissions = () => ({
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
+    ...(skippedStartDates ? { skippedStartDates } : {}),
     ...(skippedLabels ? { skippedLabels } : {}),
   });
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, invalidLabels } = requests[index];
+    const { cardId, fields, typeId, startDate, invalidLabels } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
+    const startField = available.get('startDate');
+    if (startDate && startField) fields[startField] = startDate;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
     const unavailableLabels = available.has('labels') ? 0 : (fields.labels?.length || 0);
@@ -186,6 +206,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
     if (skipDueDate) skippedDueDates += 1;
+    if (startDate && !startField) skippedStartDates += 1;
     skippedLabels += invalidLabels + unavailableLabels;
   }
   const dependencies = await exportIssueLinks(client, base, cards, created);
