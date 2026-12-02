@@ -39,7 +39,8 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
     ];
     if (path === '/history/task/104') return [];
     if (path === '/userstories/attachments?project=25&object_id=99') return [
-      { id: 8, project: 25, object_id: 99, name: 'pump.txt', url: 'https://taiga.example.test/media?token=remote-secret' },
+      { id: 8, project: 25, object_id: 99, name: 'pump.txt', url: 'https://taiga.example.test/media?token=remote-secret',
+        sha1: 'a'.repeat(40), modified_date: '2026-11-30T12:00:00Z' },
     ];
     if (path === '/tasks/attachments?project=25&object_id=104') return [];
     if (path === '/userstories/99') return { ...story, description: 'First inspection', responsible_token: 'remote-secret' };
@@ -54,7 +55,8 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
   assert.equal(parsed.tasks[0].ref, 'us-61');
   assert.equal(parsed.tasks[0].description, 'First inspection');
   assert.equal(parsed.tasks[0].swimlane_name, 'Field');
-  assert.deepEqual(parsed.tasks[0].attachments, [{ path: 'userstories/attachments/8', name: 'pump.txt' }]);
+  assert.deepEqual(parsed.tasks[0].attachments, [{ path: 'userstories/attachments/8', name: 'pump.txt',
+    sha1: 'a'.repeat(40), modified: '2026-11-30T12:00:00Z' }]);
   assert.equal(parsed.tasks[0].comments.length, 1);
   assert.deepEqual(parsed.tasks[0].comments[0], {
     text: 'Seal checked', author: 'ann', authorName: 'Ann', date: '2026-11-30T12:00:00.000Z',
@@ -96,4 +98,18 @@ test('Taiga attachment references cannot give the access token to another URL', 
     headers: { Authorization: 'Bearer test-token' }, maxRedirects: 0, then: 'taiga',
   });
   assert.match(attachmentRequest('taiga', { path: 'https://other.example/file' }, credentials).lost, /invalid/);
+});
+
+test('Taiga Sync rejects duplicate attachment IDs before it can apply changes', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/taiga.js');
+  const story = { id: 99, project: 25, ref: 61, description: '' };
+  const file = { id: 8, project: 25, object_id: 99, name: 'pump.txt' };
+  const request = async url => {
+    const path = url.slice(credentials.url.length);
+    if (path === '/projects/25') return project;
+    if (path === '/userstories?project=25') return [story];
+    if (path === '/userstories/attachments?project=25&object_id=99') return [file, { ...file }];
+    return [];
+  };
+  await assert.rejects(fetchForSync(credentials, '25', request, ['attachments']), /Repeated Taiga attachment ID/);
 });

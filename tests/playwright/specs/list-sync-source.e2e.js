@@ -27,7 +27,7 @@ let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
-let taigaStoryTitle, taigaTaskParent, taigaHistory;
+let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -46,7 +46,7 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/taiga/media/seal.txt' && url.searchParams.has('token') && !req.headers.authorization) {
-      res.writeHead(200, { 'Content-Type': 'text/plain' }).end('Test attachment contents');
+      res.writeHead(taigaFileError ? 503 : 200, { 'Content-Type': 'text/plain' }).end('Test attachment contents');
       return;
     }
     if (url.pathname.startsWith('/taiga/api/v1/')) {
@@ -62,7 +62,7 @@ test.beforeAll(async () => {
         'projects/7': project,
         'history/userstory/11': taigaHistory,
         'history/task/12': [],
-        'userstories/attachments': [{ id: 8, project: 7, object_id: 11, name: 'seal.txt' }],
+        'userstories/attachments': taigaFile ? [taigaFile] : [],
         'tasks/attachments': [],
         'userstories/attachments/8': { id: 8, url: '/taiga/media/seal.txt?token=sync-fixture' },
         userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details' }],
@@ -3026,6 +3026,8 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   taigaStoryTitle = 'Taiga story';
   taigaTaskParent = 11;
+  taigaFile = { id: 8, project: 7, object_id: 11, name: 'seal.txt', modified_date: '2026-11-30T12:00:00Z' };
+  taigaFileError = false;
   taigaHistory = [{ id: '00aa1234-1234-1234-1234-123456789abc', comment: 'Synced Taiga note',
     user: { username: 'ann', name: 'Ann' }, created_at: '2026-11-30T12:00:00Z' }];
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
@@ -3052,7 +3054,7 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const comments = () => db.find('card_comments', { cardId: story._id });
   expect(comments().map(comment => comment.text)).toEqual(['Ann: Synced Taiga note']);
   const commentId = comments()[0]._id;
-  const attachments = () => db.find('attachments', { 'meta.cardId': story._id });
+  const attachments = () => db.find('attachments', { 'meta.cardId': story._id, deletedAt: { $exists: false } });
   expect(attachments()).toMatchObject([{ name: 'seal.txt', meta: { syncUrl: 'userstories/attachments/8' } }]);
   taigaHistory[0].comment = 'Edited Taiga note';
 
@@ -3066,4 +3068,19 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   await call(page, 'syncListNow', listId);
   expect(comments()).toEqual([]);
   expect(attachments()).toHaveLength(1);
+  const old = attachments()[0];
+  const localId = 'taiga-local-attachment';
+  db.insertOne('attachments', { _id: localId, name: 'local.txt', meta: { cardId: story._id, boardId: board.boardId } });
+  taigaFile.name = 'revised-seal.txt';
+  taigaFile.modified_date = '2026-11-30T13:00:00Z';
+  taigaFileError = true;
+  await call(page, 'syncListNow', listId);
+  expect(attachments().map(file => file.name).sort()).toEqual(['local.txt', 'seal.txt']);
+  taigaFileError = false;
+  await call(page, 'syncListNow', listId);
+  expect(attachments().map(file => file.name).sort()).toEqual(['local.txt', 'revised-seal.txt']);
+  expect(db.findOne('attachments', { _id: old._id }).deletedAt).toBeTruthy();
+  taigaFile = null;
+  await call(page, 'syncListNow', listId);
+  expect(attachments().map(file => file._id)).toEqual([localId]);
 });

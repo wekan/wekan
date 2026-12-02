@@ -287,7 +287,10 @@ export function parseTaiga(input) {
       const file = attachment?.attached_file;
       const name = str(attachment?.name) || str(file?.name) || 'attachment';
       if (attachmentAuth.taigaAttachmentPath(attachment?.path)) {
-        files.push({ path: attachment.path, name });
+        files.push({ path: attachment.path, name,
+          ...(attachment.sha1 ? { sha1: attachment.sha1 } : {}),
+          ...(attachment.modified ? { modified: attachment.modified } : {}),
+        });
       } else if (typeof file?.data === 'string' && file.data.length && file.data.length % 4 === 0
           && /^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) {
         files.push({ file: file.data, name });
@@ -295,7 +298,7 @@ export function parseTaiga(input) {
         attachments += 1;
       }
     }
-    if (files.length) task.attachments = files;
+    if (files.length || Array.isArray(item.attachments)) task.attachments = files;
     planning[tasks.length] = plan;
     tasks.push(task.ref ? { ...task, externalId: task.ref } : task);
   };

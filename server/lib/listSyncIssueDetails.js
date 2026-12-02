@@ -14,6 +14,7 @@ const { LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES } = require('/models/lib/apiSyn
 import Cards from '/models/cards';
 import Attachments from '/models/attachments';
 import { downloadImportAttachment, fetchImportedAttachment } from '/models/lib/importAttachmentDownload';
+import { softDeleteAttachment } from '/server/attachmentSoftDelete';
 
 const { jiraLabelBaseline, jiraLabelsReflectWriteBack } = require('/models/lib/jiraLabelWriteBack');
 const {
@@ -77,8 +78,9 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
     todoistSendStartedAt: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
-  const files = !fullDetails && !taigaAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true } },
-    { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
+  const files = !fullDetails && !taigaAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true },
+    ...(taigaAttachments ? { 'meta.boardId': list.boardId, deletedAt: null } : {}),
+  }, taigaAttachments ? {} : { fields: { 'meta.cardId': 1, 'meta.syncUrl': 1 } }).fetchAsync();
 
   let downloads = 0;
   for (const card of cards) {
@@ -226,14 +228,27 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
       });
     }
-    const existingPaths = new Set(taigaAttachments ? files.filter(file => file.meta?.cardId === card._id)
-      .map(file => file.meta.syncUrl) : []);
-    const pendingFiles = taigaAttachments
-      ? (task.attachments || []).filter(file => !existingPaths.has(file.path))
-      : fullDetails ? plan.files : [];
+    // Older copies did not record their source. Adopt them only when the
+    // current Taiga item still returns the exact attachment reference.
+    const remotePaths = new Set(taigaAttachments ? (task.attachments || []).map(file => file.path) : []);
+    const ownedFiles = taigaAttachments ? files.filter(file => file.meta?.cardId === card._id
+      && (file.meta.taigaSyncSourceKey === sourceKey || (
+        !file.meta.taigaSyncSourceKey && file.meta.source === 'import' && remotePaths.has(file.meta.syncUrl)
+      ))) : [];
+    const retainedFiles = new Set();
+    const pendingFiles = taigaAttachments ? task.attachments || [] : fullDetails ? plan.files : [];
     for (const file of pendingFiles) {
-      if (downloads >= MAX_DOWNLOADS_PER_RUN) break;
-      if (taigaAttachments && existingPaths.has(file.path)) continue;
+      const prior = ownedFiles.filter(old => old.meta.syncUrl === file.path);
+      const revision = JSON.stringify([file.name, file.sha1 || '', file.modified || '']);
+      const current = prior.find(old => old.meta.taigaSyncRevision === revision);
+      if (current) {
+        retainedFiles.add(current._id);
+        continue;
+      }
+      if (downloads >= MAX_DOWNLOADS_PER_RUN) {
+        prior.forEach(old => retainedFiles.add(old._id));
+        continue;
+      }
       downloads += 1;
       try {
         // FollowBleed: every redirect hop is validated and DNS-pinned.
@@ -241,21 +256,34 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         const downloaded = taigaAttachments
           ? await downloadImportAttachment('taiga', file, { url: source.url, token: credential.token })
           : await fetchImportedAttachment(file.url);
-        if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length) { counts.failedFiles += 1; continue; }
+        if (downloaded.blocked || downloaded.lost || !downloaded.buffer?.length) {
+          throw new Error('Attachment download failed');
+        }
         // writeAsync's after-upload hook checks the type and size and moves
         // the file to Admin Panel / Attachments / Default Storage.
         // eslint-disable-next-line no-await-in-loop
         await assertCurrent();
-        await Attachments.writeAsync(downloaded.buffer, {
+        const written = await Attachments.writeAsync(downloaded.buffer, {
           fileName: file.name || 'attachment',
           type: downloaded.type || 'application/octet-stream',
           userId: actorId,
-          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: taigaAttachments ? file.path : file.url },
+          meta: { boardId: list.boardId, cardId: card._id, source: 'import', syncUrl: taigaAttachments ? file.path : file.url,
+            ...(taigaAttachments ? { taigaSyncSourceKey: sourceKey, taigaSyncRevision: revision } : {}) },
         }, true);
-        if (taigaAttachments) existingPaths.add(file.path);
+        if (taigaAttachments && !await Attachments.collection.findOneAsync({
+          _id: written?._id, 'meta.taigaSyncSourceKey': sourceKey, deletedAt: null,
+        })) throw new Error('Attachment upload failed');
         counts.files += 1;
       } catch (error) {
+        prior.forEach(old => retainedFiles.add(old._id));
         counts.failedFiles += 1;
+      }
+    }
+    if (taigaAttachments && Array.isArray(task.attachments)) {
+      for (const file of ownedFiles) {
+        if (retainedFiles.has(file._id)) continue;
+        await assertCurrent();
+        await softDeleteAttachment({ userId: actorId, attachment: file });
       }
     }
   }

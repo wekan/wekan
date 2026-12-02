@@ -64,9 +64,16 @@ async function readAttachments(get, items, projectId) {
           || String(file.project) !== projectId || String(file.object_id) !== String(item.id))) {
         throw new Error('Invalid Taiga attachment list');
       }
+      if (new Set(files.map(file => String(file.id))).size !== files.length) {
+        throw new Error('Repeated Taiga attachment ID');
+      }
       attachmentCount += files.length;
       if (attachmentCount > MAX_TAIGA_ITEMS) throw new Error('Taiga attachment limit exceeded');
-      item.attachments = files.map(({ id, name }) => ({ path: `${resource}/attachments/${id}`, name }));
+      item.attachments = files.map(({ id, name, sha1, modified_date: modified }) => ({
+        path: `${resource}/attachments/${id}`, name,
+        ...(typeof sha1 === 'string' && /^[a-f0-9]{40}$/i.test(sha1) ? { sha1 } : {}),
+        ...(typeof modified === 'string' && modified.length <= 64 && Number.isFinite(Date.parse(modified)) ? { modified } : {}),
+      }));
     }));
   }
 }
