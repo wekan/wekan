@@ -22,6 +22,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectVersionLinks, openProjectTitleKey } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
@@ -797,12 +798,29 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
     elements.push(...rows);
     if (elements.length > total) throw new Error('Invalid OpenProject result count');
     if (elements.length === total) {
-      const [sprints, versions, workPackages, timeEntries, openProjectPlanningCatalog] = await Promise.all([
+      const titleOnly = link => link?.href === undefined && Boolean(openProjectTitleKey(link?.title));
+      const lookupFields = catalogEligible ? [] : fields.filter(field =>
+        field === 'sprint' ? elements.some(item => titleOnly(item?._links?.sprint))
+          : field === 'releases' && elements.some(item => openProjectVersionLinks(item)?.some(titleOnly)));
+      const readLookup = async () => {
+        if (!lookupFields.length) return undefined;
+        let id = projectId;
+        if (!/^[1-9]\d*$/.test(id)) {
+          try { id = String((await get(projectPath))?.id || ''); }
+          catch (error) {
+            if (![403, 404].includes(error.status)) throw error;
+            return undefined;
+          }
+        }
+        return /^[1-9]\d*$/.test(id) ? readOpenProjectPlanningCatalog(get, id, lookupFields) : undefined;
+      };
+      const [sprints, versions, workPackages, timeEntries, openProjectPlanningCatalog, openProjectPlanningLookup] = await Promise.all([
         fields.includes('sprint') ? readOpenProjectPlanning(get, elements, 'sprint') : [],
         fields.includes('releases') ? readOpenProjectPlanning(get, elements, 'version') : [],
         fields.includes('dependencies') ? readOpenProjectRelations(get, elements) : elements,
         needsTimeEntries ? readOpenProjectTimeEntries(get, projectId, elements.map(row => row?.id)) : undefined,
         catalogEligible ? readOpenProjectPlanningCatalog(get, projectId, fields) : undefined,
+        readLookup(),
       ]);
       const withComments = fields.includes('comments')
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
@@ -810,7 +828,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
         ? await readOpenProjectHierarchyMetadata(get, projectId, withComments) : {};
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings, ...(timeEntries ? { timeEntries } : {}),
-        ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}), _embedded: {
+        ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}),
+        ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {
         elements: withComments, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }

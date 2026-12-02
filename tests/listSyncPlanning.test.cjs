@@ -417,6 +417,9 @@ test('OpenProject Sync resolves title-only planning links when their record is u
   assert.equal(matched.releases[0].recordId, '4');
   assert.equal(matched.releases[0].plannedEnd.toISOString(), '2028-03-01T00:00:00.000Z');
   assert.equal(matched.sprint.recordId, '5');
+  const scoped = { _embedded: { elements }, openProjectPlanningLookup: { versions: [version], sprints: [sprint] } };
+  assert.deepEqual(P.sourcePlanning('openproject', scoped, ['sprint', 'releases']).get('1'), matched);
+  assert.deepEqual(P.sourceProjectPlanning('openproject', scoped, ['sprint', 'releases']), []);
   assert.equal(parse([version, { ...version, id: 6 }]).releases, undefined);
   assert.equal(parse([version], [{ id: 1, _links: {
     sprint: { href: '/api/v3/work_packages/5', title: 'Sprint' },

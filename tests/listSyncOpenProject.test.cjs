@@ -21,7 +21,8 @@ const root = path.join(__dirname, '..');
 function harness(responses, extras = {}) {
   const calls = [];
   const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
-    ...require('../models/lib/listSyncIssueDetails.js'), ...extras,
+    ...require('../models/lib/listSyncIssueDetails.js'),
+    ...require('../models/lib/openProjectVersions.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
       const response = responses.shift();
@@ -130,7 +131,7 @@ test('the coverage report reads a work package collection', () => {
   assert.ok(selected.rows.some(row => row.path === '/_embedded/elements/*/dueDate' &&
     row.reason === 'converted' && row.target === 'dueDate'));
   assert.ok(describeSyncSourceCoverage('openproject', raw, ['releases']).rows.some(row =>
-    row.path === '/_embedded/elements/*/_links/targetVersions' && row.reason === 'converted' && row.target === 'releases'));
+    row.path === '/_embedded/elements/*/_links/targetVersions' && row.reason === 'unmapped'));
   assert.ok(!paths.some(p => p.startsWith('/_embedded/elements/*/subject')), 'the title is synced');
   assert.ok(!paths.some(p => /^\/(total|count|_type)/.test(p)), 'collection counters are no data');
   // Jira: a wiki-markup description is converted; WeKan's own Markdown export is not.
@@ -363,4 +364,26 @@ test('OpenProject reads work package independent planning from the selected proj
     [{ definingWorkspace: { operator: '=', values: ['12'] } }]);
   assert.deepEqual(planning.sourceProjectPlanning('openproject', raw, fields)
     .map(({ kind, recordId }) => [kind, recordId]), [['sprint', '8'], ['release', '90']]);
+});
+
+
+test('OpenProject reads the project catalog only for selected title-only planning on a filtered list', async () => {
+  const { readOpenProjectPlanning, readOpenProjectPlanningCatalog } = await import('../models/lib/apiImport/openproject.js');
+  const item = wp(1, 'Named version');
+  item._links.version = { title: 'Release' };
+  const { context, calls } = harness([
+    { body: { total: 1, _embedded: { elements: [item] } } },
+    { body: { id: 8 } },
+    { body: { total: 1, _embedded: { elements: [{ id: 9, name: 'Release' }] } } },
+  ], { readOpenProjectPlanning, readOpenProjectPlanningCatalog });
+  const result = await context.fetchOpenProjectWorkPackages({
+    ...config, fields: ['sprint', 'releases'], statusId: '4',
+  }, { token: 'test' });
+  assert.equal(result.openProjectPlanningCatalog, undefined);
+  assert.equal(result.openProjectPlanningLookup.versions[0].id, 9);
+  assert.deepEqual(calls.map(call => new URL(call.url).pathname), [
+    '/api/v3/projects/demo-project/work_packages',
+    '/api/v3/projects/demo-project',
+    '/api/v3/projects/8/versions',
+  ]);
 });

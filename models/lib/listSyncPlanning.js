@@ -264,7 +264,7 @@ function sourcePlanning(type, raw, fields) {
   const embedded = raw?._embedded;
   const openProject = type === 'openproject';
   const issues = Array.isArray(raw) ? raw : (openProject ? embedded?.elements : raw?.issues) || [];
-  const catalog = raw?.openProjectPlanningCatalog;
+  const catalog = raw?.openProjectPlanningCatalog || raw?.openProjectPlanningLookup;
   const records = openProject ? {
     sprint: new Map([...(catalog?.sprints || []), ...(embedded?.sprints || [])].map(record => [String(record.id), record])),
     version: new Map([...(catalog?.versions || []), ...(embedded?.versions || [])].map(record => [String(record.id), record])),

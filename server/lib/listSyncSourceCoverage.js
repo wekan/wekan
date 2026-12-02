@@ -227,6 +227,7 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     // The collection's counters are transport state (server/lib/listSyncFetch.js).
     inspect(raw, { _type: mapped('externalId'), total: mapped('externalId'), count: mapped('externalId'),
       pageSize: mapped('externalId'), offset: mapped('externalId'), _embedded: { elements: mapped('externalId') },
+      openProjectPlanningLookup: mapped('externalId'),
       ...(timeEntries ? { timeEntries: mapped('externalId') } : {}) }, '');
   } else if (!Array.isArray(raw)) {
     // Pagination counters/tokens are transport state, not issue data. Other
