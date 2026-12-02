@@ -58,12 +58,15 @@ function validOpenProjectTimestamp(value) {
     isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
 }
 
+const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
+
 const OPENPROJECT_TEXT_FIELDS = {
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
   createdAt: { name: 'OpenProject source creation time', valid: validOpenProjectTimestamp },
   updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectTimestamp },
   budget: { name: 'OpenProject budget name', linked: true,
-    valid: value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value) },
+    valid: validLinkTitle },
+  projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
   displayId: { name: 'OpenProject work package identifier',
     valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },

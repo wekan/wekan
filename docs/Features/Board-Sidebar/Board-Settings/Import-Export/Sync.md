@@ -88,10 +88,10 @@ OpenProject selection replaces the card's selection, and an explicit clear
 removes it. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value.
 
-For OpenProject, select **OpenProject budget name** to mirror the title into
-a board text field with that name. Sync keeps the previous value if the
-source omits the budget title and clears it when the source explicitly
-removes the budget.
+For OpenProject, select **OpenProject budget name** or **OpenProject phase
+definition name** to mirror the title into a board text field with that name.
+Sync keeps the previous value if the source omits the title and clears it when
+the source explicitly removes the link.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the

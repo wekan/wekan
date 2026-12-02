@@ -836,12 +836,18 @@ test('OpenProject project phase title round-trips separately from priority label
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const parse = links => parseOpenProject({ _embedded: { elements: [{ id: 1, subject: 'Task', _links: links }] } }).tasks[0];
-  const task = parse({ projectPhase: { href: '/api/v3/project_phases/9', title: 'Planning' }, priority: { title: 'High' } });
+  const task = parse({
+    projectPhase: { href: '/api/v3/project_phases/9', title: 'Planning' },
+    projectPhaseDefinition: { href: '/api/v3/project_phase_definitions/3', title: 'Discovery' },
+    priority: { title: 'High' },
+  });
+  assert.equal(task.custom_fields['OpenProject phase definition name'], 'Discovery');
   assert.deepEqual(task.openProjectPhaseLabels, ['OpenProject phase: Planning']);
   assert.deepEqual(parse({ projectPhase: { href: null } }).openProjectPhaseLabels, []);
   assert.equal(parse({}).openProjectPhaseLabels, undefined);
-  const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags }] });
+  const output = formatters.openproject({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Task', labels: task.tags, customFields: task.custom_fields }] });
   assert.deepEqual(output._embedded.elements[0]._links.projectPhase, { title: 'Planning' });
+  assert.deepEqual(output._embedded.elements[0]._links.projectPhaseDefinition, { title: 'Discovery' });
   assert.deepEqual(output._embedded.elements[0]._links.priority, { title: 'High' });
 });
 
