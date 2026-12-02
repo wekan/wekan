@@ -11,7 +11,7 @@ Native **WeKan board imports** preserve required list fields
 and handle **Notion** and **Planka** synchronization metadata. Multiline
 board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates and budgets. List Sync can write back compatible type
-changes.
+changes and budget choices.
 **Jira** transfers retain description panels and API exports preserve inline
 formatting.
 

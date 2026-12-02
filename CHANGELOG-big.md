@@ -103,7 +103,7 @@ Which databases WeKan supports
 and handle **Notion** and **Planka** synchronization metadata. Multiline
 board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates and budgets. List Sync can write back compatible type
-changes.
+changes and budget choices.
 **Jira** transfers retain description panels and API exports preserve inline
 formatting.
 
@@ -392,6 +392,14 @@ checklist item refusals.
 With Custom Fields selected, the export matches the card's budget name
 against the destination project's writable budget choices. Ambiguous or
 unavailable choices are reported as skipped.
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/eaabe86b916c269e9735219270af0f529fadf3d2">Write back OpenProject budget changes in List Sync</a>. Thanks to xet7.</summary>
+
+With Budget and Write Back selected on an unfiltered list, a change to the
+mapped field updates or clears the work package budget if its current edit
+form allows the operation.
 
 </details>
 
