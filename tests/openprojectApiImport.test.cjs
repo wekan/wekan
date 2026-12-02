@@ -868,7 +868,8 @@ test('OpenProject workspaces round-trip independently of the board name', async 
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
   const elements = ['Delivery', 'Research'].map((title, index) => ({
-    id: index + 10, subject: 'Task ' + index, _links: { project: { href: '/api/v3/projects/' + index, title } },
+    id: index + 10, subject: 'Task ' + index,
+    _links: { project: { href: '/api/v3/projects/' + index, title }, type: { href: '/api/v3/types/5', title: 'Feature' } },
   }));
   const imported = parseOpenProject({ _links: { self: { title: 'Combined work' } }, _embedded: { elements } });
   assert.equal(imported.board.name, 'Combined work');
@@ -878,5 +879,6 @@ test('OpenProject workspaces round-trip independently of the board name', async 
     items: imported.tasks.map(task => ({ cardId: task.externalId, title: task.title, customFields: task.custom_fields })),
   });
   assert.deepEqual(output._embedded.elements.map(row => row._links.project), [{ title: 'Delivery' }, { title: 'Research' }]);
+  assert.deepEqual(output._embedded.elements.map(row => row._links.type), [{ title: 'Feature' }, { title: 'Feature' }]);
   assert.equal(parseOpenProject(output).board.name, 'Combined work');
 });

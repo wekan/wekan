@@ -89,8 +89,8 @@ removes it. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value.
 
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
-definition name** or **OpenProject workspace name** to mirror the title into
-a board text field with that name. The workspace name is the title on each
+definition name**, **OpenProject workspace name** or **OpenProject work
+package type** to mirror the title into a board text field with that name. The workspace name is the title on each
 work package's project link, which can differ between cards. Sync keeps the
 previous value if the source omits the title and clears it when the source
 explicitly removes the link. The preview reports a supplied link without a title

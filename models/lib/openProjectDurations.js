@@ -68,6 +68,7 @@ const OPENPROJECT_TEXT_FIELDS = {
     valid: validLinkTitle },
   projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
+  type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },
   displayId: { name: 'OpenProject work package identifier',
     valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
