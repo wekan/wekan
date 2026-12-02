@@ -639,7 +639,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
     await page.getByText('OpenProject API', { exact: true }).click();
-    const form = page.locator('.js-openproject-export-form');
+    const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
     await form.locator('[name="url"]').fill(url);
     await form.locator('[name="token"]').fill('test-token');
     await form.locator('[value="list"]').click();
@@ -666,24 +666,66 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
 test('Jira API export creates an issue only for the selected WeKan card', async ({ boardPage: page, board }) => {
   const calls = [];
   const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    const json = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    if (request.method === 'GET') {
+      calls.push({ path: request.url, method: 'GET', auth: request.headers.authorization });
+      if (url.pathname === '/rest/api/2/project') {
+        return json(200, [{ key: 'FIRST', name: 'First project' }, { key: 'PROJ', name: 'Target project' }]);
+      }
+      if (url.pathname === '/rest/api/2/issue/createmeta/FIRST/issuetypes') {
+        return json(200, { start: 0, total: 1, values: [{ id: '90', name: 'First project type', subtask: false }] });
+      }
+      if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes') {
+        return json(200, { start: 0, total: 2, values: [
+          { id: '10000', name: 'Bug', subtask: false },
+          { id: '10001', name: 'Subtask', subtask: true },
+        ] });
+      }
+      return json(404, {});
+    }
     let body = '';
     request.setEncoding('utf8');
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, auth: request.headers.authorization, body: JSON.parse(body) });
-      response.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: '101', key: 'PROJ-9' }));
+      json(201, { id: '101', key: 'PROJ-9' });
     });
   });
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit' } });
-    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportJira',
-      boardId, { cardId }, { url, token: 'test-token' }, 'PROJ', '10000', ['title']),
-    { boardId: board.boardId, cardId: card._id, url });
-    expect(result).toEqual({ created: [{ cardId: card._id, id: 'PROJ-9' }], remaining: 0 });
-    expect(calls).toEqual([{ path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
-      body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card' } } }]);
+    await page.evaluate(source => {
+      Popup.open('exportCard', { dataContext: source })({
+        currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+      });
+    }, card);
+    const description = page.locator('.js-export-field-toggle[data-field="description"]');
+    if (await description.getAttribute('aria-checked') === 'true') await description.click();
+    const summary = page.getByText('Jira API', { exact: true });
+    await summary.click();
+    const form = page.locator('details').filter({ has: summary }).locator('form');
+    await form.locator('[name="url"]').fill(url);
+    await form.locator('[name="token"]').fill('test-token');
+    await form.locator('[value="list"]').click();
+    const project = form.locator('[name="project"]');
+    const types = form.locator('[name="issueType"] option');
+    await project.selectOption({ label: 'First project' });
+    await expect(types).toHaveText(['First project type']);
+    await project.selectOption({ label: 'Target project' });
+    await expect(types).toHaveText(['Bug']);
+    await form.locator('[value="export"]').click();
+    await expect(form.locator('[name="token"]')).toHaveValue('');
+    await expect(form.getByText('Completed 1', { exact: true })).toBeVisible();
+    await expect(form.locator('li')).toHaveText(['PROJ-9']);
+    expect(calls).toEqual([
+      ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
+        '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100']
+        .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
+      { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
+        body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card' } } },
+    ]);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

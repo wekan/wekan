@@ -36,3 +36,34 @@ test('rejects invalid selection before writing and reports an unconfirmed respon
   assert.equal(count, 2);
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], stoppedAt: 'two', outcome: 'unknown', status: 0, remaining: 1 });
 });
+
+test('paginates Cloud create metadata and excludes types that require a parent', async () => {
+  const { listCreateIssueTypes } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const routes = [];
+  const types = await listCreateIssueTypes(credentials, 'PROJ', async (url, { method }) => {
+    assert.equal(method, 'GET');
+    routes.push(new URL(url).pathname + new URL(url).search);
+    const startAt = routes.length - 1;
+    return { startAt, total: 2, issueTypes: [startAt === 0
+      ? { id: '1', name: 'Subtask', subtask: true }
+      : { id: '2', name: 'Task', subtask: false }] };
+  });
+  assert.deepEqual(routes, [0, 1].map(offset => `/rest/api/3/issue/createmeta/PROJ/issuetypes?startAt=${offset}&maxResults=100`));
+  assert.deepEqual(types, [{ id: '2', name: 'Task' }]);
+});
+
+test('uses project-scoped legacy metadata when the Data Center endpoint is unavailable', async () => {
+  const { listCreateIssueTypes } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.example.test/jira', token: 'test-token' };
+  const types = await listCreateIssueTypes(credentials, 'PROJ', async url => {
+    if (url.includes('/issuetypes?')) throw Object.assign(new Error('Missing endpoint'), { status: 404 });
+    assert.equal(url, 'https://jira.example.test/jira/rest/api/2/issue/createmeta?projectKeys=PROJ');
+    return { projects: [
+      { key: 'OTHER', issuetypes: [{ id: '1', name: 'Other', subtask: false }] },
+      { key: 'PROJ', issuetypes: [{ id: '2', name: 'Task', subtask: false }] },
+    ] };
+  });
+  assert.deepEqual(types, [{ id: '2', name: 'Task' }]);
+  await assert.rejects(listCreateIssueTypes(credentials, '../PROJ', () => assert.fail('Unexpected request')), /Invalid Jira project key/);
+});

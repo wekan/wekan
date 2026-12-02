@@ -111,45 +111,8 @@ template(name="exportScopeBody")
           if importDone
             p.quiet {{_ 'import-done'}} {{importDone}}
       else
-        if canExportToOpenProject
-          details
-            summary OpenProject API
-            form.js-openproject-export-form
-              label
-                | {{_ 'api-import-url'}}
-                input.js-openproject-export-credential(type="url" name="url" required disabled=openProjectExportBusy)
-              label
-                | {{_ 'api-import-token'}}
-                input.js-openproject-export-credential(type="password" name="token" autocomplete="off" required disabled=openProjectExportBusy)
-              button(type="submit" value="list" disabled=openProjectExportBusy) {{_ 'search'}}
-              if openProjectExportProjects.length
-                label
-                  | {{_ 'list-sync-project-key'}}
-                  select(name="project" disabled=openProjectExportBusy)
-                    each openProjectExportProjects
-                      option(value=id) {{name}}
-                button.primary(type="submit" value="export" disabled=openProjectExportBusy) {{_ 'export'}}
-              if openProjectExportBusy
-                p(role="status") {{_ 'loading'}}
-              if openProjectExportMessage
-                p(role="status") {{_ openProjectExportMessage}}
-              with openProjectExportResult
-                p(role="status") {{_ 'completed'}} {{created.length}}
-                ul
-                  each created
-                    li {{id}}
-                if openProjectExportDependencyResult this
-                  p(role="status") {{openProjectExportDependencyResult this}}
-                if skippedParents
-                  p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
-                if stoppedAt
-                  p(role="status")
-                    if openProjectExportUnknown
-                      | {{_ 'flow-unknown'}} ({{stoppedAt}})
-                    else
-                      | {{_ 'error'}} {{status}} ({{stoppedAt}})
-                  if remaining
-                    p {{_ 'pending'}} {{remaining}}
+        each directApiExportServices
+          +directApiExport
         each formatGroups
           if heading
             hr
@@ -166,6 +129,59 @@ template(name="exportScopeBody")
                   a(href="{{url}}" download="{{downloadName}}")
                     i.fa(class="{{icon}}")
                     | {{label}}
+
+template(name="directApiExport")
+  details
+    summary {{name}} API
+    form.js-direct-api-export-form
+      label
+        | {{_ 'api-import-url'}}
+        input(type="url" name="url" required disabled=exportBusy)
+      if jira
+        label
+          | {{_ 'api-import-username'}} / {{_ 'email'}}
+          input(type="text" name="username" autocomplete="off" disabled=exportBusy)
+      label
+        | {{_ 'api-import-token'}}
+        input(type="password" name="token" autocomplete="off" required disabled=exportBusy)
+      button(type="submit" value="list" disabled=exportBusy) {{_ 'search'}}
+      if exportProjects.length
+        label
+          | {{_ 'list-sync-project-key'}}
+          select(name="project" disabled=exportBusy)
+            if jira
+              option(value="")
+            each exportProjects
+              option(value=id) {{name}}
+        if issueTypes.length
+          label
+            | {{_ 'type'}}
+            select(name="issueType" disabled=exportBusy)
+              each issueTypes
+                option(value=id) {{name}}
+        if canSubmitExport
+          button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
+      if exportBusy
+        p(role="status") {{_ 'loading'}}
+      if exportMessage
+        p(role="status") {{_ exportMessage}}
+      with exportResult
+        p(role="status") {{_ 'completed'}} {{created.length}}
+        ul
+          each created
+            li {{id}}
+        if dependencyResult this
+          p(role="status") {{dependencyResult this}}
+        if skippedParents
+          p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
+        if stoppedAt
+          p(role="status")
+            if exportUnknown
+              | {{_ 'flow-unknown'}} ({{stoppedAt}})
+            else
+              | {{_ 'error'}} {{status}} ({{stoppedAt}})
+          if remaining
+            p {{_ 'pending'}} {{remaining}}
 
 template(name="exportSwimlanePopup")
   +exportScopeBody(swimlaneId=_id title=title)

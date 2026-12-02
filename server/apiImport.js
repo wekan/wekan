@@ -127,6 +127,22 @@ Meteor.methods({
     }
   },
 
+  async apiExportListJira(boardId, scope, credentials, projectKey) {
+    check(boardId, String);
+    check(scope, Object);
+    check(credentials, Match.Any);
+    check(projectKey, Match.Optional(String));
+    const { clean } = await prepareScopedApiExport(this.userId, 'jira', boardId, scope, credentials);
+    try {
+      const items = projectKey === undefined
+        ? await jira.list(clean, apiImportRequest)
+        : await jira.listCreateIssueTypes(clean, projectKey, apiImportRequest);
+      return apiProjectChoices(items);
+    } catch (error) {
+      throw failure(error);
+    }
+  },
+
   async apiExportOpenProject(boardId, scope, credentials, projectId, fields) {
     check(boardId, String);
     check(scope, Object);
@@ -202,4 +218,4 @@ DDPRateLimiter.addRule({ type: 'method', name: 'apiImportProjects', userId: id =
 
 DDPRateLimiter.addRule({ type: 'method', name: name => ['apiExportOpenProject', 'apiExportJira'].includes(name), userId: id => Boolean(id) }, 2, 60000);
 
-DDPRateLimiter.addRule({ type: 'method', name: 'apiExportListOpenProject', userId: id => Boolean(id) }, 10, 60000);
+DDPRateLimiter.addRule({ type: 'method', name: name => ['apiExportListOpenProject', 'apiExportListJira'].includes(name), userId: id => Boolean(id) }, 10, 60000);

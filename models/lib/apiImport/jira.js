@@ -35,6 +35,45 @@ export async function list(credentials, request) {
   throw new Error('Jira project pagination did not finish');
 }
 
+export async function listCreateIssueTypes(credentials, projectKey, request) {
+  if (!/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Invalid Jira project key');
+  const { cloud, get } = jiraApiClient(credentials, request);
+  const base = `/rest/api/${cloud ? 3 : 2}/issue/createmeta`;
+  const choices = rows => rows
+    .filter(row => row?.subtask === false && typeof row.id === 'string' &&
+      /^[1-9]\d{0,19}$/.test(row.id) && typeof row.name === 'string' && row.name.trim())
+    .map(({ id, name }) => ({ id, name }));
+  const types = [];
+  const seen = new Set();
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let result;
+    try {
+      result = await get(`${base}/${projectKey}/issuetypes?startAt=${types.length}&maxResults=100`);
+    } catch (error) {
+      if (cloud || page !== 0 || error.status !== 404) throw error;
+      const legacy = await get(`${base}?projectKeys=${projectKey}`);
+      const project = legacy?.projects?.find(project => project.key === projectKey);
+      if (!Array.isArray(project?.issuetypes)) throw new Error('Invalid Jira issue type metadata');
+      return choices(project.issuetypes);
+    }
+    const rows = cloud ? result?.issueTypes : result?.values;
+    const start = cloud ? result?.startAt : (result?.startAt ?? result?.start);
+    if (!Array.isArray(rows) || start !== types.length ||
+        !Number.isSafeInteger(result.total) || result.total < types.length + rows.length ||
+        rows.some(row => typeof row?.id !== 'string')) {
+      throw new Error('Invalid Jira issue type metadata');
+    }
+    for (const row of rows) {
+      if (seen.has(row.id)) throw new Error('Repeated Jira issue type metadata');
+      seen.add(row.id);
+      types.push(row);
+    }
+    if (types.length === result.total) return choices(types);
+    if (!rows.length) throw new Error('Incomplete Jira issue type metadata');
+  }
+  throw new Error('Jira issue type pagination did not finish');
+}
+
 async function issueRecords(get, path, key, options = '') {
   const rows = [];
   const seen = new Set();

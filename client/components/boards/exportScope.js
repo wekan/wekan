@@ -437,7 +437,6 @@ Template.exportScopeBody.helpers(scopeHelpers);
 Template.exportScopeBody.onCreated(function () {
   this.people = new ReactiveDict();
   this.apiService = new ReactiveVar(null);
-  this.openProjectExport = new ReactiveDict();
 });
 
 function scopedImportTarget(data) {
@@ -460,25 +459,14 @@ async function applyScopedDocument(template, doc, target, attachmentAuth, people
 }
 
 Template.exportScopeBody.helpers({
-  canExportToOpenProject() {
-    return !Meteor.settings.public?.sandstorm && !Template.currentData()?.checklistId;
+  directApiExportServices() {
+    if (Meteor.settings.public?.sandstorm || Template.currentData()?.checklistId) return [];
+    const target = scopedImportTarget(Template.currentData() || {});
+    return [
+      { name: 'OpenProject', target },
+      { name: 'Jira', target, jira: true },
+    ];
   },
-  openProjectExportBusy() { return Template.instance().openProjectExport.get('busy'); },
-  openProjectExportProjects() { return Template.instance().openProjectExport.get('projects'); },
-  openProjectExportMessage() { return Template.instance().openProjectExport.get('message'); },
-  openProjectExportResult() { return Template.instance().openProjectExport.get('result'); },
-  openProjectExportDependencyResult(result) {
-    if (typeof result?.createdDependencies !== 'number') return '';
-    const counts = [`${TAPi18n.__('completed')} ${result.createdDependencies}`];
-    if (result.skippedDependencies) counts.push(`${TAPi18n.__('sync-report-skipped')} ${result.skippedDependencies}`);
-    const failure = result.dependencyFailure;
-    if (failure) {
-      counts.push(failure.outcome === 'unknown' ? TAPi18n.__('flow-unknown') : `${TAPi18n.__('error')} ${failure.status}`);
-      if (failure.remaining) counts.push(`${TAPi18n.__('pending')} ${failure.remaining}`);
-    }
-    return `${TAPi18n.__('card-dependencies')}: ${counts.join(' · ')}`;
-  },
-  openProjectExportUnknown() { return Template.instance().openProjectExport.get('result')?.outcome === 'unknown'; },
   scopedApiServices() {
     return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES;
   },
@@ -579,51 +567,6 @@ function showImportCounts(counts) {
 }
 
 Template.exportScopeBody.events({
-  'input .js-openproject-export-credential'(event, template) {
-    template.openProjectExport.set('projects', []);
-  },
-  async 'submit .js-openproject-export-form'(event, template) {
-    event.preventDefault();
-    const state = template.openProjectExport;
-    if (state.get('busy')) return;
-    const { currentTarget } = event;
-    const submitter = event.submitter || event.originalEvent?.submitter;
-    const credentials = {
-      url: currentTarget.elements.namedItem('url').value,
-      token: currentTarget.elements.namedItem('token').value,
-    };
-    const { boardId, ...scope } = scopedImportTarget(Template.currentData() || {});
-    const exporting = submitter?.value === 'export';
-    const projectId = currentTarget.elements.namedItem('project')?.value;
-    if (exporting && !projectId) return;
-    state.set('message', '');
-    state.set('result', null);
-    state.set('busy', true);
-    try {
-      if (!exporting) {
-        const projects = await Meteor.callAsync('apiExportListOpenProject', boardId, scope, credentials);
-        if (!template.view.isDestroyed) {
-          state.set('projects', projects);
-          if (!projects.length) state.set('message', 'no-results');
-        }
-        return;
-      }
-      currentTarget.elements.namedItem('token').value = '';
-      state.set('projects', []);
-      const fields = ['title', ...selectedFields().filter(field => ['description', 'dates', 'subtasks', 'dependencies'].includes(field))];
-      const result = await Meteor.applyAsync('apiExportOpenProject', [boardId, scope, credentials, projectId, fields], {
-        noRetry: true,
-        returnServerResultPromise: true,
-      });
-      if (!template.view.isDestroyed) state.set('result', result);
-    } catch (error) {
-      if (!template.view.isDestroyed) {
-        state.set('message', exporting && error.error === 'invocation-failed' ? 'flow-unknown' : 'error');
-      }
-    } finally {
-      if (!template.view.isDestroyed) state.set('busy', false);
-    }
-  },
   'change .js-scoped-import-api-service'(event, template) {
     const service = event.currentTarget.value;
     template.apiService.set(service ? { service, target: scopedImportTarget(Template.currentData() || {}) } : null);
@@ -738,3 +681,105 @@ export {
   massExportUrl,
   exportUrl as exportUrlFor,
 };
+
+
+Template.directApiExport.onCreated(function () {
+  this.state = new ReactiveDict();
+});
+
+Template.directApiExport.helpers({
+  exportBusy() { return Template.instance().state.get('busy'); },
+  exportProjects() { return Template.instance().state.get('projects'); },
+  exportMessage() { return Template.instance().state.get('message'); },
+  exportResult() { return Template.instance().state.get('result'); },
+  dependencyResult(result) {
+    if (typeof result?.createdDependencies !== 'number') return '';
+    const counts = [`${TAPi18n.__('completed')} ${result.createdDependencies}`];
+    if (result.skippedDependencies) counts.push(`${TAPi18n.__('sync-report-skipped')} ${result.skippedDependencies}`);
+    const failure = result.dependencyFailure;
+    if (failure) {
+      counts.push(failure.outcome === 'unknown' ? TAPi18n.__('flow-unknown') : `${TAPi18n.__('error')} ${failure.status}`);
+      if (failure.remaining) counts.push(`${TAPi18n.__('pending')} ${failure.remaining}`);
+    }
+    return `${TAPi18n.__('card-dependencies')}: ${counts.join(' · ')}`;
+  },
+  exportUnknown() { return Template.instance().state.get('result')?.outcome === 'unknown'; },
+  issueTypes() { return Template.instance().state.get('issueTypes'); },
+  canSubmitExport() {
+    return !Template.currentData().jira || Template.instance().state.get('issueTypes')?.length;
+  },
+});
+
+function directExportCredentials(form, jira) {
+  const { url, token, username } = form.elements;
+  return { url: url.value, token: token.value, ...(jira && username.value ? { username: username.value } : {}) };
+}
+
+async function runDirectExportRequest(template, request, onFailure = 'error') {
+  const { state } = template;
+  state.set({ busy: true, message: '', result: null });
+  try {
+    const update = await request();
+    if (!template.view.isDestroyed) state.set(update);
+  } catch (error) {
+    if (!template.view.isDestroyed) {
+      state.set('message', error.error === 'invocation-failed' ? onFailure : 'error');
+    }
+  } finally {
+    if (!template.view.isDestroyed) state.set('busy', false);
+  }
+}
+
+Template.directApiExport.events({
+  'input input'(event, template) {
+    template.state.set({ projects: [], issueTypes: [] });
+  },
+  async 'change select[name=project]'(event, template) {
+    const { jira, target: { boardId, ...scope } } = Template.currentData();
+    if (!jira || template.state.get('busy')) return;
+    const project = event.currentTarget.value;
+    template.state.set('issueTypes', []);
+    if (!project) {
+      template.state.set('message', '');
+      return;
+    }
+    const credentials = directExportCredentials(event.currentTarget.form, jira);
+    await runDirectExportRequest(template, async () => {
+      const issueTypes = await Meteor.callAsync('apiExportListJira', boardId, scope, credentials, project);
+      return { issueTypes, message: issueTypes.length ? '' : 'no-results' };
+    });
+  },
+  async 'submit form'(event, template) {
+    event.preventDefault();
+    if (template.state.get('busy')) return;
+    const form = event.currentTarget;
+    const submitter = event.submitter || event.originalEvent?.submitter;
+    const { jira, target: { boardId, ...scope } } = Template.currentData();
+    const credentials = directExportCredentials(form, jira);
+    if (submitter?.value !== 'export') {
+      template.state.set({ projects: [], issueTypes: [] });
+      await runDirectExportRequest(template, async () => {
+        const method = jira ? 'apiExportListJira' : 'apiExportListOpenProject';
+        const projects = await Meteor.callAsync(method, boardId, scope, credentials);
+        return { projects, message: projects.length ? '' : 'no-results' };
+      });
+      return;
+    }
+
+    const projectId = form.elements.namedItem('project')?.value;
+    const issueType = form.elements.namedItem('issueType')?.value;
+    if (!projectId || (jira && !issueType)) return;
+    form.elements.namedItem('token').value = '';
+    template.state.set({ projects: [], issueTypes: [] });
+    const allowed = jira ? ['description'] : ['description', 'dates', 'subtasks', 'dependencies'];
+    const fields = ['title', ...selectedFields().filter(field => allowed.includes(field))];
+    const args = [boardId, scope, credentials, projectId, ...(jira ? [issueType] : []), fields];
+    await runDirectExportRequest(template, async () => {
+      const result = await Meteor.applyAsync(jira ? 'apiExportJira' : 'apiExportOpenProject', args, {
+        noRetry: true,
+        returnServerResultPromise: true,
+      });
+      return { result };
+    }, 'flow-unknown');
+  },
+});
