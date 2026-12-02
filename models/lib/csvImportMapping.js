@@ -525,13 +525,19 @@ export function planCsvBoard(rows, mapping, { defaultListName = DEFAULT_LIST_NAM
 
 // Adapt the same CSV plan to the task records used by scoped imports.
 export function parseScopedCsv(text, translations = {}) {
-  const rows = parseCsvImportText(text);
+  const parsed = scopedTableTasks(parseCsvImportText(text), translations);
+  if (!parsed) throw new Error('CSV import requires a title column');
+  return parsed;
+}
+
+function scopedTableTasks(rows, translations, prefix = '') {
   const mapping = resolveCsvMapping(rows[0], null, translations);
-  if (mapping.columns.title === undefined) throw new Error('CSV import requires a title column');
+  if (mapping.columns.title === undefined) return null;
   const plan = planCsvBoard(rows, mapping);
+  const reference = card => prefix + card.row;
   const references = new Map();
   for (const card of plan.cards) {
-    if (!references.has(card.title)) references.set(card.title, String(card.row));
+    if (!references.has(card.title)) references.set(card.title, reference(card));
   }
   const tasks = plan.cards.filter(card => card.title.trim()).map(card => {
     const customValues = card.customValues.map(({ fieldIndex, value }) => {
@@ -542,7 +548,7 @@ export function parseScopedCsv(text, translations = {}) {
       return [field, value];
     });
     return {
-      ref: String(card.row), parent_ref: references.get(card.parentTitle),
+      ref: reference(card), parent_ref: references.get(card.parentTitle),
       title: card.title, description: card.description, column_name: card.list, swimlane_name: card.swimlane,
       tags: card.labels, owner_username: card.owner, assignees: [...new Set([...card.members, ...card.assignees])],
       date_received: card.receivedAt, date_started: card.startAt, date_due: card.dueAt, date_end: card.endAt,
@@ -554,6 +560,17 @@ export function parseScopedCsv(text, translations = {}) {
     };
   });
   return { tasks, warnings: [], unsupported: [] };
+}
+
+export function parseScopedExcel({ boards, skipped }, translations = {}) {
+  const tasks = [];
+  const skippedSheets = [...skipped];
+  for (const [index, sheet] of boards.entries()) {
+    const parsed = scopedTableTasks(sheet.rows, translations, `${index}:`);
+    if (parsed?.tasks.length) tasks.push(...parsed.tasks);
+    else skippedSheets.push(sheet.sheet);
+  }
+  return { tasks, warnings: skippedSheets.map(name => `Skipped worksheet: ${name}`), unsupported: [] };
 }
 
 // One cell of an ExcelJS worksheet as a value the import reads: a formula

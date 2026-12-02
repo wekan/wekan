@@ -130,6 +130,7 @@ const SCOPED_FILE_FORMATS = {
   leo: { label: 'Leo', mimeType: 'application/xml', providers: ['Leo'], scopedTextFormat: 'leo' },
   csv: { label: 'CSV', mimeType: 'text/csv', providers: ['WeKan'], scopedTextFormat: 'csv' },
   tsv: { label: 'TSV', mimeType: 'text/tab-separated-values', providers: ['WeKan'], scopedTextFormat: 'csv' },
+  xlsx: { label: 'Excel', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', providers: ['WeKan'] },
 };
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {

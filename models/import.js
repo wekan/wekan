@@ -842,7 +842,13 @@ Meteor.methods({
     const { ScopedImporter } = require('./server/scopedImporter');
     let parsedFile = null;
     try {
-      if (typeof doc.text === 'string') {
+      if (typeof doc.excelBase64 === 'string') {
+        const { readExcelBoards } = require('/server/lib/excelBoardWorkbook');
+        const { importHeaderNames } = require('/server/lib/importHeaderNames');
+        const { parseScopedExcel } = require('./lib/csvImportMapping');
+        const translations = await importHeaderNames();
+        parsedFile = { format: 'excel', document: parseScopedExcel(await readExcelBoards(doc.excelBase64, translations), translations) };
+      } else if (typeof doc.text === 'string') {
         if (doc.scopedTextFormat === 'opml') parsedFile = { format: 'opml', document: require('/server/lib/opmlImport').parseOpml(doc.text) };
         if (doc.scopedTextFormat === 'leo') parsedFile = { format: 'leo', document: require('/server/lib/leoImport').parseLeo(doc.text) };
         if (doc.scopedTextFormat === 'csv') {

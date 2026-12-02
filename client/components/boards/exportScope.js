@@ -1,3 +1,4 @@
+import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
 import { SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension } from '/models/lib/exportFields';
 // ITS OWN TEMPLATE FIRST. This module is imported by sidebar.js, by
@@ -116,6 +117,7 @@ function isArchiveImport(file) {
 async function readExportFile(file) {
   if (isArchiveImport(file)) throw new Error('import-zip-must-stream-to-server');
   const extension = String(file.name || '').toLowerCase().split('.').at(-1);
+  if (extension === 'xlsx') return documentForFile('excel', file.name, new Uint8Array(await file.arrayBuffer()));
   const scopedTextFormat = Object.hasOwn(SCOPED_FILE_FORMATS, extension) ? SCOPED_FILE_FORMATS[extension].scopedTextFormat : null;
   const text = await file.text();
   const document = scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);

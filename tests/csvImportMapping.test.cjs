@@ -196,6 +196,21 @@ async function main() {
     assert.throws(() => m.parseScopedCsv('Description\nNo title'), /requires a title column/);
   });
 
+  await test('scoped Excel resolves parent references within each worksheet', () => {
+    const workbook = m.excelSheetsToBoards([
+      { name: 'First', rows: [['Title', 'Parent card'], ['Parent'], ['First child', 'Parent']] },
+      { name: 'Second', rows: [['Title', 'Parent card'], ['Parent'], ['Second child', 'Parent']] },
+      { name: 'Notes', rows: [['Notes only']] },
+    ]);
+    const { tasks, warnings } = m.parseScopedExcel(workbook);
+    assert.deepEqual(tasks.map(task => [task.title, task.ref, task.parent_ref]), [
+      ['Parent', '0:1', undefined], ['First child', '0:2', '0:1'],
+      ['Parent', '1:1', undefined], ['Second child', '1:2', '1:1'],
+    ]);
+    assert.deepEqual(warnings, ['Skipped worksheet: Notes']);
+    assert.equal(m.parseScopedExcel(m.excelSheetsToBoards([{ name: 'No title', rows: [['Notes'], ['Text']] }])).tasks.length, 0);
+  });
+
   // The streaming table ExporterExcel writes, with Finnish headers: the
   // board's title in A1, description, dates and members above, the header
   // in row 7, an Activity sheet after it.

@@ -147,7 +147,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
     await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, GitLab, GitHub / Gitea / Forgejo, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), ZIP (WeKan)');
-    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values');
+    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
@@ -180,6 +180,19 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
         .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
     }
+    const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Cards');
+    sheet.addRows([['Title', 'Parent card'], ['Excel parent'], ['Excel child', 'Excel parent']]);
+    await page.locator('.pop-over input.js-import-file').setInputFiles({
+      name: 'cards.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
+    });
+    await expect.poll(() => {
+      const parent = db.findOne('cards', { boardId: board.boardId, title: 'Excel parent' });
+      const child = db.findOne('cards', { boardId: board.boardId, title: 'Excel child' });
+      return Boolean(parent && child?.parentId === parent._id && child.listId === target.listId);
+    }).toBe(true);
     expect(new Date(db.findOne('cards', { boardId: board.boardId, title: 'Obsidian card' }).startAt).toISOString())
       .toBe('2028-03-02T00:00:00.000Z');
     expect(await upload(sources[1])).toMatchObject({
