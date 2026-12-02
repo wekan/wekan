@@ -809,6 +809,7 @@ an existing board and leaves its sprints and releases untouched.
 Open Import from a board, swimlane, list or card and choose a `.md` file.
 The import uses the selected fields and preserves Markdown checklist items.
 The same menus import [Org mode and todo.txt files](https://github.com/wekan/wekan/commit/352cfa11483bc48ce8e02187edbc70ff3de46579).
+[OPML and Leo outlines](https://github.com/wekan/wekan/commit/cbc04f8391201bb0322185b2fd554916bc907995) can also be imported through those menus.
 
 </details>
 
