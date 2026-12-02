@@ -314,6 +314,23 @@ async function main() {
     assert.doesNotMatch(reasons, /stopwatch/);
   });
 
+  await test('List Sync keeps stable comment IDs and only requests comments when selected', async () => {
+    const { fetchForSync } = await import('../models/lib/apiImport/planka.js');
+    const { parsePlankaApi } = await import('../models/lib/plankaApiFormat.js');
+    const { calls, request } = fakePlanka();
+    const base = await fetchForSync(credentials, '1', request, ['title']);
+    assert.equal(base.comments, undefined);
+    assert.ok(!calls.some(call => call.url.includes('/comments')));
+    const raw = await fetchForSync(credentials, '1', request, ['comments']);
+    assert.deepEqual(raw.comments.c2, []);
+    const task = parsePlankaApi(raw).tasks.find(item => item.externalId === 'c1');
+    assert.equal(task.comments.length, 51);
+    assert.equal(task.comments[0].externalId, 'planka:k100');
+    const incomplete = await fetchForSync(credentials, '1', async (url, opts) =>
+      url.includes('/comments?') ? {} : request(url, opts), ['comments']);
+    assert.equal(Object.hasOwn(incomplete.comments, 'c1'), false);
+  });
+
   console.log(`\nplankaApiImport: ${passed} checks passed`);
 }
 

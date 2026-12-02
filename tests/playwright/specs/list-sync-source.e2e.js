@@ -27,6 +27,7 @@ let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
+let plankaComments;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -90,6 +91,10 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included },
       }));
+      return;
+    }
+    if (url.pathname === '/planka/api/cards/90/comments' && plankaComments) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(plankaComments));
       return;
     }
     if (url.pathname === '/planka/api/cards/90' && req.method === 'GET') {
@@ -797,6 +802,38 @@ test('Planka List Sync confirms an already applied label and mirrors its later r
     expect(plankaLabelFixture.writes).toEqual([]);
   } finally {
     plankaLabelFixture = undefined;
+  }
+});
+
+test('Planka List Sync mirrors complete comment sets and preserves comments after an incomplete fetch', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 1 };
+  const remote = { id: '182', text: 'Original comment', userId: '8', createdAt: '2028-02-29T10:00:00Z' };
+  const included = { users: [{ id: '8', username: 'reviewer', name: 'Reviewer' }] };
+  plankaComments = { items: [remote], included };
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'comments'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="comments"] .materialCheckBox')).toHaveClass(/is-checked/);
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const comments = () => db.find('card_comments', { cardId: card._id, syncCommentId: 'planka:182' });
+    expect(comments().map(comment => comment.text)).toEqual(['Reviewer: Original comment']);
+    plankaComments = { items: [{ ...remote, text: 'Edited comment' }], included };
+    await call(page, 'syncListNow', listId);
+    expect(comments().map(comment => comment.text)).toEqual(['Reviewer: Edited comment']);
+    plankaComments = { unexpected: true };
+    await call(page, 'syncListNow', listId);
+    expect(comments()).toHaveLength(1);
+    plankaCard.commentsTotal = 0;
+    await call(page, 'syncListNow', listId);
+    expect(comments()).toHaveLength(0);
+  } finally {
+    plankaComments = null;
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });
 

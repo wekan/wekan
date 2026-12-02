@@ -75,6 +75,8 @@ export async function list(credentials, request) {
 async function cardComments(session, cardId, request, state) {
   const out = [];
   let beforeId = '';
+  const cursors = new Set();
+  let complete = false;
   for (let page = 0; page < MAX_COMMENT_PAGES; page += 1) {
     const query = beforeId ? `?beforeId=${encodeURIComponent(beforeId)}` : '';
     let answer;
@@ -88,7 +90,8 @@ async function cardComments(session, cardId, request, state) {
       }
     }
     if (state.version === 1) answer = await get(session, `/api/cards/${encodeURIComponent(cardId)}/actions${query}`, request);
-    const items = answer && Array.isArray(answer.items) ? answer.items : [];
+    if (!Array.isArray(answer?.items)) break;
+    const items = answer.items;
     const users = answer && answer.included && Array.isArray(answer.included.users) ? answer.included.users : [];
     users.forEach(user => { if (user && idOf(user.id)) state.users[idOf(user.id)] = { username: user.username || '', name: user.name || '' }; });
     for (const item of items) {
@@ -96,13 +99,14 @@ async function cardComments(session, cardId, request, state) {
       const text = state.version === 1
         ? (item.type === 'commentCard' && item.data && typeof item.data.text === 'string' ? item.data.text : '')
         : (typeof item.text === 'string' ? item.text : '');
-      if (text) out.push({ text, userId: idOf(item.userId) || null, createdAt: item.createdAt || null });
+      if (text) out.push({ text, id: idOf(item.id), userId: idOf(item.userId) || null, createdAt: item.createdAt || null });
     }
-    if (items.length < PAGE) break;
-    beforeId = idOf(items[items.length - 1] && items[items.length - 1].id);
-    if (!beforeId) break;
+    if (items.length < PAGE) { complete = true; break; }
+    beforeId = idOf(items[items.length - 1]?.id);
+    if (!beforeId || cursors.has(beforeId)) break;
+    cursors.add(beforeId);
   }
-  return out.reverse();
+  return { items: out.reverse(), complete };
 }
 
 function sameCardField(field, value, expected) {
@@ -185,13 +189,22 @@ export async function writeCardChanges(credentials, id, request, plan) {
   }
 }
 
-export async function fetch(credentials, id, request) {
+export function fetchForSync(credentials, id, request, fields) {
+  return fetchBoard(credentials, id, request, { sync: true, comments: fields?.includes('comments') });
+}
+
+export function fetch(credentials, id, request) {
+  return fetchBoard(credentials, id, request, { comments: true });
+}
+
+async function fetchBoard(credentials, id, request, options) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
   const session = await login(credentials, request);
   try {
     const planka = await get(session, `/api/boards/${encodeURIComponent(boardId)}`, request);
     if (!planka || !planka.item || !planka.included) throw new Error('Planka returned an unexpected answer for the board');
+    if (!options.comments) return { planka };
     const cards = Array.isArray(planka.included.cards) ? planka.included.cards : [];
     const comments = {};
     const state = { version: 0, users: {} };
@@ -201,11 +214,18 @@ export async function fetch(credentials, id, request) {
       const cardId = idOf(card && card.id);
       if (!cardId) continue;
       // v2 counts a card's comments; a card with none needs no request.
-      if (card.commentsTotal === 0) continue;
+      if (card.commentsTotal === 0) {
+        if (options.sync) comments[cardId] = [];
+        continue;
+      }
       if (asked >= MAX_COMMENT_CARDS) { skipped += 1; continue; }
       asked += 1;
-      const list = await cardComments(session, cardId, request, state);
-      if (list.length) comments[cardId] = list;
+      const { items, complete } = await cardComments(session, cardId, request, state);
+      if (options.sync) {
+        const ids = new Set(items.map(item => item.id));
+        if (complete && !ids.has('') && ids.size === items.length) comments[cardId] = items;
+        else skipped += 1;
+      } else if (items.length) comments[cardId] = items.map(({ text, userId, createdAt }) => ({ text, userId, createdAt }));
     }
     const result = { planka, comments, commentUsers: state.users };
     if (skipped) result.commentsSkipped = skipped;

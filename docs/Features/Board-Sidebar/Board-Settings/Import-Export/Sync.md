@@ -232,6 +232,10 @@ enabled, adding or removing a card label also updates its assignment in
 Planka when exactly one label on each board has that name. The first
 sync after enabling this option records the starting assignments.
 
+Select **Comments** to mirror Planka comments into the matching WeKan cards.
+Sync updates edits and removes deleted mirrored comments after receiving a
+complete comment list. Local WeKan comments stay on the card.
+
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.
 The card keeps its Jira issue key prefix. WeKan re-reads the fields before

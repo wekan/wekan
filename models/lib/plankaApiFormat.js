@@ -298,6 +298,7 @@ export function parsePlankaApi(input) {
       .filter(c => isObject(c) && text(c.text).trim())
       .map(c => {
         const comment = { text: text(c.text) };
+        if (/^[A-Za-z0-9_-]{1,64}$/.test(c.id || '')) comment.externalId = `planka:${c.id}`;
         const author = username(c.userId);
         if (author) comment.author = author;
         const name = displayName(c.userId);
@@ -306,7 +307,7 @@ export function parsePlankaApi(input) {
         if (date) comment.date = date;
         return comment;
       });
-    if (notes.length) task.comments = notes;
+    if (notes.length || Array.isArray(comments[cardId])) task.comments = notes;
     // The stopwatch's total seconds are the card's spent time. A running
     // stopwatch (startedAt) counts what it had when the export was made.
     if (card.stopwatch && isObject(card.stopwatch) && Number(card.stopwatch.total) > 0) {
