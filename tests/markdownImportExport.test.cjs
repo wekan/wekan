@@ -130,6 +130,15 @@ async function main() {
     assert.deepStrictEqual(back.checklists[0].items, [{ title: 'Measure', done: true }, { title: 'Call', done: false }]);
   });
 
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  test('scoped Markdown imports use the shared card and checklist conversion', () => {
+    const result = scopedExternalDocument({ scopedTextFormat: 'markdown', text: '## Doing\n- [ ] Example\n  - [x] Check' });
+    assert.equal(result.externalSource, 'markdown');
+    assert.deepEqual(result.cards.map(card => card.title), ['Example']);
+    assert.deepEqual(result.checklistItems.map(item => [item.title, item.isFinished]), [['Check', true]]);
+    assert.throws(() => scopedExternalDocument({ scopedTextFormat: 'markdown', text: '# Empty' }), /contains no cards/);
+  });
+
   console.log(`\nmarkdownImportExport: ${passed} tests passed`);
 }
 

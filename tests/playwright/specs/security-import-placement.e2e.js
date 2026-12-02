@@ -147,12 +147,17 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
     await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck, Kanboard), ZIP (WeKan)');
-    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip');
+    await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
     });
     await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: '[J-2] Jira child' })?.parentId)
       .toBeTruthy();
+    await expect(page.locator('.pop-over input.js-import-file')).toHaveValue('');
+    await page.locator('.pop-over input.js-import-file').setInputFiles({
+      name: 'board.md', mimeType: 'text/markdown', buffer: Buffer.from('## Imported\n- [ ] Markdown child\n  - [x] Checked item'),
+    });
+    await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title: 'Markdown child' })).toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
     expect(await upload(sources[1])).toMatchObject({
       cards: 2, comments: 1, attachments: 0, attachmentsSkipped: 1, scrumReleases: 1,
     });

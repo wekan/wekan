@@ -232,7 +232,7 @@ test('a .zip is UPLOADED, not unpacked in the browser', () => {
   assert.ok(/uploadZipImport\(file, target\)/.test(scopeJs), 'the archive goes as a file');
   assert.ok(/fetch\(`\/api\/import\/zip\?/.test(scopeJs), 'to the streaming route');
   assert.ok(/body: file/.test(scopeJs), 'as the body, so the browser holds no copy');
-  assert.ok(/return JSON\.parse\(await file\.text\(\)\)/.test(scopeJs),
+  assert.ok(/: JSON\.parse\(text\)/.test(scopeJs),
     'while a .json still travels as a document');
 });
 

@@ -1,6 +1,6 @@
 import { jiraEstimateValue, validateJiraEstimateMapping } from './jiraEstimateMapping.js';
 import { jiraComponentPeople, jiraProjectComponents } from './jiraProjectComponents.js';
-import { parseJira, parseKanboard, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
+import { parseJira, parseKanboard, parseMarkdownKanban, parseNextcloudDeck, parseOpenProject } from './externalParsers.js';
 import { jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from './jiraIssueExtras.js';
 import { jiraIssueDependency } from './jiraIssueDependencies.js';
 import { jiraTimeTracking, JIRA_ESTIMATE_FIELDS } from './jiraTimeTracking.js';
@@ -90,14 +90,16 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
   previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
-  const source = SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
+  const markdown = document.scopedTextFormat === 'markdown' && typeof document.text === 'string';
+  const source = markdown ? { key: 'markdown' } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
     ? validateJiraEstimateMapping(document) : null;
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
-  const parsed = jira ? null : scopedParsers[source.key](document);
+  const parsed = jira ? null : markdown ? parseMarkdownKanban(document.text) : scopedParsers[source.key](document);
+  if (markdown && !parsed.tasks.length) throw new Error('Markdown import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {

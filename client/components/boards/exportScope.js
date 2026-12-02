@@ -115,7 +115,10 @@ function isArchiveImport(file) {
 
 async function readExportFile(file) {
   if (isArchiveImport(file)) throw new Error('import-zip-must-stream-to-server');
-  return JSON.parse(await file.text());
+  const extension = String(file.name || '').toLowerCase().split('.').at(-1);
+  const scopedTextFormat = Object.hasOwn(SCOPED_FILE_FORMATS, extension) ? SCOPED_FILE_FORMATS[extension].scopedTextFormat : null;
+  const text = await file.text();
+  return scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);
 }
 
 // A .json is small enough to travel as a document: it is parsed here and sent

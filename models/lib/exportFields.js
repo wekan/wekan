@@ -99,6 +99,7 @@ const SCOPED_FILE_FORMATS = {
     providers: ['WeKan', ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.label)] },
   zip: { label: 'ZIP', path: 'exportZip', mimeType: 'application/zip',
     providers: ['WeKan'] },
+  md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban'], scopedTextFormat: 'markdown' },
 };
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {
