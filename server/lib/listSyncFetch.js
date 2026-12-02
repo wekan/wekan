@@ -462,7 +462,7 @@ export function isJiraCloud(url) {
   return new URL(url).hostname.endsWith('.atlassian.net');
 }
 
-export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking) {
+export async function updateJiraIssue(source, credential, issue, fields, assertCurrent, timetracking, startDateField) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
   const base = String(source.url || '').replace(/\/+$/, '');
@@ -470,6 +470,16 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const url = `${base}/rest/api/${version}/issue/${issue.id}`;
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const { isDeepStrictEqual } = require('node:util');
+  if (startDateField) {
+    const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' });
+    const date = metadata?.fields?.[startDateField];
+    if (date?.schema?.type !== 'date' || (!Array.isArray(date.operations) || !date.operations.includes('set')) ||
+        (fields[startDateField] === null && date.required !== false)) {
+      fields = { ...fields };
+      delete fields[startDateField];
+    }
+  }
+  if (!Object.keys(fields).length && !timetracking) return false;
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;
   const { body: current } = await fetchJson(`${url}?fields=${requested.join(',')}`, { ...auth, Accept: 'application/json' });

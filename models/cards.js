@@ -476,6 +476,7 @@ Cards.attachSchema(
     'syncTodoistOccurrence.date': { type: String },
     'syncLastSource.reminderDate': { type: String, optional: true },
     'syncLastSource.startDate': { type: String, optional: true },
+    'syncLastSource.startDateMapping': { type: String, optional: true, max: 28 },
     'syncLastSource.dueDate': { type: String, optional: true },
     'syncLastSource.dueComplete': { type: Boolean, optional: true },
     'syncLastSource.title': { type: String, optional: true },

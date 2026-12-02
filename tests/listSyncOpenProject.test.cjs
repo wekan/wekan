@@ -27,7 +27,7 @@ function harness(responses, extras = {}) {
       calls.push({ url, options });
       const response = responses.shift();
       if (!response) throw new Error('Unexpected request');
-      return { ok: true, headers: new Headers(response.headers || {}), json: async () => response.body };
+      return { ok: true, status: response.status || 200, headers: new Headers(response.headers || {}), json: async () => response.body };
     } };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root, 'server/lib/listSyncFetch.js'), 'utf8')
@@ -549,7 +549,8 @@ test('Jira Sync discovers and reads one Start date field on Cloud and Data Cente
     assert.match(new URL(calls[1].url).searchParams.get('fields'), /customfield_105/);
     const tasks = issues.map(issue => ({ externalId: issue.key }));
     assert.deepEqual(addIssueDueDates('jira', raw, tasks, 'startDate'), [
-      { externalId: 'DEMO-1', startDate: '2028-02-29' }, { externalId: 'DEMO-2', startDate: '' }, tasks[2],
+      { externalId: 'DEMO-1', startDate: '2028-02-29', startDateMapping: field.id },
+      { externalId: 'DEMO-2', startDate: '', startDateMapping: field.id }, tasks[2],
     ]);
     const ambiguous = harness([{ body: [field, { ...field, id: 'customfield_106' }] }]);
     await assert.rejects(ambiguous.context.fetchJiraIssues(source, { token: 'fixture', username: 'test@example.test' }),
@@ -558,4 +559,25 @@ test('Jira Sync discovers and reads one Start date field on Cloud and Data Cente
   }
   assert.throws(() => addIssueDueDates('jira', { jiraStartDateFieldId: field.id,
     issues: [{ key: 'DEMO-1', fields: { [field.id]: '2028-02-30' } }] }, [], 'startDate'), /invalid start date/);
+});
+
+test('Jira start date writes require edit metadata and an unchanged remote field', async () => {
+  const field = 'customfield_105';
+  const issue = { id: '10', key: 'DEMO-1', fields: { [field]: '2028-02-29' } };
+  const credential = { token: 'fixture' };
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const metadata = (operations, required = false) => ({ body: {
+    fields: { [field]: { schema: { type: 'date' }, operations, required } },
+  } });
+  const extras = { require };
+  for (const [responses, value, expected] of [
+    [[metadata(['set']), { body: issue }, { status: 204 }], '2028-03-04', true],
+    [[metadata(['set']), { body: { ...issue, fields: { [field]: '2028-03-02' } } }], '2028-03-04', false],
+    [[metadata([])], '2028-03-04', false],
+    [[metadata(['set'], true)], null, false],
+  ]) {
+    const { context, calls } = harness(responses, extras);
+    assert.equal(await context.updateJiraIssue(source, credential, issue, { [field]: value }, async () => true, undefined, field), expected);
+    assert.equal(calls.some(call => call.options.method === 'PUT'), expected);
+  }
 });

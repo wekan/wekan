@@ -24,7 +24,7 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
   const local = card[field], incoming = task[field];
   const fingerprint = createHash('sha256').update(JSON.stringify([
     list._id, list.boardId, list.syncRevision, sourceKey, conflict.cardId,
-    conflict.externalId, field, local, incoming, card.syncLastSource,
+    conflict.externalId, field, local, incoming, card.syncLastSource, task.startDateMapping,
     card.archived, Object.hasOwn(card, field),
   ])).digest('hex');
   return { ...conflict, local: local ?? '', incoming: incoming ?? '', fingerprint };
@@ -44,6 +44,7 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   return { card, changes: {
     syncLastSource: { ...(card.syncLastSource || {}), [resolution.field]: task[resolution.field],
       ...(timeMappings[resolution.field] ? { [`${resolution.field}Mapping`]: timeMappings[resolution.field].identity } : {}),
+      ...(resolution.field === 'startDate' && task.startDateMapping ? { startDateMapping: task.startDateMapping } : {}),
       ...(resolution.field === 'estimate' && estimateMapping ? { estimateMapping: estimateMapping.identity } : {}) },
     ...(resolution.choice === 'source' ? { [resolution.field]: task[resolution.field] } : {}),
   } };

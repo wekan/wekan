@@ -494,6 +494,12 @@ test.beforeAll(async () => {
         return;
       }
     }
+    if (url.pathname === '/rest/api/2/issue/901/editmeta') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false } },
+      }));
+      return;
+    }
     if (url.pathname === '/rest/api/2/issue/901') {
       if (req.method === 'GET') {
         if (changeJiraBeforeWrite) writableJiraIssue.fields.summary = 'New Jira title';
@@ -1400,25 +1406,37 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   }
 });
 
-test('Jira List Sync imports the selected Start date and distinguishes missing from cleared', async ({ page, user, board }) => {
+test('Jira List Sync syncs the selected Start date and distinguishes missing from cleared', async ({ page, user, board }) => {
   const listId = board.listIds[0];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Scheduled issue', customfield_105: '2028-02-29' } };
+  jiraWrites = [];
+  changeJiraBeforeWrite = false;
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, {
-      type: 'jira', url: base, projectKey: 'JIRAWB', token: 'fixture', fields: ['title', 'startDate'],
+      type: 'jira', url: base, projectKey: 'JIRAWB', token: 'fixture', fields: ['title', 'startDate'], writeBack: true,
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="startDate"] .materialCheckBox')).toHaveClass(/is-checked/);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().startAt).toBe('2028-02-29T00:00:00.000Z');
+    expect(card().syncLastSource.startDateMapping).toBe('customfield_105');
+    db.updateOne('cards', { _id: card()._id }, { $set: { startAt: new Date('2028-03-04T12:00:00Z') } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[0].body).toEqual({ fields: { customfield_105: '2028-03-04' } });
+    expect(card().syncLastSource.startDate).toBe('2028-03-04');
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toHaveLength(1);
     delete writableJiraIssue.fields.customfield_105;
     await call(page, 'syncListNow', listId);
-    expect(card().startAt).toBe('2028-02-29T00:00:00.000Z');
-    writableJiraIssue.fields.customfield_105 = null;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().startAt.slice(0, 10)).toBe('2028-03-04');
+    expect(jiraWrites).toHaveLength(1);
+    writableJiraIssue.fields.customfield_105 = '2028-03-04';
+    db.updateOne('cards', { _id: card()._id }, { $unset: { startAt: '' } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[1].body).toEqual({ fields: { customfield_105: null } });
     expect(card().startAt ?? null).toBeNull();
   } finally {
     writableJiraIssue = undefined;

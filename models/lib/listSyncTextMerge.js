@@ -22,6 +22,10 @@ function planSyncTextMerge(tasks, cards, estimateMapping = null, timeMappings = 
     const card = byId.get(String(task.externalId));
     if (!card) return task;
     const result = { ...task }, baseline = { ...(card.syncLastSource || {}) };
+    if (task.startDateMapping && baseline.startDateMapping !== task.startDateMapping) {
+      delete baseline.startDate;
+      baseline.startDateMapping = task.startDateMapping;
+    }
     if (estimateMapping && baseline.estimateMapping !== estimateMapping.identity) {
       delete baseline.estimate;
       baseline.estimateMapping = estimateMapping.identity;

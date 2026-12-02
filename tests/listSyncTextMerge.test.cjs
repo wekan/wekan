@@ -79,3 +79,16 @@ test('OpenProject start dates preserve local edits and compare the stored date b
   assert.equal(changed.conflicts[0].field, 'startDate');
   assert.deepEqual(syncTextSelector(local, 'board', 'list').startAt, { $eq: local.startAt });
 });
+
+test('Jira start date baselines cannot be reused for a different date field', () => {
+  const local = {
+    ...card, startDate: '2028-03-04',
+    syncLastSource: { ...card.syncLastSource, startDate: '2028-02-29', startDateMapping: 'customfield_105' },
+  };
+  const incoming = { ...task, startDate: '2028-02-29', startDateMapping: 'customfield_106' };
+  const changedField = planSyncTextMerge([incoming], [local]);
+  assert.deepEqual(changedField.conflicts, [{ cardId: 'c', externalId: '1', field: 'startDate' }]);
+  const aligned = planSyncTextMerge([{ ...incoming, startDate: local.startDate }], [local]);
+  assert.equal(aligned.conflicts.length, 0);
+  assert.equal(aligned.baselines.get('c').startDateMapping, 'customfield_106');
+});

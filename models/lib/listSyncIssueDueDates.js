@@ -33,7 +33,8 @@ function addIssueDueDates(type, raw, tasks, syncField = 'dueDate') {
     dates.set(String(jira ? issue.key : issue.id), date ?? '');
   }
   return tasks.map(task => dates.has(String(task.externalId))
-    ? { ...task, [syncField]: dates.get(String(task.externalId)) } : task);
+    ? { ...task, [syncField]: dates.get(String(task.externalId)),
+      ...(jira && syncField === 'startDate' ? { startDateMapping: raw.jiraStartDateFieldId } : {}) } : task);
 }
 
 function asanaDate(task, field) {
