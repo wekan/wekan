@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/41dee6e696527bc1f80449095b5545565d2c56c8">Set Jira fix and affected versions during API export</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira API export maps `version:` and `affects:` labels
+to uniquely matching, writable Jira version values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6505f07eaae207c533cf45239c4cb6eecd5e2bd6">Set Jira issue priority during API export</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira API export can use a priority label such as
