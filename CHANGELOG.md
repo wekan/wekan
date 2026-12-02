@@ -14,7 +14,8 @@ where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
 List Sync sends new checklists and tasks to Planka and synchronizes edits and
-deletions in both directions.
+deletions in both directions. The **REST API** can update several cards in one
+request while checking each card’s revision.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

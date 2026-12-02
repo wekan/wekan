@@ -106,7 +106,8 @@ where Jira supports them. Direct **OpenProject** exports can preserve parent
 relationships and supported dependencies between exported cards. **Checkboxes**
 use the same style in Legal Pages, board settings, and other forms. **Planka**
 List Sync sends new checklists and tasks to Planka and synchronizes edits and
-deletions in both directions.
+deletions in both directions. The **REST API** can update several cards in one
+request while checking each card’s revision.
 
 This release updates the following dependencies:
 
@@ -163,6 +164,8 @@ The same update adds board list-width settings and lets REST clients
 share a list across swimlanes. The Python CLI accepts a swimlane when
 creating a list and can change or clear an existing list's swimlane.
 [Issue #6974](https://github.com/wekan/wekan/issues/6974).
+Board imports and copies now <a href="https://github.com/wekan/wekan/commit/de8d471440a5c931e44ff28eb340e6edece00a32">preserve both list-width settings</a>.
+[Issue #6972](https://github.com/wekan/wekan/issues/6972).
 
 </details>
 
