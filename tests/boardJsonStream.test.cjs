@@ -131,6 +131,15 @@ function response() {
     }
     assert.equal(sanitizeInput('<svg onload=alert(1)><script>alert(1)</script></svg>Safe'), 'Safe');
     assert.equal(sanitizeInput('Plain 日本語'), 'Plain 日本語');
+    const colored = '<span style="color:red">Warning</span>';
+    assert.deepEqual(secureTransfer([{ description: colored, title: colored }], {
+      direction: 'export', source: 'export:jira-api',
+    }), [{ description: colored, title: 'Warning' }]);
+    assert.deepEqual(secureTransfer([{ description: colored }], {
+      direction: 'export', source: 'export:wekan',
+    }), [{ description: 'Warning' }]);
+    assert.equal(sanitizeInput('<span style="color:red;position:fixed">One</span><span style="position:fixed">Two</span>',
+      { allowJiraTextColor: true }), '<span style="color:red">One</span>Two');
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -30,7 +30,7 @@ const newer = (version, than) => {
 
 // The options WeKan's own sanitizeInput passes, read from its source.
 const source = read('server/lib/inputSanitizer.js');
-const optionsText = source.match(/sanitizeHtml\(input, (\{[\s\S]*?\})\);/);
+const optionsText = source.match(/sanitizeHtml\(input, (\{[\s\S]*?\})\)/);
 assert.ok(optionsText, 'server/lib/inputSanitizer.js calls sanitizeHtml(input, {...})');
 const WEKAN_OPTIONS = vm.runInNewContext(`(${optionsText[1]})`);
 

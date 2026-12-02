@@ -63,7 +63,7 @@ function sanitizeTransferValue(input, options = {}) {
       // CSS payload through WeKan's established server sanitizer.
       const looksActive = /<\/?[a-z][^>]*>|(?:javascript|vbscript|data)\s*:|@import\b|expression\s*\(|url\s*\(/i.test(value);
       if (typeof options.sanitizeHtml === 'function' && looksActive) {
-        const clean = options.sanitizeHtml(value);
+        const clean = options.sanitizeHtml(value, path);
         if (clean !== value) warnings.push({ path, reason: 'unsafe markup sanitized' });
         return clean;
       }
