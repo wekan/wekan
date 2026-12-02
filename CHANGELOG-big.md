@@ -762,6 +762,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/30092773714db5e0172776ec77277e6cd9ea7138">Keep stalled Notion bulk fetches available for retry</a>. Thanks to xet7.</summary>
+
+When Notion returns the same next cursor during a bulk import, WeKan waits
+for a retry before creating that board. Other selected sources can finish.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2cfd89d3c871f2958199f55dfa46838beec278bc">Start a fresh Notion import fetch when the token changes</a>. Thanks to xet7.</summary>
 
 Changing the token starts at the first page even when an unfinished fetch
