@@ -107,6 +107,15 @@ Which databases WeKan supports
 
 This release adds the following new features:
 
+**API imports**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/32d70ed167da45a9c45cbacab142ae05153b7314">Import a Taiga project directly from its API</a>. Thanks to xet7.</summary>
+
+Select a Taiga project to import its user stories, tasks, issues and epics. Tasks attached to imported stories keep their parent relationship.
+
+</details>
+
 **Direct API exports**
 
 <details>
