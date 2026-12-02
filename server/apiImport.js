@@ -7,6 +7,7 @@ import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import { assertImportEnabled } from '/models/lib/importExportSecurity';
+import { fetchNotionImportBatches } from '/models/lib/notionImportBatches';
 import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -106,7 +107,10 @@ Meteor.methods({
     const result = [];
     for (const id of new Set(ids)) {
       try {
-        const document = await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
+        const document = service === 'notionapi'
+          ? await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
+            { importBodyAfter: cursor }))
+          : await CLIENTS[service].fetch(clean, id, apiImportRequest, fields);
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
           { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
             ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, service, null);

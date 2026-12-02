@@ -345,8 +345,8 @@ test('the fetch methods refuse a stranger, an unknown service, bad credentials a
     'api-import-credentials', 'api-import-failed', 'api-import-failed']);
 });
 
-test('Jira and OpenProject batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
-  for (const service of ['jira', 'openproject']) {
+test('API batch selection reports each project and keeps failed projects available', async ({ loggedInPage: page }) => {
+  for (const service of ['jira', 'openproject', 'notionapi']) {
     await navigateInApp(page, `/import/${service}`);
     await page.evaluate(() => {
       const meteor = window.Meteor;
@@ -366,7 +366,7 @@ test('Jira and OpenProject batch selection reports each project and keeps failed
         return Promise.resolve([{ id: 'A', ok: true }, { id: 'B', ok: false, error: 'api-import-failed' }]);
       };
     });
-    await page.locator('#api-import-url').fill('https://example.test');
+    if (service !== 'notionapi') await page.locator('#api-import-url').fill('https://example.test');
     await page.locator('#api-import-token').fill('test-token');
     await page.locator('.js-api-import-list').click();
     await page.locator('.js-api-import-select-all').click();

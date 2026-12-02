@@ -11,3 +11,16 @@ export function mergeNotionImportBatch(previous, batch) {
     }),
   };
 }
+
+export async function fetchNotionImportBatches(fetchBatch, maxBatches = 8) {
+  let cursor = '';
+  let document = null;
+  for (let count = 0; count < maxBatches; count += 1) {
+    const batch = await fetchBatch(cursor);
+    document = mergeNotionImportBatch(document, batch);
+    const next = batch.nextImportBodyAfter;
+    if (next === null || next === cursor) break;
+    cursor = next;
+  }
+  return document;
+}

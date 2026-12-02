@@ -457,7 +457,7 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
 
 test('Notion one-time import can advance the body cursor and retain unchanged earlier pages', async () => {
   const { fetch } = await import('../models/lib/apiImport/notionapi.js');
-  const { mergeNotionImportBatch } = await import('../models/lib/notionImportBatches.js');
+  const { fetchNotionImportBatches, mergeNotionImportBatch } = await import('../models/lib/notionImportBatches.js');
   const secondId = card.id.slice(0, -1) + 'e';
   const last_edited_time = '2026-12-01T10:00:00Z';
   const request = async (target, { method }) => {
@@ -474,6 +474,13 @@ test('Notion one-time import can advance the body cursor and retain unchanged ea
   assert.equal(next.nextImportBodyAfter, null);
   const merged = mergeNotionImportBatch(first, next);
   assert.deepEqual(merged.pages.map(page => page.body.length), [3 * 1024 * 1024, 2 * 1024 * 1024]);
+  const cursors = [];
+  const bulkDocument = await fetchNotionImportBatches(cursor => {
+    cursors.push(cursor);
+    return fetch(credentials, id, request, ['description'], { importBodyAfter: cursor });
+  });
+  assert.deepEqual(cursors, ['', card.id]);
+  assert.deepEqual(bulkDocument, merged);
   next.pages[0].lastEdited = '2026-12-01T11:00:00Z';
   assert.equal(mergeNotionImportBatch(first, next).pages[0].body, undefined);
 });
