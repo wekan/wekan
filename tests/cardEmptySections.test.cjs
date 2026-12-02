@@ -16,11 +16,12 @@ const ctx = {
   Utils: { canModifyCard: card => card.may !== false },
   ReactiveCache: { getCurrentUser: () => ({ isWorker: () => false }) },
   riskOf: card => card.risk || null,
+  syncSourceKey: source => source.key,
   cardHasButtons: card => Boolean(card.buttons),
   cardSectionFields: () => ['scrumSprint'],
   require: () => ({ boardAllows: (board, key) => Boolean(board.scrum && board.scrum[key]) }),
 };
-vm.runInNewContext(`${src}\nthis.has = cardSectionHasContent;`, ctx);
+vm.runInNewContext(`${js.match(/function visibleOpenProjectTimeEntries\([\s\S]*?\n\}\n/)[0]}\n${src}\nthis.has = cardSectionHasContent;`, ctx);
 const has = (board, id, card = {}) => ctx.has(card, board, id);
 
 assert.equal(has(null, 'date'), false, 'no board, nothing');
@@ -41,6 +42,10 @@ assert.equal(has({ allowsCardButtonsOnCard: true }, 'card', { buttons: false }),
 // already reads allowsSpentTime false when the card has no hours and did not
 // tick it "On this card" (docs/Features/Cards/Card-Fields.md).
 assert.equal(has({}, 'time'), false);
+const loggedTime = { syncSourceType: 'openproject', syncSourceKey: 'fixture', openProjectTimeEntries: [{ id: '1' }],
+  list: () => ({ syncSource: { type: 'openproject', key: 'fixture', fields: ['timeEntries'] } }) };
+assert.equal(has({}, 'time', loggedTime), true);
+assert.equal(has({}, 'time', { ...loggedTime, syncSourceKey: 'old-source' }), false);
 for (const field of ['allowsSpentTime', 'allowsFlowtime', 'allowsPomodoro']) {
   assert.equal(has({ [field]: true }, 'time'), true, `${field} alone retains Time`);
   assert.equal(has({ [field]: false }, 'time'), false);

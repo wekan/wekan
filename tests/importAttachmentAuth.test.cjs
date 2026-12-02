@@ -204,7 +204,8 @@ test('never stored, never logged: held beside the creators, checked by the metho
   // The page empties the token field and forgets the sign-in after one call.
   const page = read('client/components/import/import.js');
   assert.match(page, /field\('\.js-import-attachment-token'\)\.value = '';/);
-  assert.match(page, /importTpl\.attachmentAuth = null;\n  return auth \? \{ attachmentAuth: auth \} : \{\};/);
+  const takeAuth = page.match(/function attachmentAuthData\(importTpl\) \{[\s\S]*?\n\}/)[0];
+  assert.match(takeAuth, /importTpl\.attachmentAuth = null;\n  importTpl\.apiImportProject = null;\n  importTpl\.rememberSyncCredential = false;\n  return auth \? \{ attachmentAuth: auth,/);
   assert.doesNotMatch(page, /Session\.set\([^)]*attachment[A-Za-z]*Auth/i, 'not in the Session, which survives a hot code push');
   const jade = read('client/components/import/import.jade');
   assert.match(jade, /input\.js-import-attachment-token\(id='import-attachment-token' type='password' autocomplete='new-password'/);
