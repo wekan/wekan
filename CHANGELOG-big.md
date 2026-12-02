@@ -115,6 +115,17 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/77c2baca65f3255bafb44b47da362d8724ce480e">Show or hide the time and countdown on minicards</a>. Thanks to rmb82 and xet7.</summary>
+
+Board Settings / Date offers independent choices for the time and due
+date countdown on minicards. Both start enabled. Opened cards keep the
+full date display.
+
+[Issue #6980](https://github.com/wekan/wekan/issues/6980).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/773c0d3b0163dbc02713a3bbca157757d1ae854f">Write Jira component and version changes from List Sync</a>. Thanks to xet7.</summary>
 
 With label write-back enabled, List Sync can update components, fix
