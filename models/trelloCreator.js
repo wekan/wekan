@@ -1232,7 +1232,7 @@ export class TrelloCreator {
   // not mapped have their username stored on the board's importUsernames, where
   // an admin can later assign them to a real user via the People panel.
   async recordImportedUsernames(board, boardId) {
-    if (!Meteor.isServer) return;
+    if (!Meteor.isServer || this.membersMode === 'me') return;
     const unmapped = [];
     for (const member of board.members || []) {
       if (!member.username) continue;

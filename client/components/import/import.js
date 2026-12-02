@@ -116,10 +116,11 @@ function _prepareAdditionalData(dataObject) {
 // is never auto-retried, and a .zip's attachment bytes never touch the realtime
 // connection at all. The body is either a .zip File (application/zip) or a JSON
 // string { board, membersMapping } (application/json).
-async function postTrelloImport(body, contentType) {
+async function postTrelloImport(body, contentType, query) {
   const token =
     (window.localStorage && window.localStorage.getItem('Meteor.loginToken')) || '';
-  const resp = await fetch('/import-trello', {
+  const url = query ? `/import-trello?${new URLSearchParams(query)}` : '/import-trello';
+  const resp = await fetch(url, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
@@ -558,7 +559,9 @@ Template.import.onCreated(function () {
     this.zipImporting.set(true);
     let result;
     try {
-      result = await postTrelloImport(zipFile, 'application/zip');
+      result = await postTrelloImport(zipFile, 'application/zip', {
+        membersMode: this.membersMode === 'me' ? 'me' : 'placeholder',
+      });
     } catch (e) {
       this.zipImporting.set(false);
       this.setError((e && e.message) || 'import-trello-failed');
