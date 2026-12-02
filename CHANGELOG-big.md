@@ -103,8 +103,8 @@ Which databases WeKan supports
 and handle **Notion** and **Planka** synchronization metadata. Multiline
 board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates, and List Sync can write back compatible type changes.
-**Jira Data Center** retains panels in API export and List Sync, and Jira API
-exports preserve inline formatting.
+**Jira** transfers retain description panels and API exports preserve inline
+formatting.
 
 This release fixes the following issues:
 
@@ -369,6 +369,13 @@ validated options and nested code or noformat blocks.
 
 Card descriptions retain their panels and the supported formatting inside
 them when exported directly to Jira Data Center.
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ffcb88bda267c0661701310e16aa6fd798e25208">Preserve Jira Cloud panels in card descriptions</a>. Thanks to xet7.</summary>
+
+Imported panels are visible on the card. API export and List Sync can
+reconstruct their type and supported formatted content.
 
 </details>
 
