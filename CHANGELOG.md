@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+A native **WeKan board import** keeps the required fields for
+moving cards into lists. The import checks also cover **Notion** and
+**Planka** synchronization metadata.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.39 2026-12-02 WeKan ® release
 
 The export menu sends selected WeKan cards to a chosen **Jira**

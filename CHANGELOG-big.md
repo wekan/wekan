@@ -97,6 +97,30 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** A native **WeKan board import** keeps the required fields for
+moving cards into lists. The import checks also cover **Notion** and
+**Planka** synchronization metadata.
+
+This release fixes the following import issues:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/06e17c935b677a055a886ac62b0d5f50788571ef">Preserve required list fields in native WeKan imports</a>. Thanks to xet7.</summary>
+
+Required dates carry over directly. Custom-field requirements follow the
+new field IDs on the imported board.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3522c10d2b0f25e2e2780757f67dfc27528f669b">Check which Notion and Planka Sync data stays out of native imports</a>. Thanks to xet7.</summary>
+
+Native board imports keep user data and leave behind the synchronization
+metadata that tracks ownership and write-back on the source board.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**

@@ -86,9 +86,10 @@ details; WeKan's are below.
   WeKan's Card Settings specs toggle them in desktop Chromium and pass; it
   needs the reporter's details to reproduce - which popup, whether as a board
   admin, and the browser console's error. The comment's spacing is fixed.)
-- Run the full Firefox and WebKit Playwright stages with the Docker backend
-  on the host. Native Firefox and WebKit need their own browser sandboxes,
-  which cannot start inside Flatpak.
+- Finish the full Firefox and WebKit Playwright verification with the Docker
+  backend on the host. The completed Firefox run on 2026-12-02 reported
+  4,000 passed, 15 failed and 224 skipped. Recheck the failures against a
+  current build and wait for the full WebKit result.
 
 ## Feature requests: Import, Export and Sync with other programs
 
