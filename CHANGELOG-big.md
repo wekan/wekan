@@ -171,6 +171,14 @@ destination's inline allowed values. Unknown or ambiguous values are skipped.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/de92f4006f517843dc14e6e525ba72eeb2f2c668">Preserve the OpenProject work package type in API exports</a>. Thanks to xet7.</summary>
+
+Card and list exports match the imported work package type by name and
+check the remaining mapped fields against that type's creation schema.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
