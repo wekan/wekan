@@ -360,7 +360,7 @@ export function parseNextcloudDeck(data) {
     unsupported.push({ path: '/acl', reason: `${board.acl.length} sharing rule(s): board access is granted in WeKan, not by an import` });
   }
   const tasks = [];
-  stacks.forEach(stack => {
+  stacks.forEach((stack, columnIndex) => {
     const stackIndex = allStacks.indexOf(stack);
     const cards = (Array.isArray(stack.cards) ? stack.cards : []);
     const live = cards.filter(deckLive).sort(byOrder);
@@ -387,7 +387,8 @@ export function parseNextcloudDeck(data) {
         ...(files.length ? { attachments: files } : {}),
         title: card.title || 'Imported card',
         description: card.description || '',
-        column_name: stack.title,
+        column_name: stack.title || 'Imported',
+        column_index: columnIndex,
         swimlane_name: 'Default',
         date_due: card.duedate || card.dueDate,
         date_creation: card.createdAt,
@@ -413,7 +414,7 @@ export function parseNextcloudDeck(data) {
   });
   return {
     board: { name: board.title || 'Imported NextCloud Deck board' },
-    columns: stacks.map(s => ({ title: s.title })),
+    columns: stacks.map(stack => ({ title: stack.title || 'Imported' })),
     swimlanes: [{ name: 'Default' }],
     tasks,
     warnings,

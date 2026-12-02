@@ -64,6 +64,7 @@ export class KanboardCreator {
     this.membersMode = membersMode(data);
     this.members = membersMappingFor(data, () => Meteor.userId());
     this.lists = {};
+    this.listIdsByColumn = [];
     this.swimlanes = {};
     this.cardIds = [];
     this.customFieldIds = {};
@@ -221,6 +222,7 @@ export class KanboardCreator {
         ...(limit ? { wipLimit: { value: limit, enabled: true, soft: false } } : {}),
       });
       this.lists[name] = listId;
+      this.listIdsByColumn.push(listId);
       sort += 1;
     }
   }
@@ -234,6 +236,8 @@ export class KanboardCreator {
     for (let index = 0; index < tasks.length; index += 1) {
       const task = tasks[index];
       const columnName = task.column_name || task.column || this._columnNames(data)[0];
+      const sourceListId = this.source === 'deck' && Number.isSafeInteger(task.column_index)
+        ? this.listIdsByColumn[task.column_index] : undefined;
       const swimlaneName = task.swimlane_name || task.swimlane || 'Default';
       const plan = planImportedTask(task, { members: this.members, allowedColors: CARD_COLORS,
         boardMemberIds: (board.members || []).filter(m => m.isActive !== false).map(m => m.userId) });
@@ -241,7 +245,7 @@ export class KanboardCreator {
         ...plan.card,
         boardId,
         dateLastActivity: this._now(),
-        listId: this.lists[columnName] || Object.values(this.lists)[0],
+        listId: sourceListId || this.lists[columnName] || Object.values(this.lists)[0],
         swimlaneId: this.swimlanes[swimlaneName] || firstSwimlane,
         // Source order: parsers emit tasks in the order the source shows them.
         sort: index,

@@ -68,6 +68,15 @@ async function main() {
   assert.deepEqual(ordered.tasks[0].tags, ['plain']);
   assert.deepEqual(ordered.warnings, [{ path: '/stacks', reason: '1 deleted stack(s) skipped' }]);
 
+  const duplicateNames = parseNextcloudDeck({ stacks: [
+    { title: 'Review', order: 2, cards: [{ title: 'Later card' }] },
+    { title: 'Review', order: 1, cards: [{ title: 'First card' }] },
+  ] });
+  assert.deepEqual(duplicateNames.columns.map(column => column.title), ['Review', 'Review']);
+  assert.deepEqual(duplicateNames.tasks.map(task => [task.title, task.column_index]), [
+    ['First card', 0], ['Later card', 1],
+  ]);
+
   // Negative: malformed members and comments are ignored, not thrown on.
   const odd = parseNextcloudDeck({ stacks: [{ title: 'S', cards: [{ assignedUsers: [null, {}, 'plain-uid'], comments: 'x', archived: 'true', attachmentCount: 2 }] }] });
   assert.equal(odd.tasks[0].owner_username, 'plain-uid');
