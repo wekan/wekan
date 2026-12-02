@@ -58,4 +58,15 @@ function openProjectChoiceText(href, value) {
     typeof value === 'string' && value.length > 0 && value.length <= 500 ? value : undefined;
 }
 
-module.exports = { OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+const openProjectTitleKey = value => typeof value === 'string' ? value.trim() : '';
+
+function openProjectIdsByTitle(records) {
+  const ids = new Map();
+  for (const [id, resource] of records) {
+    const title = openProjectTitleKey(resource?.name);
+    if (title) ids.set(title, ids.has(title) ? null : id);
+  }
+  return ids;
+}
+
+module.exports = { openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

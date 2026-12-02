@@ -18,6 +18,7 @@ let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
+let openProjectCatalogWorkPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -203,7 +204,8 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/811/work_packages') {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: 0, _embedded: { elements: [] } }));
+      const elements = openProjectCatalogWorkPackage ? [openProjectCatalogWorkPackage] : [];
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
     if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/sprints') {
@@ -2799,7 +2801,15 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+    openProjectCatalogWorkPackage = { id: 1, subject: 'Title-only planning', _links: {
+      version: { title: releases[0].name }, sprint: { title: sprints[0].name },
+    } };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum).toMatchObject({
+      releaseId: releases[0]._id, sprintId: sprints[0]._id,
+    });
   } finally {
+    openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });

@@ -24,7 +24,7 @@
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraPlanningFields } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
-const { openProjectVersionLinks, openProjectEmbeddedVersions } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectTitleKey } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
@@ -219,15 +219,15 @@ function openProjectSprintRecord(id, record, title) {
   });
 }
 
-function openProjectReleases(issue, records) {
+function openProjectReleases(issue, records, idsByTitle) {
   const links = openProjectVersionLinks(issue);
   if (!links) return undefined;
   const releases = new Map();
-  const embedded = openProjectEmbeddedVersions(issue);
   for (const link of links) {
-    const id = typeof link?.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
+    const id = link?.href === undefined ? idsByTitle.get(openProjectTitleKey(link?.title))
+      : typeof link.href === 'string' && /\/api\/v3\/versions\/(\d+)\/?$/.exec(link.href)?.[1];
     if (!id) return undefined;
-    const record = records.get(id) || embedded.find(version => String(version?.id) === id);
+    const record = records.get(id);
     const release = openProjectReleaseRecord(id, record, link.title);
     // A partial list must not clear existing assignments in WeKan.
     if (!release) return undefined;
@@ -237,19 +237,20 @@ function openProjectReleases(issue, records) {
   return [...releases.values()];
 }
 
-function openProjectIssuePlanning(issue, fields, records) {
+function openProjectIssuePlanning(issue, fields, records, idsByTitle) {
   const out = {};
   if (fields.includes('releases')) {
-    const releases = openProjectReleases(issue, records.version);
+    const releases = openProjectReleases(issue, records.version, idsByTitle.version);
     if (releases) out.releases = releases;
   }
   if (!fields.includes('sprint')) return out;
   const link = issue._links?.sprint;
   if (link === null || link?.href === null) return { ...out, sprint: null };
   const href = link?.href;
-  const id = typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
+  const id = href === undefined ? idsByTitle.sprint.get(openProjectTitleKey(link?.title))
+    : typeof href === 'string' && /\/(\d+)\/?$/.exec(href)?.[1];
   if (!id) return out;
-  const record = records.sprint.get(id) || issue._embedded?.sprint;
+  const record = records.sprint.get(id);
   const sprint = openProjectSprintRecord(id, record, link.title);
   return sprint ? { ...out, sprint } : out;
 }
@@ -263,17 +264,33 @@ function sourcePlanning(type, raw, fields) {
   const embedded = raw?._embedded;
   const openProject = type === 'openproject';
   const issues = Array.isArray(raw) ? raw : (openProject ? embedded?.elements : raw?.issues) || [];
+  const catalog = raw?.openProjectPlanningCatalog;
   const records = openProject ? {
-    sprint: new Map((embedded?.sprints || []).map(record => [String(record.id), record])),
-    version: new Map((embedded?.versions || []).map(record => [String(record.id), record])),
+    sprint: new Map([...(catalog?.sprints || []), ...(embedded?.sprints || [])].map(record => [String(record.id), record])),
+    version: new Map([...(catalog?.versions || []), ...(embedded?.versions || [])].map(record => [String(record.id), record])),
   } : null;
+  if (records) {
+    for (const issue of issues) {
+      for (const version of openProjectEmbeddedVersions(issue)) {
+        const id = idOf(version?.id);
+        if (id && !records.version.has(id)) records.version.set(id, version);
+      }
+      const sprint = issue?._embedded?.sprint;
+      const id = idOf(sprint?.id);
+      if (id && !records.sprint.has(id)) records.sprint.set(id, sprint);
+    }
+  }
+  const idsByTitle = records && {
+    sprint: openProjectIdsByTitle(records.sprint),
+    version: openProjectIdsByTitle(records.version),
+  };
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint : null;
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;
     if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField); }
     else if (type === 'gitlab') { id = issue.iid ?? issue.id; planning = gitlabIssuePlanning(issue, fields); }
-    else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records); }
+    else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records, idsByTitle); }
     else { if (issue.pull_request) continue; id = issue.number ?? issue.id; planning = issuesPlanning(issue, fields); }
     if (id === undefined || id === null) continue;
     if (Object.keys(planning).length) result.set(String(id), planning);

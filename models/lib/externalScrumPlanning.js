@@ -1,5 +1,5 @@
 'use strict';
-const { openProjectVersionLinks, openProjectEmbeddedVersions } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectTitleKey } = require('./openProjectVersions');
 const { cardReleaseIds, withCardReleaseIds, MAX_CARD_RELEASES } = require('./scrum');
 // Scrum planning data from importers other than Jira
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
@@ -263,14 +263,10 @@ function openProjectScrumPlanning(data, elements) {
     openProjectEmbeddedVersions(wp).forEach(resource => keep('version', resource));
     keep('sprint', wp._embedded.sprint);
   });
-  const idsByTitle = { version: new Map(), sprint: new Map() };
-  const titleKey = value => typeof value === 'string' ? value.trim() : '';
-  for (const [kind, records] of Object.entries(resources)) {
-    for (const [id, resource] of records) {
-      const title = titleKey(resource.name);
-      if (title) idsByTitle[kind].set(title, idsByTitle[kind].has(title) ? null : id);
-    }
-  }
+  const idsByTitle = {
+    version: openProjectIdsByTitle(resources.version),
+    sprint: openProjectIdsByTitle(resources.sprint),
+  };
   const recordPlanning = (kind, key, name, resource) => {
     const label = `${kind} "${name}"`;
     const path = `/${kind}s/${key}`;
@@ -322,7 +318,7 @@ function openProjectScrumPlanning(data, elements) {
     const assignments = [...versions.map(link => ['version', link]), ['sprint', links.sprint]];
     for (const [kind, link] of assignments) {
       if (!link || typeof link !== 'object' || (!link.href && !link.title)) continue;
-      const id = link.href === undefined ? idsByTitle[kind].get(titleKey(link.title)) : hrefId(link);
+      const id = link.href === undefined ? idsByTitle[kind].get(openProjectTitleKey(link.title)) : hrefId(link);
       const resource = id ? resources[kind].get(id) : undefined;
       const name = text((resource && resource.name) || link.title, 200);
       if (!name) {

@@ -405,3 +405,20 @@ test('the settings, fetchers, schemas and both write paths are wired (source che
   assert.match(read('client/components/lists/listHeader.jade'), /if syncPlanningEnabled\n\s+p\.quiet\.js-list-sync-planning-hint/);
   assert.match(read('server/lib/tests/index.js'), /import '\.\/listSyncPlanning\.tests';/);
 });
+
+test('OpenProject Sync resolves title-only planning links when their record is unique', () => {
+  const elements = [{ id: 1, _links: { version: { title: 'Release' }, sprint: { title: 'Sprint' } } }];
+  const version = { id: 4, name: 'Release', status: 'open', endDate: '2028-03-01' };
+  const sprint = { id: 5, name: 'Sprint' };
+  const parse = (versions, work = elements) => P.sourcePlanning('openproject', {
+    _embedded: { elements: work }, openProjectPlanningCatalog: { versions, sprints: [sprint] },
+  }, ['sprint', 'releases']).get('1');
+  const matched = parse([version]);
+  assert.equal(matched.releases[0].recordId, '4');
+  assert.equal(matched.releases[0].plannedEnd.toISOString(), '2028-03-01T00:00:00.000Z');
+  assert.equal(matched.sprint.recordId, '5');
+  assert.equal(parse([version, { ...version, id: 6 }]).releases, undefined);
+  assert.equal(parse([], [{ ...elements[0], _embedded: { version } }]).releases[0].recordId, '4');
+  assert.deepEqual(parse([version], [{ id: 1, _links: { targetVersions: [], sprint: null } }]),
+    { releases: [], sprint: null });
+});
