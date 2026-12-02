@@ -242,6 +242,9 @@ sending the comment again.
 Edits to comments sent after edit tracking was added also sync to Planka.
 The remote comment must still match the last version sent by WeKan. If it
 changed independently, WeKan reports the conflict and preserves both versions.
+Deleting a comment previously sent by WeKan also deletes the matching Planka
+comment if its text still matches the last confirmed version. If the remote
+text changed, Sync reports a conflict and leaves the Planka comment in place.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

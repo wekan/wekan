@@ -343,27 +343,37 @@ async function main() {
       if (path === '/api/access-tokens/me') return {};
       if (path === '/api/boards/77') return { item: { id: '77' }, included: { cards: [card] } };
       if (path === '/api/cards/90') return { item: card };
+      if (path === '/api/comments/121' && opts.method === 'DELETE') {
+        const removed = comment;
+        comment = null;
+        return { item: removed };
+      }
       if (path === '/api/comments/121') {
         assert.equal(opts.method, 'PATCH');
         assert.deepEqual(opts.body, { text: 'Updated' });
         comment = { ...comment, text: opts.body.text };
         return { item: comment };
       }
-      if (path === '/api/cards/90/comments' && opts.method === 'GET') return { items: [comment] };
+      if (path === '/api/cards/90/comments' && opts.method === 'GET') return { items: comment ? [comment] : [] };
       assert.equal(path, '/api/cards/90/comments');
       assert.deepEqual(opts.body, { text: 'Ready' });
       return { item: { id: '121' } };
     };
-    await writeCardChanges(credentials, '77', request, () => [], async (targets, send, edit) => {
+    await writeCardChanges(credentials, '77', request, () => [], async (targets, send, edit, remove) => {
       assert.ok(targets.has('90'));
       assert.equal(await send('90', { text: 'Stale' }, async () => false), null);
       assert.equal(await send('90', { text: 'Ready' }, async () => true), 'planka:121');
       assert.equal(await edit('90', 'planka:121', 'Another baseline', 'Must not write', async () => true), false);
       assert.equal(await edit('90', 'planka:121', 'Ready', 'Updated', async () => true), true);
       assert.equal(await edit('90', 'planka:121', 'Ready', 'Updated', async () => true), true);
+      assert.equal(await remove('90', 'planka:121', text => text === 'Ready', async () => true), false);
+      assert.equal(await remove('90', 'planka:121', text => text === 'Updated', async () => false), false);
+      assert.equal(await remove('90', 'planka:121', text => text === 'Updated', async () => true), true);
+      assert.equal(await remove('90', 'planka:121', () => false, async () => true), true);
     });
     assert.equal(seen.filter(([path, method]) => path.endsWith('/comments') && method === 'POST').length, 1);
     assert.equal(seen.filter(([, method]) => method === 'PATCH').length, 1);
+    assert.equal(seen.filter(([path, method]) => path === '/api/comments/121' && method === 'DELETE').length, 1);
   });
 
   console.log(`\nplankaApiImport: ${passed} checks passed`);

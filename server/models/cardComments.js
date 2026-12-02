@@ -17,6 +17,7 @@ import { ensureIndex } from '/server/lib/mongoStartup';
 import { tripCanary } from '/server/lib/canary';
 import { allowIsBoardMemberCommentOnly } from '/server/lib/utils';
 import { canCommentInList } from '/server/lib/listPermissionGate';
+import { rememberPlankaCommentDeletion } from '/server/lib/plankaCommentDeletes';
 
 async function commentCreation(userId, doc) {
   const card = await ReactiveCache.getCard(doc.cardId);
@@ -70,6 +71,9 @@ CardComments.after.update(async (userId, doc) => {
 });
 
 CardComments.before.remove(async (userId, doc) => {
+  if (doc.plankaSentCommentId && doc.plankaCommentSentBaseline) {
+    await rememberPlankaCommentDeletion(doc, await ReactiveCache.getCard(doc.cardId));
+  }
   try {
     const card = await ReactiveCache.getCard(doc.cardId);
     if (!card) {

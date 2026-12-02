@@ -11,7 +11,7 @@ the operator of an instance completes: the legal basis column is a hint, the
 operator decides it, and the recipients depend on what the instance has
 enabled (mail server, file storage, webhooks, integrations).
 
-- **191 collections**, 131 of them with personal data.
+- **192 collections**, 131 of them with personal data.
 - **Health data** ([GDPR] Art. 9 special category): `workloadAbsences`.
 - **Financial data**: `billingBudgets`, `billingExpenses`, `billingFees`, `billingInvoices`, `billingProfiles`, `billingQuotes`, `billingRates`, `cloudDomains`, `cloudInvoices`, `shopOrders`, `timeEntries`.
 - **Not erased yet** (erasure should delete or anonymise, nothing does it today;
@@ -170,6 +170,7 @@ keep-pseudonymous (kept, linked only by an id) or n/a.
 | `org` | none | - | Organizations: name, domains, branding, legal notice URL. | n/a | until deleted | n/a | defined: `models/org.js`; erasure: nothing yet | Organization data; membership is on users.orgs and orgUser. |
 | `orgUser` | identity | `userId` | Membership and role of a user in an organization. | contract | until deleted | delete | defined: `models/orgUser.js`; erasure: `models/lib/userErasure.js` | - |
 | `passkeyChallenges` | auth | `userId` | Short-lived WebAuthn challenges for passkey registration and sign-in. | contract | TTL at expiresAt | delete | defined: `server/passkeys.js`; retention: `server/passkeys.js`; erasure: `models/lib/userErasure.js` | Expires by TTL (and is removed when used); no deletion hook needed in practice. |
+| `plankaCommentDeletes` | none | - | Pending deletion of a previously synchronized Planka comment. | n/a | until confirmed or deleted | n/a | defined: `server/lib/plankaCommentDeletes.js`; retention: `server/lib/listSyncWriteBack.js`; erasure: nothing yet | Stores scoped identifiers and a text comparison hash. No plaintext or tokens. |
 | `positionHistory` | content | - | Original position and title of swimlanes, lists and cards, for restoring order. | contract | board lifetime | n/a | defined: `models/positionHistory.js`; erasure: nothing yet | No user field. |
 | `presences` | usage | `userId` | Online status shown on avatars. | legitimate interest | until deleted | delete | defined: `models/presences.js`; erasure: `models/lib/userErasure.js` | Read by client/components/users/userAvatar.js; no writer found in the current code (legacy presence package). |
 | `recoveryEvents` | identity, network, usage | `userId, username` | Record of data recovery, permanent deletion and remediation events. | legitimate interest | until deleted | anonymize | defined: `models/recoveryEvents.js`; erasure: `models/lib/userErasure.js` | Holds username and location of who acted; may hold deletedData (content). |

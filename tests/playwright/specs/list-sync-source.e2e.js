@@ -95,6 +95,13 @@ test.beforeAll(async () => {
       }));
       return;
     }
+    if (url.pathname === '/planka/api/comments/201' && req.method === 'DELETE' && plankaComments) {
+      const index = plankaComments.items.findIndex(comment => comment.id === '201');
+      const [item] = plankaComments.items.splice(index, 1);
+      plankaCard.commentsTotal = plankaComments.items.length;
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      return;
+    }
     if (url.pathname === '/planka/api/comments/201' && req.method === 'PATCH' && plankaComments) {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -915,6 +922,48 @@ test('Planka List Sync sends a new comment once and stops retrying after uncerta
   } finally {
     failPlankaComment = false;
     plankaComments = plankaCommentWrites = null;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync deletes a previously sent comment only while the remote text matches', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaComments = { items: [] };
+  plankaCommentWrites = [];
+  failPlankaComment = false;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'comments'], writeBack: true });
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const commentId = db.uid('comment');
+    const text = 'Checked the pump';
+    db.insertOne('card_comments', { _id: commentId, boardId: board.boardId, cardId: card._id,
+      userId: user.id, text, createdAt: new Date() });
+    await call(page, 'syncListNow', listId);
+    expect(plankaCommentWrites).toEqual([text]);
+    const deletion = await page.request.delete(`/api/boards/${board.boardId}/cards/${card._id}/comments/${commentId}`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    });
+    expect(deletion.status()).toBe(200);
+    expect(db.findOne('plankaCommentDeletes', { _id: commentId })).toMatchObject({ remoteId: 'planka:201' });
+    plankaComments.items[0].text = 'Changed in Planka';
+    await call(page, 'syncListNow', listId);
+    expect(plankaComments.items[0].text).toBe('Changed in Planka');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unavailable for deletion');
+    plankaComments.items[0].text = text;
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(plankaComments.items).toEqual([]);
+    expect(db.findOne('plankaCommentDeletes', { _id: commentId })).toBeNull();
+    expect(db.find('card_comments', { cardId: card._id })).toHaveLength(0);
+  } finally {
+    plankaComments = plankaCommentWrites = null;
+    db.deleteMany('plankaCommentDeletes', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

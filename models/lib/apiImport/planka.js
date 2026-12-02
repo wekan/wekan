@@ -203,16 +203,20 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
         if (!commentId) throw new Error('Planka did not confirm the comment delivery');
         return `planka:${commentId}`;
       };
-      const edit = async (cardId, remoteId, previous, text, stillCurrent) => {
+      const readComment = async (cardId, remoteId) => {
         const commentId = typeof remoteId === 'string' && remoteId.startsWith('planka:') && idOf(remoteId.slice(7));
-        if (!commentId || !await currentPath(cardId)) return false;
-        const state = { version: 2, users: {} };
-        const { items, complete } = await cardComments(session, cardId, request, state);
+        if (!commentId || !await currentPath(cardId)) return null;
+        const { items, complete } = await cardComments(session, cardId, request, { version: 2, users: {} });
         const matches = items.filter(item => item.id === commentId);
-        if (!complete || matches.length !== 1) return false;
-        const current = matches[0].text;
-        if ((current !== previous && current !== text) || !await stillCurrent()) return false;
-        if (current === text) return true;
+        if (!complete || matches.length > 1 || items.some(item => !item.id)) return null;
+        return { commentId, current: matches[0] };
+      };
+      const edit = async (cardId, remoteId, previous, text, stillCurrent) => {
+        const remote = await readComment(cardId, remoteId);
+        if (!remote?.current) return false;
+        const { commentId, current } = remote;
+        if ((current.text !== previous && current.text !== text) || !await stillCurrent()) return false;
+        if (current.text === text) return true;
         const answer = await request(`${session.url}/api/comments/${encodeURIComponent(commentId)}`, {
           method: 'PATCH', headers: session.headers, body: { text },
         });
@@ -221,7 +225,17 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
         }
         return true;
       };
-      await writeComments(cards, send, edit);
+      const remove = async (cardId, remoteId, matchesPrevious, stillCurrent) => {
+        const remote = await readComment(cardId, remoteId);
+        if (!remote || (remote.current && !matchesPrevious(remote.current.text)) || !await stillCurrent()) return false;
+        if (!remote.current) return true;
+        const answer = await request(`${session.url}/api/comments/${encodeURIComponent(remote.commentId)}`, {
+          method: 'DELETE', headers: session.headers,
+        });
+        if (idOf(answer?.item?.id) !== remote.commentId) throw new Error('Planka did not confirm the comment deletion');
+        return true;
+      };
+      await writeComments(cards, send, edit, remove);
     }
   } finally {
     await logout(session, request);

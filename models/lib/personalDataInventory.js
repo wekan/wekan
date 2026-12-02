@@ -1804,6 +1804,18 @@ const INVENTORY = Object.freeze([
     notes: 'Expires by TTL (and is removed when used); no deletion hook needed in practice.',
   },
   {
+    collection: 'plankaCommentDeletes',
+    definedIn: 'server/lib/plankaCommentDeletes.js',
+    categories: ['none'],
+    subjectField: null,
+    purpose: 'Pending deletion of a previously synchronized Planka comment.',
+    legalBasisHint: 'n/a',
+    retention: { env: null, default: 'until confirmed or deleted', where: 'server/lib/listSyncWriteBack.js' },
+    erasure: 'n/a',
+    erasureWhere: null,
+    notes: 'Stores scoped identifiers and a text comparison hash. No plaintext or tokens.',
+  },
+  {
     collection: 'positionHistory',
     definedIn: 'models/positionHistory.js',
     categories: ['content'],

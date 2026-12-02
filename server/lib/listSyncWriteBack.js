@@ -19,6 +19,7 @@ import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCate
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
+import { PlankaCommentDeletes, plankaCommentTextHash } from '/server/lib/plankaCommentDeletes';
 import { writeCardChanges } from '/models/lib/apiImport/planka';
 import { addPlankaSyncDueComplete, addPlankaSyncDueDates, addPlankaSyncSpentTime, plankaSyncLabelState, plankaStopwatchForHours, parsePlankaApi, plankaDueCompleteField } from '/models/lib/plankaApiFormat';
 import { addTrelloSyncDates, parseTrelloListApi } from '/models/lib/trelloListApiFormat';
@@ -972,6 +973,27 @@ async function writePlankaCommentEdits({ scope, cards, assertCurrent, edit }) {
   }
 }
 
+async function writePlankaCommentDeletes({ scope, cards, assertCurrent, remove }) {
+  const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  if (!active.size) return;
+  const pending = await PlankaCommentDeletes.find({
+    boardId: scope.boardId, listId: scope.listId, sourceKey: scope.syncSourceKey, cardId: { $in: [...active.keys()] },
+  }, { limit: MAX_WRITES_PER_RUN }).fetchAsync();
+  for (const deletion of pending) {
+    const card = active.get(deletion.cardId);
+    if (card.syncExternalId !== deletion.externalCardId) continue;
+    const deleted = await remove(deletion.externalCardId, deletion.remoteId,
+      text => plankaCommentTextHash(text) === deletion.previousHash, async () => {
+      await assertCurrent();
+      return !!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+        archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } })
+        && !await CardComments.findOneAsync({ _id: deletion._id }, { fields: { _id: 1 } });
+    });
+    if (!deleted) throw new Error('A Planka comment changed or is unavailable for deletion.');
+    await PlankaCommentDeletes.removeAsync(deletion._id);
+  }
+}
+
 export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, plankaLabelSnapshots, request = apiImportRequest }) {
   if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
@@ -1034,7 +1056,8 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
         },
       }];
     });
-  }, sendComments ? async (targets, send, edit) => {
+  }, sendComments ? async (targets, send, edit, remove) => {
+    await writePlankaCommentDeletes({ scope, cards: eligibleCards, assertCurrent, remove });
     await writePlankaCommentEdits({ scope, cards: eligibleCards, assertCurrent, edit });
     await writeNewSyncComments({
       source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
