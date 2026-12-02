@@ -214,6 +214,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.throws(() => jiraCloudDescription('<span style="background-color:#fedec8">`code`</span>', null), /does not support/);
   assert.throws(() => jiraDataCenterDescription(highlighted, null, jiraWikiToMarkdown), /does not support/);
 
+  const coloredLinkWiki = 'Read {color:red}[the guide|https://example.org]{color}.';
+  const coloredLinkMarkdown = 'Read <span style="color:red">[the guide](https://example.org)</span>.';
+  assert.equal(jiraWikiToMarkdown(coloredLinkWiki), coloredLinkMarkdown);
+  assert.equal(jiraDataCenterDescription(coloredLinkMarkdown, coloredLinkWiki, jiraWikiToMarkdown), coloredLinkWiki);
+  assert.throws(() => jiraCloudDescription(coloredLinkMarkdown.replace('red', '#ff0000'), null), /does not support/);
+
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);
   assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);

@@ -129,7 +129,7 @@ function inlineContent(tokens, wiki) {
       if (type === 'link') {
         const href = token.attrGet('href');
         const title = token.attrGet('title');
-        if (active.some(mark => mark.type === 'textColor') || !supportedLink(href) || (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
+        if ((!wiki && active.some(mark => mark.type === 'textColor')) || !supportedLink(href) || (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
         active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
