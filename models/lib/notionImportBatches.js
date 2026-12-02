@@ -20,13 +20,16 @@ export function nextNotionImportCursor(previous, batch, cursor) {
   return needsEarlierPage ? '' : batch.nextImportBodyAfter;
 }
 
-export async function fetchNotionImportBatches(fetchBatch, maxBatches = 8) {
-  let cursor = '';
-  let document = null;
+export async function fetchNotionImportBatches(fetchBatch, maxBatches = 8, {
+  progress, onProgress,
+} = {}) {
+  let cursor = progress?.cursor || '';
+  let document = progress?.document || null;
   for (let count = 0; count < maxBatches; count += 1) {
     const batch = await fetchBatch(cursor);
     const next = nextNotionImportCursor(document, batch, cursor);
     document = mergeNotionImportBatch(document, batch);
+    await onProgress?.({ cursor: next, document });
     if (next === null || next === cursor) break;
     cursor = next;
   }

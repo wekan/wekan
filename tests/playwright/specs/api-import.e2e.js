@@ -527,15 +527,16 @@ for (const [service, title] of [
           const first = '00aa1234-1234-1234-1234-123456789ab2';
           const second = '00aa1234-1234-1234-1234-123456789ab3';
           const cursor = args[4];
+          const complete = window.scopedApiRequests.length === 3;
           if (cursor !== '' && cursor !== first) throw new Error('Unexpected Notion cursor');
           const lastEdited = '2026-12-01T10:00:00Z';
           return Promise.resolve({
             source: { name: 'Notion project' },
             pages: [
               { id: first, title: 'First Notion page', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'First body' }) },
-              { id: second, title: 'Second Notion page', lastEdited, ...(cursor ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
+              { id: second, title: 'Second Notion page', lastEdited, ...(complete ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
             ],
-            nextImportBodyAfter: cursor ? null : first,
+            nextImportBodyAfter: complete ? null : first,
           });
         }
         if (fetched[args[0]]) return Promise.resolve(fetched[args[0]]);
@@ -595,6 +596,12 @@ for (const [service, title] of [
   await expect(page.locator('.js-api-import-remember-sync')).toHaveCount(0);
   await page.locator('.js-api-import-fetch').click();
   await expect(secret).toHaveValue('');
+  if (service === 'notionapi') {
+    await expect(page.locator('.js-api-import-message')).toContainText('Try again');
+    expect(db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' })).toBeFalsy();
+    await secret.fill(credentials.token);
+    await page.locator('.js-api-import-fetch').click();
+  }
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
     .toMatchObject({ listId: target.listId, swimlaneId: target.swimlaneId });
   const imported = db.findOne('cards', { boardId: board.boardId, title });
@@ -619,7 +626,7 @@ for (const [service, title] of [
   }
   const request = [service, credentials, 'my-project', expect.any(Array)];
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual(service === 'notionapi'
-    ? [[...request, ''], [...request, '00aa1234-1234-1234-1234-123456789ab2']]
+    ? [[...request, ''], ...Array.from({ length: 2 }, () => [...request, '00aa1234-1234-1234-1234-123456789ab2'])]
     : [request]);
 });
 

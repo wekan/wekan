@@ -1,3 +1,4 @@
+import { restoreNotionImportProgress, saveNotionImportProgress } from '/client/lib/notionImportRecovery';
 import { fetchNotionImportBatches } from '/models/lib/notionImportBatches';
 import { BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES } from '/models/lib/apiImportServices';
 import { documentForFile } from '/models/lib/importManyFiles';
@@ -482,11 +483,33 @@ Template.exportScopeBody.helpers({
       importState.set('done', '');
       importState.set('busy', true);
       try {
-        const doc = service === 'notionapi'
-          ? await fetchNotionImportBatches(cursor => Meteor.callAsync('apiImportFetch', service, credentials, id, fields, cursor))
-          : await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
+        let doc;
+        let checkpointKey;
+        if (service === 'notionapi') {
+          checkpointKey = JSON.stringify([Meteor.userId(), id, fields, target]);
+          const remembered = template.notionImportProgress;
+          const progress = remembered?.key === checkpointKey && remembered.token === token
+            ? remembered.progress : await restoreNotionImportProgress(checkpointKey, token);
+          if (template.view.isDestroyed) return;
+          let complete = false;
+          doc = await fetchNotionImportBatches(cursor => Meteor.callAsync('apiImportFetch', service, credentials, id, fields, cursor), 8, {
+            progress,
+            onProgress: async next => {
+              complete = next.cursor === null;
+              template.notionImportProgress = { key: checkpointKey, token, progress: next };
+              await saveNotionImportProgress(checkpointKey, token, next);
+            },
+          });
+          if (!complete) throw new Error(TAPi18n.__('history-request-retry'));
+        } else {
+          doc = await Meteor.callAsync('apiImportFetch', service, credentials, id, fields);
+        }
         if (!template.view.isDestroyed) {
           await applyScopedDocument(template, { scopedApiSource: service, scopedApiDocument: doc }, target, attachmentAuth, peopleMode, fields);
+          if (checkpointKey) {
+            template.notionImportProgress = null;
+            await saveNotionImportProgress(checkpointKey, token, null);
+          }
         }
       } finally {
         importState.set('busy', false);

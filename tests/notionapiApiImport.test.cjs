@@ -790,3 +790,16 @@ test('Notion import recovery requires the matching context and token', async () 
     else delete globalThis.sessionStorage;
   }
 });
+
+test('Notion batch fetch can resume a saved cursor and report completion', async () => {
+  const { fetchNotionImportBatches } = await import('../models/lib/notionImportBatches.js');
+  const first = { id: card.id, lastEdited: '2026-12-01T10:00:00Z' };
+  const progress = { cursor: card.id, document: { source: {}, pages: [{ ...first, body: 'Saved' }] } };
+  const checkpoints = [];
+  const doc = await fetchNotionImportBatches(async cursor => {
+    assert.equal(cursor, card.id);
+    return { source: {}, pages: [{ ...first, bodyOmitted: 'limit' }], nextImportBodyAfter: null };
+  }, 8, { progress, onProgress: checkpoint => checkpoints.push(checkpoint) });
+  assert.equal(doc.pages[0].body, 'Saved');
+  assert.deepEqual(checkpoints, [{ cursor: null, document: doc }]);
+});
