@@ -175,3 +175,5 @@ import './cloudPanel.security.tests';
 import './adminPanelAddresses.tests';
 // Board View / Shop: settings for board admins only, orders priced from the cards.
 import './shop.tests';
+
+import './notionBulkCheckpoint.tests';
