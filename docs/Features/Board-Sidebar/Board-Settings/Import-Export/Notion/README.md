@@ -34,9 +34,11 @@ list, the Description property sets the card description, and date and
 multi-select properties provide date and label data.
 
 For recurring import into a list, select **Notion (API)** in List Sync and
-choose the data source. Sync keeps the title and description current and
-matches each card by its Notion page ID. The Markdown & CSV route below also
-imports the contents of page bodies.
+choose the data source. Sync matches cards by their Notion page IDs.
+Select **Start date** and **Due date** to mirror the date fields. For a date
+range, the start and end become the card's start and due dates unless the
+source has a separate Start property. Clearing a selected date in Notion
+clears it on the card. The Markdown & CSV route below imports page bodies.
 
 ### How to import
 

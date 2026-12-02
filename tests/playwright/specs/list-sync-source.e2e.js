@@ -3020,6 +3020,13 @@ test('List Sync provider capabilities control project lookup and write-back choi
   await provider.selectOption({ label: 'KanbanFlow' });
   await expect(lookup).toBeVisible();
   await expect(writeBack).toHaveCount(0);
+
+  await provider.selectOption({ label: 'Notion (API)' });
+  await expect(lookup).toBeVisible();
+  await expect(url).toHaveCount(0);
+  await expect(page.locator('.js-toggle-sync-field[data-field="startDate"]')).toBeVisible();
+  await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toBeVisible();
+  await expect(writeBack).toHaveCount(0);
 });
 
 test('Taiga List Sync looks up a project and updates cards and their parent links', async ({ boardPage: page, board }) => {

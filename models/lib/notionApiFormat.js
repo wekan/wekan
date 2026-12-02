@@ -27,3 +27,15 @@ export function parseNotionApi(document) {
   });
   return { board: { name: document.source.name }, columns: [...columns].map(title => ({ title })), tasks };
 }
+
+export function addNotionSyncDates(document, tasks, fields = []) {
+  const pages = new Map(document.pages.map(page => [page.id, page]));
+  return tasks.map(task => {
+    const page = pages.get(task.externalId);
+    return {
+      ...task,
+      ...(fields.includes('startDate') && page?.start !== undefined ? { startDate: page.start ?? '' } : {}),
+      ...(fields.includes('dueDate') && page?.due !== undefined ? { dueDate: page.due ?? '' } : {}),
+    };
+  });
+}

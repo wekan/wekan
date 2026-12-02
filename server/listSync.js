@@ -290,6 +290,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
       parsed.tasks = parsed.tasks.map(task => ({ ...task, dueDate: task.date_due?.slice(0, 10) || '' }));
     }
+    if (source.type === 'notionapi') {
+      const { addNotionSyncDates } = require('/models/lib/notionApiFormat');
+      parsed.tasks = addNotionSyncDates(raw, parsed.tasks, source.fields);
+    }
     if (source.type === 'mstodo') {
       const { addMicrosoftTodoSyncDates, microsoftTodoSyncDates } = require('/models/lib/mstodoApiFormat');
       addMicrosoftTodoSyncDates(raw, parsed.tasks, microsoftTodoSyncDates(source.fields));

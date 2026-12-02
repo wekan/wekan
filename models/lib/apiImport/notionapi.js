@@ -45,6 +45,33 @@ function propertyName(properties, type, preferred) {
     || names.find(name => properties[name]?.type === type);
 }
 
+export function notionDateInstant(value, zone) {
+  try {
+    if (typeof value !== 'string') throw new Error();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return `${Temporal.PlainDate.from(value)}T00:00:00.000Z`;
+    }
+    const instant = zone
+      ? Temporal.PlainDateTime.from(value).toZonedDateTime(zone).toInstant()
+      : Temporal.Instant.from(value);
+    return instant.toString({ smallestUnit: 'millisecond' });
+  } catch {
+    throw new Error('Notion returned an invalid date');
+  }
+}
+
+function pageDates(properties, dueKey, startKey) {
+  const period = properties[dueKey]?.date;
+  const separateStart = properties[startKey]?.date;
+  const due = period === undefined ? undefined : period === null ? null
+    : notionDateInstant(period.end ?? period.start, period.time_zone);
+  const start = startKey
+    ? separateStart === undefined ? undefined : separateStart === null ? null
+      : notionDateInstant(separateStart.start, separateStart.time_zone)
+    : period === undefined ? undefined : period?.end != null ? notionDateInstant(period.start, period.time_zone) : null;
+  return { start, due };
+}
+
 export async function fetch(credentials, id, request) {
   if (!isNotionId(id)) throw new Error('Choose a Notion data source');
   const get = notionRequest(credentials, request);
@@ -56,10 +83,13 @@ export async function fetch(credentials, id, request) {
   const status = propertyName(source.properties, 'status', ['status']) ||
     Object.keys(source.properties).find(name => source.properties[name]?.type === 'select' && name.toLowerCase() === 'status');
   const description = Object.keys(source.properties).find(name => source.properties[name]?.type === 'rich_text' && name.toLowerCase() === 'description');
-  const date = propertyName(source.properties, 'date', ['due date', 'due', 'date']);
+  const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
+  const startDate = dateNames.find(name => ['start date', 'start'].includes(name.toLowerCase()));
+  const otherDates = dateNames.filter(name => name !== startDate);
+  const dueDate = otherDates.find(name => ['due date', 'due', 'date'].includes(name.toLowerCase())) || otherDates[0];
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
-  for (const name of [title, status, description, date, ...tags]) {
+  for (const name of [title, status, description, dueDate, startDate, ...tags]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -72,7 +102,6 @@ export async function fetch(credentials, id, request) {
     seen.add(row.id);
     if (row.in_trash || row.archived) continue;
     const props = row.properties;
-    const period = props[date]?.date;
     normalized.push({
       id: row.id,
       title: textOf(props[title]?.title).trim(),
@@ -82,8 +111,7 @@ export async function fetch(credentials, id, request) {
         ? property.multi_select.map(option => option?.name).filter(name => typeof name === 'string' && name)
         : []),
       created: row.created_time,
-      start: period?.end ? period.start : undefined,
-      due: period?.end || period?.start,
+      ...pageDates(props, dueDate, startDate),
     });
   }
   return {

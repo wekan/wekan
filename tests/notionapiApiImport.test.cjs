@@ -41,7 +41,7 @@ test('Notion searches data sources and queries all pages with the integration to
   assert.deepEqual(result.columns, [{ title: 'Doing' }, { title: 'Done' }]);
   assert.deepEqual(result.tasks, [{
     title: 'Inspect pump', description: 'Read gauge', ref: card.id, externalId: card.id, column_name: 'Doing',
-    tags: ['Maintenance'], date_started: '2026-11-29', date_due: '2026-12-03',
+    tags: ['Maintenance'], date_started: '2026-11-29T00:00:00.000Z', date_due: '2026-12-03T00:00:00.000Z',
   }]);
 });
 
@@ -56,4 +56,24 @@ test('Notion refuses incomplete results, wrong parents and duplicate pages rathe
   ]) {
     await assert.rejects(fetch(credentials, id, async (url, options) => options.method === 'GET' ? source : response), expected);
   }
+});
+
+test('Notion date sync preserves instants, clears explicit empty properties, and leaves omitted fields alone', async () => {
+  const { notionDateInstant, fetch } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncDates } = await import('../models/lib/notionApiFormat.js');
+  assert.equal(notionDateInstant('2026-07-01T10:00:00+02:00'), '2026-07-01T08:00:00.000Z');
+  assert.equal(notionDateInstant('2026-07-01T10:00:00', 'Europe/Helsinki'), '2026-07-01T07:00:00.000Z');
+  assert.throws(() => notionDateInstant('2026-02-30'), /invalid date/);
+  const result = await fetch(credentials, id, async (url, { method }) => method === 'GET' ? source : {
+    results: [{ ...card, properties: { ...card.properties, Due: { date: null } } }],
+    has_more: false,
+  });
+  const { tasks } = parseNotionApi(result);
+  assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']),
+    [{ ...tasks[0], startDate: '', dueDate: '' }]);
+  assert.deepEqual(addNotionSyncDates(result, tasks, ['dueDate']),
+    [{ ...tasks[0], dueDate: '' }]);
+  delete result.pages[0].due;
+  delete result.pages[0].start;
+  assert.deepEqual(addNotionSyncDates(result, tasks, ['startDate', 'dueDate']), tasks);
 });
