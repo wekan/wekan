@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9dc0a92771c7d1d64b3bd9aea6437ddac896a359">Sync Notion relations across data sources</a>. Thanks to xet7.</summary>
+
+With Dependencies selected, Notion List Sync links a related page from
+another accessible data source when it has one matching card on the same
+WeKan board.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ce2fefdf12509c516f63c0aec3b68567c05c9d72">Keep previously synced Wrike and monday.com subtasks</a>. Thanks to xet7.</summary>
 
 Turning off Subtasks pauses updates to known children from Wrike and
