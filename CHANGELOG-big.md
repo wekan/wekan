@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/466833a2ff9485a837d0d04b32118e3b751c2416">Handle rate limits during Notion member sync</a>. Thanks to xet7.</summary>
+
+When Notion rate-limits a people lookup, List Sync keeps verified identities
+from the page response and preserves existing card members. Other card
+fields can still sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d22725aeaa7d542fba02e00d5eaef5961b75d652">Sync Notion people as WeKan card members</a>. Thanks to xet7.</summary>
 
 With Members selected, Notion List Sync uses verified email addresses to
