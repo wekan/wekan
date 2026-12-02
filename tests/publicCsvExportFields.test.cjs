@@ -10,11 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '../models/export.js'), 'utf
 const start = source.indexOf("  WebApp.handlers.get('/api/boards/:boardId/export/csv'");
 const end = source.indexOf('\n  }));', start) + '\n  }));'.length;
 assert.ok(start >= 0 && end > start, 'CSV route exists');
-const fieldsSource = fs.readFileSync(path.join(__dirname, '../models/lib/exportFields.js'), 'utf8');
-const { parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope } = new Function(
-  fieldsSource.replace(/export \{[\s\S]*?\};/, '')
-    + '\nreturn { parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope };',
-)();
+const { parseExportFields, BOARD_EXPORT_FIELD_KEYS, externalExportScope } = require('../models/lib/exportFields.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function fixture({ isPublic = true, missing = false, disabled = false, allowed = true } = {}) {

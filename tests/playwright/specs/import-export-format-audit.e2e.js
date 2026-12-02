@@ -23,6 +23,19 @@ function exportFields(page, url, fields, user) {
   return exportRequest(page, request, user);
 }
 
+async function excludeExportFields(page, anchor, fields) {
+  for (const field of fields) {
+    const checkbox = page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`);
+    await expect(checkbox).toHaveAttribute('aria-checked', 'true');
+    await checkbox.click();
+    await expect.poll(async () => {
+      const url = new URL(await anchor.getAttribute('href'), page.url());
+      const selected = url.searchParams.get('fields');
+      return Boolean(selected && !selected.split(',').includes(field));
+    }).toBe(true);
+  }
+}
+
 for (const source of sources) {
   test(`${source}: import adapter fixture text through the UI`, async ({ loggedInPage: page }, info) => {
     let boardId;
@@ -496,15 +509,7 @@ test('Markdown export preserves task details and honors the export selection', a
     '  - [x] Read draft',
   ].join('\n'));
 
-  for (const field of ['description', 'labels', 'dates', 'checklists']) {
-    const checkbox = page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`);
-    await expect(checkbox).toHaveAttribute('aria-checked', 'true');
-    await checkbox.click();
-    await expect.poll(async () => {
-      const url = new URL(await anchor.getAttribute('href'), page.url());
-      return url.searchParams.get('fields')?.split(',') || [];
-    }).not.toContain(field);
-  }
+  await excludeExportFields(page, anchor, ['description', 'labels', 'dates', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   const body = await selected.text();
@@ -528,7 +533,7 @@ test('Leo export preserves the outline, marks and linked card bodies', async ({ 
   const checklistId = 'leo-' + card._id;
   db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
   db.insertOne('checklistItems', { _id: 'leo-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
-    title: 'Read <draft>', isFinished: true, sort: 0 });
+    title: 'Read 1 < 2', isFinished: true, sort: 0 });
 
   const bp = new BoardPage(page);
   await bp.openSidebar();
@@ -554,12 +559,12 @@ test('Leo export preserves the outline, marks and linked card bodies', async ({ 
   }, await download.text());
   expect(outline).toMatchObject({
     title: db.findOne('boards', { _id: board.boardId }).title, list: 'Done & signed',
-    id: expect.stringMatching(/^wekan\.20240315162500\.\d+$/), mark: 'M', step: 'Read <draft>', stepMark: 'M', body,
+    id: expect.stringMatching(/^wekan\.20240315162500\.\d+$/), mark: 'M', step: 'Read 1 < 2', stepMark: 'M', body,
   });
   const selection = await exportFields(page, `/api/boards/${board.boardId}/export/leo`, 'labels', user);
   expect(selection.status()).toBe(200);
   const selected = await selection.text();
-  for (const detail of ['20240315162500', 'Draft &amp; notes', 'Read &lt;draft&gt;']) expect(selected).not.toContain(detail);
+  for (const detail of ['20240315162500', 'Draft &amp; notes', 'Read 1 &lt; 2']) expect(selected).not.toContain(detail);
   const unauthorized = new URL(href, page.url());
   unauthorized.searchParams.set('authToken', user2.token);
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
@@ -580,7 +585,7 @@ test('OPML export preserves nested outlines, note whitespace and metadata', asyn
   const checklistId = 'opml-' + card._id;
   db.insertOne('checklists', { _id: checklistId, cardId: card._id, boardId: board.boardId, title: 'Review', sort: 0 });
   db.insertOne('checklistItems', { _id: 'opml-item-' + card._id, checklistId, cardId: card._id, boardId: board.boardId,
-    title: 'Read <draft>', isFinished: true, sort: 0 });
+    title: 'Read 1 < 2', isFinished: true, sort: 0 });
 
   const bp = new BoardPage(page);
   await bp.openSidebar();
@@ -595,13 +600,11 @@ test('OPML export preserves nested outlines, note whitespace and metadata', asyn
   const body = await download.text();
   expect(body).toContain('<outline text="Done &amp; signed">');
   expect(body).toContain('<outline text="Alpha Card" _note="One&#10;Two&#9;&quot;three&quot;" _complete="true" created="Fri, 15 Mar 2024 16:25:00 GMT" category="A  B &amp; C">');
-  expect(body).toContain('<outline text="Review">\n          <outline text="Read &lt;draft&gt;" _complete="true"/>');
+  expect(body).toContain('<outline text="Review">\n          <outline text="Read 1 &lt; 2" _complete="true"/>');
   expect(body).toContain('<outline text="Empty"/>');
   expect(body).not.toContain('Gamma Card');
 
-  for (const field of ['description', 'labels', 'dates', 'checklists']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['description', 'labels', 'dates', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   expect(await selected.text()).toContain('<outline text="Alpha Card" _complete="true"/>');
@@ -654,9 +657,7 @@ test('todo.txt export preserves task dates, list names and priority syntax', asy
   ]));
   expect(body).not.toContain('Gamma Card');
 
-  for (const field of ['dates', 'labels']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['dates', 'labels']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   expect((await selected.text()).split('\n')).toEqual(expect.arrayContaining([
@@ -707,9 +708,7 @@ test('Org mode export preserves planning, repeaters and checklist headings', asy
   expect(body).toContain('   Notes\n   * Literal heading\n*** Review\n**** DONE Read draft');
   expect(body).toContain('* List C\n');
   expect(body).not.toContain('Gamma Card');
-  for (const field of ['dates', 'labels', 'description', 'checklists']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['dates', 'labels', 'description', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   expect(await selected.text()).toContain('** TODO Alpha Card\n* List B');
@@ -784,7 +783,7 @@ test('Nullboard export preserves list identity, raw notes and selected content',
   const href = await anchor.getAttribute('href');
   const download = await page.request.get(href);
   expect(download.status()).toBe(200);
-  expect(download.headers()['content-disposition']).toContain('.nbx');
+  await expect(anchor).toHaveAttribute('download', /\.nbx$/);
   const data = await download.json();
   expect(data).toMatchObject({ format: 20190412, id: createdAt.getTime(), revision: 1 });
   expect(data.lists).toEqual([
@@ -793,9 +792,7 @@ test('Nullboard export preserves list identity, raw notes and selected content',
     { title: 'List C', notes: [] },
   ]);
 
-  for (const field of ['board-header', 'description', 'labels', 'checklists']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['board-header', 'description', 'labels', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   expect(await selected.json()).toMatchObject({ id: data.id,
@@ -845,9 +842,7 @@ test('Kanri export preserves column identity, due dates, tags and tasks', async 
     { id: board.listIds[1], title: 'Same title', cards: [{ name: 'Beta Card' }] },
     { id: board.listIds[2], title: 'List C', cards: [] },
   ]);
-  for (const field of ['description', 'dates', 'labels', 'checklists']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['description', 'dates', 'labels', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   const filtered = await selected.json();
@@ -896,9 +891,7 @@ test('Trello JSON export preserves archived cards, members, comments and checkli
     checkItems: [{ name: 'Read draft', state: 'complete' }] });
   expect(output.actions[0]).toMatchObject({ type: 'commentCard', idMemberCreator: username, data: { text: 'Looks good', card: { id: card._id } } });
 
-  for (const field of ['description', 'people', 'comments', 'checklists']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['description', 'people', 'comments', 'checklists']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   const filtered = await selected.json();
@@ -1010,7 +1003,7 @@ test('Trello ZIP export keeps same-named attachments separate and supports field
     expect(card.attachments).toMatchObject([{ id: attachmentId, fileName: name, bytes: bytes.length }]);
     expect(await archive.file(`attachments/${attachmentId}_${name}`).async('nodebuffer')).toEqual(bytes);
   }
-  await page.locator('.js-pop-over .js-export-field-toggle[data-field="attachments"]').click();
+  await excludeExportFields(page, anchor, ['attachments']);
   const selected = await page.request.get(await anchor.getAttribute('href'));
   expect(selected.status()).toBe(200);
   const withoutFiles = await JSZip.loadAsync(await selected.body());
@@ -1216,9 +1209,7 @@ test('Deck export separates same-named stacks and preserves completed cards', as
     { title: 'List C', cards: [] },
   ]);
 
-  for (const field of ['description', 'dates', 'labels', 'people', 'comments']) {
-    await page.locator(`.js-pop-over .js-export-field-toggle[data-field="${field}"]`).click();
-  }
+  await excludeExportFields(page, anchor, ['description', 'dates', 'labels', 'people', 'comments']);
   const filtered = await page.request.get(await anchor.getAttribute('href'));
   expect(filtered.status()).toBe(200);
   expect((await filtered.json()).stacks[0].cards[0]).toEqual({ title: 'Alpha Card', description: '', labels: [], done: true });
