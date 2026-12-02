@@ -62,6 +62,12 @@ test('the history table is defined exactly once, in one file', () => {
     const text = fs.readFileSync(file, 'utf8');
     for (const m of text.matchAll(/^template\(name="(\w*[Hh]istory\w*)"\)/gm)) {
       const relative = path.relative(ROOT, file);
+      if (relative === 'client/components/cards/cardDetails.jade' && m[1] === 'jiraSourceHistory') {
+        const body = text.slice(m.index).split('\ntemplate(')[0];
+        assert.match(body, /each event in jiraIssueHistory/);
+        assert.doesNotMatch(body, /\+historyTable|js-history-|\btable(?:[.(]|\s|$)/m);
+        continue;
+      }
       // Daily Scrum observations are a time-series chart, not an alternate
       // changeHistory view. Its name predates this distinction; pin its data
       // source and chart-only shape so this exception cannot hide a second

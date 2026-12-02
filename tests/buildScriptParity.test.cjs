@@ -238,6 +238,7 @@ test('every script in releases/ is reachable from BOTH menus', () => {
       + 'that restores the reviewed historical human values after protected-token '
       + 'markers are decoded, not a standalone menu action',
     'ferretdb/start-wekan.sh': 'runs INSIDE the built snap/bundle, not here',
+    'ferretdb/healthcheck.mjs': 'runs inside the FerretDB image through its Dockerfile HEALTHCHECK',
     'ferretdb/wekan-entrypoint.mjs': 'the Docker image entrypoint (Node.js: the image is distroless)',
     'ferretdb/recovery-bridge.mjs': 'runs inside the running server',
     'ferretdb/db-ready.mjs': 'runs inside the container, from the entrypoint: it '

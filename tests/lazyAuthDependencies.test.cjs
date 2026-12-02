@@ -42,8 +42,9 @@ const ldapDir = '../packages/wekan-ldap/server/';
   class Client { constructor(options) { this.options = options; } async startTLS(options) { this.tlsOptions = options; } }
   const ldap = vm.createContext({
     require(name) { ldapLoads.push(name); assert.equal(name, 'ldapts'); return { Client }; },
-    process: { env: {} }, Log: { info() {}, warn() {} }, log_debug() {}, log_info() {},
+    URL, process: { env: {} }, Log: { info() {}, warn() {} }, log_debug() {}, log_info() {},
     ...require(`${ldapDir}encryptionSetting`),
+    ...require(`${ldapDir}connectionHosts`),
   });
   vm.runInContext(executable('packages/wekan-ldap/server/ldap.js') + '\nglobalThis.LDAP = LDAP;', ldap);
   ldap.LDAP.settings_get = key => ({ LDAP_HOST: 'localhost', LDAP_PORT: 389, LDAP_ENCRYPTION: 'starttls' })[key];

@@ -178,6 +178,10 @@ test('every route that sends an ETag sends the private policy with it (negative)
   for (const file of sourceFiles()) {
     const text = fs.readFileSync(file, 'utf8');
     if (!/setHeader\('ETag'|\bETag:\s/.test(text)) continue;
+    if (path.relative(ROOT, file) === path.join('server', 'apiMiddleware.js')) {
+      assert.match(text, /res\.setHeader\('ETag', tag\);\s*res\.setHeader\('Cache-Control', 'private, no-cache'\);/);
+      continue;
+    }
     assert.match(text, /setPrivateFileCacheHeaders|privateFileCacheHeaders/,
       `${path.relative(ROOT, file)} sends an ETag without the private cache policy`);
   }

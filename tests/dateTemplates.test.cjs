@@ -63,8 +63,9 @@ test('the badge is written once', () => {
   assert.strictEqual(links.length, 1, 'and the badge link exists in exactly one place');
   const includes = cardDate.match(/\+dateBadgeBody\(/g) || [];
   // dateBadge, dateCustomField and cardCustomFieldDate drew it too, but were
-  // rendered nowhere and were removed, leaving eleven.
-  assert.strictEqual(includes.length, 11, 'eleven templates draw it');
+  // rendered nowhere. The reminder badge also uses the shared template.
+  assert.strictEqual(includes.length, 12, 'twelve templates draw it');
+  assert.match(cardDate, /template\(name="cardReminderDate"\)[\s\S]*?\+dateBadgeBody\([^\n]*baseClass="card-date reminder-date"/);
   for (const gone of ['dateBadge', 'dateCustomField', 'cardCustomFieldDate']) {
     assert.ok(!cardDate.includes(`template(name="${gone}")`), `${gone} stays removed`);
   }
@@ -151,9 +152,9 @@ test('the shared template exists before its event map is registered', () => {
 
 test('clicking an existing date reopens its editor with the Card context', () => {
   const js = read('client/components/cards/cardDate.js');
-  const opener = js.slice(js.indexOf('function openDateEditor(name) {'),
+  const opener = js.slice(js.indexOf('function openDateEditor(name, options) {'),
     js.indexOf('// Shared onCreated logic'));
-  assert.ok(/Popup\.open\(name\)\.call\(\s*cardFromDateContext\(templateInstance\.data\),\s*event,\s*templateInstance,?\s*\)/.test(opener),
+  assert.ok(/Popup\.open\(name, options\)\.call\(\s*cardFromDateContext\(templateInstance\.data\),\s*event,\s*templateInstance,?\s*\)/.test(opener),
     'the surrounding date template supplies its Card, not dateBadgeBody arguments');
   assert.ok(/event\.stopPropagation\(\)/.test(opener),
     'cardDetails must not open a second popup while the badge click bubbles');

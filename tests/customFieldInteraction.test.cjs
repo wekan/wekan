@@ -107,7 +107,7 @@ test('every custom field editor starts with its saved value', () => {
   }
 
   assert.match(client,
-    /setupDatePicker\(this, \{[\s\S]*initialDate: data\.value \? data\.value : undefined/,
+    /setupDatePicker\(this, \{[\s\S]*initialDate: dateOnly \? dateOnlyDraft\(data\.value\) : data\.value \|\| undefined/,
     'Date initializes its popup from the saved date');
   assert.match(client,
     /this\.stringtemplateItems = new ReactiveVar\(Template\.currentData\(\)\.value \?\? \[\]\)/,
