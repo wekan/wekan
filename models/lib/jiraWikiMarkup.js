@@ -313,6 +313,10 @@ function adfMarkdownContent(nodes, readText) {
     if (link) {
       previousLink = link;
       linkedText += adfMarkedText(node.text, node.marks, false);
+    } else if (node?.type === 'hardBreak' &&
+        (nodes[index - 1]?.type === 'hardBreak' || nodes[index + 1]?.type === 'hardBreak')) {
+      // Consecutive Markdown hard breaks would create a new paragraph.
+      content.push({ type: 'text', text: '<br>' });
     } else content.push(adfWithMarkdown(node, readText, alternateListMarker));
   }
   flush();

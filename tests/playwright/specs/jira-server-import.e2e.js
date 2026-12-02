@@ -201,6 +201,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       ] }, { type: 'paragraph', content: [
         { type: 'text', text: '1. Literal number' },
         { type: 'hardBreak' },
+        { type: 'hardBreak' },
         { type: 'text', text: 'Continued on a new line.' },
       ] }],
     } } },
@@ -222,7 +223,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
       await expect(cp.root.locator('u', { hasText: text })).toBeVisible();
       if (!citation) {
         const paragraph = cp.root.locator('p', { hasText: '1. Literal number' });
-        await expect(paragraph.locator('br')).toHaveCount(1);
+        await expect(paragraph.locator('br')).toHaveCount(2);
         await expect(paragraph).toContainText('Continued on a new line.');
       }
       if (citation) {

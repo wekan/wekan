@@ -147,6 +147,9 @@ function inlineContent(tokens, wiki) {
       if (token.type === 'code_inline' && active.some(mark =>
         mark.type !== 'link' && !(wiki && mark.type === 'textColor'))) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
+    } else if (!wiki && token.type === 'html_inline' && token.content === '<br>') {
+      if (active.length) unsupported();
+      content.push({ type: 'hardBreak' });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
       if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor', 'backgroundColor'].includes(mark.type))) unsupported();
       content.push({ type: wiki && token.type === 'hardbreak' ? 'wikiHardBreak' : 'hardBreak' });

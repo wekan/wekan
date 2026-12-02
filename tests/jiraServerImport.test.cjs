@@ -558,4 +558,8 @@ require('node:test').test('Jira Cloud hard breaks round-trip without changing pa
   const markdown = jiraTextToMarkdown(adf, adfPlainText);
   assert.equal(markdown, 'First line  \nSecond line');
   assert.deepEqual(jiraCloudDescription(markdown, adf), adf);
+  adf.content[0].content.splice(2, 0, { type: 'hardBreak' });
+  const consecutive = jiraTextToMarkdown(adf, adfPlainText);
+  assert.equal(consecutive, 'First line<br><br>Second line');
+  assert.deepEqual(jiraCloudDescription(consecutive, adf), adf);
 });
