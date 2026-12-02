@@ -1836,6 +1836,10 @@ WebApp.handlers.post(
       noteAuthorSpoof(req, 'POST cards/bulk');
       const authorId = req.userId;
       const swimlaneId = input.swimlaneId || req.body.swimlaneId;
+      if (swimlaneId === undefined || swimlaneId === null || swimlaneId === '') {
+        results.push({ index: i, error: 'swimlaneId is required' });
+        continue;
+      }
       const swimlaneError = await restPlacementError(paramBoardId, paramListId, swimlaneId);
       if (swimlaneError) {
         results.push({ index: i, error: swimlaneError });
