@@ -346,3 +346,31 @@ test('Notion Sync reads people only when selected and accepts verified email ide
   const incomplete = await fetchForSync(credentials, id, request, ['notionPeople']);
   assert.deepEqual(incomplete.pages[0].people, { emails: [], complete: false });
 });
+
+test('Notion rate-limited people reads keep inline identities and leave the snapshot incomplete', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const personId = '00aa1234-1234-1234-1234-123456789ab3';
+  const schema = { ...source, properties: {
+    ...source.properties, Assignee: { type: 'people', people: {} },
+  } };
+  const existing = { object: 'user', id: personId, type: 'person',
+    person: { email: 'member@example.org', email_verified: true } };
+  let detailReads = 0;
+  const request = async (url, { method }) => {
+    if (method === 'POST') {
+      const row = { ...card, properties: { ...card.properties, Assignee: {
+        id: 'owners', has_more: true, people: [existing],
+      } } };
+      return { results: [row, { ...row, id: card.id.slice(0, -1) + 'e' }], has_more: false };
+    }
+    if (!url.includes('/properties/')) return schema;
+    detailReads += 1;
+    throw Object.assign(new Error('Rate limited'), { status: 429 });
+  };
+  const result = await fetchForSync(credentials, id, request, ['notionPeople']);
+  assert.equal(detailReads, 1);
+  assert.deepEqual(result.pages.map(page => page.people), [
+    { emails: ['member@example.org'], complete: false },
+    { emails: ['member@example.org'], complete: false },
+  ]);
+});

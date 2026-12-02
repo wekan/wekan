@@ -256,30 +256,48 @@ async function pageRelations(get, page, relations, forSync) {
   return { relations: [...targets], crossRelations: [...crossRelations.values()] };
 }
 
-async function pagePeople(get, page, name, users) {
+async function getPeopleDetail(get, path, state) {
+  if (state.rateLimited) return undefined;
+  const wait = state.nextRequestAt - Date.now();
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+  state.nextRequestAt = Date.now() + 350;
+  try {
+    return await get(path);
+  } catch (error) {
+    if (error.status === 429) state.rateLimited = true;
+    if (![403, 404, 429].includes(error.status)) throw error;
+    return undefined;
+  }
+}
+
+async function pagePeople(get, page, name, state) {
   const property = page.properties[name];
   if (!Array.isArray(property?.people)) return undefined;
   let people = property.people;
+  let complete = true;
   if (property.has_more || people.length >= 25) {
     if (typeof property.id !== 'string' || !property.id || property.id.length > 200) return undefined;
     const path = `pages/${page.id}/properties/${encodeURIComponent(decodeURIComponent(property.id))}`;
-    people = (await pages((target, query) => get(`${target}?${new URLSearchParams(query)}`), path, {}))
-      .map(row => row?.people);
+    const unavailable = new Error('Notion people details unavailable');
+    try {
+      people = (await pages(async (target, query) => {
+        const result = await getPeopleDetail(get, `${target}?${new URLSearchParams(query)}`, state);
+        if (!result) throw unavailable;
+        return result;
+      }, path, {})).map(row => row?.people);
+    } catch (error) {
+      if (error !== unavailable) throw error;
+      complete = false;
+    }
   }
   const emails = new Set();
-  let complete = true;
   for (let person of people) {
     if (person?.object === 'user' && isNotionId(person.id) && person.type === undefined) {
-      if (!users.has(person.id) && users.size < 200) {
-        try {
-          const user = await get(`users/${person.id}`);
-          users.set(person.id, user?.id === person.id ? user : null);
-        } catch (error) {
-          if (![403, 404].includes(error.status)) throw error;
-          users.set(person.id, null);
-        }
+      if (!state.users.has(person.id) && state.users.size < 200 && !state.rateLimited) {
+        const user = await getPeopleDetail(get, `users/${person.id}`, state);
+        state.users.set(person.id, user?.id === person.id ? user : null);
       }
-      person = users.get(person.id);
+      person = state.users.get(person.id);
     }
     const email = person?.person?.email;
     if (person?.object === 'user' && person.type === 'person' && person.person?.email_verified === true &&
@@ -334,7 +352,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     ? Object.keys(source.properties).filter(name => source.properties[name]?.type === 'people' &&
       ['assignee', 'assignees', 'owner', 'members'].includes(name.trim().toLowerCase())) : [];
   const peopleField = peopleFields.length === 1 ? peopleFields[0] : undefined;
-  const notionUsers = new Map();
+  const peopleReads = { users: new Map(), rateLimited: false, nextRequestAt: 0 };
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
   for (const name of [title, status, description, dueDate, startDate, completion, peopleField, ...tags, ...relations.map(relation => relation.name)]) {
@@ -357,7 +375,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
     const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
-    const people = peopleField ? await pagePeople(get, row, peopleField, notionUsers) : undefined;
+    const people = peopleField ? await pagePeople(get, row, peopleField, peopleReads) : undefined;
     normalized.push({
       id: row.id,
       ...(people ? { people } : {}),
