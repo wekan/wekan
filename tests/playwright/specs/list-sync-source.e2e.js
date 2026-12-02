@@ -1309,6 +1309,10 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: workspace, value: 'Delivery' });
     expect(card().syncLastSource.project).toBe('Delivery');
     openProjectWorkspace = { href: '/api/v3/projects/12' };
+    const unavailable = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
+    expect(unavailable).toContainEqual(expect.objectContaining({
+      path: '/_embedded/elements/*/_links/project', reason: 'unmapped',
+    }));
     openProjectPhaseDefinition = undefined;
     openProjectBudget = undefined;
     expect(card().customFields).toEqual(expect.arrayContaining([{ _id: manual, value: true }, { _id: days, value: false }, { _id: milestone, value: true }, { _id: readonly, value: true }, { _id: identifier, value: 'DEMO-17' }]));
@@ -1328,7 +1332,12 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: budget, value: 'Operating budget' });
     expect(card().customFields).toContainEqual({ _id: phaseDefinition, value: 'Discovery' });
     expect(card().customFields).toContainEqual({ _id: workspace, value: 'Delivery' });
-    openProjectWorkspace = { href: null };
+    openProjectWorkspace = null;
+    const clearing = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
+    expect(clearing).toContainEqual(expect.objectContaining({
+      path: '/_embedded/elements/*/_links/project', reason: 'converted', target: 'project',
+    }));
+    expect(card().customFields).toContainEqual({ _id: workspace, value: 'Delivery' });
     openProjectPhaseDefinition = { href: null };
     openProjectBudget = { href: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });

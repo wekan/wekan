@@ -3,9 +3,12 @@
 // or copying their values. Known containers (for example Jira time tracking)
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
+const { OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
+const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
+
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'budget', 'projectPhaseDefinition', 'project',
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
   'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -28,6 +31,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const customLinks = Object.fromEntries(Object.keys(issue._links || {})
       .filter(key => /^customField\d+$/.test(key))
       .map(key => [key, link('custom_fields')]));
+    const linkedText = Object.fromEntries(openProjectLinkedText.map(field => {
+      const value = openProjectTextValue(issue, field);
+      if (value !== null && !OPENPROJECT_TEXT_FIELDS[field].valid(value)) return [field, { reason: 'unmapped' }];
+      if (!timeMappings[field]) return [field, link('custom_fields')];
+      return [field, { ...link(field), includeEmpty: value === null }];
+    }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
@@ -48,13 +57,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
-      _links: { ...customLinks, status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
+      _links: { ...customLinks, ...linkedText, status: link('column_name'), assignee: link('owner_username'), responsible: link('assignees'),
         author: link('requested_by'), type: link('tags'), priority: planning('labels', link('tags')), category: Object.hasOwn(issue._links || {}, 'categories') ? unusedFallback : planning('labels', link('tags')),
         version: hasTargets ? unusedFallback : versions,
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
-        budget: timeMappings.budget ? link('budget') : link('custom_fields'),
-        projectPhaseDefinition: timeMappings.projectPhaseDefinition ? link('projectPhaseDefinition') : link('custom_fields'),
-        project: timeMappings.project ? link('project') : link('custom_fields'),
         projectPhase: planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
         sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }
@@ -155,7 +161,7 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
     for (const key of Object.keys(value)) {
       const entry = value[key];
       const rule = Object.hasOwn(rules, key) ? rules[key] : null;
-      if (!present(entry) && rule?.target !== 'openProjectHierarchy') continue;
+      if (!present(entry) && !rule?.includeEmpty && rule?.target !== 'openProjectHierarchy') continue;
       const path = childPath(parent, key);
       if (!rule) { add(path, 'unmapped'); continue; }
       if (rule.reason) { add(path, rule.reason); continue; }

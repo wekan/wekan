@@ -93,7 +93,8 @@ definition name** or **OpenProject workspace name** to mirror the title into
 a board text field with that name. The workspace name is the title on each
 work package's project link, which can differ between cards. Sync keeps the
 previous value if the source omits the title and clears it when the source
-explicitly removes the link.
+explicitly removes the link. The preview reports a supplied link without a title
+as unmapped and counts an explicit clear as a conversion.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the
