@@ -1062,7 +1062,7 @@ test('Trello ZIP imports multiple boards without mixing same-named attachments',
       name: 'boards.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }),
     });
     await page.locator('.js-import-without-mapping').click();
-    await waitForImportedBoard(page);
+    await expect(page).toHaveURL(url => url.pathname === '/');
     for (const [name, bytes] of boards) {
       const imported = db.findOne('boards', { title: name + suffix });
       expect(imported).toBeTruthy();

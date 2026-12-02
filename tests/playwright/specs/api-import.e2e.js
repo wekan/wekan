@@ -855,7 +855,7 @@ test('Notion API documents become cards in lists with their dates and labels', a
     const notionApi = page.locator('.js-select-import-source[data-source="notionapi"]');
     const group = 'xpath=../preceding-sibling::li[contains(@class, "import-source-group")][1]';
     await expect(notion.locator(group)).toBeVisible();
-    await expect(notionApi.locator(group)).toHaveText(await notion.locator(group).innerText());
+    await expect(notionApi.locator(group)).toHaveText(await notion.locator(group).textContent());
     await notionApi.click();
     await page.locator('#import-textarea').fill(JSON.stringify({
       source: { name: 'Notion project', statuses: ['Doing', 'Done'] },

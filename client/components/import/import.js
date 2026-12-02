@@ -566,13 +566,20 @@ Template.import.onCreated(function () {
     }
     this.zipImporting.set(false);
 
-    (result.boardIds || []).forEach(boardId => {
-      if (workspaceName) {
-        assignBoardToNamedWorkspace(boardId, workspaceName);
-      }
-    });
+    const boardIds = result.boardIds || [];
+    if (!boardIds.length) {
+      this.setError('import-trello-failed');
+      return;
+    }
+    if (workspaceName) {
+      boardIds.forEach(boardId => assignBoardToNamedWorkspace(boardId, workspaceName));
+    }
     Session.set('fromBoard', null);
-    // Go to All Boards, where the newly imported boards appear.
+    if (boardIds.length === 1) {
+      openOrReportImportedBoard(boardIds[0], '');
+      return;
+    }
+    // Multiple imported boards are available together on All Boards.
     FlowRouter.go('home');
   };
 
