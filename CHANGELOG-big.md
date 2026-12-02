@@ -418,6 +418,13 @@ the mapped Jira date field after checking the field's edit metadata and
 the most recent source value.
 
 </details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/669c999108058054535fb3d78b2280a0a03c9e2a">Keep Jira List Sync edits when Start date is unavailable</a>. Thanks to xet7.</summary>
+
+Other fields can still sync when Jira does not allow an edit to the Start
+date. List Sync reports the skipped date in its write-back warning.
+
+</details>
 
 # v13.39 2026-12-02 WeKan ® release
 
