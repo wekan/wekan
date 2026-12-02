@@ -1530,3 +1530,18 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
 .card-details .card-details-section .card-details-item-text-notes {
   flex: 0 0 100%;
 }
+
+/* Jira Cloud status labels show their text even without a color match. */
+.card-details span[data-jira-status] {
+  border: 1px solid var(--jira-status-color, currentColor);
+  background-color: color-mix(in srgb, var(--jira-status-color, currentColor) 12%, transparent);
+  border-radius: 0.3em;
+  padding: 0.05em 0.35em;
+  font-weight: 600;
+}
+
+.card-details span[data-jira-status^="blue/"] { --jira-status-color: #3b82f6; }
+.card-details span[data-jira-status^="green/"] { --jira-status-color: #22c55e; }
+.card-details span[data-jira-status^="purple/"] { --jira-status-color: #a855f7; }
+.card-details span[data-jira-status^="red/"] { --jira-status-color: #ef4444; }
+.card-details span[data-jira-status^="yellow/"] { --jira-status-color: #eab308; }

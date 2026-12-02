@@ -24,6 +24,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'paragraph', content: [
         { type: 'text', text: 'Check the logs on ' },
         { type: 'date', attrs: { timestamp: '1690344879000' } },
+        { type: 'text', text: ' ' },
+        { type: 'status', attrs: { text: 'Needs *review* & check', color: 'yellow', localId: 'status-one' } },
       ] },
       { type: 'paragraph', content: [
         { type: 'text', text: 'Smart link: ' },
@@ -49,6 +51,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(item.locator('p', { hasText: 'Build' }).locator('br')).toHaveCount(2);
     await expect(item).toContainText('Check the logs on 2023-07-26');
     await expect(item.locator('time')).toHaveAttribute('datetime', '2023-07-26T04:14:39.000Z');
+    const status = item.locator('[data-jira-status^="yellow/"]');
+    await expect(status).toHaveText('Needs *review* & check');
+    await expect(status).toHaveCSS('border-top-color', 'rgb(234, 179, 8)');
     await expect(item.getByRole('link', { name: 'https://example.test/build?view=1' }))
       .toHaveAttribute('href', 'https://example.test/build?view=1');
     const runbook = item.getByRole('link', { name: 'Open the runbook' });

@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -82,6 +82,10 @@ function assertEditableBlock(block, inlineCards) {
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
+      if (node?.type === 'status') {
+        if (block.type === 'codeBlock' || node.marks || node.content || !jiraAdfStatusAttributes(node.attrs)) unsupported();
+        continue;
+      }
       if (node?.type === 'date') {
         if (block.type === 'codeBlock' || node.marks || node.content ||
             !jiraAdfDateIso(node.attrs?.timestamp) || Object.keys(node.attrs).length !== 1) unsupported();
@@ -125,6 +129,26 @@ function inlineContent(tokens, wiki, inlineCards) {
         index += 2;
         continue;
       }
+    }
+    const statusTag = !wiki && token.type === 'html_inline' &&
+      /^<span data-jira-status="([^/"<>]+)\/([^"<>]+)">$/.exec(token.content);
+    if (statusTag) {
+      const [, color, encoded] = statusTag;
+      let metadata;
+      try {
+        metadata = JSON.parse(decodeURIComponent(encoded));
+      } catch {
+        unsupported();
+      }
+      const [text, close] = tokens.slice(index + 1, index + 3);
+      if (active.length || text?.type !== 'text' || close?.type !== 'html_inline' ||
+          close.content !== '</span>' || !metadata || typeof metadata !== 'object' || Array.isArray(metadata) ||
+          Object.keys(metadata).some(key => !['localId', 'style'].includes(key))) unsupported();
+      const attrs = jiraAdfStatusAttributes({ ...metadata, color, text: text.content });
+      if (!attrs) unsupported();
+      content.push({ type: 'status', attrs });
+      index += 2;
+      continue;
     }
     const dateTag = !wiki && token.type === 'html_inline' &&
       /^<time datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)">$/.exec(token.content);

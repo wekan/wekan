@@ -659,3 +659,30 @@ require('node:test').test('Jira Cloud dates stay distinct from literal dates and
     { type: 'paragraph', content: [{ ...date, attrs: { timestamp: 'does not parse' } }] },
   ] }), /formatting/);
 });
+
+require('node:test').test('Jira Cloud status badges retain metadata and read the edited label', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const status = { type: 'status', attrs: { text: 'Needs *review* & <check>', color: '#AABBCC', localId: 'a"b', style: 'subtle' } };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'Build: ' }, status,
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /<span data-jira-status="#AABBCC\//);
+  assert.doesNotMatch(markdown, /<check>/);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const edited = markdown.replace('Needs', 'Ready for');
+  const updated = jiraCloudDescription(edited, doc);
+  assert.deepEqual(updated.content[0].content[1], { ...status, attrs: { ...status.attrs, text: 'Ready for *review* & <check>' } });
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.throws(() => jiraCloudDescription(markdown.replace('#AABBCC', 'invalid'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('%7B', '%ZZ'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription('<span data-jira-status="yellow/%5B%5D">Label</span>', null), /formatting/);
+  const table = { ...doc, content: [{ type: 'table', content: [{ type: 'tableRow', content: [
+    { type: 'tableHeader', content: [{ type: 'paragraph', content: [
+      { type: 'status', attrs: { color: 'red', text: 'A|B' } },
+    ] }] },
+  ] }] }] };
+  assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(table, adfPlainText), table), table);
+});

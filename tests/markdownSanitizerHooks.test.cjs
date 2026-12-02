@@ -95,6 +95,10 @@ async function main() {
   const dateWithHandler = date.replace('<time ', '<time onclick="alert(1)" ');
   assert.equal(secureSanitize(markdownPurifier, dateWithHandler), date);
   assert.equal(viewer.sanitizeHTML(dateWithHandler), date);
+  const status = '<span data-jira-status="yellow/%7B%7D">Review</span>';
+  const unsafeStatus = status.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
+  assert.equal(secureSanitize(markdownPurifier, unsafeStatus), status);
+  assert.equal(viewer.sanitizeHTML(unsafeStatus), status);
 
 
   // Real highlight.js output passes both passes intact and still escaped.

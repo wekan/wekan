@@ -72,7 +72,7 @@ export function adfPlainText(value) {
     if (!node || typeof node !== 'object') return '';
     if (node.type === 'text') return typeof node.text === 'string' ? node.text : '';
     if (node.type === 'hardBreak') return '\n';
-    if (node.type === 'mention' || node.type === 'emoji') return node.attrs?.text || '';
+    if (node.type === 'mention' || node.type === 'emoji' || node.type === 'status') return node.attrs?.text || '';
     if (node.type === 'inlineCard') return node.attrs?.url || '';
     const text = (Array.isArray(node.content) ? node.content : []).map(walk).join('');
     return ['paragraph', 'heading', 'listItem', 'codeBlock', 'tableRow'].includes(node.type)

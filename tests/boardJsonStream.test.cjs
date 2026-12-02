@@ -155,6 +155,17 @@ function response() {
     assert.deepEqual(secureTransfer([{ description: date }], {
       direction: 'export', source: 'export:jira-api',
     }), [{ description: '2023-07-26' }]);
+    const status = '<span data-jira-status="yellow/%7B%7D">Needs \\*review\\* &amp; testing</span>';
+    const unsafeStatus = status.replace('<span ', '<span onclick="alert(1)" ');
+    const [exportedStatus] = secureTransfer([{ description: unsafeStatus, title: status }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.equal(exportedStatus.description, status);
+    assert.equal(exportedStatus.title, 'Needs \\*review\\* &amp; testing');
+    const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+    assert.deepEqual(jiraCloudDescription(exportedStatus.description, null).content[0].content[0], {
+      type: 'status', attrs: { color: 'yellow', text: 'Needs *review* & testing' },
+    });
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

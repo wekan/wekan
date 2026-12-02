@@ -333,9 +333,28 @@ export function jiraAdfDateIso(timestamp) {
   return iso.length === 24 ? iso : null;
 }
 
+export function jiraAdfStatusAttributes(attrs) {
+  if (!attrs || typeof attrs.text !== 'string' || !attrs.text.trim() || /[\x00-\x1f\x7f]/.test(attrs.text) ||
+      typeof attrs.color !== 'string' || !/^(?:neutral|purple|blue|red|yellow|green|#[a-fA-F0-9]{6})$/.test(attrs.color) ||
+      Object.keys(attrs).some(key => !['text', 'color', 'localId', 'style'].includes(key)) ||
+      ['localId', 'style'].some(key => Object.hasOwn(attrs, key) && typeof attrs[key] !== 'string')) return null;
+  const { text, color, localId, style } = attrs;
+  return { text, color, ...(localId !== undefined ? { localId } : {}), ...(style !== undefined ? { style } : {}) };
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'status') {
+    const attrs = jiraAdfStatusAttributes(node.attrs);
+    if (attrs) {
+      const { text, color, ...metadata } = attrs;
+      const encoded = encodeURIComponent(JSON.stringify(metadata));
+      const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+      const label = text.replace(/[&<>\\`*_[\]~|]/g, character => html[character] || '\\' + character);
+      return { type: 'text', text: `<span data-jira-status="${color}/${encoded}">${label}</span>` };
+    }
+  }
   if (node.type === 'date') {
     const iso = jiraAdfDateIso(node.attrs?.timestamp);
     if (iso) return { type: 'text', text: `<time datetime="${iso}">${iso.slice(0, 10)}</time>` };
