@@ -450,6 +450,21 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
   const sourcePageIds = new Set(rows.filter(row => row?.parent?.data_source_id === id).map(row => row.id));
+  const directRollupParents = new Map();
+  if (relationRollups.length && relationsComplete) {
+    for (const row of rows) {
+      if (row?.object !== 'page' || row.parent?.data_source_id !== id || row.archived || row.in_trash) continue;
+      for (const { name, externalSourceId } of relations) {
+        const inline = row.properties?.[name]?.relation;
+        if (!externalSourceId || !Array.isArray(inline)) continue;
+        for (const link of inline) {
+          if (!isNotionId(link?.id)) continue;
+          const previous = directRollupParents.get(link.id);
+          directRollupParents.set(link.id, previous === undefined || previous === externalSourceId ? externalSourceId : null);
+        }
+      }
+    }
+  }
   const rollupTargets = new Map();
   const rollupReads = { rateLimited: false, nextRequestAt: 0 };
   const statusType = source.properties[status]?.type;
@@ -492,13 +507,14 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
               ids.add(link.id);
               continue;
             }
-            if (!rollupTargets.has(link.id) && rollupTargets.size < 25) {
+            const knownParent = directRollupParents.get(link.id);
+            if (!knownParent && !rollupTargets.has(link.id) && rollupTargets.size < 25) {
               const target = await getNotionDetail(get, `pages/${link.id}`, rollupReads);
               const parent = target?.parent?.data_source_id;
               rollupTargets.set(link.id, target?.object === 'page' && target.id === link.id &&
                 !target.in_trash && !target.archived && isNotionId(parent) ? parent : null);
             }
-            const parent = rollupTargets.get(link.id);
+            const parent = knownParent || rollupTargets.get(link.id);
             if (!parent || parent === id) {
               links = undefined;
               break;

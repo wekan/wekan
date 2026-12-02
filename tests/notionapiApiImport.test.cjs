@@ -731,8 +731,10 @@ test('Notion Sync reuses already verified direct relations without consuming rol
   } };
   const raw = await fetchForSync(credentials, id, async (url, { method }) => {
     if (method === 'POST') return { results: [{ ...card, properties: { ...card.properties,
-      Links: { relation: remotePages },
+      Links: { relation: [] },
       Dependencies: { rollup: { type: 'array', array: [{ type: 'relation', relation: remotePages }] } },
+    } }, { ...card, id: '00aa1234-1234-1234-1234-123456789ab9', properties: {
+      ...card.properties, Links: { relation: remotePages },
     } }], has_more: false };
     if (url.endsWith(`/data_sources/${remoteSource}`)) return { object: 'data_source', id: remoteSource };
     assert.ok(url.endsWith(`/data_sources/${id}`), 'No per-page lookup is needed');
