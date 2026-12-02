@@ -88,6 +88,7 @@ Incomplete rollups preserve existing assignments.
 With **Dependencies** selected, a rollup named **Dependencies** or
 **Related pages** can supply links to pages in the same or another data
 source. WeKan verifies up to 25 distinct external target pages per run.
+Targets already verified through a direct relation use no page lookups.
 An empty or incomplete rollup, or a target that cannot be verified,
 keeps existing links intact.
 
