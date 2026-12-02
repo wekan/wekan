@@ -112,6 +112,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3efa96385b665b663d2988d8821f3d47f16db9a8">Mirror Planka comments into synchronized cards</a>. Thanks to xet7.</summary>
+
+With Comments selected, List Sync brings in Planka comments and follows edits
+and deletions. An incomplete comment fetch leaves existing comments in place.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/47bd72e96e98c92c2d791d912d49162f21901a7e">Map members before importing Trello ZIP boards</a>. Thanks to xet7.</summary>
 
 Review the archive's people and select existing WeKan users before creating
