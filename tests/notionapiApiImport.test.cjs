@@ -108,9 +108,9 @@ test('Notion Sync reads date formula ranges and skips unavailable or non-date re
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
   const schema = { ...source, properties: { ...source.properties, Due: { type: 'formula' } } };
-  const sync = async formula => {
-    const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? schema
-      : { results: [{ ...card, properties: { ...card.properties, Due: { formula } } }], has_more: false },
+  const sync = async (value, type = 'formula') => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? { ...schema, properties: { ...schema.properties, Due: { type } } }
+      : { results: [{ ...card, properties: { ...card.properties, Due: { [type]: value } } }], has_more: false },
     ['startDate', 'dueDate']);
     const [task] = addNotionSyncFields(raw, parseNotionApi(raw).tasks, ['startDate', 'dueDate']);
     return { start: task.startDate, due: task.dueDate };
@@ -118,6 +118,9 @@ test('Notion Sync reads date formula ranges and skips unavailable or non-date re
   assert.deepEqual(await sync({ type: 'date', date: { start: '2028-02-29', end: '2028-03-02' } }),
     { start: '2028-02-29T00:00:00.000Z', due: '2028-03-02T00:00:00.000Z' });
   assert.deepEqual(await sync({ type: 'date', date: null }), { start: '', due: '' });
+  assert.deepEqual(await sync({ type: 'date', date: { start: '2028-03-02' } }, 'rollup'),
+    { start: '', due: '2028-03-02T00:00:00.000Z' });
+  assert.deepEqual(await sync({ type: 'date', date: null }, 'rollup'), { start: undefined, due: undefined });
   for (const formula of [undefined, { type: 'unsupported' }, { type: 'number', number: null }]) {
     assert.deepEqual(await sync(formula), { start: undefined, due: undefined });
   }
@@ -605,6 +608,10 @@ test('Notion Sync maps numeric story points to a board-visible field and clears 
     ['formula', { formula: { type: 'number', number: null } }, null],
     ['formula', { formula: { type: 'unsupported' } }, undefined],
     ['number', { number: -1 }, undefined],
+    ['rollup', { rollup: { type: 'number', number: 3 } }, 3],
+    ['rollup', { rollup: { type: 'number', number: null } }, undefined],
+    ['rollup', { has_more: true, rollup: { type: 'number', number: 2 } }, undefined],
+    ['rollup', { rollup: { type: 'incomplete', incomplete: {} } }, undefined],
   ]) {
     const name = 'Story points';
     const schema = { ...source, properties: { ...source.properties, [name]: { type } } };

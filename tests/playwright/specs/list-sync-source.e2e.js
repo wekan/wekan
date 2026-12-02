@@ -3470,7 +3470,9 @@ test('List Sync provider capabilities control project lookup and write-back choi
   await notionCompletion.click();
   await expect(notionCompletion.locator('.materialCheckBox')).toHaveClass(/is-checked/);
   await expect(page.locator('.js-toggle-sync-field[data-field="startDate"]')).toBeVisible();
-  await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toBeVisible();
+  const notionDue = page.locator('.js-toggle-sync-field[data-field="dueDate"]');
+  await notionDue.click();
+  await expect(notionDue.locator('.materialCheckBox')).toHaveClass(/is-checked/);
 
   await provider.selectOption({ label: 'GitHub' });
   await expect(lookup).toHaveCount(0);

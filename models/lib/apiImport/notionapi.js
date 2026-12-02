@@ -59,10 +59,17 @@ export function notionDateInstant(value, zone) {
   }
 }
 
+function calculatedProperty(property, kind, valueType) {
+  const result = property?.[kind];
+  if (result?.type !== valueType || (kind === 'rollup' && property.has_more)) return undefined;
+  const value = result[valueType];
+  // An inaccessible related source can look like an empty rollup.
+  return kind === 'rollup' && value === null ? undefined : value;
+}
+
 function dateProperty(property, type) {
-  if (type !== 'formula') return property?.date;
-  if (property?.formula?.type === 'date') return property.formula.date;
-  return undefined;
+  if (type === 'formula' || type === 'rollup') return calculatedProperty(property, type, 'date');
+  return property?.date;
 }
 
 function pageDates(properties, schema, dueKey, startKey) {
@@ -362,6 +369,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     Object.keys(source.properties).find(name => source.properties[name]?.type === 'select' && name.toLowerCase() === 'status');
   const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
   const formulaNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'formula');
+  const rollupNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'rollup');
   const namedProperty = (names, aliases) => names.find(name => aliases.includes(name.trim().toLowerCase()));
   const descriptionAliases = ['description'];
   const description = namedProperty(Object.keys(source.properties).filter(name => source.properties[name]?.type === 'rich_text'),
@@ -369,15 +377,18 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const formulaDescription = source.properties[description]?.type === 'formula';
   const startAliases = ['start date', 'start'];
   const dueAliases = ['due date', 'due', 'date'];
-  const startDate = namedProperty(dateNames, startAliases) || namedProperty(formulaNames, startAliases);
+  const startDate = namedProperty(dateNames, startAliases) || namedProperty(formulaNames, startAliases)
+    || namedProperty(rollupNames, startAliases);
   const otherDates = dateNames.filter(name => name !== startDate);
-  const dueDate = namedProperty(otherDates, dueAliases) || otherDates[0] || namedProperty(formulaNames, dueAliases);
+  const dueDate = namedProperty(otherDates, dueAliases) || otherDates[0] || namedProperty(formulaNames, dueAliases)
+    || namedProperty(rollupNames, dueAliases);
   const completionAliases = ['done', 'complete', 'completed'];
   const completion = namedProperty(Object.keys(source.properties).filter(name => source.properties[name]?.type === 'checkbox'),
     completionAliases) || namedProperty(formulaNames, completionAliases);
   const numberProperties = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'number');
   const syncNumberField = (field, aliases) => forSync && fields?.includes(field)
-    ? namedProperty(numberProperties, aliases) || namedProperty(formulaNames, aliases) : undefined;
+    ? namedProperty(numberProperties, aliases) || namedProperty(formulaNames, aliases) || namedProperty(rollupNames, aliases)
+    : undefined;
   const spentTimeField = syncNumberField('spentTime', ['spent time (hours)', 'time spent (hours)']);
   const estimateField = syncNumberField('estimate', ['story points']);
   const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
@@ -442,8 +453,9 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const numericValue = name => {
       if (!name) return undefined;
       const property = props[name];
-      if (source.properties[name]?.type !== 'formula') return property?.number;
-      return property?.formula?.type === 'number' ? property.formula.number : undefined;
+      const type = source.properties[name]?.type;
+      if (type === 'formula' || type === 'rollup') return calculatedProperty(property, type, 'number');
+      return property?.number;
     };
     const spentTime = numericValue(spentTimeField);
     const estimate = numericValue(estimateField);
