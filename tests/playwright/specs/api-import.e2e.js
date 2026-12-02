@@ -614,9 +614,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
-      response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+      const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
         _type: 'WorkPackage', id: 19 + calls.length, _links: { project: { href: '/api/v3/projects/7' } },
-      }));
+      };
+      response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(result));
     });
   });
   const url = await listenReachable(server);
@@ -625,7 +626,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
       db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
-        $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: card._id, sort: -1 },
+        $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: card._id, sort: -1,
+          cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
       });
     }
     const source = scope === 'list' ? db.findOne('lists', { _id: card.listId }) : card;
@@ -645,13 +647,16 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     await expect.poll(() => calls).toEqual([{ method: 'GET', path: '/api/v3/projects' }]);
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
-    await expect(form.getByRole('status')).toContainText(scope === 'list' ? 'Completed 2' : 'Completed 1');
+    await expect(form.getByText(scope === 'list' ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
+    if (scope === 'list') await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
     expect(calls).toEqual([
       { method: 'GET', path: '/api/v3/projects' },
       { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
-        body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } }] : []),
+        body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
+      { path: '/api/v3/work_packages/21/relations', method: 'POST',
+        body: { type: 'blocks', _links: { to: { href: '/api/v3/work_packages/22' } } } }] : []),
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

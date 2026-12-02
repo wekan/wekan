@@ -7,6 +7,57 @@ function exportDay(value) {
   return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : undefined;
 }
 
+function requestFailure(error) {
+  const status = Number.isSafeInteger(error?.status) ? error.status : 0;
+  return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
+}
+
+async function createRelations(credentials, headers, cards, createdIds, request) {
+  const byCard = new Map(cards.map((card, index) => [card.cardId, createdIds.get(index)]));
+  const links = new Map();
+  let skippedDependencies = 0;
+  for (const card of cards) {
+    for (const relation of Array.isArray(card.cardDependencies) ? card.cardDependencies : []) {
+      let from = byCard.get(card.cardId);
+      let to = byCard.get(relation?.cardId);
+      let type = relation?.type;
+      if (type === 'is-blocked-by' || type === 'is-duplicated-by') {
+        [from, to] = [to, from];
+        type = type === 'is-blocked-by' ? 'blocks' : 'duplicates';
+      }
+      if (type === 'related-to') {
+        type = 'relates';
+        if (from > to) [from, to] = [to, from];
+      }
+      if (!from || !to || from === to || !['relates', 'blocks', 'duplicates'].includes(type)) {
+        skippedDependencies++;
+        continue;
+      }
+      links.set(`${from}:${to}:${type}`, { from, to, type });
+    }
+  }
+  if (!links.size && !skippedDependencies) return {};
+
+  let createdDependencies = 0;
+  for (const { from, to, type } of links.values()) {
+    let result;
+    try {
+      result = await request(`${credentials.url}/api/v3/work_packages/${from}/relations`, {
+        method: 'POST', headers, body: { type, _links: { to: { href: `/api/v3/work_packages/${to}` } } },
+      });
+    } catch (error) {
+      return { createdDependencies, skippedDependencies,
+        dependencyFailure: { ...requestFailure(error), remaining: links.size - createdDependencies - 1 } };
+    }
+    if (result?._type !== 'Relation' || !Number.isSafeInteger(result.id) || result.id < 1) {
+      return { createdDependencies, skippedDependencies,
+        dependencyFailure: { ...requestFailure(), remaining: links.size - createdDependencies - 1 } };
+    }
+    createdDependencies++;
+  }
+  return { createdDependencies, skippedDependencies };
+}
+
 // The selected project comes from the API import client's project listing.
 export async function createOpenProjectWorkPackages(credentials, projectId, cards, request) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
@@ -52,9 +103,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     } catch (error) {
       // A transport failure can happen after the work package was created.
       // Return the confirmed progress and never retry a creation automatically.
-      const status = Number.isSafeInteger(error?.status) ? error.status : 0;
-      const outcome = status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown';
-      return { created, stoppedAt: cardId, outcome, status, remaining: requests.length - position - 1, ...omissions };
+      return { created, stoppedAt: cardId, ...requestFailure(error), remaining: requests.length - position - 1, ...omissions };
     }
     const projectPath = result?._links?.project?.href;
     if (result?._type !== 'WorkPackage' || !Number.isSafeInteger(result.id) || result.id < 1 ||
@@ -65,5 +114,6 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
   }
-  return { created, remaining: 0, ...omissions };
+  const relations = await createRelations(credentials, headers, cards, createdIds, request);
+  return { created, remaining: 0, ...omissions, ...relations };
 }

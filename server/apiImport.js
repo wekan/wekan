@@ -136,13 +136,16 @@ Meteor.methods({
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = !fields?.length || fields.includes('dates');
     const includeSubtasks = !fields?.length || fields.includes('subtasks');
+    const includeDependencies = !fields?.length || fields.includes('dependencies');
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
-        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1 } : {}) },
+        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1 } : {}),
+        ...(includeDependencies ? { cardDependencies: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, startAt, dueAt, parentId }) => ({ cardId: _id, title, description, startAt, dueAt, parentId }));
+    const records = cards.map(({ _id, title, description, startAt, dueAt, parentId, cardDependencies }) =>
+      ({ cardId: _id, title, description, startAt, dueAt, parentId, cardDependencies }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
     try {

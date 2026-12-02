@@ -64,3 +64,27 @@ test('creates parents before children and reports relationships outside the sele
   ]);
   assert.equal(result.skippedParents, 2);
 });
+
+test('creates each selected dependency once and preserves confirmed work packages on a relation failure', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const sent = [];
+  const selected = [
+    { ...cards[0], cardDependencies: [{ cardId: 'two', type: 'blocks' }, { cardId: 'missing', type: 'blocks' }] },
+    { ...cards[1], cardDependencies: [{ cardId: 'one', type: 'is-blocked-by' }, { cardId: 'one', type: 'related-to' }] },
+  ];
+  const result = await createOpenProjectWorkPackages(credentials, '5', selected, async (url, { body }) => {
+    sent.push({ url, body });
+    if (body.type === 'relates') throw Object.assign(new Error('unconfirmed write'), { status: 503 });
+    return body.type ? { _type: 'Relation', id: 3 } : packageResponse(sent.length);
+  });
+  assert.equal(sent.length, 4);
+  assert.deepEqual(sent[2], {
+    url: `${credentials.url}/api/v3/work_packages/1/relations`,
+    body: { type: 'blocks', _links: { to: { href: '/api/v3/work_packages/2' } } },
+  });
+  assert.deepEqual(result, {
+    created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }],
+    remaining: 0, createdDependencies: 1, skippedDependencies: 1,
+    dependencyFailure: { outcome: 'unknown', status: 503, remaining: 0 },
+  });
+});

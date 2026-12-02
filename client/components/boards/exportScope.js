@@ -467,6 +467,17 @@ Template.exportScopeBody.helpers({
   openProjectExportProjects() { return Template.instance().openProjectExport.get('projects'); },
   openProjectExportMessage() { return Template.instance().openProjectExport.get('message'); },
   openProjectExportResult() { return Template.instance().openProjectExport.get('result'); },
+  openProjectExportDependencyResult(result) {
+    if (typeof result?.createdDependencies !== 'number') return '';
+    const counts = [`${TAPi18n.__('completed')} ${result.createdDependencies}`];
+    if (result.skippedDependencies) counts.push(`${TAPi18n.__('sync-report-skipped')} ${result.skippedDependencies}`);
+    const failure = result.dependencyFailure;
+    if (failure) {
+      counts.push(failure.outcome === 'unknown' ? TAPi18n.__('flow-unknown') : `${TAPi18n.__('error')} ${failure.status}`);
+      if (failure.remaining) counts.push(`${TAPi18n.__('pending')} ${failure.remaining}`);
+    }
+    return `${TAPi18n.__('card-dependencies')}: ${counts.join(' · ')}`;
+  },
   openProjectExportUnknown() { return Template.instance().openProjectExport.get('result')?.outcome === 'unknown'; },
   scopedApiServices() {
     return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES;
@@ -599,7 +610,7 @@ Template.exportScopeBody.events({
       }
       currentTarget.elements.namedItem('token').value = '';
       state.set('projects', []);
-      const fields = ['title', ...selectedFields().filter(field => ['description', 'dates', 'subtasks'].includes(field))];
+      const fields = ['title', ...selectedFields().filter(field => ['description', 'dates', 'subtasks', 'dependencies'].includes(field))];
       const result = await Meteor.applyAsync('apiExportOpenProject', [boardId, scope, credentials, projectId, fields], {
         noRetry: true,
         returnServerResultPromise: true,
