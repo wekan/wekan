@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d7f3f144254caa0ecc6de48220c0d581020ab6fc">Fit larger Notion checkpoints in browser storage</a>. Thanks to xet7.</summary>
+
+WeKan compresses Notion import checkpoints before encryption when the
+browser supports compression and it reduces the size.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fd4a043b9fd5fea4e98a6a33b93c1bc1fd503c7e">Resume Notion imports into an existing board</a>. Thanks to xet7.</summary>
 
 Scoped Notion imports can retry an unfinished fetch using an encrypted

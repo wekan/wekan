@@ -41,8 +41,8 @@ continue before importing the board. The first page in a batch can supply
 up to 5 MiB of Markdown across its responses.
 
 After reloading the same tab, enter the same Notion token and select the
-same source and fields to continue. The unfinished checkpoint is encrypted
-in the tab's session storage and can be restored for one hour when the
+same source and fields to continue. WeKan compresses the checkpoint when
+possible and stores it encrypted in the tab's session storage and can be restored for one hour when the
 browser has enough space. WeKan keeps the token out of session storage.
 
 To create several boards at once, select multiple data sources and click
