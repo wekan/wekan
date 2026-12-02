@@ -323,6 +323,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d65bbe7ca346cbcc8313b4b9d78d9d9e58a40ef2">Honor the importer attribution choice for Trello ZIP files</a>. Thanks to xet7.</summary>
+
+With Make them all me selected, Trello ZIP imports attribute source people to
+the importing account without registering their usernames as account aliases.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/77012fa68b96d5b1d98966bc77af461776a0e51a">Search pasted usernames when mapping import members</a>. Thanks to xet7.</summary>
 
 Pasting a username into the member picker now updates the search results.
