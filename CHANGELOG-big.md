@@ -110,6 +110,13 @@ This release adds the following new features:
 **API imports**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ccafdd22225dd8a033b42ecf51d2fb648f7f60e4">Import Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
+
+With Description selected, Notion API imports append available page Markdown to the card description. The import report shows incomplete bodies, permission failures and bodies skipped because of request or size limits.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7971846285c7fc68309efd90af7db041319f0df6">Import and sync Notion data sources</a>. Thanks to xet7.</summary>
 
 Look up a data source shared with your Notion connection. Import its rows as cards with status lists, descriptions, labels and dates. List Sync uses the Notion page ID to keep card titles and descriptions current.
