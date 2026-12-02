@@ -140,6 +140,16 @@ function response() {
     }), [{ description: 'Warning' }]);
     assert.equal(sanitizeInput('<span style="color:red;position:fixed">One</span><span style="position:fixed">Two</span>',
       { allowJiraTextColor: true }), '<span style="color:red">One</span>Two');
+    const inlineMarks = '<u class="discard">Underlined</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>';
+    const cleanMarks = '<u>Underlined</u> H<sub>2</sub>O x<sup>2</sup> ';
+    for (const jiraCloud of [false, true]) {
+      assert.deepEqual(secureTransfer([{ description: inlineMarks, title: inlineMarks }], {
+        direction: 'export', source: 'export:jira-api', jiraCloud,
+      }), [{
+        description: cleanMarks + (jiraCloud ? 'Handbook' : '<cite>Handbook</cite>'),
+        title: 'Underlined H2O x2 Handbook',
+      }]);
+    }
     const highlight = '<span style="background-color:#fedec8">Marked</span>';
     assert.deepEqual(secureTransfer([{ description: highlight, title: highlight }], {
       direction: 'export', source: 'export:jira-api', jiraCloud: true,

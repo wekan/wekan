@@ -14,7 +14,7 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedTags: [],
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
-    allowedTags: ['span', ...(allowJiraCloudNodes ? ['time', 'details', 'summary'] : [])],
+    allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary'] : ['cite'])],
     allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'] } : {}) },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
