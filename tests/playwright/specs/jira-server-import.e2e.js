@@ -192,7 +192,8 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
       content: [{ type: 'paragraph', content: [
         { type: 'text', text: 'Read ' },
-        { type: 'text', text: 'the report', marks: [{ type: 'underline' }] },
+        { type: 'text', text: 'the rep', marks: [{ type: 'underline' }] },
+        { type: 'text', text: 'ort', marks: [{ type: 'underline' }] },
         { type: 'text', text: '.' },
       ] }],
     } } },

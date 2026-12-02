@@ -289,7 +289,18 @@ function adfMarkdownContent(nodes, readText) {
   };
   let previousListType;
   let alternateListMarker = false;
-  for (const node of nodes) {
+  for (let index = 0; index < nodes.length; index++) {
+    let node = nodes[index];
+    // Adjacent ADF runs with identical marks form a single Markdown span.
+    if (node?.type === 'text' && typeof node.text === 'string' && node.marks?.length) {
+      const marks = JSON.stringify(node.marks);
+      let text = node.text;
+      while (nodes[index + 1]?.type === 'text' && typeof nodes[index + 1].text === 'string' &&
+          JSON.stringify(nodes[index + 1].marks) === marks) {
+        text += nodes[++index].text;
+      }
+      node = { ...node, text };
+    }
     const listType = ['bulletList', 'orderedList'].includes(node?.type) ? node.type : undefined;
     if (!isEmptyAdfParagraph(node)) {
       alternateListMarker = Boolean(listType && listType === previousListType && !alternateListMarker);

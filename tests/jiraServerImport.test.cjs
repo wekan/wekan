@@ -507,3 +507,21 @@ require('node:test').test('Jira Data Center preserves formatted link captions on
   assert.equal(wiki, previous.replace('Read', 'Review'));
   assertEquivalentDescription(markdown, jiraWikiToMarkdown(wiki));
 });
+
+require('node:test').test('adjacent Jira Cloud runs with the same marks stay formatted after editing', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const marks = [{ type: 'strong' }];
+  const previous = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'Read ' },
+    { type: 'text', text: 'run', marks },
+    { type: 'text', text: 'book', marks },
+  ] }] };
+  const markdown = jiraTextToMarkdown(previous, adfPlainText);
+  assert.equal(markdown, 'Read **runbook**');
+  const edited = markdown.replace('Read', 'Review');
+  const updated = jiraCloudDescription(edited, previous);
+  assert.deepEqual(updated.content[0].content[1], { type: 'text', text: 'runbook', marks });
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+});
