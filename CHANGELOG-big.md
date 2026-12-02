@@ -284,6 +284,13 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/c6cd93f684fe14f98399324dfde119deac7b9ad2">Fix CSV and TSV files in multi-board exports</a>. Thanks to xet7.</summary>
+
+Exporting all or selected boards as comma-separated CSV, semicolon-separated CSV, or TSV writes a file for each exportable board and respects the selected columns.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c412d82185f6e81ffc285d83775575629f486a07">Allow file and pasted imports with empty API credentials</a>. Thanks to xet7.</summary>
 
 Importing a file or pasted export can open the member mapping step even when the import page also offers an API fetch form. Fetching from the API still requires its credentials.
