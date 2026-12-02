@@ -234,7 +234,7 @@ With Labels selected, Jira API export can use a priority label such as
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/3a325907a3ef069460a8583d3e29f07de1840179">Preserve inline code inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/6e1846a135664566dc3f162b33557a77e03439fb">Preserve inline code inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 Jira Data Center export and write-back preserve inline code inside
 a description's text color macro.
@@ -242,7 +242,7 @@ a description's text color macro.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/51882c280effe028ef40ba437eed3f4f064668a7">Preserve links inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/759b2babfb3c17d3bb909a226c166019350d4bba">Preserve links inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 Jira Data Center export and write-back can keep supported links inside
 a description's text color macro.
@@ -1061,7 +1061,7 @@ corresponding field only. Unmatched markers still use normal label export.
 </details>
 
 <details>
-<summary><a href="https://github.com/wekan/wekan/commit/16e95a3ef1a7a88d19215fc380ab8bacc82541f1">Keep description highlights in Jira Cloud API export</a>. Thanks to xet7.</summary>
+<summary><a href="https://github.com/wekan/wekan/commit/6c05df084e439b4bb0ff718671170cbc4977958b">Keep description highlights in Jira Cloud API export</a>. Thanks to xet7.</summary>
 
 Direct Jira Cloud export preserves supported hexadecimal background
 colors in descriptions as Atlassian Document Format marks.
