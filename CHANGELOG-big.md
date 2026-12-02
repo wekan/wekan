@@ -115,6 +115,24 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6c0d998e57dd751e2a8a6407682451e8eb72efb5">Undo REST board label deletion from History</a>. Thanks to rmb82 and xet7.</summary>
+
+Board administrators can undo, redo or restore a REST label deletion.
+Restoring also relinks cards still on the board. History rows show the
+recorded author and, when available, the REST API or Web / DDP source.
+[Issue #6973](https://github.com/wekan/wekan/issues/6973).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/be23dda0c90437dc308bdea333fc2a038db9089e">Call any WeKan HTTP API route from api.py</a>. Thanks to xet7.</summary>
+
+The Python CLI accepts an HTTP method and server path with custom
+headers, file uploads, binary downloads and optional revision lookup.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6969bc2d8f1f3fe1515134d3e63d185ef7ded509">Apply card REST edits under one current revision</a>. Thanks to rmb82 and xet7.</summary>
 
 Card reads return an ETag. Card updates and custom field value edits
