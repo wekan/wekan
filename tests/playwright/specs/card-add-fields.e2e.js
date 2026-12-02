@@ -608,12 +608,13 @@ test('Custom Fields: an item dragged above another changes sort, and the card fo
   await page.mouse.move(from.x + 20, from.y + from.height / 2 + 8, { steps: 3 });
   await page.mouse.move(from.x + 20, to.y + to.height * 0.3, { steps: 12 });
   await page.mouse.up();
-  await expect.poll(() => db.findOne('customFields', { _id: estimate }).sort).toBeLessThan(db.findOne('customFields', { _id: priority }).sort);
+  const fieldSorts = () => [priority, estimate].map(id => db.findOne('customFields', { _id: id }).sort);
+  await expect.poll(fieldSorts).toEqual([1, 0]);
   await expect.poll(() => itemNames(inline)).toEqual(['Estimate', 'Priority']);
   // The keyboard: Down on the focused name moves it back.
   await items.first().locator('.js-card-settings-custom-field-handle').focus();
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => db.findOne('customFields', { _id: priority }).sort).toBeLessThan(db.findOne('customFields', { _id: estimate }).sort);
+  await expect.poll(fieldSorts).toEqual([0, 1]);
   await closePopup(page);
   // The opened card draws them in that order.
   const details = await openCard(page, board);
