@@ -53,7 +53,7 @@ export const BOARD_COPIED = [
   'allowsAttachmentPreviewsOnCard', 'allowsAttachmentDetailsOnCard', 'allowsIssueTypeOnMinicard',
   'restrictCommentEditing', 'stickyListHeaders', 'listWidthResizeLocked', 'columnSets', 'sharedListHeaders',
   'swimlaneHeightResizeLocked', 'boardViewSettings', 'defaultPublicBoardView', 'defaultPrivateBoardView',
-  'boardViewOrder', 'sameWidthForAllLists', 'sameWidthForAllListsValue', 'allowsReceivedDateOnMinicard',
+  'boardViewOrder', 'autoWidth', 'defaultListWidth', 'sameWidthForAllLists', 'sameWidthForAllListsValue', 'allowsReceivedDateOnMinicard',
   'dateFormatOverride', 'dateFormat', 'showMinicardDateTime', 'showMinicardDateRelative', 'dueSoonHours', 'overdueAfterHours', 'allowsStartDate', 'allowsStartDateOnMinicard', 'allowsEndDate',
   'allowsEndDateOnMinicard', 'allowsDueDate', 'allowsDueDateOnMinicard', 'allowsDueComplete',
   'allowsDueCompleteOnMinicard', 'showActivities', 'notificationDelivery', 'assigneeEffortSettings'
