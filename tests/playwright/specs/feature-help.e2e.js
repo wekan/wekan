@@ -75,6 +75,9 @@ test('under Arabic the ? is mirrored to the other side of the Board View menu', 
   const sideOf = async () => {
     const btn = await viewHelp(page).boundingBox();
     const menu = await page.locator('.js-toggle-board-view').first().boundingBox();
+    const verticalOverlap = Math.min(btn.y + btn.height, menu.y + menu.height) -
+      Math.max(btn.y, menu.y);
+    expect(verticalOverlap).toBeGreaterThan(0);
     return btn.x > menu.x ? 'right' : 'left';
   };
   await boardIn(page, user, board, 'en');

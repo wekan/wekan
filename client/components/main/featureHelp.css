@@ -65,9 +65,12 @@
   margin-inline-start: 0;
 }
 
-/* The Board View menu in the header bar: beside the view's button. */
-.board-header-btn + .feature-help-btn {
-  margin-inline-start: 2px;
+/* Keep the help button with its menu when the header wraps. */
+.board-view-controls {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
 }
 
 /* A popup's title bar places its maximize and close buttons absolutely at its

@@ -347,22 +347,23 @@ template(name="boardViewMenu")
       cannot be read without hovering - so the button says which view is on.
       The bar wraps to a second row when it runs out of width, which is what
       makes a word beside the icon affordable. docs/Features/Header-Bar/Header.md
-    a.board-header-btn.js-toggle-board-view(title="{{boardViewName}}")
-      i.fa.fa-caret-down
-      if $eq boardView 'board-view-swimlanes'
-        i.fa.fa-th-large
-      if $eq boardView 'board-view-lists'
-        i.fa.fa-trello
-      if $eq boardView 'board-view-cal'
-        i.fa.fa-calendar
-      if $eq boardView 'board-view-calendar-mode'
-        i.fa.fa-calendar-check-o
-      if $eq boardView 'board-view-gantt'
-        i.fa.fa-bar-chart
-      if $eq boardView 'board-view-table'
-        i.fa.fa-table
-      if $eq boardView 'board-view-stats'
-        i.fa.fa-pie-chart
-      span.board-header-btn-label= boardViewName
-    //- The open view's ? (featureHelp.jade), after the menu that names it.
-    +featureHelp(id=boardViewHelp)
+    .board-view-controls
+      a.board-header-btn.js-toggle-board-view(title="{{boardViewName}}")
+        i.fa.fa-caret-down
+        if $eq boardView 'board-view-swimlanes'
+          i.fa.fa-th-large
+        if $eq boardView 'board-view-lists'
+          i.fa.fa-trello
+        if $eq boardView 'board-view-cal'
+          i.fa.fa-calendar
+        if $eq boardView 'board-view-calendar-mode'
+          i.fa.fa-calendar-check-o
+        if $eq boardView 'board-view-gantt'
+          i.fa.fa-bar-chart
+        if $eq boardView 'board-view-table'
+          i.fa.fa-table
+        if $eq boardView 'board-view-stats'
+          i.fa.fa-pie-chart
+        span.board-header-btn-label= boardViewName
+      //- The open view's ? (featureHelp.jade), after the menu that names it.
+      +featureHelp(id=boardViewHelp)
