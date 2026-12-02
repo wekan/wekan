@@ -525,7 +525,7 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
   const first = '00aa1234-1234-1234-1234-123456789ab3';
   const second = '00aa1234-1234-1234-1234-123456789ab4';
   const marker = value => `<unknown url="https://www.notion.so/${value}"/>`;
-  let secondSize = 1536 * 1024;
+  let secondSize = 2560 * 1024;
   const request = async (target, { method }) => {
     if (method === 'POST') return { results: [{ ...card, last_edited_time: '2026-12-01T10:00:00Z' }], has_more: false };
     if (!target.includes('/markdown?')) return source;
@@ -539,7 +539,7 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
   assert.ok(partial.bodyCheckpoint);
   assert.equal(partial.pages[0].bodyOmitted, 'limit');
   const complete = await fetchForSync(credentials, id, request, ['description'], partial.nextBodyAfter, partial.bodyCheckpoint);
-  assert.equal(complete.pages[0].body.length, 4608 * 1024 + 1);
+  assert.equal(complete.pages[0].body.length, 5632 * 1024 + 1);
   assert.equal(complete.pages[0].bodyOmitted, undefined);
   assert.equal(complete.bodyCheckpoint, undefined);
 
