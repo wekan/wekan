@@ -818,6 +818,9 @@ embedded records. Ambiguous matches leave existing assignments in place.
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
+The Sync preview distinguishes resolved sprint and release links, explicit
+clears and links that could not be matched.
+[Planning coverage](https://github.com/wekan/wekan/commit/07d8635bbba310732eb09a4d61272f1c76d73665).
 
 </details>
 
