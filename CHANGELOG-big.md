@@ -284,6 +284,20 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ef6a57e8b6bde6b8de0f87ed1813dc90b113cb9c">Preserve card modification dates in Trello exports</a>. Thanks to xet7.</summary>
+
+Trello JSON and ZIP exports include the card's last modification date when dates are selected.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5d778fd794eabc1bb256d05da2045db22daefd08">Group and document Notion API imports</a>. Thanks to xet7.</summary>
+
+The import catalog lists the Notion API alongside the Notion file import, with both methods described in the external tools guide.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/45e7e90643ab5317ea2d80e5c1ab7f77bc479518">Return Forbidden for denied exports</a>. Thanks to xet7.</summary>
 
 When a board member tries to export fields restricted to board administrators, WeKan returns HTTP 403 and keeps the restricted values out of the response.
