@@ -5,6 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The export menu sends selected WeKan cards to a chosen **Jira** project and issue type. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.38 2026-12-02 WeKan ® release
 
 **Jira**, **OpenProject**, **Redmine**, **Asana**, **ClickUp**

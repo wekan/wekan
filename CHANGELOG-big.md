@@ -97,6 +97,42 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards.
+
+This release adds the following new features:
+
+**Direct API exports**
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/80fdd546280af69c5eec32cd68a1137192f46bbf">Preserve parent relationships in direct OpenProject exports</a>. Thanks to xet7.</summary>
+
+Select Subtasks to keep parent relationships when both cards are exported.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4697cf7a5cde418ea0d73f4fd494e69b4bf91fda">Create dependencies in direct OpenProject exports</a>. Thanks to xet7.</summary>
+
+Select Dependencies to create supported blocking, duplicate and related links between exported cards.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6ca7f6768479668283681b83fba1e8408a7695f6">Create Jira issues from selected WeKan cards</a>. Thanks to xet7.</summary>
+
+The scoped export method sends titles and optional descriptions to Jira Cloud and Data Center. It reports confirmed creations if a batch stops.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e2c78f34d775213204f482f7d3f272428aa8548a">Choose a Jira project and issue type from the export menu</a>. Thanks to xet7.</summary>
+
+Search for Jira projects, select a project and one of its available issue types, and export the selected WeKan cards. The results list the Jira issues created.
+
+</details>
+
 # v13.38 2026-12-02 WeKan ® release
 
 **In short:** **Jira**, **OpenProject**, **Redmine**, **Asana**, **ClickUp**
@@ -844,9 +880,6 @@ The file picker also accepts [Asana and Zenkit JSON](https://github.com/wekan/we
 [Scoped OpenProject export method](https://github.com/wekan/wekan/commit/69e26769ab99c7765167ffa16369cd36ed906b08) creates work packages from selected WeKan cards and reports confirmed creations if a batch stops.
 [OpenProject API in the export menu](https://github.com/wekan/wekan/commit/faaacdc1538ef6f52b08988296e7c292a27a7ddc) lets you choose a project and see which work packages were created.
 [Direct OpenProject export](https://github.com/wekan/wekan/commit/bc56d73487f95b7a638c069e617b43b1e956af10) includes the start and due dates when Dates is selected.
-[Direct OpenProject export keeps parent relationships](https://github.com/wekan/wekan/commit/abdfe81baa1c79f3bf17b7e8e30741dddf825e6b) when Subtasks is selected and both cards are exported.
-[Direct OpenProject export creates blocking, duplicate and related links](https://github.com/wekan/wekan/commit/66c1633431fc331fad3e2997937b4d674c8571ee) between exported cards when Dependencies is selected.
-[Scoped Jira export method](https://github.com/wekan/wekan/commit/6ca7f6768479668283681b83fba1e8408a7695f6) creates issues in Jira Cloud and Data Center for selected WeKan cards.
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/869b89495c5bdd5a0f6c71046f36b988027f2ac4">Export a card, list, or swimlane as CSV or TSV</a>. Thanks to xet7.</summary>
