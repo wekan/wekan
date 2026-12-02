@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/63247d0f18dfa00786f7ee21a6925dc268895dc1">Sign outgoing webhooks and filter by changed card fields</a>. Thanks to rmb82 and xet7.</summary>
+
+An outgoing webhook can sign its request body and timestamp with a
+per-webhook HMAC-SHA256 key. It can also filter events by card dates,
+members, custom-field values or changes to the card's list.
+[Issue #6969](https://github.com/wekan/wekan/issues/6969).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/80ecb7bee4faa9e05e70d540d1bca2771a799807">Read card date and list history through REST</a>. Thanks to rmb82 and xet7.</summary>
 
 The card history endpoint returns previous and new values, the author and
