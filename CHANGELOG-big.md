@@ -114,6 +114,23 @@ This release updates the following dependencies:
 
 - [Update fast-xml-parser to 5.12.1](https://github.com/wekan/wekan/commit/b1f730c8814c40290cc421c81803a81f63525a38). Fixes CVE-2026-141469. Thanks to xet7.
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5aba3a283eff24817cb92338a7c6192b88e54839">Recognize verified standalone musl Node.js assets</a>. Thanks to xet7.</summary>
+
+Musl builds accept the checked standalone Node.js executable as well as a
+tarball. Docker CI checks for its actual amd64 musl bundle and checksum before
+starting Docker.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d7d31ee3846cc8f5a88a485136d42f589086b45a">Escape Jira image labels and markup at their rendering boundaries</a>. Thanks to xet7.</summary>
+
+Jira image labels are escaped consistently, and table delimiters and wiki
+write-back retain literal characters through the round trip.
+
+</details>
+
 This release adds the following new features:
 
 <details>
