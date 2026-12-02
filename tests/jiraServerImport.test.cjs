@@ -112,6 +112,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   ]);
   assertEquivalentDescription(codeFirst, jiraTextToMarkdown(codeList, adfPlainText));
   assert.deepEqual(jiraCloudDescription(codeFirst, codeList), codeList);
+  for (const markdown of ['- First\n-', '1.', '-\n  - Nested']) {
+    const adf = jiraCloudDescription(markdown, null);
+    const canonical = jiraTextToMarkdown(adf, adfPlainText);
+    assertEquivalentDescription(markdown, canonical);
+    assert.deepEqual(jiraCloudDescription(canonical, adf), adf);
+    assert.throws(() => jiraDataCenterDescription(markdown, null, jiraWikiToMarkdown), /does not support/);
+  }
   assert.throws(() => jiraDataCenterDescription(codeFirst, null, jiraWikiToMarkdown), /does not support/);
   const titledLink = '[Runbook](https://example.test/guide "Review &quot;today&quot; &amp; deploy")';
   const titledAdf = jiraCloudDescription(titledLink, null);

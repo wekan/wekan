@@ -204,6 +204,9 @@ function markdownToAdf(markdown, { wiki = false } = {}) {
         while (tokens[index]?.type === 'list_item_open') {
           index++;
           const children = readBlocks('list_item_close');
+          if (!wiki && (!children.length || ['bulletList', 'orderedList'].includes(children[0].type))) {
+            children.unshift({ type: 'paragraph' });
+          }
           if (!supportedListItem(children, wiki)) unsupported();
           items.push({ type: 'listItem', content: children });
         }

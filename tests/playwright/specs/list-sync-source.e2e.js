@@ -530,6 +530,11 @@ test.beforeAll(async () => {
         { type: 'text', text: 'const answer = 42;' },
       ] }, { type: 'bulletList', content: [{ type: 'listItem', content: [
         { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
+      ] }, { type: 'listItem', content: [
+        { type: 'paragraph' },
+        { type: 'bulletList', content: [{ type: 'listItem', content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Nested step' }] },
+        ] }] },
       ] }] }] };
       issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
     }
@@ -672,6 +677,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
     expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js\nconst answer = 42;\n```');
     expect(findCard('SAME-1').description).toContain('- ```js\n  const ready = true;\n  ```');
+    expect(findCard('SAME-1').description).toContain('\n- \n  - Nested step');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
     expect(findCard('SAME-2').cardDependencies || []).toEqual([]);
