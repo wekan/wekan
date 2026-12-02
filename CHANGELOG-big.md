@@ -123,6 +123,13 @@ Taiga API imports bring in visible comments with their authors and dates. Enable
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/83dbb65113cefc59a6b38386ae6587c09f0d3843">Copy Taiga card attachments through the API</a>. Thanks to xet7.</summary>
+
+Taiga API import copies attachments to the cards. Select Attachments in List Sync to copy new files from Taiga and keep the downloaded copies on the WeKan cards.
+
+</details>
+
 **List Sync**
 
 <details>
