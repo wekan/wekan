@@ -111,6 +111,10 @@ assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
 
 - [Update ExcelJS minimatch to 11.0.10, ws to 8.23.1 and terser to 5.51.4](https://github.com/wekan/wekan/commit/7b2989584a50b7cc0e6b36dbf9e22ca7a6dc9e4d). Thanks to xet7.
 
+**Board settings**
+
+- [Place the auto-archive days input below its label](https://github.com/wekan/wekan/commit/3fc5f251869c47cd66d62a23dd65d44f969ee569). Thanks to xet7.
+
 This release adds the following new features:
 
 **OpenProject List Sync**
