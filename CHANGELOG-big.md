@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/087a1e345d1d4c66e5c9331085969a35e3cf0f18">Import and synchronize Wrike projects through the API</a>. Thanks to xet7.</summary>
+
+WeKan imports Wrike folders and projects with their tasks, dates, completion
+and parent links. List Sync follows Wrike task IDs across later updates.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ad2e5b63929c12e93e6e0d3b5227b60cb9616b4d">Keep an eligible selected Jira subtask parent</a>. Thanks to xet7.</summary>
 
 Jira API export can use another selected parent when the primary parent
