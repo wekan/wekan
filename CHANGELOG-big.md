@@ -112,6 +112,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6fe7ac7dbc72bf2e79dba10bc0a4f0d7837e3eef">Send new WeKan comments to Planka from List Sync</a>. Thanks to xet7.</summary>
+
+With Comments and WeKan → Planka enabled, new top-level comments are sent
+to matching Planka cards. WeKan keeps the original comment and reports
+unconfirmed deliveries for review.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3efa96385b665b663d2988d8821f3d47f16db9a8">Mirror Planka comments into synchronized cards</a>. Thanks to xet7.</summary>
 
 With Comments selected, List Sync brings in Planka comments and follows edits
