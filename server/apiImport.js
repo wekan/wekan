@@ -34,7 +34,7 @@ import * as clickupapi from '/models/lib/apiImport/clickupapi';
 import * as asana from '/models/lib/apiImport/asana';
 import * as redmineapi from '/models/lib/apiImport/redmineapi';
 
-const { apiImportService, boardApiImportService, cleanApiImportCredentials } = require('/models/lib/apiImportServices');
+const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
 const CLIENTS = { planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, asana, clickupapi, linearapi, jira };
 const MAX_ID_LENGTH = 200;
@@ -229,6 +229,6 @@ DDPRateLimiter.addRule({ type: 'method', name: name => ['apiImportList', 'apiImp
 
 DDPRateLimiter.addRule({ type: 'method', name: 'apiImportProjects', userId: id => Boolean(id) }, 2, 60000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['apiExportOpenProject', 'apiExportJira'].includes(name), userId: id => Boolean(id) }, 2, 60000);
+DDPRateLimiter.addRule({ type: 'method', name: name => DIRECT_API_EXPORT_SERVICES.some(service => service.directExport.writeMethod === name), userId: id => Boolean(id) }, 2, 60000);
 
-DDPRateLimiter.addRule({ type: 'method', name: name => ['apiExportListOpenProject', 'apiExportListJira'].includes(name), userId: id => Boolean(id) }, 10, 60000);
+DDPRateLimiter.addRule({ type: 'method', name: name => DIRECT_API_EXPORT_SERVICES.some(service => service.directExport.listMethod === name), userId: id => Boolean(id) }, 10, 60000);

@@ -52,7 +52,13 @@ const API_IMPORT_SERVICES = [
   { key: 'todoistapi', name: 'Todoist', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'openproject', name: 'OpenProject', batch: true, fields: [
+  { key: 'openproject', name: 'OpenProject', batch: true,
+    directExport: {
+      listMethod: 'apiExportListOpenProject',
+      writeMethod: 'apiExportOpenProject',
+      fields: ['description', 'dates', 'subtasks', 'dependencies'],
+    },
+    fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
@@ -69,7 +75,14 @@ const API_IMPORT_SERVICES = [
   { key: 'linearapi', name: 'Linear', batch: true, fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
-  { key: 'jira', name: 'Jira', batch: true, fields: [
+  { key: 'jira', name: 'Jira', batch: true,
+    directExport: {
+      listMethod: 'apiExportListJira',
+      writeMethod: 'apiExportJira',
+      issueTypes: true,
+      fields: ['description', 'dates', 'labels', 'subtasks', 'dependencies'],
+    },
+    fields: [
     { name: 'url', label: 'api-import-url', required: true },
     { name: 'username', label: 'api-import-username' },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
@@ -89,6 +102,7 @@ const apiImportService = key => API_IMPORT_SERVICES.find(service => service.key 
 // Listing can also serve List Sync. Only services with a board import may
 // fetch a document for the Add Board import page.
 const BOARD_API_IMPORT_SERVICES = API_IMPORT_SERVICES.filter(service => !service.syncOnly);
+const DIRECT_API_EXPORT_SERVICES = BOARD_API_IMPORT_SERVICES.filter(service => service.directExport);
 const boardApiImportService = key => BOARD_API_IMPORT_SERVICES.find(service => service.key === key) || null;
 
 // The credentials a call may carry: the service's own fields, strings, each
@@ -119,4 +133,4 @@ function cleanApiImportCredentials(key, input) {
   return clean;
 }
 
-module.exports = { API_IMPORT_SERVICES, BOARD_API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };
+module.exports = { API_IMPORT_SERVICES, BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, boardApiImportService, cleanApiImportCredentials };

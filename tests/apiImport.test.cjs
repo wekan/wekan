@@ -11,7 +11,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { API_IMPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportCredentials } = require('../models/lib/apiImportServices.js');
+const { API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiImportService, cleanApiImportCredentials } = require('../models/lib/apiImportServices.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -24,6 +24,16 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
   // (tests/apiSyncSources.test.cjs), refused by apiImportFetch.
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => !s.syncOnly).map(s => s.key), KEYS);
   assert.deepEqual(API_IMPORT_SERVICES.filter(s => s.syncOnly).map(s => s.key), ['trellolist']);
+  assert.deepEqual(DIRECT_API_EXPORT_SERVICES.map(service => service.key), ['openproject', 'jira']);
+  const serverSource = read('server/apiImport.js');
+  const { BOARD_EXPORT_FIELD_KEYS } = await import('../models/lib/exportFields.js');
+  for (const service of DIRECT_API_EXPORT_SERVICES) {
+    assert.ok(service.fields.some(field => field.secret && field.required));
+    assert.ok(service.directExport.fields.every(field => BOARD_EXPORT_FIELD_KEYS.includes(field)));
+    for (const method of [service.directExport.listMethod, service.directExport.writeMethod]) {
+      assert.ok(serverSource.includes(`async ${method}(`), method + ' is registered on the server');
+    }
+  }
   assert.match(read('server/apiImport.js'), /if \(!boardApiImportService\(service\)\) throw new Meteor\.Error\('api-import-unknown-service'\);/);
   // The credentials a call may carry.
   assert.deepEqual(cleanApiImportCredentials('planka', { url: ' https://planka.example.org/ ', username: ' me ', password: ' p w ' }),

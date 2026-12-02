@@ -1,4 +1,4 @@
-import { BOARD_API_IMPORT_SERVICES } from '/models/lib/apiImportServices';
+import { BOARD_API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES } from '/models/lib/apiImportServices';
 import { documentForFile } from '/models/lib/importManyFiles';
 import { cleanPart } from '/models/lib/exportFilename';
 import { EXTERNAL_JSON_FILE_FORMATS, SCOPED_EXTERNAL_EXPORT_FORMATS, SCOPED_EXTERNAL_JSON_FORMATS, SCOPED_FILE_FORMATS, SINGLE_BOARD_STREAMING_FORMATS, externalExportScope, exportFileExtension, scopedImportFileFormat } from '/models/lib/exportFields';
@@ -462,10 +462,7 @@ Template.exportScopeBody.helpers({
   directApiExportServices() {
     if (Meteor.settings.public?.sandstorm || Template.currentData()?.checklistId) return [];
     const target = scopedImportTarget(Template.currentData() || {});
-    return [
-      { name: 'OpenProject', target },
-      { name: 'Jira', target, jira: true },
-    ];
+    return DIRECT_API_EXPORT_SERVICES.map(service => ({ ...service, target }));
   },
   scopedApiServices() {
     return Meteor.settings.public?.sandstorm ? [] : BOARD_API_IMPORT_SERVICES;
@@ -688,6 +685,13 @@ Template.directApiExport.onCreated(function () {
 });
 
 Template.directApiExport.helpers({
+  credentialFields() {
+    return Template.currentData().fields.map(field => ({
+      ...field,
+      type: field.secret ? 'password' : (field.name === 'url' ? 'url' : 'text'),
+      showEmail: field.name === 'username',
+    }));
+  },
   exportBusy() { return Template.instance().state.get('busy'); },
   exportProjects() { return Template.instance().state.get('projects'); },
   exportMessage() { return Template.instance().state.get('message'); },
@@ -711,13 +715,13 @@ Template.directApiExport.helpers({
       : [];
   },
   canSubmitExport() {
-    return !Template.currentData().jira || Template.instance().state.get('issueTypes')?.some(type => !type.subtask);
+    return !Template.currentData().directExport.issueTypes || Template.instance().state.get('issueTypes')?.some(type => !type.subtask);
   },
 });
 
-function directExportCredentials(form, jira) {
-  const { url, token, username } = form.elements;
-  return { url: url.value, token: token.value, ...(jira && username.value ? { username: username.value } : {}) };
+function directExportCredentials(form, fields) {
+  return Object.fromEntries(fields.map(({ name }) => [name, form.elements.namedItem(name).value])
+    .filter(([, value]) => value !== ''));
 }
 
 async function runDirectExportRequest(template, request, onFailure = 'error') {
@@ -740,17 +744,17 @@ Template.directApiExport.events({
     template.state.set({ projects: [], issueTypes: [] });
   },
   async 'change select[name=project]'(event, template) {
-    const { jira, target: { boardId, ...scope } } = Template.currentData();
-    if (!jira || template.state.get('busy')) return;
+    const { fields: credentialFields, directExport, target: { boardId, ...scope } } = Template.currentData();
+    if (!directExport.issueTypes || template.state.get('busy')) return;
     const project = event.currentTarget.value;
     template.state.set('issueTypes', []);
     if (!project) {
       template.state.set('message', '');
       return;
     }
-    const credentials = directExportCredentials(event.currentTarget.form, jira);
+    const credentials = directExportCredentials(event.currentTarget.form, credentialFields);
     await runDirectExportRequest(template, async () => {
-      const issueTypes = await Meteor.callAsync('apiExportListJira', boardId, scope, credentials, project);
+      const issueTypes = await Meteor.callAsync(directExport.listMethod, boardId, scope, credentials, project);
       return { issueTypes, message: issueTypes.length ? '' : 'no-results' };
     });
   },
@@ -759,13 +763,12 @@ Template.directApiExport.events({
     if (template.state.get('busy')) return;
     const form = event.currentTarget;
     const submitter = event.submitter || event.originalEvent?.submitter;
-    const { jira, target: { boardId, ...scope } } = Template.currentData();
-    const credentials = directExportCredentials(form, jira);
+    const { fields: credentialFields, directExport, target: { boardId, ...scope } } = Template.currentData();
+    const credentials = directExportCredentials(form, credentialFields);
     if (submitter?.value !== 'export') {
       template.state.set({ projects: [], issueTypes: [] });
       await runDirectExportRequest(template, async () => {
-        const method = jira ? 'apiExportListJira' : 'apiExportListOpenProject';
-        const projects = await Meteor.callAsync(method, boardId, scope, credentials);
+        const projects = await Meteor.callAsync(directExport.listMethod, boardId, scope, credentials);
         return { projects, message: projects.length ? '' : 'no-results' };
       });
       return;
@@ -774,15 +777,16 @@ Template.directApiExport.events({
     const projectId = form.elements.namedItem('project')?.value;
     const issueType = form.elements.namedItem('issueType')?.value;
     const subtaskType = form.elements.namedItem('subtaskType')?.value;
-    if (!projectId || (jira && !issueType)) return;
-    form.elements.namedItem('token').value = '';
+    if (!projectId || (directExport.issueTypes && !issueType)) return;
+    for (const { name, secret } of credentialFields) {
+      if (secret) form.elements.namedItem(name).value = '';
+    }
     template.state.set({ projects: [], issueTypes: [] });
-    const allowed = jira ? ['description', 'dates', 'labels', 'subtasks', 'dependencies'] : ['description', 'dates', 'subtasks', 'dependencies'];
-    const fields = ['title', ...selectedFields().filter(field => allowed.includes(field))];
-    const args = [boardId, scope, credentials, projectId, ...(jira ? [issueType] : []), fields];
-    if (jira && subtaskType) args.push(subtaskType);
+    const fields = ['title', ...selectedFields().filter(field => directExport.fields.includes(field))];
+    const args = [boardId, scope, credentials, projectId, ...(directExport.issueTypes ? [issueType] : []), fields];
+    if (directExport.issueTypes && subtaskType) args.push(subtaskType);
     await runDirectExportRequest(template, async () => {
-      const result = await Meteor.applyAsync(jira ? 'apiExportJira' : 'apiExportOpenProject', args, {
+      const result = await Meteor.applyAsync(directExport.writeMethod, args, {
         noRetry: true,
         returnServerResultPromise: true,
       });

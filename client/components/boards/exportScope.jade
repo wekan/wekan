@@ -134,22 +134,18 @@ template(name="directApiExport")
   details
     summary {{name}} API
     form.js-direct-api-export-form
-      label
-        | {{_ 'api-import-url'}}
-        input(type="url" name="url" required disabled=exportBusy)
-      if jira
+      each credentialFields
         label
-          | {{_ 'api-import-username'}} / {{_ 'email'}}
-          input(type="text" name="username" autocomplete="off" disabled=exportBusy)
-      label
-        | {{_ 'api-import-token'}}
-        input(type="password" name="token" autocomplete="off" required disabled=exportBusy)
+          | {{_ label}}
+          if showEmail
+            |  / {{_ 'email'}}
+          input(type=type name=name required=required autocomplete="off" disabled=exportBusy)
       button(type="submit" value="list" disabled=exportBusy) {{_ 'search'}}
       if exportProjects.length
         label
           | {{_ 'list-sync-project-key'}}
           select(name="project" disabled=exportBusy)
-            if jira
+            if directExport.issueTypes
               option(value="")
             each exportProjects
               option(value=id) {{name}}
