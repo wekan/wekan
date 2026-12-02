@@ -107,9 +107,10 @@ Completed import, export and sync changes are recorded in the
   lookup. Scoped API import and direct Jira and OpenProject export use the
   provider catalog. New API providers and additional Sync targets still
   need to use the shared definitions.
-  - **monday.com, Notion, Wrike** and the other file-only providers
+  - **monday.com, Wrike** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
+  - **Notion** still needs API import of page bodies and additional fields in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields. Planka still needs more writable
     fields.

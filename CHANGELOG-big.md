@@ -110,6 +110,13 @@ This release adds the following new features:
 **API imports**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7971846285c7fc68309efd90af7db041319f0df6">Import and sync Notion data sources</a>. Thanks to xet7.</summary>
+
+Look up a data source shared with your Notion connection. Import its rows as cards with status lists, descriptions, labels and dates. List Sync uses the Notion page ID to keep card titles and descriptions current.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/32d70ed167da45a9c45cbacab142ae05153b7314">Import a Taiga project directly from its API</a>. Thanks to xet7.</summary>
 
 Select a Taiga project to import its user stories, tasks, issues and epics. Tasks attached to imported stories keep their parent relationship.
