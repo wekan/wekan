@@ -36,12 +36,16 @@ export async function list(credentials, request) {
   throw new Error('monday.com board pagination did not finish');
 }
 
-export async function fetch(credentials, id, request, fields) {
+export function fetchForSync(credentials, id, request, fields) {
+  return fetch(credentials, id, request, fields, { forSync: true });
+}
+
+export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!isMondayId(id)) throw new Error('Choose a monday.com board');
   const columns = !fields?.length || fields.some(field =>
     ['description', 'startDate', 'dueDate', 'dueComplete'].includes(field));
   const values = columns ? 'column_values { id text ... on StatusValue { is_done } ... on DateValue { date } }' : '';
-  const subtasks = !fields?.length || fields.includes('subtasks');
+  const subtasks = forSync || !fields?.length || fields.includes('subtasks');
   const itemFields = `id name group { id } created_at ${values}
     ${subtasks ? 'subitems { id name created_at parent_item { id } }' : ''}`;
   const { boards } = await query(credentials, request, `query WeKanBoard($ids: [ID!]!, $limit: Int!) {

@@ -156,7 +156,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   let openProjectEntries;
   let jiraVoterSnapshots;
   let todoistOccurrenceTasks;
-  const omittedGoogleSubtasks = new Set();
+  const omittedSubtasks = new Set();
   const jiraLabelSnapshots = new Map();
   const msTodoLabelSnapshots = new Map();
   const plankaLabelSnapshots = new Map();
@@ -233,9 +233,18 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const included = new Set(parsed.tasks.map(task => task.externalId));
       for (const taskList of raw.lists) {
         for (const task of taskList.tasks) {
-          if (task.parent && !task.deleted && !included.has(task.id)) omittedGoogleSubtasks.add(task.id);
+          if (task.parent && !task.deleted && !included.has(task.id)) omittedSubtasks.add(task.id);
         }
       }
+    }
+    if (['mondayapi', 'wrikeapi'].includes(source.type) && !source.fields?.includes('subtasks')) {
+      // Read child IDs even when the field is disabled so absence is not reported as deletion.
+      const ids = new Set(parsed.tasks.map(task => task.externalId));
+      parsed.tasks = parsed.tasks.filter(task => {
+        if (!ids.has(task.parent_ref)) return true;
+        omittedSubtasks.add(task.externalId);
+        return false;
+      });
     }
     if (source.type === 'openproject' && source.fields?.includes('timeEntries')) {
       openProjectEntries = openProjectTimeEntriesByPackage(raw.timeEntries, parsed.tasks);
@@ -374,7 +383,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
       ...(conflictScope || {}) }).fetchAsync()
   ).filter(card => (!discussionMissing || card.syncExternalId !== discussionId) &&
-    !omittedGoogleSubtasks.has(card.syncExternalId)).map(c => ({
+    !omittedSubtasks.has(card.syncExternalId)).map(c => ({
     _id: c._id,
     syncExternalId: c.syncExternalId,
     syncSourceType: c.syncSourceType,

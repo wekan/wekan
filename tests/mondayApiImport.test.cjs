@@ -46,3 +46,13 @@ test('rejects GraphQL partial errors and repeated items before a snapshot can be
     ? { data: { boards: [{ ...board, items_page: { cursor: 'next', items: [item] } }] } }
     : { data: { next_items_page: { cursor: null, items: [item] } } }), /repeated monday.com item/);
 });
+
+test('keeps subitem IDs in Sync snapshots even when the subtask field is off', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/mondayapi.js');
+  const read = expected => async (url, opts) => {
+    assert.equal(opts.body.query.includes('subitems {'), expected);
+    return { data: { boards: [{ ...board, items_page: { cursor: null, items: [] } }] } };
+  };
+  await fetch(credential, '90', read(false), ['title']);
+  await fetchForSync(credential, '90', read(true), ['title']);
+});

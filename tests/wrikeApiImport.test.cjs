@@ -46,3 +46,16 @@ test('rejects duplicate Wrike records, a repeated cursor and a dot-segment proje
     }), error);
   }
 });
+
+test('requests child IDs in Wrike Sync snapshots even when the subtask field is off', async () => {
+  const { fetch, fetchForSync } = await import('../models/lib/apiImport/wrikeapi.js');
+  const read = expected => async target => {
+    const url = new URL(target);
+    if (url.pathname.endsWith('/Folder1')) return { kind: 'folders', data: [folder] };
+    assert.equal(url.searchParams.get('subTasks'), String(expected));
+    assert.equal(JSON.parse(url.searchParams.get('fields')).includes('superTaskIds'), expected);
+    return { kind: 'tasks', data: [] };
+  };
+  await fetch(credentials, folder.id, read(false), ['title']);
+  await fetchForSync(credentials, folder.id, read(true), ['title']);
+});

@@ -39,7 +39,11 @@ export async function list(credentials, request) {
     .map(row => ({ id: row.id, name: row.title }));
 }
 
-export async function fetch(credentials, id, request, fields) {
+export function fetchForSync(credentials, id, request, fields) {
+  return fetch(credentials, id, request, fields, { forSync: true });
+}
+
+export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!isWrikeId(id)) throw new Error('Choose a Wrike folder or project');
   const path = `folders/${encodeURIComponent(id)}`;
   const answer = await get(credentials, request, path);
@@ -48,7 +52,7 @@ export async function fetch(credentials, id, request, fields) {
       typeof folder.title !== 'string' || !folder.title.trim() || folder.scope === 'Rb') {
     throw new Error('Wrike did not return the selected folder or project');
   }
-  const subtasks = !fields?.length || fields.includes('subtasks');
+  const subtasks = forSync || !fields?.length || fields.includes('subtasks');
   const optional = [
     ...(!fields?.length || fields.includes('description') ? ['description'] : []),
     ...(subtasks ? ['superTaskIds'] : []),

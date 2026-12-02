@@ -856,8 +856,10 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
       response.writeHead(404).end();
       return;
     }
+    const tasks = url.searchParams.get('subTasks') === 'true'
+      ? records : records.filter(row => !row.superTaskIds?.length);
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(
-      catalog ? { kind: 'folders', data: [folder] } : { kind: 'tasks', data: records }));
+      catalog ? { kind: 'folders', data: [folder] } : { kind: 'tasks', data: tasks }));
   });
   const url = await listenReachable(fixture);
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
@@ -878,13 +880,17 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
     await expect(page.locator('[data-field="dueComplete"] .materialCheckBox')).toHaveClass(/is-checked/);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     const card = db.findOne('cards', { listId, syncExternalId: 'Task1' });
-    expect(db.findOne('cards', { listId, syncExternalId: 'Task2' }).parentId).toBe(card._id);
-    records = [{ ...records[0], title: 'Release ready', status: 'Completed', dates: { type: 'Backlog' } }, records[1]];
+    const child = db.findOne('cards', { listId, syncExternalId: 'Task2' });
+    expect(child.parentId).toBe(card._id);
+    await call(page, 'setListSyncSource', listId, { type: 'wrikeapi', url, projectKey: 'Folder1',
+      token: 'wrike-test', fields: ['title', 'startDate', 'dueDate', 'dueComplete'] });
+    records = [{ ...records[0], title: 'Release ready', status: 'Completed', dates: { type: 'Backlog' } }, { ...records[1], title: 'Updated child' }];
     await call(page, 'syncListNow', listId);
     const updated = db.findOne('cards', { _id: card._id });
     expect(updated).toMatchObject({ title: 'Release ready', dueComplete: true });
     expect(updated.dueAt ?? null).toBeNull();
     expect(updated.startAt ?? null).toBeNull();
+    expect(db.findOne('cards', { _id: child._id })).toMatchObject({ archived: false, parentId: card._id, title: 'Publish' });
     await expect(page.getByText('Release ready', { exact: true })).toBeVisible();
   } finally {
     db.deleteMany('listSyncCredentials', { listId });
