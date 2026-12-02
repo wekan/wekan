@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/26ed90419fa775d5fda48dd97263b014fe46610d">Assemble longer Notion pages across Sync runs</a>. Thanks to xet7.</summary>
+
+Notion List Sync can assemble a page up to 5 MiB from fragments fetched
+over multiple runs. A larger page cannot replace the existing card
+description with incomplete text.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6024c3529f303e25aa3ebc0d42b27963360b7f20">Keep queued Notion page checkpoints</a>. Thanks to xet7.</summary>
 
 Notion List Sync retains a valid page checkpoint when an earlier page uses
