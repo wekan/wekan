@@ -42,7 +42,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: ' the runbook', marks: [link] },
       ] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
-    ] }] }],
+    ] }] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
+    ] }],
   } } }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
   expect(boardId).toBeTruthy();
@@ -70,6 +72,13 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');
     await expect(runbook.locator('strong')).toHaveText('Open');
+    const details = cp.root.locator('details').filter({ hasText: 'Deployment notes' });
+    await expect(details.locator('strong')).toBeHidden();
+    await details.locator('summary').click();
+    await expect(details.locator('strong')).toHaveText('Verify the rollout');
+    await expect(details.locator('strong')).toBeVisible();
+    await details.locator('summary').press('Enter');
+    await expect(details.locator('strong')).toBeHidden();
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

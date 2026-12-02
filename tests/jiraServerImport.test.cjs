@@ -723,3 +723,27 @@ require('node:test').test('Jira Cloud emoji preserve Unicode and custom IDs on w
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
   assert.throws(() => jiraCloudDescription(markdown.replace('shortName', 'unknown'), doc), /formatting/);
 });
+
+require('node:test').test('Jira Cloud expandable sections keep their title and editable blocks', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const doc = { type: 'doc', version: 1, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] },
+    { type: 'expand', attrs: { title: 'Notes <&> \\*' }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Verify it', marks: [{ type: 'strong' }] }] },
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Next' }] },
+    ] },
+    { type: 'expand', attrs: {}, content: [{ type: 'paragraph' }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /<summary>Notes &lt;&amp;&gt;/);
+  assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  const edited = markdown.replace('Verify it', 'Checked');
+  const updated = jiraCloudDescription(edited, doc);
+  assert.equal(updated.content[1].content[0].content[0].text, 'Checked');
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
+});

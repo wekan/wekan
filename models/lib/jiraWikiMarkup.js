@@ -367,6 +367,10 @@ function escapeAdfSpanText(text) {
   return text.replace(/[&<>@\\`*_[\]~|]/g, character => html[character] || '\\' + character);
 }
 
+export function jiraAdfExpandTitle(attrs) {
+  return typeof attrs?.title === 'string' && !/[\x00-\x1f\x7f]/.test(attrs.title) ? attrs.title : undefined;
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
@@ -423,6 +427,13 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     return { type: 'text', text: `\n${list}\n\n` };
   }
   const content = adfMarkdownContent(node.content, readText);
+  if (node.type === 'expand') {
+    const title = jiraAdfExpandTitle(node.attrs);
+    const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+    const summary = title === undefined ? '' : `<summary>${title.replace(/[&<>]/g, character => html[character])}</summary>`;
+    const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
+    return { type: 'text', text: `\n<details data-jira-expand="true">${summary}\n\n${body}\n\n</details>\n\n` };
+  }
   if (node.type === 'blockquote') {
     const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');
     const quote = body.split('\n').map(line => line ? '> ' + line : '>').join('\n');

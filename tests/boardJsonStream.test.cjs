@@ -180,6 +180,16 @@ function response() {
     assert.deepEqual(jiraCloudDescription(exportedEmoji.description, null).content[0].content[0], {
       type: 'emoji', attrs: { shortName: ':wave:', text: '👋' },
     });
+    const expand = '<details data-jira-expand="true" ontoggle="alert(1)"><summary>Notes &amp; checks</summary>\n\n**Ready**\n\n</details>';
+    const [exportedExpand] = secureTransfer([{ description: expand }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.doesNotMatch(exportedExpand.description, /ontoggle/);
+    assert.deepEqual(jiraCloudDescription(exportedExpand.description, null).content[0], {
+      type: 'expand', attrs: { title: 'Notes & checks' }, content: [{
+        type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
+      }],
+    });
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

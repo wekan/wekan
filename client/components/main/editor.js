@@ -319,6 +319,10 @@ Template.viewer.onRendered(function () {
 });
 
 Template.viewer.events({
+  'click details > summary'(event) {
+    // Let the browser toggle the section without opening a surrounding editor.
+    event.stopPropagation();
+  },
   // Viewer sometimes have click-able wrapper around them (for instance to edit
   // the corresponding text). Clicking a link shouldn't fire these actions, stop
   // we stop these event at the viewer component level.

@@ -1,11 +1,12 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
+const expandBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
 const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
@@ -34,7 +35,18 @@ function supportedLinkTitle(title) {
 function assertEditableAdf(value, inlineCards) {
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
-  for (const block of value.content) assertEditableBlock(block, inlineCards);
+  for (const block of value.content) {
+    if (block?.type !== 'expand') {
+      assertEditableBlock(block, inlineCards);
+      continue;
+    }
+    const attrs = block.attrs;
+    if (!attrs || block.marks?.length || Object.keys(attrs).some(key => key !== 'title') ||
+        (Object.hasOwn(attrs, 'title') && jiraAdfExpandTitle(attrs) === undefined) ||
+        !Array.isArray(block.content) || !block.content.length ||
+        block.content.some(child => !expandBlocks.includes(child?.type))) unsupported();
+    for (const child of block.content) assertEditableBlock(child, inlineCards);
+  }
 }
 
 function assertEditableTable(table, inlineCards) {
@@ -275,11 +287,24 @@ function markdownToAdf(markdown, { wiki = false, inlineCards } = {}) {
     return table;
   }
 
-  function readBlocks(endType) {
+  function readBlocks(endType, inExpand = false) {
     const content = [];
     while (index < tokens.length && tokens[index].type !== endType) {
       const token = tokens[index++];
-      if (token.type === 'paragraph_open' || token.type === 'heading_open') {
+      const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
+        /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
+      if (expand) {
+        const attrs = {};
+        if (expand[1] !== undefined) {
+          attrs.title = expand[1].replace(/&(?:amp|lt|gt);/g, entity => parser.utils.unescapeAll(entity));
+          if (jiraAdfExpandTitle(attrs) === undefined) unsupported();
+        }
+        const body = readBlocks(undefined, true);
+        if (body.some(child => !expandBlocks.includes(child.type))) unsupported();
+        content.push({ type: 'expand', attrs, content: body.length ? body : [{ type: 'paragraph' }] });
+      } else if (inExpand && token.type === 'html_block' && token.content.trim() === '</details>') {
+        return content;
+      } else if (token.type === 'paragraph_open' || token.type === 'heading_open') {
         const type = token.type === 'heading_open' ? 'heading' : 'paragraph';
         const inline = tokens[index++];
         if (inline?.type !== 'inline' || tokens[index++]?.type !== type + '_close') unsupported();
@@ -327,6 +352,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards } = {}) {
           ...(ordered ? { attrs: { order } } : {}), content: items });
       } else unsupported();
     }
+    if (inExpand) unsupported();
     if (endType && tokens[index++]?.type !== endType) unsupported();
     return content;
   }
