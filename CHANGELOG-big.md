@@ -808,6 +808,14 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ba4d2210dd3a299f489746b3191349d80486e240">Resolve OpenProject planning links that contain only a title</a>. Thanks to xet7.</summary>
+
+When an embedded version or sprint has a unique matching title, assign the
+card to that record and keep its planning metadata.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/809294f7c36e55eb0ac3caa21232b8144b3b6ded">Preserve single OpenProject categories through JSON</a>. Thanks to xet7.</summary>
 
 Import a single category using the same card label as List Sync.
