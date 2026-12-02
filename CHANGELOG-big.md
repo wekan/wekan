@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f74c35e8463d867b81bdb6ddee0cc9be180705a1">Set Jira issue components during API export</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira API export maps explicit `component:` labels
+to uniquely matching components allowed for the selected issue type.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/41dee6e696527bc1f80449095b5545565d2c56c8">Set Jira fix and affected versions during API export</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira API export maps `version:` and `affects:` labels
