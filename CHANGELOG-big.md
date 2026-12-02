@@ -898,6 +898,18 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/304d49c6545a189361231b46f767e16238ce2d1a">Keep full attachment names and identify email and CAD extensions</a>. Thanks to SylcoDev and xet7.</summary>
+
+WeKan recognizes Thunderbird email, STEP and DXF from file contents.
+Attachment names keep their full sanitized length, and simply opening
+an existing attachment no longer rewrites its name. Attachments with
+the same display name keep distinct storage paths and download separately.
+
+[Issue #6984](https://github.com/wekan/wekan/issues/6984).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/71636df9cd2b650acfe9c6ead408cbd4a8b254cc">Preserve Jira Cloud paragraph line breaks</a>. Thanks to xet7.</summary>
 
 Jira Cloud paragraph text keeps explicit line breaks when imported
@@ -906,6 +918,8 @@ into WeKan and written back to Jira.
 <a href="https://github.com/wekan/wekan/commit/0e2c4d491e864498ab091578af65c43bff1986c3">Consecutive line breaks</a> also stay in the same paragraph.
 
 <a href="https://github.com/wekan/wekan/commit/5bb27abe7e9cb84aa07b7caa7f8e8e75d95b767c">Table cells</a> also keep their line breaks.
+
+<a href="https://github.com/wekan/wekan/commit/9c9ccca61b7df9e49151ef808515a009b97a13ac">Headings</a> also retain explicit line breaks.
 
 </details>
 
