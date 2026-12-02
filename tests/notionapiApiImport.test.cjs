@@ -764,3 +764,29 @@ test('Notion one-time import can fetch an intact page above the batch budget', a
   assert.equal(page.body.length, bytes);
   assert.equal(page.bodyOmitted, undefined);
 });
+
+test('Notion import recovery requires the matching context and token', async () => {
+  const { restoreNotionImportProgress, saveNotionImportProgress } = await import('../client/lib/notionImportRecovery.js');
+  const storage = new Map();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key),
+  } });
+  try {
+    const progress = { cursor: card.id, document: { pages: [{ body: 'Private Markdown' }] } };
+    await saveNotionImportProgress('user/source', 'source-token', progress);
+    const [stored] = storage.values();
+    assert.ok(stored);
+    assert.doesNotMatch(stored, /Private Markdown|source-token/);
+    assert.equal(await restoreNotionImportProgress('user/source', 'wrong-token'), null);
+    assert.equal(await restoreNotionImportProgress('other/source', 'source-token'), null);
+    assert.deepEqual(await restoreNotionImportProgress('user/source', 'source-token'), progress);
+    await saveNotionImportProgress('user/source', 'source-token', null);
+    assert.equal(storage.size, 0);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous);
+    else delete globalThis.sessionStorage;
+  }
+});

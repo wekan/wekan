@@ -1,3 +1,4 @@
+import { restoreNotionImportProgress, saveNotionImportProgress } from '/client/lib/notionImportRecovery';
 import { mergeNotionImportBatch, nextNotionImportCursor } from '/models/lib/notionImportBatches';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { trelloGetMembersToMap } from './trelloMembersMapper';
@@ -1627,10 +1628,12 @@ Template.apiImportFetch.events({
       Meteor.call('apiImportFetch', service, credentials, id, fields, applyFetchedDocument);
       return;
     }
-    const key = JSON.stringify([id, fields]);
-    let progress = tpl.notionImportProgress?.key === key
-      ? tpl.notionImportProgress : { key, cursor: '', document: null };
+    const key = JSON.stringify([Meteor.userId(), id, fields]);
     try {
+      let progress = tpl.notionImportProgress?.key === key
+        ? tpl.notionImportProgress : await restoreNotionImportProgress(key, credentials.token);
+      if (tpl.view.isDestroyed) return;
+      progress ||= { key, cursor: '', document: null };
       for (let batch = 0; batch < 8; batch += 1) {
         const response = await Meteor.applyAsync('apiImportFetch',
           [service, credentials, id, fields, progress.cursor], { noRetry: true });
@@ -1639,10 +1642,14 @@ Template.apiImportFetch.events({
         const cursor = nextNotionImportCursor(progress.document, response, progress.cursor);
         if (cursor === null) {
           tpl.notionImportProgress = null;
+          await saveNotionImportProgress(key, credentials.token, null);
+          if (tpl.view.isDestroyed) return;
           applyFetchedDocument(null, document);
           return;
         }
         tpl.notionImportProgress = { key, document, cursor };
+        await saveNotionImportProgress(key, credentials.token, tpl.notionImportProgress);
+        if (tpl.view.isDestroyed) return;
         if (cursor === progress.cursor) break;
         progress = tpl.notionImportProgress;
       }

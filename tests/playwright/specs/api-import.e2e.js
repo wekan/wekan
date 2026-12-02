@@ -968,6 +968,50 @@ test('Notion API fetch combines page bodies across import batches', async ({ log
   await expect(token).toHaveValue('');
 });
 
+test('Notion API fetch restores encrypted progress after reload', async ({ loggedInPage: page }) => {
+  await navigateInApp(page, '/import/notionapi');
+  const fetch = async resume => {
+    await page.evaluate(resume => {
+      const first = '00aa1234-1234-1234-1234-123456789ab2';
+      const second = '00aa1234-1234-1234-1234-123456789ab3';
+      const lastEdited = '2026-12-01T10:00:00Z';
+      const call = Meteor.call;
+      const apply = Meteor.applyAsync;
+      Meteor.call = function (method, ...args) {
+        if (method === 'apiImportList') return args.at(-1)(null, [{ id: 'my-source', name: 'Notion project' }]);
+        return call.call(this, method, ...args);
+      };
+      Meteor.applyAsync = function (method, args, ...rest) {
+        if (method !== 'apiImportFetch') return apply.call(this, method, args, ...rest);
+        const cursor = args[4];
+        if (resume && cursor !== first) throw new Error('Stored cursor was not restored');
+        return Promise.resolve({
+          source: { name: 'Notion project' },
+          pages: [
+            { id: first, title: 'First', lastEdited, ...(cursor ? { bodyOmitted: 'limit' } : { body: 'Private first body' }) },
+            { id: second, title: 'Second', lastEdited, ...(resume ? { body: 'Second body' } : { bodyOmitted: 'limit' }) },
+          ],
+          nextImportBodyAfter: resume ? null : first,
+        });
+      };
+    }, resume);
+    await page.locator('#api-import-token').fill('fixture-secret');
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption({ label: 'Notion project' });
+    await page.locator('.js-api-import-fetch').click();
+  };
+  await fetch(false);
+  await expect(page.locator('#import-textarea')).toHaveValue(/Private first body/);
+  const stored = await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'));
+  expect(stored).toContain('contents');
+  expect(stored).not.toMatch(/Private first body|fixture-secret/);
+  await page.reload();
+  await expect(page.locator('#api-import-token')).toBeVisible();
+  await fetch(true);
+  await expect(page.locator('#import-textarea')).toHaveValue(/Private first body.*Second body/s);
+  expect(await page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'))).toBeNull();
+});
+
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
   try {
