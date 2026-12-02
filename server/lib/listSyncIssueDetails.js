@@ -71,12 +71,13 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ boardId: list.boardId, cardId: { $in: cardIds },
     $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }, { jiraCommentDeliveryId: { $exists: true } },
-      { openProjectSentCommentId: { $exists: true } }] },
+      { openProjectSentCommentId: { $exists: true } }, { plankaSentCommentId: { $exists: true } }] },
     { fields: { _id: 1, cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, jiraCommentDeliveryId: 1,
-      openProjectSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync() : [];
-  const pendingCards = commentsOnly && source.type === 'todoistapi' ? new Set((await CardComments.find({
+      openProjectSentCommentId: 1, plankaSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync() : [];
+  const pendingField = { todoistapi: 'todoistSendStartedAt', planka: 'plankaCommentSendStartedAt' }[source.type];
+  const pendingCards = commentsOnly && pendingField ? new Set((await CardComments.find({
     boardId: list.boardId, cardId: { $in: cardIds }, syncCommentId: { $exists: false },
-    todoistSendStartedAt: { $exists: true },
+    [pendingField]: { $exists: true },
   }, { fields: { cardId: 1 } }).fetchAsync()).map(comment => comment.cardId)) : new Set();
   const files = !fullDetails && !taigaAttachments ? [] : await Attachments.collection.find({ 'meta.cardId': { $in: cardIds }, 'meta.syncUrl': { $exists: true },
     ...(taigaAttachments ? { 'meta.boardId': list.boardId, deletedAt: null } : {}),

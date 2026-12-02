@@ -32,7 +32,7 @@ const SYNC_PROVIDERS = {
   redmineapi: { url: null, sign: 'urltoken' },
   notionapi: { url: 'https://api.notion.com', sign: 'token' },
   taiga: { url: null, sign: 'urltoken' },
-  planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete', 'spent-time-hours', 'labels'] },
+  planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete', 'spent-time-hours', 'labels', 'comments'] },
   // The API key in the username field, the token as the credential.
   trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken', writeBack: ['title', 'description'] },
 };

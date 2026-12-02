@@ -331,6 +331,29 @@ async function main() {
     assert.equal(Object.hasOwn(incomplete.comments, 'c1'), false);
   });
 
+  await test('Planka sends comments only after checking the current remote card and local edit', async () => {
+    const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
+    const card = { id: '90', boardId: '77', listId: 'list' };
+    const seen = [];
+    const request = async (url, opts) => {
+      const path = new URL(url).pathname.replace('/planka', '');
+      seen.push([path, opts.method]);
+      if (path === '/api/access-tokens') return { item: 'token' };
+      if (path === '/api/access-tokens/me') return {};
+      if (path === '/api/boards/77') return { item: { id: '77' }, included: { cards: [card] } };
+      if (path === '/api/cards/90') return { item: card };
+      assert.equal(path, '/api/cards/90/comments');
+      assert.deepEqual(opts.body, { text: 'Ready' });
+      return { item: { id: '121' } };
+    };
+    await writeCardChanges(credentials, '77', request, () => [], async (targets, send) => {
+      assert.ok(targets.has('90'));
+      assert.equal(await send('90', { text: 'Stale' }, async () => false), null);
+      assert.equal(await send('90', { text: 'Ready' }, async () => true), 'planka:121');
+    });
+    assert.equal(seen.filter(([path]) => path.endsWith('/comments')).length, 1);
+  });
+
   console.log(`\nplankaApiImport: ${passed} checks passed`);
 }
 

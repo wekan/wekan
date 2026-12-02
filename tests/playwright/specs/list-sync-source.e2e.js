@@ -28,6 +28,8 @@ let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseO
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
 let plankaComments;
+let plankaCommentWrites;
+let failPlankaComment;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -91,6 +93,20 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included },
       }));
+      return;
+    }
+    if (url.pathname === '/planka/api/cards/90/comments' && req.method === 'POST' && plankaCommentWrites) {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { text } = JSON.parse(raw);
+        plankaCommentWrites.push(text);
+        const item = { id: String(200 + plankaCommentWrites.length), text, createdAt: new Date().toISOString() };
+        plankaComments.items.push(item);
+        plankaCard.commentsTotal = plankaComments.items.length;
+        if (failPlankaComment) res.writeHead(500).end();
+        else res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      });
       return;
     }
     if (url.pathname === '/planka/api/cards/90/comments' && plankaComments) {
@@ -833,6 +849,50 @@ test('Planka List Sync mirrors complete comment sets and preserves comments afte
     expect(comments()).toHaveLength(0);
   } finally {
     plankaComments = null;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Planka List Sync sends a new comment once and stops retrying after uncertain delivery', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  plankaComments = { items: [] };
+  plankaCommentWrites = [];
+  failPlankaComment = false;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'user', token: 'fixture-password', fields: ['title', 'comments'], writeBack: true });
+    await openSync(page, listId);
+    await expect(page.locator('[data-operation="writeBack"]')).toContainText('Comments');
+    await call(page, 'syncListNow', listId);
+    const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    const add = text => {
+      const _id = db.uid('comment');
+      db.insertOne('card_comments', { _id, boardId: board.boardId, cardId: card._id,
+        userId: user.id, text, createdAt: new Date() });
+      return _id;
+    };
+    const first = add('Checked the pump');
+    await call(page, 'syncListNow', listId);
+    await call(page, 'syncListNow', listId);
+    expect(plankaCommentWrites).toEqual(['Checked the pump']);
+    expect(db.find('card_comments', { cardId: card._id })).toMatchObject([
+      { _id: first, text: 'Checked the pump', plankaSentCommentId: 'planka:201' },
+    ]);
+    const second = add('Delivery unconfirmed');
+    failPlankaComment = true;
+    await call(page, 'syncListNow', listId);
+    failPlankaComment = false;
+    await call(page, 'syncListNow', listId);
+    expect(plankaCommentWrites).toEqual(['Checked the pump', 'Delivery unconfirmed']);
+    expect(db.findOne('card_comments', { _id: second }).plankaCommentSendStartedAt).toBeTruthy();
+    expect(db.find('card_comments', { cardId: card._id })).toHaveLength(2);
+  } finally {
+    failPlankaComment = false;
+    plankaComments = plankaCommentWrites = null;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

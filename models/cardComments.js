@@ -164,6 +164,8 @@ CardComments.attachSchema(
     'jiraCommentSentBaseline.text': { type: String },
     openProjectCommentSendStartedAt: { type: Date, optional: true },
     openProjectSentCommentId: { type: String, optional: true },
+    plankaCommentSendStartedAt: { type: Date, optional: true },
+    plankaSentCommentId: { type: String, optional: true },
     syncCommentId: {
       /**
        * List sync: the tracker's own id of the comment this one mirrors

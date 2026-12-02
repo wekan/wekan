@@ -889,16 +889,20 @@ async function writeJiraCommentEdits({ scope, cards, targets, assertCurrent, pre
 }
 
 async function writeNewSyncComments({ source, assertCurrent, scope, cards, targets, prepareBody, send, trackDelivery, trackJiraEdit, serviceRequest }) {
-  const jira = source.type === 'jira';
-  const provider = jira ? 'Jira' : 'OpenProject';
-  const pendingField = jira ? 'jiraCommentSendStartedAt' : 'openProjectCommentSendStartedAt';
-  const sentField = jira ? 'jiraSentCommentId' : 'openProjectSentCommentId';
+  const providers = {
+    jira: ['Jira', 'jiraCommentSendStartedAt', 'jiraSentCommentId'],
+    openproject: ['OpenProject', 'openProjectCommentSendStartedAt', 'openProjectSentCommentId'],
+    planka: ['Planka', 'plankaCommentSendStartedAt', 'plankaSentCommentId'],
+  };
+  const [provider, pendingField, sentField] = providers[source.type];
+  const otherPending = Object.values(providers).filter(([, field]) => field !== pendingField)
+    .map(([, field]) => [field, { $exists: false }]);
+  const sentFields = Object.values(providers).map(([, , field]) => [field, { $exists: false }]);
   const activeCards = new Map(cards.filter(card => !card.archived && targets.has(card.syncExternalId))
     .map(card => [card._id, card]));
   if (!activeCards.size) return;
   const unsent = { boardId: scope.boardId, cardId: { $in: [...activeCards.keys()] },
-    syncCommentId: { $exists: false }, jiraSentCommentId: { $exists: false }, openProjectSentCommentId: { $exists: false },
-    [jira ? 'openProjectCommentSendStartedAt' : 'jiraCommentSendStartedAt']: { $exists: false },
+    syncCommentId: { $exists: false }, ...Object.fromEntries([...sentFields, ...otherPending]),
     todoistSendStartedAt: { $exists: false },
     parentId: null, createdAt: { $gte: new Date(source.writeBackSince) } };
   const comments = await CardComments.find({ ...unsent, [pendingField]: { $exists: false } },
@@ -940,10 +944,12 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete', 'spentTime'].includes(field));
   const since = source.plankaLabelWriteBackSince;
   const sendLabels = plankaLabelSnapshots && since instanceof Date && source.fields?.includes('labels');
-  if (!fields.length && !sendLabels) return;
+  const sendComments = source.fields?.includes('comments');
+  if (!fields.length && !sendLabels && !sendComments) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   await assertCurrent();
+  let eligibleCards;
   await writeCardChanges(sign, source.projectKey, request, async planka => {
     let tasks = parsePlankaApi({ planka }).tasks.filter(task => task.externalId && !task.archived);
     if (fields.includes('dueDate')) tasks = addPlankaSyncDueDates(planka, tasks);
@@ -955,6 +961,7 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
     const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } }, {
       transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, dueComplete: 1, spentTime: 1, syncLastSource: 1, ...(labelState ? { labelIds: 1, plankaLabelBaseline: 1 } : {}) },
     }).fetchAsync();
+    eligibleCards = cards;
     const datedCards = cards.map(card => ({ ...card, dueDate: card.dueAt?.toISOString() || '' }));
     const textChanges = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields })
       .map(({ card, body }) => [card._id, body]));
@@ -993,7 +1000,10 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
         },
       }];
     });
-  });
+  }, sendComments ? (targets, send) => writeNewSyncComments({
+    source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
+    prepareBody: text => ({ text }), send,
+  }) : undefined);
 }
 
 export default writeBackToGitlab;

@@ -235,6 +235,10 @@ sync after enabling this option records the starting assignments.
 Select **Comments** to mirror Planka comments into the matching WeKan cards.
 Sync updates edits and removes deleted mirrored comments after receiving a
 complete comment list. Local WeKan comments stay on the card.
+On Planka versions with the card Comments API, enable **WeKan → Planka** to
+send new top-level WeKan comments. Confirmed deliveries are kept on their
+original WeKan comment. If delivery cannot be confirmed, check Planka before
+sending the comment again.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

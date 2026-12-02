@@ -124,7 +124,7 @@ const MIRRORED_COMMENT_IDS = {
 
 function planIssueComments(task, comments = [], sourceType) {
   const byId = new Map(comments.filter(c => c && c.syncCommentId).map(c => [String(c.syncCommentId), c]));
-  const sentField = { jira: 'jiraSentCommentId', openproject: 'openProjectSentCommentId' }[sourceType];
+  const sentField = { jira: 'jiraSentCommentId', openproject: 'openProjectSentCommentId', planka: 'plankaSentCommentId' }[sourceType];
   const sent = new Set(sentField ? comments.map(comment => comment?.[sentField]).filter(Boolean) : []);
   const confirmedDeliveries = sourceType === 'jira' ? confirmedJiraDeliveries(task.comments, comments) : [];
   confirmedDeliveries.forEach(({ remoteId }) => sent.add(remoteId));

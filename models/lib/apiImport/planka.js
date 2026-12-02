@@ -140,7 +140,7 @@ async function writeCardLabel(session, path, cardId, change, request) {
   }
 }
 
-export async function writeCardChanges(credentials, id, request, plan) {
+export async function writeCardChanges(credentials, id, request, plan, writeComments) {
   const boardId = idOf(id);
   if (!boardId) throw new Error('Choose a Planka board');
   const session = await login(credentials, request);
@@ -183,6 +183,22 @@ export async function writeCardChanges(credentials, id, request, plan) {
         if (change.action === 'add') currentLabels.add(labelId);
         else currentLabels.delete(labelId);
       }
+    }
+    if (writeComments) {
+      await writeComments(cards, async (cardId, body, stillCurrent) => {
+        const original = cards.get(cardId);
+        if (!original) return null;
+        const path = `/api/cards/${encodeURIComponent(cardId)}`;
+        const { item: current } = await get(session, path, request);
+        if (idOf(current?.id) !== cardId || idOf(current.boardId) !== boardId ||
+            idOf(current.listId) !== idOf(original.listId) || !await stillCurrent()) return null;
+        const answer = await request(`${session.url}${path}/comments`, {
+          method: 'POST', headers: session.headers, body,
+        });
+        const commentId = idOf(answer?.item?.id);
+        if (!commentId) throw new Error('Planka did not confirm the comment delivery');
+        return `planka:${commentId}`;
+      });
     }
   } finally {
     await logout(session, request);
