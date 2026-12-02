@@ -179,6 +179,15 @@ check the remaining mapped fields against that type's creation schema.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5a92400d379163d961d6a96bf5724729fb7fddcc">Preserve three-level Jira Cloud export hierarchies when supported</a>. Thanks to xet7.</summary>
+
+Jira Cloud exports preserve an epic, its issues and their subtasks when
+project metadata identifies a single eligible epic type and allows setting
+the parent on the selected issue type.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
