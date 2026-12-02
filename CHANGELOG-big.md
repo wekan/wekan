@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/18390c81075323b3bb648df5ab0d65b759959eb2">Update multiple cards in one REST request</a>. Thanks to rmb82 and xet7.</summary>
+
+A board's bulk card endpoint checks each card's revision and permissions,
+merges supplied custom field values, and reports the result for each card.
+Successful edits are recorded in activity.
+[Issue #6970](https://github.com/wekan/wekan/issues/6970).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6c0d998e57dd751e2a8a6407682451e8eb72efb5">Undo REST board label deletion from History</a>. Thanks to rmb82 and xet7.</summary>
 
 Board administrators can undo, redo or restore a REST label deletion.
