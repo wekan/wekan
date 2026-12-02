@@ -104,7 +104,8 @@ async function main() {
     assert.match(read('models/lib/importSources.js'), /\{ key: 'taskwarrior', name: '[^']+', \.\.\.TEXT/, 'read by the one import path');
     assert.match(read('models/import.js'), /case 'taskwarrior':[\s\S]*?check\(board, String\);[\s\S]*?new KanboardCreator\(data, 'taskwarrior'\)/);
     assert.match(read('server/lib/renderExternalExport.js'), /taskwarrior: 'application\/json'/);
-    assert.match(read('client/components/boards/exportScope.js'), /key: 'taskwarrior'.*path: 'export\/taskwarrior', ext: 'json'/);
+    assert.match(read('models/lib/exportFields.js'), /key: 'taskwarrior', label: 'Taskwarrior'/);
+    assert.match(read('client/components/boards/exportScope.js'), /SCOPED_EXTERNAL_JSON_FORMATS\.map/);
     // Its details are on its own page, which the coverage index links.
     const docPage = read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Taskwarrior/README.md');
     // The format details are a subsection of How it works in WeKan, since every
@@ -113,6 +114,15 @@ async function main() {
     assert.match(read('docs/Features/Board-Sidebar/Board-Settings/Import-Export/Format-Coverage.md'), /\]\(\.\/Taskwarrior\/README\.md\)/);
     const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
     assert.match(en['import-board-instruction-taskwarrior'], /task export/);
+  });
+
+  const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
+  test('scoped Taskwarrior import resolves dependencies only within the file', () => {
+    const first = { uuid: '12345678-1234-1234-1234-123456789012', status: 'pending', description: 'First task' };
+    const second = { uuid: '22345678-1234-1234-1234-123456789012', status: 'pending', description: 'Second task', depends: [first.uuid] };
+    const result = scopedExternalDocument({ scopedJsonRows: [first, second] });
+    assert.deepEqual(result.cards[1].cardDependencies, [{ cardId: result.cards[0]._id, type: 'is-blocked-by' }]);
+    assert.throws(() => scopedExternalDocument({ scopedJsonRows: [{ title: 'Unknown' }] }), /Unknown scoped import/);
   });
 
   console.log(`\ntaskwarrior: ${passed} passed`);

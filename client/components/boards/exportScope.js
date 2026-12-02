@@ -118,7 +118,8 @@ async function readExportFile(file) {
   const extension = String(file.name || '').toLowerCase().split('.').at(-1);
   const scopedTextFormat = Object.hasOwn(SCOPED_FILE_FORMATS, extension) ? SCOPED_FILE_FORMATS[extension].scopedTextFormat : null;
   const text = await file.text();
-  return scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);
+  const document = scopedTextFormat ? { scopedTextFormat, text } : JSON.parse(text);
+  return Array.isArray(document) ? { scopedJsonRows: document } : document;
 }
 
 // A .json is small enough to travel as a document: it is parsed here and sent
@@ -267,7 +268,6 @@ const EXPORT_FORMAT_GROUPS = [
       { key: 'markdownsite', icon: 'fa-file-code-o', label: 'Hugo, Jekyll, Eleventy, Astro (.zip)', path: 'export/markdownsite', ext: 'zip', scopes: BOARD_ONLY },
       { key: 'htmlsite', icon: 'fa-globe', label: 'HTML website (.zip)', path: 'export/htmlsite', ext: 'zip', scopes: BOARD_ONLY },
       { key: 'todotxt', icon: 'fa-list-ul', label: 'todo.txt', path: 'export/todotxt', ext: 'txt' },
-      { key: 'taskwarrior', icon: 'fa-terminal', label: 'Taskwarrior', path: 'export/taskwarrior', ext: 'json' },
       { key: 'focalboard', icon: 'fa-th-large', label: 'Focalboard', path: 'export/focalboard', ext: 'jsonl', scopes: BOARD_ONLY },
       { key: 'todoist', icon: 'fa-check-square-o', label: 'Todoist', path: 'export/todoist', ext: 'csv' },
       { key: 'planner', icon: 'fa-th-list', label: 'Microsoft Planner', path: 'export/planner', ext: 'xlsx' },
@@ -319,7 +319,7 @@ const EXPORT_FORMAT_GROUPS = [
         ...(SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) ? {} : { scopes: BOARD_ONLY }),
       })),
       ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ key, label }) => ({
-        key, label, icon: 'fa-upload', path: `export/${key}`, ext: 'json',
+        key, label, icon: key === 'taskwarrior' ? 'fa-terminal' : 'fa-upload', path: `export/${key}`, ext: 'json',
       })),
     ],
   },

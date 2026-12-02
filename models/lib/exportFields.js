@@ -91,11 +91,14 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
     document.data.every(task => typeof task?.gid === 'string' && typeof task.name === 'string') },
   { key: 'zenkit', label: 'Zenkit', matches: document => Array.isArray(document.stages) && Array.isArray(document.items) &&
     document.items.every(item => item && (typeof item.title === 'string' || typeof item.name === 'string')) },
+  { key: 'taskwarrior', label: 'Taskwarrior', matches: document => Array.isArray(document.scopedJsonRows) &&
+    document.scopedJsonRows.length > 0 && document.scopedJsonRows.every(task =>
+      typeof task?.uuid === 'string' && typeof task.status === 'string' && typeof task.description === 'string') },
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
-  'taskwarrior', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
+  'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
   'github', 'gitlab', 'gitea', 'forgejo',
 ];

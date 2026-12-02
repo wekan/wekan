@@ -146,7 +146,7 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       });
     }, target);
     await expect(page.locator('.js-scoped-import-people-mode')).toBeVisible();
-    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit), ZIP (WeKan)');
+    await expect(page.locator('.js-import-file-label')).toContainText('JSON (WeKan, Jira, OpenProject, Nextcloud Deck, Kanboard, Taiga, Asana, Zenkit, Taskwarrior), ZIP (WeKan)');
     await expect(page.locator('.pop-over input.js-import-file')).toHaveAttribute('accept', '.json,application/json,.zip,application/zip,.md,text/markdown,.org,text/x-org,.txt,text/plain,.opml,text/x-opml,.leo,application/xml,.csv,text/csv,.tsv,text/tab-separated-values');
     await page.locator('.pop-over input.js-import-file').setInputFiles({
       name: 'jira.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sources[0])),
@@ -164,6 +164,8 @@ test('scoped Jira and OpenProject JSON import places cards and their relations b
       ['zenkit.json', 'application/json', JSON.stringify({ stages: [{ name: 'Doing' }], items: [{ id: '1', title: 'Zenkit card', stage_name: 'Doing' }] }), 'Zenkit card'],
       ['board.csv', 'text/csv', 'Title;Description\nCSV card;Semicolon separated', 'CSV card'],
       ['board.tsv', 'text/tab-separated-values', 'Title\tDescription\nTSV card\tComma, stays', 'TSV card'],
+      ['taskwarrior.json', 'application/json', JSON.stringify([{ uuid: '12345678-1234-1234-1234-123456789012',
+        status: 'pending', description: 'Taskwarrior card' }]), 'Taskwarrior card'],
       ['taiga.json', 'application/json', JSON.stringify({ user_stories: [{ ref: 1, subject: 'Taiga story' }] }), 'Taiga story'],
       ['board.org', 'text/x-org', '* Imported\n** TODO Org card', 'Org card'],
       ['todo.txt', 'text/plain', 'todo.txt card +Imported', 'todo.txt card'],

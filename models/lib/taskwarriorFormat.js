@@ -55,6 +55,7 @@ function compactDate(value) {
 }
 
 function readTasks(text) {
+  if (Array.isArray(text)) return text;
   const source = String(text == null ? '' : text).trim();
   if (!source) return [];
   if (source.startsWith('[')) {
