@@ -147,6 +147,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/ebf1ae41d5400cc98e19152beab044dd8b900878">Sync Notion start and due dates</a>. Thanks to xet7.</summary>
+
+Select Start date and Due date in Notion List Sync to mirror date ranges and individual dates. Clearing a selected date in Notion also clears it on the card.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/34595d0f509460a84b5b9a1ae8f26a73bc7bc0bd">Mirror Taiga attachment updates and deletions</a>. Thanks to xet7.</summary>
 
 With Attachments enabled, a changed Taiga file replaces its previous synced copy after a successful download. WeKan soft-deletes synced copies of removed Taiga files and keeps files added directly on the card.
