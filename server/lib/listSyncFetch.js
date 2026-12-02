@@ -771,11 +771,12 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   }
   const linkFields = [
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
+    ['type', /^\/api\/v3\/types\/[1-9]\d*$/],
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],
   ].filter(([field]) => Object.hasOwn(fields, field));
   if (linkFields.length) {
     if (source.statusId || source.filterId || linkFields.some(([field]) => typeof fields[field] !== 'string' || !fields[field].trim())) {
-      throw new Error('OpenProject status and priority write-back require a named value on an unfiltered list.');
+      throw new Error('OpenProject status, priority and type write-back require a named value on an unfiltered list.');
     }
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
     if (stillCurrent && !await stillCurrent()) return;
@@ -794,7 +795,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       } else {
         warnings.push(field === 'status'
           ? 'OpenProject does not report a unique allowed transition to this status.'
-          : 'OpenProject does not report this priority as a unique allowed value.');
+          : `OpenProject does not report this ${field} as a unique allowed value.`);
       }
     }
   }
@@ -820,6 +821,22 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const { remote } = OPENPROJECT_TIME_FIELDS[field];
     payload[remote] = seconds === null ? null : `PT${seconds}S`;
     estimates.push([remote, value]);
+  }
+  const type = payload._links?.type;
+  if (type) {
+    // Changing type can change fields and workflow. Preview the full update,
+    // keeping milestone conversion separate from ordinary type write-back.
+    const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, payload);
+    if (stillCurrent && !await stillCurrent()) return;
+    const { schema, payload: preview, validationErrors } = form?._embedded || {};
+    const compatibleDates = dueField === 'date' ? schema?.date?.type === 'Date'
+      : schema?.dueDate?.type === 'Date' && !schema.date;
+    if (form?._type !== 'Form' || !compatibleDates || preview?._links?.type?.href !== type.href ||
+        Object.keys(validationErrors || {}).length) {
+      delete payload._links.type;
+      if (!Object.keys(payload._links).length) delete payload._links;
+      warnings.push('OpenProject did not confirm a compatible work package type.');
+    }
   }
   const warning = warnings.join(' ') || undefined;
   if (Object.keys(payload).length === 1) return warning;

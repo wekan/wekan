@@ -473,3 +473,33 @@ test('OpenProject priority write-back ignores choices outside the priority resou
     /priority as a unique allowed value/);
   assert.equal(calls.length, 1);
 });
+
+test('OpenProject writes a work package type only after the versioned form confirms it', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const href = '/api/v3/types/6';
+  const type = { href };
+  const choices = { body: { _embedded: { schema: {
+    type: { writable: true, _links: { allowedValues: [{ href, title: 'Bug' }] } },
+  } } } };
+  const confirmed = schema => ({ body: { _type: 'Form', _embedded: {
+    schema, validationErrors: {}, payload: { _links: { type } },
+  } } });
+  const valid = harness([choices, confirmed({ dueDate: { type: 'Date' } }),
+    { body: { id: 41, _links: { type } } }]);
+  assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }), undefined);
+  assert.deepEqual(valid.calls.map(call => [call.options.method, JSON.parse(call.options.body)]), [
+    ['POST', { lockVersion: 7 }],
+    ['POST', { lockVersion: 7, _links: { type } }],
+    ['PATCH', { lockVersion: 7, _links: { type } }],
+  ]);
+  const incompatible = harness([choices, confirmed({ date: { type: 'Date' } }),
+    { body: { id: 41, subject: 'Independent edit' } }]);
+  assert.match(await incompatible.context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { type: 'Bug', title: 'Independent edit' }), /compatible work package type/);
+  assert.deepEqual(JSON.parse(incompatible.calls[2].options.body), { lockVersion: 7, subject: 'Independent edit' });
+  const filtered = harness([]);
+  await assert.rejects(filtered.context.updateOpenProjectWorkPackage({ ...config, filterId: '4' },
+    credential, workPackage, { type: 'Bug' }), /unfiltered list/);
+  assert.equal(filtered.calls.length, 0);
+});
