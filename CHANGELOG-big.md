@@ -824,6 +824,9 @@ records in the project catalog.
 Filtered Sync uses an embedded match directly and fetches a catalog only
 when a named assignment still needs it.
 [Skip redundant catalog requests](https://github.com/wekan/wekan/commit/13f250804170170b84d1d6d34678bf0c19c01fce).
+List Sync reuses a local planning record by name only when both sides
+have a unique match. Separate source IDs retain separate assignments.
+[Unique planning record matches](https://github.com/wekan/wekan/commit/58c188628bfdeea1c7f654b6ee88b3ae014a2929).
 Verify the resource type of sprint and version links before using their IDs.
 An unrelated link leaves the card's existing assignment in place during Sync.
 [Planning link validation](https://github.com/wekan/wekan/commit/5d4535a7602a75545c5d6d1bfa957b199b7ffddf).
