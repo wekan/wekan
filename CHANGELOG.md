@@ -12,7 +12,8 @@ moving cards into lists. The import checks also cover **Notion** and
 **Planka** synchronization metadata. New board labels save correctly,
 including names with multiple lines. OpenProject imports honor the
 People selection, and API exports can match assignees to users in the
-destination project.
+destination project. OpenProject API exports also preserve milestone dates
+when the destination type supports them.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

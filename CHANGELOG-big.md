@@ -104,7 +104,8 @@ moving cards into lists. The import checks also cover **Notion** and
 **Planka** synchronization metadata. New board labels save correctly,
 including names with multiple lines. OpenProject imports honor the
 People selection, and API exports can match assignees to users in the
-destination project.
+destination project. OpenProject API exports also preserve milestone dates
+when the destination type supports them.
 
 This release fixes the following issues:
 
@@ -318,6 +319,15 @@ card's assignee field and can be exported back through the API.
 
 With People unchecked, imported work packages omit their assignee,
 responsible person, author and watchers.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/07a252412d7447f7b3133b9442ad86f8c820e6eb">Export OpenProject milestone dates</a>. Thanks to xet7.</summary>
+
+With Dates and Custom Fields selected, a milestone card's due date becomes
+the milestone date when the destination type exposes a writable date field.
+The export reports unsupported milestone fields as skipped.
 
 </details>
 
