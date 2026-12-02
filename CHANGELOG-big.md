@@ -323,6 +323,15 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d768b03a1c0890dd836fbe7a6a9feb22ae48d046">Keep imported Trello board members inactive</a>. Thanks to xet7.</summary>
+
+Trello member references remain available on imported cards and comments.
+The imported people appear as inactive board members until a WeKan
+administrator grants access.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1a1e3add866fbed054467f2b01af643b1a32d804">Record the actual size of streamed attachments</a>. Thanks to xet7.</summary>
 
 Downloads return the complete file even when an import's metadata declares a
