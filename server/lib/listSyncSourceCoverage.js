@@ -5,7 +5,7 @@
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone',
-  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'budget', 'projectPhaseDefinition',
+  'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', 'budget', 'projectPhaseDefinition', 'project',
   'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -54,6 +54,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
         ...(Array.isArray(issue._links?.targetVersions) ? { targetVersions: versions } : {}),
         budget: timeMappings.budget ? link('budget') : link('custom_fields'),
         projectPhaseDefinition: timeMappings.projectPhaseDefinition ? link('projectPhaseDefinition') : link('custom_fields'),
+        project: timeMappings.project ? link('project') : link('custom_fields'),
         projectPhase: planning('labels', link('tags')), observedInVersions: planning('labels', link('tags')), labels: planning('labels', link('tags')), categories: planning('labels', link('tags')),
         sprint: planning('sprint', undefined), parent: link('subtasks') } };
   }

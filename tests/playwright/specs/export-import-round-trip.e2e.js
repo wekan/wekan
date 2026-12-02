@@ -185,14 +185,18 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 test('OpenProject work package values survive import and export', async ({ request, user }) => {
   const source = {
     id: 24, subject: 'OpenProject totals', updatedAt: '2028-02-29T13:14:15.123456+02:00', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
-    _links: { budget: { href: '/api/v3/budgets/7', title: 'Operating budget' } },
+    _links: {
+      budget: { href: '/api/v3/budgets/7', title: 'Operating budget' },
+      project: { href: '/api/v3/projects/12', title: 'Delivery' },
+    },
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     derivedEstimatedTime: 'PT5H30M', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
   };
   const imported = await request.post('/api/boards/import/openproject', {
-    headers: headers(user.token), data: { board: { _embedded: { elements: [source] } }, membersMode: 'me' },
+    headers: headers(user.token),
+    data: { board: { _links: { self: { title: 'Combined work' } }, _embedded: { elements: [source] } }, membersMode: 'me' },
   });
   expect(imported.status()).toBe(200);
   const { _id: boardId } = await imported.json();
@@ -207,6 +211,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       'OpenProject scheduled duration': 'P2D',
       'OpenProject last updated': source.updatedAt,
       'OpenProject budget name': 'Operating budget',
+      'OpenProject workspace name': 'Delivery',
       'OpenProject manual scheduling': false, 'OpenProject allow non-working days': true,
       'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
@@ -218,7 +223,8 @@ test('OpenProject work package values survive import and export', async ({ reque
     db.updateOne('cards', { _id: card._id }, { $set: { modifiedAt: new Date('2029-01-01T00:00:00Z') } });
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
-    const { _embedded: { elements } } = await exported.json();
+    const { _links, _embedded: { elements } } = await exported.json();
+    expect(_links.self.title).toBe('Combined work');
     expect(elements).toHaveLength(1);
     expect(elements[0]).toMatchObject({
       scheduleManually: false, ignoreNonWorkingDays: true, duration: 'P2D', updatedAt: source.updatedAt,
@@ -227,6 +233,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     });
     expect(elements[0]._links.budget).toEqual({ title: 'Operating budget' });
+    expect(elements[0]._links.project).toEqual({ title: 'Delivery' });
     const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
     expect(datesOnly.status()).toBe(200);
     const dates = (await datesOnly.json())._embedded.elements[0];

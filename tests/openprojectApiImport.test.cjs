@@ -863,3 +863,20 @@ test('OpenProject budget names round-trip without carrying the remote budget URL
   assert.deepEqual(output._embedded.elements[0]._links.budget, { title: 'Operating budget' });
   assert.equal(parseOpenProject(output).tasks[0].custom_fields['OpenProject budget name'], 'Operating budget');
 });
+
+test('OpenProject workspaces round-trip independently of the board name', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const elements = ['Delivery', 'Research'].map((title, index) => ({
+    id: index + 10, subject: 'Task ' + index, _links: { project: { href: '/api/v3/projects/' + index, title } },
+  }));
+  const imported = parseOpenProject({ _links: { self: { title: 'Combined work' } }, _embedded: { elements } });
+  assert.equal(imported.board.name, 'Combined work');
+  assert.deepEqual(imported.tasks.map(task => task.custom_fields['OpenProject workspace name']), ['Delivery', 'Research']);
+  const output = formatters.openproject({
+    board: { title: imported.board.name },
+    items: imported.tasks.map(task => ({ cardId: task.externalId, title: task.title, customFields: task.custom_fields })),
+  });
+  assert.deepEqual(output._embedded.elements.map(row => row._links.project), [{ title: 'Delivery' }, { title: 'Research' }]);
+  assert.equal(parseOpenProject(output).board.name, 'Combined work');
+});

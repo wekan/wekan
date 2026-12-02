@@ -558,6 +558,7 @@ export const formatters = {
       return [fieldKeys.get(name), { name, ...(type ? { type } : {}) }];
     }));
     return {
+      ...(has(collected.board?.title) ? { _links: { self: { title: collected.board.title } } } : {}),
       _embedded: {
         ...(fieldNames.length ? { schemas: [schemas] } : {}),
         ...(choiceCatalogs.length ? { customFieldCatalogs } : {}),

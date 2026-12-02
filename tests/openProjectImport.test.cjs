@@ -44,6 +44,7 @@ async function main() {
     'Audit text field': 'Audit value', 'Audit list field': 'Option B',
     'Estimated time (hours)': 3, 'Progress (%)': 40,
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
+    'OpenProject workspace name': 'Audit project',
   });
   assert.deepEqual(task.comments, [{ text: expected.comment, author: 'op-user', date: '2026-09-30T12:34:56Z' }]);
   // Watchers are no longer a parser loss: they become card watchers when
@@ -71,8 +72,9 @@ async function main() {
     { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B', openProjectHref: '/api/v3/custom_options/9' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
     { name: 'OpenProject source creation time', type: 'text' },
+    { name: 'OpenProject workspace name', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '2026-08-01T10:00:00Z']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '2026-08-01T10:00:00Z', 'Audit project']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },
