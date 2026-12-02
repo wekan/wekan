@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/773c0d3b0163dbc02713a3bbca157757d1ae854f">Write Jira component and version changes from List Sync</a>. Thanks to xet7.</summary>
+
+With label write-back enabled, List Sync can update components, fix
+versions and affected versions through their card markers. Jira must
+allow the selected values, and the remote field must still match the
+previous sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b967d467f96f815f90e1dad500250bcd2f5ea64f">Clear optional Jira priorities from List Sync</a>. Thanks to xet7.</summary>
 
 Removing the synced priority marker clears the Jira priority when Jira
