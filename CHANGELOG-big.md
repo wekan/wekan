@@ -254,6 +254,14 @@ colors and border width when descriptions are written back.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3ae484014c196858f4fc571abfde1373375b42b6">Export OpenProject story points from mapped card fields</a>. Thanks to xet7.</summary>
+
+Card and list exports send the mapped story point estimate, including zero,
+when the destination work package type allows it.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
