@@ -99,7 +99,7 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates when Jira allows them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards. **Checkboxes** use the same style in Legal Pages, board settings, and other forms.
+**In short:** The export menu sends selected WeKan cards to a chosen **Jira** project and issue type, including due dates and labels when Jira allows them. Direct **OpenProject** exports can preserve parent relationships and supported dependencies between exported cards. **Checkboxes** use the same style in Legal Pages, board settings, and other forms.
 
 **Dependency security**
 
@@ -141,6 +141,13 @@ Search for Jira projects, select a project and one of its available issue types,
 <summary><a href="https://github.com/wekan/wekan/commit/6400b6a6ba3789135b8fbf0b8dc6fcb6c53d05fd">Include selected due dates in direct Jira exports</a>. Thanks to xet7.</summary>
 
 Select Dates to send each card’s due date. If Jira hides the field for the selected project and issue type, the export reports how many dates it skipped.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9093261ec046f70047e8e0460bcc50547618731c">Include selected card labels in direct Jira exports</a>. Thanks to xet7.</summary>
+
+Select Labels to export the names of the labels on each card. WeKan counts labels it skipped when Jira hides the field or a name is incompatible.
 
 </details>
 
