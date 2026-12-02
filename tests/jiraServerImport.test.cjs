@@ -686,3 +686,22 @@ require('node:test').test('Jira Cloud status badges retain metadata and read the
   ] }] }] };
   assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(table, adfPlainText), table), table);
 });
+
+require('node:test').test('Jira Cloud mentions preserve the account id and optional labels', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const mentions = [
+    { id: 'jira:account', text: '@board_members <&>', userType: 'APP', accessLevel: 'SITE' },
+    { id: 'all', userType: 'SPECIAL' },
+    { id: 'abc', text: '' },
+    { id: 'def', text: '@unknown' },
+  ].map(attrs => ({ type: 'mention', attrs }));
+  const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: mentions }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.doesNotMatch(markdown, /@board_members/);
+  assert.deepEqual(jiraCloudDescription(markdown, null), doc);
+  const updated = jiraCloudDescription(markdown.replace('board\\_members', 'Alex'), doc);
+  assert.deepEqual(updated.content[0].content[0], { ...mentions[0], attrs: { ...mentions[0].attrs, text: '@Alex <&>' } });
+  assert.throws(() => jiraCloudDescription(markdown.replace('SITE', 'UNKNOWN'), doc), /formatting/);
+});

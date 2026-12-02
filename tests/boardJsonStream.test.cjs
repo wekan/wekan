@@ -166,6 +166,13 @@ function response() {
     assert.deepEqual(jiraCloudDescription(exportedStatus.description, null).content[0].content[0], {
       type: 'status', attrs: { color: 'yellow', text: 'Needs *review* & testing' },
     });
+    const mention = '<span data-jira-mention="%7B%22id%22%3A%22jira%3A123%22%7D">&#64;Alex</span>';
+    const [exportedMention] = secureTransfer([{ description: mention }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.deepEqual(jiraCloudDescription(exportedMention.description, null).content[0].content[0], {
+      type: 'mention', attrs: { id: 'jira:123', text: '@Alex' },
+    });
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

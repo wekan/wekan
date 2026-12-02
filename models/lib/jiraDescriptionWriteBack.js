@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -82,6 +82,10 @@ function assertEditableBlock(block, inlineCards) {
     if (block.type === 'heading' && (!Number.isInteger(block.attrs?.level) || block.attrs.level < 1 || block.attrs.level > 6)) unsupported();
     if (block.type === 'codeBlock' && block.attrs?.language && !safeLanguage.test(block.attrs.language)) unsupported();
     for (const node of block.content || []) {
+      if (node?.type === 'mention') {
+        if (block.type === 'codeBlock' || node.marks || node.content || !jiraAdfMentionAttributes(node.attrs)) unsupported();
+        continue;
+      }
       if (node?.type === 'status') {
         if (block.type === 'codeBlock' || node.marks || node.content || !jiraAdfStatusAttributes(node.attrs)) unsupported();
         continue;
@@ -132,8 +136,10 @@ function inlineContent(tokens, wiki, inlineCards) {
     }
     const statusTag = !wiki && token.type === 'html_inline' &&
       /^<span data-jira-status="([^/"<>]+)\/([^"<>]+)">$/.exec(token.content);
-    if (statusTag) {
-      const [, color, encoded] = statusTag;
+    const mentionTag = !wiki && token.type === 'html_inline' &&
+      /^<span data-jira-mention="([^"<>]+)">$/.exec(token.content);
+    if (statusTag || mentionTag) {
+      const encoded = statusTag ? statusTag[2] : mentionTag[1];
       let metadata;
       try {
         metadata = JSON.parse(decodeURIComponent(encoded));
@@ -142,11 +148,22 @@ function inlineContent(tokens, wiki, inlineCards) {
       }
       const [text, close] = tokens.slice(index + 1, index + 3);
       if (active.length || text?.type !== 'text' || close?.type !== 'html_inline' ||
-          close.content !== '</span>' || !metadata || typeof metadata !== 'object' || Array.isArray(metadata) ||
-          Object.keys(metadata).some(key => !['localId', 'style'].includes(key))) unsupported();
-      const attrs = jiraAdfStatusAttributes({ ...metadata, color, text: text.content });
-      if (!attrs) unsupported();
-      content.push({ type: 'status', attrs });
+          close.content !== '</span>' || !metadata || typeof metadata !== 'object' || Array.isArray(metadata)) unsupported();
+      if (statusTag) {
+        if (Object.keys(metadata).some(key => !['localId', 'style'].includes(key))) unsupported();
+        const attrs = jiraAdfStatusAttributes({ ...metadata, color: statusTag[1], text: text.content });
+        if (!attrs) unsupported();
+        content.push({ type: 'status', attrs });
+      } else {
+        const { emptyText, explicitText, ...attrs } = metadata;
+        if ((emptyText !== undefined && emptyText !== true) ||
+            (explicitText !== undefined && explicitText !== true) || (emptyText && explicitText) || Object.hasOwn(attrs, 'text')) unsupported();
+        if (explicitText || text.content !== jiraAdfMentionFallback(attrs.id)) attrs.text = text.content;
+        else if (emptyText) attrs.text = '';
+        const valid = jiraAdfMentionAttributes(attrs);
+        if (!valid) unsupported();
+        content.push({ type: 'mention', attrs: valid });
+      }
       index += 2;
       continue;
     }

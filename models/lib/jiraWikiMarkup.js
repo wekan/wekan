@@ -342,16 +342,43 @@ export function jiraAdfStatusAttributes(attrs) {
   return { text, color, ...(localId !== undefined ? { localId } : {}), ...(style !== undefined ? { style } : {}) };
 }
 
+export function jiraAdfMentionAttributes(attrs) {
+  if (!attrs || typeof attrs.id !== 'string' || !attrs.id.trim() ||
+      Object.keys(attrs).some(key => !['id', 'text', 'accessLevel', 'userType'].includes(key)) ||
+      (Object.hasOwn(attrs, 'text') && (typeof attrs.text !== 'string' || /[\x00-\x1f\x7f]/.test(attrs.text))) ||
+      (Object.hasOwn(attrs, 'accessLevel') && !['NONE', 'SITE', 'APPLICATION', 'CONTAINER'].includes(attrs.accessLevel)) ||
+      (Object.hasOwn(attrs, 'userType') && !['DEFAULT', 'SPECIAL', 'APP'].includes(attrs.userType))) return null;
+  return { ...attrs };
+}
+
+export function jiraAdfMentionFallback(id) {
+  return ['all', 'here'].includes(id) ? '@' + id : '@unknown';
+}
+
+function escapeAdfSpanText(text) {
+  const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '@': '&#64;' };
+  return text.replace(/[&<>@\\`*_[\]~|]/g, character => html[character] || '\\' + character);
+}
+
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'mention') {
+    const attrs = jiraAdfMentionAttributes(node.attrs);
+    if (attrs) {
+      const { text, ...metadata } = attrs;
+      const encoded = encodeURIComponent(JSON.stringify({ ...metadata, ...(text === '' ? { emptyText: true } : {}),
+        ...(text === jiraAdfMentionFallback(attrs.id) ? { explicitText: true } : {}) }));
+      const label = escapeAdfSpanText(text || jiraAdfMentionFallback(attrs.id));
+      return { type: 'text', text: `<span data-jira-mention="${encoded}">${label}</span>` };
+    }
+  }
   if (node.type === 'status') {
     const attrs = jiraAdfStatusAttributes(node.attrs);
     if (attrs) {
       const { text, color, ...metadata } = attrs;
       const encoded = encodeURIComponent(JSON.stringify(metadata));
-      const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
-      const label = text.replace(/[&<>\\`*_[\]~|]/g, character => html[character] || '\\' + character);
+      const label = escapeAdfSpanText(text);
       return { type: 'text', text: `<span data-jira-status="${color}/${encoded}">${label}</span>` };
     }
   }
