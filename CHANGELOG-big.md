@@ -105,7 +105,7 @@ board labels save correctly. **OpenProject** transfers preserve assignees and
 milestone dates and budgets. List Sync can write back compatible type
 changes and budget choices.
 **Jira** transfers retain description panels and API exports preserve inline
-formatting.
+formatting. List Sync can also read a Jira start date.
 
 This release fixes the following issues:
 
@@ -400,6 +400,14 @@ unavailable choices are reported as skipped.
 With Budget and Write Back selected on an unfiltered list, a change to the
 mapped field updates or clears the work package budget if its current edit
 form allows the operation.
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1ad00a9bf45df3e53246e881fc34309d273aac26">Read Jira start dates in List Sync</a>. Thanks to xet7.</summary>
+
+With Start Date selected, Jira Cloud and Data Center lists can read a
+uniquely named Start date field. A cleared field removes the card date,
+while a missing field leaves it in place.
 
 </details>
 
