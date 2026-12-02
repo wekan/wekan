@@ -43,7 +43,8 @@ function inline(line, keep) {
     const url = target.split('|')[0].trim();
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
     const destination = /[()]/.test(url) ? `<${url}>` : url;
-    return keep(`[${label.trim() || url}](${destination})`);
+    const caption = label.trim();
+    return keep(`[${caption ? inlineEffects(caption) : url}](${destination})`);
   });
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
   out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));
@@ -62,6 +63,13 @@ function inline(line, keep) {
   // Keep the readable text for unsupported or unpaired color macros.
   out = out.replace(/\{color(?::[^}]*)?\}/g, '');
   out = out.replace(/\{anchor:[^}]*\}/g, '');
+  out = inlineEffects(out);
+  // A forced line break.
+  out = out.replace(/\s*\\\\\s*/g, '  \n');
+  return out;
+}
+
+function inlineEffects(out) {
   // ?? citation ??
   out = out.replace(/(^|[^\w?])\?\?(?=\S)(.+?)(?<=\S)\?\?(?![\w?])/g, (all, pre, body) => `${pre}<cite>${body}</cite>`);
   // *strong*  ->  **strong**
@@ -74,8 +82,6 @@ function inline(line, keep) {
   // them inside a word too (x^2^, H~2~O), but never across a space.
   out = out.replace(/(?<!\^)\^([^\s^]+)\^(?!\^)/g, (all, body) => `<sup>${body}</sup>`);
   out = out.replace(/(?<!~)~([^\s~]+)~(?!~)/g, (all, body) => `<sub>${body}</sub>`);
-  // A forced line break.
-  out = out.replace(/\s*\\\\\s*/g, '  \n');
   return out;
 }
 

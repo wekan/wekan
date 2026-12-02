@@ -497,3 +497,13 @@ require('node:test').test('single-character Jira wiki effects survive descriptio
   assert.equal(wiki, previous.replace('Grade', 'Review'));
   assertEquivalentDescription(updated, jiraWikiToMarkdown(wiki));
 });
+
+require('node:test').test('Jira Data Center preserves formatted link captions on write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'Read [*Guide*|https://example.org/guide] and [+FAQ+|https://example.org/faq].';
+  const markdown = 'Review [**Guide**](https://example.org/guide) and [<u>FAQ</u>](https://example.org/faq).';
+  const wiki = jiraDataCenterDescription(markdown, previous, jiraWikiToMarkdown);
+  assert.equal(wiki, previous.replace('Read', 'Review'));
+  assertEquivalentDescription(markdown, jiraWikiToMarkdown(wiki));
+});
