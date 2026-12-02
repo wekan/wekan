@@ -284,6 +284,13 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/45e7e90643ab5317ea2d80e5c1ab7f77bc479518">Return Forbidden for denied exports</a>. Thanks to xet7.</summary>
+
+When a board member tries to export fields restricted to board administrators, WeKan returns HTTP 403 and keeps the restricted values out of the response.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c6cd93f684fe14f98399324dfde119deac7b9ad2">Fix CSV and TSV files in multi-board exports</a>. Thanks to xet7.</summary>
 
 Exporting all or selected boards as comma-separated CSV, semicolon-separated CSV, or TSV writes a file for each exportable board and respects the selected columns.
