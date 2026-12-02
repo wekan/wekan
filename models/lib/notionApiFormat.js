@@ -37,6 +37,9 @@ export function parseNotionApi(document) {
           notionSourceId: link.sourceId, notionPageId: link.pageId,
         })) : []),
       ] } : {}),
+      ...(Array.isArray(page.checkedRelationSourceIds) ? {
+        checkedRelationSourceIds: page.checkedRelationSourceIds.filter(isNotionId),
+      } : {}),
       ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
       ...(typeof page.complete === 'boolean' ? { due_complete: page.complete } : {}),
       ...(page.created ? { date_creation: page.created } : {}),

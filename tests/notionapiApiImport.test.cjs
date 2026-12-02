@@ -295,6 +295,7 @@ test('Notion recovers paginated self-relations and preserves incomplete relation
   const doc = await fetchForSync(credentials, id, request, ['dependencies']);
   const { tasks } = parseNotionApi(doc);
   assert.deepEqual(cursors, [null, 'more']);
+  assert.deepEqual(tasks[0].checkedRelationSourceIds, [card.id]);
   assert.deepEqual(tasks[0].dependencies, [{ ref: related, type: 'related-to' }, {
     ref: JSON.stringify([card.id, related]), type: 'related-to', notionSourceId: card.id, notionPageId: related,
   }]);

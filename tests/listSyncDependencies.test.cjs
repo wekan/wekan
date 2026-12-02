@@ -42,6 +42,10 @@ test('Notion Sync resolves cross-source relations on the same board and keeps am
     find(selector) {
       assert.equal(selector.boardId, 'board');
       if (selector.listId) return { fetchAsync: async () => [doc] };
+      if (selector._id) {
+        assert.deepEqual(selector._id, { $in: ['matching'] });
+        return { fetchAsync: async () => [candidates[0]] };
+      }
       assert.equal(selector.syncSourceType, 'notionapi');
       assert.deepEqual(selector.syncSourceKey, { $in: [otherKey] });
       assert.deepEqual(selector.syncExternalId, { $in: [pageId] });
@@ -49,6 +53,7 @@ test('Notion Sync resolves cross-source relations on the same board and keeps am
     },
     async updateAsync(selector, update) {
       writes.push(update.$set);
+      Object.assign(doc, update.$set);
       return 1;
     },
   };
@@ -74,6 +79,13 @@ test('Notion Sync resolves cross-source relations on the same board and keeps am
     candidates = [...candidates, { ...candidates[0], _id: 'duplicate' }];
     assert.equal(await syncDependencies(options), 0);
     assert.equal(writes.length, 1);
+    options.tasks[0].dependencies = [];
+    options.tasks[0].checkedRelationSourceIds = [];
+    assert.equal(await syncDependencies(options), 0);
+    assert.deepEqual(doc.cardDependencies.map(edge => edge.cardId), ['matching']);
+    options.tasks[0].checkedRelationSourceIds = [sourceId];
+    assert.equal(await syncDependencies(options), 1);
+    assert.deepEqual(doc.cardDependencies, []);
   } finally {
     hook.deregister();
     delete globalThis.testNotionDependencyCards;

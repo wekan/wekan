@@ -2,7 +2,7 @@ import { normalizeDependency } from '../metadata/dependencies.js';
 
 const dependencyKey = ({ cardId, type }) => JSON.stringify([cardId, type]);
 
-export function planSyncedDependencies(card, dependencies, cardIdByExternalId) {
+export function planSyncedDependencies(card, dependencies, cardIdByExternalId, preserveTargets = new Set()) {
   const current = card.cardDependencies || [];
   const owned = new Set(card.syncDependencyKeys || []);
   const wanted = new Map();
@@ -24,8 +24,9 @@ export function planSyncedDependencies(card, dependencies, cardIdByExternalId) {
     // Retain visual changes made in WeKan, even after the upstream edge is gone.
     const defaults = normalizeDependency({ cardId: normalized.cardId, type: normalized.type });
     if (normalized.color !== defaults.color || normalized.icon !== defaults.icon) return true;
-    if (wantedEdge) nextOwned.push(key);
-    return wantedEdge;
+    const preserve = wantedEdge || preserveTargets.has(normalized.cardId);
+    if (preserve) nextOwned.push(key);
+    return preserve;
   });
   for (const [key, edge] of wanted) {
     next.push(edge);

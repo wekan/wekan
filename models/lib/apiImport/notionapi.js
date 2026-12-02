@@ -327,6 +327,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(typeof props[completion]?.checkbox === 'boolean' ? { complete: props[completion].checkbox } : {}),
       ...(links && (forSync || links.relations.length) ? { relations: links.relations } : {}),
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
+      ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });

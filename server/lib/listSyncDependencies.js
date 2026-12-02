@@ -36,12 +36,31 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       }
     }
   }
+  const previousTargets = new Map();
+  if (notionCrossSources) {
+    const ids = new Set(cards.flatMap(card => (card.cardDependencies || []).map(edge => edge.cardId).filter(Boolean)));
+    if (ids.size) {
+      const targets = await Cards.find({ _id: { $in: [...ids] }, boardId: list.boardId,
+        syncSourceType: 'notionapi', syncSourceKey: { $ne: sourceKey },
+      }, { transform: null, fields: { syncSourceKey: 1 } }).fetchAsync();
+      for (const target of targets) previousTargets.set(target._id, target.syncSourceKey);
+    }
+  }
   let updated = 0;
   for (const card of cards) {
     const task = taskById.get(card.syncExternalId);
     if (requireComplete && !Array.isArray(task.dependencies)) continue;
     if (task.dependencies?.some(dependency => ambiguous.has(dependency.ref))) continue;
-    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId);
+    const preserveTargets = new Set();
+    if (previousTargets.size) {
+      const checked = new Set((task.checkedRelationSourceIds || [])
+        .map(projectKey => syncSourceKey({ type: 'notionapi', projectKey })));
+      for (const edge of card.cardDependencies || []) {
+        const key = previousTargets.get(edge.cardId);
+        if (key && !checked.has(key)) preserveTargets.add(edge.cardId);
+      }
+    }
+    const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId, preserveTargets);
     if (!changes) continue;
     await assertCurrent();
     const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,
