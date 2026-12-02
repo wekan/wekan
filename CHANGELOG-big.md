@@ -101,9 +101,10 @@ Which databases WeKan supports
 
 **In short:** A native **WeKan board import** keeps the required fields for
 moving cards into lists. The import checks also cover **Notion** and
-**Planka** synchronization metadata.
+**Planka** synchronization metadata. New board labels save correctly,
+including names with multiple lines.
 
-This release fixes the following import issues:
+This release fixes the following issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/06e17c935b677a055a886ac62b0d5f50788571ef">Preserve required list fields in native WeKan imports</a>. Thanks to xet7.</summary>
@@ -118,6 +119,14 @@ new field IDs on the imported board.
 
 Native board imports keep user data and leave behind the synchronization
 metadata that tracks ownership and write-back on the source board.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/744b7fed03e3693ed47b793207d8c0fa10402569">Save new board labels with the server-side duplicate check</a>. Thanks to xet7.</summary>
+
+Creating a label from the card popup preserves line breaks in the name.
+The board label update checks for duplicates on the server.
 
 </details>
 
