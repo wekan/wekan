@@ -599,7 +599,7 @@ Template.exportScopeBody.events({
       }
       currentTarget.elements.namedItem('token').value = '';
       state.set('projects', []);
-      const fields = ['title', ...selectedFields().filter(field => field === 'description' || field === 'dates')];
+      const fields = ['title', ...selectedFields().filter(field => ['description', 'dates', 'subtasks'].includes(field))];
       const result = await Meteor.applyAsync('apiExportOpenProject', [boardId, scope, credentials, projectId, fields], {
         noRetry: true,
         returnServerResultPromise: true,

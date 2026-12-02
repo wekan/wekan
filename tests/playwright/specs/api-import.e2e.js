@@ -599,7 +599,7 @@ for (const [service, title] of [
   ]);
 });
 
-test('OpenProject API export sends only the selected WeKan card to the chosen project', async ({ boardPage: page, board }) => {
+for (const scope of ['card', 'list']) test(`OpenProject API export sends only the selected WeKan ${scope} to the chosen project`, async ({ boardPage: page, board }) => {
   const calls = [];
   const server = http.createServer((request, response) => {
     if (request.method === 'GET') {
@@ -615,7 +615,7 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
       response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
-        _type: 'WorkPackage', id: 21, _links: { project: { href: '/api/v3/projects/7' } },
+        _type: 'WorkPackage', id: 19 + calls.length, _links: { project: { href: '/api/v3/projects/7' } },
       }));
     });
   });
@@ -623,11 +623,17 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
-    await page.evaluate(card => {
-      Popup.open('exportCard', { dataContext: card })({
+    if (scope === 'list') {
+      db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
+        $set: { listId: card.listId, swimlaneId: card.swimlaneId, parentId: card._id, sort: -1 },
+      });
+    }
+    const source = scope === 'list' ? db.findOne('lists', { _id: card.listId }) : card;
+    await page.evaluate(({ scope, source }) => {
+      Popup.open(scope === 'list' ? 'exportList' : 'exportCard', { dataContext: source })({
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
       });
-    }, card);
+    }, { scope, source });
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
     await page.getByText('OpenProject API', { exact: true }).click();
@@ -639,11 +645,13 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
     await expect.poll(() => calls).toEqual([{ method: 'GET', path: '/api/v3/projects' }]);
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
-    await expect(form.getByRole('status')).toContainText('Completed 1');
-    await expect(form.locator('li')).toHaveText('21');
+    await expect(form.getByRole('status')).toContainText(scope === 'list' ? 'Completed 2' : 'Completed 1');
+    await expect(form.locator('li')).toHaveText(scope === 'list' ? ['21', '22'] : ['21']);
     expect(calls).toEqual([
       { method: 'GET', path: '/api/v3/projects' },
       { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
+      ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
+        body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } }] : []),
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

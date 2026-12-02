@@ -47,3 +47,20 @@ test('reports confirmed progress and stops when the next creation fails or is un
   const result = await createOpenProjectWorkPackages(credentials, '5', cards, async () => wrongProject);
   assert.deepEqual(result, { created: [], stoppedAt: 'one', outcome: 'unknown', status: 0, remaining: 2 });
 });
+
+test('creates parents before children and reports relationships outside the selection or in a cycle', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'child', title: 'Child', parentId: 'parent' },
+    { cardId: 'parent', title: 'Parent' },
+    { cardId: 'outside', title: 'Outside', parentId: 'missing' },
+    { cardId: 'cyclic', title: 'Cyclic', parentId: 'cyclic' },
+  ], async (url, { body }) => { sent.push(body); return packageResponse(sent.length); });
+  assert.deepEqual(sent, [
+    { subject: 'Parent' },
+    { subject: 'Child', _links: { parent: { href: '/api/v3/work_packages/1' } } },
+    { subject: 'Outside' }, { subject: 'Cyclic' },
+  ]);
+  assert.equal(result.skippedParents, 2);
+});

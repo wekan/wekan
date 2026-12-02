@@ -138,6 +138,8 @@ template(name="exportScopeBody")
                 ul
                   each created
                     li {{id}}
+                if skippedParents
+                  p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
                 if stoppedAt
                   p(role="status")
                     if openProjectExportUnknown

@@ -1,4 +1,5 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
+import { planImportedLinks } from './importedTaskPlan.js';
 
 function exportDay(value) {
   if (!value) return undefined;
@@ -30,8 +31,21 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     };
   });
 
+  const { parents, unsupported } = planImportedLinks(cards.map(card => ({ ref: card.cardId, parent_ref: card.parentId })));
+  const parentOf = new Map(parents.map(({ index, parent }) => [index, parent]));
+  const order = new Set();
+  for (const index of requests.keys()) {
+    const chain = [];
+    for (let cursor = index; cursor !== undefined && !order.has(cursor); cursor = parentOf.get(cursor)) chain.push(cursor);
+    for (const ancestor of chain.reverse()) order.add(ancestor);
+  }
+  const omissions = unsupported.length ? { skippedParents: unsupported.length } : {};
   const created = [];
-  for (const [index, { cardId, body }] of requests.entries()) {
+  const createdIds = new Map();
+  for (const [position, index] of [...order].entries()) {
+    const { cardId, body } = requests[index];
+    const parentId = createdIds.get(parentOf.get(index));
+    if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let result;
     try {
       result = await request(target, { method: 'POST', headers, body });
@@ -40,15 +54,16 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       // Return the confirmed progress and never retry a creation automatically.
       const status = Number.isSafeInteger(error?.status) ? error.status : 0;
       const outcome = status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown';
-      return { created, stoppedAt: cardId, outcome, status, remaining: requests.length - index - 1 };
+      return { created, stoppedAt: cardId, outcome, status, remaining: requests.length - position - 1, ...omissions };
     }
     const projectPath = result?._links?.project?.href;
     if (result?._type !== 'WorkPackage' || !Number.isSafeInteger(result.id) || result.id < 1 ||
         (projectPath !== undefined && projectPath !== `/api/v3/projects/${projectId}` &&
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
-      return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - index - 1 };
+      return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions };
     }
     created.push({ cardId, id: result.id });
+    createdIds.set(index, result.id);
   }
-  return { created, remaining: 0 };
+  return { created, remaining: 0, ...omissions };
 }
