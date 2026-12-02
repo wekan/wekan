@@ -13,7 +13,8 @@ moving cards into lists. The import checks also cover **Notion** and
 including names with multiple lines. OpenProject imports honor the
 People selection, and API exports can match assignees to users in the
 destination project. OpenProject API exports also preserve milestone dates
-when the destination type supports them.
+when the destination type supports them. List Sync clears the old start date
+when an OpenProject work package becomes a milestone.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

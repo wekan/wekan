@@ -105,7 +105,8 @@ moving cards into lists. The import checks also cover **Notion** and
 including names with multiple lines. OpenProject imports honor the
 People selection, and API exports can match assignees to users in the
 destination project. OpenProject API exports also preserve milestone dates
-when the destination type supports them.
+when the destination type supports them. List Sync clears the old start date
+when an OpenProject work package becomes a milestone.
 
 This release fixes the following issues:
 
@@ -328,6 +329,15 @@ responsible person, author and watchers.
 With Dates and Custom Fields selected, a milestone card's due date becomes
 the milestone date when the destination type exposes a writable date field.
 The export reports unsupported milestone fields as skipped.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/69b84e5bf4029d70f704a265a5929dda92ed71eb">Clear synchronized start dates when OpenProject changes to a milestone</a>. Thanks to xet7.</summary>
+
+With Start Date selected, List Sync clears the old start date when the
+source work package becomes a milestone. The milestone date syncs as the
+card's due date when Due Date is selected.
 
 </details>
 
