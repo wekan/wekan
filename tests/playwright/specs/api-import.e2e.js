@@ -622,7 +622,7 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
   const url = await listenReachable(server);
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit', startAt: new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     await page.evaluate(card => {
       Popup.open('exportCard', { dataContext: card })({
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -643,7 +643,7 @@ test('OpenProject API export sends only the selected WeKan card to the chosen pr
     await expect(form.locator('li')).toHaveText('21');
     expect(calls).toEqual([
       { method: 'GET', path: '/api/v3/projects' },
-      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card' } },
+      { path: '/api/v3/projects/7/work_packages', method: 'POST', body: { subject: 'Alpha Card', startDate: '2026-12-03', dueDate: '2026-12-09' } },
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

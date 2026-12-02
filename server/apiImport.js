@@ -134,12 +134,14 @@ Meteor.methods({
     check(fields, Match.Optional([String]));
     const { exporter, user, clean } = await prepareOpenProjectExport(this.userId, boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
+    const includeDates = !fields?.length || fields.includes('dates');
     const selector = await exporter._scopedCardSelector(boardId);
     const cards = await ReactiveCache.getCards(selector, {
-      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}) },
+      fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
+        ...(includeDates ? { startAt: 1, dueAt: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description }) => ({ cardId: _id, title, description }));
+    const records = cards.map(({ _id, title, description, startAt, dueAt }) => ({ cardId: _id, title, description, startAt, dueAt }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
     try {

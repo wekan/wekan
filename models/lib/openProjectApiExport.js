@@ -1,5 +1,11 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
 
+function exportDay(value) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : undefined;
+}
+
 // The selected project comes from the API import client's project listing.
 export async function createOpenProjectWorkPackages(credentials, projectId, cards, request) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
@@ -10,10 +16,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const requests = cards.map(card => {
     const subject = typeof card.title === 'string' ? card.title.trim() : '';
     if (!subject) throw new Error('Each exported card needs a title');
+    const startDate = exportDay(card.startAt);
+    const dueDate = exportDay(card.dueAt);
     return {
       cardId: card.cardId,
       body: {
         subject,
+        ...(startDate ? { startDate } : {}),
+        ...(dueDate ? { dueDate } : {}),
         ...(typeof card.description === 'string' && card.description
           ? { description: { format: 'markdown', raw: card.description } } : {}),
       },

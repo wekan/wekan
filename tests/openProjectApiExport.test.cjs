@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 
 const credentials = { url: 'https://projects.example.test/subpath', token: 'test-token' };
 const cards = [
-  { cardId: 'one', title: ' First  ', description: '## Details' },
-  { cardId: 'two', title: 'Second' },
+  { cardId: 'one', title: ' First  ', description: '## Details', startAt: new Date('2026-12-03T22:17:00Z'), dueAt: '2026-12-09' },
+  { cardId: 'two', title: 'Second', dueAt: 'invalid' },
   { cardId: 'three', title: 'Third' },
 ];
 const packageResponse = id => ({ _type: 'WorkPackage', id, _links: { project: { href: '/api/v3/workspaces/5' } } });
@@ -21,7 +21,7 @@ test('creates work packages in the chosen project in card order', async () => {
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 1 }, { cardId: 'two', id: 2 }, { cardId: 'three', id: 3 }], remaining: 0 });
   assert.ok(sent.every(call => call.url === 'https://projects.example.test/subpath/api/v3/projects/5/work_packages' &&
     call.method === 'POST' && call.headers.Authorization === `Basic ${Buffer.from('apikey:test-token').toString('base64')}`));
-  assert.deepEqual(sent[0].body, { subject: 'First', description: { format: 'markdown', raw: '## Details' } });
+  assert.deepEqual(sent[0].body, { subject: 'First', startDate: '2026-12-03', dueDate: '2026-12-09', description: { format: 'markdown', raw: '## Details' } });
   assert.deepEqual(sent[1].body, { subject: 'Second' });
 });
 
