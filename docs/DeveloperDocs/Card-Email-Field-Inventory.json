@@ -212,5 +212,31 @@
       "billable"
     ],
     "handling": "Budget and billing (docs/Features/Billing/README.md): whether the card's time is invoiced. Money is a board admin's business and is shown only on the Budget and billing page, never in rule or notification emails."
+  },
+  {
+    "fields": [
+      "assigneeEffort",
+      "reminderAt"
+    ],
+    "handling": "Per-assignee effort and reminder scheduling are omitted from card emails."
+  },
+  {
+    "fields": [
+      "googleTaskOrderBaseline",
+      "googleTaskParentBaseline",
+      "jiraIssueHistory",
+      "jiraLabelBaseline",
+      "jiraSyncedVoterIds",
+      "msTodoLabelBaseline",
+      "openProjectTimeEntries",
+      "openProjectTimeEntriesOmitted",
+      "plankaLabelBaseline",
+      "syncArchivedFromSourceAt",
+      "syncDependencyKeys",
+      "syncMsTodoPreviousStatus",
+      "syncParentId",
+      "syncTodoistOccurrence"
+    ],
+    "handling": "Remote synchronization state, imported history and OpenProject time entries are omitted from card emails."
   }
 ]

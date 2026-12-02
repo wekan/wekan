@@ -168,7 +168,9 @@ test('the credential header is built in one place, behind the host check (negati
   assert.deepEqual(others, []);
   const client = read(LIST_CLIENT);
   assert.match(client, /^const API = 'https:\/\/api\.trello\.com\/1';$/m);
-  const calls = client.match(/request\(`[^`]*`/g) || [];
-  assert.ok(calls.length >= 3 && calls.every(call => call.startsWith('request(`${API}/')),
-    'every request of the Trello list client goes to its fixed address');
+  assert.match(client, /const url = `\$\{API\}\/cards\/\$\{previous\.id\}`;/);
+  const calls = [...client.matchAll(/\brequest\(([^,\n]+)/g)].map(call => call[1]);
+  assert.ok(calls.length >= 5 && calls.every(target => target.startsWith('`${API}/') ||
+    target.startsWith('`${url}?fields=') || target === 'url'),
+  'every request of the Trello list client goes to its fixed address');
 });

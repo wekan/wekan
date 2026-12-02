@@ -223,19 +223,17 @@ test('the platform fetch() is used only for fixed, WeKan-chosen hosts (negative)
     // request goes through fetchSafe on the next line.
     'server/lib/apiImportRequest.js': 'only a host in API_IMPORT_ALLOWED_PRIVATE_HOSTS, set by the administrator',
     'imports/i18n/tap.js': "only this WeKan's own /i18n/<hash>.json, at the page's origin (models/lib/i18nAsset.js)",
-    // The services' clients DEFINE fetch(credentials, id, request) - the
-    // contract of models/lib/apiImportServices.js - and send every request
-    // through the `request` they are given (checked below), never the platform's.
-    ...Object.fromEntries(['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'trellolist']
-      .map(key => [`models/lib/apiImport/${key}.js`, 'defines fetch(); requests only through the request it is given'])),
   };
-  for (const key of ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep']) {
-    const client = fs.readFileSync(path.join(ROOT, `models/lib/apiImport/${key}.js`), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
-    assert.doesNotMatch(client, /(?:await|return|=)\s*fetch\(|globalThis\.fetch/, `${key}: the platform fetch is not called`);
-  }
   const found = {};
   for (const file of sourceFiles()) {
-    const text = fs.readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+    let text = fs.readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+    // API clients implement the provider contract as a local fetch function.
+    if (path.dirname(path.relative(ROOT, file)) === path.join('models', 'lib', 'apiImport') &&
+        /^export (?:async )?function fetch\(credentials, \w+, request\b/m.test(text)) {
+      assert.doesNotMatch(text, /(?:globalThis|global)\.fetch\b/);
+      text = text.replace(/^export (?:async )?function fetch\(/m, '')
+        .replace(/\bfetch\(credentials, id, request,/g, '');
+    }
     const count = (text.match(/(^|[^\w.])fetch\(/g) || []).length;
     if (count) found[path.relative(ROOT, file)] = count;
   }

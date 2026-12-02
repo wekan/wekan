@@ -164,6 +164,11 @@ test('negative, whole tree: every REST route with :boardId checks that board or 
     while ((m = re.exec(src))) {
       routes += 1;
       const body = handlerSource(src, m.index);
+      if (file === 'server/assigneeEffort.js' && /await setAssigneeEffort\(req\.userId, boardId, cardId,/.test(body)) {
+        const service = read('server/lib/assigneeEffort.js');
+        assert.match(service, /async function setAssigneeEffort\(userId, boardId,[^\n]+\n  const board = await Boards\.findOneAsync\(boardId\);[\s\S]*?!allowIsBoardMemberWithWriteAccess\(userId, board\)\) throw new Meteor\.Error\(403/);
+        continue;
+      }
       if (!BOARD_CHECKS.some(check => check.test(body))) unguarded.push(`${file}: ${m[1].toUpperCase()} ${m[2]}`);
     }
   }

@@ -61,6 +61,7 @@ async function run(file, route, { found, params, access = async () => {} }) {
     integrationFieldsFor: async () => ({ _id: 1 }),
     withoutSecrets: value => value,
     cardWithChecklists,
+    restCardWithAssigneeEffort: async card => card,
   };
   vm.runInNewContext(routeSource(read(file), route), context);
   await handler({ userId: 'member', params }, {});
@@ -110,7 +111,7 @@ test('the scoped card GET still returns the card with its checklists', async () 
 
 test('the scoped card GET asks for an active card of that board and list only', async () => {
   const { calls } = await run('server/models/cards.js', ROUTES[0][1], { found: undefined, params: ROUTES[0][2] });
-  assert.deepEqual(calls[1], ['getCard', { _id: 'c', listId: 'l', boardId: 'b', archived: false }]);
+  assert.deepEqual(calls[1], ['getCard', { _id: 'c', listId: 'l', boardId: 'b', archived: false, deletedAt: null }]);
 });
 
 test('the user GET: an unknown id and name is 404, not a TypeError', async () => {
