@@ -101,8 +101,9 @@ as unmapped and counts an explicit clear as a conversion.
 With write-back enabled on an unfiltered OpenProject list, enter an allowed
 status name in the editable **OpenProject work package status** field.
 WeKan checks the work package's edit form for a unique allowed transition
-and updates the status using its current version. A status or saved-query
-filter limits this field to inbound Sync.
+and updates the status using its current version. If the form does not allow
+the transition, Sync reports it and sends other valid edits. A status or
+saved-query filter limits this field to inbound Sync.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the

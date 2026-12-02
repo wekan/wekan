@@ -424,9 +424,13 @@ test('OpenProject status write-back uses a unique transition from the versioned 
     ['/api/v3/work_packages/41', 'PATCH', { lockVersion: 7, _links: { status: { href: choice.href } } }],
   ]);
   const ambiguous = harness([form([{ ...choice, href: '/api/v3/statuses/7' }])]);
-  await assert.rejects(ambiguous.context.updateOpenProjectWorkPackage(config, credential, workPackage,
+  assert.match(await ambiguous.context.updateOpenProjectWorkPackage(config, credential, workPackage,
     { status: 'Done' }), /unique allowed transition/);
   assert.equal(ambiguous.calls.length, 1);
+  const independent = harness([form([]), { body: { id: 41, subject: 'Renamed' } }]);
+  assert.match(await independent.context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { status: 'Unavailable', title: 'Renamed' }), /unique allowed transition/);
+  assert.deepEqual(JSON.parse(independent.calls[1].options.body), { lockVersion: 7, subject: 'Renamed' });
   const stale = harness([form([choice])]);
   await stale.context.updateOpenProjectWorkPackage(config, credential, workPackage, { status: 'Done' }, async () => false);
   assert.equal(stale.calls.length, 1);

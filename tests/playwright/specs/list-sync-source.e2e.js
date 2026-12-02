@@ -2934,16 +2934,19 @@ test('OpenProject List Sync writes only an allowed work package status', async (
     const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
     const edit = value => db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value }] } });
     edit('Unavailable');
+    db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Edited title' } });
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites).toHaveLength(0);
+    expect(openProjectWrites).toHaveLength(1);
+    expect(openProjectWrites[0].body).toEqual({ lockVersion: 7, subject: 'Edited title' });
+    expect(writablePackage._links.status.title).toBe('In progress');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unique allowed transition');
     edit('Done');
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites).toHaveLength(1);
-    expect(openProjectWrites[0].body).toEqual({ lockVersion: 7, _links: { status: { href: '/api/v3/statuses/6' } } });
+    expect(openProjectWrites).toHaveLength(2);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 8, _links: { status: { href: '/api/v3/statuses/6' } } });
     expect(card().syncLastSource.status).toBe('Done');
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites).toHaveLength(1);
+    expect(openProjectWrites).toHaveLength(2);
   } finally {
     db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
