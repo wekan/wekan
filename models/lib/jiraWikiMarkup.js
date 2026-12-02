@@ -268,7 +268,7 @@ function adfTableToMarkdown(node, readText) {
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
   const rendered = rows.map(row => row.content.map(cell =>
-    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/\n+/g, ' ')));
+    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|').replace(/[ \t]*\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
@@ -322,6 +322,7 @@ function adfMarkdownContent(nodes, readText) {
 // Convert Markdown-capable nodes before the plain reader joins the document.
 function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
+  if (node.type === 'hardBreak') return { type: 'text', text: '  \n' };
   if (node.type === 'rule') return { type: 'text', text: '\n\n---\n\n' };
   if (node.type === 'codeBlock') {
     const language = node.attrs?.language;
@@ -354,7 +355,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   const level = node.attrs?.level;
   if (node.type === 'heading' && Number.isInteger(level) && level >= 1 && level <= 6) {
-    const text = readText({ ...node, content }).replace(/\r?\n/g, ' ').trim();
+    const text = readText({ ...node, content }).replace(/[ \t]*\r?\n/g, ' ').trim();
     return { type: 'text', text: `\n${'#'.repeat(level)} ${text}\n\n` };
   }
   return { ...node, content };

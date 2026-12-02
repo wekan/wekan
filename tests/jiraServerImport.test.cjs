@@ -545,3 +545,17 @@ require('node:test').test('Jira Cloud paragraph text round-trips list and rule m
   const adf = { version: 1, type: 'doc', content };
   assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(adf, adfPlainText), adf), adf);
 });
+
+require('node:test').test('Jira Cloud hard breaks round-trip without changing paragraph structure', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const adf = { version: 1, type: 'doc', content: [{ type: 'paragraph', content: [
+    { type: 'text', text: 'First line' },
+    { type: 'hardBreak' },
+    { type: 'text', text: 'Second line' },
+  ] }] };
+  const markdown = jiraTextToMarkdown(adf, adfPlainText);
+  assert.equal(markdown, 'First line  \nSecond line');
+  assert.deepEqual(jiraCloudDescription(markdown, adf), adf);
+});
