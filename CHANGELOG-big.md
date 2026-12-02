@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6505f07eaae207c533cf45239c4cb6eecd5e2bd6">Set Jira issue priority during API export</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira API export can use a priority label such as
+`priority:High` when Jira exposes one matching writable priority.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3a325907a3ef069460a8583d3e29f07de1840179">Preserve inline code inside Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 Jira Data Center export and write-back preserve inline code inside
