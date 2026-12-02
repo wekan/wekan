@@ -117,6 +117,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/eb72cca676bcffbcc851ecdc513538e9159d836c">Require selected card fields before moving into a list</a>. Thanks to rmb82 and xet7.</summary>
+
+Board administrators can require dates and custom field values on moves into
+a list. A refused drop opens the card for editing, and REST returns the
+missing fields with HTTP 422.
+[Issue #6981](https://github.com/wekan/wekan/issues/6981).
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/35db09442cabacba001c0219d1c0ad7a13656bf4">Show a localized hint above the comment editor</a>. Thanks to rmb82 and xet7.</summary>
 
 Appearance settings let site administrators save a default plain-text hint
