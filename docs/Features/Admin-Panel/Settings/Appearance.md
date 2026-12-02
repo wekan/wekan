@@ -214,6 +214,13 @@ copy the image link into the field here.
   `{number}`, at most one `{identifier}`, and an `http` or `https` address
   ([npm-packages/autolink/externalLinkRules.js](../../../../npm-packages/autolink/externalLinkRules.js)).
 
+### Comment editor help
+
+Under **Comment — Help**, choose **Default** or a language, enter one line of
+up to 300 characters, and save. Saving an empty line clears that language's
+hint. When the current language has no hint, the editor uses the default.
+The hint is displayed as plain text above the new-comment box.
+
 ## How it works in WeKan
 
 - **Pane**: template `tableVisibilityModeSettings` with `part="appearance"` in
