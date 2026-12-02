@@ -168,6 +168,9 @@ Ordered lists can start at zero in Jira Cloud import and write-back.
 Keep nested lists with a custom start number separate from the preceding
 paragraph and preserve every item when the numbering crosses nine digits.
 [Ordered list numbering boundaries](https://github.com/wekan/wekan/commit/6ce2d3890406813e6307636513eaa6e80ac86b16).
+Keep adjacent lists separate, including nested lists with independent
+numbering.
+[Adjacent Jira Cloud lists](https://github.com/wekan/wekan/commit/1d7ed914e1f899d766ef968a6dfa55748371dacf).
 
 </details>
 
