@@ -213,3 +213,28 @@ test('exports uniquely matched destination status and priority links', async () 
     });
   assert.equal(result.skippedWorkFields, 1);
 });
+
+test('uses the matched work package type to resolve the rest of the create schema', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const calls = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'bug', title: 'Bug', workFields: { type: 'Bug', status: 'Open' } },
+  ], async (url, { body }) => {
+    calls.push(structuredClone(body));
+    if (!url.endsWith('/form')) return { _type: 'WorkPackage', id: 1 };
+    const schema = body._links?.type ? {
+      status: { writable: true, _links: { allowedValues: [{ title: 'Open', href: '/api/v3/statuses/9' }] } },
+    } : {
+      type: { writable: true, _links: { allowedValues: [{ title: 'Bug', href: '/api/v3/types/3' }] } },
+      status: { writable: true, _links: { allowedValues: [{ title: 'Open', href: '/api/v3/statuses/2' }] } },
+    };
+    return { _type: 'Form', _embedded: { schema } };
+  });
+  const type = { href: '/api/v3/types/3' };
+  assert.deepEqual(calls, [
+    { subject: 'Bug' },
+    { subject: 'Bug', _links: { type } },
+    { subject: 'Bug', _links: { type, status: { href: '/api/v3/statuses/9' } } },
+  ]);
+  assert.deepEqual(result, { created: [{ cardId: 'bug', id: 1 }], remaining: 0 });
+});

@@ -8,6 +8,7 @@ import openProjectDurations from './openProjectDurations.js';
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = openProjectDurations;
 
 const linkedFields = {
+  type: /^\/api\/v3\/types\/[1-9]\d*$/,
   status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
@@ -190,20 +191,29 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
-    const workKeys = Object.keys(work.payload);
-    if (workKeys.length) {
+    const { type, ...otherWork } = work.payload;
+    const workKeys = Object.keys(otherWork);
+    if (type !== undefined || workKeys.length) {
       let form;
       try {
         form = await request(`${target}/form`, { method: 'POST', headers, body });
+        if (type !== undefined) {
+          const typeProperty = form?._type === 'Form' ? form._embedded?.schema?.type : null;
+          if (!applyWorkField(body, 'type', type, typeProperty)) skipped += 1;
+          else if (workKeys.length) {
+            form = await request(`${target}/form`, { method: 'POST', headers, body });
+          }
+        }
       } catch (error) {
-        if (![404, 405].includes(error.status)) {
+        if (body._links?.type || ![404, 405].includes(error.status)) {
           return { created, stoppedAt: cardId, outcome: 'rejected', status: requestFailure(error).status,
             remaining: requests.length - position - 1, ...omissions() };
         }
+        if (type !== undefined) skipped += 1;
       }
       const schema = form?._type === 'Form' ? form._embedded?.schema : null;
       for (const field of workKeys) {
-        if (!applyWorkField(body, field, work.payload[field], schema?.[field])) skipped += 1;
+        if (!applyWorkField(body, field, otherWork[field], schema?.[field])) skipped += 1;
       }
     }
     let result;
