@@ -262,6 +262,15 @@ when the destination work package type allows it.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b5415e4d7d4b78fd97480822e9b56ff80b1d6699">Export OpenProject target and observed versions from card labels</a>. Thanks to xet7.</summary>
+
+With Labels selected, card and list exports match imported version labels
+against the destination's allowed values. The target version also works
+with servers that expose only the older single-version field.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
