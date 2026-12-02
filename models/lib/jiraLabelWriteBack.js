@@ -75,11 +75,14 @@ function planJiraOptionWriteBack(card, boardLabels, fields) {
     if (!ids || JSON.stringify(ids) !== JSON.stringify(baseline.optionIds[field])) continue;
     const names = labelIds => [...new Set(labelIds.map(id => labels.get(id))
       .filter(name => name?.startsWith(prefix)).map(name => name.slice(prefix.length).trim()).filter(Boolean))].sort();
-    const previous = names(baseline.localIds);
-    const selected = names(card.labelIds || []);
-    if (JSON.stringify(previous) === JSON.stringify(selected)) continue;
-    if (remote.every(option => typeof option.name === 'string' && previous.includes(option.name.trim().toLowerCase()))) {
-      plan[field] = selected;
+    const previous = new Set(names(baseline.localIds));
+    const selected = new Set(names(card.labelIds || []));
+    const remoteNames = remote.map(option => typeof option.name === 'string' ? option.name.trim().toLowerCase() : '');
+    if (remoteNames.some(name => !name || !previous.has(name))) continue;
+    const added = [...selected].filter(name => !previous.has(name));
+    const retained = remoteNames.filter(name => selected.has(name));
+    if (added.length || retained.length !== remoteNames.length) {
+      plan[field] = [...new Set([...retained, ...added])].sort();
     }
   }
   return plan;

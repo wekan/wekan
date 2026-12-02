@@ -2041,6 +2041,11 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     await call(page, 'syncListNow', listId);
     expect(fixture.writes.at(-1)).toEqual({ fields: { priority: null } });
     expect(card().jiraLabelBaseline.priorityId).toBe('none');
+    db.updateOne('cards', { _id: card()._id }, { $addToSet: { labelIds: marker._id } });
+    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title'] });
+    await call(page, 'setListSyncSource', listId, config);
+    await call(page, 'syncListNow', listId);
+    expect(card().jiraLabelBaseline.localIds).toContain(marker._id);
     const replacements = ['component:Frontend', 'version:Later', 'affects:2.0'].map(name =>
       ({ _id: db.uid('jira-option-marker'), name, color: 'blue' }));
     db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: replacements } } });
@@ -2054,6 +2059,7 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
       components: [{ id: '4' }], fixVersions: [{ id: '6' }], versions: [{ id: '8' }],
     } });
     expect(card().jiraLabelBaseline.optionIds).toEqual({ components: ['4'], fixVersions: ['6'], versions: ['8'] });
+    expect(card().labelIds).toContain(marker._id);
   } finally {
     jiraLabelWriteFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

@@ -77,5 +77,9 @@ test('Jira component changes use the previous markers and refuse an independent 
   assert.deepEqual(planJiraOptionWriteBack({ ...card, labelIds: [] }, board, remote), { components: [] });
   assert.deepEqual(planJiraOptionWriteBack(card, board.slice(1), remote), {});
   assert.deepEqual(planJiraOptionWriteBack(card, board, { components: [{ id: '9', name: 'Backend' }] }), {});
+  const localOnly = { _id: 'local', name: 'component:Local' };
+  const existing = { ...card, labelIds: ['fresh', 'local'],
+    jiraLabelBaseline: { ...card.jiraLabelBaseline, localIds: ['old', 'local'] } };
+  assert.deepEqual(planJiraOptionWriteBack(existing, [...board, localOnly], remote), { components: ['frontend'] });
   assert.equal(jiraOptionIds([null]), undefined);
 });
