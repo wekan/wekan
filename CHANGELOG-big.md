@@ -378,6 +378,13 @@ Imported panels are visible on the card. API export and List Sync can
 reconstruct their type and supported formatted content.
 
 </details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b02cd66e94e41b08a5854af4d2b79fa3fb96ad1b">Check checklist refusal audit counts in Playwright</a>. Thanks to xet7.</summary>
+
+The test waits for the affected user's audit counts for checklist and
+checklist item refusals.
+
+</details>
 
 # v13.39 2026-12-02 WeKan ® release
 

@@ -87,9 +87,10 @@ details; WeKan's are below.
   needs the reporter's details to reproduce - which popup, whether as a board
   admin, and the browser console's error. The comment's spacing is fixed.)
 - Finish the full Firefox and WebKit Playwright verification with the Docker
-  backend on the host. The completed Firefox run on 2026-12-02 reported
-  4,000 passed, 15 failed and 224 skipped. Recheck the failures against a
-  current build and wait for the full WebKit result.
+  backend on the host. The Firefox run on 2026-12-02 reported 4,000 passed,
+  15 failed and 224 skipped. The 15 failures passed targeted reruns after
+  the relevant fixes. A full Firefox run on the updated checkout and the
+  full WebKit results are still pending.
 
 ## Feature requests: Import, Export and Sync with other programs
 
