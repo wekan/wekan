@@ -157,6 +157,9 @@ including records with no work package assignments.
 
 Preserve a fenced code block at the start of a Markdown list item when
 converting to Jira Cloud ADF and when revising an existing Jira list.
+Empty list items and items that contain only a nested list also survive
+the conversion.
+[Empty and nested-only list items](https://github.com/wekan/wekan/commit/17a7e9f50ba604d33e968c50e27dbcee294a1960).
 
 </details>
 
