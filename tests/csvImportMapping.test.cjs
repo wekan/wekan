@@ -188,6 +188,14 @@ async function main() {
     assert.deepEqual(m.parseCsvImportText('\uFEFFTitle\tList\n"A, B"\tDoing\n\n'), [['Title', 'List'], ['A, B', 'Doing']]);
   });
 
+  await test('scoped CSV maps localized headers and keeps references inside the file', () => {
+    const translations = { fi: { title: 'Otsikko', description: 'Kuvaus' } };
+    const { tasks } = m.parseScopedCsv('Otsikko;Kuvaus;Parent card\nParent;One;\nChild;Two;Parent', translations);
+    assert.deepEqual(tasks.map(task => [task.title, task.description, task.parent_ref]),
+      [['Parent', 'One', undefined], ['Child', 'Two', tasks[0].ref]]);
+    assert.throws(() => m.parseScopedCsv('Description\nNo title'), /requires a title column/);
+  });
+
   // The streaming table ExporterExcel writes, with Finnish headers: the
   // board's title in A1, description, dates and members above, the header
   // in row 7, an Activity sheet after it.

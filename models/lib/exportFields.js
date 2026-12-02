@@ -109,6 +109,8 @@ const SCOPED_FILE_FORMATS = {
   txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'], scopedTextFormat: 'todotxt' },
   opml: { label: 'OPML', mimeType: 'text/x-opml', providers: ['OPML'], scopedTextFormat: 'opml' },
   leo: { label: 'Leo', mimeType: 'application/xml', providers: ['Leo'], scopedTextFormat: 'leo' },
+  csv: { label: 'CSV', mimeType: 'text/csv', providers: ['WeKan'], scopedTextFormat: 'csv' },
+  tsv: { label: 'TSV', mimeType: 'text/tab-separated-values', providers: ['WeKan'], scopedTextFormat: 'csv' },
 };
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {

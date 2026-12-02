@@ -840,16 +840,21 @@ Meteor.methods({
 
     if (!Meteor.isServer) return null;
     const { ScopedImporter } = require('./server/scopedImporter');
-    let parsedOutline = null;
+    let parsedFile = null;
     try {
       if (typeof doc.text === 'string') {
-        if (doc.scopedTextFormat === 'opml') parsedOutline = { format: 'opml', document: require('/server/lib/opmlImport').parseOpml(doc.text) };
-        if (doc.scopedTextFormat === 'leo') parsedOutline = { format: 'leo', document: require('/server/lib/leoImport').parseLeo(doc.text) };
+        if (doc.scopedTextFormat === 'opml') parsedFile = { format: 'opml', document: require('/server/lib/opmlImport').parseOpml(doc.text) };
+        if (doc.scopedTextFormat === 'leo') parsedFile = { format: 'leo', document: require('/server/lib/leoImport').parseLeo(doc.text) };
+        if (doc.scopedTextFormat === 'csv') {
+          const { importHeaderNames } = require('/server/lib/importHeaderNames');
+          const { parseScopedCsv } = require('./lib/csvImportMapping');
+          parsedFile = { format: 'csv', document: parseScopedCsv(doc.text, await importHeaderNames()) };
+        }
       }
     } catch (error) {
       throw new Meteor.Error('invalid-import-format', error.message);
     }
-    const safeDoc = sanitizeImported(parsedOutline?.document ?? doc, 'scoped', this);
+    const safeDoc = sanitizeImported(parsedFile?.document ?? doc, 'scoped', this);
     const { scopedExternalDocument } = require('./lib/scopedExternalImport');
     const mappedUserId = peopleOptions === true && board.isActiveMember(userId) ? userId : undefined;
     const peopleMapping = peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId));
@@ -857,7 +862,7 @@ Meteor.methods({
     try {
       const selected = field => !fields?.length || fields.includes(field);
       scopedDoc = scopedExternalDocument(safeDoc, {
-        parsedOutlineFormat: parsedOutline?.format,
+        parsedFileFormat: parsedFile?.format,
         includeScrum: selected('scrum'),
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),

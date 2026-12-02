@@ -94,21 +94,21 @@ const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: o
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedOutlineFormat } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedFileFormat } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const textFormat = document.scopedTextFormat === 'markdown' && typeof document.text === 'string' && isObsidianKanban(document.text)
     ? 'obsidian' : document.scopedTextFormat;
   const parseText = typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
     ? scopedTextParsers[textFormat] : null;
-  const source = parsedOutlineFormat ? { key: parsedOutlineFormat } : parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
+  const source = parsedFileFormat ? { key: parsedFileFormat } : parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
     ? validateJiraEstimateMapping(document) : null;
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
-  const parsed = jira ? null : parsedOutlineFormat ? document : parseText ? parseText(document.text) : scopedParsers[source.key](document);
-  if ((parseText || parsedOutlineFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
+  const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text) : scopedParsers[source.key](document);
+  if ((parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
@@ -236,12 +236,13 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
       listId: lists.get(title)._id, swimlaneId: swimlanes.get(lane)._id,
       parentId: parents.has(index) ? cardIdAt(parents.get(index)) : undefined,
       cardDependencies: (dependencies.get(index) || []).map(dep => ({ cardId: cardIdAt(dep.target), type: dep.type })),
-      createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
+      receivedAt: importedDate(task.date_received), createdAt: importedDate(task.date_creation), startAt: importedDate(task.date_started), dueAt: importedDate(task.date_due),
       modifiedAt: importedDate(task.date_modified),
       endAt: importedDate(task.date_end), dueComplete: task.due_complete === true, archived: task.archived === true,
       spentTime: task.spentTime ?? (Number(task.spent_hours) > 0 && Number.isFinite(Number(task.spent_hours))
         ? Number(task.spent_hours) : undefined),
       color: task.color, recurrence: task.recurrence, worklogs: task.worklogs, requestedBy: task.requested_by,
+      assignedBy: task.assigned_by, isOvertime: task.isOvertime,
       members: [...new Set(assignees.map(resolve).filter(Boolean))],
       watchers: [...new Set(watchers.map(resolve).filter(Boolean))],
       scrum: task.scrum,

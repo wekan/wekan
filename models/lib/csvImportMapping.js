@@ -523,6 +523,39 @@ export function planCsvBoard(rows, mapping, { defaultListName = DEFAULT_LIST_NAM
   return { lists, swimlanes, labels, customFields, cards };
 }
 
+// Adapt the same CSV plan to the task records used by scoped imports.
+export function parseScopedCsv(text, translations = {}) {
+  const rows = parseCsvImportText(text);
+  const mapping = resolveCsvMapping(rows[0], null, translations);
+  if (mapping.columns.title === undefined) throw new Error('CSV import requires a title column');
+  const plan = planCsvBoard(rows, mapping);
+  const references = new Map();
+  for (const card of plan.cards) {
+    if (!references.has(card.title)) references.set(card.title, String(card.row));
+  }
+  const tasks = plan.cards.filter(card => card.title.trim()).map(card => {
+    const customValues = card.customValues.map(({ fieldIndex, value }) => {
+      const field = plan.customFields[fieldIndex];
+      if (field.type === 'dropdownMultiSelect') return [field, csvMultiSelectNames(value, field.jsonValues)];
+      if (field.type === 'number' && value !== '' && Number.isFinite(Number(value))) return [field, Number(value)];
+      if (field.type === 'checkbox') return [field, truthy(value)];
+      return [field, value];
+    });
+    return {
+      ref: String(card.row), parent_ref: references.get(card.parentTitle),
+      title: card.title, description: card.description, column_name: card.list, swimlane_name: card.swimlane,
+      tags: card.labels, owner_username: card.owner, assignees: [...new Set([...card.members, ...card.assignees])],
+      date_received: card.receivedAt, date_started: card.startAt, date_due: card.dueAt, date_end: card.endAt,
+      date_creation: card.createdAt, date_modified: card.modifiedAt,
+      archived: card.archived, spentTime: card.spentTime, isOvertime: card.isOvertime,
+      requested_by: card.requestedBy.join(', '), assigned_by: card.assignedBy.join(', '),
+      custom_fields: Object.fromEntries(customValues.map(([field, value]) => [field.name, value])),
+      custom_field_types: Object.fromEntries(customValues.map(([field]) => [field.name, field.type])),
+    };
+  });
+  return { tasks, warnings: [], unsupported: [] };
+}
+
 // One cell of an ExcelJS worksheet as a value the import reads: a formula
 // cell is its last calculated result, rich text its text, a hyperlink its
 // text, a date stays a Date, an error cell is empty.
