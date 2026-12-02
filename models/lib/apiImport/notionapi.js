@@ -59,9 +59,15 @@ export function notionDateInstant(value, zone) {
   }
 }
 
-function pageDates(properties, dueKey, startKey) {
-  const period = properties[dueKey]?.date;
-  const separateStart = properties[startKey]?.date;
+function dateProperty(property, type) {
+  if (type !== 'formula') return property?.date;
+  if (property?.formula?.type === 'date') return property.formula.date;
+  return undefined;
+}
+
+function pageDates(properties, schema, dueKey, startKey) {
+  const period = dateProperty(properties[dueKey], schema[dueKey]?.type);
+  const separateStart = dateProperty(properties[startKey], schema[startKey]?.type);
   const due = period === undefined ? undefined : period === null ? null
     : notionDateInstant(period.end ?? period.start, period.time_zone);
   const start = startKey
@@ -356,9 +362,13 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     Object.keys(source.properties).find(name => source.properties[name]?.type === 'select' && name.toLowerCase() === 'status');
   const description = Object.keys(source.properties).find(name => source.properties[name]?.type === 'rich_text' && name.toLowerCase() === 'description');
   const dateNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'date');
-  const startDate = dateNames.find(name => ['start date', 'start'].includes(name.toLowerCase()));
+  const formulaNames = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'formula');
+  const namedDate = (names, aliases) => names.find(name => aliases.includes(name.trim().toLowerCase()));
+  const startAliases = ['start date', 'start'];
+  const dueAliases = ['due date', 'due', 'date'];
+  const startDate = namedDate(dateNames, startAliases) || namedDate(formulaNames, startAliases);
   const otherDates = dateNames.filter(name => name !== startDate);
-  const dueDate = otherDates.find(name => ['due date', 'due', 'date'].includes(name.toLowerCase())) || otherDates[0];
+  const dueDate = namedDate(otherDates, dueAliases) || otherDates[0] || namedDate(formulaNames, dueAliases);
   const completion = Object.keys(source.properties).find(name => source.properties[name]?.type === 'checkbox'
     && ['done', 'complete', 'completed'].includes(name.trim().toLowerCase()));
   const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
@@ -426,7 +436,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
       created: row.created_time,
       ...((forSync || importBodyAfter !== undefined) && typeof row.last_edited_time === 'string' ? { lastEdited: row.last_edited_time } : {}),
-      ...pageDates(props, dueDate, startDate),
+      ...pageDates(props, source.properties, dueDate, startDate),
     });
   }
   const bodyState = fields?.includes('description') || (!forSync && !fields?.length)

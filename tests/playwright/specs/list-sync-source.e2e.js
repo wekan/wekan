@@ -3459,6 +3459,8 @@ test('List Sync provider capabilities control project lookup and write-back choi
 
   await provider.selectOption('notionapi');
   await expect(page.locator('[data-field="notionPeople"]')).toContainText('Members');
+  await expect(page.locator('.js-toggle-sync-field[data-field="startDate"]')).toBeVisible();
+  await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toBeVisible();
 
   await provider.selectOption({ label: 'GitHub' });
   await expect(lookup).toHaveCount(0);

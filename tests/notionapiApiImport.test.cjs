@@ -84,6 +84,25 @@ test('Notion date sync preserves instants, clears explicit empty properties, and
   assert.deepEqual(addNotionSyncFields(result, tasks, ['startDate', 'dueDate']), tasks);
 });
 
+test('Notion Sync reads date formula ranges and skips unavailable or non-date results', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const schema = { ...source, properties: { ...source.properties, Due: { type: 'formula' } } };
+  const sync = async formula => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => method === 'GET' ? schema
+      : { results: [{ ...card, properties: { ...card.properties, Due: { formula } } }], has_more: false },
+    ['startDate', 'dueDate']);
+    const [task] = addNotionSyncFields(raw, parseNotionApi(raw).tasks, ['startDate', 'dueDate']);
+    return { start: task.startDate, due: task.dueDate };
+  };
+  assert.deepEqual(await sync({ type: 'date', date: { start: '2028-02-29', end: '2028-03-02' } }),
+    { start: '2028-02-29T00:00:00.000Z', due: '2028-03-02T00:00:00.000Z' });
+  assert.deepEqual(await sync({ type: 'date', date: null }), { start: '', due: '' });
+  for (const formula of [undefined, { type: 'unsupported' }, { type: 'number', number: null }]) {
+    assert.deepEqual(await sync(formula), { start: undefined, due: undefined });
+  }
+});
+
 test('Notion Sync maps single-select options to labels while preserving incomplete responses', async () => {
   const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
   const { parseNotionApi } = await import('../models/lib/notionApiFormat.js');
