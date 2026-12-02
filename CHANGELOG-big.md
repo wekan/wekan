@@ -1008,6 +1008,14 @@ into adjacent text spans with the same marks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/a17d39c67fffbaaa5efbd969ad20216eb2d311cc">Preserve inline Jira Cloud dates</a>. Thanks to xet7.</summary>
+
+Inline dates appear on imported cards, and Jira Cloud API export and
+List Sync write-back preserve their original UTC timestamps.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ff79beec5229cebe5d65f6c0c73eeed1b7244386">Preserve Jira Cloud smart links</a>. Thanks to xet7.</summary>
 
 URL-only smart links appear as clickable links on imported cards.

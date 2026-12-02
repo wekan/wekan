@@ -297,6 +297,9 @@ Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
 or an existing Jira attachment filename, and preserves plain alternative text.
 Both formats support basic tables with a header row and one paragraph per
 cell. Cloud preserves the start number of ordered lists, including zero.
+Inline Jira Cloud dates are displayed in UTC and retain their original
+timestamp when the description is synced back.
+[Jira ADF date node](https://developer.atlassian.com/platform/framework/adf-builder/reference/nodes/date/).
 It also supports empty list items and items that start with a fenced code
 block or contain only a nested list. Sync reports a write-back error when
 conversion would lose formatting from an existing Jira description or a
