@@ -808,6 +808,16 @@ from the server and custom field columns in the streaming workbook.
 **OpenProject import and Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/70a42b6bdf221e5d0c03ee69e7271aff53733d0f">Write back OpenProject work package priorities</a>. Thanks to xet7.</summary>
+
+An editable priority field on an unfiltered list writes a priority
+allowed by the work package's edit form. Sync can send priority and
+status in one versioned update. OpenProject JSON export uses the
+current priority field when it also has an older priority label.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/aa7434ceb551a5181549e6747c5c41bb78f29986">Write back OpenProject work package status</a>. Thanks to xet7.</summary>
 
 On an unfiltered list with write-back enabled, an editable status field
