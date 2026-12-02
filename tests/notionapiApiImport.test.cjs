@@ -275,11 +275,15 @@ test('Notion recovers paginated self-relations and preserves incomplete relation
     const target = new URL(url);
     if (method === 'POST') {
       assert.ok(target.searchParams.getAll('filter_properties').includes('Links'));
-      assert.ok(!target.searchParams.getAll('filter_properties').includes('External'));
+      assert.ok(target.searchParams.getAll('filter_properties').includes('External'));
       return { results: [
-        { ...card, properties: { ...card.properties, Links: { id: 'a%3Ab', relation: [], has_more: true } } },
+        { ...card, properties: { ...card.properties, Links: { id: 'a%3Ab', relation: [], has_more: true },
+          External: { relation: [{ id: related }] } } },
         { ...card, id: related },
       ], has_more: false };
+    }
+    if (target.pathname.endsWith(`/data_sources/${card.id}`)) {
+      return { object: 'data_source', id: card.id };
     }
     if (!target.pathname.includes('/properties/')) return schema;
     assert.ok(target.pathname.endsWith('/properties/a%3Ab'));
@@ -291,6 +295,23 @@ test('Notion recovers paginated self-relations and preserves incomplete relation
   const doc = await fetchForSync(credentials, id, request, ['dependencies']);
   const { tasks } = parseNotionApi(doc);
   assert.deepEqual(cursors, [null, 'more']);
-  assert.deepEqual(tasks[0].dependencies, [{ ref: related, type: 'related-to' }]);
+  assert.deepEqual(tasks[0].dependencies, [{ ref: related, type: 'related-to' }, {
+    ref: JSON.stringify([card.id, related]), type: 'related-to', notionSourceId: card.id, notionPageId: related,
+  }]);
   assert.equal(tasks[1].dependencies, undefined);
+});
+
+test('Notion relations remain incomplete if the related data source is inaccessible', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const schema = { ...source, properties: {
+    ...source.properties, External: { type: 'relation', relation: { data_source_id: card.id } },
+  } };
+  const doc = await fetchForSync(credentials, id, async (url, { method }) => {
+    if (method === 'POST') return { results: [
+      { ...card, properties: { ...card.properties, External: { relation: [] } } },
+    ], has_more: false };
+    if (new URL(url).pathname.endsWith(card.id)) throw Object.assign(new Error('Private'), { status: 404 });
+    return schema;
+  }, ['dependencies']);
+  assert.equal(doc.pages[0].relations, undefined);
 });

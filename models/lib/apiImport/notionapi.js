@@ -227,9 +227,10 @@ async function readPageBodies(get, pages, after) {
   return limited ? next || after || '' : '';
 }
 
-async function pageRelations(get, page, names, forSync) {
+async function pageRelations(get, page, relations, forSync) {
   const targets = new Set();
-  for (const name of names) {
+  const crossRelations = new Map();
+  for (const { name, externalSourceId } of relations) {
     const property = page.properties[name];
     if (!Array.isArray(property?.relation)) {
       if (forSync) return undefined;
@@ -245,9 +246,14 @@ async function pageRelations(get, page, names, forSync) {
       links = items.map(item => item?.relation);
     }
     if (links.some(link => !isNotionId(link?.id))) throw new Error('Invalid Notion page relation');
-    for (const link of links) if (link.id !== page.id) targets.add(link.id);
+    for (const link of links) {
+      if (link.id === page.id) continue;
+      if (externalSourceId) {
+        crossRelations.set(JSON.stringify([externalSourceId, link.id]), { sourceId: externalSourceId, pageId: link.id });
+      } else targets.add(link.id);
+    }
   }
-  return [...targets];
+  return { relations: [...targets], crossRelations: [...crossRelations.values()] };
 }
 
 export function fetchForSync(credentials, id, request, fields = ['title', 'description'], after = '') {
@@ -272,11 +278,27 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const completion = Object.keys(source.properties).find(name => source.properties[name]?.type === 'checkbox'
     && ['done', 'complete', 'completed'].includes(name.trim().toLowerCase()));
   const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
-  const relations = includeRelations ? Object.keys(source.properties).filter(name =>
-    source.properties[name]?.type === 'relation' && source.properties[name].relation?.data_source_id === id) : [];
+  const relations = includeRelations ? Object.entries(source.properties).flatMap(([name, property]) => {
+    const target = property?.relation?.data_source_id;
+    if (property?.type !== 'relation' || !isNotionId(target) || (!forSync && target !== id)) return [];
+    return [{ name, ...(target !== id ? { externalSourceId: target } : {}) }];
+  }) : [];
+  const checkedSources = new Map();
+  for (const { externalSourceId } of relations) {
+    if (!externalSourceId || checkedSources.has(externalSourceId)) continue;
+    try {
+      const target = await get(`data_sources/${externalSourceId}`);
+      checkedSources.set(externalSourceId,
+        target?.object === 'data_source' && target.id === externalSourceId && !target.in_trash);
+    } catch (error) {
+      if (![403, 404].includes(error.status)) throw error;
+      checkedSources.set(externalSourceId, false);
+    }
+  }
+  const relationsComplete = [...checkedSources.values()].every(Boolean);
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, ...tags, ...relations]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, ...tags, ...relations.map(relation => relation.name)]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -295,7 +317,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       : []);
     const completeLabels = tagValues.every(options => Array.isArray(options)
       && options.every(option => typeof option?.name === 'string' && option.name.trim()));
-    const links = includeRelations ? await pageRelations(get, row, relations, forSync) : undefined;
+    const links = includeRelations && relationsComplete ? await pageRelations(get, row, relations, forSync) : undefined;
     normalized.push({
       id: row.id,
       title: textOf(props[title]?.title).trim(),
@@ -303,7 +325,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof props[completion]?.checkbox === 'boolean' ? { complete: props[completion].checkbox } : {}),
-      ...(links !== undefined && (forSync || links.length) ? { relations: links } : {}),
+      ...(links && (forSync || links.relations.length) ? { relations: links.relations } : {}),
+      ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });

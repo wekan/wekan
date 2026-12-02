@@ -26,3 +26,56 @@ test('List Sync mirrors owned dependencies while preserving locally created and 
     ...card, ...planned, cardDependencies: [local, styled],
   }, [], ids), { cardDependencies: [local, styled], syncDependencyKeys: [] });
 });
+
+test('Notion Sync resolves cross-source relations on the same board and keeps ambiguous links untouched', async () => {
+  const { registerHooks } = require('node:module');
+  const { pathToFileURL } = require('node:url');
+  const { resolve } = require('node:path');
+  const { syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const sourceId = '00aa1234-1234-1234-1234-123456789ab1';
+  const pageId = '00aa1234-1234-1234-1234-123456789ab2';
+  const otherKey = syncSourceKey({ type: 'notionapi', projectKey: sourceId });
+  const doc = { _id: 'local', syncExternalId: 'original' };
+  const writes = [];
+  let candidates = [{ _id: 'matching', syncExternalId: pageId, syncSourceKey: otherKey }];
+  globalThis.testNotionDependencyCards = {
+    find(selector) {
+      assert.equal(selector.boardId, 'board');
+      if (selector.listId) return { fetchAsync: async () => [doc] };
+      assert.equal(selector.syncSourceType, 'notionapi');
+      assert.deepEqual(selector.syncSourceKey, { $in: [otherKey] });
+      assert.deepEqual(selector.syncExternalId, { $in: [pageId] });
+      return { fetchAsync: async () => candidates };
+    },
+    async updateAsync(selector, update) {
+      writes.push(update.$set);
+      return 1;
+    },
+  };
+  const hook = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === '/models/cards') return {
+        url: 'data:text/javascript,export default globalThis.testNotionDependencyCards;', shortCircuit: true,
+      };
+      if (specifier.startsWith('/models/')) return {
+        url: pathToFileURL(resolve(__dirname, '..', specifier.slice(1) + '.js')).href, shortCircuit: true,
+      };
+      return next(specifier, context);
+    },
+  });
+  try {
+    const { syncDependencies } = await import('../server/lib/listSyncDependencies.js');
+    const options = { list: { boardId: 'board', _id: 'list' }, sourceKey: 'local-source', notionCrossSources: true,
+      tasks: [{ externalId: 'original', dependencies: [{
+        ref: JSON.stringify([sourceId, pageId]), notionSourceId: sourceId, notionPageId: pageId, type: 'related-to',
+      }] }], assertCurrent: async () => {} };
+    assert.equal(await syncDependencies(options), 1);
+    assert.deepEqual(writes[0].cardDependencies.map(edge => edge.cardId), ['matching']);
+    candidates = [...candidates, { ...candidates[0], _id: 'duplicate' }];
+    assert.equal(await syncDependencies(options), 0);
+    assert.equal(writes.length, 1);
+  } finally {
+    hook.deregister();
+    delete globalThis.testNotionDependencyCards;
+  }
+});
