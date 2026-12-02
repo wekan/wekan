@@ -1,3 +1,4 @@
+import { sendRevision, checkRevision, writeRevision, revisionSelector, sendRevisionConflict } from '/server/lib/restRevision';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { DDP } from 'meteor/ddp';
@@ -1077,11 +1078,9 @@ WebApp.handlers.get('/api/boards/:boardId', async function(req, res) {
     const paramBoardId = req.params.boardId;
     await Authentication.checkBoardAccess(req.userId, paramBoardId);
 
-    const board = await ReactiveCache.getBoard(paramBoardId);
-    sendJsonResult(res, {
-      code: 200,
-      data: board,
-    });
+    const board = await Boards.findOneAsync(paramBoardId, { transform: null });
+    Authentication.checkBoardExists(board);
+    sendRevision(res, board);
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
   }
@@ -1302,7 +1301,11 @@ WebApp.handlers.put('/api/boards/:boardId/title', async function(req, res) {
     await Authentication.checkBoardAdmin(req.userId, boardId);
     const title = req.body.title;
 
-    await Boards.direct.updateAsync({ _id: boardId }, { $set: { title } });
+    const scope = { _id: boardId };
+    const board = await Boards.findOneAsync(scope, { transform: null });
+    Authentication.checkBoardExists(board);
+    if (!checkRevision(req, res, board)) return;
+    if (!await writeRevision(res, Boards, scope, board, { $set: { title } })) return;
 
     sendJsonResult(res, {
       code: 200,
@@ -1375,6 +1378,39 @@ WebApp.handlers.put('/api/boards/:boardId/labels', async function(req, res) {
     sendJsonResult(res, publicErrorData(error));
   }
 });
+
+/**
+ * @operation delete_board_label
+ * @tag Boards
+ * @summary Remove a label from the board and its cards
+ * @param {string} boardId the board ID
+ * @param {string} labelId the label ID
+ * @response 200 {_id: string} Label removed
+ * @response 404 Label not found on this board
+ * @response 412 Board revision no longer matches
+ * @response 428 Board revision required
+ */
+WebApp.handlers.delete('/api/boards/:boardId/labels/:labelId', async function(req, res) {
+  try {
+    const { boardId, labelId } = req.params;
+    await Authentication.checkBoardAdmin(req.userId, boardId);
+    const scope = { _id: boardId };
+    const board = await Boards.findOneAsync(scope, { transform: null });
+    Authentication.checkBoardExists(board);
+    if (!checkRevision(req, res, board)) return;
+    if (!board.labels?.some(label => label._id === labelId)) {
+      sendJsonResult(res, { code: 404, data: { error: 'Label not found on this board' } });
+      return;
+    }
+    // Use the ordinary update hook also used by Board.removeLabel.
+    const matched = await Boards.updateAsync(revisionSelector(Boards, scope, board), { $pull: { labels: { _id: labelId } } });
+    if (!matched) return sendRevisionConflict(res);
+    sendJsonResult(res, { code: 200, data: { _id: labelId } });
+  } catch (error) {
+    sendJsonResult(res, publicErrorData(error));
+  }
+});
+
 
 // Issue #3062: read/update the board-level "Card Settings" (the allows* toggles
 // shown under Board Settings that control which fields/badges appear on cards and
@@ -2004,13 +2040,13 @@ WebApp.handlers.get('/api/boards/:boardId/boardViewSettings', async function(req
   try {
     const paramBoardId = req.params.boardId;
     await Authentication.checkBoardAccess(req.userId, paramBoardId);
-    const board = await ReactiveCache.getBoard(paramBoardId);
+    const board = await Boards.findOneAsync(paramBoardId, { transform: null });
     if (!board) {
       sendJsonResult(res, { code: 404, data: { error: 'Board not found' } });
       return;
     }
     const { boardViewSettingsSnapshot } = require('/models/lib/boardViewSettings');
-    sendJsonResult(res, { code: 200, data: boardViewSettingsSnapshot(board) });
+    sendRevision(res, board, boardViewSettingsSnapshot(board));
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
   }
@@ -2044,11 +2080,12 @@ WebApp.handlers.put('/api/boards/:boardId/boardViewSettings', async function(req
   try {
     const paramBoardId = req.params.boardId;
     await Authentication.checkBoardAdmin(req.userId, paramBoardId);
-    const board = await ReactiveCache.getBoard(paramBoardId);
+    const board = await Boards.findOneAsync(paramBoardId, { transform: null });
     if (!board) {
       sendJsonResult(res, { code: 404, data: { error: 'Board not found' } });
       return;
     }
+    if (!checkRevision(req, res, board)) return;
     const input = Object.assign({}, req.body || {});
     // Form-encoded callers send JSON text for the structured fields.
     for (const key of ['boardViewSettings', 'boardViewOrder']) {
@@ -2070,9 +2107,9 @@ WebApp.handlers.put('/api/boards/:boardId/boardViewSettings', async function(req
       sendJsonResult(res, { code: 400, data: { error: 'no recognized board view settings in body' } });
       return;
     }
-    await Boards.updateAsync(paramBoardId, { $set: result.$set });
-    const updated = await ReactiveCache.getBoard(paramBoardId);
-    sendJsonResult(res, { code: 200, data: boardViewSettingsSnapshot(updated) });
+    if (!await writeRevision(res, Boards, { _id: paramBoardId }, board, { $set: result.$set })) return;
+    const updated = await Boards.findOneAsync(paramBoardId, { transform: null });
+    sendRevision(res, updated, boardViewSettingsSnapshot(updated));
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
   }

@@ -137,6 +137,7 @@ function effectiveListWidth(list) {
     fixedEnabled,
     fixedWidth,
     sharedWidth: list.width,
+    defaultWidth: ReactiveCache.getBoard(list.boardId)?.defaultListWidth,
     personalMode,
     personalWidth,
   });

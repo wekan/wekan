@@ -1,3 +1,4 @@
+import { sendRevision, checkRevision, writeRevision } from '/server/lib/restRevision';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { check, Match } from 'meteor/check';
@@ -898,36 +899,47 @@ WebApp.handlers.get('/api/boards/:boardId/lists/:listId', async function(req, re
     const paramBoardId = req.params.boardId;
     const paramListId = req.params.listId;
     await Authentication.checkBoardAccess(req.userId, paramBoardId);
-    const list = await ReactiveCache.getList({
+    const list = await Lists.findOneAsync({
       _id: paramListId,
       boardId: paramBoardId,
       archived: false,
       deletedAt: null,
-    });
+    }, { transform: null });
     // 404, not a 200 with an empty body (#6862).
     if (!list) {
       sendJsonResult(res, { code: 404, data: { error: 'List not found' } });
       return;
     }
-    sendJsonResult(res, { code: 200, data: list });
+    sendRevision(res, list);
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
   }
 });
+
+async function restListSwimlane(body, boardId) {
+  if (!Object.hasOwn(body || {}, 'swimlaneId')) return undefined;
+  const { swimlaneId } = body;
+  if (swimlaneId === '' || swimlaneId === null) return '';
+  if (typeof swimlaneId === 'string' && await ReactiveCache.getSwimlane({ _id: swimlaneId, boardId, archived: false })) {
+    return swimlaneId;
+  }
+  throw new Meteor.Error(400, 'swimlaneId must identify an active swimlane on this board');
+}
 
 WebApp.handlers.post('/api/boards/:boardId/lists', async function(req, res) {
   try {
     const paramBoardId = req.params.boardId;
       await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
     const board = await ReactiveCache.getBoard(paramBoardId);
-    const defaultSwimlane = board.getDefaultSwimlineAsync
-      ? await board.getDefaultSwimlineAsync()
-      : board.getDefaultSwimline();
+    const requested = await restListSwimlane(req.body, paramBoardId);
+    const defaultSwimlane = requested === undefined
+      ? (board.getDefaultSwimlineAsync ? await board.getDefaultSwimlineAsync() : board.getDefaultSwimline())
+      : null;
     const id = await Lists.insertAsync({
       title: req.body.title,
       boardId: paramBoardId,
       sort: board.lists().length,
-      swimlaneId: req.body.swimlaneId || defaultSwimlane?._id,
+      swimlaneId: requested ?? defaultSwimlane?._id,
     });
     sendJsonResult(res, { code: 200, data: { _id: id } });
   } catch (error) {
@@ -940,18 +952,16 @@ WebApp.handlers.put('/api/boards/:boardId/lists/:listId', async function(req, re
     const paramBoardId = req.params.boardId;
     const paramListId = req.params.listId;
     let updated = false;
-      await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
+    await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
 
-    const list = await ReactiveCache.getList({
-      _id: paramListId,
-      boardId: paramBoardId,
-      archived: false,
-    });
+    const scope = { _id: paramListId, boardId: paramBoardId, archived: false };
+    const list = await Lists.findOneAsync(scope, { transform: null });
 
     if (!list) {
       sendJsonResult(res, { code: 404, data: { error: 'List not found' } });
       return;
     }
+    if (!checkRevision(req, res, list)) return;
 
     // #5396: edit a list's title/color (and starred/wipLimit) via the REST API,
     // like cards can be edited. The color is validated with normalizeListColor
@@ -972,12 +982,17 @@ WebApp.handlers.put('/api/boards/:boardId/lists/:listId', async function(req, re
       await Authentication.checkBoardAdmin(req.userId, paramBoardId);
     }
 
+    const swimlaneId = await restListSwimlane(req.body, paramBoardId);
+    if (swimlaneId !== undefined) set.swimlaneId = swimlaneId;
     if (Object.keys(set).length > 0) {
-      await Lists.direct.updateAsync(
-        { _id: paramListId, boardId: paramBoardId, archived: false },
-        { $set: set },
-      );
+      if (!await writeRevision(res, Lists, scope, list, { $set: set }, { removeEmptyStrings: false })) return;
       updated = true;
+      if (swimlaneId && swimlaneId !== list.swimlaneId) {
+        await Cards.updateAsync(
+          { boardId: paramBoardId, listId: paramListId, swimlaneId: { $ne: swimlaneId } },
+          { $set: { swimlaneId } }, { multi: true },
+        );
+      }
     }
 
     if (!updated) {

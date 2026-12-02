@@ -397,6 +397,22 @@ view), the two defaults resolved (missing or unknown reads as
 dropped, missing views appended in default order). `keys` lists the known
 view keys.
 
+## Revisions for REST writes
+
+A board, list, swimlane, or Board View settings response includes a
+`revision` string and an `ETag` header. Copy the full header value,
+including its quotes, into `If-Match` on these writes:
+
+- `PUT /api/boards/:boardId/title` and
+  `DELETE /api/boards/:boardId/labels/:labelId` use the board's revision.
+- `PUT /api/boards/:boardId/boardViewSettings` uses the settings response.
+- `PUT /api/boards/:boardId/lists/:listId` and
+  `PUT /api/boards/:boardId/swimlanes/:swimlaneId` use the item read.
+
+A missing header returns `428 revision-required`. An invalid header returns
+`400 invalid-revision`. A stale revision returns `412 revision-conflict`.
+Read the resource again and reconcile any intervening changes before resending.
+
 ## Get the Board View settings
 | URL | Requires Auth (board access) | HTTP Method |
 | :--- | :--- | :--- |
@@ -430,8 +446,9 @@ Result (shortened):
 | `/api/boards/:boardId/boardViewSettings` | `yes` | `PUT` |
 
 The body is any subset of `boardViewSettings`, `defaultPublicBoardView`,
-`defaultPrivateBoardView` and `boardViewOrder`; keys not sent are left as
-they are. The rules are the popup's:
+`defaultPrivateBoardView`, `boardViewOrder`, `autoWidth` and
+`defaultListWidth`. Omitted fields keep their current values.
+`defaultListWidth` is a whole number of pixels with a minimum of 200.
 
 - a default is always shown on its side: setting a default also ticks its
   *Show* box, and hiding a side's current default is refused with `400` -
@@ -443,11 +460,12 @@ they are. The rules are the popup's:
 - `boardViewOrder` is normalised so the menu lists every view exactly once:
   the keys sent come first in the order given, the rest follow in default
   order;
-- a body with none of the four keys is a `400`.
+- a body with none of the supported keys is a `400`.
 
 ```bash
 curl -H "Authorization: Bearer t7iYB86mXoLfP_XsMegxF41oKT7iiA9lDYiKVtXcctl" \
      -H "Content-type:application/json" \
+     -H "If-Match: $ETAG" \
      -X PUT \
      http://localhost:3000/api/boards/BOARDID/boardViewSettings \
      -d '{

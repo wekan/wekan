@@ -1,3 +1,4 @@
+import { sendRevision, checkRevision, writeRevision } from '/server/lib/restRevision';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
 import { check } from 'meteor/check';
@@ -179,17 +180,17 @@ WebApp.handlers.get('/api/boards/:boardId/swimlanes/:swimlaneId', async function
     const paramSwimlaneId = req.params.swimlaneId;
     await Authentication.checkBoardAccess(req.userId, paramBoardId);
 
-    const swimlane = await ReactiveCache.getSwimlane({
+    const swimlane = await Swimlanes.findOneAsync({
       _id: paramSwimlaneId,
       boardId: paramBoardId,
       archived: false,
-    });
+    }, { transform: null });
     // 404, not a 200 with an empty body (#6862).
     if (!swimlane) {
       sendJsonResult(res, { code: 404, data: { error: 'Swimlane not found' } });
       return;
     }
-    sendJsonResult(res, { code: 200, data: swimlane });
+    sendRevision(res, swimlane);
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
   }
@@ -231,17 +232,14 @@ WebApp.handlers.put('/api/boards/:boardId/swimlanes/:swimlaneId', async function
     const paramSwimlaneId = req.params.swimlaneId;
     await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
     await ReactiveCache.getBoard(paramBoardId);
-    const swimlane = await ReactiveCache.getSwimlane({
-      _id: paramSwimlaneId,
-      boardId: paramBoardId,
-    });
+    const scope = { _id: paramSwimlaneId, boardId: paramBoardId };
+    const swimlane = await Swimlanes.findOneAsync(scope, { transform: null });
+
     if (!swimlane) {
       throw new Meteor.Error('not-found', 'Swimlane not found');
     }
-    await Swimlanes.direct.updateAsync(
-      { _id: paramSwimlaneId },
-      { $set: { title: req.body.title } },
-    );
+    if (!checkRevision(req, res, swimlane)) return;
+    if (!await writeRevision(res, Swimlanes, scope, swimlane, { $set: { title: req.body.title } })) return;
     sendJsonResult(res, {
       code: 200,
       data: {

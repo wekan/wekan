@@ -434,6 +434,8 @@ function defaultBoardViewModifier(board, view, visibility) {
 // through defaultBoardView() so an unknown or missing default reads as
 // Swimlanes, and the order made whole - the same decisions the UI renders
 // with, so the API never reports a state the menu would not show.
+const { normalizeListWidth, parseListWidthInput } = require('./listWidth');
+
 function boardViewSettingsSnapshot(board) {
   const boardViewSettings = {};
   VIEW_KEYS.forEach(view => {
@@ -444,6 +446,8 @@ function boardViewSettingsSnapshot(board) {
   });
   return {
     boardViewSettings,
+    autoWidth: board?.autoWidth === true,
+    defaultListWidth: normalizeListWidth(board?.defaultListWidth),
     defaultPublicBoardView: defaultBoardView(board, 'public'),
     defaultPrivateBoardView: defaultBoardView(board, 'private'),
     boardViewOrder: normalizeBoardViewOrder(board && board.boardViewOrder),
@@ -542,6 +546,15 @@ function boardViewSettingsRequest(board, input) {
     merge({ boardViewOrder: normalizeBoardViewOrder(order) });
   }
 
+  if (Object.hasOwn(input, 'autoWidth')) {
+    if (![true, false, 'true', 'false'].includes(input.autoWidth)) return { error: 'autoWidth must be a boolean' };
+    $set.autoWidth = input.autoWidth === true || input.autoWidth === 'true';
+  }
+  if (Object.hasOwn(input, 'defaultListWidth')) {
+    const width = parseListWidthInput(String(input.defaultListWidth));
+    if (width === null) return { error: 'defaultListWidth must be a whole number of pixels, at least 200' };
+    $set.defaultListWidth = width;
+  }
   return { $set };
 }
 

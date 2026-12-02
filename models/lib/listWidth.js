@@ -76,13 +76,15 @@ function resolveListWidth(options) {
     fixedEnabled = false,
     fixedWidth = null,
     sharedWidth = null,
+    defaultWidth = DEFAULT_LIST_WIDTH,
     personalMode = false,
     personalWidth = null,
   } = options || {};
   if (fixedEnabled) {
     return normalizeListWidth(fixedWidth);
   }
-  const shared = normalizeListWidth(sharedWidth);
+  const fallback = normalizeListWidth(defaultWidth);
+  const shared = sharedWidth === DEFAULT_LIST_WIDTH ? fallback : normalizeListWidth(sharedWidth, fallback);
   if (!personalMode) {
     return shared;
   }

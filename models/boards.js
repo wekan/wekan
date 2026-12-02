@@ -1505,6 +1505,7 @@ Boards.attachSchema(
       type: Boolean,
       defaultValue: false,
     },
+    defaultListWidth: { type: Number, optional: true, min: 200 },
     autoWidth: {
       /**
        * Shared (per-board) auto-width for all lists (#6409). When true, lists

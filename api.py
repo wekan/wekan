@@ -154,6 +154,17 @@ If *nix:  chmod +x api.py => ./api.py users
     python3 api.py editallteamfeature FIELD true|false # Set one team feature on ALL teams
 """
 
+def put_with_revision(url, resource_url, headers, **options):
+    current = requests.get(resource_url, headers=headers)
+    current.raise_for_status()
+    revision = current.headers.get('ETag')
+    if not revision:
+        raise RuntimeError('The resource response did not include a revision (ETag)')
+    response = requests.put(url, headers={**headers, 'If-Match': revision}, **options)
+    response.raise_for_status()
+    return response
+
+
 if arguments == 0:
     print(syntax)
     sys.exit()
@@ -449,7 +460,7 @@ if arguments >= 4:
         print(edlist)
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {'title': '{}'.format(newlisttitle)}
-        requests.put(edlist, data=put_data, headers=headers)
+        put_with_revision(edlist, edlist, headers, data=put_data)
         print("=== EDIT LIST ===\n")
         body = requests.get(edlist, headers=headers)
         data2 = body.text.replace('}', "}\n")
@@ -475,7 +486,7 @@ if arguments >= 4:
         print(edlist)
         headers = {'Accept': 'application/json', 'Authorization': 'Bearer {}'.format(apikey)}
         put_data = {'color': '{}'.format(newcolor)}
-        requests.put(edlist, data=put_data, headers=headers)
+        put_with_revision(edlist, edlist, headers, data=put_data)
         print("=== EDIT LIST COLOR ===\n")
         body = requests.get(edlist, headers=headers)
         data2 = body.text.replace('}', "}\n")
@@ -606,7 +617,7 @@ if arguments == 3:
 
         post_data = {'title': boardtitle}
 
-        body = requests.put(edboardtitle, json=post_data, headers=headers)
+        body = put_with_revision(edboardtitle, wekanurl + apiboards + boardid, headers, json=post_data)
         print("=== EDIT BOARD TITLE ===\n")
         #body = requests.get(edboardtitle, headers=headers)
         data2 = body.text.replace('}',"}\n")
