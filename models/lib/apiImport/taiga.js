@@ -23,9 +23,42 @@ export async function list(credentials, request) {
     .map(({ id, name }) => ({ id: String(id), name }));
 }
 
-const resourceNames = ['userstories', 'tasks', 'issues', 'epics'];
+const historyResource = { userstories: 'userstory', tasks: 'task', issues: 'issue', epics: 'epic' };
+const resourceNames = Object.keys(historyResource);
 
-export async function fetch(credentials, projectId, request) {
+async function readComments(get, items) {
+  const work = resourceNames.flatMap(resource => items[resource].map(item => ({ resource, item })));
+  let commentCount = 0;
+  for (let offset = 0; offset < work.length; offset += 8) {
+    await Promise.all(work.slice(offset, offset + 8).map(async ({ resource, item }) => {
+      const history = await get(`history/${historyResource[resource]}/${item.id}`);
+      if (!Array.isArray(history) || history.some(entry => typeof entry?.comment !== 'string')) {
+        throw new Error('Invalid Taiga comment history');
+      }
+      const seen = new Set();
+      item.history = history.filter(entry => entry.comment.trim() && !entry.delete_comment_date && !entry.is_hidden)
+        .map(entry => {
+          if (typeof entry.id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.id)
+              || seen.has(entry.id)) throw new Error('Invalid or repeated Taiga comment ID');
+          seen.add(entry.id);
+          return {
+            id: entry.id,
+            comment: entry.comment,
+            user: [entry.user?.username, entry.user?.name],
+            created_at: entry.created_at,
+          };
+        });
+      commentCount += item.history.length;
+      if (commentCount > MAX_TAIGA_ITEMS) throw new Error('Taiga comment limit exceeded');
+    }));
+  }
+}
+
+export function fetchForSync(credentials, projectId, request, fields) {
+  return fetch(credentials, projectId, request, fields?.includes('comments') ? ['comments'] : ['title']);
+}
+
+export async function fetch(credentials, projectId, request, fields) {
   if (typeof projectId !== 'string' || !isId(projectId)) throw new Error('Choose a Taiga project');
   const get = taigaGet(credentials, request);
   const project = await get(`projects/${projectId}`);
@@ -40,7 +73,7 @@ export async function fetch(credentials, projectId, request) {
     throw new Error('Invalid or oversized Taiga work item list');
   }
 
-  const items = Object.fromEntries(resourceNames.map((name, index) => [name, collections[index].slice()]));
+  const items = Object.fromEntries(resourceNames.map((name, index) => [name, collections[index].map(item => ({ ...item, history: undefined }))]));
   const details = [];
   for (const resource of resourceNames) {
     const seenIds = new Set();
@@ -60,9 +93,11 @@ export async function fetch(credentials, projectId, request) {
       if (!matches(detail) || String(detail.id) !== String(item.id) || String(detail.ref) !== String(item.ref)) {
         throw new Error('Unexpected Taiga work item');
       }
-      items[resource][index] = { ...item, ...detail };
+      items[resource][index] = { ...item, ...detail, history: undefined };
     }));
   }
+
+  if (!fields?.length || fields.includes('comments')) await readComments(get, items);
 
   const statusFields = { userstories: 'us_statuses', tasks: 'task_statuses', issues: 'issue_statuses', epics: 'epic_statuses' };
   const names = Object.fromEntries(Object.entries(statusFields).map(([resource, key]) => [resource, nameById(project[key])]));
@@ -84,6 +119,7 @@ export async function fetch(credentials, projectId, request) {
 
   const common = (item, resource) => ({
     ref: item.ref,
+    ...(item.history ? { history: item.history } : {}),
     subject: item.subject,
     description: item.description,
     status: lookup(names[resource], item.status) || item.status_extra_info?.name,

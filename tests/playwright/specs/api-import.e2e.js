@@ -793,6 +793,11 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
     ['/api/v1/projects/25', { id: 25, name: 'Taiga API board', us_statuses: [{ id: 3, name: 'Doing', order: 1 }] }],
     ['/api/v1/userstories?project=25', [story]],
     ['/api/v1/userstories/9', { ...story, description: 'Fetched description' }],
+    ['/api/v1/history/userstory/9', [
+      { id: '00aa1234-1234-1234-1234-123456789abc', comment: 'Existing Taiga note', user: { username: 'ann', name: 'Ann' }, created_at: '2026-11-30T12:00:00Z' },
+      { comment: 'Deleted Taiga note', delete_comment_date: '2026-11-30T13:00:00Z' },
+    ]],
+    ['/api/v1/history/task/10', []],
     ['/api/v1/tasks?project=25', [{ id: 10, project: 25, ref: 5, subject: 'Taiga child', description: '', user_story: 9 }]],
     ['/api/v1/epics?project=25', []],
     ['/api/v1/issues?project=25', []],
@@ -821,6 +826,8 @@ test('Taiga API imports a selected project and its story tasks', async ({ logged
     boardId = page.url().match(/\/b\/([^/]+)/)[1];
     const storyCard = db.findOne('cards', { boardId, title: 'Taiga story' });
     expect(storyCard.description).toBe('Fetched description');
+    expect(db.find('card_comments', { cardId: storyCard._id }).map(comment => comment.text).join(' ')).toContain('Existing Taiga note');
+    expect(db.find('card_comments', { cardId: storyCard._id })).toHaveLength(1);
     expect(db.findOne('cards', { boardId, title: 'Taiga child' }).parentId).toBe(storyCard._id);
   } finally {
     if (boardId) db.deleteMany('boards', { _id: boardId });

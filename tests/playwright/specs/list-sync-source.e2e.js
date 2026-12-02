@@ -27,7 +27,7 @@ let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
 let plankaLabelFixture;
-let taigaStoryTitle, taigaTaskParent;
+let taigaStoryTitle, taigaTaskParent, taigaHistory;
 test.beforeAll(async () => {
   requests = [];
   dueDates = new Map();
@@ -56,6 +56,8 @@ test.beforeAll(async () => {
         'users/me': { id: 2 },
         projects: [project],
         'projects/7': project,
+        'history/userstory/11': taigaHistory,
+        'history/task/12': [],
         userstories: [{ id: 11, ref: 1, project: 7, subject: taigaStoryTitle, description: 'Story details' }],
         tasks: [{ id: 12, ref: 2, project: 7, subject: 'Taiga child', description: '', user_story: taigaTaskParent }],
         issues: [],
@@ -3017,6 +3019,8 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   taigaStoryTitle = 'Taiga story';
   taigaTaskParent = 11;
+  taigaHistory = [{ id: '00aa1234-1234-1234-1234-123456789abc', comment: 'Synced Taiga note',
+    user: { username: 'ann', name: 'Ann' }, created_at: '2026-11-30T12:00:00Z' }];
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   await openSync(page, listId);
   await page.locator('.js-list-sync-type').selectOption({ label: 'Taiga' });
@@ -3027,6 +3031,7 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   await page.locator('.js-list-sync-found').selectOption('7');
   const subtasks = page.locator('.js-toggle-sync-field[data-field="subtasks"]');
   if (await subtasks.locator('.is-checked').count() === 0) await subtasks.click();
+  await page.locator('.js-toggle-sync-field[data-field="comments"]').click();
   await page.locator('.js-list-sync-save').click();
   await expect.poll(() => db.findOne('lists', { _id: listId })?.syncSource?.projectKey).toBe('7');
   expect(JSON.stringify(db.findOne('lists', { _id: listId }))).not.toContain('taiga-fixture');
@@ -3036,10 +3041,18 @@ test('Taiga List Sync looks up a project and updates cards and their parent link
   const story = db.findOne('cards', { listId, syncExternalId: 'us-1' });
   const task = db.findOne('cards', { listId, syncExternalId: 'task-2' });
   expect(task.parentId).toBe(story._id);
+  const comments = () => db.find('card_comments', { cardId: story._id });
+  expect(comments().map(comment => comment.text)).toEqual(['Ann: Synced Taiga note']);
+  const commentId = comments()[0]._id;
+  taigaHistory[0].comment = 'Edited Taiga note';
 
   taigaStoryTitle = 'Revised Taiga story';
   taigaTaskParent = null;
   expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, updated: 1 });
   await expect(page.locator('.minicard-title', { hasText: 'Revised Taiga story' })).toBeVisible();
   expect(db.findOne('cards', { _id: task._id }).parentId).toBeFalsy();
+  expect(comments()).toMatchObject([{ _id: commentId, text: 'Ann: Edited Taiga note' }]);
+  taigaHistory[0].delete_comment_date = '2026-11-30T14:00:00Z';
+  await call(page, 'syncListNow', listId);
+  expect(comments()).toEqual([]);
 });

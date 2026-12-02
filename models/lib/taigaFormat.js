@@ -241,11 +241,12 @@ export function parseTaiga(input) {
   };
 
   const comments = (item, path) => list(item.history).filter(entry => isObject(entry)
-    && str(entry.comment).trim() && !entry.delete_comment_date)
+    && str(entry.comment).trim() && !entry.delete_comment_date && !entry.is_hidden)
     .map(entry => {
       const user = Array.isArray(entry.user) ? entry.user : [];
       return { text: entry.comment, author: str(user[0]) || str(user[1]), authorName: str(user[1]),
-        date: date(entry.created_at, `${path}/history`) };
+        date: date(entry.created_at, `${path}/history`),
+        ...(typeof entry.id === 'string' ? { externalId: `taiga:${entry.id}` } : {}) };
     });
 
   let attachments = 0;

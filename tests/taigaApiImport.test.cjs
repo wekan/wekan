@@ -31,6 +31,13 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
     const path = url.slice(credentials.url.length);
     if (path === '/projects/25') return project;
     if (path === '/userstories?project=25') return [story];
+    if (path === '/history/userstory/99') return [
+      { id: '00aa1234-1234-1234-1234-123456789abc', comment: 'Seal checked', user: { username: 'ann', name: 'Ann' }, created_at: '2026-11-30T12:00:00Z' },
+      { comment: 'Deleted comment', delete_comment_date: '2026-11-30T13:00:00Z' },
+      { comment: 'Hidden comment', is_hidden: true },
+      { comment: '' },
+    ];
+    if (path === '/history/task/104') return [];
     if (path === '/userstories/99') return { ...story, description: 'First inspection', responsible_token: 'remote-secret' };
     if (path === '/tasks?project=25') return [
       { id: 104, project: 25, ref: 62, subject: 'Check seal', user_story: 99, description: '' },
@@ -43,6 +50,11 @@ test('maps Taiga REST work items to the existing parser and preserves story refe
   assert.equal(parsed.tasks[0].ref, 'us-61');
   assert.equal(parsed.tasks[0].description, 'First inspection');
   assert.equal(parsed.tasks[0].swimlane_name, 'Field');
+  assert.equal(parsed.tasks[0].comments.length, 1);
+  assert.deepEqual(parsed.tasks[0].comments[0], {
+    text: 'Seal checked', author: 'ann', authorName: 'Ann', date: '2026-11-30T12:00:00.000Z',
+    externalId: 'taiga:00aa1234-1234-1234-1234-123456789abc',
+  });
   assert.equal(parsed.tasks[1].parent_ref, 'us-61');
 });
 
@@ -56,4 +68,18 @@ test('refuses other-project rows and invalid IDs before reading item details', a
     assert.match(path, /^\/(tasks|issues|epics)\?project=25$/);
     return [];
   }), /Invalid or oversized Taiga work item list/);
+});
+
+test('Taiga Sync requests comment history only when selected and refuses incomplete history', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/taiga.js');
+  const request = async url => {
+    const path = url.slice(credentials.url.length);
+    if (path === '/projects/25') return project;
+    if (path === '/userstories?project=25') return [{ id: 99, project: 25, ref: 61, description: '' }];
+    if (path.startsWith('/history/')) return { results: [] };
+    return [];
+  };
+  const doc = await fetchForSync(credentials, '25', request, ['title']);
+  assert.equal(doc.user_stories[0].history, undefined);
+  await assert.rejects(fetchForSync(credentials, '25', request, ['comments']), /Invalid Taiga comment history/);
 });

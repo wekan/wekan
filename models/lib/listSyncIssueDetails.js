@@ -114,6 +114,7 @@ function planIssueLabels(card, names, labelIdByName, preserveLocalOwnership = fa
 }
 
 const MIRRORED_COMMENT_IDS = {
+  taiga: /^taiga:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,
   jira: /^jira:[1-9]\d*$/,
   redmineapi: /^redmine:[1-9]\d*$/,
   openproject: /^[1-9]\d*$/,
