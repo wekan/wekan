@@ -2065,6 +2065,8 @@ Choose to keep the import credential for 24 hours. The importer can then
 look up projects and save List Sync on the imported board with an empty
 credential field. The server keeps the credential for the original service
 and server address.
+Deleting or anonymizing the importing account also [removes its temporary
+credentials](https://github.com/wekan/wekan/commit/00feb28fc134cbbf277792789092ab9c5f73d791).
 
 [Show the opt-in checkbox on the import page](https://github.com/wekan/wekan/commit/dd8f1740ef975525f1e0bef653969269d648bff4).
 
