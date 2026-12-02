@@ -115,10 +115,10 @@ Completed import, export and sync changes are recorded in the
     fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
-- **Export to the service**: the scoped OpenProject method creates work
-  packages with their title and optional description. Add its export menu
-  and project selector, support more fields and relationships, and implement
-  direct Jira issue creation from a WeKan board, swimlane, list or card.
+- **Export to the service**: the OpenProject export menu creates work
+  packages with their title and optional description. Support more fields
+  and relationships and implement direct Jira issue creation from a WeKan
+  board, swimlane, list or card.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.
