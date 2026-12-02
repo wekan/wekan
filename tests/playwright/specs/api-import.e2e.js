@@ -749,7 +749,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       description: 'Details to omit', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
-      $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: card._id,
+      $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],
         cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
     });
     const source = listExport ? db.findOne('lists', { _id: card.listId }) : card;
@@ -789,7 +789,10 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(listExport ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText(listExport ? ['PROJ-9', 'PROJ-10'] : ['PROJ-9']);
-    if (listExport) await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
+    if (listExport) {
+      await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
+      await expect(form.getByText(/Subtasks.*Skipped 1/i)).toBeVisible();
+    }
     if (exportMode === 'hidden in Jira') {
       await expect(form.getByText('Start Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Estimated hours — Skipped 1', { exact: false })).toBeVisible();

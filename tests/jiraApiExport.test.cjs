@@ -241,8 +241,8 @@ test('creates parents before their subtasks and reports unrepresentable parent l
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const cards = [
-    { cardId: 'grandchild', title: 'Grandchild', parentId: 'child' },
-    { cardId: 'child', title: 'Child', parentId: 'parent', parentIds: ['parent', 'other'], dueAt: new Date('2026-12-09') },
+    { cardId: 'grandchild', title: 'Grandchild', parentId: 'child', parentIds: ['child', 'parent'] },
+    { cardId: 'child', title: 'Child', parentId: 'other', parentIds: ['other', 'parent'], dueAt: new Date('2026-12-09') },
     { cardId: 'parent', title: 'Parent' },
     { cardId: 'outside', title: 'External parent', parentId: 'unselected' },
     { cardId: 'cycle', title: 'Cyclic parent', parentId: 'cycle' },
@@ -261,7 +261,7 @@ test('creates parents before their subtasks and reports unrepresentable parent l
     return { key: `PROJ-${payloads.length}` };
   }, '13');
   assert.deepEqual(payloads.map(fields => [fields.summary, fields.issuetype.id, fields.parent?.key]), [
-    ['Grandchild', '12', undefined], ['Parent', '12', undefined], ['Child', '13', 'PROJ-2'],
+    ['Parent', '12', undefined], ['Grandchild', '13', 'PROJ-1'], ['Child', '13', 'PROJ-1'],
     ['External parent', '12', undefined], ['Cyclic parent', '12', undefined],
   ]);
   assert.equal(payloads[2].duedate, '2026-12-09');

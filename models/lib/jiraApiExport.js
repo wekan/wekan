@@ -105,14 +105,21 @@ async function exportIssueLinks(client, base, cards, created) {
 
 function planJiraSubtasks(cards, subtaskTypeId) {
   const parentIds = cards.map(cardParentIds);
-  const { parents } = planImportedLinks(cards.map((card, index) => ({
-    ref: card.cardId, parent_ref: parentIds[index][0],
+  const selected = new Map(cards.map((card, index) => [card.cardId, index]));
+  const { parents } = planImportedLinks(cards.map(({ cardId }, index) => ({
+    ref: cardId, parent_ref: parentIds[index].find(id => id !== cardId && selected.has(id)),
   })));
   const hasParent = new Set(parents.map(({ index }) => index));
   // Jira's standard subtask type supports a single parent and one subtask level.
-  const parentOf = new Map(subtaskTypeId
-    ? parents.filter(({ parent }) => !hasParent.has(parent)).map(({ index, parent }) => [index, parent])
-    : []);
+  // Choose only parents that will themselves be exported as regular issues.
+  const parentOf = new Map();
+  if (subtaskTypeId) {
+    for (const { index } of parents) {
+      const parent = parentIds[index].map(id => selected.get(id))
+        .find(candidate => candidate !== undefined && candidate !== index && !hasParent.has(candidate));
+      if (parent !== undefined) parentOf.set(index, parent);
+    }
+  }
   const order = new Set();
   for (const index of cards.keys()) {
     if (parentOf.has(index)) order.add(parentOf.get(index));
