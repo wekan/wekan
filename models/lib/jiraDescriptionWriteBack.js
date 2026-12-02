@@ -119,6 +119,13 @@ function inlineContent(tokens, wiki) {
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
       if (active.pop()?.type !== type) unsupported();
+    } else if (wiki && token.type === 'image' && !active.length) {
+      const src = token.attrGet('src');
+      const children = token.children || [];
+      const alt = children.map(child => child.content).join('');
+      if (!/^(?:https?:\/\/[^\s!|{}<>\\]+|[\w.-]+\.(?:png|jpe?g|gif|bmp|webp|svg))$/i.test(src || '') ||
+          children.some(child => child.type !== 'text') || !/^[\p{L}\p{N} ._()'-]+$/u.test(alt) || token.attrGet('title') !== null) unsupported();
+      content.push({ type: 'wikiImage', src, alt });
     } else if (token.type === 'text' || token.type === 'code_inline') {
       if (!token.content) continue;
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
@@ -228,6 +235,11 @@ function jiraCloudDescription(markdown, previous) {
 
 function wikiInline(nodes, { table = false } = {}) {
   return nodes.map(node => {
+    if (node.type === 'wikiImage') {
+      if (table) unsupported();
+      const attributes = node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
+      return `!${node.src}${attributes}!`;
+    }
     if (node.type === 'hardBreak') return '\n';
     if (node.type === 'wikiHardBreak') return '\\\\';
     let text = node.text;

@@ -289,6 +289,18 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   const wikiTable = '||Item||State||\n|*Build*|[Guide|https://example.org/guide]|\n|Review| |';
   assert.equal(jiraDataCenterDescription(descriptionTable, wikiTable, jiraWikiToMarkdown), wikiTable);
   assertEquivalentDescription(descriptionTable, jiraWikiToMarkdown(wikiTable));
+  const diagram = '![Build diagram](<https://example.org/build(1).png>)';
+  const wikiDiagram = '!https://example.org/build(1).png|alt=Build diagram!';
+  assert.equal(jiraDataCenterDescription(diagram, wikiDiagram, jiraWikiToMarkdown), wikiDiagram);
+  assertEquivalentDescription(diagram, jiraWikiToMarkdown(wikiDiagram));
+  assert.equal(jiraDataCenterDescription('![Build diagram](build.png)', null, jiraWikiToMarkdown),
+    '!build.png|alt=Build diagram!');
+  assert.equal(jiraDataCenterDescription('![build.png](build.png)', '!build.png!', jiraWikiToMarkdown), '!build.png!');
+  assert.throws(() => jiraCloudDescription(diagram, null), /does not support/);
+  assert.throws(() => jiraDataCenterDescription(diagram, '!build.png|thumbnail!', jiraWikiToMarkdown),
+    /does not support/);
+  assert.throws(() => jiraDataCenterDescription('![Build](https://example.org/build.png "Tooltip")',
+    null, jiraWikiToMarkdown), /does not support/);
   const mergedTable = structuredClone(cloudTable);
   mergedTable.content[0].content[0].content[0].attrs = { colspan: 2 };
   assert.throws(() => jiraCloudDescription('', mergedTable), /does not support/);

@@ -292,7 +292,9 @@ Use `<u>text</u>` for inline underline in either format. On Data Center, use
 `<cite>title</cite>` for an inline citation. A fenced block with the info
 string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
 line breaks write back as Jira wiki forced line breaks. On Data Center,
-quotes can also contain headings, horizontal rules and basic tables.
+quotes can also contain headings, horizontal rules and basic tables. The Data
+Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
+or an existing Jira attachment filename, and preserves plain alternative text.
 Both formats support basic tables with a header row and one paragraph per
 cell. Cloud preserves the start number of ordered lists, including zero.
 It also supports empty list items and items that start with a fenced code

@@ -49,10 +49,13 @@ function inline(line, keep) {
   out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));
   // !image.png! and !image.png|thumbnail! - the issue's attachment of that
   // name, or an address.
-  out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|[^!\n]*)?!/g, (all, src) => {
+  out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g, (all, src, options) => {
     const name = src.trim();
     if (!/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(name) && !/^https?:\/\//i.test(name)) return all;
-    return keep(`![${name.split('/').pop()}](${name})`);
+    const alt = /^alt=([\p{L}\p{N} ._()'-]+)$/u.exec(options || '')?.[1];
+    const label = alt === undefined ? name.split('/').pop() : alt.replace(/_/g, '\\_');
+    const destination = /[()]/.test(name) ? `<${name}>` : name;
+    return keep(`![${label}](${destination})`);
   });
   // {color:red}text{color} and the other inline macros without a Markdown form.
   out = out.replace(/\{color(?::[^}]*)?\}/g, '');
