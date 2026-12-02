@@ -737,6 +737,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const listExport = exportMode === 'relationships';
   const includeDates = !listExport && exportMode !== 'deselected';
   const dueDateAvailable = exportMode === 'included';
+  const includeDescription = exportMode === 'included';
   const calls = [];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
@@ -792,7 +793,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
       customFields: [{ _id: estimateId, value: 1.5 }],
-      description: 'Details to omit', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
+      description: '<span style="color:red">Warning</span>', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
       $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) - 1, parentId: 'outside-selection', parentIds: ['outside-selection', card._id],
@@ -805,7 +806,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       });
     }, { source, listExport });
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
-    if (await description.getAttribute('aria-checked') === 'true') await description.click();
+    if ((await description.getAttribute('aria-checked') === 'true') !== includeDescription) await description.click();
     const dates = page.locator('.js-export-field-toggle[data-field="dates"]');
     if ((await dates.getAttribute('aria-checked') === 'true') !== includeDates) await dates.click();
     const labels = page.locator('.js-export-field-toggle[data-field="labels"]');
@@ -853,6 +854,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
+          ...(includeDescription ? { description: '{color:red}Warning{color}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', labels: ['priority'], timetracking: { originalEstimate: '90m' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',

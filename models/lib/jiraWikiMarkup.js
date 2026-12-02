@@ -9,7 +9,7 @@
 // that string means something else in Markdown: a numbered list item `# step`
 // is a heading, `*bold*` is italic, and `{code}`, `[text|url]`, `h2.` and
 // `||table||` show as typed. This writes the same text as Markdown, with what
-// has no Markdown counterpart (colour, underline, panels) kept as its text.
+// has no Markdown counterpart (such as panels) kept as its text.
 //
 // Inside {code} and {noformat} nothing is converted, and neither is
 // {{monospace}}, which become a fenced block and inline code.
@@ -57,7 +57,9 @@ function inline(line, keep) {
     const destination = /[()]/.test(name) ? `<${name}>` : name;
     return keep(`![${label}](${destination})`);
   });
-  // {color:red}text{color} and the other inline macros without a Markdown form.
+  out = out.replace(/\{color:(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)\}([^\n{}]+)\{color\}/gi,
+    (_all, color, body) => `<span style="color:${color}">${body}</span>`);
+  // Keep the readable text for unsupported or unpaired color macros.
   out = out.replace(/\{color(?::[^}]*)?\}/g, '');
   out = out.replace(/\{anchor:[^}]*\}/g, '');
   // ?? citation ??

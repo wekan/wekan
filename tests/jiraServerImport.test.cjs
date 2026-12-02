@@ -45,7 +45,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(md('Go to [https://example.com]'), 'Go to <https://example.com>');
   assert.equal(md('Ask [~jsmith] please'), 'Ask @jsmith please');
   assert.equal(md('!screenshot.png|thumbnail!'), '![screenshot.png](screenshot.png)');
-  assert.equal(md('{color:red}Warning{color} text'), 'Warning text');
+  assert.equal(md('{color:red}Warning{color} text'), '<span style="color:red">Warning</span> text');
   assert.equal(md('bq. A quote'), '> A quote');
   assert.equal(md('{quote}\nline one\nline two\n{quote}'), '> line one\n> line two');
   assert.equal(md('line one\\\\line two'), 'line one  \nline two');
@@ -192,6 +192,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     '<span style="color:#97a0af">[link](https://example.org)</span>',
     '<span style="color:#97a0af">`code`</span>',
   ]) assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
+
+  for (const color of ['red', '#97a0af']) {
+    const wiki = `Read {color:${color}}Warning{color}.`;
+    const markdown = `Read <span style="color:${color}">Warning</span>.`;
+    assert.equal(jiraWikiToMarkdown(wiki), markdown);
+    assert.equal(jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown), wiki);
+  }
 
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);

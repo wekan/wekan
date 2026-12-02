@@ -102,13 +102,13 @@ function inlineContent(tokens, wiki) {
   for (const token of tokens) {
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
-    const colorOpen = token.type === 'html_inline' && /^<span style="color:(#[a-f0-9]{6})">$/i.exec(token.content);
+    const colorOpen = token.type === 'html_inline' && /^<span style="color:(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)">$/i.exec(token.content);
     const colorClose = token.type === 'html_inline' && /^<\/span>$/i.test(token.content);
     if (colorOpen || colorClose) {
-      if (wiki) unsupported();
       if (colorOpen) {
-        if (active.some(mark => ['textColor', 'link', 'code'].includes(mark.type))) unsupported();
-        active.push({ type: 'textColor', attrs: { color: colorOpen[1].toLowerCase() } });
+        if ((!wiki && !textColorHex.test(colorOpen[1])) ||
+            active.some(mark => ['textColor', 'link', 'code'].includes(mark.type))) unsupported();
+        active.push({ type: 'textColor', attrs: { color: wiki ? colorOpen[1] : colorOpen[1].toLowerCase() } });
       } else if (active.pop()?.type !== 'textColor') unsupported();
     } else if (inlineTag) {
       const tag = inlineTag[2].toLowerCase();
@@ -262,6 +262,7 @@ function wikiInline(nodes, { table = false } = {}) {
     let link;
     for (const mark of node.marks || []) {
       if (mark.type === 'link') link = mark.attrs.href;
+      else if (mark.type === 'textColor') text = `{color:${mark.attrs.color}}${text}{color}`;
       else if (mark.type === 'subsup') {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
         const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
