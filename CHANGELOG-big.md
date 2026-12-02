@@ -326,6 +326,8 @@ This release fixes the following bugs:
 <summary><a href="https://github.com/wekan/wekan/commit/77012fa68b96d5b1d98966bc77af461776a0e51a">Search pasted usernames when mapping import members</a>. Thanks to xet7.</summary>
 
 Pasting a username into the member picker now updates the search results.
+[The member picker looks up matching users and applies the selection to the
+source member that opened it](https://github.com/wekan/wekan/commit/b5c6dec9c5085f7c7c468c1a272e42f69149f099).
 
 </details>
 
