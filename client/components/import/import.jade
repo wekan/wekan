@@ -367,13 +367,14 @@ template(name="apiImportFetch")
   .api-import-fetch
     unless rememberSyncAvailable
       p.quiet {{_ 'api-import-desc'}}
+    //- API buttons validate credentials independently of the pasted-file form.
     each fields
       p
         label(for="api-import-{{name}}") {{_ label}}
         if secret
-          input.js-api-import-field(id="api-import-{{name}}" data-name="{{name}}" type="password" autocomplete="off" required=required)
+          input.js-api-import-field(id="api-import-{{name}}" data-name="{{name}}" type="password" autocomplete="off" aria-required="{{#if required}}true{{else}}false{{/if}}")
         else
-          input.js-api-import-field(id="api-import-{{name}}" data-name="{{name}}" type="text" autocomplete="off" required=required)
+          input.js-api-import-field(id="api-import-{{name}}" data-name="{{name}}" type="text" autocomplete="off" aria-required="{{#if required}}true{{else}}false{{/if}}")
     p
       button.js-api-import-list(type="button" disabled=busy) {{_ 'api-import-list'}}
     if items.length
