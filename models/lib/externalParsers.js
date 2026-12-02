@@ -1603,6 +1603,7 @@ export function parseJira(data) {
       requested_by: reporter && (reporter.displayName || reporter.name || reporter.emailAddress),
       tags: fields.labels || [],
       jiraFieldLabels: jiraSyncFieldLabels(fields),
+      jiraPriority: fields.priority,
     };
   });
   return {

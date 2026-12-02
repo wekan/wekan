@@ -438,6 +438,7 @@ Cards.attachSchema(
     'msTodoLabelBaseline.importance': { type: String, allowedValues: ['low', 'normal', 'high'] },
     jiraLabelBaseline: { type: Object, optional: true },
     'jiraLabelBaseline.since': { type: Date },
+    'jiraLabelBaseline.priorityId': { type: String, optional: true, max: 16 },
     'jiraLabelBaseline.localIds': { type: Array },
     'jiraLabelBaseline.localIds.$': { type: String },
     'jiraLabelBaseline.remote': { type: Array },

@@ -32,7 +32,7 @@ import Cards from '/models/cards';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, updateJiraIssueLabels, updateJiraIssuePriority, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -738,22 +738,25 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, syncLastSource: 1, customFields: 1, ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();
   if (sendLabels) {
-    const { planJiraLabelWriteBack } = require('/models/lib/jiraLabelWriteBack');
+    const { planJiraLabelWriteBack, planJiraPriorityWriteBack } = require('/models/lib/jiraLabelWriteBack');
     const board = await Boards.findOneAsync(list.boardId);
     for (const card of cards) {
       if (card.archived || card.jiraLabelBaseline?.since?.getTime() !== source.jiraLabelWriteBackSince.getTime()) continue;
       const issue = byKey.get(card.syncExternalId);
       const operations = planJiraLabelWriteBack(card, board?.labels || [], card.jiraLabelBaseline.remote.map(label => label.name));
+      const assertCard = async () => {
+        await assertCurrent();
+        return !!await Cards.findOneAsync({ ...scope, _id: card._id, archived: false, deletedAt: null,
+          ...exactFieldSelector(card, ['syncExternalId', 'labelIds', 'jiraLabelBaseline']),
+        }, { fields: { _id: 1 } });
+      };
       if (operations.length) {
-        const updated = await updateJiraIssueLabels(source, credential, issue, operations, async () => {
-          await assertCurrent();
-          return !!await Cards.findOneAsync({ ...scope, _id: card._id, archived: false, deletedAt: null,
-            ...exactFieldSelector(card, ['syncExternalId', 'labelIds', 'jiraLabelBaseline']),
-          }, { fields: { _id: 1 } });
-        });
+        const updated = await updateJiraIssueLabels(source, credential, issue, operations, assertCard);
         if (!updated) throw new Error('Jira labels changed during write-back. Sync will retry.');
       }
-      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations });
+      const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
+      const priorityId = priority ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
+      jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId });
     }
   }
   const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableTimes), estimate: cardSyncEstimate(card, estimateMapping),

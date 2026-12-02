@@ -56,3 +56,13 @@ test('Jira combines ordinary labels with independent field markers and preserves
   assert.deepEqual(selectedIssueLabelNames(task, 'jira', ['component:Old', 'version:Next']),
     ['ordinary', 'priority:High', 'version:Next', 'affects:1.0']);
 });
+
+test('Jira priority write-back requires a local change and an unchanged remote priority', () => {
+  const { planJiraPriorityWriteBack } = require('../models/lib/jiraLabelWriteBack');
+  const board = [{ _id: 'high', name: 'priority:High' }, { _id: 'low', name: 'priority:Low' }];
+  const card = { labelIds: ['low'], jiraLabelBaseline: { localIds: ['high'], priorityId: '1' } };
+  assert.equal(planJiraPriorityWriteBack(card, board, { id: '1' }), 'low');
+  assert.equal(planJiraPriorityWriteBack(card, board, { id: '3' }), undefined);
+  assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: [] }, board, { id: '1' }), undefined);
+  assert.equal(planJiraPriorityWriteBack({ ...card, labelIds: ['high', 'low'] }, board, { id: '1' }), undefined);
+});

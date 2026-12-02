@@ -479,6 +479,30 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   return true;
 }
 
+export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
+  const base = source.url.replace(/\/+$/, '');
+  const url = `${base}/rest/api/${isJiraCloud(base) ? 3 : 2}/issue/${issue.id}`;
+  const auth = { Authorization: jiraAuthorization(base, credential) };
+  const headers = { ...auth, Accept: 'application/json' };
+  const { body: metadata } = await fetchJson(`${url}/editmeta`, headers);
+  const priority = metadata?.fields?.priority;
+  if ((!Array.isArray(priority?.operations) || !priority.operations.includes('set')) || !Array.isArray(priority.allowedValues)) return undefined;
+  const matches = new Set(priority.allowedValues.filter(option => typeof option?.id === 'string' &&
+    /^[1-9]\d{0,15}$/.test(option.id) && typeof option.name === 'string' && option.name.trim().toLowerCase() === name).map(option => option.id));
+  if (matches.size !== 1) return undefined;
+  const [id] = matches;
+  const { jiraPriorityId } = require('/models/lib/jiraLabelWriteBack');
+  const { body: current } = await fetchJson(`${url}?fields=priority,project`, headers);
+  if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
+      current.fields?.project?.key?.toUpperCase() !== source.projectKey.toUpperCase() ||
+      jiraPriorityId(current.fields?.priority) !== jiraPriorityId(issue.fields?.priority) ||
+      !await assertCurrent()) return undefined;
+  await writeSyncJson(url, 'PUT', auth, { fields: { priority: { id } } }, true);
+  return id;
+}
+
 export async function updateJiraIssueLabels(source, credential, issue, operations, assertCurrent) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');

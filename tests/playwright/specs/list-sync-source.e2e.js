@@ -429,11 +429,17 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraVoters));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/902/editmeta' && jiraLabelWriteFixture) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        fields: { priority: { operations: ['set'], allowedValues: [{ id: '2', name: 'Low' }] } },
+      }));
+      return;
+    }
     if (url.pathname === '/rest/api/2/issue/902' && jiraLabelWriteFixture) {
       const fixture = jiraLabelWriteFixture;
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote },
+          id: '902', key: 'LABELWRITE-1', fields: { project: { key: 'LABELWRITE' }, labels: fixture.remote, priority: fixture.priority },
         }));
         return;
       }
@@ -444,8 +450,9 @@ test.beforeAll(async () => {
           const body = JSON.parse(raw);
           fixture.writes.push(body);
           if (fixture.reject) return res.writeHead(409).end();
+          if (body.fields?.priority?.id === '2') fixture.priority = { id: '2', name: 'Low' };
           const labels = new Set(fixture.remote);
-          for (const op of body.update.labels) {
+          for (const op of body.update?.labels || []) {
             if (op.add) labels.add(op.add);
             else labels.delete(op.remove);
           }
@@ -631,7 +638,7 @@ test.beforeAll(async () => {
     if (project === 'LABELWRITE' && jiraLabelWriteFixture) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ id: '902', key: 'LABELWRITE-1',
-          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search, priority: { name: 'High' },
+          fields: { summary: 'Labels', labels: jiraLabelWriteFixture.search, priority: jiraLabelWriteFixture.priority,
             components: [{ name: 'Backend' }], fixVersions: [{ name: 'Next' }], versions: [{ name: '1.0' }] } }],
       }));
       return;
@@ -1968,7 +1975,7 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
   const marker = { _id: db.uid('jira-field-marker'), name: 'component:UI', color: 'red' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: { $each: [local, marker] } } });
   const card = () => db.findOne('cards', { listId, syncExternalId: 'LABELWRITE-1' });
-  const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false };
+  const fixture = { remote: ['remove-me'], search: ['remove-me'], writes: [], reject: false, priority: { id: '1', name: 'High' } };
   jiraLabelWriteFixture = fixture;
   try {
     await loginWithToken(page, user.id, user.token);
@@ -2009,6 +2016,13 @@ test('Jira List Sync writes label deltas and preserves edits through retries', a
     expect(fixture.writes).toHaveLength(2);
     expect(card().jiraLabelBaseline.since).not.toEqual(firstWindow);
     expect(card().jiraLabelBaseline.remote.map(label => label.name)).toEqual(fixture.remote);
+    const low = { _id: db.uid('jira-low-priority'), name: 'priority:Low', color: 'blue' };
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: low } });
+    const highId = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'priority:High')._id;
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [...card().labelIds.filter(id => id !== highId), low._id] } });
+    await call(page, 'syncListNow', listId);
+    expect(fixture.writes.at(-1)).toEqual({ fields: { priority: { id: '2' } } });
+    expect(card().jiraLabelBaseline.priorityId).toBe('2');
   } finally {
     jiraLabelWriteFixture = undefined;
     db.deleteMany('listSyncCredentials', { listId });

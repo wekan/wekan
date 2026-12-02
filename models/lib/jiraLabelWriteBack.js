@@ -38,9 +38,24 @@ function planJiraLabelWriteBack(card, boardLabels, remoteLabels) {
   return ops;
 }
 
+function jiraPriorityId(priority) {
+  if (priority === null) return '';
+  return typeof priority?.id === 'string' && /^[1-9]\d{0,15}$/.test(priority.id) ? priority.id : undefined;
+}
+
+function planJiraPriorityWriteBack(card, boardLabels, remote) {
+  const baseline = card.jiraLabelBaseline;
+  if (!baseline || baseline.priorityId === undefined || jiraPriorityId(remote) !== baseline.priorityId) return undefined;
+  const previous = new Set(baseline.localIds);
+  const byId = new Map(boardLabels.map(label => [label._id, label.name]));
+  const selected = (card.labelIds || []).filter(id => /^priority:\S/i.test(byId.get(id) || ''));
+  if (selected.length !== 1 || previous.has(selected[0])) return undefined;
+  return byId.get(selected[0]).slice('priority:'.length).trim().toLowerCase();
+}
+
 function jiraLabelsReflectWriteBack(sourceNames, operations) {
   const names = new Set(sourceNames);
   return operations.every(operation => operation.add ? names.has(operation.add) : !names.has(operation.remove));
 }
 
-module.exports = { jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };
+module.exports = { jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };
