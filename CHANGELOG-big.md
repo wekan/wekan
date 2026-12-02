@@ -284,6 +284,13 @@ Direct export uses the provider catalog for credentials, supported export fields
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/1ad0f6b1ecfaa822a731ddbed601430446fa049a">Match Trello ZIP attachments by ID before filename</a>. Thanks to xet7.</summary>
+
+Trello ZIP imports attach the right bytes to each card when files share a name and the ZIP lists them in a different order from the card metadata.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/1bc748bfb607f39bf1a0bf5b2afcd1c169f5c551">Open the board after importing a single-board Trello ZIP</a>. Thanks to xet7.</summary>
 
 A Trello ZIP containing one board opens the imported board or shows its import report. ZIPs that import multiple boards open All Boards.
