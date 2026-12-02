@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6812ddecc37d591e6d5cfdadd8f3bc9c99a81fa3">Write Jira priority changes from List Sync</a>. Thanks to xet7.</summary>
+
+With label write-back enabled, replacing a priority marker can update
+Jira's priority when the edit screen offers one matching option and
+the Jira priority still matches the previous sync.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b92b230a00e6d067d7f0decef31b02f50a0280f2">Sync Jira priority, component and version markers</a>. Thanks to xet7.</summary>
 
 With Labels selected, Jira List Sync shows priority, components and
