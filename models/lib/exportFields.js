@@ -240,6 +240,32 @@ function csvColumnMask(columnKeys, customFieldCount, fields) {
 
 const applyMask = (row, mask) => row.filter((value, index) => mask[index] !== false);
 
+export function planExportDependencies(cards, createdByCard) {
+  const links = new Map();
+  let skippedDependencies = 0;
+  for (const card of cards) {
+    for (const relation of Array.isArray(card.cardDependencies) ? card.cardDependencies : []) {
+      let from = createdByCard.get(card.cardId);
+      let to = createdByCard.get(relation?.cardId);
+      let type = relation?.type;
+      if (type === 'is-blocked-by' || type === 'is-duplicated-by') {
+        [from, to] = [to, from];
+        type = type === 'is-blocked-by' ? 'blocks' : 'duplicates';
+      }
+      if (type === 'related-to') {
+        type = 'relates';
+        if (from > to) [from, to] = [to, from];
+      }
+      if (!from || !to || from === to || !['relates', 'blocks', 'duplicates'].includes(type)) {
+        skippedDependencies++;
+        continue;
+      }
+      links.set(`${from}:${to}:${type}`, { from, to, type });
+    }
+  }
+  return { links, skippedDependencies };
+}
+
 export function exportDay(value) {
   if (!value) return undefined;
   const date = new Date(value);

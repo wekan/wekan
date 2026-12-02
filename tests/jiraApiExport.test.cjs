@@ -135,3 +135,61 @@ test('exports Jira-compatible labels and counts incompatible names without rewri
   });
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedLabels: 2 });
 });
+
+test('creates each scoped issue link once, preserves direction, and stops on an uncertain link write', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const cards = [
+    { cardId: 'one', title: 'First', cardDependencies: [{ type: 'blocks', cardId: 'two' }, { type: 'related-to', cardId: 'other' }] },
+    { cardId: 'two', title: 'Second', cardDependencies: [{ type: 'is-blocked-by', cardId: 'one' },
+      { type: 'duplicates', cardId: 'three' }, { type: 'related-to', cardId: 'three' }] },
+    { cardId: 'three', title: 'Third' },
+  ];
+  let created = 0;
+  const links = [];
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body, emptyStatus }) => {
+    const path = new URL(url).pathname;
+    if (path === '/rest/api/3/issue') return { key: `PROJ-${++created}` };
+    assert.equal(created, 3);
+    if (method === 'GET') return { issueLinkTypes: [
+      { id: '30', outward: 'blocks', inward: 'is blocked by' },
+      { id: '50', outward: 'duplicates', inward: 'is duplicated by' },
+      { id: '60', outward: 'relates to', inward: 'relates to' },
+    ] };
+    assert.equal(path, '/rest/api/3/issueLink');
+    assert.equal(emptyStatus, 201);
+    links.push(body);
+    if (links.length === 2) throw new Error('Connection interrupted');
+    return null;
+  });
+  assert.deepEqual(links, [
+    { type: { id: '30' }, inwardIssue: { key: 'PROJ-1' }, outwardIssue: { key: 'PROJ-2' } },
+    { type: { id: '50' }, inwardIssue: { key: 'PROJ-2' }, outwardIssue: { key: 'PROJ-3' } },
+  ]);
+  assert.equal(result.created.length, 3);
+  assert.equal(result.createdDependencies, 1);
+  assert.equal(result.skippedDependencies, 1);
+  assert.deepEqual(result.dependencyFailure, { outcome: 'unknown', status: 0, remaining: 1 });
+});
+
+test('reports ambiguous or unconfigured Jira link types without trying to write them', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [
+    { cardId: 'one', title: 'First', cardDependencies: [
+      { type: 'blocks', cardId: 'two' }, { type: 'related-to', cardId: 'two' },
+    ] },
+    { cardId: 'two', title: 'Second' },
+  ];
+  let created = 0;
+  const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method }) => {
+    const path = new URL(url).pathname;
+    if (path === '/rest/api/2/issue' && method === 'POST') return { key: `PROJ-${++created}` };
+    assert.equal(method, 'GET', 'there is no unambiguous supported type to post');
+    assert.equal(path, '/rest/api/2/issueLinkType');
+    return { issueLinkTypes: ['30', '31'].map(id => ({ id, outward: 'blocks', inward: 'is blocked by' })) };
+  });
+  assert.equal(result.created.length, 2);
+  assert.equal(result.createdDependencies, 0);
+  assert.equal(result.skippedDependencies, 2);
+});

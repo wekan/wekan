@@ -18,7 +18,7 @@ export function operatorAllowedImportHost(url, env = process.env) {
   return allowed.length > 0 && allowed.includes(new URL(url).hostname.toLowerCase());
 }
 
-export async function apiImportRequest(url, { method = 'GET', headers = {}, body } = {}) {
+export async function apiImportRequest(url, { method = 'GET', headers = {}, body, emptyStatus } = {}) {
   const origin = new URL(url).origin;
   const form = body instanceof URLSearchParams;
   const payload = form ? body.toString() : body === undefined ? undefined : JSON.stringify(body);
@@ -47,6 +47,10 @@ export async function apiImportRequest(url, { method = 'GET', headers = {}, body
     const error = new Error(`${origin} answered HTTP ${response.status}`);
     error.status = response.status;
     throw error;
+  }
+  if (emptyStatus !== undefined) {
+    if (response.status === emptyStatus) return null;
+    throw new Error(`${origin} returned an unexpected success status`);
   }
   if (response.status === 204) return null;
   // A text answer asked for by its Accept header (a OneNote page's HTML,

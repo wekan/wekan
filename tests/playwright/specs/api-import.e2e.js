@@ -663,8 +663,9 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   }
 });
 
-for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira API export creates an issue only for the selected WeKan card with dates ${datesMode}`, async ({ boardPage: page, board }) => {
-  const includeDates = datesMode !== 'deselected';
+for (const datesMode of ['included', 'hidden in Jira', 'deselected', 'dependencies']) test(`Jira API export creates issues for the selected scope with export mode ${datesMode}`, async ({ boardPage: page, board }) => {
+  const listExport = datesMode === 'dependencies';
+  const includeDates = !listExport && datesMode !== 'deselected';
   const dueDateAvailable = datesMode === 'included';
   const calls = [];
   const server = http.createServer((request, response) => {
@@ -690,6 +691,9 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
           ...(dueDateAvailable ? [{ fieldId: 'labels' }] : []),
         ] });
       }
+      if (url.pathname === '/rest/api/2/issueLinkType') {
+        return json(200, { issueLinkTypes: [{ id: '18', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' }] });
+      }
       return json(404, {});
     }
     let body = '';
@@ -697,7 +701,12 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, auth: request.headers.authorization, body: JSON.parse(body) });
-      json(201, { id: '101', key: 'PROJ-9' });
+      if (url.pathname === '/rest/api/2/issueLink') {
+        response.writeHead(201).end();
+        return;
+      }
+      const issue = calls.filter(call => call.method === 'POST').length;
+      json(201, { id: String(100 + issue), key: `PROJ-${8 + issue}` });
     });
   });
   const url = await listenReachable(server);
@@ -709,11 +718,16 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
     db.updateOne('cards', { _id: card._id }, { $set: {
       description: 'Details to omit', dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone'],
     } });
-    await page.evaluate(source => {
-      Popup.open('exportCard', { dataContext: source })({
+    if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
+      $set: { listId: card.listId, swimlaneId: card.swimlaneId, sort: (card.sort || 0) + 1,
+        cardDependencies: [{ cardId: card._id, type: 'is-blocked-by' }] },
+    });
+    const source = listExport ? db.findOne('lists', { _id: card.listId }) : card;
+    await page.evaluate(({ source, listExport }) => {
+      Popup.open(listExport ? 'exportList' : 'exportCard', { dataContext: source })({
         currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
       });
-    }, card);
+    }, { source, listExport });
     const description = page.locator('.js-export-field-toggle[data-field="description"]');
     if (await description.getAttribute('aria-checked') === 'true') await description.click();
     const dates = page.locator('.js-export-field-toggle[data-field="dates"]');
@@ -734,8 +748,9 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
     await expect(types).toHaveText(['Bug']);
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
-    await expect(form.getByText('Completed 1', { exact: true })).toBeVisible();
-    await expect(form.locator('li')).toHaveText(['PROJ-9']);
+    await expect(form.getByText(listExport ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
+    await expect(form.locator('li')).toHaveText(listExport ? ['PROJ-9', 'PROJ-10'] : ['PROJ-9']);
+    if (listExport) await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
     if (datesMode === 'hidden in Jira') {
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Labels — Skipped 1', { exact: false })).toBeVisible();
@@ -748,6 +763,13 @@ for (const datesMode of ['included', 'hidden in Jira', 'deselected']) test(`Jira
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(dueDateAvailable ? { duedate: '2026-12-09', labels: ['priority'] } : {}) } } },
+      ...(listExport ? [
+        { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
+          body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Beta Card' } } },
+        { path: '/rest/api/2/issueLinkType', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/issueLink', method: 'POST', auth: 'Bearer test-token',
+          body: { type: { id: '18' }, inwardIssue: { key: 'PROJ-9' }, outwardIssue: { key: 'PROJ-10' } } },
+      ] : []),
     ]);
   } finally {
     await new Promise(resolve => server.close(resolve));

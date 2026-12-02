@@ -1,7 +1,7 @@
 import { openProjectApiHeaders } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 
-import { exportDay } from './exportFields.js';
+import { exportDay, planExportDependencies } from './exportFields.js';
 
 function requestFailure(error) {
   const status = Number.isSafeInteger(error?.status) ? error.status : 0;
@@ -10,28 +10,7 @@ function requestFailure(error) {
 
 async function createRelations(credentials, headers, cards, createdIds, request) {
   const byCard = new Map(cards.map((card, index) => [card.cardId, createdIds.get(index)]));
-  const links = new Map();
-  let skippedDependencies = 0;
-  for (const card of cards) {
-    for (const relation of Array.isArray(card.cardDependencies) ? card.cardDependencies : []) {
-      let from = byCard.get(card.cardId);
-      let to = byCard.get(relation?.cardId);
-      let type = relation?.type;
-      if (type === 'is-blocked-by' || type === 'is-duplicated-by') {
-        [from, to] = [to, from];
-        type = type === 'is-blocked-by' ? 'blocks' : 'duplicates';
-      }
-      if (type === 'related-to') {
-        type = 'relates';
-        if (from > to) [from, to] = [to, from];
-      }
-      if (!from || !to || from === to || !['relates', 'blocks', 'duplicates'].includes(type)) {
-        skippedDependencies++;
-        continue;
-      }
-      links.set(`${from}:${to}:${type}`, { from, to, type });
-    }
-  }
+  const { links, skippedDependencies } = planExportDependencies(cards, byCard);
   if (!links.size && !skippedDependencies) return {};
 
   let createdDependencies = 0;

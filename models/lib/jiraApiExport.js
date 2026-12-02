@@ -1,4 +1,4 @@
-import { exportDay } from './exportFields.js';
+import { exportDay, planExportDependencies } from './exportFields.js';
 import { jiraApiClient } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
@@ -37,12 +37,60 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   throw new Error('Jira create field pagination did not finish');
 }
 
+const linkDescriptions = {
+  blocks: ['blocks', 'is blocked by'],
+  duplicates: ['duplicates', 'is duplicated by'],
+  relates: ['relates to', 'relates to'],
+};
+
+async function exportIssueLinks(client, base, cards, created) {
+  const keys = new Map(created.map(({ cardId, id }) => [cardId, id]));
+  const plan = planExportDependencies(cards, keys);
+  let { skippedDependencies } = plan;
+  if (!plan.links.size) return skippedDependencies ? { createdDependencies: 0, skippedDependencies } : {};
+
+  let metadata;
+  try {
+    metadata = await client.get(`${base}/issueLinkType`);
+    if (!Array.isArray(metadata?.issueLinkTypes)) throw new Error('Invalid Jira issue link types');
+  } catch (error) {
+    return { createdDependencies: 0, skippedDependencies,
+      dependencyFailure: { outcome: 'rejected', status: error.status ?? 0, remaining: plan.links.size } };
+  }
+  const linkTypeIds = new Map();
+  for (const [type, [outward, inward]] of Object.entries(linkDescriptions)) {
+    const matches = metadata.issueLinkTypes.filter(link =>
+      typeof link?.id === 'string' && /^[1-9]\d{0,19}$/.test(link.id) &&
+      typeof link.outward === 'string' && link.outward.trim().toLowerCase() === outward &&
+      typeof link.inward === 'string' && link.inward.trim().toLowerCase() === inward);
+    if (matches.length === 1) linkTypeIds.set(type, matches[0].id);
+  }
+  const links = [...plan.links.values()].filter(link => linkTypeIds.has(link.type));
+  skippedDependencies += plan.links.size - links.length;
+  let createdDependencies = 0;
+  for (const { from, to, type } of links) {
+    try {
+      // The target of the outward description is the outwardIssue field.
+      await client.post(`${base}/issueLink`, {
+        type: { id: linkTypeIds.get(type) }, inwardIssue: { key: from }, outwardIssue: { key: to },
+      }, 201);
+    } catch (error) {
+      const status = Number.isSafeInteger(error?.status) ? error.status : 0;
+      const outcome = status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown';
+      return { createdDependencies, skippedDependencies,
+        dependencyFailure: { outcome, status, remaining: links.length - createdDependencies - 1 } };
+    }
+    createdDependencies += 1;
+  }
+  return { createdDependencies, skippedDependencies };
+}
+
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
   const client = jiraApiClient(credentials, request);
   const { cloud, post } = client;
-  const target = `/rest/api/${cloud ? '3' : '2'}/issue`;
+  const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requested = new Set();
   const requests = cards.map(({ cardId, title, description, dueAt, labelNames }) => {
     const summary = typeof title === 'string' ? title.trim() : '';
@@ -82,7 +130,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (unavailableLabels) delete fields.labels;
     let result;
     try {
-      result = await post(target, { fields });
+      result = await post(`${base}/issue`, { fields });
     } catch (error) {
       // A creation with an unconfirmed response might already exist.
       const status = Number.isSafeInteger(error?.status) ? error.status : 0;
@@ -98,5 +146,6 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (skipDueDate) skippedDueDates += 1;
     skippedLabels += invalidLabels + unavailableLabels;
   }
-  return { created, remaining: 0, ...omissions() };
+  const dependencies = await exportIssueLinks(client, base, cards, created);
+  return { created, remaining: 0, ...omissions(), ...dependencies };
 }

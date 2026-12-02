@@ -183,15 +183,17 @@ Meteor.methods({
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = fields?.includes('dates');
     const includeLabels = fields?.includes('labels');
+    const includeDependencies = fields?.includes('dependencies');
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
-        ...(includeDates ? { dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}) },
+        ...(includeDates ? { dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
+        ...(includeDependencies ? { cardDependencies: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, dueAt, labelIds }) => ({
-      cardId: _id, title, description, dueAt,
+    const records = cards.map(({ _id, title, description, dueAt, labelIds, cardDependencies }) => ({
+      cardId: _id, title, description, dueAt, cardDependencies,
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

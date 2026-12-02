@@ -14,7 +14,7 @@ export function jiraApiClient({ url, username, token }, request) {
   return {
     cloud,
     get: path => request(url + path, { method: 'GET', headers }),
-    post: (path, body) => request(url + path, { method: 'POST', headers, body }),
+    post: (path, body, emptyStatus) => request(url + path, { method: 'POST', headers, body, emptyStatus }),
   };
 }
 
