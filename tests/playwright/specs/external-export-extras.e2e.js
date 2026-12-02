@@ -131,7 +131,7 @@ test('scoped task file exports include only the selected card', async ({ request
 test('scoped spreadsheets contain only the selected board cards', async ({ request, boardPage: page, user, board }) => {
   const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-  const workbookFormats = ['planner', 'monday', 'businessmap', 'teamwork'];
+  const workbookFormats = ['planner', 'monday', 'businessmap', 'teamwork', 'wrike'];
   const formats = [...workbookFormats, 'mslists', 'azuredevops'];
   for (const format of formats) {
     const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
@@ -156,5 +156,19 @@ test('scoped spreadsheets contain only the selected board cards', async ({ reque
     const link = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
     await expect(link).toBeVisible();
     expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+  }
+});
+
+test('scoped mbox and Evernote downloads contain only the selected notes', async ({ request, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  for (const [format, marker] of [['mbox', 'Subject: Alpha Card'], ['enex', '<title>Alpha Card</title>']]) {
+    const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
+      params: { authToken: user.token, cardId: card._id },
+    });
+    expect(response.status(), format).toBe(200);
+    const body = await response.text();
+    expect(body, format).toContain(marker);
+    expect(body, format).not.toContain('Beta Card');
+    expect(body, format).not.toContain('Gamma Card');
   }
 });

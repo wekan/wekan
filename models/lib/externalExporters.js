@@ -418,7 +418,9 @@ export async function* externalExportPages(boardId, format, fields, pageSize = 5
     else if (options.byList) all = paging.byFirstListOrder(all, item => item.listTitle || '');
     ids = all.map(item => item.cardId);
   } else {
-    ids = (await ReactiveCache.getCards({ boardId, archived: false }, { sort: { sort: 1 }, fields: { _id: 1 } })).map(c => c._id);
+    const query = { boardId, archived: false };
+    const selector = options.cardSelector ? { $and: [query, options.cardSelector] } : query;
+    ids = (await ReactiveCache.getCards(selector, { sort: { sort: 1 }, fields: { _id: 1 } })).map(c => c._id);
   }
   const pages = Math.max(1, Math.ceil(ids.length / pageSize));
   for (let n = 0; n < pages; n += 1) {
