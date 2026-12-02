@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/b92b230a00e6d067d7f0decef31b02f50a0280f2">Sync Jira priority, component and version markers</a>. Thanks to xet7.</summary>
+
+With Labels selected, Jira List Sync shows priority, components and
+versions as field markers. Its ordinary label write-back baseline
+contains only Jira's actual labels.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/497f8864fb594ee3670d79d63c4fe35cdf4e2cc0">Keep Jira component assignments ready for re-export</a>. Thanks to xet7.</summary>
 
 Jira import adds an explicit `component:` label alongside each assigned
