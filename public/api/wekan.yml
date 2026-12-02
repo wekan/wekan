@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.39
+  version: v13.40
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -7672,6 +7672,8 @@ definitions:
       reminderDate:
         type: string
       startDate:
+        type: string
+      startDateMapping:
         type: string
       dueDate:
         type: string
