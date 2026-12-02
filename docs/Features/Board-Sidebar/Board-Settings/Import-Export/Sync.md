@@ -239,6 +239,9 @@ On Planka versions with the card Comments API, enable **WeKan → Planka** to
 send new top-level WeKan comments. Confirmed deliveries are kept on their
 original WeKan comment. If delivery cannot be confirmed, check Planka before
 sending the comment again.
+Edits to comments sent after edit tracking was added also sync to Planka.
+The remote comment must still match the last version sent by WeKan. If it
+changed independently, WeKan reports the conflict and preserves both versions.
 
 For Jira, **WeKan → Jira** sends selected title and due date edits back
 to Jira Cloud or Data Center. Clear the date on the card to clear it in Jira.

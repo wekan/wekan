@@ -95,6 +95,17 @@ test.beforeAll(async () => {
       }));
       return;
     }
+    if (url.pathname === '/planka/api/comments/201' && req.method === 'PATCH' && plankaComments) {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { text } = JSON.parse(raw);
+        const item = plankaComments.items.find(comment => comment.id === '201');
+        item.text = text;
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ item }));
+      });
+      return;
+    }
     if (url.pathname === '/planka/api/cards/90/comments' && req.method === 'POST' && plankaCommentWrites) {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -882,6 +893,17 @@ test('Planka List Sync sends a new comment once and stops retrying after uncerta
     expect(db.find('card_comments', { cardId: card._id })).toMatchObject([
       { _id: first, text: 'Checked the pump', plankaSentCommentId: 'planka:201' },
     ]);
+    const edit = text => db.updateOne('card_comments', { _id: first }, { $set: { text } });
+    edit('Updated in WeKan');
+    await call(page, 'syncListNow', listId);
+    expect(plankaComments.items[0].text).toBe('Updated in WeKan');
+    expect(db.findOne('card_comments', { _id: first }).plankaCommentSentBaseline.text).toBe('Updated in WeKan');
+    plankaComments.items[0].text = 'Changed in Planka';
+    edit('Concurrent WeKan edit');
+    await call(page, 'syncListNow', listId);
+    expect(plankaComments.items[0].text).toBe('Changed in Planka');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('Planka comment changed');
+    edit('Updated in WeKan');
     const second = add('Delivery unconfirmed');
     failPlankaComment = true;
     await call(page, 'syncListNow', listId);

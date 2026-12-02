@@ -335,6 +335,7 @@ async function main() {
     const { writeCardChanges } = await import('../models/lib/apiImport/planka.js');
     const card = { id: '90', boardId: '77', listId: 'list' };
     const seen = [];
+    let comment = { id: '121', text: 'Ready' };
     const request = async (url, opts) => {
       const path = new URL(url).pathname.replace('/planka', '');
       seen.push([path, opts.method]);
@@ -342,16 +343,27 @@ async function main() {
       if (path === '/api/access-tokens/me') return {};
       if (path === '/api/boards/77') return { item: { id: '77' }, included: { cards: [card] } };
       if (path === '/api/cards/90') return { item: card };
+      if (path === '/api/comments/121') {
+        assert.equal(opts.method, 'PATCH');
+        assert.deepEqual(opts.body, { text: 'Updated' });
+        comment = { ...comment, text: opts.body.text };
+        return { item: comment };
+      }
+      if (path === '/api/cards/90/comments' && opts.method === 'GET') return { items: [comment] };
       assert.equal(path, '/api/cards/90/comments');
       assert.deepEqual(opts.body, { text: 'Ready' });
       return { item: { id: '121' } };
     };
-    await writeCardChanges(credentials, '77', request, () => [], async (targets, send) => {
+    await writeCardChanges(credentials, '77', request, () => [], async (targets, send, edit) => {
       assert.ok(targets.has('90'));
       assert.equal(await send('90', { text: 'Stale' }, async () => false), null);
       assert.equal(await send('90', { text: 'Ready' }, async () => true), 'planka:121');
+      assert.equal(await edit('90', 'planka:121', 'Another baseline', 'Must not write', async () => true), false);
+      assert.equal(await edit('90', 'planka:121', 'Ready', 'Updated', async () => true), true);
+      assert.equal(await edit('90', 'planka:121', 'Ready', 'Updated', async () => true), true);
     });
-    assert.equal(seen.filter(([path]) => path.endsWith('/comments')).length, 1);
+    assert.equal(seen.filter(([path, method]) => path.endsWith('/comments') && method === 'POST').length, 1);
+    assert.equal(seen.filter(([, method]) => method === 'PATCH').length, 1);
   });
 
   console.log(`\nplankaApiImport: ${passed} checks passed`);

@@ -923,6 +923,8 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
       // whose delivery is unconfirmed must never be sent automatically again.
       return !!await CardComments.updateAsync(filter, { $set: { [pendingField]: attemptedAt,
         ...(deliveryId ? { jiraCommentDeliveryId: deliveryId } : {}),
+        ...(source.type === 'planka' ? { plankaCommentSentBaseline: { sourceKey: scope.syncSourceKey,
+          cardId: card.syncExternalId, text: comment.text } } : {}),
         ...(trackJiraEdit ? { jiraCommentSentBaseline: { sourceKey: scope.syncSourceKey, issueKey: card.syncExternalId,
           text: comment.text, ...(serviceRequest ? { serviceRequest: true } : {}) } } : {}) } });
     }, deliveryId);
@@ -935,6 +937,38 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
   }
   if (await CardComments.findOneAsync({ ...unsent, [pendingField]: { $exists: true } }, { fields: { _id: 1 } })) {
     throw new Error(`A ${provider} comment delivery is unconfirmed. Check the source before sending it again.`);
+  }
+}
+
+async function writePlankaCommentEdits({ scope, cards, assertCurrent, edit }) {
+  const active = new Map(cards.filter(card => !card.archived).map(card => [card._id, card]));
+  if (!active.size) return;
+  const collection = CardComments.rawCollection();
+  const candidates = collection.find({
+    boardId: scope.boardId, cardId: { $in: [...active.keys()] },
+    'plankaCommentSentBaseline.sourceKey': scope.syncSourceKey, plankaSentCommentId: { $exists: true },
+    deletedAt: null, parentId: null,
+  }, { projection: { cardId: 1, text: 1, plankaSentCommentId: 1, plankaCommentSentBaseline: 1 } });
+  let writes = 0;
+  try {
+    for await (const comment of candidates) {
+      const card = active.get(comment.cardId);
+      const baseline = comment.plankaCommentSentBaseline;
+      if (baseline.cardId !== card.syncExternalId || baseline.text === comment.text || !comment.text?.trim()) continue;
+      const identity = { _id: comment._id, boardId: scope.boardId, cardId: card._id, deletedAt: null,
+        ...exactFieldSelector(comment, ['plankaSentCommentId', 'plankaCommentSentBaseline']) };
+      const updated = await edit(card.syncExternalId, comment.plankaSentCommentId, baseline.text, comment.text, async () => {
+        await assertCurrent();
+        return !!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+          archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } })
+          && !!await collection.findOne({ ...identity, text: comment.text }, { projection: { _id: 1 } });
+      });
+      if (!updated) throw new Error('A Planka comment changed or is unavailable for editing.');
+      await collection.updateOne(identity, { $set: { 'plankaCommentSentBaseline.text': comment.text } });
+      if (++writes >= MAX_WRITES_PER_RUN) break;
+    }
+  } finally {
+    await candidates.close();
   }
 }
 
@@ -1000,10 +1034,13 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
         },
       }];
     });
-  }, sendComments ? (targets, send) => writeNewSyncComments({
-    source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
-    prepareBody: text => ({ text }), send,
-  }) : undefined);
+  }, sendComments ? async (targets, send, edit) => {
+    await writePlankaCommentEdits({ scope, cards: eligibleCards, assertCurrent, edit });
+    await writeNewSyncComments({
+      source, assertCurrent, scope, cards: eligibleCards, targets: new Map([...targets.keys()].map(id => [id, id])),
+      prepareBody: text => ({ text }), send,
+    });
+  } : undefined);
 }
 
 export default writeBackToGitlab;

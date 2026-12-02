@@ -166,6 +166,10 @@ CardComments.attachSchema(
     openProjectSentCommentId: { type: String, optional: true },
     plankaCommentSendStartedAt: { type: Date, optional: true },
     plankaSentCommentId: { type: String, optional: true },
+    plankaCommentSentBaseline: { type: Object, optional: true },
+    'plankaCommentSentBaseline.sourceKey': { type: String },
+    'plankaCommentSentBaseline.cardId': { type: String },
+    'plankaCommentSentBaseline.text': { type: String },
     syncCommentId: {
       /**
        * List sync: the tracker's own id of the comment this one mirrors

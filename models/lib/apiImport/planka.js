@@ -185,20 +185,43 @@ export async function writeCardChanges(credentials, id, request, plan, writeComm
       }
     }
     if (writeComments) {
-      await writeComments(cards, async (cardId, body, stillCurrent) => {
+      const currentPath = async cardId => {
         const original = cards.get(cardId);
         if (!original) return null;
         const path = `/api/cards/${encodeURIComponent(cardId)}`;
         const { item: current } = await get(session, path, request);
-        if (idOf(current?.id) !== cardId || idOf(current.boardId) !== boardId ||
-            idOf(current.listId) !== idOf(original.listId) || !await stillCurrent()) return null;
+        return idOf(current?.id) === cardId && idOf(current.boardId) === boardId &&
+          idOf(current.listId) === idOf(original.listId) ? path : null;
+      };
+      const send = async (cardId, body, stillCurrent) => {
+        const path = await currentPath(cardId);
+        if (!path || !await stillCurrent()) return null;
         const answer = await request(`${session.url}${path}/comments`, {
           method: 'POST', headers: session.headers, body,
         });
         const commentId = idOf(answer?.item?.id);
         if (!commentId) throw new Error('Planka did not confirm the comment delivery');
         return `planka:${commentId}`;
-      });
+      };
+      const edit = async (cardId, remoteId, previous, text, stillCurrent) => {
+        const commentId = typeof remoteId === 'string' && remoteId.startsWith('planka:') && idOf(remoteId.slice(7));
+        if (!commentId || !await currentPath(cardId)) return false;
+        const state = { version: 2, users: {} };
+        const { items, complete } = await cardComments(session, cardId, request, state);
+        const matches = items.filter(item => item.id === commentId);
+        if (!complete || matches.length !== 1) return false;
+        const current = matches[0].text;
+        if ((current !== previous && current !== text) || !await stillCurrent()) return false;
+        if (current === text) return true;
+        const answer = await request(`${session.url}/api/comments/${encodeURIComponent(commentId)}`, {
+          method: 'PATCH', headers: session.headers, body: { text },
+        });
+        if (idOf(answer?.item?.id) !== commentId || answer.item.text !== text) {
+          throw new Error('Planka did not confirm the comment edit');
+        }
+        return true;
+      };
+      await writeComments(cards, send, edit);
     }
   } finally {
     await logout(session, request);
