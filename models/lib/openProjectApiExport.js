@@ -136,7 +136,7 @@ function applyWorkField(body, field, value, schema) {
   return true;
 }
 
-async function readWorkspaceLabels(request, base, path, headers) {
+async function readWorkspaceChoices(request, base, path, headers, identify) {
   const elements = [];
   const pageSize = 100;
   const ids = new Set();
@@ -150,9 +150,9 @@ async function readWorkspaceLabels(request, base, path, headers) {
         (total !== undefined && total !== page.total)) return undefined;
     total = page.total;
     for (const row of rows) {
-      if (row?._type !== 'Label' || !Number.isSafeInteger(row.id) || row.id < 1 ||
-          row._links?.self?.href !== `/api/v3/labels/${row.id}` || ids.has(row.id)) return undefined;
-      ids.add(row.id);
+      const key = identify(row);
+      if (!key || ids.has(key)) return undefined;
+      ids.add(key);
     }
     elements.push(...rows);
     if (elements.length === page.total) return elements;
@@ -241,6 +241,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const dueDate = exportDay(card.dueAt);
     return {
       cardId: card.cardId,
+      assigneeName: card.assigneeName,
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
         subject,
@@ -273,14 +274,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const created = [];
   const createdIds = new Map();
   const workspaceLabelsPath = `/api/v3/workspaces/${projectId}/labels`;
+  const assigneePaths = [`/api/v3/projects/${projectId}/available_assignees`,
+    `/api/v3/workspaces/${projectId}/available_assignees`];
+  const assigneeChoices = new Map();
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work } = requests[index];
+    const { cardId, body, work, assigneeName } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
+    if (assigneeName === '') skipped += 1;
     const { type, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
+    if (assigneeName) workKeys.push('assignee');
     if (type !== undefined || workKeys.length) {
       let form;
       try {
@@ -302,12 +308,32 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
       if (workKeys.includes('labels') && schema?.labels?.writable === true &&
           schema.labels._links?.allowedValues?.href === workspaceLabelsPath) {
-        workspaceLabels ??= readWorkspaceLabels(request, credentials.url, workspaceLabelsPath, headers).catch(() => undefined);
+        workspaceLabels ??= readWorkspaceChoices(request, credentials.url, workspaceLabelsPath, headers,
+          row => row?._type === 'Label' && row._links?.self?.href === `/api/v3/labels/${row.id}` &&
+            Number.isSafeInteger(row.id) && row.id > 0 && row.id).catch(() => undefined);
         const allowedValues = await workspaceLabels;
         if (allowedValues) schema = { ...schema, labels: { ...schema.labels, _embedded: { allowedValues } } };
       }
       for (const field of workKeys) {
-        if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
+        if (field !== 'assignee') {
+          if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
+          continue;
+        }
+        let property = schema?.assignee;
+        const path = property?._links?.allowedValues?.href;
+        if (property?.writable === true && assigneePaths.includes(path)) {
+          if (!assigneeChoices.has(path)) {
+            assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
+              const href = row?._links?.self?.href;
+              return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
+            }).catch(() => undefined));
+          }
+          const allowedValues = await assigneeChoices.get(path);
+          if (allowedValues) property = { ...property, _embedded: { allowedValues } };
+        }
+        const link = allowedWorkLink(assigneeName, property, /^\/api\/v3\/users\/[1-9]\d*$/);
+        if (link) (body._links ||= {}).assignee = link;
+        else skipped += 1;
       }
       // Some releases expose the array field but enforce one assignment.
       if (body._links?.targetVersions?.length > 1 &&
