@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6969bc2d8f1f3fe1515134d3e63d185ef7ded509">Apply card REST edits under one current revision</a>. Thanks to rmb82 and xet7.</summary>
+
+Card reads return an ETag. Card updates and custom field value edits
+require that revision in `If-Match`. A card update writes the requested
+fields together, and a stale revision is refused. The Python CLI fetches
+the revision for the affected card commands.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d140a378136d0ac01e1ed88b197e9ca91b798466">Require REST revisions for board titles, view settings, lists and swimlanes</a>. Thanks to rmb82 and xet7.</summary>
 
 Send the current resource ETag as `If-Match` when editing a board
