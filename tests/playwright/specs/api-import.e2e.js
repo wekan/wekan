@@ -545,7 +545,9 @@ for (const [service, title] of [
         return Promise.resolve({ issues: [
           { key: 'API-1', fields: { summary: 'API parent' } },
           { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' },
-            description: '{color:red}Warning{color}' } },
+            description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
+              { type: 'text', text: 'Highlighted', marks: [{ type: 'backgroundColor', attrs: { color: '#fedec8' } }] },
+            ] }] } } },
         ] });
       }
       return originalCallAsync.call(this, name, ...args);
@@ -623,7 +625,7 @@ for (const [service, title] of [
     const first = db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' });
     expect(first).toMatchObject({ description: 'First body', listId: target.listId, swimlaneId: target.swimlaneId });
   }
-  if (service === 'jira') expect(imported.description).toBe('<span style="color:red">Warning</span>');
+  if (service === 'jira') expect(imported.description).toBe('<span style="background-color:#fedec8">Highlighted</span>');
   const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk', onenote: 'Notebook page' }[service];
   if (parentTitle) {
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });

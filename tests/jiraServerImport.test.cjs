@@ -205,6 +205,15 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraWikiToMarkdown(mixedColorWiki), mixedColorMarkdown);
   assert.equal(jiraDataCenterDescription(mixedColorMarkdown, mixedColorWiki, jiraWikiToMarkdown), mixedColorWiki);
 
+  const highlighted = 'Read <span style="background-color:#fedec8">**this**</span>.';
+  const highlightedAdf = jiraCloudDescription(highlighted, null);
+  assert.deepEqual(highlightedAdf.content[0].content[1].marks,
+    [{ type: 'backgroundColor', attrs: { color: '#fedec8' } }, { type: 'strong' }]);
+  assertEquivalentDescription(highlighted, jiraTextToMarkdown(highlightedAdf, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(highlighted, highlightedAdf), highlightedAdf);
+  assert.throws(() => jiraCloudDescription('<span style="background-color:#fedec8">`code`</span>', null), /does not support/);
+  assert.throws(() => jiraDataCenterDescription(highlighted, null, jiraWikiToMarkdown), /does not support/);
+
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);
   assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);

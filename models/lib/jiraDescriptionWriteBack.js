@@ -84,9 +84,10 @@ function assertEditableBlock(block) {
       if (!['text', 'hardBreak'].includes(node?.type)) unsupported();
       if (node.marks !== undefined && !Array.isArray(node.marks)) unsupported();
       for (const mark of node.marks || []) {
-        if (!['strong', 'em', 'strike', 'link', 'code', 'subsup', 'underline', 'textColor'].includes(mark?.type) ||
-            (mark.type === 'textColor' && (!textColorHex.test(mark.attrs?.color) ||
-              Object.keys(mark.attrs).length !== 1 || node.marks.some(other => ['code', 'link'].includes(other?.type)))) ||
+        if (!['strong', 'em', 'strike', 'link', 'code', 'subsup', 'underline', 'textColor', 'backgroundColor'].includes(mark?.type) ||
+            (['textColor', 'backgroundColor'].includes(mark.type) && (!textColorHex.test(mark.attrs?.color) ||
+              Object.keys(mark.attrs).length !== 1 ||
+              node.marks.some(other => other?.type === 'code' || (mark.type === 'textColor' && other?.type === 'link')))) ||
             (mark.type === 'underline' && mark.attrs !== undefined) ||
             (mark.type === 'subsup' && (!['sub', 'sup'].includes(mark.attrs?.type) || Object.keys(mark.attrs).length !== 1)) ||
             (mark.type === 'link' && (!supportedLink(mark.attrs?.href) || Object.keys(mark.attrs).some(attr => !['href', 'title'].includes(attr)) ||
@@ -102,14 +103,17 @@ function inlineContent(tokens, wiki) {
   for (const token of tokens) {
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
-    const colorOpen = token.type === 'html_inline' && /^<span style="color:(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)">$/i.exec(token.content);
+    const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)">$/i.exec(token.content);
     const colorClose = token.type === 'html_inline' && /^<\/span>$/i.test(token.content);
     if (colorOpen || colorClose) {
       if (colorOpen) {
-        if ((!wiki && !textColorHex.test(colorOpen[1])) ||
-            active.some(mark => ['textColor', 'link', 'code'].includes(mark.type))) unsupported();
-        active.push({ type: 'textColor', attrs: { color: wiki ? colorOpen[1] : colorOpen[1].toLowerCase() } });
-      } else if (active.pop()?.type !== 'textColor') unsupported();
+        const background = colorOpen[1].toLowerCase() === 'background-color';
+        const type = background ? 'backgroundColor' : 'textColor';
+        const color = colorOpen[2];
+        if ((wiki && background) || (!wiki && !textColorHex.test(color)) ||
+            active.some(mark => mark.type === type || mark.type === 'code' || (!background && mark.type === 'link'))) unsupported();
+        active.push({ type, attrs: { color: wiki ? color : color.toLowerCase() } });
+      } else if (!['textColor', 'backgroundColor'].includes(active.pop()?.type)) unsupported();
     } else if (inlineTag) {
       const tag = inlineTag[2].toLowerCase();
       if (tag === 'cite' && !wiki) unsupported();
@@ -143,7 +147,7 @@ function inlineContent(tokens, wiki) {
       if (token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
-      if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor'].includes(mark.type))) unsupported();
+      if (active.some(mark => ['subsup', 'underline', 'citation', 'textColor', 'backgroundColor'].includes(mark.type))) unsupported();
       content.push({ type: wiki && token.type === 'hardbreak' ? 'wikiHardBreak' : 'hardBreak' });
     } else unsupported();
   }
