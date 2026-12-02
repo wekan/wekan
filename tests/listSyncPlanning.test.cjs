@@ -434,3 +434,21 @@ test('OpenProject Sync resolves title-only planning links when their record is u
   assert.deepEqual(parse([version], [{ id: 1, _links: { targetVersions: [], sprint: null } }]),
     { releases: [], sprint: null });
 });
+
+
+test('planning records reuse a name only when both sides have one eligible match', () => {
+  const name = 'Shared release';
+  const record = { kind: 'release', recordId: '4', name, state: 'planned' };
+  const duplicate = { ...record, recordId: '5' };
+  const local = { _id: 'manual', boardId: 'board', name, state: 'planned' };
+  const resolve = (records, releases) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin: ORIGIN, records, existing: { releases },
+  });
+  assert.equal(resolve([record, record], [local]).resolved.get('release:4')._id, local._id);
+  const twoSources = resolve([record, duplicate], [local]);
+  assert.equal(twoSources.create.length, 2);
+  assert.notEqual(twoSources.resolved.get('release:4')._id, twoSources.resolved.get('release:5')._id);
+  assert.equal(resolve([record], [local, { ...local, _id: 'other' }]).create.length, 1);
+  const identified = { ...local, provenance: { system: 'openproject', projectId: ORIGIN, recordId: '4' } };
+  assert.equal(resolve([record, duplicate], [identified]).resolved.get('release:4')._id, local._id);
+});

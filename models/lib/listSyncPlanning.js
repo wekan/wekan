@@ -322,17 +322,25 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     release: (existing?.releases || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
   };
   for (const pool of Object.values(pools)) pool.sort((a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0));
+  const idsByName = new Map();
+  for (const record of records) {
+    const key = recordKey(record.kind, fold(record.name));
+    const previous = idsByName.get(key);
+    idsByName.set(key, previous === undefined || previous === record.recordId ? record.recordId : null);
+  }
   for (const record of records) {
     const key = recordKey(record.kind, record.recordId);
     if (resolved.has(key)) continue;
     const pool = pools[record.kind];
     const byId = pool.find(row => sameOrigin(row.provenance, system, origin) && row.provenance.recordId === record.recordId);
-    // By name: a record no other source record of this server claims, and for
-    // a sprint one that can still take work.
-    const byName = byId ? null : pool.find(row => fold(row.name) === fold(record.name) &&
-      !(sameOrigin(row.provenance, system, origin) && row.provenance.recordId !== record.recordId) &&
-      (record.kind !== 'sprint' || OPEN_SPRINT.has(row.state || 'planned')));
-    const found = byId || byName;
+    // A name match must identify one source record and one eligible local record.
+    const name = fold(record.name);
+    const matches = !byId && name && idsByName.get(recordKey(record.kind, name)) === record.recordId
+      ? pool.filter(row => fold(row.name) === name &&
+        !(sameOrigin(row.provenance, system, origin) && row.provenance.recordId !== record.recordId) &&
+        (record.kind !== 'sprint' || OPEN_SPRINT.has(row.state || 'planned')))
+      : [];
+    const found = byId || (matches.length === 1 ? matches[0] : null);
     if (found) {
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;

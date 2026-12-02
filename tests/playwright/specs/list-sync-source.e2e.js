@@ -2871,3 +2871,36 @@ test('OpenProject catalog Sync resolves named assignments on a filtered list', a
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
+
+test('OpenProject catalog Sync keeps same-named source releases separate', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const manual = db.uid('manual-release');
+  const name = 'Unassigned OpenProject version';
+  db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
+  db.insertOne('scrumReleases', { _id: manual, boardId: board.boardId, name, state: 'planned' });
+  openProjectCatalogWorkPackage = {
+    id: 1, subject: 'Two versions',
+    _links: { targetVersions: [{ href: '/api/v3/versions/81' }, { href: '/api/v3/versions/84' }] },
+    _embedded: { targetVersions: [{ id: 81, name }, { id: 84, name }], version: { id: 84, name } },
+  };
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: '811', token: 'fixture', fields: ['title', 'releases'],
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const releases = db.find('scrumReleases', { boardId: board.boardId });
+    expect(releases).toHaveLength(3);
+    const byId = Object.fromEntries(releases.filter(row => row.provenance).map(row => [row.provenance.recordId, row._id]));
+    const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+    expect(card().scrum.releaseIds).toEqual([byId['81'], byId['84']]);
+    await call(page, 'syncListNow', listId);
+    expect(card().scrum.releaseIds).toEqual([byId['81'], byId['84']]);
+    expect(db.find('scrumReleases', { boardId: board.boardId })).toHaveLength(3);
+  } finally {
+    openProjectCatalogWorkPackage = undefined;
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
