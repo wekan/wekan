@@ -89,7 +89,7 @@ const SCOPED_EXTERNAL_JSON_FORMATS = [
 ];
 const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   ...SCOPED_EXTERNAL_JSON_FORMATS.map(format => format.key),
-  'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode',
+  'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',

@@ -75,11 +75,12 @@ test('scoped Markdown downloads contain only the selected cards', async ({ reque
   expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
 });
 
-test('scoped OPML and Org mode omit unrelated cards and empty lists', async ({ request, boardPage: page, user, board }) => {
+test('scoped outlines and todo.txt omit unrelated cards and lists', async ({ request, boardPage: page, user, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.insertOne('lists', { _id: `${card.listId}-empty`, boardId: board.boardId, title: 'Unrelated empty list',
     swimlaneId: card.swimlaneId, archived: false, sort: 100 });
-  for (const [format, mime] of [['opml', 'text/x-opml'], ['orgmode', 'text/x-org']]) {
+  for (const [format, mime] of [['opml', 'text/x-opml'], ['orgmode', 'text/x-org'], ['leo', 'application/xml'],
+    ['obsidian', 'text/markdown'], ['todotxt', 'text/plain']]) {
     const url = `/api/boards/${board.boardId}/export/${format}`;
     const response = await request.get(url, { params: { authToken: user.token, cardId: card._id } });
     expect(response.status()).toBe(200);
@@ -88,11 +89,13 @@ test('scoped OPML and Org mode omit unrelated cards and empty lists', async ({ r
     expect(body).toContain('Alpha Card');
     for (const title of ['Beta Card', 'Gamma Card', 'Unrelated empty list']) expect(body).not.toContain(title);
     const full = await request.get(url, { params: { authToken: user.token } });
-    expect(await full.text()).toContain('Unrelated empty list');
+    const fullBody = await full.text();
+    expect(fullBody).toContain('Beta Card');
+    if (format !== 'todotxt') expect(fullBody).toContain('Unrelated empty list');
   }
   await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
   await page.locator('.js-pop-over .js-export-list').click();
-  for (const format of ['opml', 'orgmode']) {
+  for (const format of ['opml', 'orgmode', 'leo', 'obsidian', 'todotxt']) {
     const link = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
     await expect(link).toBeVisible();
     expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);

@@ -120,7 +120,7 @@ Body &amp; more</t>
     // The page reads every source through one path described in
     // models/lib/importSources.js, not a branch of its own.
     assert.match(read('models/lib/importSources.js'), /\{ key: 'leo', name: '[^']+', \.\.\.TEXT/, 'read by the one import path');
-    assert.match(read('client/components/boards/exportScope.js'), /key: 'leo'.*path: 'export\/leo', ext: 'leo', scopes: BOARD_ONLY/);
+    assert.match(read('client/components/boards/exportScope.js'), /key: 'leo'.*path: 'export\/leo', ext: 'leo' \}/);
     assert.match(read('server/lib/renderExternalExport.js'), /leo: 'application\/xml'/);
     const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
     const keys = Object.keys(en);
