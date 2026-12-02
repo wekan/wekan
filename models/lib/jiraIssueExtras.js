@@ -54,7 +54,10 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   const tags = [];
   const priority = fields.priority && jiraName(fields.priority);
   if (priority) tags.push(`priority:${priority}`);
-  (Array.isArray(fields.components) ? fields.components : []).forEach(c => { const n = jiraName(c); if (n) tags.push(String(n)); });
+  for (const component of Array.isArray(fields.components) ? fields.components : []) {
+    const name = jiraName(component);
+    if (name) tags.push(String(name), `component:${name}`);
+  }
   (Array.isArray(fields.fixVersions) ? fields.fixVersions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`version:${n}`); });
   // Affected versions, as OpenProject's "observed in" versions.
   (Array.isArray(fields.versions) ? fields.versions : []).forEach(v => { const n = jiraName(v); if (n) tags.push(`${JIRA_AFFECTED_VERSION_PREFIX}${n}`); });

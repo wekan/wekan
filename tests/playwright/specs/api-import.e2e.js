@@ -544,7 +544,7 @@ for (const [service, title] of [
         if (fetched[args[0]]) return Promise.resolve(fetched[args[0]]);
         return Promise.resolve({ issues: [
           { key: 'API-1', fields: { summary: 'API parent' } },
-          { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' },
+          { key: 'API-2', fields: { summary: 'API child', parent: { key: 'API-1' }, components: [{ name: 'Backend' }],
             description: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [
               { type: 'text', text: 'Highlighted', marks: [{ type: 'backgroundColor', attrs: { color: '#fedec8' } }] },
             ] }] } } },
@@ -625,7 +625,12 @@ for (const [service, title] of [
     const first = db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' });
     expect(first).toMatchObject({ description: 'First body', listId: target.listId, swimlaneId: target.swimlaneId });
   }
-  if (service === 'jira') expect(imported.description).toBe('<span style="background-color:#fedec8">Highlighted</span>');
+  if (service === 'jira') {
+    expect(imported.description).toBe('<span style="background-color:#fedec8">Highlighted</span>');
+    const labels = db.findOne('boards', { _id: board.boardId }).labels;
+    expect(labels.filter(label => imported.labelIds.includes(label._id)).map(label => label.name))
+      .toEqual(expect.arrayContaining(['Backend', 'component:Backend']));
+  }
   const parentTitle = { jira: '[API-1] API parent', googletasks: 'Plant tulips', todoistapi: 'Buy milk', onenote: 'Notebook page' }[service];
   if (parentTitle) {
     const parent = db.findOne('cards', { boardId: board.boardId, title: parentTitle });

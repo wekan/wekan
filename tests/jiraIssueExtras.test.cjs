@@ -23,7 +23,7 @@ async function main() {
 
   const [issue] = fixture.issues;
   const extra = jiraIssueExtras(issue, { names: fixture.names, importedKeys: new Set(['AUDIT-1']) });
-  assert.deepEqual(extra.tags, ['priority:High', 'Audit component', 'version:1.0']);
+  assert.deepEqual(extra.tags, ['priority:High', 'Audit component', 'component:Audit component', 'version:1.0']);
   assert.deepEqual(extra.custom_fields, { 'Audit points': 5, 'Audit team': 'Blue' });
   assert.deepEqual(extra.checklists, [{ title: 'Sub-tasks', items: [{ title: '[AUDIT-9] Audit subtask', done: true }] }]);
   assert.equal(extra.parentKey, undefined);
