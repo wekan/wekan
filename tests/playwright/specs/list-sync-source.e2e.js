@@ -212,7 +212,7 @@ test.beforeAll(async () => {
       const versions = url.pathname.endsWith('/versions');
       const elements = versions ? [
         { id: 81, name: 'Unassigned OpenProject version' },
-        ...(openProjectCatalogWorkPackage ? [{ id: 84, name: 'Unrelated version' }] : []),
+        ...(openProjectCatalogWorkPackage ? [{ id: 84, name: openProjectCatalogWorkPackage._embedded?.version?.name || 'Unrelated version' }] : []),
       ] : [
         { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
         { id: 83, name: 'Foreign sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
@@ -2853,6 +2853,10 @@ test('OpenProject catalog Sync resolves named assignments on a filtered list', a
     expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum).toMatchObject({
       releaseId: releases[0]._id, sprintId: sprints[0]._id,
     });
+    openProjectCatalogWorkPackage._embedded = { version: { id: 84, name: releases[0].name } };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    const direct = db.findOne('scrumReleases', { boardId: board.boardId, 'provenance.recordId': '84' });
+    expect(db.findOne('cards', { listId, syncExternalId: '1' }).scrum.releaseId).toBe(direct._id);
   } finally {
     openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });

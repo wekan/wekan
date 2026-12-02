@@ -421,6 +421,11 @@ test('OpenProject Sync resolves title-only planning links when their record is u
   assert.deepEqual(P.sourcePlanning('openproject', scoped, ['sprint', 'releases']).get('1'), matched);
   assert.deepEqual(P.sourceProjectPlanning('openproject', scoped, ['sprint', 'releases']), []);
   assert.equal(parse([version, { ...version, id: 6 }]).releases, undefined);
+  const sameTitle = { ...version, id: 6 };
+  const attached = [{ ...elements[0], _embedded: { version: sameTitle } }];
+  assert.equal(parse([version, sameTitle], attached).releases[0].recordId, '6');
+  const locallyAmbiguous = [{ ...elements[0], _embedded: { targetVersions: [version, sameTitle] } }];
+  assert.equal(parse([version], locallyAmbiguous).releases, undefined);
   assert.equal(parse([version], [{ id: 1, _links: {
     sprint: { href: '/api/v3/work_packages/5', title: 'Sprint' },
     version: { href: '/api/v3/sprints/4', title: 'Release' },

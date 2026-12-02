@@ -927,4 +927,10 @@ test('OpenProject resolves title-only planning links against unique embedded rec
   assert.equal(ambiguous.releases.length, 3);
   assert.equal(ambiguous.cards[0].scrum.releaseId, ambiguous.releases[0]._id);
   assert.equal(ambiguous.releases[0].plannedEnd, undefined);
+  const attached = parseOpenProject({ _embedded: {
+    versions: [version, { ...version, id: 6 }],
+    elements: [{ ...elements[0], _embedded: { version: { ...version, id: 6 } } }],
+  } }).scrumTransfer;
+  assert.equal(attached.releases.length, 2);
+  assert.equal(attached.cards[0].scrum.releaseId, attached.releases[0]._id);
 });

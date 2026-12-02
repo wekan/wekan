@@ -74,4 +74,16 @@ function openProjectPlanningLinkId(href, kind) {
   return match && match[1] === kind + 's' ? match[2] : undefined;
 }
 
-module.exports = { openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
+  if (link?.href !== undefined) return openProjectPlanningLinkId(link.href, kind);
+  const title = openProjectTitleKey(link?.title);
+  if (!title) return undefined;
+  const embedded = kind === 'version' ? openProjectEmbeddedVersions(workPackage) : [workPackage?._embedded?.sprint];
+  const matchingIds = new Set(embedded
+    .filter(record => openProjectTitleKey(record?.name) === title && /^\d+$/.test(String(record?.id)))
+    .map(record => String(record.id)));
+  if (matchingIds.size === 1) return matchingIds.values().next().value;
+  return matchingIds.size === 0 ? idsByTitle.get(title) : undefined;
+}
+
+module.exports = { openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

@@ -1,5 +1,5 @@
 'use strict';
-const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectTitleKey, openProjectPlanningLinkId } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 const { cardReleaseIds, withCardReleaseIds, MAX_CARD_RELEASES } = require('./scrum');
 // Scrum planning data from importers other than Jira
 // (docs/Features/Board-Header/Board-Views/Scrum/Scrum-Design.md:
@@ -313,7 +313,7 @@ function openProjectScrumPlanning(data, elements) {
     const assignments = [...versions.map(link => ['version', link]), ['sprint', links.sprint]];
     for (const [kind, link] of assignments) {
       if (!link || typeof link !== 'object' || (!link.href && !link.title)) continue;
-      const id = link.href === undefined ? idsByTitle[kind].get(openProjectTitleKey(link.title)) : openProjectPlanningLinkId(link.href, kind);
+      const id = openProjectPlanningAssignmentId(wp, link, kind, idsByTitle[kind]);
       const resource = id ? resources[kind].get(id) : undefined;
       const name = text((resource && resource.name) || link.title, 200);
       if (!name) {
