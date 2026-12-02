@@ -130,7 +130,8 @@ test('the parser gives a work package its id as externalId, and OpenProject is a
   assert.ok(SYNC_CAPABLE_SOURCES.includes('openproject'));
   // The popup names it and offers what Sync writes for it.
   const ui = fs.readFileSync(path.join(root, 'client/components/lists/listHeader.js'), 'utf8');
-  assert.match(ui, /openproject: 'OpenProject'/);
+  assert.equal(require('../models/lib/apiSyncSources').listSyncProvider('openproject').name, 'OpenProject');
+  assert.match(ui, /return listSyncProvider\(type\)\?\.name \|\| type/);
 });
 
 test('the coverage report reads a work package collection', () => {

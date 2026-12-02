@@ -183,3 +183,18 @@ test('list Sync uses the same supported fields in its picker, save method and sc
   assert.ok(WRITE_BACK_SOURCES.every(type => SYNC_CAPABLE_SOURCES.includes(type)));
   assert.deepEqual(LIST_SYNC_FIELDS, [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields))]);
 });
+
+test('Sync provider capabilities reuse API import lookup and keep directions consistent', () => {
+  const { apiImportService } = require('../models/lib/apiImportServices');
+  for (const type of apiSync.SYNC_CAPABLE_SOURCES) {
+    const provider = apiSync.listSyncProvider(type);
+    const service = apiImportService(type);
+    assert.equal(provider.projectLookup, Boolean(service));
+    assert.equal(Boolean(provider.writeBack), apiSync.WRITE_BACK_SOURCES.includes(type));
+    if (service && type !== 'trellolist') assert.equal(provider.name, service.name);
+  }
+  assert.equal(apiSync.listSyncProvider('github').writeBack, undefined);
+  assert.deepEqual(apiSync.listSyncProvider('gitlab').writeBack, []);
+  assert.equal(apiSync.listSyncProvider('googlekeep'), null);
+  assert.equal(apiSync.listSyncProvider('constructor'), null);
+});

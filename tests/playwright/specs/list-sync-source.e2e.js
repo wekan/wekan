@@ -2960,3 +2960,31 @@ test('OpenProject List Sync writes only allowed work package status and priority
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
+
+test('List Sync provider capabilities control project lookup and write-back choices', async ({ boardPage: page, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  await openSync(page, listId);
+  const provider = page.locator('.js-list-sync-type');
+  const lookup = page.locator('.js-list-sync-find');
+  const writeBack = page.locator('[data-operation="writeBack"]');
+  const url = page.locator('.js-list-sync-url');
+
+  await provider.selectOption({ label: 'GitHub' });
+  await expect(lookup).toHaveCount(0);
+  await expect(writeBack).toHaveCount(0);
+  await expect(url).toBeVisible();
+
+  await provider.selectOption({ label: 'Google Tasks' });
+  await expect(lookup).toBeVisible();
+  await expect(writeBack).toContainText('WeKan → Google Tasks');
+  await expect(url).toHaveCount(0);
+
+  await provider.selectOption({ label: 'Jira' });
+  await expect(lookup).toBeVisible();
+  await expect(writeBack).toContainText('WeKan → Jira');
+  await expect(url).toBeVisible();
+
+  await provider.selectOption({ label: 'KanbanFlow' });
+  await expect(lookup).toBeVisible();
+  await expect(writeBack).toHaveCount(0);
+});

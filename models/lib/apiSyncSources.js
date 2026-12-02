@@ -1,11 +1,7 @@
 'use strict';
 
-// List Sync from the services WeKan already imports from through their API
-// (models/lib/apiImportServices.js, the clients in models/lib/apiImport/):
-// a list kept in step with a Microsoft To Do list, a Google Tasks task list,
-// a KanbanFlow board, a Planka board or a Trello list. ONE WAY: the service's tasks come to
-// WeKan, nothing is written back - each client only reads.
-//
+// List Sync provider directions and project lookup. The API import catalog
+// supplies the names and lookup availability for services with an import client.
 // The list's Sync settings hold the same things as for every source: the
 // address (fixed for a hosted service, as GitHub's is), the "project" - here
 // the id of what was chosen from the service's own list (the Sync popup's
@@ -16,19 +12,42 @@
 //
 // Pure, no Meteor: tests/apiSyncSources.test.cjs.
 
-const API_SYNC_SOURCES = {
-  mstodo: { name: 'Microsoft To Do', url: 'https://graph.microsoft.com', sign: 'token' },
-  googletasks: { name: 'Google Tasks', url: 'https://tasks.googleapis.com', sign: 'token' },
-  todoistapi: { name: 'Todoist', url: 'https://api.todoist.com', sign: 'token' },
-  kanbanflow: { name: 'KanbanFlow', url: 'https://kanbanflow.com', sign: 'token' },
-  linearapi: { name: 'Linear', url: 'https://api.linear.app', sign: 'token' },
-  clickupapi: { name: 'ClickUp', url: 'https://api.clickup.com', sign: 'token' },
-  asana: { name: 'Asana', url: 'https://app.asana.com', sign: 'token' },
-  redmineapi: { name: 'Redmine', url: null, sign: 'urltoken' },
-  planka: { name: 'Planka', url: null, sign: 'password' },
+const { apiImportService } = require('./apiImportServices');
+
+const SYNC_PROVIDERS = {
+  jira: { writeBack: ['title', 'description', 'due-date', 'scrum-estimate'] },
+  github: { name: 'GitHub' },
+  gitlab: { name: 'GitLab', writeBack: [] },
+  gitea: { name: 'Gitea' },
+  forgejo: { name: 'Forgejo' },
+  openproject: { writeBack: ['title', 'description', 'card-start', 'due-date',
+    'sync-original-time', 'sync-remaining-time', 'scrum-estimate'] },
+  mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
+  googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
+  todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
+  kanbanflow: { url: 'https://kanbanflow.com', sign: 'token' },
+  linearapi: { url: 'https://api.linear.app', sign: 'token' },
+  clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
+  asana: { url: 'https://app.asana.com', sign: 'token' },
+  redmineapi: { url: null, sign: 'urltoken' },
+  planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete'] },
   // The API key in the username field, the token as the credential.
-  trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken' },
+  trellolist: { name: 'Trello', url: 'https://api.trello.com', sign: 'keytoken', writeBack: ['title', 'description'] },
 };
+
+function listSyncProvider(type) {
+  if (!Object.hasOwn(SYNC_PROVIDERS, type)) return null;
+  const provider = SYNC_PROVIDERS[type];
+  const service = apiImportService(type);
+  return { ...provider, name: provider.name || service.name, projectLookup: Boolean(service) };
+}
+
+const SYNC_CAPABLE_SOURCES = Object.keys(SYNC_PROVIDERS);
+const WRITE_BACK_SOURCES = SYNC_CAPABLE_SOURCES.filter(type => SYNC_PROVIDERS[type].writeBack !== undefined);
+const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => SYNC_PROVIDERS[type].sign).map(type => {
+  const { name, url, sign } = listSyncProvider(type);
+  return [type, { name, url, sign }];
+}));
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks'];
@@ -99,9 +118,6 @@ const SOURCE_PLANNING = {
   github: ['releases'], gitea: ['releases'], forgejo: ['releases'],
 };
 
-const SYNC_CAPABLE_SOURCES = ['jira', 'github', 'gitlab', 'gitea', 'forgejo', 'openproject', ...API_SYNC_TYPES];
-const WRITE_BACK_SOURCES = ['gitlab', 'todoistapi', 'googletasks', 'mstodo', 'trellolist', 'openproject', 'jira', 'planka'];
-
 const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
 
 function listSyncFields(type) {
@@ -134,4 +150,4 @@ const LIST_SYNC_FIELDS = [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields
 
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 
-module.exports = { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, SOURCE_PLANNING, LIST_SYNC_FIELDS, listSyncFields, LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+module.exports = { listSyncProvider, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, SOURCE_PLANNING, LIST_SYNC_FIELDS, listSyncFields, LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };

@@ -44,8 +44,7 @@ import {
 // methods validate `type` against, reused here so the picker can never offer
 // a source the backend would reject.
 // The services WeKan imports from through their API, as Sync sources.
-import { apiImportService } from '/models/lib/apiImportServices';
-import { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncFields, API_SYNC_SOURCES, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { SYNC_CAPABLE_SOURCES, listSyncProvider, listSyncFields, API_SYNC_SOURCES, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 import { fromNow } from '/imports/lib/dateUtils';
 
@@ -927,7 +926,7 @@ Template.setListColorPopup.events({
 // fields and calls the configuration, Sync and conflict-resolution methods in
 // server/methods/listSync.js. Authority and fresh comparison checks stay there.
 const supportsProjectLookup = type => !Meteor.settings.public?.sandstorm &&
-  (SYNC_CAPABLE_SOURCES.includes(type) && Boolean(apiImportService(type)));
+  Boolean(listSyncProvider(type)?.projectLookup);
 
 function clearProjectLookup(tpl) {
   tpl.projectLookup = null;
@@ -1064,6 +1063,7 @@ Template.listSyncPopup.helpers({
   syncOperations() {
     const selected = Template.instance().selectedSyncOperations.get();
     const type = Template.instance().selectedSyncType.get();
+    const provider = listSyncProvider(type);
     return [
       { operation: 'createCards', label: 'add-card', checked: selected.createCards },
       { operation: 'archiveCards', label: 'archive-card', checked: selected.archiveCards },
@@ -1071,15 +1071,11 @@ Template.listSyncPopup.helpers({
       // state and files too (models/lib/listSyncIssueDetails.js).
       ...(ISSUE_DETAIL_SOURCES.includes(type)
         ? [{ operation: 'issueDetails', label: 'sync-issue-details', checked: selected.issueDetails }] : []),
-      ...(WRITE_BACK_SOURCES.includes(type) ? [{
+      ...(provider?.writeBack ? [{
         operation: 'writeBack', label: 'sync-write-back', checked: selected.writeBack,
-        text: type === 'todoistapi' ? `WeKan → Todoist (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('comments')})`
-          : type === 'googletasks' ? `WeKan → Google Tasks (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')})`
-          : type === 'mstodo' ? `WeKan → Microsoft To Do (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('card-start')})`
-          : type === 'trellolist' ? `WeKan → Trello (${TAPi18n.__('title')}, ${TAPi18n.__('description')})`
-          : type === 'openproject' ? `WeKan → OpenProject (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('card-start')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('sync-original-time')}, ${TAPi18n.__('sync-remaining-time')}, ${TAPi18n.__('scrum-estimate')})`
-          : type === 'jira' ? `WeKan → Jira (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('scrum-estimate')})`
-          : type === 'planka' ? `WeKan → Planka (${TAPi18n.__('title')}, ${TAPi18n.__('description')}, ${TAPi18n.__('due-date')}, ${TAPi18n.__('due-complete')})` : '',
+        text: provider.writeBack.length
+          ? `WeKan → ${provider.name} (${provider.writeBack.map(field => TAPi18n.__(field)).join(', ')})`
+          : '',
       }] : []),
       ...(type === 'jira' && selected.writeBack && Template.instance().selectedSyncFields.get().includes('comments') ? [{
         operation: 'jiraServicePublicComments', checked: selected.jiraServicePublicComments,
@@ -1135,16 +1131,7 @@ Template.listSyncPopup.helpers({
   listSyncSourceLabel(type) {
     // Technical identifiers (source names), not language content - same
     // reasoning as the LDAP env-var badges not being translated.
-    const labels = {
-      jira: 'Jira',
-      github: 'GitHub',
-      gitlab: 'GitLab',
-      gitea: 'Gitea',
-      forgejo: 'Forgejo',
-      openproject: 'OpenProject',
-      ...Object.fromEntries(Object.entries(API_SYNC_SOURCES).map(([key, source]) => [key, source.name])),
-    };
-    return labels[type] || type;
+    return listSyncProvider(type)?.name || type;
   },
   isCurrentSyncType(type) {
     return Template.instance().selectedSyncType.get() === type;
