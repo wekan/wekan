@@ -1,3 +1,4 @@
+import { notionBulkCheckpointId, readNotionBulkCheckpoint, writeNotionBulkCheckpoint } from '/server/lib/notionBodyCheckpoints';
 // Import from a service's API (models/lib/apiImportServices.js): the import
 // page asks what can be imported, then fetches the chosen one; the JSON it
 // gets back is imported like a pasted export, through importBoard. The
@@ -108,17 +109,25 @@ Meteor.methods({
     for (const id of new Set(ids)) {
       try {
         let document;
+        let checkpointId;
         if (service === 'notionapi') {
-          let lastCursor = '';
+          checkpointId = notionBulkCheckpointId(this.userId, id, fields, clean.token);
+          const progress = await readNotionBulkCheckpoint(checkpointId);
+          let lastCursor = progress?.cursor || '';
+          let complete = false;
           let stalled = false;
+          let saved = false;
           document = await fetchNotionImportBatches(cursor => CLIENTS[service].fetch(clean, id, apiImportRequest, fields,
             { importBodyAfter: cursor }), 8, {
-            onProgress: checkpoint => {
-              stalled = checkpoint.cursor !== null && checkpoint.cursor === lastCursor;
+            progress,
+            onProgress: async checkpoint => {
+              complete = checkpoint.cursor === null;
+              stalled = !complete && checkpoint.cursor === lastCursor;
               lastCursor = checkpoint.cursor;
+              if (!complete) saved = await writeNotionBulkCheckpoint(checkpointId, checkpoint);
             },
           });
-          if (stalled) {
+          if (stalled || (!complete && saved)) {
             result.push({ id, ok: false, error: 'history-request-retry' });
             continue;
           }
@@ -128,6 +137,10 @@ Meteor.methods({
         const boardId = await Meteor.callAsync('importBoard', pruneImportDocument(document, fields),
           { membersMapping: {}, membersMode, importFields: fields, attachmentAuth: clean, apiImportProject: id,
             ...(rememberSyncCredential ? { rememberSyncCredential } : {}) }, service, null);
+        if (boardId && checkpointId) {
+          // A cleanup error must not tell the client to retry a created board.
+          await writeNotionBulkCheckpoint(checkpointId, null).catch(() => undefined);
+        }
         result.push({ id, ok: Boolean(boardId), ...(boardId ? { boardId } : {}) });
       } catch (error) {
         // Return only an error code; request details can contain private data.
