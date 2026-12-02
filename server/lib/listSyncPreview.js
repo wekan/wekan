@@ -60,7 +60,8 @@ function syncCoverage(parsed, source) {
         (field === 'plankaLabels' && source.type === 'planka');
       const hierarchy = source.type === 'openproject' && ['openProjectHierarchySelections', 'openProjectChoiceCatalogs'].includes(field);
       const reminder = source.type === 'mstodo' && field === 'date_reminder';
-      const part = reminder ? 'reminderDate' : hierarchy ? 'openProjectHierarchy' : sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'
+      const completion = source.type === 'notionapi' && field === 'due_complete';
+      const part = completion ? 'dueComplete' : reminder ? 'reminderDate' : hierarchy ? 'openProjectHierarchy' : sourceLabels ? 'labels' : parent ? 'subtasks' : DUE_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_due' ? 'dueDate'
         : START_DATE_SYNC_SOURCES.includes(source.type) && field === 'date_started' ? 'startDate' : field;
       const supported = SYNC_FIELDS.includes(part) || parent || sourceLabels || hierarchy ||
         (COMMENT_SYNC_SOURCES.includes(source.type) && field === 'comments') ||

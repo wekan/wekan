@@ -30,6 +30,7 @@ export function parseNotionApi(document) {
       description: [page.description, page.body].filter(value => typeof value === 'string' && value.trim()).join('\n\n'),
       column_name: column,
       ...(Array.isArray(page.tags) ? { tags: page.tags } : {}),
+      ...(typeof page.complete === 'boolean' ? { due_complete: page.complete } : {}),
       ...(page.created ? { date_creation: page.created } : {}),
       ...(page.start ? { date_started: page.start } : {}),
       ...(page.due ? { date_due: page.due } : {}),
@@ -46,6 +47,7 @@ export function addNotionSyncFields(document, tasks, fields = []) {
     if (page?.bodyOmitted) delete result.description;
     return {
       ...result,
+      ...(fields.includes('dueComplete') && typeof page?.complete === 'boolean' ? { dueComplete: page.complete } : {}),
       ...(fields.includes('startDate') && page?.start !== undefined ? { startDate: page.start ?? '' } : {}),
       ...(fields.includes('dueDate') && page?.due !== undefined ? { dueDate: page.due ?? '' } : {}),
     };

@@ -232,9 +232,11 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const startDate = dateNames.find(name => ['start date', 'start'].includes(name.toLowerCase()));
   const otherDates = dateNames.filter(name => name !== startDate);
   const dueDate = otherDates.find(name => ['due date', 'due', 'date'].includes(name.toLowerCase())) || otherDates[0];
+  const completion = Object.keys(source.properties).find(name => source.properties[name]?.type === 'checkbox'
+    && ['done', 'complete', 'completed'].includes(name.trim().toLowerCase()));
   const tags = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'multi_select');
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, ...tags]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, ...tags]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -259,6 +261,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       description: textOf(props[description]?.rich_text),
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
+      ...(typeof props[completion]?.checkbox === 'boolean' ? { complete: props[completion].checkbox } : {}),
       created: row.created_time,
       ...pageDates(props, dueDate, startDate),
     });

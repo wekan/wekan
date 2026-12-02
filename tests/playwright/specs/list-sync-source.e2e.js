@@ -3037,6 +3037,10 @@ test('List Sync provider capabilities control project lookup and write-back choi
   await expect(labels.locator('.materialCheckBox')).toHaveClass(/is-checked/);
   await expect(page.locator('.js-toggle-sync-field[data-field="startDate"]')).toBeVisible();
   await expect(page.locator('.js-toggle-sync-field[data-field="dueDate"]')).toBeVisible();
+  const completion = page.locator('.js-toggle-sync-field[data-field="dueComplete"]');
+  await expect(completion).toBeVisible();
+  await completion.click();
+  await expect(completion.locator('.materialCheckBox')).toHaveClass(/is-checked/);
   await expect(writeBack).toHaveCount(0);
 });
 

@@ -216,3 +216,25 @@ test('Notion Sync resumes the next Markdown batch without dropping pages from th
   assert.equal(last.pages[1].bodyOmitted, 'limit');
   assert.equal(last.nextBodyAfter, '');
 });
+
+test('Notion Sync mirrors named completion checkboxes and preserves a missing value', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const taskSource = { ...source, properties: {
+    ...source.properties, Urgent: { type: 'checkbox' }, Completed: { type: 'checkbox' },
+  } };
+  const load = async value => {
+    const raw = await fetchForSync(credentials, id, async (url, { method }) => {
+      if (method === 'GET') return taskSource;
+      const fields = new URL(url).searchParams.getAll('filter_properties');
+      assert.ok(fields.includes('Completed'));
+      assert.ok(!fields.includes('Urgent'));
+      const properties = { ...card.properties, ...(value === undefined ? {} : { Completed: { checkbox: value } }) };
+      return { results: [{ ...card, properties }], has_more: false };
+    }, ['dueComplete']);
+    return addNotionSyncFields(raw, parseNotionApi(raw).tasks, ['dueComplete'])[0];
+  };
+  assert.equal((await load(true)).dueComplete, true);
+  assert.equal((await load(false)).dueComplete, false);
+  assert.equal((await load(undefined)).dueComplete, undefined);
+});

@@ -40,6 +40,8 @@ range, the start and end become the card's start and due dates unless the
 source has a separate Start property. Clearing a selected date in Notion
 clears it on the card. Select **Labels** to mirror the multi-select properties.
 Labels added on the WeKan card are kept when a Notion label is removed.
+Select **Due complete** to mirror a **Done**, **Complete** or **Completed**
+checkbox. An unchecked box clears the completion mark.
 
 When importing with **Description** selected, WeKan appends the page body
 to the Description property. If Notion returns a truncated body, WeKan
