@@ -258,7 +258,7 @@ function wikiInline(nodes, { table = false } = {}) {
       }
     }
     if (!link) return text;
-    if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link) || link.includes(')')) unsupported();
+    if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link)) unsupported();
     return `[${text}|${link}]`;
   }).join('');
 }

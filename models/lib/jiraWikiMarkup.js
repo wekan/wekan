@@ -42,7 +42,8 @@ function inline(line, keep) {
   out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
     const url = target.split('|')[0].trim();
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
-    return keep(`[${label.trim() || url}](${url})`);
+    const destination = /[()]/.test(url) ? `<${url}>` : url;
+    return keep(`[${label.trim() || url}](${destination})`);
   });
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
   out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));

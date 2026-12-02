@@ -217,6 +217,12 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(jiraDataCenterDescription('first\nsecond', null, jiraWikiToMarkdown), 'first\nsecond');
   assert.equal(jiraCloudDescription(forcedBreakMarkdown, null).content[0].content[1].type, 'hardBreak');
 
+  const parenthesizedLink = '[Guide](<https://example.test/guide)>)';
+  const parenthesizedWikiLink = '[Guide|https://example.test/guide)]';
+  assert.equal(jiraDataCenterDescription(parenthesizedLink, null, jiraWikiToMarkdown), parenthesizedWikiLink);
+  assert.equal(jiraWikiToMarkdown(parenthesizedWikiLink), parenthesizedLink);
+  assert.equal(jiraDataCenterDescription(parenthesizedLink, parenthesizedWikiLink, jiraWikiToMarkdown), parenthesizedWikiLink);
+
   const dataCenterEdit = '## Status\n\nUse **bold**, *italic*, ~~old~~ and `inline`.';
   const wiki = jiraDataCenterDescription(dataCenterEdit, 'Earlier *text*', jiraWikiToMarkdown);
   assert.equal(wiki, 'h2. Status\n\nUse *bold*, _italic_, -old- and {{inline}}.');
