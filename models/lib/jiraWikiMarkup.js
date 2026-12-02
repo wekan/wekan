@@ -183,17 +183,20 @@ function markdownLink(body, { href, title }) {
 function adfMarkedText(text, marks, wrapLink = true) {
   const types = new Set(marks.map(mark => mark?.type));
   const script = marks.find(mark => mark?.type === 'subsup')?.attrs?.type;
+  const rawColor = marks.find(mark => mark?.type === 'textColor')?.attrs?.color;
+  const color = typeof rawColor === 'string' && /^#[a-f0-9]{6}$/i.test(rawColor) ? rawColor.toLowerCase() : null;
   const scriptTag = ['sub', 'sup'].includes(script) ? script : null;
   const body = text.trim();
   if (!body) return text;
   const safeLink = adfLink(marks);
-  if (!safeLink && !scriptTag && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
+  if (!safeLink && !scriptTag && !color && !['code', 'strong', 'em', 'strike', 'underline'].some(type => types.has(type))) return text;
   let result = types.has('code') ? inlineCode(body) : body.replace(/[\\`*_[\]~<>]/g, '\\$&');
   if (types.has('em')) result = `*${result}*`;
   if (types.has('strong')) result = `**${result}**`;
   if (types.has('strike')) result = `~~${result}~~`;
   if (types.has('underline')) result = `<u>${result}</u>`;
   if (scriptTag) result = `<${scriptTag}>${result}</${scriptTag}>`;
+  if (color && !safeLink && !types.has('code')) result = `<span style="color:${color}">${result}</span>`;
   if (safeLink && wrapLink) result = markdownLink(result, safeLink);
   const start = text.indexOf(body);
   return text.slice(0, start) + result + text.slice(start + body.length);

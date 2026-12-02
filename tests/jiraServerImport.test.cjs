@@ -181,6 +181,18 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
   }
 
+  const colored = 'Read <span style="color:#97a0af">**this**</span>.';
+  const coloredAdf = jiraCloudDescription(colored, null);
+  assert.deepEqual(coloredAdf.content[0].content[1].marks,
+    [{ type: 'textColor', attrs: { color: '#97a0af' } }, { type: 'strong' }]);
+  assertEquivalentDescription(colored, jiraTextToMarkdown(coloredAdf, adfPlainText));
+  assert.deepEqual(jiraCloudDescription(colored, coloredAdf), coloredAdf);
+  for (const invalid of [
+    '<span style="color:#97a0af;background:url(test)">text</span>',
+    '<span style="color:#97a0af">[link](https://example.org)</span>',
+    '<span style="color:#97a0af">`code`</span>',
+  ]) assert.throws(() => jiraCloudDescription(invalid, null), /does not support/);
+
   const underlined = 'Use <u>underlined text</u> and C++.';
   const underlinedAdf = jiraCloudDescription(underlined, null);
   assert.deepEqual(underlinedAdf.content[0].content.flatMap(node => node.marks || []), [{ type: 'underline' }]);
