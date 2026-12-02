@@ -130,6 +130,13 @@ Taiga API import copies attachments to the cards. Select Attachments in List Syn
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/144e927d582ea0a363cc5bdc4dd0d7c7ea12bf24">Import embedded attachments from Taiga project dumps</a>. Thanks to xet7.</summary>
+
+With Attachments selected, files embedded in the project dump are copied to their cards. WeKan applies the attachment upload limit and reports files it skipped.
+
+</details>
+
 **List Sync**
 
 <details>
