@@ -22,7 +22,8 @@ import { IMPORT_SOURCES, importSource as importSourceSpec, acceptFor, isApiImpor
 import { TAPi18n } from '/imports/i18n';
 import TrelloImportJobs from '/models/trelloImportJobs';
 import GithubImportJobs from '/models/githubImportJobs';
-import { csvMappingData, parseCsvImportText, startCsvMapping } from './csvMapping';
+import { csvMappingData, startCsvMapping } from './csvMapping';
+import { parseCsvImportText } from '/models/lib/csvImportMapping';
 
 const { jiraEstimateCandidates, discoveredJiraEstimateMapping } = require('/models/lib/jiraEstimateMapping');
 const { attachmentAuthFields, isAttachmentAuthShape } = require('/models/lib/importAttachmentAuth');

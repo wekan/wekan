@@ -12,6 +12,8 @@
 // value of the i18n keys below (server/lib/importHeaderNames.js) and matches
 // against them too.
 
+import Papa from 'papaparse';
+
 // Every field the mapping step offers, in the order it shows them.
 //   field      - the key used in a mapping's `columns`
 //   label      - the i18n key the step shows for it
@@ -91,6 +93,13 @@ export function csvSeparatorOf(text) {
     if (char === ';') semicolons++;
   }
   return semicolons > commas ? ';' : ',';
+}
+
+// Parse the same rows for pasted text and uploaded files.
+export function parseCsvImportText(text) {
+  const input = String(text ?? '').replace(/^\uFEFF/, '');
+  const { data } = Papa.parse(input, { delimiter: csvSeparatorOf(input), skipEmptyLines: 'greedy' });
+  return Array.isArray(data) ? data : [];
 }
 
 // Only the header keys of one language's translation file.

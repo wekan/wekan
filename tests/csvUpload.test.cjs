@@ -43,5 +43,5 @@ test('the server reads an upload only for its sender, and never removes it in th
     assert.match(body, /await assertImportEnabled\(\);/, `${name} only while import is enabled`);
   }
   assert.match(read('server/lib/importUploadSource.js'), /if \(source === 'csv'\) \{[\s\S]{0,120}readCsvUploadRows\(file\)/);
-  assert.match(read('server/lib/csvUpload.js'), /delimiter: csvSeparatorOf\(text\)/, 'tab-separated when the first line has a tab, as the page');
+  assert.match(read('server/lib/csvUpload.js'), /parseCsvImportText\(await fs\.promises\.readFile/, 'uploads use the same CSV and TSV parser as the page');
 });

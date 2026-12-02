@@ -185,7 +185,7 @@ async function main() {
       assert.doesNotMatch(read(file), /replace\(\/\(?\\t\)?\/g, ','\)/, file);
     }
     assert.doesNotMatch(read('api.py'), /text\.replace\('\\t', ','\)/);
-    assert.match(read('client/components/import/csvMapping.js'), /Papa\.parse\(input, \{ delimiter: csvSeparatorOf\(input\)/);
+    assert.deepEqual(m.parseCsvImportText('\uFEFFTitle\tList\n"A, B"\tDoing\n\n'), [['Title', 'List'], ['A, B', 'Doing']]);
   });
 
   // The streaming table ExporterExcel writes, with Finnish headers: the

@@ -8,21 +8,11 @@
 // data.csvMapping, and the server checks it against the file again.
 import { ReactiveVar } from 'meteor/reactive-var';
 import { TAPi18n } from '/imports/i18n';
-import { CSV_IMPORT_FIELDS, csvSeparatorOf, normalizeHeader } from '/models/lib/csvImportMapping';
+import { CSV_IMPORT_FIELDS, normalizeHeader } from '/models/lib/csvImportMapping';
 import { csvGetMembersToMap, csvMembersFromNames } from './csvMembersMapper';
-
-const Papa = require('papaparse');
 
 // The import template instance the step belongs to: one import page at a time.
 let activeImportTpl = null;
-
-// CSV/TSV text as rows. A text whose first line has a tab is parsed with tab
-// as the separator, so a TSV value that holds a comma stays one value.
-export function parseCsvImportText(text) {
-  const input = String(text == null ? '' : text).replace(/^﻿/, '');
-  const result = Papa.parse(input, { delimiter: csvSeparatorOf(input), skipEmptyLines: 'greedy' });
-  return result && Array.isArray(result.data) ? result.data : [];
-}
 
 // Show the step. `rows` for a CSV/TSV text (read in the browser), or
 // `excelBase64` for a workbook (read on the server, which answers with the
