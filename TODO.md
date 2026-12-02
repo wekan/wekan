@@ -111,8 +111,8 @@ Completed import, export and sync changes are recorded in the
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Notion** still needs resumable one-time page-body imports, continuation
-    within a single page that exceeds the Sync budget, and support for other
-    database property types such as people in List Sync.
+    within a single page that exceeds the Sync budget, and support for
+    additional database property types in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,

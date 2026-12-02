@@ -115,6 +115,15 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d22725aeaa7d542fba02e00d5eaef5961b75d652">Sync Notion people as WeKan card members</a>. Thanks to xet7.</summary>
+
+With Members selected, Notion List Sync uses verified email addresses to
+match a People column to active WeKan board members. Local card members
+are preserved.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7dd6ddbcefca5009408303fe8e07a8703e6c739e">Preserve Notion links when relation metadata disappears</a>. Thanks to xet7.</summary>
 
 Notion List Sync preserves cross-source card links when the current snapshot
