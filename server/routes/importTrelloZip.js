@@ -252,17 +252,26 @@ async function importZipFile(zipPath, userId, membersMode, maxUncompressed = DEF
       if (!cand) cand = scoped.find(e => !e.used && e.base.endsWith(fileName));
       return cand || null;
     };
-    const logical = collectLogicalAttachments(data);
-    for (const info of logical.values()) {
-      const cand = findEntryFor(info.fileName);
-      if (!cand) continue;
-      cand.used = true;
+    const linkEntry = (info, candidate) => {
+      candidate.used = true;
       const key = `e${entryByKey.size}`;
-      entryByKey.set(key, cand);
+      entryByKey.set(key, candidate);
       info.occ.forEach(att => {
         att.zipEntryKey = key;
-        if (!att.bytes) att.bytes = cand.declared;
+        if (!att.bytes) att.bytes = candidate.declared;
       });
+    };
+    const unmatched = [];
+    // Reserve identity-prefixed entries before any filename-only match.
+    for (const [id, info] of collectLogicalAttachments(data)) {
+      const expected = `${id}_${info.fileName}`;
+      const candidate = info.fileName && scoped.find(entry => !entry.used && entry.base === expected);
+      if (candidate) linkEntry(info, candidate);
+      else unmatched.push(info);
+    }
+    for (const info of unmatched) {
+      const candidate = findEntryFor(info.fileName);
+      if (candidate) linkEntry(info, candidate);
     }
   }
 

@@ -1015,11 +1015,22 @@ test('Trello ZIP export keeps same-named attachments separate and supports field
   unauthorized.searchParams.set('authToken', user2.token);
   expect([401, 403]).toContain((await page.request.get(unauthorized.toString())).status());
 
+  // Put the files in the opposite order from the card metadata so matching
+  // by a shared filename alone would attach the wrong bytes to both cards.
+  const reordered = new JSZip();
+  reordered.file('board.json', JSON.stringify(doc));
+  for (const card of [...doc.cards].reverse()) {
+    for (const attachment of card.attachments) {
+      const key = `attachments/${attachment.id}_${attachment.fileName}`;
+      reordered.file(key, await archive.file(key).async('nodebuffer'));
+    }
+  }
+
   let importedId;
   try {
     await navigateInApp(page, '/import/trello');
     await page.locator('.js-import-zip-file').setInputFiles({
-      name: 'trello.zip', mimeType: 'application/zip', buffer: await result.body(),
+      name: 'trello.zip', mimeType: 'application/zip', buffer: await reordered.generateAsync({ type: 'nodebuffer' }),
     });
     await page.locator('.js-import-without-mapping').click();
     await waitForImportedBoard(page);
