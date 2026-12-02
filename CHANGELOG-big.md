@@ -154,6 +154,13 @@ With Attachments selected, files embedded in the project dump are copied to thei
 **List Sync**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d25057f95bc28d335ce3da33186dfdaa0233d230">Sync Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
+
+With Description selected, Notion List Sync combines the Description property and page Markdown. If the body is unavailable or incomplete, Sync preserves the card's previous description.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bd4cd7a8e2abd9ac8b9357fcc26d589d8d645021">Sync Notion labels</a>. Thanks to xet7.</summary>
 
 Select Labels to mirror Notion multi-select values on cards. WeKan keeps labels added directly on a card when a Notion label is removed.
