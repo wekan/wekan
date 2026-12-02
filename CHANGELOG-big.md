@@ -903,6 +903,8 @@ This release fixes the following bugs:
 Jira Cloud paragraph text keeps explicit line breaks when imported
 into WeKan and written back to Jira.
 
+<a href="https://github.com/wekan/wekan/commit/0e2c4d491e864498ab091578af65c43bff1986c3">Consecutive line breaks</a> also stay in the same paragraph.
+
 </details>
 
 <details>
