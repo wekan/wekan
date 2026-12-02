@@ -799,30 +799,35 @@ export const formatters = {
   // Asana tasks (sections become the board columns).
   // A task's dependencies are what it waits for, as the Asana import reads
   // them (models/lib/externalParsers.js parseAsana): over the whole board.
-  asana: collected => { const { items, all } = pagingOf(collected); const blockers = blockersOf(all); return {
-    data: items.map(i => ({
-      ...(blockers.has(i.cardId) ? { dependencies: blockers.get(i.cardId).map(gid => ({ gid })) } : {}),
-      gid: i.cardId,
-      name: i.title,
-      notes: i.description,
-      completed: isClosed(i.listTitle),
-      ...(isClosed(i.listTitle) && has(i.endAt) ? { completed_at: i.endAt } : {}),
-      due_on: i.dueAt,
-      // Asana's time tracking, in minutes - what parseAsana reads back.
-      ...(Number(i.spentTime) > 0 ? { actual_time_minutes: Math.round(Number(i.spentTime) * 60) } : {}),
-      ...(has(i.startAt) ? { start_on: i.startAt } : {}),
-      ...(has(i.createdAt) ? { created_at: i.createdAt } : {}),
-      ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),
-      ...(has(i.parentCardId) ? { parent: { gid: i.parentCardId } } : {}),
-      memberships: [{ section: { name: i.listTitle } }],
-      tags: i.labels.map(name => ({ name })),
-      ...(Object.keys(i.customFields || {}).length ? { custom_fields: Object.entries(i.customFields).map(([name, value]) =>
-        (typeof value === 'number' ? { name, number_value: value } : { name, text_value: Array.isArray(value) ? value.join(', ') : String(value) })) } : {}),
-      ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({ name: x.title, completed: Boolean(x.done) })) } : {}),
-      ...(list(i.comments).length ? { stories: i.comments.map(c => ({
-        resource_subtype: 'comment_added', text: c.text, created_by: { name: c.author }, created_at: c.date })) } : {}),
-    })),
-  }; },
+  asana: collected => {
+    const { items, all } = pagingOf(collected);
+    const blockers = blockersOf(all);
+    const scopedIds = collected.scoped ? new Set(all.map(item => item.cardId)) : null;
+    return {
+      data: items.map(i => ({
+        ...(blockers.has(i.cardId) ? { dependencies: blockers.get(i.cardId).map(gid => ({ gid })) } : {}),
+        gid: i.cardId,
+        name: i.title,
+        notes: i.description,
+        completed: isClosed(i.listTitle),
+        ...(isClosed(i.listTitle) && has(i.endAt) ? { completed_at: i.endAt } : {}),
+        due_on: i.dueAt,
+        // Asana's time tracking, in minutes - what parseAsana reads back.
+        ...(Number(i.spentTime) > 0 ? { actual_time_minutes: Math.round(Number(i.spentTime) * 60) } : {}),
+        ...(has(i.startAt) ? { start_on: i.startAt } : {}),
+        ...(has(i.createdAt) ? { created_at: i.createdAt } : {}),
+        ...(has(i.owner) ? { assignee: { name: i.owner } } : {}),
+        ...(has(i.parentCardId) && (!scopedIds || scopedIds.has(i.parentCardId)) ? { parent: { gid: i.parentCardId } } : {}),
+        memberships: [{ section: { name: i.listTitle } }],
+        tags: i.labels.map(name => ({ name })),
+        ...(Object.keys(i.customFields || {}).length ? { custom_fields: Object.entries(i.customFields).map(([name, value]) =>
+          (typeof value === 'number' ? { name, number_value: value } : { name, text_value: Array.isArray(value) ? value.join(', ') : String(value) })) } : {}),
+        ...(checklistItems(i).length ? { subtasks: checklistItems(i).map(x => ({ name: x.title, completed: Boolean(x.done) })) } : {}),
+        ...(list(i.comments).length ? { stories: i.comments.map(c => ({
+          resource_subtype: 'comment_added', text: c.text, created_by: { name: c.author }, created_at: c.date })) } : {}),
+      })),
+    };
+  },
   // ZenKit-style export (stages + items), the adapter shape the importer reads.
   zenkit: ({ board, lists, items }) => ({
     title: board.title,

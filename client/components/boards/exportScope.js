@@ -314,7 +314,7 @@ const EXPORT_FORMAT_GROUPS = [
         label,
         path: `export/${format}`,
         ext: 'json',
-        scopes: BOARD_ONLY,
+        ...(SCOPED_EXTERNAL_EXPORT_FORMATS.includes(format) ? {} : { scopes: BOARD_ONLY }),
       })),
       ...SCOPED_EXTERNAL_JSON_FORMATS.map(({ key, label }) => ({
         key, label, icon: 'fa-upload', path: `export/${key}`, ext: 'json',

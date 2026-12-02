@@ -47,7 +47,7 @@ test('external export rejects unsupported scopes and honors a supported card sco
   expect(scoped.status()).toBe(200);
   expect((await scoped.json()).tasks.map(task => task.title)).toEqual(['Alpha Card']);
   for (const [format, scope] of [
-    ['asana', { cardId: card._id }],
+    ['taiga', { cardId: card._id }],
     ['kanboard', { checklistId: card._id }],
     ['kanboard', { cardId: '' }],
   ]) {
@@ -170,5 +170,34 @@ test('scoped mbox and Evernote downloads contain only the selected notes', async
     expect(body, format).toContain(marker);
     expect(body, format).not.toContain('Beta Card');
     expect(body, format).not.toContain('Gamma Card');
+  }
+});
+
+test('scoped issue and Asana exports omit other cards and parent references', async ({ request, boardPage: page, user, board }) => {
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const parent = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });
+  db.updateOne('cards', { _id: card._id }, { $set: { parentId: parent._id } });
+  const formats = ['asana', 'github', 'gitlab', 'gitea', 'forgejo'];
+  for (const format of formats) {
+    const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
+      params: { authToken: user.token, cardId: card._id },
+    });
+    expect(response.status(), format).toBe(200);
+    const data = await response.json();
+    if (format === 'asana') {
+      expect(data.data.map(task => task.name)).toEqual(['Alpha Card']);
+      expect(data.data[0].parent).toBeUndefined();
+      const full = await request.get(`/api/boards/${board.boardId}/export/asana`, { params: { authToken: user.token } });
+      expect((await full.json()).data.find(task => task.name === 'Alpha Card').parent).toEqual({ gid: parent._id });
+    } else {
+      expect(data.map(issue => issue.title), format).toEqual(['Alpha Card']);
+    }
+  }
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  for (const format of formats) {
+    const link = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
+    await expect(link).toBeVisible();
+    expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
   }
 });

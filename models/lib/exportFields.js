@@ -92,6 +92,7 @@ const SCOPED_EXTERNAL_EXPORT_FORMATS = [
   'csv', 'scsv', 'tsv', 'markdown', 'opml', 'orgmode', 'leo', 'obsidian', 'todotxt',
   'taskwarrior', 'todoist', 'meistertask', 'linear', 'ticktick', 'clickup', 'pivotal', 'redmine', 'quire', 'notion',
   'planner', 'monday', 'businessmap', 'teamwork', 'mslists', 'azuredevops', 'wrike', 'mbox', 'enex',
+  'asana', 'github', 'gitlab', 'gitea', 'forgejo',
 ];
 const SCOPED_FILE_FORMATS = {
   json: { label: 'JSON', path: 'export', mimeType: 'application/json',
