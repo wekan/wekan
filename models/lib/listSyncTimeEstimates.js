@@ -63,7 +63,8 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     // Keep existing scheduled-duration baselines after sharing text validation.
     const identityUnit = field === 'duration' ? 'duration' : openProject?.unit || 'hours';
     mappings[field] = openProject
-      ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, identityUnit]) }
+      ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, identityUnit]),
+        ...(field === 'status' && matches[0].readOnly ? { openProjectReadOnly: true } : {}) }
       : { ...spec, localFieldId, ...(matches[0].adminOnly || matches[0].readOnly ? { jiraReadOnly: true } : {}), identity: JSON.stringify([localFieldId, spec.key, 'hours']) };
   }
   return mappings;

@@ -407,3 +407,30 @@ test('OpenProject filtered Sync uses embedded planning without fetching a projec
   assert.equal(planning.sprint.recordId, '8');
   assert.equal(planning.releases[0].recordId, '9');
 });
+
+test('OpenProject status write-back uses a unique transition from the versioned edit form', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const choice = { href: '/api/v3/statuses/6', title: 'Done' };
+  const form = links => ({ body: { _embedded: { schema: {
+    status: { writable: true, _links: { allowedValues: links }, _embedded: { allowedValues: [
+      { name: 'Done', _links: { self: { href: choice.href } } },
+    ] } },
+  } } } });
+  const { context, calls } = harness([form([choice]), { body: { id: 41, _links: { status: choice } } }]);
+  await context.updateOpenProjectWorkPackage(config, credential, workPackage, { status: 'Done' });
+  assert.deepEqual(calls.map(call => [new URL(call.url).pathname, call.options.method, JSON.parse(call.options.body)]), [
+    ['/api/v3/work_packages/41/form', 'POST', { lockVersion: 7 }],
+    ['/api/v3/work_packages/41', 'PATCH', { lockVersion: 7, _links: { status: { href: choice.href } } }],
+  ]);
+  const ambiguous = harness([form([{ ...choice, href: '/api/v3/statuses/7' }])]);
+  await assert.rejects(ambiguous.context.updateOpenProjectWorkPackage(config, credential, workPackage,
+    { status: 'Done' }), /unique allowed transition/);
+  assert.equal(ambiguous.calls.length, 1);
+  const stale = harness([form([choice])]);
+  await stale.context.updateOpenProjectWorkPackage(config, credential, workPackage, { status: 'Done' }, async () => false);
+  assert.equal(stale.calls.length, 1);
+  await assert.rejects(context.updateOpenProjectWorkPackage({ ...config, statusId: '4' }, credential, workPackage,
+    { status: 'Done' }), /unfiltered list/);
+  assert.equal(calls.length, 2);
+});

@@ -696,6 +696,26 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     payload.storyPoints = points;
   }
+  if (Object.hasOwn(fields, 'status')) {
+    if (source.statusId || source.filterId || typeof fields.status !== 'string' || !fields.status.trim()) {
+      throw new Error('OpenProject status write-back requires a named status on an unfiltered list.');
+    }
+    const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
+    if (stillCurrent && !await stillCurrent()) return;
+    const status = form?._embedded?.schema?.status;
+    const links = status?._links?.allowedValues;
+    const embedded = status?._embedded?.allowedValues;
+    const candidates = [
+      ...(Array.isArray(links) ? links : []),
+      ...(Array.isArray(embedded) ? embedded.map(value => ({ title: value?.name, href: value?._links?.self?.href })) : []),
+    ];
+    const matches = new Set(candidates.filter(link => link?.title === fields.status &&
+      typeof link.href === 'string' && /^\/api\/v3\/statuses\/[1-9]\d*$/.test(link.href)).map(link => link.href));
+    if (status?.writable !== true || matches.size !== 1) {
+      throw new Error('OpenProject does not report a unique allowed transition to this status.');
+    }
+    payload._links = { status: { href: matches.values().next().value } };
+  }
   let progressWarning;
   if (Object.hasOwn(fields, 'progress')) {
     if (!Number.isInteger(fields.progress) || fields.progress < 0 || fields.progress > 100) {
@@ -727,6 +747,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
+      (payload._links?.status && updated._links?.status?.href !== payload._links.status.href) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');

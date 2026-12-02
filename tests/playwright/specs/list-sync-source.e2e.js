@@ -233,6 +233,14 @@ test.beforeAll(async () => {
       }));
       return;
     }
+    if (url.pathname === '/api/v3/work_packages/41/form' && req.method === 'POST') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        _embedded: { schema: { status: { writable: true, _links: {
+          allowedValues: [{ href: '/api/v3/statuses/6', title: 'Done' }],
+        } } } },
+      }));
+      return;
+    }
     if (url.pathname === '/api/v3/work_packages/41' && req.method === 'PATCH') {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -245,6 +253,7 @@ test.beforeAll(async () => {
         }
         if (body.lockVersion !== writablePackage.lockVersion) return res.writeHead(409).end();
         if (body.subject !== undefined) writablePackage.subject = body.subject;
+        if (body._links?.status) writablePackage._links.status = { ...body._links.status, title: 'Done' };
         if (body.description !== undefined) writablePackage.description = body.description;
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
           if (Object.hasOwn(body, field)) writablePackage[field] = body[field];
@@ -2901,6 +2910,42 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
   } finally {
     openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+
+test('OpenProject List Sync writes only an allowed work package status', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-writable-status');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package status' });
+  writablePackage = { id: 41, subject: 'Status change', lockVersion: 7,
+    _links: { status: { href: '/api/v3/statuses/4', title: 'In progress' } } };
+  openProjectWrites = [];
+  raceOpenProject = false;
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
+      fields: ['title', 'status'], writeBack: true,
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+    const edit = value => db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value }] } });
+    edit('Unavailable');
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(0);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unique allowed transition');
+    edit('Done');
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(1);
+    expect(openProjectWrites[0].body).toEqual({ lockVersion: 7, _links: { status: { href: '/api/v3/statuses/6' } } });
+    expect(card().syncLastSource.status).toBe('Done');
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(1);
+  } finally {
+    db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
