@@ -205,6 +205,15 @@ import that cannot save a checkpoint reports the size limit.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9a09e792a932dbae1deefb172786335c8e85a468">Import larger assembled Notion Markdown pages</a>. Thanks to xet7.</summary>
+
+One-time Notion API imports can assemble and store pages with up to 7 MiB
+of Markdown. List Sync uses a 5 MiB limit because it also stores the
+source value for conflict detection.
+
+</details>
+
 # v13.39 2026-12-02 WeKan ® release
 
 **In short:** The export menu sends selected WeKan cards to a chosen **Jira**
