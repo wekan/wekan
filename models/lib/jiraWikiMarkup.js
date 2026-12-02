@@ -195,15 +195,17 @@ function adfMarkedText(text, marks, wrapLink = true) {
   return text.slice(0, start) + result + text.slice(start + body.length);
 }
 
-function adfListToMarkdown(node, readText) {
+function adfListToMarkdown(node, readText, alternateMarker = false) {
   const start = node.attrs?.order;
   const ordered = node.type === 'orderedList';
   const order = Number.isSafeInteger(start) && start >= 0 ? start : 1;
+  const delimiters = ordered ? ['.', ')'] : ['-', '+'];
+  const delimiter = delimiters[Number(alternateMarker)];
   return node.content.map((item, index) => {
     // Only the first marker sets the start number. Reuse it if advancing
     // would exceed Markdown's nine-digit list marker limit.
     const markerNumber = order + index > 999_999_999 ? order : order + index;
-    const marker = ordered ? `${markerNumber}. ` : '- ';
+    const marker = ordered ? `${markerNumber}${delimiter} ` : `${delimiter} `;
     const children = Array.isArray(item?.content) ? item.content : [];
     // A blank line after a bare Markdown marker would move the next block out
     // of the list item. ADF can start the item with an empty paragraph.
@@ -211,6 +213,7 @@ function adfListToMarkdown(node, readText) {
     const startsWithNestedList = ['bulletList', 'orderedList'].includes(children[firstContent]?.type);
     const start = firstContent < 0 ? children.length : firstContent;
     const visibleChildren = children.slice(startsWithNestedList ? Math.max(0, start - 1) : start);
+    let alternateNestedMarker = false;
     const body = visibleChildren.map((child, childIndex) => {
       const nested = child?.type === 'bulletList' || child?.type === 'orderedList';
       if (nested && Array.isArray(child.content)) {
@@ -218,7 +221,9 @@ function adfListToMarkdown(node, readText) {
         const needsBlankLine = child.type === 'orderedList' && child.attrs?.order !== undefined &&
           child.attrs.order !== 1 && previous?.type === 'paragraph' && previous.content?.length;
         const separator = needsBlankLine ? '\n\n' : childIndex ? '\n' : '';
-        return separator + adfListToMarkdown(child, readText);
+        // Markdown joins adjacent lists with the same marker.
+        alternateNestedMarker = previous?.type === child.type && !alternateNestedMarker;
+        return separator + adfListToMarkdown(child, readText, alternateNestedMarker);
       }
       const text = readText(adfWithMarkdown(child, readText));
       return (childIndex ? '\n\n' : '') + (child?.type === 'codeBlock' ? text.replace(/^\n+|\n+$/g, '') : text);
@@ -255,21 +260,26 @@ function adfMarkdownContent(nodes, readText) {
     previousLink = undefined;
     linkedText = '';
   };
+  let previousListType;
+  let alternateListMarker = false;
   for (const node of nodes) {
+    const listType = ['bulletList', 'orderedList'].includes(node?.type) ? node.type : undefined;
+    alternateListMarker = Boolean(listType && listType === previousListType && !alternateListMarker);
+    previousListType = listType;
     const link = node?.type === 'text' && typeof node.text === 'string' &&
       Array.isArray(node.marks) && adfLink(node.marks);
     if (!link || link.href !== previousLink?.href || link.title !== previousLink?.title) flush();
     if (link) {
       previousLink = link;
       linkedText += adfMarkedText(node.text, node.marks, false);
-    } else content.push(adfWithMarkdown(node, readText));
+    } else content.push(adfWithMarkdown(node, readText, alternateListMarker));
   }
   flush();
   return content;
 }
 
 // Convert Markdown-capable nodes before the plain reader joins the document.
-function adfWithMarkdown(node, readText) {
+function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!node || typeof node !== 'object') return node;
   if (node.type === 'rule') return { type: 'text', text: '\n\n---\n\n' };
   if (node.type === 'codeBlock') {
@@ -288,7 +298,7 @@ function adfWithMarkdown(node, readText) {
     if (table !== null) return { type: 'text', text: `\n${table}\n\n` };
   }
   if (node.type === 'bulletList' || node.type === 'orderedList') {
-    const list = adfListToMarkdown(node, readText);
+    const list = adfListToMarkdown(node, readText, alternateListMarker);
     return { type: 'text', text: `\n${list}\n\n` };
   }
   const content = adfMarkdownContent(node.content, readText);

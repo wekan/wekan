@@ -117,7 +117,13 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
   assert.equal(zeroList.content[0].attrs.order, 0);
   assert.equal(jiraTextToMarkdown(zeroList, adfPlainText), zeroBased);
   assert.deepEqual(jiraCloudDescription(zeroBased, zeroList), zeroList);
-  for (const markdown of ['- Parent\n\n  0. Child', '999999999. First\n1. Second']) {
+  for (const markdown of [
+    '- Parent\n\n  0. Child',
+    '999999999. First\n1. Second',
+    '- First\n\n+ Second\n\n- Third',
+    '- Parent\n  1. First\n  4) Second\n  1. Third',
+    '- Parent\n  - First\n  + Second',
+  ]) {
     const adf = jiraCloudDescription(markdown, null);
     const canonical = jiraTextToMarkdown(adf, adfPlainText);
     assertEquivalentDescription(markdown, canonical);

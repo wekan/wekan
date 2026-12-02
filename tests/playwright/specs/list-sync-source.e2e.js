@@ -536,6 +536,9 @@ test.beforeAll(async () => {
         { type: 'orderedList', attrs: { order: 0 }, content: [{ type: 'listItem', content: [
           { type: 'paragraph', content: [{ type: 'text', text: 'Nested step' }] },
         ] }] },
+        { type: 'orderedList', attrs: { order: 4 }, content: [{ type: 'listItem', content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Separate nested step' }] },
+        ] }] },
       ] }] }] };
       issues.push({ key: 'SAME-2', fields: { summary: 'Target', issuelinks: jiraRelations.get('SAME-2'), parent: jiraParent } });
     }
@@ -678,7 +681,7 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
     expect(findCard('SAME-1').description).toContain('## **A formatted description**\n\n\n```js\nconst answer = 42;\n```');
     expect(findCard('SAME-1').description).toContain('- ```js\n  const ready = true;\n  ```');
-    expect(findCard('SAME-1').description).toContain('\n- Parent step\n\n  0. Nested step');
+    expect(findCard('SAME-1').description).toContain('\n- Parent step\n\n  0. Nested step\n  4) Separate nested step');
     const original = findCard('SAME-1').cardDependencies;
     expect(original).toMatchObject([{ cardId: findCard('SAME-2')._id, type: 'blocks' }]);
     expect(findCard('SAME-2').cardDependencies || []).toEqual([]);
