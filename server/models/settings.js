@@ -1,3 +1,4 @@
+import languages from '/imports/i18n/languages';
 import { Meteor } from 'meteor/meteor';
 import { check } from 'meteor/check';
 import { Accounts } from 'meteor/accounts-base';
@@ -388,6 +389,21 @@ if (isSandstorm) {
 }
 
 Meteor.methods({
+  async setCommentEditorHint(language, value) {
+    check(language, String);
+    check(value, String);
+    if (!(await Meteor.userAsync())?.isAdmin) throw new Meteor.Error('error-notAuthorized');
+    if (language !== 'default' && !Object.values(languages).some(entry => entry.tag === language)) {
+      throw new Meteor.Error('invalid-language');
+    }
+    const hint = value.trim();
+    if (hint.length > 300 || /[\r\n]/.test(hint)) throw new Meteor.Error('invalid-comment-editor-hint');
+    const setting = await Settings.findOneAsync({}, { fields: { _id: 1 } });
+    if (!setting) throw new Meteor.Error('settings-not-found');
+    const key = 'commentEditorHints.' + language;
+    await Settings.updateAsync(setting._id, hint ? { $set: { [key]: hint } } : { $unset: { [key]: '' } });
+  },
+
   async saveAdminMailSettings(input) {
     check(input, Object);
     const user = await Meteor.userAsync();

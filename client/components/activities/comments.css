@@ -1,3 +1,7 @@
+.comment-editor-hint {
+  margin-block-end: 4px;
+  overflow-wrap: anywhere;
+}
 .new-comment {
   position: relative;
   /* #6805: the room for the avatar is on the side the avatar is drawn - the

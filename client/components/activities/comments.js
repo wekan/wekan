@@ -1,3 +1,4 @@
+import { TAPi18n } from '/imports/i18n';
 import { isSubmitKey } from '/models/lib/editorSubmitKey';
 import { ReactiveCache } from '/imports/reactiveCache';
 import CardComments, { canEditComment, resolveParentId } from '/models/cardComments';
@@ -70,7 +71,18 @@ Template.commentForm.onDestroyed(function () {
   commentFormIsOpen.set(false);
 });
 
+function activeCommentEditorHint() {
+  const hints = ReactiveCache.getCurrentSetting()?.commentEditorHints;
+  const language = TAPi18n.getLanguage() || 'en';
+  return hints?.[language] || hints?.[language.split(/[-_]/)[0]] || hints?.default;
+}
+
 Template.commentForm.helpers({
+  commentEditorHintId() {
+    return activeCommentEditorHint() ? 'comment-editor-hint-text' : undefined;
+  },
+  commentEditorHint: activeCommentEditorHint,
+
   commentFormIsOpen() {
     return commentFormIsOpen.get();
   },

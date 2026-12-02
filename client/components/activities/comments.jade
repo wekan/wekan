@@ -15,7 +15,9 @@ template(name="commentForm")
         a.js-cancel-reply(title="{{_ 'close' }}")
           i.fa.fa-times-thin
     form.js-new-comment-form
-      +editor(class="js-new-comment-input" labelKey="comment")
+      with commentEditorHint
+        .comment-editor-hint#comment-editor-hint-text(dir="auto")= this
+      +editor(class="js-new-comment-input" labelKey="comment" describedBy=commentEditorHintId)
         | {{getUnsavedValue 'cardComment' currentCard._id}}
       .add-controls
         button.primary.confirm.clear.js-add-comment(type="submit") {{_ 'comment'}}

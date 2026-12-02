@@ -587,6 +587,22 @@ template(name='tableVisibilityModeSettings')
           button.js-visibility-date-save.primary {{_ 'save'}}
         li.admin-pane-group-separator
           hr
+        li.tableVisibilityMode-form
+          h2.admin-pane-group-title {{_ 'comment'}} — {{_ 'help'}}
+          form.js-comment-editor-hint-form
+            .form-group
+              label(for="comment-editor-hint-language") {{_ 'language'}}
+              select.wekan-form-control#comment-editor-hint-language
+                option(value="default") {{_ 'default'}}
+                each commentHintLanguages
+                  option(value=tag)= name
+            .form-group
+              label(for="comment-editor-hint") {{_ 'comment'}} — {{_ 'help'}} ({{_ 'optional'}})
+              input.wekan-form-control#comment-editor-hint(type="text" maxlength="300" value=commentHintValue dir="auto")
+            button.primary(type="submit") {{_ 'save'}}
+            span.js-comment-editor-hint-status(role="status")
+        li.admin-pane-group-separator
+          hr
         //- #6939: the width every card details window opens at, in percent of the
           browser window, until a user drags their own (models/lib/cardDetailsWidth.js).
         li

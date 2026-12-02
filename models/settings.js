@@ -504,6 +504,7 @@ Settings.attachSchema(
     // imports/i18n/lib/visibilityDesc.js. Set by an admin who wants "Public" to
     // mean something else on their instance, e.g. "public within our
     // organization" rather than public on the internet (issue #4421).
+    commentEditorHints: { type: Object, optional: true, blackbox: true },
     customPrivateBoardDesc: {
       type: String,
       optional: true,

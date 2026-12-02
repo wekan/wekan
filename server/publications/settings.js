@@ -114,6 +114,7 @@ const SETTING_FIELDS = {
   customLoginLogoImageUrl: 1,
   customLoginLogoLinkUrl: 1,
   customHelpLinkUrl: 1,
+  commentEditorHints: 1,
   customPrivateBoardDesc: 1,
   customPublicBoardDesc: 1,
   textBelowCustomLoginLogo: 1,
