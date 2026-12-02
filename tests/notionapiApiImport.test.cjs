@@ -808,3 +808,29 @@ test('Notion batch fetch can resume a saved cursor and report completion', async
   assert.equal(doc.pages[0].body, 'Saved');
   assert.deepEqual(checkpoints, [{ cursor: null, document: doc }]);
 });
+
+test('Notion Sync resumes a rollup with more than 25 unverified external pages', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const remoteSource = '00aa1234-1234-1234-1234-123456789ab4';
+  const remotePages = Array.from({ length: 26 }, (_, index) => ({
+    id: '00aa1234-1234-1234-1234-' + String(index).padStart(12, '0'),
+  }));
+  const schema = { ...source, properties: { ...source.properties, Dependencies: { type: 'rollup' } } };
+  const seen = [];
+  const request = async (url, { method }) => {
+    if (method === 'POST') return { results: [{ ...card, properties: { ...card.properties,
+      Dependencies: { rollup: { type: 'array', array: [{ type: 'relation', relation: remotePages }] } },
+    } }], has_more: false };
+    if (url.endsWith(`/data_sources/${id}`)) return schema;
+    const target = new URL(url).pathname.split('/').at(-1);
+    seen.push(target);
+    return { object: 'page', id: target, parent: { data_source_id: remoteSource } };
+  };
+  const first = await fetchForSync(credentials, id, request, ['dependencies']);
+  assert.equal(first.pages[0].crossRelations, undefined);
+  assert.equal(first.rollupCheckpoint.targets.length, 25);
+  const resumed = await fetchForSync(credentials, id, request, ['dependencies'], '', undefined, first.rollupCheckpoint);
+  assert.deepEqual(seen, remotePages.map(page => page.id));
+  assert.deepEqual(resumed.pages[0].crossRelations, remotePages.map(page => ({ sourceId: remoteSource, pageId: page.id })));
+  assert.equal(resumed.rollupCheckpoint, undefined);
+});

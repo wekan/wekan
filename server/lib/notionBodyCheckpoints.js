@@ -38,6 +38,26 @@ export async function writeNotionBodyCheckpoint(list, credential, checkpoint) {
   await NotionBodyCheckpoints.upsertAsync(identity, { $set: { checkpoint, expiresAt: new Date(Date.now() + lifetime) } });
 }
 
+function rollupCheckpointIdentity(list, credential) {
+  return { _id: `rollup:${credential._id}`, listId: list._id, boardId: list.boardId };
+}
+
+export async function readNotionRollupCheckpoint(list, credential) {
+  return (await NotionBodyCheckpoints.findOneAsync({
+    ...rollupCheckpointIdentity(list, credential), expiresAt: { $gt: new Date() },
+  }))?.checkpoint;
+}
+
+export async function writeNotionRollupCheckpoint(list, credential, checkpoint) {
+  const identity = rollupCheckpointIdentity(list, credential);
+  if (!checkpoint) {
+    await NotionBodyCheckpoints.removeAsync(identity);
+    return;
+  }
+  await NotionBodyCheckpoints.upsertAsync(identity,
+    { $set: { checkpoint, expiresAt: new Date(checkpoint.startedAt + lifetime) } });
+}
+
 export function notionBulkCheckpointId(userId, sourceId, fields, token) {
   return `bulk:${createHash('sha256').update(JSON.stringify([userId, sourceId, fields, token])).digest('hex')}`;
 }

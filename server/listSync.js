@@ -34,7 +34,7 @@ const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdent
 import ListSyncCredentials from '/models/listSyncCredentials';
 import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES } from '/models/lib/externalParsers';
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
-import { readNotionBodyCheckpoint, writeNotionBodyCheckpoint } from '/server/lib/notionBodyCheckpoints';
+import { readNotionBodyCheckpoint, writeNotionBodyCheckpoint, readNotionRollupCheckpoint, writeNotionRollupCheckpoint } from '/server/lib/notionBodyCheckpoints';
 import { validateImportSourceShape } from '/models/lib/importSourceShape';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
@@ -206,15 +206,21 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           $set: { syncWriteBackError: String((writeError && writeError.message) || writeError).slice(0, 500) } });
       }
     }
-    const resumeNotionBody = source.type === 'notionapi' && source.fields?.includes('description') &&
-      !dryRun && !resolution && !conflictScope && recordCoverage;
+    const checkpointNotion = source.type === 'notionapi' && !dryRun && !resolution && !conflictScope && recordCoverage;
+    const resumeNotionBody = checkpointNotion && source.fields?.includes('description');
+    const resumeNotionRollup = checkpointNotion && source.fields?.includes('dependencies');
     const notionBodyResume = resumeNotionBody ? await readNotionBodyCheckpoint(list, credential) : undefined;
+    const notionRollupResume = resumeNotionRollup ? await readNotionRollupCheckpoint(list, credential) : undefined;
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source,
-      credential, { notionBodyResume });
+      credential, { notionBodyResume, notionRollupResume });
     validateImportSourceShape(source.type, raw);
     if (resumeNotionBody && raw.bodyCheckpoint !== notionBodyResume) {
       await assertCurrent();
       await writeNotionBodyCheckpoint(list, credential, raw.bodyCheckpoint);
+    }
+    if (resumeNotionRollup && (raw.rollupCheckpoint || notionRollupResume)) {
+      await assertCurrent();
+      await writeNotionRollupCheckpoint(list, credential, raw.rollupCheckpoint);
     }
     if (source.type === 'notionapi') {
       notionBodyAfter = raw.nextBodyAfter;
