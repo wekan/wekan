@@ -898,6 +898,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4264c841d0561ad65bafc1f677f1669c4c9fe884">Preserve formatted Jira link captions</a>. Thanks to xet7.</summary>
+
+Jira wiki link captions keep text effects such as bold and underline
+on import and when List Sync writes back a description.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/419f84dd0b2d5aa7a6d1a68ac4f387bde983c962">Preserve single-character Jira wiki formatting</a>. Thanks to xet7.</summary>
 
 Jira Data Center descriptions keep bold, strikethrough and underline on
