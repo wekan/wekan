@@ -75,6 +75,28 @@ export async function listCreateIssueTypes(credentials, projectKey, request, inc
   throw new Error('Jira issue type pagination did not finish');
 }
 
+// Create metadata lists the available types, but project metadata supplies
+// their levels. Intersect the two so an unavailable type cannot be selected.
+export async function listJiraCloudCreateHierarchy(client, projectKey, createTypes) {
+  if (!client.cloud || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) return [];
+  let project;
+  try {
+    project = await client.get(`/rest/api/3/project/${projectKey}`);
+  } catch (error) {
+    if ([400, 403, 404].includes(error.status)) return [];
+    throw error;
+  }
+  if (typeof project?.key !== 'string' || project.key.toUpperCase() !== projectKey.toUpperCase() || !Array.isArray(project.issueTypes)) return [];
+  const levels = new Map();
+  for (const type of project.issueTypes) {
+    if (typeof type?.id !== 'string' || levels.has(type.id) ||
+        !Number.isSafeInteger(type.hierarchyLevel) || type.hierarchyLevel < -1) return [];
+    levels.set(type.id, type.hierarchyLevel);
+  }
+  return createTypes.filter(type => levels.has(type.id) && Boolean(type.subtask) === (levels.get(type.id) === -1))
+    .map(type => ({ ...type, hierarchyLevel: levels.get(type.id) }));
+}
+
 async function issueRecords(get, path, key, options = '') {
   const rows = [];
   const seen = new Set();

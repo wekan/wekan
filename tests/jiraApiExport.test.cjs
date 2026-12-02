@@ -353,3 +353,38 @@ test('exports explicitly tagged Jira components without treating ordinary labels
     return { key: 'PROJ-9', id: '10003' };
   });
 });
+
+test('preserves a three-level hierarchy with verified Jira Cloud issue types', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const types = [
+    { id: '11', name: 'Epic', subtask: false, hierarchyLevel: 1 },
+    { id: '12', name: 'Task', subtask: false, hierarchyLevel: 0 },
+    { id: '13', name: 'Subtask', subtask: true, hierarchyLevel: -1 },
+  ];
+  const cards = [
+    { cardId: 'leaf', title: 'Leaf', parentId: 'middle' },
+    { cardId: 'middle', title: 'Middle', parentId: 'root' },
+    { cardId: 'root', title: 'Root' },
+  ];
+  for (const writable of [true, false]) {
+    const issued = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '12', cards, async (url, { method, body }) => {
+      const path = new URL(url).pathname;
+      if (path === '/rest/api/3/project/PROJ') return { key: 'PROJ', issueTypes: types };
+      if (path.endsWith('/issuetypes')) return { startAt: 0, total: types.length, issueTypes: types };
+      if (path.endsWith('/issuetypes/12')) return { startAt: 0, total: 1,
+        fields: [{ fieldId: 'parent', operations: writable ? ['set'] : [] }] };
+      assert.equal(method, 'POST');
+      issued.push([body.fields.summary, body.fields.issuetype.id, body.fields.parent?.key]);
+      return { key: `PROJ-${issued.length}` };
+    }, '13');
+    if (writable) {
+      assert.deepEqual(issued, [['Root', '11', undefined], ['Middle', '12', 'PROJ-1'], ['Leaf', '13', 'PROJ-2']]);
+      assert.equal(result.skippedParents, undefined);
+    } else {
+      assert.equal(result.skippedParents, 1);
+      assert.ok(issued.every(([, type]) => type !== '11'));
+    }
+  }
+});
