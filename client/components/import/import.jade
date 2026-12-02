@@ -29,7 +29,7 @@ template(name="import")
               else if ok
                 | {{_ 'import-many-imported'}}
               else
-                | {{error}}
+                | {{this.error}}
         button.primary.js-import-many-all-boards(type="button") {{_ 'all-boards'}}
     //- #1173: ONE import page. Every source used to be its own address reached
       from its own link in the board sidebar, and the page never said which
