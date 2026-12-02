@@ -115,6 +115,16 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/05fbecd54dee21831bb2a29d6927dcf1bbae11aa">Export work estimates and progress to OpenProject</a>. Thanks to xet7.</summary>
+
+With Custom Fields selected, direct OpenProject export sends mapped work
+estimates, remaining work and progress when the creation schema marks them
+writable. The export report counts values it skipped. Direct OpenProject
+and Jira export exclude administrator-only estimate fields.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d6d45ec303d28dd917a82244dc5d8b78c1d31be8">Export mapped Jira time estimates</a>. Thanks to xet7.</summary>
 
 With Custom Fields selected, direct Jira export sends the original and
