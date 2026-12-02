@@ -17,7 +17,13 @@ for (const language of ['en', 'chr', 'iu', 'wal', 'zgh', 'tig', 'dz', 'kl', 'nah
     const input = page.locator('.js-auto-archive-days');
     await expect(input).toBeVisible();
     await expect(input).toHaveValue('');
-    await expect(page.locator('label[for="auto-archive-days"]')).toContainText(strings['auto-archive-days']);
+    const label = page.locator('label[for="auto-archive-days"]');
+    await expect(label).toContainText(strings['auto-archive-days']);
+    if (language === 'en') {
+      const field = await input.boundingBox();
+      const heading = await label.boundingBox();
+      expect(field.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    }
     await expect(input).toHaveAttribute('placeholder', strings['auto-archive-off']);
     await expect(input.locator('..').locator('p.quiet')).toHaveText(strings['auto-archive-hint']);
     if (language !== 'en') {

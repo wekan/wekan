@@ -801,3 +801,18 @@ body.sidebar-resizing-active {
 .board-view-settings .board-view-settings-group-heading:first-child {
   border-top: 0;
 }
+
+.board-info-on-my-boards .auto-archive-setting {
+  margin-block-end: 5px;
+  margin-inline-start: 35px;
+}
+
+.board-info-on-my-boards .auto-archive-setting label {
+  font-weight: 400;
+}
+
+.board-info-on-my-boards .auto-archive-setting input {
+  display: block;
+  inline-size: 7rem;
+  max-inline-size: 100%;
+}

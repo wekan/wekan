@@ -251,7 +251,7 @@ template(name="boardInfoOnMyBoardsPopup")
           input.js-card-aging-days(type="number" min="1" value="{{cardAgingDays2}}" title="{{_ 'card-aging-tier2'}}")
           input.js-card-aging-days(type="number" min="1" value="{{cardAgingDays3}}" title="{{_ 'card-aging-tier3'}}")
     //- Nextcloud Deck-style auto-archive: empty = off.
-    div.check-div.auto-archive-setting
+    .auto-archive-setting
       label(for="auto-archive-days")
         i.fa.fa-archive
         | {{_ 'auto-archive-days'}}
