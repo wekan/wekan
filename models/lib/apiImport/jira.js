@@ -5,16 +5,21 @@ import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 const MAX_PAGES = 200;
 const MAX_ISSUES = 20000;
 
-function client({ url, username, token }, request) {
+export function jiraApiClient({ url, username, token }, request) {
   const cloud = new URL(url).hostname.endsWith('.atlassian.net');
   if (cloud && !username) throw new Error('Jira Cloud requires the account email');
   const Authorization = username
     ? `Basic ${Buffer.from(`${username}:${token}`).toString('base64')}` : `Bearer ${token}`;
-  return { cloud, get: path => request(url + path, { method: 'GET', headers: { Authorization, Accept: 'application/json' } }) };
+  const headers = { Authorization, Accept: 'application/json' };
+  return {
+    cloud,
+    get: path => request(url + path, { method: 'GET', headers }),
+    post: (path, body) => request(url + path, { method: 'POST', headers, body }),
+  };
 }
 
 export async function list(credentials, request) {
-  const { cloud, get } = client(credentials, request);
+  const { cloud, get } = jiraApiClient(credentials, request);
   const projects = [];
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await get(cloud ? `/rest/api/3/project/search?startAt=${projects.length}&maxResults=100` : '/rest/api/2/project');
@@ -320,7 +325,7 @@ async function readOptionalIssueDetail(get, path) {
 
 export async function fetch(credentials, id, request, fields) {
   if (typeof id !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(id)) throw new Error('Choose a Jira project');
-  const { cloud, get } = client(credentials, request);
+  const { cloud, get } = jiraApiClient(credentials, request);
   const issues = [];
   const tokens = new Set();
   const ids = new Set();

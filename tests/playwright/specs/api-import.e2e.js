@@ -662,3 +662,29 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Jira API export creates an issue only for the selected WeKan card', async ({ boardPage: page, board }) => {
+  const calls = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.setEncoding('utf8');
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      calls.push({ path: request.url, method: request.method, auth: request.headers.authorization, body: JSON.parse(body) });
+      response.writeHead(201, { 'Content-Type': 'application/json' }).end(JSON.stringify({ id: '101', key: 'PROJ-9' }));
+    });
+  });
+  const url = await listenReachable(server);
+  try {
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    db.updateOne('cards', { _id: card._id }, { $set: { description: 'Details to omit' } });
+    const result = await page.evaluate(({ boardId, cardId, url }) => Meteor.callAsync('apiExportJira',
+      boardId, { cardId }, { url, token: 'test-token' }, 'PROJ', '10000', ['title']),
+    { boardId: board.boardId, cardId: card._id, url });
+    expect(result).toEqual({ created: [{ cardId: card._id, id: 'PROJ-9' }], remaining: 0 });
+    expect(calls).toEqual([{ path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
+      body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card' } } }]);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
