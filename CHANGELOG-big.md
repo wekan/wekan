@@ -898,6 +898,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/71636df9cd2b650acfe9c6ead408cbd4a8b254cc">Preserve Jira Cloud paragraph line breaks</a>. Thanks to xet7.</summary>
+
+Jira Cloud paragraph text keeps explicit line breaks when imported
+into WeKan and written back to Jira.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/aa9c9dc8caf7696d66dc75b2dfc83a7b5c3a629f">Keep Jira Cloud paragraph markers literal</a>. Thanks to xet7.</summary>
 
 Jira Cloud paragraph text starting with a list marker or containing a
