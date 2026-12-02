@@ -274,6 +274,7 @@ test('a checkbox and its label are a space apart, on the rows and in the hamburg
 
 test('sections drag like checklists, rows within their section; sections collapse', async ({ boardPage: page, board, user }) => {
   db.updateOne('users', { _id: user.id }, { $set: { 'profile.showDesktopDragHandles': false } });
+  await page.reload();
   const details = await openCard(page, board);
   const inline = await openCardSettings(page);
   // Both ends on screen: the target scrolled to the top, the source (a few
@@ -307,14 +308,21 @@ test('sections drag like checklists, rows within their section; sections collaps
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => {
     const order = db.findOne('boards', { _id: board.boardId }).cardSettingsSectionOrder || [];
-    return order.indexOf('members') > order.indexOf('date');
+    return order.indexOf('date') !== -1 && order.indexOf('members') > order.indexOf('date');
   }).toBe(true);
+  await expect.poll(() => inline.locator('.js-card-settings-section')
+    .evaluateAll(els => {
+      const ids = els.map(el => el.dataset.section);
+      return ids.indexOf('date') !== -1 && ids.indexOf('members') > ids.indexOf('date');
+    })).toBe(true);
   // A row within its section: Due dragged above Received moves it on the card.
   const date = sectionOf(inline, 'date');
-  await drag(itemOf(date, 'dueDate').locator('.card-settings-line-label'), itemOf(date, 'receivedDate'));
+  const dueHandle = itemOf(date, 'dueDate').locator('.card-settings-line-label.js-card-field-order-handle');
+  await expect(dueHandle).toBeVisible();
+  await drag(dueHandle, itemOf(date, 'receivedDate'));
   await expect.poll(() => {
     const order = db.findOne('boards', { _id: board.boardId }).cardFieldOrder || [];
-    return order.indexOf('dueDate') < order.indexOf('receivedDate');
+    return order.indexOf('dueDate') !== -1 && order.indexOf('dueDate') < order.indexOf('receivedDate');
   }).toBe(true);
   // Collapsed: the rows hidden, the title and its count still there; kept per user.
   await date.locator('.js-toggle-card-settings-section').click();
