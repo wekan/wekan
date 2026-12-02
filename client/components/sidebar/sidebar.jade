@@ -647,6 +647,19 @@ template(name="outgoingWebhooksPopup")
       textarea.js-outgoing-webhooks-title(rows="2" placeholder="{{_ 'webhook-title'}}" name="title")= title
       input.js-outgoing-webhooks-url(type="text" name="url" value=url aria-label="{{_ 'settings-group-url'}}")
       input.js-outgoing-webhooks-token(placeholder="{{_ 'webhook-token' }}" type="text" value=token name="token")
+      label
+        span {{_ 'email-bounces-provider-key'}}
+        input(type="password" name="signingSecret" autocomplete="new-password" maxlength="1024")
+      p.quiet {{_ 'cloud-secret-keep-blank'}}
+      label
+        input(type="checkbox" name="clearSigningSecret")
+        span {{_ 'email-to-card-clear-secret'}}
+      fieldset
+        legend {{_ 'filter'}}
+        each webhookChangedFieldOptions
+          label
+            input(type="checkbox" name="changedField" value=field checked=checked)
+            span {{_ labelKey}}
       select.js-outgoing-webhooks-type(name="type" aria-label="{{_ 'type'}}")
           each _type in types
               if($eq _type this.type)
@@ -676,6 +689,15 @@ template(name="outgoingWebhooksPopup")
     textarea.js-outgoing-webhooks-title(rows="2" placeholder="{{_ 'webhook-title'}}" name="title")
     input.js-outgoing-webhooks-url(placeholder="{{_ 'settings-group-url' }}" type="text" name="url")
     input.js-outgoing-webhooks-token(placeholder="{{_ 'webhook-token' }}" type="text" name="token")
+    label
+      span {{_ 'email-bounces-provider-key'}}
+      input(type="password" name="signingSecret" autocomplete="new-password" maxlength="1024")
+    fieldset
+      legend {{_ 'filter'}}
+      each webhookChangedFieldOptions
+        label
+          input(type="checkbox" name="changedField" value=field checked=checked)
+          span {{_ labelKey}}
     select.js-outgoing-webhooks-type(name="type" aria-label="{{_ 'type'}}")
         each _type in types
             option(value=_type) {{_ _type}}

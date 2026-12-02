@@ -171,7 +171,9 @@ test('negative: invalid settings are rejected', () => {
 // End to end through prepareOutgoingWebhook, with the stored levels.
 function outgoingFixture({ setting = {}, board = {}, users = {} } = {}) {
   const source = read('server/notifications/outgoing.js').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
-  const context = { structuredClone, process: { env: {} },
+  const context = {
+    ...require('../server/lib/webhookSignature'),
+    ...require('../models/lib/webhookChangedFields'), structuredClone, process: { env: {} },
     Meteor: { methods() {} }, check() {}, Integrations: { Const: { TWOWAY: 'two-way', GLOBAL_WEBHOOK_ID: '_global' } },
     ReactiveCache: {
       getUser: async id => ({ _id: id, getLanguage: () => 'en', profile: (users[id] || {}).profile || {} }),
@@ -245,7 +247,7 @@ test('wiring: settings are stored with validation, saved through one guarded met
   // REST: validated before ANY field of the PUT is written.
   const rest = read('server/models/integrations.js');
   const validate = rest.indexOf("normalizeDeliverySettings(req.body.notificationDelivery, ['webhook'])");
-  assert.ok(validate > 0 && validate < rest.indexOf("req.body.hasOwnProperty('enabled')"));
+  assert.ok(validate > 0 && validate < rest.indexOf('const $set = {}'));
   // UI: Admin Panel, Board Settings and Member Settings (the shared popup),
   // and each one-way webhook's own form.
   assert.match(read('client/components/settings/notificationSettingsPopup.jade'), /\+notificationDeliverySettings\(scope=\.\.\/scope targetId=deliveryTargetId channel=channel\)/);

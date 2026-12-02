@@ -49,6 +49,8 @@ function outgoing({ stored, member = true, fetch, off = false } = {}) {
   let method;
   const requests = [], logged = [];
   const context = {
+    ...require('../server/lib/webhookSignature'),
+    ...require('../models/lib/webhookChangedFields'),
     structuredClone, process: { env: {} }, console: { warn() {}, error() {} },
     Meteor: { methods: m => { method = m.outgoingWebhooks; }, Error: class extends Error {}, users: { find: () => ({ fetchAsync: async () => [] }) } },
     check() {}, Integrations: { Const: { TWOWAY: 'bidirectional-webhooks', GLOBAL_WEBHOOK_ID: '_global' } },

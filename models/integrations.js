@@ -5,6 +5,8 @@ import { createdAtAutoValue, modifiedAtAutoValue } from '/models/lib/schemaTimes
 const { SimpleSchema } = require('/imports/simpleSchema');
 const { deliverySchemaFields } = require('/models/lib/notificationDelivery');
 
+const { CHANGED_FIELDS } = require('/models/lib/webhookChangedFields');
+
 const Integrations = new Mongo.Collection('integrations');
 
 /**
@@ -100,6 +102,20 @@ Integrations.attachSchema(
     // inherit the board's default (board webhooks), then the Admin Panel's.
     // See models/lib/notificationDelivery.js.
     ...deliverySchemaFields('notificationDelivery', ['webhook']),
+    signingSecret: {
+      type: String,
+      optional: true,
+      max: 1024,
+    },
+    changedFields: {
+      type: Array,
+      optional: true,
+      maxCount: Object.keys(CHANGED_FIELDS).length,
+    },
+    'changedFields.$': {
+      type: String,
+      allowedValues: Object.keys(CHANGED_FIELDS),
+    },
     token: {
       /**
        * token of the integration

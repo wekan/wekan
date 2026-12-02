@@ -25,7 +25,7 @@ test('only the board\'s admins are published an integration\'s URL', () => {
   const at = pub.indexOf('ReactiveCache.getIntegrations(');
   const child = pub.slice(pub.lastIndexOf('async find(board)', at), pub.indexOf('true,', at));
   assert.match(child, /findWhere\(board\.members \|\| \[\], \{ userId: thisUserId, isActive: true, isAdmin: true \}\)/);
-  assert.match(child, /fields: isBoardAdmin \? \{ token: 0 \} : \{ boardId: 1, enabled: 1, activities: 1 \}/);
+  assert.match(child, /fields: isBoardAdmin \? \{ token: 0, signingSecret: 0 \} : \{ boardId: 1, enabled: 1, activities: 1 \}/);
 });
 
 test('the card-opened hook still works from the _id alone (negative)', () => {
@@ -49,6 +49,6 @@ test('negative: no publication sends integrations with their URL to non-admins',
       assert.match(src, /if \(!user \|\| !user\.isAdmin\) \{\n\s*return this\.ready\(\);/);
       continue;
     }
-    assert.match(src, /isBoardAdmin \? \{ token: 0 \}/, file);
+    assert.match(src, /isBoardAdmin \? \{ token: 0, signingSecret: 0 \}/, file);
   }
 });

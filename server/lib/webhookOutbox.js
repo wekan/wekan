@@ -20,6 +20,7 @@
 // nothing is sent. A job already waiting is KEPT, not cancelled, and is sent
 // once webhooks are turned on again.
 const { createHash, randomUUID } = require('node:crypto');
+const { webhookHeaders } = require('./webhookSignature');
 const { withSyncLease } = require('./syncLease');
 const { combineWebhookBodies } = require('../../models/lib/webhookPayload');
 
@@ -91,8 +92,9 @@ function createWebhookOutbox({ jobs, leases, getIntegration, post, now = () => n
         if (integration.token) headers['X-Wekan-Token'] = integration.token;
         let ok = false;
         try {
+          const body = JSON.stringify(combineWebhookBodies(batch.map(job => job.body)));
           const response = await post(integration.url, {
-            method: 'POST', headers, body: JSON.stringify(combineWebhookBodies(batch.map(job => job.body))),
+            method: 'POST', headers: webhookHeaders(headers, body, integration.signingSecret, Math.floor(now().getTime() / 1000)), body,
           });
           ok = !!response && response.status >= 200 && response.status < 300;
         } catch (error) {

@@ -12,6 +12,8 @@ import { channelOf, resolveChannelSettings, webhookQueueTarget } from '/models/l
 import { assignedOnlyAllowsCard } from '/models/lib/boardCardScope';
 // Admin Panel / Settings / Features / Turn off all webhooks: nothing is sent.
 import { webhooksOff } from '/server/webhooksSwitch';
+import { webhookHeaders } from '/server/lib/webhookSignature';
+import { matchesChangedFields } from '/models/lib/webhookChangedFields';
 
 const Lock = {
     _lock: {},
@@ -152,6 +154,7 @@ async function webhookHiddenUserIds(params) {
 // Prepare a detached wire payload without HTTP, comment writes or echo locks.
 // A durable caller must persist it and recheck authorization before delivery.
 export async function prepareOutgoingWebhook({ integration, description, params, actorId }) {
+  if (!matchesChangedFields(integration.changedFields, description, params)) return null;
   integration = structuredClone(integration);
   params = structuredClone(params);
   const quoteParams = { ...params };
@@ -241,7 +244,7 @@ async function sendMattermostDirectMessages(integration, prepared, params) {
     actorId: params.userId, usernameOf: id => names.get(id) });
   for (const body of directMessageBodies(prepared.body, usernames)) {
     try {
-      await webhookFetch(prepared.url, { method: 'POST', totalTimeoutMs: 30000, headers: prepared.headers, body });
+      await webhookFetch(prepared.url, { method: 'POST', totalTimeoutMs: 30000, headers: webhookHeaders(prepared.headers, body, integration.signingSecret), body });
     } catch (error) {
       console.warn(`Mattermost direct message not delivered: ${error && error.message}`);
     }
@@ -312,7 +315,7 @@ async function deliverWebhook(storedIntegration, description, params, actorId) {
     response = await webhookFetch(prepared.url, {
       method: 'POST',
       totalTimeoutMs: 30000,
-      headers: prepared.headers,
+      headers: webhookHeaders(prepared.headers, prepared.body, storedIntegration.signingSecret),
       body: prepared.body,
     });
   } catch (err) {

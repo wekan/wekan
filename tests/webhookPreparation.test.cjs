@@ -6,7 +6,9 @@ const vm = require('node:vm');
 function fixture({ load = async () => {}, translate = (key, params, language) => `${language}:${params.card}`, member = true, user = true } = {}) {
   let language = 'fi', method, stored = null;
   const requests = [], writes = [], translations = [];
-  const context = { structuredClone, process: { env: {} },
+  const context = {
+    ...require('../server/lib/webhookSignature'),
+    ...require('../models/lib/webhookChangedFields'), structuredClone, process: { env: {} },
     Meteor: { methods: methods => { method = methods.outgoingWebhooks; },
       setTimeout: () => { throw new Error('preparation must not set echo locks'); } },
     check() {}, Integrations: { Const: { TWOWAY: 'two-way' } },
@@ -120,4 +122,41 @@ test('a client cannot forge what a board webhook sends', async () => {
   assert.equal(f.requests.length, 1);
   assert.equal(f.requests[0].headers['X-Wekan-Token'], 'stored');
   assert.doesNotMatch(f.requests[0].body, /forged text|Somebody else/);
+});
+
+test('a configured webhook signs its transmitted bytes and only sends matching changes', async () => {
+  const f = fixture(), data = input('outgoing');
+  data.integration.signingSecret = 'example signing secret';
+  data.integration.changedFields = ['dates', 'listId'];
+  await f.send(data);
+  assert.equal(f.requests.length, 0);
+  data.description = 'act-moveCard';
+  data.params.listId = data.params.oldListId = 'same';
+  await f.send(data);
+  assert.equal(f.requests.length, 0);
+  data.params.oldListId = 'other';
+  await f.send(data);
+  data.description = 'act-a-dueAt';
+  await f.send(data);
+  assert.equal(f.requests.length, 2);
+  const { createHmac } = require('node:crypto');
+  for (const { body, headers } of f.requests) {
+    const timestamp = headers['X-Wekan-Timestamp'];
+    assert.match(timestamp, /^\d+$/);
+    const expected = createHmac('sha256', data.integration.signingSecret).update(timestamp + '.' + body).digest('hex');
+    assert.equal(headers['X-Wekan-Signature'], 'sha256=' + expected);
+    assert.equal(headers['X-Wekan-Token'], 'old-token');
+    assert.ok(!JSON.stringify(headers).includes(data.integration.signingSecret));
+  }
+});
+
+test('changed-field selection includes member assignment and custom field clearing', () => {
+  const { matchesChangedFields } = require('../models/lib/webhookChangedFields');
+  assert.equal(matchesChangedFields(['members'], 'act-joinMember', {}), true);
+  assert.equal(matchesChangedFields(['members'], 'act-unjoinAssignee', {}), true);
+  assert.equal(matchesChangedFields(['members'], 'act-addBoardMember', {}), false);
+  assert.equal(matchesChangedFields(['customFields'], 'act-unsetCustomField', {}), true);
+  assert.equal(matchesChangedFields(['dates'], 'act-addComment', {}), false);
+  assert.equal(matchesChangedFields(['listId'], 'act-moveCardBoard', {}), true);
+  assert.equal(matchesChangedFields([], 'act-addComment', {}), true);
 });

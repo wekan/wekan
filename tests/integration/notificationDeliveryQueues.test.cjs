@@ -95,7 +95,7 @@ async function webhookFixture(t) {
     integration: { _id: 'hook', enabled: true, type: 'outgoing-webhooks', url: 'https://hook.example/x', token: 'tok' } };
   f.options = { jobs, leases: db.collection('leases'), now: f.now, leaseOptions: { heartbeatMs: 0 },
     getIntegration: async () => f.integration,
-    post: async (url, request) => { posts.push({ url, ...request, body: JSON.parse(request.body) }); return { status: f.status }; } };
+    post: async (url, request) => { posts.push({ url, ...request, wireBody: request.body, body: JSON.parse(request.body) }); return { status: f.status }; } };
   f.queue = createWebhookOutbox(f.options);
   return f;
 }
@@ -112,12 +112,17 @@ test('webhooks: a group is one POST to the webhook as it is now; a group of one 
   await f.queue.enqueue({ integrationId: 'hook', eventId: 'e1', groupKey: 'board:b', deliverAt: at, body: { text: 'changed' } });
   await f.queue.drain(); assert.equal(f.posts.length, 0, 'not before the window ends');
   f.advance(30000);
-  f.integration = { ...f.integration, url: 'https://hook.example/new', token: 'new-token' };
+  f.integration = { ...f.integration, url: 'https://hook.example/new', token: 'new-token', signingSecret: 'new-key' };
   await createWebhookOutbox(f.options).drain();
   await f.queue.drain();
   assert.equal(f.posts.length, 2);
   assert.equal(f.posts[0].url, 'https://hook.example/new');
   assert.equal(f.posts[0].headers['X-Wekan-Token'], 'new-token');
+  const timestamp = String(Math.floor(f.now().getTime() / 1000));
+  const signature = require('node:crypto').createHmac('sha256', 'new-key')
+    .update(timestamp + '.' + f.posts[0].wireBody).digest('hex');
+  assert.equal(f.posts[0].headers['X-Wekan-Timestamp'], timestamp);
+  assert.equal(f.posts[0].headers['X-Wekan-Signature'], 'sha256=' + signature);
   assert.deepEqual(f.posts[0].body, { text: 'e1\n\ne2', description: 'act-batch', count: 2,
     items: [{ text: 'e1', description: 'act-x' }, { text: 'e2', description: 'act-x' }] });
   assert.deepEqual(f.posts[1].body, { text: 'e3' });

@@ -171,13 +171,13 @@ test('the integration REST reads give a non-admin no URL (HookUrlBleed, REST sib
   });
   const fieldsFor = vm.runInContext(`(async function (userId, boardId) ${body})`, context);
   const SAFE = { boardId: 1, enabled: 1, activities: 1 };
-  assert.deepEqual({ ...(await fieldsFor('admin', 'b')) }, { token: 0 });
-  assert.deepEqual({ ...(await fieldsFor('siteAdmin', 'b')) }, { token: 0 });
+  assert.deepEqual({ ...(await fieldsFor('admin', 'b')) }, { token: 0, signingSecret: 0 });
+  assert.deepEqual({ ...(await fieldsFor('siteAdmin', 'b')) }, { token: 0, signingSecret: 0 });
   assert.deepEqual({ ...(await fieldsFor('reader', 'b')) }, SAFE);
   assert.deepEqual({ ...(await fieldsFor('formerAdmin', 'b')) }, SAFE);
 
   // Exactly what the publication gives a non-admin.
-  assert.match(read('server/publications/boards.js'), /isBoardAdmin \? \{ token: 0 \} : \{ boardId: 1, enabled: 1, activities: 1 \}/);
+  assert.match(read('server/publications/boards.js'), /isBoardAdmin \? \{ token: 0, signingSecret: 0 \} : \{ boardId: 1, enabled: 1, activities: 1 \}/);
   for (const r of restRoutes(integrations).filter(x => x.method === 'GET')) {
     assert.match(r.body, /const fields = await integrationFieldsFor\(req\.userId, paramBoardId\);/, r.route);
     assert.match(r.body, /\{ fields \}/, r.route);

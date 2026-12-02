@@ -1318,6 +1318,12 @@ Template.membersWidget.events({
 });
 
 Template.outgoingWebhooksPopup.helpers({
+  webhookChangedFieldOptions() {
+    const { CHANGED_FIELDS } = require('/models/lib/webhookChangedFields');
+    return Object.entries(CHANGED_FIELDS).map(([field, labelKey]) => ({
+      field, labelKey, checked: this.changedFields?.includes(field),
+    }));
+  },
   // #2026 / #1377: the activity picker of an existing webhook (this).
   webhookPicker() {
     const { pickerState } = require('/models/lib/webhookActivityPicker');
@@ -1408,7 +1414,12 @@ Template.outgoingWebhooksPopup.events({
     }
     // #1297: present only in an existing webhook's form.
     const dmToggle = $(evt.target).find('.js-toggle-webhook-mattermost-dm');
+    const secret = evt.target.elements.signingSecret.value;
+    const clearSecret = evt.target.elements.clearSigningSecret?.checked;
+    const changedFields = Array.from(evt.target.querySelectorAll('[name="changedField"]:checked'), input => input.value);
     const values = {
+      changedFields,
+      ...(secret && !clearSecret ? { signingSecret: secret } : {}),
       url,
       type,
       token,
@@ -1440,6 +1451,7 @@ Template.outgoingWebhooksPopup.events({
       } else if (integration && integration._id) {
         await Integrations.updateAsync(integration._id, {
           $set: values,
+          ...(clearSecret ? { $unset: { signingSecret: '' } } : {}),
         });
       } else if (url) {
         await Integrations.insertAsync({

@@ -1980,6 +1980,7 @@ Boards.helpers({
     const integrations = selection.integrations ? await ReactiveCache.getIntegrations({ boardId: oldId }) : [];
     for (const integration of integrations) {
       delete integration._id;
+      delete integration.signingSecret;
       integration.boardId = _id;
       await Integrations.insertAsync(integration);
     }

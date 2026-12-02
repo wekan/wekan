@@ -923,7 +923,7 @@ publishComposite('board', async function(boardId, isArchived, generation) {
           const isBoardAdmin = !!(thisUserId && findWhere(board.members || [], { userId: thisUserId, isActive: true, isAdmin: true }));
           return await ReactiveCache.getIntegrations(
             { boardId: board._id },
-            { fields: isBoardAdmin ? { token: 0 } : { boardId: 1, enabled: 1, activities: 1 } },
+            { fields: isBoardAdmin ? { token: 0, signingSecret: 0 } : { boardId: 1, enabled: 1, activities: 1 } },
             true,
           );
         }

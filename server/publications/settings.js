@@ -23,6 +23,7 @@ Meteor.publish('globalwebhooks', async function() {
     {
       fields: {
         token: 0,
+        signingSecret: 0,
       },
     },
     true,

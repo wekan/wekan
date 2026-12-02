@@ -133,7 +133,7 @@ test('GlobalBleed: globalwebhooks is published to logged-in site admins only, wi
   assert.match(body, /if \(!this\.userId\) \{\s*return this\.ready\(\);/);
   assert.match(body, /if \(!user \|\| !user\.isAdmin\) \{\s*return this\.ready\(\);/);
   assert.ok(body.indexOf('this.ready()') < body.indexOf('getIntegrations('), 'the checks run before the query');
-  assert.match(body, /fields: \{\s*token: 0,\s*\}/, 'the webhook token is never published');
+  assert.match(body, /fields: \{\s*token: 0,\s*signingSecret: 0,\s*\}/, 'the webhook credentials are never published');
 });
 
 test('GlobalBleed negative: no publication sends the GLOBAL webhooks without an admin check', () => {

@@ -30,7 +30,7 @@ async function integrationFieldsFor(userId, boardId) {
     m => m.userId === userId && m.isActive && m.isAdmin,
   );
   const siteAdmin = !boardAdmin && !!(await ReactiveCache.getUser({ _id: userId, isAdmin: true }));
-  return boardAdmin || siteAdmin ? { token: 0 } : { boardId: 1, enabled: 1, activities: 1 };
+  return boardAdmin || siteAdmin ? { token: 0, signingSecret: 0 } : { boardId: 1, enabled: 1, activities: 1 };
 }
 
 
@@ -90,11 +90,29 @@ WebApp.handlers.get('/api/boards/:boardId/integrations/:intId', async function(r
   }
 });
 
+const { CHANGED_FIELDS } = require('/models/lib/webhookChangedFields');
+
+function webhookOptions(body) {
+  const { signingSecret, changedFields } = body;
+  if (signingSecret !== undefined && signingSecret !== null &&
+      (typeof signingSecret !== 'string' || signingSecret.length > 1024)) return null;
+  if (changedFields !== undefined && (!Array.isArray(changedFields) ||
+      changedFields.length > Object.keys(CHANGED_FIELDS).length ||
+      !changedFields.every(field => typeof field === 'string' && Object.hasOwn(CHANGED_FIELDS, field)))) return null;
+  return { signingSecret, changedFields };
+}
+
 WebApp.handlers.post('/api/boards/:boardId/integrations', async function(req, res) {
   try {
     const paramBoardId = req.params.boardId;
     await Authentication.checkBoardAdmin(req.userId, paramBoardId);
     if (await refusedWhileWebhooksOff(req, res, 'POST /api/boards/:boardId/integrations')) return;
+
+    const options = webhookOptions(req.body);
+    if (!options) {
+      sendJsonResult(res, { code: 400, data: { error: 'invalid-webhook-options' } });
+      return;
+    }
 
     // SSRF protection: block webhook URLs that resolve to private/loopback/
     // link-local addresses (e.g. cloud metadata at 169.254.169.254) before the
@@ -114,6 +132,8 @@ WebApp.handlers.post('/api/boards/:boardId/integrations', async function(req, re
       userId: req.userId,
       boardId: paramBoardId,
       url: req.body.url,
+      ...(options.signingSecret ? { signingSecret: options.signingSecret } : {}),
+      ...(options.changedFields ? { changedFields: options.changedFields } : {}),
     });
 
     sendJsonResult(res, {
@@ -152,6 +172,12 @@ WebApp.handlers.put('/api/boards/:boardId/integrations/:intId', async function(r
     if (!(await integrationOr404(res, paramBoardId, paramIntId))) return;
     if (await refusedWhileWebhooksOff(req, res, 'PUT /api/boards/:boardId/integrations/:intId')) return;
 
+    const options = webhookOptions(req.body);
+    if (!options) {
+      sendJsonResult(res, { code: 400, data: { error: 'invalid-webhook-options' } });
+      return;
+    }
+
     // #3695: how this webhook delivers - { webhook: { text, fields, grouping,
     // schedule, ... } }, or null to inherit the board / Admin Panel default
     // (models/lib/notificationDelivery.js). Validated before ANY field is
@@ -186,41 +212,25 @@ WebApp.handlers.put('/api/boards/:boardId/integrations/:intId', async function(r
       }
     }
 
-    if (req.body.hasOwnProperty('enabled')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        { $set: { enabled: req.body.enabled } },
-      );
+    const $set = {};
+    const $unset = {};
+    for (const field of ['enabled', 'title', 'url', 'token', 'activities', 'changedFields']) {
+      if (Object.hasOwn(req.body, field)) $set[field] = req.body[field];
     }
-    if (req.body.hasOwnProperty('title')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        { $set: { title: req.body.title } },
-      );
+    if (Object.hasOwn(req.body, 'signingSecret')) {
+      if (options.signingSecret) $set.signingSecret = options.signingSecret;
+      else $unset.signingSecret = '';
     }
-    if (req.body.hasOwnProperty('url')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        { $set: { url: req.body.url } },
-      );
+    if (Object.hasOwn(req.body, 'notificationDelivery')) {
+      if (notificationDelivery) $set.notificationDelivery = notificationDelivery;
+      else $unset.notificationDelivery = '';
     }
-    if (req.body.hasOwnProperty('token')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        { $set: { token: req.body.token } },
-      );
-    }
-    if (req.body.hasOwnProperty('notificationDelivery')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        notificationDelivery ? { $set: { notificationDelivery } } : { $unset: { notificationDelivery: '' } },
-      );
-    }
-    if (req.body.hasOwnProperty('activities')) {
-      await Integrations.direct.updateAsync(
-        { _id: paramIntId, boardId: paramBoardId },
-        { $set: { activities: req.body.activities } },
-      );
+    const modifier = {
+      ...(Object.keys($set).length ? { $set } : {}),
+      ...(Object.keys($unset).length ? { $unset } : {}),
+    };
+    if (Object.keys(modifier).length) {
+      await Integrations.direct.updateAsync({ _id: paramIntId, boardId: paramBoardId }, modifier);
     }
 
     sendJsonResult(res, {
