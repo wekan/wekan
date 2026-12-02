@@ -101,13 +101,10 @@ Completed import, export and sync changes are recorded in the
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
   typing its API key, token or password in the popup. One capability catalog
-  should drive the available operations and directions. The remaining file
-  operations beyond the shared scoped JSON, ZIP, CSV, TSV, Markdown, OPML,
-  Org mode, Leo, Obsidian Kanban, todo.txt, Taskwarrior JSON, task CSV and
-  supported scoped workbooks, mail, notes, provider JSON downloads and
-  Markdown, Obsidian Kanban, Org mode, todo.txt, OPML, Leo, CSV, TSV and
-  WeKan Excel imports still need to use that catalog. Scoped external JSON
-  imports and the corresponding export choices already share a format catalog.
+  should drive the available operations and directions. The scoped file
+  catalog now supplies import formats and export scope and extensions.
+  The provider-specific API operations and Sync directions still need to
+  use a shared catalog.
   - **monday.com, Notion, Wrike, Taiga** and the other file-only providers
     still need API import and Sync using stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
