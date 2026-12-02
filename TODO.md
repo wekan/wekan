@@ -113,7 +113,7 @@ Completed import, export and sync changes are recorded in the
   - **Notion** still needs durable page-body resumption across reloads
     and between import attempts, support for assembled Markdown above the
     5 MiB single-page limit, and support for more database property types
-    such as relation rollups in List Sync.
+    such as cross-source relation rollups in List Sync.
   - **Jira Cloud and Data Center** still need additional Markdown formatting
     in write-back and more writable fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,

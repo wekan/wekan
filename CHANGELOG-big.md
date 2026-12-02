@@ -115,6 +115,14 @@ This release updates the following dependencies:
 This release adds the following new features:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/9380a71180556f8f4bf0f67c7e21bf2dd2046cb1">Sync Notion relation rollups within a data source</a>. Thanks to xet7.</summary>
+
+Notion List Sync uses Dependencies or Related pages rollups to link cards
+whose Notion pages belong to the same data source.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/b11bb436e27e10a9fe9e5412ee763096de08c199">Read Notion members from people rollups</a>. Thanks to xet7.</summary>
 
 Notion List Sync can use a people rollup to match verified email addresses

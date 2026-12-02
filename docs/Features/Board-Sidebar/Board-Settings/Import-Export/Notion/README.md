@@ -85,6 +85,11 @@ With **Members** selected, a single rollup named **Assignee**,
 matching People field. The same verified-email matching applies.
 Incomplete rollups preserve existing assignments.
 
+With **Dependencies** selected, a rollup named **Dependencies** or
+**Related pages** can supply links to pages in the same data source.
+If the rollup is empty or incomplete, or a target cannot be verified in
+that source, List Sync keeps existing links.
+
 For recurring import into a list, select **Notion (API)** in List Sync and
 choose the data source. Sync matches cards by their Notion page IDs.
 Select **Start date** and **Due date** to mirror the date fields. For a date
