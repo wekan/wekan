@@ -110,6 +110,13 @@ This release adds the following new features:
 **API imports**
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fb53ff2b00421259dd452284d053e72aec0224a0">Recover missing blocks in Notion Markdown</a>. Thanks to xet7.</summary>
+
+Notion API import and List Sync fetch listed missing blocks and insert the recovered Markdown in place. Inaccessible blocks still leave the body incomplete.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/ccafdd22225dd8a033b42ecf51d2fb648f7f60e4">Import Notion page bodies into card descriptions</a>. Thanks to xet7.</summary>
 
 With Description selected, Notion API imports append available page Markdown to the card description. The import report shows incomplete bodies, permission failures and bodies skipped because of request or size limits.
