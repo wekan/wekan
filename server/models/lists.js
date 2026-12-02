@@ -986,6 +986,9 @@ WebApp.handlers.put('/api/boards/:boardId/lists/:listId', async function(req, re
     if (swimlaneId !== undefined) set.swimlaneId = swimlaneId;
     if (Object.keys(set).length > 0) {
       if (!await writeRevision(res, Lists, scope, list, { $set: set }, { removeEmptyStrings: false })) return;
+      const after = await Lists.findOneAsync(scope, { transform: null });
+      const { recordUpdate } = require('/server/models/changeHistoryHooks');
+      if (after) await recordUpdate('list', req.userId, after, Object.keys(set), list);
       updated = true;
       if (swimlaneId && swimlaneId !== list.swimlaneId) {
         await Cards.updateAsync(

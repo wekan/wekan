@@ -459,6 +459,20 @@ revision before card edits and reports a conflict without retrying.
 [Card revision implementation](https://github.com/wekan/wekan/commit/6969bc2d8f1f3fe1515134d3e63d185ef7ded509)
 and [board, list and swimlane revision implementation](https://github.com/wekan/wekan/commit/d140a378136d0ac01e1ed88b197e9ca91b798466).
 
+## Delete a board label
+
+A board administrator can send
+`DELETE /api/boards/:boardId/labels/:labelId` with the board's current
+`If-Match` revision. The action removes the label and its card assignments.
+Board History records the authenticated user and allows Undo or Restore to
+bring the label back to cards that still belong to that board. Redo removes it
+again. Cards moved to other boards keep their current labels.
+
+```bash
+python3 api.py request DELETE '/api/boards/BOARDID/labels/LABELID' \
+  --revision-from '/api/boards/BOARDID'
+```
+
 ## Share a list across swimlanes
 
 On `POST /api/boards/:boardId/lists`, omit `swimlaneId` to use the board's

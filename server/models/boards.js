@@ -1,3 +1,5 @@
+import ChangeHistory from '/models/changeHistory';
+import { boardLabelSnapshot } from '/server/lib/boardLabelHistory';
 import { sendRevision, checkRevision, writeRevision, revisionSelector, sendRevisionConflict } from '/server/lib/restRevision';
 import { Meteor } from 'meteor/meteor';
 import { WebApp } from 'meteor/webapp';
@@ -1398,13 +1400,18 @@ WebApp.handlers.delete('/api/boards/:boardId/labels/:labelId', async function(re
     const board = await Boards.findOneAsync(scope, { transform: null });
     Authentication.checkBoardExists(board);
     if (!checkRevision(req, res, board)) return;
-    if (!board.labels?.some(label => label._id === labelId)) {
+    const previousContent = await boardLabelSnapshot(board, labelId);
+    if (!previousContent) {
       sendJsonResult(res, { code: 404, data: { error: 'Label not found on this board' } });
       return;
     }
     // Use the ordinary update hook also used by Board.removeLabel.
     const matched = await Boards.updateAsync(revisionSelector(Boards, scope, board), { $pull: { labels: { _id: labelId } } });
     if (!matched) return sendRevisionConflict(res);
+    await ChangeHistory.record({
+      boardId, entityType: 'board', entityId: labelId, group: 'labels',
+      changeType: 'removed', previousContent, newContent: null, userId: req.userId,
+    });
     sendJsonResult(res, { code: 200, data: { _id: labelId } });
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));

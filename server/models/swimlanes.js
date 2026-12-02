@@ -240,6 +240,9 @@ WebApp.handlers.put('/api/boards/:boardId/swimlanes/:swimlaneId', async function
     }
     if (!checkRevision(req, res, swimlane)) return;
     if (!await writeRevision(res, Swimlanes, scope, swimlane, { $set: { title: req.body.title } })) return;
+    const after = await Swimlanes.findOneAsync(scope, { transform: null });
+    const { recordUpdate } = require('/server/models/changeHistoryHooks');
+    if (after) await recordUpdate('swimlane', req.userId, after, ['title'], swimlane);
     sendJsonResult(res, {
       code: 200,
       data: {

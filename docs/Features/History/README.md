@@ -849,3 +849,16 @@ cross-document changes remain unfinished.
  - [Make History work when it is opened](https://github.com/wekan/wekan/commit/92b5ce8614de59cb5379d5853370f992adf75ffd)
  - [Record every group, and one History table for every scope](https://github.com/wekan/wekan/commit/1fe46c60442233b59d01da1b4b2a32fe50d66d64)
  - [Build the universal change history, and put undo on top of it](https://github.com/wekan/wekan/commit/898643eea9612616f3cd9c30f6180fa62fa0aad9)
+
+
+### Authors and request sources
+
+History shows the recorded author on each row. New changes made through a
+tracked REST route show **REST API**. Changes made through a connected DDP
+client, including the web app, show **Web / DDP**. Older rows and changes
+without a recorded request source leave the source blank.
+
+Deleting a board label through REST records the deleted label and the cards
+that had it. Board administrators can undo, redo, or restore that deletion
+from the board's history. A restored label is reapplied to the saved cards
+that still belong to the same board.

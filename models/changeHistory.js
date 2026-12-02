@@ -1,4 +1,5 @@
 import { Meteor } from 'meteor/meteor';
+import { DDP } from 'meteor/ddp';
 import { Mongo } from 'meteor/mongo';
 const { SimpleSchema } = require('/imports/simpleSchema');
 
@@ -87,6 +88,11 @@ ChangeHistory.attachSchema(
       blackbox: true,
       defaultValue: null,
     },
+    source: {
+      type: String,
+      optional: true,
+      allowedValues: ['rest', 'web'],
+    },
     userId: {
       /** who made the change — the axis the Member-settings view filters on */
       type: String,
@@ -150,6 +156,12 @@ ChangeHistory.record = async function record(options) {
   if (!CHANGE_TYPES.includes(changeType)) return null;
 
   try {
+    let source;
+    if (Meteor.isServer) {
+      const request = require('/server/lib/requestReportContext').currentReportRequest();
+      if (request?.userId && /^\/api(?:\/|\?|$)/.test(request.url)) source = 'rest';
+      else if (DDP._CurrentMethodInvocation?.get()?.connection) source = 'web';
+    }
     const createdAt = new Date();
     const row = {
       boardId,
@@ -163,6 +175,7 @@ ChangeHistory.record = async function record(options) {
       previousContent,
       newContent,
       userId,
+      ...(source ? { source } : {}),
       undone: false,
       undoneAt: null,
       isCheckpoint,

@@ -84,6 +84,10 @@ template(name="historyTable")
                       class="{{#if row.isSelected}}is-checked{{/if}}")
                   td.history-change
                     span.history-change-type {{_ row.changeTypeKey}}
+                    if row.authorName
+                      span.quiet.history-author {{row.authorName}}
+                    if row.sourceLabel
+                      span.quiet.history-source {{row.sourceLabel}}
                     if row.groupKey
                       span.quiet.history-group {{_ row.groupKey}}
                   td.history-content

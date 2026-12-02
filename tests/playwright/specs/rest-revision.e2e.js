@@ -143,3 +143,44 @@ test('#6974: share REST-created lists or bind them to an active swimlane', async
     expect(db.findOne('cards', { listId: board.listIds[0] }).swimlaneId).toBe(destination);
   }
 });
+
+test('#6973: board History undoes and redoes a REST label deletion', async ({ boardPage: page, request, user, board }) => {
+  const boardUrl = '/api/boards/' + board.boardId;
+  const label = { _id: db.uid('label'), name: 'Undo this label', color: 'green' };
+  const existing = { _id: db.uid('label'), name: 'Keep this label', color: 'red' };
+  const card = db.findOne('cards', { boardId: board.boardId });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { labels: [label, existing] } });
+  db.updateOne('cards', { _id: card._id }, { $set: { labelIds: [label._id, existing._id] } });
+  const auth = { Authorization: 'Bearer ' + user.token };
+  const current = await request.get(boardUrl, { headers: auth });
+  const removed = await request.delete(boardUrl + '/labels/' + label._id, {
+    headers: { ...auth, 'If-Match': current.headers().etag },
+  });
+  expect(removed.status()).toBe(200);
+  expect(db.findOne('cards', { _id: card._id }).labelIds).toEqual([existing._id]);
+  const history = db.findOne('changeHistory', { boardId: board.boardId, entityId: label._id, group: 'labels' });
+  expect(history).toMatchObject({ entityType: 'board', changeType: 'removed', userId: user.id, source: 'rest' });
+  expect(history.previousContent).toEqual({ label, index: 0, cardIds: [card._id] });
+  await page.evaluate(boardId => {
+    const opener = document.querySelector('.board-header') || document.body;
+    Popup.open('history', { titleKey: 'history', dataContext: { scope: 'board', scopeId: boardId } })({
+      currentTarget: opener, target: opener, preventDefault() {}, stopPropagation() {},
+    });
+  }, board.boardId);
+  const historyRow = page.locator('.history-rows tr').filter({ hasText: label.name });
+  await expect(historyRow.locator('.history-author')).toHaveText(user.username);
+  await expect(historyRow.locator('.history-source')).toHaveText('REST API');
+  const undo = await page.evaluate(id => Meteor.callAsync('changeHistory.undoLast', id), board.boardId);
+  expect(undo).toMatchObject({ undone: true, entityId: label._id });
+  expect(db.findOne('boards', { _id: board.boardId }).labels).toEqual([label, existing]);
+  expect(db.findOne('cards', { _id: card._id }).labelIds).toEqual(expect.arrayContaining([label._id, existing._id]));
+  const reversal = db.findOne('changeHistory', { restoredFromId: history._id });
+  expect(reversal).toMatchObject({ userId: user.id, source: 'web' });
+  const redo = await page.evaluate(id => Meteor.callAsync('changeHistory.redoLast', id), board.boardId);
+  expect(redo).toMatchObject({ redone: true, entityId: label._id });
+  expect(db.findOne('boards', { _id: board.boardId }).labels).toEqual([existing]);
+  expect(db.findOne('cards', { _id: card._id }).labelIds).toEqual([existing._id]);
+  const restore = await page.evaluate(id => Meteor.callAsync('changeHistory.restore', id), history._id);
+  expect(restore).toMatchObject({ restored: 1 });
+  expect(db.findOne('cards', { _id: card._id }).labelIds).toContain(label._id);
+});

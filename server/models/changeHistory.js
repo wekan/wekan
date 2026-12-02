@@ -1,3 +1,5 @@
+import { Authentication } from '/server/authentication';
+import { boardLabelSnapshot, applyBoardLabelHistory } from '/server/lib/boardLabelHistory';
 import { scrumHistorySnapshot, applyScrumHistory, pendingScrumHistoryRow } from '/server/lib/scrumHistory';
 import { filterReadableHistoryRows, requireHistoryRowAccess } from '/server/lib/historyReadScope';
 import { ruleSnapshot, applyRuleHistory } from '/server/lib/ruleHistory';
@@ -386,6 +388,10 @@ const COLLECTIONS = {
  * false one.
  */
 async function currentContentOf(row) {
+  if (row.entityType === 'board' && row.group === 'labels') {
+    const board = await Boards.findOneAsync(row.boardId, { transform: null });
+    return board ? boardLabelSnapshot(board, row.entityId) : null;
+  }
   if (row.entityType === 'scrum') return scrumHistorySnapshot(row);
   if (row.entityType === 'rule') return ruleSnapshot(row.entityId);
   const collection = COLLECTIONS[row.entityType];
@@ -464,6 +470,10 @@ async function assertRowListsWritable(row, direction, userId) {
 async function applyRow(row, direction) {
   await requireHistoryRowAccess(row, Meteor.userId());
   await assertRowListsWritable(row, direction, Meteor.userId());
+  if (row.entityType === 'board' && row.group === 'labels') {
+    await Authentication.checkBoardAdmin(Meteor.userId(), row.boardId);
+    return withoutRecording(() => applyBoardLabelHistory(row, contentForDirection(row, direction)));
+  }
   if (row.entityType === 'scrum') {
     return applyScrumHistory(row, contentForDirection(row, direction), direction);
   }

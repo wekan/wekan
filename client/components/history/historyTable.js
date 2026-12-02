@@ -107,6 +107,7 @@ Template.historyTable.onCreated(function () {
 function summarise(row) {
   const content = row.newContent || row.previousContent;
   if (!content) return '';
+  if (row.entityType === 'board' && row.group === 'labels') return content.label?.name || row.entityId;
   if (row.entityType === 'scrum') {
     return (content.records || []).map(entry => {
       const doc = entry.document;
@@ -182,6 +183,8 @@ Template.historyTable.helpers({
       changeTypeKey: changeTypeKey(row.changeType),
       groupKey: GROUP_KEYS[row.group] || null,
       contentSummary: summarise(row),
+      authorName: ReactiveCache.getUser(row.userId, { fields: { username: 1 } })?.username || row.userId,
+      sourceLabel: row.source === 'rest' ? 'REST API' : row.source === 'web' ? 'Web / DDP' : '',
       prettyWhen: formatDateForDisplay(row.createdAt, true, formatDateTime),
       isSelected: selected.includes(row._id),
       attachment: attachmentForRow(row),

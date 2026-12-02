@@ -88,7 +88,9 @@ function canonical(value) {
 }
 
 function protectedHistory(row) {
-  return Object.fromEntries(PROTECTED.map(key => [key, row && row[key]]));
+  const fields = Object.fromEntries(PROTECTED.map(key => [key, row && row[key]]));
+  if (row?.source !== undefined) fields.source = row.source;
+  return fields;
 }
 
 // What the database keeps of a row's content. Meteor connects with
