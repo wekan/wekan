@@ -840,7 +840,16 @@ Meteor.methods({
 
     if (!Meteor.isServer) return null;
     const { ScopedImporter } = require('./server/scopedImporter');
-    const safeDoc = sanitizeImported(doc, 'scoped', this);
+    let parsedOutline = null;
+    try {
+      if (typeof doc.text === 'string') {
+        if (doc.scopedTextFormat === 'opml') parsedOutline = { format: 'opml', document: require('/server/lib/opmlImport').parseOpml(doc.text) };
+        if (doc.scopedTextFormat === 'leo') parsedOutline = { format: 'leo', document: require('/server/lib/leoImport').parseLeo(doc.text) };
+      }
+    } catch (error) {
+      throw new Meteor.Error('invalid-import-format', error.message);
+    }
+    const safeDoc = sanitizeImported(parsedOutline?.document ?? doc, 'scoped', this);
     const { scopedExternalDocument } = require('./lib/scopedExternalImport');
     const mappedUserId = peopleOptions === true && board.isActiveMember(userId) ? userId : undefined;
     const peopleMapping = peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId));
@@ -848,6 +857,7 @@ Meteor.methods({
     try {
       const selected = field => !fields?.length || fields.includes(field);
       scopedDoc = scopedExternalDocument(safeDoc, {
+        parsedOutlineFormat: parsedOutline?.format,
         includeScrum: selected('scrum'),
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),

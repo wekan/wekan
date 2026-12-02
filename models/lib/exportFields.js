@@ -102,6 +102,8 @@ const SCOPED_FILE_FORMATS = {
   md: { label: 'Markdown', mimeType: 'text/markdown', providers: ['Markdown Kanban'], scopedTextFormat: 'markdown' },
   org: { label: 'Org mode', mimeType: 'text/x-org', providers: ['Org mode'], scopedTextFormat: 'orgmode' },
   txt: { label: 'todo.txt', mimeType: 'text/plain', providers: ['todo.txt'], scopedTextFormat: 'todotxt' },
+  opml: { label: 'OPML', mimeType: 'text/x-opml', providers: ['OPML'], scopedTextFormat: 'opml' },
+  leo: { label: 'Leo', mimeType: 'application/xml', providers: ['Leo'], scopedTextFormat: 'leo' },
 };
 // File extensions for the external board downloads and bulk archive entries.
 const EXPORT_FILE_EXTENSIONS = {

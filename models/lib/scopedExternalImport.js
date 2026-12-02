@@ -91,20 +91,20 @@ const scopedParsers = { deck: deckTasks, kanboard: kanboardTasks, openproject: o
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedOutlineFormat } = {}) {
   if (document._format || Array.isArray(document.cards)) return document;
   const textFormat = document.scopedTextFormat;
   const parseText = typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
     ? scopedTextParsers[textFormat] : null;
-  const source = parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
+  const source = parsedOutlineFormat ? { key: parsedOutlineFormat } : parseText ? { key: textFormat } : SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document));
   if (!source) throw new Error('Unknown scoped import document');
   const jira = source.key === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)
     ? validateJiraEstimateMapping(document) : null;
   const estimate = estimateMapping ? { sourceId: 'jira-estimate', unit: estimateMapping.estimateUnit, mapping: estimateMapping } : null;
   const planning = jira && includeScrum && Array.isArray(document.issues) ? jiraScrumPlanning(document, { estimate }) : null;
-  const parsed = jira ? null : parseText ? parseText(document.text) : scopedParsers[source.key](document);
-  if (parseText && !parsed.tasks.length) throw new Error('Text import contains no cards');
+  const parsed = jira ? null : parsedOutlineFormat ? document : parseText ? parseText(document.text) : scopedParsers[source.key](document);
+  if ((parseText || parsedOutlineFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
   const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
