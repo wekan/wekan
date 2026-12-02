@@ -52,7 +52,8 @@ contents and reports any missing content through its import report.
 When importing into an existing board, choose **Notion (API)** in the
 destination's import menu. WeKan fetches up to eight batches at a time.
 If fetching pauses, enter the same token and select the same fields and
-destination to continue. Card creation starts when the fetch completes.
+destination to continue. You can reopen that destination after reloading the
+same tab. Card creation starts when the fetch completes.
 
 When an ordinary date field is unavailable for a date role, WeKan can
 read a date-returning formula named **Start**, **Start date**, **Due**,

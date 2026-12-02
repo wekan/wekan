@@ -512,7 +512,7 @@ for (const [service, title] of [
   ['onenote', 'Subpage'], ['teams', 'Teams chat'], ['notionapi', 'Second Notion page'],
 ]) test(`scoped API import places ${service} cards beside the selected card`, async ({ boardPage: page, board }) => {
   const target = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
-  await page.evaluate(({ card, fetched }) => {
+  const openImport = resumed => page.evaluate(({ card, fetched, resumed }) => {
     const originalCall = Meteor.call;
     const originalCallAsync = Meteor.callAsync;
     window.scopedApiRequests = [];
@@ -527,8 +527,8 @@ for (const [service, title] of [
           const first = '00aa1234-1234-1234-1234-123456789ab2';
           const second = '00aa1234-1234-1234-1234-123456789ab3';
           const cursor = args[4];
-          const complete = window.scopedApiRequests.length === 3;
-          if (cursor !== '' && cursor !== first) throw new Error('Unexpected Notion cursor');
+          const complete = resumed;
+          if (resumed ? cursor !== first : cursor !== '' && cursor !== first) throw new Error('Unexpected Notion cursor');
           const lastEdited = '2026-12-01T10:00:00Z';
           return Promise.resolve({
             source: { name: 'Notion project' },
@@ -550,7 +550,7 @@ for (const [service, title] of [
     Popup.open('importCard', { dataContext: card })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
     });
-  }, { card: target, fetched: {
+  }, { card: target, resumed, fetched: {
     redmineapi: FETCHED.redmineapi,
     onenote: { onenote: true, notebooks: [{ id: 'nb', displayName: 'Notebook', sections: [
       { id: 's1', displayName: 'Section', pages: [
@@ -579,6 +579,7 @@ for (const [service, title] of [
     clickupapi: { ...FETCHED.clickupapi, tasks: FETCHED.clickupapi.tasks.map(task => ({ ...task, attachments: [] })) },
   } });
 
+  await openImport(false);
   const provider = page.locator('.js-scoped-import-api-service');
   await provider.selectOption('asana');
   await page.locator('#api-import-token').fill('first-token');
@@ -599,7 +600,15 @@ for (const [service, title] of [
   if (service === 'notionapi') {
     await expect(page.locator('.js-api-import-message')).toContainText('Try again');
     expect(db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' })).toBeFalsy();
+    const firstRequests = await page.evaluate(() => window.scopedApiRequests.map(args => args[4]));
+    expect(firstRequests).toEqual(['', '00aa1234-1234-1234-1234-123456789ab2']);
+    await page.reload();
+    await page.waitForFunction(() => window.Meteor?.userId() && typeof window.Popup?.open === 'function');
+    await openImport(true);
+    await provider.selectOption(service);
     await secret.fill(credentials.token);
+    await page.locator('.js-api-import-list').click();
+    await page.locator('.js-api-import-item').selectOption('my-project');
     await page.locator('.js-api-import-fetch').click();
   }
   await expect.poll(() => db.findOne('cards', { boardId: board.boardId, title }))
@@ -607,6 +616,7 @@ for (const [service, title] of [
   const imported = db.findOne('cards', { boardId: board.boardId, title });
   if (service === 'notionapi') {
     expect(imported.description).toBe('Second body');
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('wekan.notionImportProgress'))).toBeNull();
     const first = db.findOne('cards', { boardId: board.boardId, title: 'First Notion page' });
     expect(first).toMatchObject({ description: 'First body', listId: target.listId, swimlaneId: target.swimlaneId });
   }
@@ -626,7 +636,7 @@ for (const [service, title] of [
   }
   const request = [service, credentials, 'my-project', expect.any(Array)];
   expect(await page.evaluate(() => window.scopedApiRequests)).toEqual(service === 'notionapi'
-    ? [[...request, ''], ...Array.from({ length: 2 }, () => [...request, '00aa1234-1234-1234-1234-123456789ab2'])]
+    ? [[...request, '00aa1234-1234-1234-1234-123456789ab2']]
     : [request]);
 });
 
