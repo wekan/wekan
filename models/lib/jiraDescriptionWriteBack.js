@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia, jiraCodeMacroLanguage } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfExpandMedia, jiraAdfPanelTypes, jiraAdfPanelBlocks, jiraCodeMacroLanguage } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -36,6 +36,13 @@ function assertEditableAdf(value, inlineCards, mediaByExpand) {
   if (value === null) return;
   if (value?.type !== 'doc' || value.version !== 1 || !Array.isArray(value.content)) unsupported();
   for (const block of value.content) {
+    if (block?.type === 'panel') {
+      if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) || Object.keys(block.attrs).length !== 1 ||
+          block.marks?.length || !Array.isArray(block.content) || !block.content.length ||
+          block.content.some(child => !jiraAdfPanelBlocks.includes(child?.type))) unsupported();
+      for (const child of block.content) assertEditableBlock(child, inlineCards);
+      continue;
+    }
     if (block?.type !== 'expand') {
       assertEditableBlock(block, inlineCards);
       continue;
@@ -378,7 +385,18 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, mediaByExpand = []
         /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
       const panel = wiki && !endType && token.type === 'html_block' &&
         /^<!-- jira-panel:(\S*) -->$/.exec(token.content.trim());
-      if (panel) {
+      const cloudPanel = !wiki && !endType && !inExpand && token.type === 'html_block' &&
+        /^<div data-jira-panel="([a-z]+)">$/.exec(token.content.trim());
+      if (cloudPanel) {
+        const panelType = cloudPanel[1];
+        if (!jiraAdfPanelTypes.includes(panelType)) unsupported();
+        const body = readBlocks('jira_cloud_panel_close');
+        if (!body.length || body.some(child => !jiraAdfPanelBlocks.includes(child.type))) unsupported();
+        content.push({ type: 'panel', attrs: { panelType }, content: body });
+      } else if (endType === 'jira_cloud_panel_close' && token.type === 'html_block' &&
+          token.content.trim() === '</div>') {
+        return content;
+      } else if (panel) {
         let options;
         try {
           options = decodeURIComponent(panel[1]);

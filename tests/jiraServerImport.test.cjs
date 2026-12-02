@@ -827,3 +827,23 @@ require('node:test').test('Jira Data Center preserves panel options and nested l
   assert.throws(() => jiraDataCenterDescription(updated.replace('<!-- /jira-panel -->', ''), previous, jiraWikiToMarkdown),
     /does not support this formatting/);
 });
+
+require('node:test').test('Jira Cloud panels retain their type and editable Markdown blocks', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const previous = { type: 'doc', version: 1, content: [{ type: 'panel', attrs: { panelType: 'warning' },
+    content: [{ type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Read this' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Before editing', marks: [{ type: 'strong' }] }] }],
+  }] };
+  const imported = jiraTextToMarkdown(previous, adfPlainText);
+  assert.match(imported, /<div data-jira-panel="warning">/);
+  const updated = imported.replace('Before editing', 'After editing');
+  const exported = jiraCloudDescription(updated, previous);
+  assert.equal(exported.content[0].attrs.panelType, 'warning');
+  assert.equal(exported.content[0].content[1].content[0].text, 'After editing');
+  assert.deepEqual(exported.content[0].content[1].content[0].marks, [{ type: 'strong' }]);
+  assertEquivalentDescription(updated, jiraTextToMarkdown(exported, adfPlainText));
+  assert.throws(() => jiraCloudDescription(updated.replace('warning', 'custom'), previous), /does not support/);
+  assert.throws(() => jiraCloudDescription(updated.replace('</div>', ''), previous), /does not support/);
+});

@@ -158,6 +158,12 @@ function response() {
       assert.equal(result.description, jiraCloud ? '<u>Safe</u>' : panel);
       assert.equal(result.title, 'Safe');
     }
+    const cloudPanel = '<div data-jira-panel="info">\n\nText\n\n</div>';
+    const [exportedPanel] = secureTransfer([{
+      description: cloudPanel.replace('<div ', '<div class="discard" '), title: cloudPanel,
+    }], { direction: 'export', source: 'export:jira-api', jiraCloud: true });
+    assert.equal(exportedPanel.description, cloudPanel);
+    assert.equal(exportedPanel.title, 'Text');
     const highlight = '<span style="background-color:#fedec8">Marked</span>';
     assert.deepEqual(secureTransfer([{ description: highlight, title: highlight }], {
       direction: 'export', source: 'export:jira-api', jiraCloud: true,

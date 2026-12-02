@@ -14,13 +14,15 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedTags: [],
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
-    allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary'] : ['cite'])],
-    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'] } : {}) },
+    allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary', 'div'] : ['cite'])],
+    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'], div: ['data-jira-panel'] } : {}) },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
       ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
     } },
-    exclusiveFilter: frame => frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] ? 'excludeTag' : false,
+    exclusiveFilter: frame => frame.tag === 'div' && !/^(?:info|note|warning|success|error)$/.test(frame.attribs['data-jira-panel'])
+      ? 'excludeTag'
+      : frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] ? 'excludeTag' : false,
   });
 
   // Additional check for CSS injection patterns

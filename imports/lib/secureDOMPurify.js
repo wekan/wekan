@@ -12,7 +12,7 @@ export function getSecureDOMPurifyConfig(options = {}) {
     // Allow common markdown elements including anchor tags
     ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'time', 'details', 'summary'],
     // Allow safe attributes including href for anchor tags
-    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'],
+    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-panel'],
     // Allow safe protocols for links
     // Plus the custom schemes an administrator listed (#3218, options.urlSchemes
     // from models/lib/urlSchemeAllowlist.js, which never includes javascript:

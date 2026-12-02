@@ -1532,6 +1532,12 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
 }
 
 /* Jira Cloud status labels show their text even without a color match. */
+.card-details div[data-jira-panel] {
+  border-inline-start: 3px solid currentColor;
+  margin-block: 0.75em;
+  padding-inline-start: 0.75em;
+}
+
 .card-details span[data-jira-status] {
   border: 1px solid var(--jira-status-color, currentColor);
   background-color: color-mix(in srgb, var(--jira-status-color, currentColor) 12%, transparent);

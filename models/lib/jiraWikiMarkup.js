@@ -432,6 +432,9 @@ export function jiraAdfExpandMedia(node) {
     node.content.every(child => child?.type === 'media' && typeof child.attrs?.id === 'string');
 }
 
+export const jiraAdfPanelTypes = Object.freeze(['info', 'note', 'warning', 'success', 'error']);
+export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
+
 const expandMediaMarker = Symbol();
 
 // Convert Markdown-capable nodes before the plain reader joins the document.
@@ -494,6 +497,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   const children = node.type === 'expand' ? node.content.map(child => jiraAdfExpandMedia(child)
     ? { [expandMediaMarker]: '\x60[Jira media ' + (++mediaIndex) + ']\x60' } : child) : node.content;
   const content = adfMarkdownContent(children, readText);
+  if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
+    const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
+    return { type: 'text', text: `\n<div data-jira-panel="${node.attrs.panelType}">\n\n${body}\n\n</div>\n\n` };
+  }
   if (node.type === 'expand') {
     const title = jiraAdfExpandTitle(node.attrs);
     const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };

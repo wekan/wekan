@@ -42,7 +42,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'text', text: ' the runbook', marks: [link] },
       ] },
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
-    ] }] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
+    ] }] }, { type: 'panel', attrs: { panelType: 'warning' }, content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
+    ] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'table', content: [
       { type: 'tableRow', content: [{ type: 'tableHeader', content: [
@@ -60,6 +62,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
   try {
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
+    expect(card.description).toContain('<div data-jira-panel="warning">');
     expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>');
     await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
     const cp = new CardPage(page);
@@ -81,6 +84,9 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const runbook = item.getByRole('link', { name: 'Open the runbook' });
     await expect(runbook).toHaveAttribute('title', 'Review "today" & deploy');
     await expect(runbook.locator('strong')).toHaveText('Open');
+    const panel = cp.root.locator('[data-jira-panel="warning"]');
+    await expect(panel.locator('strong')).toHaveText('Read before deploying');
+    await expect(panel).toHaveCSS('border-inline-start-width', '3px');
     const details = cp.root.locator('details').filter({ hasText: 'Deployment notes' });
     await expect(details.locator('strong')).toBeHidden();
     await details.locator('summary').click();
