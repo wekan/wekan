@@ -224,6 +224,20 @@ print(json.dumps({'authenticated': True}))
         self.assertFalse((self.output / 'component/migration/Dockerfile').exists())
         self.assertEqual(ucs.images(compose, {'wekan': 'ghcr.io/wekan/wekan:v12.28', 'wekandb': DATABASE_IMAGE}), compose)
 
+    def test_prepare_preserves_an_already_converted_migration_worker(self):
+        source = self.root / 'source'
+        hook_path = source / 'component/preinst'
+        hook = hook_path.read_text()
+        worker = ' /usr/local/bin/node /opt/ucs-migration/start.mjs'
+        check = 'docker run --rm --entrypoint /usr/local/bin/node "$image" /opt/ucs-migration/start.mjs --check'
+        hook = hook.replace('docker pull "$helper"\n', 'docker pull "$helper"\n' + check + '\n')
+        hook_path.write_text(hook.replace(':/data" "$helper"\n', ':/data" "$helper"' + worker + '\n'))
+        ucs.prepare(source, self.output, '13.39')
+        prepared = (self.output / 'component/preinst').read_text()
+        self.assertEqual(prepared.count(check), 1)
+        self.assertEqual(prepared.count('"$helper"' + worker), 1)
+        self.assertNotIn(worker + worker, prepared)
+
     def test_database_tag_override_updates_compose_and_hook(self):
         selected = 'ghcr.io/wekan/ferretdb:v1.93.0'
         result = ucs.prepare(self.root / 'source', self.output, '12.28', selected)

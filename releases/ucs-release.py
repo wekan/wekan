@@ -142,6 +142,8 @@ def prepare(repo, output, release, database_image=''):
     if hook.count(pull_block) != 1:
         raise ValueError('Expected one preinst image-pull block before downtime')
     fallback = Path(__file__).with_name('ucs-pull-image.sh').read_text(encoding='utf-8')
+    helper_check = 'docker run --rm --entrypoint /usr/local/bin/node "$image" /opt/ucs-migration/start.mjs --check'
+    hook = hook.replace(pull_block + '\n' + helper_check, pull_block)
     hook = hook.replace(pull_block, fallback + '\n' + """
 ucs_compose="${BASH_SOURCE[0]%.preinst}.compose"
 if [ ! -f "$ucs_compose" ]; then ucs_compose="$(dirname -- "${BASH_SOURCE[0]}")/compose"; fi
@@ -154,7 +156,9 @@ docker run --rm --entrypoint /usr/local/bin/node "$image" /opt/ucs-migration/sta
     worker_tail = '-v /var/run/docker.sock:/var/run/docker.sock -v "$target:/data" "$helper"'
     if hook.count(worker_tail) != 1:
         raise ValueError('Expected one UCS migration worker command')
-    hook = hook.replace(worker_tail, worker_tail + ' /usr/local/bin/node /opt/ucs-migration/start.mjs')
+    worker_command = worker_tail + ' /usr/local/bin/node /opt/ucs-migration/start.mjs'
+    if worker_command not in hook:
+        hook = hook.replace(worker_tail, worker_command)
     hook = distroless_ownership(hook)
     (destination / 'preinst').write_text(hook, encoding='utf-8')
     return {'app_image': app_image, 'helper_image': helper_image, 'database_image': database_image}
