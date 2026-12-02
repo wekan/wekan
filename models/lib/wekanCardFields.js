@@ -51,6 +51,7 @@ export const NOT_COPIED = {
   syncMsTodoPreviousStatus: 'external sync bookkeeping',
   syncArchivedFromSourceAt: 'external sync bookkeeping',
   jiraIssueHistory: 'read-only Jira source history created through Jira import',
+  notionSyncedMemberIds: 'Notion Sync member ownership is rebuilt from the destination board and its Sync source',
   jiraSyncedVoterIds: 'read-only board member IDs mapped from a Jira voter snapshot',
   openProjectTimeEntries: 'read-only data fetched with the configured OpenProject credentials',
   openProjectTimeEntriesOmitted: 'count for time entries fetched with the configured OpenProject credentials',

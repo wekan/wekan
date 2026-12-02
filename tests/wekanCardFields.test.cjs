@@ -130,6 +130,20 @@ async function main() {
   });
 
   const records = await import('../models/lib/wekanRecordFields.js');
+  test('native imports omit Notion and Planka synchronization bookkeeping', () => {
+    assert.deepEqual(cardFields.wekanCardFields({ notionSyncedMemberIds: ['source-member'] }), {});
+    const now = new Date('2026-12-02T00:00:00Z');
+    assert.deepEqual(records.wekanRecordFields('checklists', {
+      resetInterval: 'weekly', plankaRemoteId: 'remote-checklist', plankaSyncSort: 1,
+    }, { now }), { resetInterval: 'weekly', lastResetAt: now });
+    assert.deepEqual(records.wekanRecordFields('checklistItems', {
+      plankaRemoteId: 'remote-item', plankaSyncFinished: true,
+    }), {});
+    assert.deepEqual(records.wekanRecordFields('cardComments', {
+      plankaSentCommentId: 'remote-comment', plankaCommentSentBaseline: { text: 'Old' },
+    }), {});
+  });
+
   test('every field of a list, swimlane, checklist, item, custom field and comment is imported, or named', () => {
     const files = { lists: 'models/lists.js', swimlanes: 'models/swimlanes.js', checklists: 'models/checklists.js',
       checklistItems: 'models/checklistItems.js', customFields: 'models/customFields.js', cardComments: 'models/cardComments.js' };

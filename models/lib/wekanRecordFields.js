@@ -38,14 +38,15 @@ export const RECORDS = {
   swimlanes: { copied: ['height'], notCopied: { scrum: SCRUM, scrumRevision: SCRUM } },
   checklists: {
     copied: ['hideAllChecklistItems', 'hideCheckedChecklistItems', 'showChecklistAtMinicard', 'resetInterval'],
-    notCopied: {},
+    notCopied: { plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC },
   },
-  checklistItems: { copied: [], notCopied: {} },
+  checklistItems: { copied: [], notCopied: { plankaRemoteId: SYNC, plankaCreateStartedAt: SYNC, plankaSyncSourceKey: SYNC, plankaSyncSort: SYNC, plankaSyncTitle: SYNC, plankaSyncFinished: SYNC } },
   customFields: { copied: ['adminOnly', 'readOnly', 'cardKinds', 'showSumAtTopOfList'], notCopied: {} },
   cardComments: {
     copied: [],
     notCopied: {
       syncCommentId: SYNC,
+      plankaCommentSendStartedAt: SYNC, plankaSentCommentId: SYNC, plankaCommentSentBaseline: SYNC,
       todoistSendStartedAt: SYNC,
       jiraCommentSendStartedAt: SYNC, jiraCommentDeliveryId: SYNC,
       jiraSentCommentId: SYNC, jiraCommentSentBaseline: SYNC,
