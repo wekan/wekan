@@ -211,7 +211,7 @@ async function main() {
     // models/lib/importSources.js, not a branch of its own.
     assert.match(read('models/lib/importSources.js'), /\{ key: 'planner', name: '[^']+', \.\.\.EXCEL/, 'read by the one import path');
     assert.match(read('client/components/boards/exportScope.js'),
-      /\{ key: 'planner', icon: 'fa-th-list', label: 'Microsoft Planner', path: 'export\/planner', ext: 'xlsx', scopes: BOARD_ONLY \}/);
+      /\{ key: 'planner', icon: 'fa-th-list', label: 'Microsoft Planner', path: 'export\/planner', ext: 'xlsx' \}/);
     const en = JSON.parse(read('imports/i18n/data/en.i18n.json'));
     assert.match(en['import-board-instruction-planner'], /Export plan to Excel/);
   });

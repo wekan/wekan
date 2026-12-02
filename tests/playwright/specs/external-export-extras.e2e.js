@@ -127,3 +127,34 @@ test('scoped task file exports include only the selected card', async ({ request
     expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
   }
 });
+
+test('scoped spreadsheets contain only the selected board cards', async ({ request, boardPage: page, user, board }) => {
+  const ExcelJS = require('../../../node_modules/@wekanteam/exceljs');
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const workbookFormats = ['planner', 'monday', 'businessmap', 'teamwork'];
+  const formats = [...workbookFormats, 'mslists', 'azuredevops'];
+  for (const format of formats) {
+    const response = await request.get(`/api/boards/${board.boardId}/export/${format}`, {
+      params: { authToken: user.token, cardId: card._id },
+    });
+    expect(response.status(), format).toBe(200);
+    let body;
+    if (workbookFormats.includes(format)) {
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await response.body());
+      body = JSON.stringify(workbook.worksheets.map(sheet => sheet.getSheetValues()));
+    } else {
+      body = await response.text();
+    }
+    expect(body, format).toContain('Alpha Card');
+    expect(body, format).not.toContain('Beta Card');
+    expect(body, format).not.toContain('Gamma Card');
+  }
+  await page.locator(`#js-list-${card.listId} .js-open-list-menu`).click();
+  await page.locator('.js-pop-over .js-export-list').click();
+  for (const format of formats) {
+    const link = page.locator(`.js-pop-over a[href*="/export/${format}?"]`);
+    await expect(link).toBeVisible();
+    expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('listId')).toBe(card.listId);
+  }
+});

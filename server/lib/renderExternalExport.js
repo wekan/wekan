@@ -390,7 +390,7 @@ const STREAMED_WORKBOOKS = {
   },
 };
 
-async function streamWorkbookExport(res, boardId, format, fields) {
+async function streamWorkbookExport(res, boardId, format, fields, cardSelector) {
   const { externalExportPages, formatters } = require('/models/lib/externalExporters');
   const spec = STREAMED_WORKBOOKS[format];
   const { secureTransfer } = require('/server/lib/secureTransfer');
@@ -399,7 +399,7 @@ async function streamWorkbookExport(res, boardId, format, fields) {
   // Each page's rows pass the export boundary, as the whole workbook's do
   // (buildExternalExport).
   async function* pages() {
-    for await (const collected of externalExportPages(boardId, format, fields, 500, { paged: true, ...(spec.order() ? { order: spec.order() } : {}) })) {
+    for await (const collected of externalExportPages(boardId, format, fields, 500, { paged: true, cardSelector, ...(spec.order() ? { order: spec.order() } : {}) })) {
       yield secureTransfer(formatters[format](collected), context);
     }
   }
@@ -498,7 +498,7 @@ async function streamTrelloZip(res, boardId, fields) {
 async function streamExternalExport(res, boardId, format, fields, cardSelector) {
   if (format === 'trellozip') return streamTrelloZip(res, boardId, fields);
   if (format === 'vikunja') return streamVikunjaZip(res, boardId, fields);
-  if (STREAMED_WORKBOOKS[format]) return streamWorkbookExport(res, boardId, format, fields);
+  if (STREAMED_WORKBOOKS[format]) return streamWorkbookExport(res, boardId, format, fields, cardSelector);
   if (JSON_PAGED[format]) return streamJsonExport(res, boardId, format, fields, cardSelector);
   if (!STREAMED[format] && !PAGED[format]) return false;
   const { externalExportPages, formatters } = require('/models/lib/externalExporters');
