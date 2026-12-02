@@ -569,3 +569,23 @@ test('Notion one-time import can advance the body cursor and retain unchanged ea
   next.pages[0].lastEdited = '2026-12-01T11:00:00Z';
   assert.equal(mergeNotionImportBatch(first, next).pages[0].body, undefined);
 });
+
+test('Notion Sync reads only selected nonnegative spent hours from numbers and formulas', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/notionapi.js');
+  const { parseNotionApi, addNotionSyncFields } = await import('../models/lib/notionApiFormat.js');
+  const name = 'Time spent (hours)';
+  const load = async (type, property, fields = ['spentTime']) => {
+    const schema = { ...source, properties: { ...source.properties, [name]: { type } } };
+    const raw = await fetchForSync(credentials, id, async (uri, { method }) => {
+      if (method === 'GET') return schema;
+      assert.equal(new URL(uri).searchParams.getAll('filter_properties').includes(name), fields.includes('spentTime'));
+      return { results: [{ ...card, properties: { ...card.properties, [name]: property } }], has_more: false };
+    }, fields);
+    return addNotionSyncFields(raw, parseNotionApi(raw).tasks, fields)[0].spentTime;
+  };
+  assert.equal(await load('number', { number: 1.25 }), 1.25);
+  assert.equal(await load('formula', { formula: { type: 'number', number: 0 } }), 0);
+  assert.equal(await load('formula', { formula: { type: 'string', string: '2' } }), undefined);
+  for (const number of [null, -1, Infinity]) assert.equal(await load('number', { number }), undefined);
+  assert.equal(await load('number', { number: 2 }, ['title']), undefined);
+});

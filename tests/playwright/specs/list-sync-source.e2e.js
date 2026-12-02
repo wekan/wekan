@@ -3458,6 +3458,10 @@ test('List Sync provider capabilities control project lookup and write-back choi
   const url = page.locator('.js-list-sync-url');
 
   await provider.selectOption('notionapi');
+  const notionSpent = page.locator('.js-toggle-sync-field[data-field="spentTime"]');
+  await expect(notionSpent).toBeVisible();
+  await notionSpent.click();
+  await expect(notionSpent.locator('.materialCheckBox')).toHaveClass(/is-checked/);
   await expect(page.locator('[data-field="notionPeople"]')).toContainText('Members');
   const notionCompletion = page.locator('.js-toggle-sync-field[data-field="dueComplete"]');
   await expect(notionCompletion).toBeVisible();

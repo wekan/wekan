@@ -58,6 +58,7 @@ export function addNotionSyncFields(document, tasks, fields = []) {
     if (page?.bodyOmitted || page?.descriptionUnavailable) delete result.description;
     return {
       ...result,
+      ...(fields.includes('spentTime') && Number.isFinite(page?.spentTime) && page.spentTime >= 0 ? { spentTime: page.spentTime } : {}),
       ...(fields.includes('dueComplete') && typeof page?.complete === 'boolean' ? { dueComplete: page.complete } : {}),
       ...(fields.includes('startDate') && page?.start !== undefined ? { startDate: page.start ?? '' } : {}),
       ...(fields.includes('dueDate') && page?.due !== undefined ? { dueDate: page.due ?? '' } : {}),

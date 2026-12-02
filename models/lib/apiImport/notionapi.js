@@ -375,6 +375,12 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const completionAliases = ['done', 'complete', 'completed'];
   const completion = namedProperty(Object.keys(source.properties).filter(name => source.properties[name]?.type === 'checkbox'),
     completionAliases) || namedProperty(formulaNames, completionAliases);
+  let spentTimeField;
+  if (forSync && fields?.includes('spentTime')) {
+    const aliases = ['spent time (hours)', 'time spent (hours)'];
+    const numbers = Object.keys(source.properties).filter(name => source.properties[name]?.type === 'number');
+    spentTimeField = namedProperty(numbers, aliases) || namedProperty(formulaNames, aliases);
+  }
   const includeRelations = fields?.includes('dependencies') || (!forSync && !fields?.length);
   const relations = includeRelations ? Object.entries(source.properties).flatMap(([name, property]) => {
     const target = property?.relation?.data_source_id;
@@ -402,7 +408,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
   const labelProperties = Object.entries(source.properties)
     .filter(([name, property]) => name !== status && ['select', 'multi_select'].includes(property?.type));
   const query = new URLSearchParams();
-  for (const name of [title, status, description, dueDate, startDate, completion, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name)]) {
+  for (const name of [title, status, description, dueDate, startDate, completion, spentTimeField, peopleField, ...labelProperties.map(([name]) => name), ...relations.map(relation => relation.name)]) {
     if (name) query.append('filter_properties', name);
   }
   const rows = await pages(get, `data_sources/${id}/query?${query}`, { result_type: 'page' });
@@ -434,6 +440,10 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
     const complete = source.properties[completion]?.type === 'formula'
       ? completionProperty?.formula?.type === 'boolean' ? completionProperty.formula.boolean : undefined
       : completionProperty?.checkbox;
+    const time = props[spentTimeField];
+    const spentTime = source.properties[spentTimeField]?.type === 'formula'
+      ? time?.formula?.type === 'number' ? time.formula.number : undefined
+      : time?.number;
     const people = peopleField ? await pagePeople(get, row, peopleField, peopleReads) : undefined;
     normalized.push({
       id: row.id,
@@ -445,6 +455,7 @@ export async function fetch(credentials, id, request, fields, { forSync = false,
       status: props[status]?.[statusType]?.name,
       ...(!forSync || completeLabels ? { tags: [...new Set(labels)] } : {}),
       ...(typeof complete === 'boolean' ? { complete } : {}),
+      ...(Number.isFinite(spentTime) && spentTime >= 0 ? { spentTime } : {}),
       ...(links && (forSync || links.relations.length) ? { relations: links.relations } : {}),
       ...(links?.crossRelations.length ? { crossRelations: links.crossRelations } : {}),
       ...(forSync && links ? { checkedRelationSourceIds: [...checkedSources.keys()] } : {}),
