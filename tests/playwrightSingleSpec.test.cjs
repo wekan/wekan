@@ -66,6 +66,8 @@ test('build.sh: the menu entry, its case arm and the server it starts', () => {
     'WRITABLE_PATH="$writable"', 'mongo_answers "$port"', '/meteor"']) {
     assert.ok(server.includes(needle), needle);
   }
+  assert.ok(server.indexOf('export WEKAN_TEST_SMTP_PORT=') > server.indexOf('build_wekan'));
+  assert.ok(server.includes('MAIL_URL="smtp://127.0.0.1:$WEKAN_TEST_SMTP_PORT"'));
   const runner = fn('run_playwright_spec');
   assert.match(runner, /start_spec_test_server[\s\S]*stop_spec_test_server/, 'what it starts, it stops');
   assert.match(runner, /run_playwright_docker "\$b"[\s\S]*"\$\{args\[@\]\}"/, 'the spec reaches the container too');
