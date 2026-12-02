@@ -15,12 +15,12 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
     allowedTags: ['span', ...(allowJiraCloudNodes ? ['time', 'details', 'summary'] : [])],
-    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'] } : {}) },
+    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'] } : {}) },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
       ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
     } },
-    exclusiveFilter: frame => frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] ? 'excludeTag' : false,
+    exclusiveFilter: frame => frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] ? 'excludeTag' : false,
   });
 
   // Additional check for CSS injection patterns

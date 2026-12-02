@@ -262,13 +262,33 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
   }).join('\n');
 }
 
+function adfTableCellMarkdown(cell, readText) {
+  function blockMarkup(block) {
+    if (block.type === 'nestedExpand') {
+      const title = jiraAdfExpandTitle(block.attrs);
+      const summary = title === undefined ? '' : `<summary>${escapeAdfSpanText(title)}</summary>`;
+      return `<details data-jira-expand="nested">${summary}${block.content.map(blockMarkup).join('')}</details>`;
+    }
+    const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
+    const body = adfMarkdownContent(block.content || [], readText).map(readText).join('');
+    return `<span data-jira-cell-block="${kind}">${body}</span>`;
+  }
+  if (cell.content?.some(block => block?.type === 'nestedExpand') &&
+      cell.content.every(block => block?.type === 'paragraph' || (block?.type === 'nestedExpand' &&
+        Array.isArray(block.content) && block.content.every(child => child?.type === 'paragraph' ||
+          (child?.type === 'heading' && /^[1-6]$/.test(child.attrs?.level)))))) {
+    return cell.content.map(blockMarkup).join('');
+  }
+  return readText(adfWithMarkdown(cell, readText));
+}
+
 function adfTableToMarkdown(node, readText) {
   const rows = node.content;
   const width = rows[0]?.content?.length;
   if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
       row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
   const rendered = rows.map(row => row.content.map(cell =>
-    readText(adfWithMarkdown(cell, readText)).replace(/\|/g, '\\|')
+    adfTableCellMarkdown(cell, readText).replace(/\|/g, '\\|')
       .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
   if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));

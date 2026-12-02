@@ -44,6 +44,15 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
     ] }] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
+    ] }, { type: 'table', content: [
+      { type: 'tableRow', content: [{ type: 'tableHeader', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
+      ] }] },
+      { type: 'tableRow', content: [{ type: 'tableCell', content: [
+        { type: 'nestedExpand', attrs: { title: 'Checks inside the table' }, content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Review the gate', marks: [{ type: 'strong' }] }] },
+        ] },
+      ] }] },
     ] }],
   } } }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
@@ -79,6 +88,12 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await expect(details.locator('strong')).toBeVisible();
     await details.locator('summary').press('Enter');
     await expect(details.locator('strong')).toBeHidden();
+    const nested = cp.root.locator('td details');
+    await expect(nested.locator('summary')).toHaveText('Checks inside the table');
+    await expect(nested.locator('strong')).toBeHidden();
+    await nested.locator('summary').click();
+    await expect(nested.locator('strong')).toBeVisible();
+    await expect(nested.locator('strong')).toHaveText('Review the gate');
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

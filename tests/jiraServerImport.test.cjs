@@ -747,3 +747,25 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
 });
+
+require('node:test').test('Jira Cloud table disclosures retain their title, formatting, and neighboring paragraphs', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph('Notes')] }] },
+    { type: 'tableRow', content: [{ type: 'tableCell', content: [
+      paragraph('Before | after'),
+      { type: 'nestedExpand', attrs: { title: 'See *checks* & <logs>' }, content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Gate' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Review', marks: [{ type: 'strong' }] }] },
+      ] },
+      paragraph('End'),
+    ] }] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /<details data-jira-expand="nested">/);
+  assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
+});

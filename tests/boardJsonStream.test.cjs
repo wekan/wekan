@@ -190,6 +190,17 @@ function response() {
         type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
       }],
     });
+    const nested = '| Notes |\n| --- |\n| <details data-jira-expand="nested" ontoggle="alert(1)"><summary>Checks</summary><span data-jira-cell-block="p">**Ready**</span></details> |';
+    const [exportedNested] = secureTransfer([{ description: nested }], {
+      direction: 'export', source: 'export:jira-api', jiraCloud: true,
+    });
+    assert.doesNotMatch(exportedNested.description, /ontoggle/);
+    const table = jiraCloudDescription(exportedNested.description, null).content[0];
+    assert.deepEqual(table.content[1].content[0].content[0], {
+      type: 'nestedExpand', attrs: { title: 'Checks' }, content: [{
+        type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
+      }],
+    });
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

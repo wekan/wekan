@@ -1545,3 +1545,7 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
 .card-details span[data-jira-status^="purple/"] { --jira-status-color: #a855f7; }
 .card-details span[data-jira-status^="red/"] { --jira-status-color: #ef4444; }
 .card-details span[data-jira-status^="yellow/"] { --jira-status-color: #eab308; }
+
+.card-details span[data-jira-cell-block] {
+  display: block;
+}
