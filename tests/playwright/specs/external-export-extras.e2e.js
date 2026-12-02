@@ -46,6 +46,13 @@ test('external export rejects unsupported scopes and honors a supported card sco
   const scoped = await get('kanboard', { cardId: card._id });
   expect(scoped.status()).toBe(200);
   expect((await scoped.json()).tasks.map(task => task.title)).toEqual(['Alpha Card']);
+  const matching = await get('kanboard', { cardId: card._id, listId: card.listId, swimlaneId: card.swimlaneId });
+  expect((await matching.json()).tasks.map(task => task.title)).toEqual(['Alpha Card']);
+  for (const scope of [{ listId: 'other-list' }, { swimlaneId: 'other-swimlane' }]) {
+    const mismatched = await get('kanboard', { cardId: card._id, ...scope });
+    expect(mismatched.status()).toBe(200);
+    expect((await mismatched.json()).tasks).toEqual([]);
+  }
   for (const [format, scope] of [
     ['taiga', { cardId: card._id }],
     ['kanboard', { checklistId: card._id }],

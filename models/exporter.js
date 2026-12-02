@@ -181,10 +181,9 @@ export class Exporter {
           } catch (e) { /* logging must never break the guard */ }
         }
       }
-    } else {
-      if (this._scope.swimlaneId) selector.swimlaneId = this._scope.swimlaneId;
-      if (this._scope.listId) selector.listId = this._scope.listId;
     }
+    if (this._scope.swimlaneId) selector.swimlaneId = this._scope.swimlaneId;
+    if (this._scope.listId) selector.listId = this._scope.listId;
     return this._liveCards(selector, boardId);
   }
 
@@ -887,8 +886,6 @@ export class Exporter {
     await assertExportEnabled('export:csv');
     const cardsRaw = require('/models/cards').default.rawCollection();
     const cardSelector = await this._scopedCardSelector(this._boardId);
-    if (this._scope.listId) cardSelector.listId = this._scope.listId;
-    if (this._scope.swimlaneId) cardSelector.swimlaneId = this._scope.swimlaneId;
 
     const board = await ReactiveCache.getBoard(this._boardId);
     const lookup = {
