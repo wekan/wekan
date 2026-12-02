@@ -862,6 +862,14 @@ fields, and the methods that list targets and create issues.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/e3b9bbf91d5ffca5877ef2ce89b45cc96a5b029b">Keep Jira field markers out of label write-back</a>. Thanks to xet7.</summary>
+
+Jira List Sync keeps new priority, version and component markers on the
+WeKan card instead of adding them to Jira's ordinary labels.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/3f5bdc839b406d40911856e47972a2480f8bf81b">Avoid duplicate Jira labels for mapped fields</a>. Thanks to xet7.</summary>
 
 Jira API export sends a matched priority, component, or version in its
