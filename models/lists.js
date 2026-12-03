@@ -512,6 +512,7 @@ Lists.helpers({
         boardId,
         title: this.title,
         archived: false,
+        deletedAt: null,
       });
 
     const plan = planListMove({
