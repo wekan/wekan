@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.41
+  version: v13.42
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
