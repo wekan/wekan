@@ -61,8 +61,19 @@ const FORMAT_EXTENSIONS = {
   'model/step': ['.step', '.stp', '.p21'],
   'image/vnd.dxf': ['.dxf'],
   'application/x-dxf': ['.dxf'],
+  'application/x-zip-compressed': ['.zip'],
 };
-const GENERIC_TEXT_EXTENSIONS = new Set(['.eml', '.step', '.stp', '.p21', '.x_t', '.dxf', '.igs', '.iges']);
+const GENERIC_CONTAINER_MIMES = new Set([
+  'text/plain', 'text/xml', 'application/xml', 'application/zip',
+  'application/x-zip-compressed',
+]);
+const ACTIVE_EXTENSIONS = new Set([
+  '.html', '.htm', '.xhtml', '.shtml', '.svg', '.svgz', '.hta',
+  '.js', '.jse', '.mjs', '.cjs', '.vbs', '.vbe', '.wsf', '.wsh',
+  '.exe', '.com', '.scr', '.msi', '.bat', '.cmd', '.ps1', '.sh',
+  '.php', '.phtml', '.asp', '.aspx', '.jsp', '.lnk', '.url', '.desktop',
+]);
+const KNOWN_FORMAT_EXTENSIONS = new Set([...Object.values(FORMAT_EXTENSIONS).flat(), '.x_t']);
 
 // The correct extension (with leading dot) for a MIME type, or '' if unknown.
 function extensionForMime(mimeType) {
@@ -101,8 +112,8 @@ function sanitizeUploadFileName(name, mimeType) {
   // whitespace. This is the same normalization used to DISPLAY names, so the
   // stored name matches what users see.
   let n = cleanFileName(name);
-  let wantExt = extensionForMime(mimeType);
-  const wantMime = String(mimeType || '').toLowerCase();
+  const wantMime = String(mimeType || '').toLowerCase().trim();
+  let wantExt = extensionForMime(wantMime);
   const originalExt = /(?:^|[^.])(\.[^.]+)$/.exec(n);
   // Online Gantt stores JSON under its application-owned .gantt extension.
   // A generic JSON detector describes the serialization, not the program that
@@ -119,19 +130,23 @@ function sanitizeUploadFileName(name, mimeType) {
   if (wantExt) {
     const dot = n.lastIndexOf('.');
     const curExt = dot > 0 ? n.slice(dot).toLowerCase() : '';
+    // Plain text, XML and ZIP describe the representation. A custom suffix
+    // can still identify the application that opens the file.
+    if (curExt && GENERIC_CONTAINER_MIMES.has(wantMime)) {
+      return ACTIVE_EXTENSIONS.has(curExt) ? n.slice(0, dot) + wantExt : n;
+    }
     const curMime = mime.lookup(n); // false when there is no recognized extension
     // JFIF is JPEG content, but many desktop file associations (and the
     // mime-types database used here) do not recognize .jfif. Use the portable
     // canonical extension instead of producing "photo.jfif.jpeg".
-    if (curExt === wantExt || FORMAT_EXTENSIONS[wantMime]?.includes(curExt) ||
-        (wantMime === 'text/plain' && GENERIC_TEXT_EXTENSIONS.has(curExt))) {
+    if (curExt === wantExt || FORMAT_EXTENSIONS[wantMime]?.includes(curExt)) {
       // Custom/application-owned extensions may not exist in mime-types, but a
       // content-aware override above has already established the right suffix.
     } else if (wantMime === 'image/jpeg' && curExt === '.jfif') {
       n = n.slice(0, dot) + wantExt;
     } else if (curMime === wantMime) {
       // extension already matches the type (handles .jpg vs .jpeg) — keep it
-    } else if (curMime || GENERIC_TEXT_EXTENSIONS.has(curExt)) {
+    } else if (curMime || KNOWN_FORMAT_EXTENSIONS.has(curExt)) {
       // recognized but WRONG extension -> replace it
       n = n.slice(0, n.lastIndexOf('.')) + wantExt;
     } else {

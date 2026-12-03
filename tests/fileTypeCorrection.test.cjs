@@ -28,7 +28,7 @@ Module._resolveFilename = function(request, ...rest) {
 
 const { HEADER_BYTES, ensureTempDir, streamHeaderToTemp, detectedFileMime } =
   require('../models/lib/fileTypeCorrection.js');
-const { numberedName } = require('../models/lib/uploadFileName.js');
+const { numberedName, sanitizeUploadFileName } = require('../models/lib/uploadFileName.js');
 
 let passed = 0;
 async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', name); }
@@ -104,14 +104,16 @@ async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', 
     const fixtures = [
       ['mail', 'X-Account-Key: account1\r\nX-UIDL: value\r\nX-Mozilla-Status: 0001\r\nFrom: sender@example.org\r\nDate: Tue, 1 Dec 2026 10:50:00 +0000\r\nSubject: Parts\r\n\r\n<html>Order</html>', 'message/rfc822'],
       ['step', 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n', 'model/step'],
-      ['dxf', '  0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n', 'image/vnd.dxf'],
+      ['dxf', '  0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n', 'image/vnd.dxf', 'application/x-dxf'],
     ];
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-ft-'));
     try {
-      for (const [file, contents, type] of fixtures) {
+      for (const [file, contents, ...types] of fixtures) {
         const fixturePath = path.join(base, file);
         fs.writeFileSync(fixturePath, contents);
-        assert.strictEqual(await detectedFileMime(fixturePath), type, file);
+        const detected = await detectedFileMime(fixturePath);
+        assert.ok(types.includes(detected), `${file}: ${detected}`);
+        if (file === 'dxf') assert.strictEqual(sanitizeUploadFileName('part.txt', detected), 'part.dxf');
       }
     } finally {
       fs.rmSync(base, { recursive: true, force: true });

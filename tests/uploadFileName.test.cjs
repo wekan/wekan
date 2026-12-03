@@ -99,6 +99,31 @@ check('preserves IGES extensions when detected as IGES or generic text', () => {
   assert.strictEqual(sanitizeUploadFileName('part.txt', 'model/iges'), 'part.igs');
 });
 
+check('preserves custom suffixes when detection only identifies text or a container', () => {
+  for (const ext of ['stl', 'obj', 'nc', 'tap', 'SPF', 'MPF', 'sat', 'vda',
+    'gcode', 'anc', 'EIA', 'nc1', 'unregistered-format']) {
+    const name = `flange.${ext}`;
+    assert.strictEqual(sanitizeUploadFileName(name, 'text/plain'), name);
+  }
+  for (const type of ['application/xml', 'text/xml']) {
+    assert.strictEqual(sanitizeUploadFileName('KUKLOS-A.sym', type), 'KUKLOS-A.sym');
+  }
+  assert.strictEqual(sanitizeUploadFileName('job.zzx', 'application/zip'), 'job.zzx');
+  assert.strictEqual(sanitizeUploadFileName('job.zzx', 'application/octet-stream'), 'job.zzx');
+});
+
+check('generic detection still corrects executable and active-content suffixes', () => {
+  for (const ext of ['HTML', 'htm', 'svg', 'js', 'exe', 'cmd', 'ps1']) {
+    assert.strictEqual(sanitizeUploadFileName(`part.${ext}`, 'text/plain'), 'part.txt');
+  }
+  assert.strictEqual(sanitizeUploadFileName('part.svg', 'application/xml'), 'part.xml');
+  for (const type of ['application/zip', 'application/x-zip-compressed']) {
+    assert.strictEqual(sanitizeUploadFileName('part.exe', type), 'part.zip');
+  }
+  assert.strictEqual(sanitizeUploadFileName('part.eml', 'text/html'), 'part.html');
+  assert.strictEqual(sanitizeUploadFileName('part.png', 'application/pdf'), 'part.pdf');
+});
+
 check('filenameLooksLikeExploit accepts normal names', () => {
   assert.strictEqual(filenameLooksLikeExploit('report.pdf'), false);
   assert.strictEqual(filenameLooksLikeExploit('Photo 2024.jpg'), false);

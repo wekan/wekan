@@ -52,6 +52,27 @@ test.describe('Attachments & links', () => {
     expect(count).toBeGreaterThanOrEqual(1);
   });
 
+  test('uploads CNC text files with distinct original extensions', async ({
+    boardPage,
+    board,
+  }) => {
+    const bp = new BoardPage(boardPage);
+    const cp = new CardPage(boardPage);
+    await bp.clickCard(board.listIds[0], 'Alpha Card');
+    await cp.waitForOpen();
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    await cp.openAttachmentPanel();
+    const names = ['flange.nc', 'flange.tap'];
+    const buffer = Buffer.from('%\nO1234 (FLANGE)\nG21 G90 G17 G40 G80\nM30\n%\n');
+    await boardPage.locator('.js-pop-over .js-attach-file').setInputFiles(
+      names.map(name => ({ name, mimeType: 'application/octet-stream', buffer })),
+    );
+
+    await expect.poll(() => db.find('attachments', { 'meta.cardId': card._id })
+      .filter(attachment => attachment.uploadedAtOstrio)
+      .map(attachment => attachment.name).sort(), { timeout: 30_000 }).toEqual(names);
+  });
+
   test('the attachment overlay provides native PDF and isolated Office previews', async ({
     boardPage,
     board,
