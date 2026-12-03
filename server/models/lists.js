@@ -12,6 +12,7 @@ import Lists, { normalizeListColor } from '/models/lists';
 import UserPositionHistory from '/models/userPositionHistory';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import { computeSortForIndex } from '/server/lib/utils';
+import { listPositionUpdates } from '/models/lib/insertPosition';
 import { buildListPutUpdate } from '/models/lib/listApiUpdate';
 import { Random } from 'meteor/random';
 import { getFeatureFlags } from '/models/lib/featureFlags';
@@ -1096,6 +1097,21 @@ async function repositionList(listId, toBoardId, position) {
   await Lists.direct.updateAsync({ _id: listId }, { $set: { sort: newSort } });
 }
 
+async function positionCrossBoardList(listId, toBoardId, position) {
+  const scope = { boardId: toBoardId, archived: false, deletedAt: null };
+  const lists = await ReactiveCache.getLists(scope, { sort: { sort: 1 }, fields: { sort: 1 } });
+  if (!lists.some(list => list._id === listId)) return;
+  const siblings = lists.filter(list => list._id !== listId);
+  const { sort, repairs } = listPositionUpdates(siblings, position);
+  for (const repair of repairs) {
+    await Lists.direct.updateAsync(
+      { ...scope, _id: repair.list._id, sort: repair.list.sort ?? null },
+      { $set: { sort: repair.sort } },
+    );
+  }
+  await Lists.direct.updateAsync({ ...scope, _id: listId }, { $set: { sort } });
+}
+
 // Copy a list (deep copy: its cards) to the same or a different board, at a
 // 0-based `position` from the left. Body: { toBoardId?, toSwimlaneId?, position? }
 WebApp.handlers.post(
@@ -1147,7 +1163,10 @@ WebApp.handlers.post(
       sendJsonResult(res, { code: 200, data: { _id: paramListId } });
       return;
     }
-    await list.move(toBoardId, req.body.toSwimlaneId);
+    const { position } = req.body;
+    const index = typeof position === 'number' || typeof position === 'string' ? Number(position) : NaN;
+    const destinationListId = await list.move(toBoardId, req.body.toSwimlaneId);
+    if (position != null) await positionCrossBoardList(destinationListId, toBoardId, index);
     sendJsonResult(res, { code: 200, data: { _id: paramListId } });
   },
 );
