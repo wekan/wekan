@@ -66,6 +66,30 @@ test('REST creation refuses non-string parents without inserting', async ({ requ
   }
 });
 
+test('bulk creation skips cards with non-string parents and continues the batch', async ({ request, user, board }) => {
+  const parent = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  const invalidParents = [0, false, true, 42, {}, []];
+  const response = await request.post(`${cardsPath(board)}/bulk`, {
+    headers: headers(user.token),
+    data: {
+      swimlaneId: board.swimlaneId,
+      cards: [
+        ...invalidParents.map(parentId => ({ title: 'Invalid child', parentId })),
+        { title: 'Valid child', parentId: parent._id },
+      ],
+    },
+  });
+
+  expect(response.status()).toBe(200);
+  expect(db.findOne('cards', { boardId: board.boardId, title: 'Invalid child' })).toBeNull();
+  const child = db.findOne('cards', { boardId: board.boardId, title: 'Valid child' });
+  expect(child).toMatchObject({ parentId: parent._id });
+  expect(await response.json()).toEqual([
+    ...invalidParents.map((_, index) => ({ index, error: 'Invalid parentId' })),
+    { index: invalidParents.length, _id: child._id },
+  ]);
+});
+
 test('REST creation refuses missing and invisible parents without inserting', async ({ request, user, user2, board }) => {
   const foreign = db.seedBoard({ ownerId: user2.id, cardTitlesPerList: [['Private parent']] });
   const privateParent = db.findOne('cards', { boardId: foreign.boardId });
