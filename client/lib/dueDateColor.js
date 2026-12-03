@@ -11,7 +11,7 @@
  *       - otherwise       => 'completed'
  *   - Otherwise, compare the due date against "now", with the board's
  *     thresholds (#6947, models/lib/dueDateThresholds.js dueThresholdsOf):
- *       - more than overdueAfterHours past the due date => 'overdue' (red)
+ *       - past the red threshold (negative hours are before due) => 'overdue' (red)
  *       - within soonHours of it, or past it by less    => 'due-soon' (amber)
  *       - more than soonHours before it                 => 'not-due'  (grey)
  *     Without thresholds: 48 hours before, and overdue at the due time.
@@ -40,9 +40,10 @@ export function dueDateClass(dueDate, now, endDate, thresholds) {
 
   // No imports here (tests load this file on its own): the thresholds come
   // checked from dueThresholdsOf, and only a number is taken.
-  const hours = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
-  const soon = hours(thresholds && thresholds.soonHours);
-  const after = hours(thresholds && thresholds.overdueAfterHours);
+  const hours = (value, minimum) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= 24 * 366 ? value : null;
+  const soon = hours(thresholds && thresholds.soonHours, 0);
+  const after = hours(thresholds && thresholds.overdueAfterHours, -24 * 366);
   const soonHours = soon === null ? 48 : soon;
   const overdueAfterHours = after === null ? 0 : after;
 

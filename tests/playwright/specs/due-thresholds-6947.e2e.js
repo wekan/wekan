@@ -39,8 +39,17 @@ test('#6947: Board Settings / Date saves the hours; no number of hours is refuse
   await form.locator('button[type="submit"]').click();
   await expect.poll(() => db.findOne('boards', { _id: board.boardId }).dueSoonHours).toBe(12);
   expect(db.findOne('boards', { _id: board.boardId }).overdueAfterHours).toBe(2);
+  const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { allowsDueDate: true, allowsDueDateOnMinicard: true } });
+  db.updateOne('cards', { _id: card._id }, { $set: { dueAt: new Date(Date.now() + 6 * 3600000) }, $unset: { endAt: '' } });
+  const due = new BoardPage(page).minicard(board.listIds[0], 'Alpha Card').locator('.due-date').first();
+  await expect(due).toHaveClass(/due-soon/);
+  await form.locator('.js-overdue-after-hours').fill('-8');
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(() => db.findOne('boards', { _id: board.boardId }).overdueAfterHours).toBe(-8);
+  await expect(due).toHaveClass(/overdue/);
   // Negative: a negative or a year and more of hours, and a word, change nothing.
-  for (const args of [[-5, null], [24 * 367, null], [12, 'soon']]) {
+  for (const args of [[-5, null], [24 * 367, null], [12, -24 * 367], [12, 'soon']]) {
     const refused = await page.evaluate(async ({ id, args }) => {
       try { await Meteor.callAsync('setBoardDueThresholds', id, ...args); return false; } catch (e) { return true; }
     }, { id: board.boardId, args });

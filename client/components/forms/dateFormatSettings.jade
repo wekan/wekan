@@ -24,7 +24,7 @@ template(name="boardDateSettingsPopup")
     label(for="due-soon-hours") {{_ 'due-soon-hours'}}
     input#due-soon-hours.js-due-soon-hours(type="number" min="0" max="8784" step="any" value=dueSoonHours disabled=notBoardAdmin)
     label(for="overdue-after-hours") {{_ 'overdue-after-hours'}}
-    input#overdue-after-hours.js-overdue-after-hours(type="number" min="0" max="8784" step="any" value=overdueAfterHours disabled=notBoardAdmin)
+    input#overdue-after-hours.js-overdue-after-hours(type="number" min="-8784" max="8784" step="any" value=overdueAfterHours disabled=notBoardAdmin)
     if dueThresholdsError
       p.error.js-due-thresholds-error {{dueThresholdsError}}
     unless notBoardAdmin

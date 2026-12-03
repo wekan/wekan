@@ -150,15 +150,16 @@ Meteor.methods({
   },
 
   // #6947: Board Settings / Date's due date colours, a board admin's. A
-  // threshold null goes back to the default; anything but 0 to a year of
-  // hours is refused.
+  // null threshold restores the default. Red can start up to a year before
+  // or after the due date.
   async setBoardDueThresholds(boardId, dueSoonHours, overdueAfterHours) {
     check(boardId, String);
     check(dueSoonHours, Match.OneOf(Number, null));
     check(overdueAfterHours, Match.OneOf(Number, null));
-    const { validThresholdHours } = require('/models/lib/dueDateThresholds');
-    for (const value of [dueSoonHours, overdueAfterHours]) {
-      if (value !== null && !validThresholdHours(value)) throw new Meteor.Error('invalid-due-threshold');
+    const { MAX_THRESHOLD_HOURS, validThresholdHours } = require('/models/lib/dueDateThresholds');
+    if ((dueSoonHours !== null && !validThresholdHours(dueSoonHours)) ||
+        (overdueAfterHours !== null && !validThresholdHours(overdueAfterHours, -MAX_THRESHOLD_HOURS))) {
+      throw new Meteor.Error('invalid-due-threshold');
     }
     const board = await ReactiveCache.getBoard(boardId);
     if (!this.userId || !board || !allowIsBoardAdmin(this.userId, board)) {

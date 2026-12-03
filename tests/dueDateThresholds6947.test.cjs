@@ -51,14 +51,24 @@ test('hours after the due date before it is overdue; a done card is done whateve
 });
 
 test('negative: a threshold that is no number of hours from 0 to a year is no setting', () => {
-  for (const bad of [-1, NaN, Infinity, '24', null, true, MAX_THRESHOLD_HOURS + 1, { valueOf: () => 24 }]) {
+  for (const bad of [-MAX_THRESHOLD_HOURS - 1, NaN, Infinity, '24', null, true, MAX_THRESHOLD_HOURS + 1, { valueOf: () => 24 }]) {
     assert.equal(validThresholdHours(bad), false, String(bad));
     assert.deepEqual(dueThresholdsOf({ dueSoonHours: bad, overdueAfterHours: bad }), { soonHours: 48, overdueAfterHours: 0 });
     // dueDateClass itself takes nothing but a number either.
     assert.equal(dueDateClass(inHours(30), now, null, { soonHours: bad, overdueAfterHours: bad }), 'due-soon');
   }
+  assert.equal(validThresholdHours(-1), false);
   assert.equal(validThresholdHours(0), true);
   assert.equal(validThresholdHours(1.5), true);
+});
+
+test('negative overdue hours turn the due badge red before the deadline', () => {
+  const thresholds = dueThresholdsOf({ dueSoonHours: 48, overdueAfterHours: -24 });
+  assert.equal(thresholds.overdueAfterHours, -24);
+  for (const [hours, expected] of [[49, 'not-due'], [48, 'due-soon'], [24, 'due-soon'], [23.5, 'overdue'], [-1, 'overdue']]) {
+    assert.equal(dueDateClass(inHours(hours), now, null, thresholds), expected);
+  }
+  assert.equal(dueThresholdsOf({ overdueAfterHours: -MAX_THRESHOLD_HOURS }).overdueAfterHours, -MAX_THRESHOLD_HOURS);
 });
 
 test('every due date colour reads the board\'s thresholds: no caller left on the fixed 48 hours', () => {
@@ -90,12 +100,12 @@ test('setBoardDueThresholds: a board admin\'s, a number of hours or null, refuse
   const src = read('server/models/boards.js');
   const body = src.slice(src.indexOf('async setBoardDueThresholds('), src.indexOf('async setBoardDateFormat('));
   assert.match(body, /check\(dueSoonHours, Match\.OneOf\(Number, null\)\)/);
-  assert.match(body, /validThresholdHours\(value\)/);
+  assert.match(body, /validThresholdHours\(overdueAfterHours, -MAX_THRESHOLD_HOURS\)/);
   assert.match(body, /allowIsBoardAdmin\(this\.userId, board\)/);
   assert.ok(body.indexOf('invalid-due-threshold') < body.indexOf('updateAsync'), 'refused before anything is written');
   const schema = read('models/boards.js');
   assert.match(schema, /dueSoonHours: \{ type: Number, optional: true, min: 0, max: 24 \* 366 \}/);
-  assert.match(schema, /overdueAfterHours: \{ type: Number, optional: true, min: 0, max: 24 \* 366 \}/);
+  assert.match(schema, /overdueAfterHours: \{ type: Number, optional: true, min: -24 \* 366, max: 24 \* 366 \}/);
   const jade = read('client/components/forms/dateFormatSettings.jade');
   assert.match(jade, /form\.js-due-thresholds-form/);
   assert.match(jade, /js-due-soon-hours\(type="number" min="0"/);
