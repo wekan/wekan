@@ -97,6 +97,28 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** CAD and CNC attachments keep their original extensions when file
+detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
+`flange.tap` keep distinct names.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4edacc01998b55b8f62ba05a0773f49a187214a7">Preserve custom attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
+
+Generic file detection preserves custom extensions such as `.stl`, `.SPF`,
+`.sym` and `.zzx`. WeKan still corrects misleading executable or script
+extensions and mismatches with specifically identified formats, such as a PDF
+named with a `.png` suffix.
+
+[Issue #6990](https://github.com/wekan/wekan/issues/6990).
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.42 2026-12-03 WeKan ® release
 
 **In short:** The bulk card API now skips cards with invalid parent IDs and

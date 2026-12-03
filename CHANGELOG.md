@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+CAD and CNC attachments keep their original extensions when file
+detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
+`flange.tap` keep distinct names.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.42 2026-12-03 WeKan ® release
 
 The bulk card API now skips cards with invalid parent IDs and
