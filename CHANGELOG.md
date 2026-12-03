@@ -9,7 +9,8 @@ make changes there.
 
 IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text. Board admins
-can turn due dates red before the deadline.
+can turn due dates red before the deadline. REST list moves between boards
+honor the requested position and keep moved cards on visible lists.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text. Board admins
-can turn due dates red before the deadline.
+can turn due dates red before the deadline. REST list moves between boards
+honor the requested position and keep moved cards on visible lists.
 
 This release fixes the following bugs:
 
@@ -122,6 +123,22 @@ due dates red before they are due. For example, 48 for Due soon and -24 for
 Overdue show amber during the earlier warning period and red in the final day.
 
 [Issue #6985](https://github.com/wekan/wekan/issues/6985).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b087c6a4813ef138d7c1000ef30f61bd3fc8ecf">Honor the requested list position in cross-board REST moves</a>. Thanks to AhmedLukman.</summary>
+
+The REST API applies the requested position to both new and existing destination
+lists. [PR #6987](https://github.com/wekan/wekan/pull/6987).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6b3fa3099d9a5b3f8e60602f199e8b17d1baaf7b">Skip soft-deleted destinations when moving lists</a>. Thanks to xet7.</summary>
+
+Moving a list to another board creates a visible destination list when the only
+matching title is on a soft-deleted list.
 
 </details>
 
