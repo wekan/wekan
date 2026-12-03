@@ -1866,6 +1866,10 @@ WebApp.handlers.post(
         results.push({ index: i, error: 'authorId not found' });
         continue;
       }
+      if (input.parentId !== undefined && input.parentId !== null && typeof input.parentId !== 'string') {
+        results.push({ index: i, error: 'Invalid parentId' });
+        continue;
+      }
       // ParentBleed, bulk sibling: the parent check the single create makes.
       // Cards.direct skips the DDP deny rule, so this is the only guard here.
       try {
