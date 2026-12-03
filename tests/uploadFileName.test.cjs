@@ -90,6 +90,15 @@ check('preserves long names and removes incompatible characters', () => {
   assert.strictEqual(sanitizeUploadFileName('door.STEP', 'image/png'), 'door.png');
 });
 
+check('preserves IGES extensions when detected as IGES or generic text', () => {
+  for (const name of ['Pipe DN150 Length 800.igs', 'Pipe DN150 Length 800.IGES']) {
+    assert.strictEqual(sanitizeUploadFileName(name, 'text/plain'), name);
+    assert.strictEqual(sanitizeUploadFileName(name, 'model/iges'), name);
+    assert.strictEqual(sanitizeUploadFileName(name, 'image/png'), 'Pipe DN150 Length 800.png');
+  }
+  assert.strictEqual(sanitizeUploadFileName('part.txt', 'model/iges'), 'part.igs');
+});
+
 check('filenameLooksLikeExploit accepts normal names', () => {
   assert.strictEqual(filenameLooksLikeExploit('report.pdf'), false);
   assert.strictEqual(filenameLooksLikeExploit('Photo 2024.jpg'), false);

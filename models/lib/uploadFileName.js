@@ -57,11 +57,12 @@ function mimeSaysNothing(mimeType) {
 
 const FORMAT_EXTENSIONS = {
   'message/rfc822': ['.eml'],
+  'model/iges': ['.igs', '.iges'],
   'model/step': ['.step', '.stp', '.p21'],
   'image/vnd.dxf': ['.dxf'],
   'application/x-dxf': ['.dxf'],
 };
-const GENERIC_TEXT_EXTENSIONS = new Set(['.eml', '.step', '.stp', '.p21', '.x_t', '.dxf']);
+const GENERIC_TEXT_EXTENSIONS = new Set(['.eml', '.step', '.stp', '.p21', '.x_t', '.dxf', '.igs', '.iges']);
 
 // The correct extension (with leading dot) for a MIME type, or '' if unknown.
 function extensionForMime(mimeType) {

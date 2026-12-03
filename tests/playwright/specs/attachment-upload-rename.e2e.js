@@ -91,7 +91,7 @@ test('same-name uploads retain both byte streams and expose only the shared name
 });
 
 
-test('Mozilla email and STEP attachments keep the extension identified from their bytes', async ({ request, user, board }) => {
+test('Email and CAD attachments keep the correct extension on upload', async ({ request, user, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const headers = { Authorization: 'Bearer ' + user.token };
   const fixtures = [
@@ -99,6 +99,12 @@ test('Mozilla email and STEP attachments keep the extension identified from thei
       'Order for parts 01-00019-0005 - Sender Name (sender@example.com).eml',
       'X-Account-Key: account1\r\nX-UIDL: uid\r\nX-Mozilla-Status: 0001\r\nFrom: sender@example.com\r\nDate: Tue, 1 Dec 2026 10:50:00 +0000\r\nSubject: Parts\r\n\r\n<html>Order</html>'],
     ['door.STEP', 'door.STEP', 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n'],
+    ...['igs', 'iges'].map(extension => {
+      const fileName = 'Pipe DN150 Length 800.' + extension;
+      const data = 'IGES example'.padEnd(72) + 'S      1\n' +
+        '1H,,1H;'.padEnd(72) + 'G      1\n';
+      return [fileName, fileName, data];
+    }),
   ];
   for (const [fileName, expected, data] of fixtures) {
     const query = new URLSearchParams({
