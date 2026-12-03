@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.41 2026-12-03 WeKan ® release
 
 IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text. Board admins
 can turn due dates red before the deadline. REST list moves between boards
 honor the requested position and keep moved cards on visible lists.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.41](CHANGELOG-big.md#v1341-2026-12-03-wekan--release)
 
 # v13.40 2026-12-02 WeKan ® release
 
@@ -65,10 +65,3 @@ Data health findings for review. Todoist projects can be imported, and
 their active tasks can sync into a WeKan list.
 
 [All changes in v13.37](CHANGELOG-big.md#v1337-2026-11-30-wekan--release)
-
-# v13.36 2026-11-27 WeKan ® release
-
-Filtering a board by **yourself as assignee** now survives a page
-refresh, as filtering by anybody else already did.
-
-[All changes in v13.36](CHANGELOG-big.md#v1336-2026-11-27-wekan--release)

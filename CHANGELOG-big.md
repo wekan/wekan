@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.41 2026-12-03 WeKan ® release
 
 **In short:** IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text. Board admins
