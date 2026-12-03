@@ -97,6 +97,23 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** IGES attachments keep their original .igs or .iges extension when uploaded.
+This also applies when file detection reports them as plain text.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/34d5ef5b98d40cb1918e0c08e1936c4fa784dde8">Preserve IGES attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
+
+IGES files keep their original names when detected as plain text or model/iges.
+A specific MIME type can still correct a mislabeled attachment.
+
+[Issue #6986](https://github.com/wekan/wekan/issues/6986).
+
+</details>
+
 # v13.40 2026-12-02 WeKan ® release
 
 **In short:** Native **WeKan board imports** preserve required list fields

@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+IGES attachments keep their original .igs or .iges extension when uploaded.
+This also applies when file detection reports them as plain text.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.40 2026-12-02 WeKan ® release
 
 Native **WeKan board imports** preserve required list fields
