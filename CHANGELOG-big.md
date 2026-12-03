@@ -100,7 +100,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** IGES attachments keep their .igs or .iges extension when uploaded.
-This also applies when file detection reports them as plain text.
+This also applies when file detection reports them as plain text. Board admins
+can turn due dates red before the deadline.
 
 This release fixes the following bugs:
 
@@ -111,6 +112,16 @@ IGES files keep their original names when detected as plain text or model/iges.
 A specific MIME type can still correct a mislabeled attachment.
 
 [Issue #6986](https://github.com/wekan/wekan/issues/6986).
+
+</details>
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/09092da1612e7b561f169dd8400df9b40f246c4e">Allow due dates to turn red before the deadline</a>. Thanks to MaxWeissenborn and xet7.</summary>
+
+In Board Settings / Date, set Overdue to a negative number of hours to turn
+due dates red before they are due. For example, 48 for Due soon and -24 for
+Overdue show amber during the earlier warning period and red in the final day.
+
+[Issue #6985](https://github.com/wekan/wekan/issues/6985).
 
 </details>
 
