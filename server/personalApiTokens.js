@@ -17,7 +17,12 @@ const Tokens = new Mongo.Collection('personalApiTokens', { defineMutationMethods
 const Usage = new Mongo.Collection('personalApiTokenUsage', { defineMutationMethods: false });
 const DAY = 86400000;
 const DEFAULT_DAYS = 90;
-// The verifier receives a 256-bit random token, never a user-chosen password.
+// CodeQL alert #621. WeKan issues each bearer token from 32 bytes of
+// cryptographic randomness. SHA-256 supplies an indexed lookup key without
+// storing the bearer secret. Recovering a token from its digest requires
+// guessing a 256-bit random value, so a password work factor is unnecessary.
+// This helper also hashes audit fields to make a stable grouping key.
+// codeql[js/insufficient-password-hash]
 const hash = value => createHash('sha256').update(value).digest('hex');
 const publicFields = {
   _id: 0, publicId: 1, userId: 1, name: 1, scope: 1, boards: 1, createdAt: 1, expiresAt: 1, lastUsed: 1, revokedAt: 1,
