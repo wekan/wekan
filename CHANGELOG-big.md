@@ -99,7 +99,7 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** IGES attachments keep their original .igs or .iges extension when uploaded.
+**In short:** IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text.
 
 This release fixes the following bugs:

@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-IGES attachments keep their original .igs or .iges extension when uploaded.
+IGES attachments keep their .igs or .iges extension when uploaded.
 This also applies when file detection reports them as plain text.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
