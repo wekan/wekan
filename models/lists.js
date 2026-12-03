@@ -568,6 +568,7 @@ Lists.helpers({
     for (const card of await this.cards()) {
       await card.move(boardId, plan.swimlaneId, listId);
     }
+    return listId;
   },
 
   // #6443: the _ids of the board's OTHER non-archived swimlanes when `swimlaneId`

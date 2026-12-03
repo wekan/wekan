@@ -39,6 +39,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const { planListMove } = require(path.join(ROOT, 'models', 'lib', 'listMovePlan'));
+const { listPositionUpdates } = require(path.join(ROOT, 'models', 'lib', 'insertPosition'));
 
 const listsModel = fs.readFileSync(path.join(ROOT, 'models', 'lists.js'), 'utf8');
 const serverLists = fs.readFileSync(path.join(ROOT, 'server', 'models', 'lists.js'), 'utf8');
@@ -232,6 +233,42 @@ test('an unbound list is still shown in every swimlane, on purpose', () => {
   assert.match(swimlanesModel, /\{ swimlaneId: null \}/,
     'myLists() keeps showing pre-per-swimlane lists everywhere');
   assert.match(swimlanesModel, /\{ swimlaneId: '' \}/);
+});
+
+test('placing a list between tied siblings preserves their order and unrelated ranks', () => {
+  const siblings = [
+    { _id: 'Z', sort: 10 }, { _id: 'A', sort: 10 },
+    { _id: 'C', sort: 100 }, { _id: 'D', sort: 200 },
+  ];
+  const { repairs, sort } = listPositionUpdates(siblings, 1);
+  assert.deepEqual(repairs.map(repair => repair.list._id), ['A']);
+  assert.ok(10 < sort && sort < repairs[0].sort && repairs[0].sort < 100);
+});
+
+test('inserting near the beginning of a tied group adjusts only the first sibling', () => {
+  const siblings = Array.from({ length: 500 }, (_, _id) => ({ _id, sort: 0 }));
+  const { repairs, sort } = listPositionUpdates(siblings, 1);
+  assert.deepEqual(repairs.map(repair => repair.list._id), [0]);
+  assert.ok(repairs[0].sort < sort && sort < 0);
+});
+
+test('inserting into consecutive floating-point ranks avoids probing every window width', () => {
+  const count = 4096;
+  const index = count / 2;
+  const siblings = Array.from({ length: count }, (_, _id) => ({ _id, sort: 1 + _id * Number.EPSILON }));
+  // Count probes of the insertion boundary so this regression is independent of CPU speed.
+  const neighbor = siblings[index - 1];
+  const originalSort = neighbor.sort;
+  let reads = 0;
+  Object.defineProperty(neighbor, 'sort', { get() { reads++; return originalSort; } });
+
+  const { sort, repairs } = listPositionUpdates(siblings, index);
+  assert.ok(reads < 100, `read the same boundary ${reads} times`);
+  assert.equal(repairs.length, count / 2);
+  const ordered = siblings.map(list => list.sort);
+  for (const repair of repairs) ordered[repair.list._id] = repair.sort;
+  ordered.splice(index, 0, sort);
+  assert.ok(ordered.every((rank, i) => Number.isFinite(rank) && (!i || ordered[i - 1] < rank)));
 });
 
 console.log(`listMoveSwimlane: ${passed} tests passed`);
