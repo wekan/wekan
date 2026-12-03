@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The bulk card API now skips cards with invalid parent IDs and
+continues processing valid cards in the same request. **DOMPurify** has been
+updated to 3.4.18.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.41 2026-12-03 WeKan ® release
 
 IGES attachments keep their .igs or .iges extension when uploaded.
