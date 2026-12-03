@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.42 2026-12-03 WeKan ® release
 
 **In short:** The bulk card API now skips cards with invalid parent IDs and
 continues processing valid cards in the same request. **DOMPurify** has been

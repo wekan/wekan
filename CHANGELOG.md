@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.42 2026-12-03 WeKan ® release
 
 The bulk card API now skips cards with invalid parent IDs and
 continues processing valid cards in the same request. **DOMPurify** has been
 updated to 3.4.18.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.42](CHANGELOG-big.md#v1342-2026-12-03-wekan--release)
 
 # v13.41 2026-12-03 WeKan ® release
 
@@ -61,15 +61,3 @@ restore statuses, **Docker** checks application and database readiness, and
 assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
 
 [All changes in v13.38](CHANGELOG-big.md#v1338-2026-12-02-wekan--release)
-
-# v13.37 2026-11-30 WeKan ® release
-
-Jira imports from **Jira Server and Data Center** as formatted
-text, with its people, watchers, worklogs and attachments, checked against
-**OpenProject's Jira Migrator**. A list can be synced with **OpenProject**,
-**Microsoft To Do**, **Google Tasks**, **KanbanFlow**, **Planka** and **Trello**
-too. The Problems panel shows the latest History integrity check and opens
-Data health findings for review. Todoist projects can be imported, and
-their active tasks can sync into a WeKan list.
-
-[All changes in v13.37](CHANGELOG-big.md#v1337-2026-11-30-wekan--release)
