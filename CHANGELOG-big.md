@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.43 2026-12-04 WeKan ® release
 
 **In short:** CAD and CNC attachments keep their original extensions when file
 detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and

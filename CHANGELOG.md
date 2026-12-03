@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.43 2026-12-04 WeKan ® release
 
 CAD and CNC attachments keep their original extensions when file
 detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
 `flange.tap` keep distinct names.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.43](CHANGELOG-big.md#v1343-2026-12-04-wekan--release)
 
 # v13.42 2026-12-03 WeKan ® release
 
@@ -57,15 +57,3 @@ request while checking each card’s revision. Administrators can set a default
 board template per feature profile.
 
 [All changes in v13.39](CHANGELOG-big.md#v1339-2026-12-02-wekan--release)
-
-# v13.38 2026-12-02 WeKan ® release
-
-**Jira**, **OpenProject**, **Redmine**, **Asana**, **ClickUp**
-and **Linear** imports and List Sync carry more planning details, comments,
-files and dependencies. **REST** supports board-wide card sync and threaded
-comments, and hides deleted lists and cards. **History** shows archive and
-restore statuses, **Docker** checks application and database readiness, and
-**LDAP** supports ordered fallback servers. **Workload** uses each
-assignee’s remaining effort. **Auto-archive** keeps recently active subtasks.
-
-[All changes in v13.38](CHANGELOG-big.md#v1338-2026-12-02-wekan--release)
