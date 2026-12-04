@@ -97,6 +97,26 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** IFC building-model attachments keep their original extensions
+when WeKan detects their STEP file format.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/79ecea1e1a34008b7837c796a3a0eb20a6b680a8">Preserve IFC attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>
+
+WeKan recognizes `.ifc` as a valid extension for STEP-formatted IFC models
+and preserves the original case. A different detected format can still
+correct a mislabeled attachment.
+
+[Issue #6991](https://github.com/wekan/wekan/issues/6991).
+
+</details>
+
+Thanks to above GitHub users for their contributions and translators for their translations.
+
 # v13.43 2026-12-04 WeKan ® release
 
 **In short:** CAD and CNC attachments keep their original extensions when file
