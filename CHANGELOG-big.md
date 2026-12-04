@@ -99,10 +99,26 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** IFC building-model attachments keep their original extensions
-when WeKan detects their STEP file format.
+**In short:** Opened cards show thumbnails for PDFs, Word documents, Excel
+sheets, PowerPoint slides and OpenDocument attachments. IFC building models
+keep their original extensions when WeKan detects their STEP file format.
 
-This release fixes the following bugs:
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/14fd0a6f639ed31ebb3c7a55f05431d03b31c1ff">Show document thumbnails on cards</a>. Thanks to SylcoDev and xet7.</summary>
+
+Card attachment tiles use cached WebP previews for the first PDF or Word page,
+the first PowerPoint slide and the first Excel worksheet. OpenDocument tiles
+use the embedded preview when present or render the initial text or cell
+values. Thumbnails retain attachment permissions and follow the board's
+attachment preview setting. Unavailable previews show the file extension.
+
+[Issue #6992](https://github.com/wekan/wekan/issues/6992).
+
+</details>
+
+and fixes the following bugs:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/79ecea1e1a34008b7837c796a3a0eb20a6b680a8">Preserve IFC attachment extensions</a>. Thanks to SylcoDev and xet7.</summary>

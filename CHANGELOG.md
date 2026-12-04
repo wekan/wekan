@@ -7,8 +7,9 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-IFC building-model attachments keep their original extensions
-when WeKan detects their STEP file format.
+Opened cards show thumbnails for PDFs, Word documents, Excel
+sheets, PowerPoint slides and OpenDocument attachments. IFC building models
+keep their original extensions when WeKan detects their STEP file format.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
