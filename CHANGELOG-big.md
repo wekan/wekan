@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.44 2026-12-04 WeKan ® release
 
 **In short:** Opened cards show thumbnails for PDFs, Word documents, Excel
 sheets, PowerPoint slides and OpenDocument attachments. IFC building models

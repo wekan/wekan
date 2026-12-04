@@ -5,13 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.44 2026-12-04 WeKan ® release
 
 Opened cards show thumbnails for PDFs, Word documents, Excel
 sheets, PowerPoint slides and OpenDocument attachments. IFC building models
 keep their original extensions when WeKan detects their STEP file format.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.44](CHANGELOG-big.md#v1344-2026-12-04-wekan--release)
 
 # v13.43 2026-12-04 WeKan ® release
 
@@ -50,18 +50,3 @@ formatting. List Sync can also read and update Jira start dates. The
 **Univention App Center** package starts with the shell-free WeKan image.
 
 [All changes in v13.40](CHANGELOG-big.md#v1340-2026-12-02-wekan--release)
-
-# v13.39 2026-12-02 WeKan ® release
-
-The export menu sends selected WeKan cards to a chosen **Jira**
-project and issue type, including start and due dates, labels, dependencies and
-subtasks
-where Jira supports them. Direct **OpenProject** exports can preserve parent
-relationships and supported dependencies between exported cards. **Checkboxes**
-use the same style in Legal Pages, board settings, and other forms. **Planka**
-List Sync sends new checklists and tasks to Planka and synchronizes edits and
-deletions in both directions. The **REST API** can update several cards in one
-request while checking each card’s revision. Administrators can set a default
-board template per feature profile.
-
-[All changes in v13.39](CHANGELOG-big.md#v1339-2026-12-02-wekan--release)
