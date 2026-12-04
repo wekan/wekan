@@ -66,6 +66,10 @@ video.attachment-thumbnail {
   object-position: center;
   background: transparent;
 }
+.attachment-document-thumbnail[hidden],
+.attachment-document-fallback[hidden] {
+  display: none;
+}
 /* My Attachments (client/components/main/myAttachments.jade) uses the same
    classes on a plain div; it keeps its previous sizing. */
 div.attachment-thumbnail-container {

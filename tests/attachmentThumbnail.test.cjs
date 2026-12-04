@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
-const { isThumbnailPath, canThumbnail, thumbnailUrl, THUMBNAIL_EDGE } = require('../models/lib/attachmentThumbnail.js');
+const { isThumbnailPath, canThumbnail, documentThumbnailKind, thumbnailUrl, THUMBNAIL_EDGE } = require('../models/lib/attachmentThumbnail.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -38,6 +38,11 @@ async function main() {
   assert.equal(thumbnailUrl(''), '');
   console.log('  ok - thumbnail paths and eligible files');
 
+  assert.equal(documentThumbnailKind({ type: 'application/pdf' }), 'pdf');
+  assert.equal(documentThumbnailKind({ name: 'Report.DOCX', type: 'application/zip' }), 'docx');
+  assert.equal(documentThumbnailKind({ name: 'report.pdf', type: 'text/html' }), null);
+  assert.equal(documentThumbnailKind({ name: 'report.doc' }), null);
+
   // Conversion: a WebP no larger than THUMBNAIL_EDGE, never enlarged.
   const lib = await loadImageLib();
   const big = await sharp({ create: { width: 3000, height: 1000, channels: 3, background: '#224488' } }).jpeg().toBuffer();
@@ -51,6 +56,74 @@ async function main() {
     await assert.rejects(() => lib.convertImageBufferToThumbnail(bad));
   }
   console.log('  ok - conversion makes a bounded WebP and refuses non-images');
+
+  const { renderDocumentThumbnail, DOCUMENT_MAX_BYTES } = await import('../server/lib/documentThumbnail.js');
+  const source = read('private/document-thumbnail-worker.cjs');
+  const PDFDocument = require('pdfkit');
+  const pdf = await new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: [400, 200], compress: false });
+    const chunks = [];
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    doc.rect(0, 0, 400, 200).fill('#3366aa');
+    doc.addPage({ size: [200, 400] }).rect(0, 0, 200, 400).fill('#aa6633');
+    doc.end();
+  });
+  const firstPage = await renderDocumentThumbnail('pdf', pdf, source);
+  const pdfMeta = await sharp(firstPage).metadata();
+  assert.deepEqual([pdfMeta.format, pdfMeta.width, pdfMeta.height], ['webp', 512, 256]);
+  const { r, b } = (await sharp(firstPage).stats()).dominant;
+  assert.ok(b > r, 'the thumbnail shows the blue first page');
+  const { zipSync, strToU8 } = require('fflate');
+  const docx = Buffer.from(zipSync(Object.fromEntries(Object.entries({
+    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    'word/document.xml': '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Document thumbnail</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="12240" w:h="15840"/></w:sectPr></w:body></w:document>',
+  }).map(([name, text]) => [name, strToU8(text)]))));
+  const odt = Buffer.from(zipSync({
+    'content.xml': strToU8('<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:p>OpenDocument thumbnail</text:p></office:text></office:body></office:document-content>'),
+  }));
+  for (const [kind, input] of [['docx', docx], ['odt', odt],
+    ['xlsx', fs.readFileSync(path.join(ROOT, 'npm-packages/exceljs/test/data/simple_excel.xlsx'))]]) {
+    const image = await renderDocumentThumbnail(kind, input, source);
+    const info = await sharp(image).metadata();
+    assert.equal(info.format, 'webp', kind);
+    assert.ok(Math.max(info.width, info.height) <= THUMBNAIL_EDGE, kind);
+    const stats = await sharp(image).stats();
+    assert.ok(stats.channels.some(c => c.min < 128), `${kind} thumbnail contains document content`);
+  }
+  await assert.rejects(() => renderDocumentThumbnail('pdf', Buffer.from('not a PDF'), source));
+  await assert.rejects(() => renderDocumentThumbnail('pdf', Buffer.alloc(DOCUMENT_MAX_BYTES + 1), source),
+    /thumbnail conversion limit/);
+  const embedded = Buffer.from(zipSync({ 'Thumbnails/thumbnail.png': await sharp(big).resize(92, 48).png().toBuffer() }));
+  const embeddedMeta = await sharp(await renderDocumentThumbnail('odp', embedded, source)).metadata();
+  assert.deepEqual([embeddedMeta.width, embeddedMeta.height], [92, 48]);
+
+  const { getDocumentThumbnail } = await import('../server/lib/documentThumbnail.js');
+  const { removePreviews, previewRoot } = require('../server/lib/attachmentPreviewStore.js');
+  const { Readable } = require('node:stream');
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wekan-doc-thumb-'));
+  const writable = process.env.WRITABLE_PATH;
+  process.env.WRITABLE_PATH = folder;
+  try {
+    let opens = 0;
+    const fetch = () => getDocumentThumbnail({ _id: 'document-test' }, 'a'.repeat(64), 'pdf', () => {
+      opens += 1;
+      return Readable.from([pdf]);
+    }, () => source);
+    const [one, two] = await Promise.all([fetch(), fetch()]);
+    assert.deepEqual(one, two);
+    assert.deepEqual(await fetch(), one);
+    assert.equal(opens, 1, 'concurrent and subsequent reads share the generated thumbnail');
+    removePreviews('document-test');
+    assert.deepEqual(fs.readdirSync(previewRoot()), [], 'attachment removal also clears its thumbnail');
+  } finally {
+    if (writable === undefined) delete process.env.WRITABLE_PATH;
+    else process.env.WRITABLE_PATH = writable;
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+  console.log('  ok - first page, Office and OpenDocument thumbnails render actual document content');
 
   // Cache: bounded by count, least recently used out, keyed by file version.
   for (let i = 0; i < 510; i += 1) lib.rememberThumbnail(`k${i}`, Buffer.from([i % 256]));
@@ -79,7 +152,7 @@ async function main() {
     'attachmentDownloadLimits.maxBytes', 'isStorageReadEnabled(storageName)']) {
     assert.ok(at(check) < thumbnail, `${check} runs before a thumbnail is served`);
   }
-  assert.match(handler, /if \(wantsThumbnail && !canThumbnail\(attachment\)\) \{\s*res\.writeHead\(404\);/);
+  assert.match(handler, /if \(wantsThumbnail && !documentKind && !canThumbnail\(attachment\)\) \{\s*res\.writeHead\(404\);/);
   assert.match(handler, /convertImageBufferToThumbnail\(await boundedStreamBuffer\(readStream\)\)/);
   assert.match(handler, /res\.writeHead\(302, \{ Location: Meteor\.absoluteUrl\(`cdn\/storage\/attachments\/\$\{fileId\}`\)/);
   // CacheBleed (GHSA-w3qg-pf27-g68r): cached as the original is - private and

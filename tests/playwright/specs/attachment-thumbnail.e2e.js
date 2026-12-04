@@ -140,3 +140,50 @@ test('a private attachment is private and revalidated in every response', async 
     cleanup();
   }
 });
+
+test('the card displays a private PDF thumbnail and falls back for a damaged document', async ({
+  boardPage: page, board, baseURL,
+}) => {
+  const PDFDocument = require('pdfkit');
+  const pdf = await new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: [400, 200] });
+    const chunks = [];
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    doc.text('First page of the attachment');
+    doc.end();
+  });
+  const id = `thumbpdf${Date.now()}`;
+  const cleanups = [
+    seed(board, id, 'document.pdf', 'application/pdf', pdf),
+    seed(board, `${id}broken`, 'broken.pdf', 'application/pdf', Buffer.from('broken')),
+  ];
+  try {
+    const url = `/cdn/storage/attachments/${id}/thumbnail`;
+    const response = await page.request.get(url);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/webp');
+    expect(response.headers()['cache-control']).toBe('private, no-cache');
+    expect((await page.request.get(`/cdn/storage/attachments/${id}broken/thumbnail`, { maxRedirects: 0 })).status()).toBe(404);
+
+    const anonymous = await playwrightRequest.newContext({ baseURL });
+    try {
+      expect((await anonymous.get(url)).status()).toBe(403);
+    } finally { await anonymous.dispose(); }
+
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.minicard', { hasText: 'Alpha Card' }).first().locator('.minicard-title').click();
+    const thumbnail = page.locator('img.attachment-document-thumbnail[title="document.pdf"]');
+    await expect(thumbnail).toBeVisible();
+    await expect.poll(() => thumbnail.evaluate(img => img.naturalWidth)).toBe(512);
+    const broken = page.locator('.attachment-item', { hasText: 'broken.pdf' });
+    await expect(broken.locator('.attachment-document-fallback')).toHaveText('pdf');
+    await expect(broken.locator('.attachment-document-fallback')).toBeVisible();
+
+    db.updateOne('boards', { _id: board.boardId }, { $set: { allowsAttachmentPreviewsOnCard: false } });
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.minicard', { hasText: 'Alpha Card' }).first().locator('.minicard-title').click();
+    await expect(page.locator('img.attachment-document-thumbnail')).toHaveCount(0);
+  } finally { cleanups.forEach(cleanup => cleanup()); }
+});

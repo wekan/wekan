@@ -13,9 +13,9 @@
 
 const PREVIEW_EXTENSIONS = new Set(['svg', 'mp3', 'ogg', 'webm', 'mp4']);
 
-function attachmentHasVisualPreview({ isImage, extension, hasLink } = {}) {
+function attachmentHasVisualPreview({ isImage, documentThumbnail, extension, hasLink } = {}) {
   if (!hasLink) return false;
-  if (isImage) return true;
+  if (isImage || documentThumbnail) return true;
   return PREVIEW_EXTENSIONS.has(String(extension || '').toLowerCase());
 }
 

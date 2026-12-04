@@ -110,6 +110,9 @@ template(name="attachmentGallery")
           else if link
             if(isImage)
               img.attachment-thumbnail(src="{{attachmentPreviewUrl this}}" title="{{cleanFilename name}}" alt="{{cleanFilename name}}" loading="lazy")
+            else if documentThumbnailUrl this
+              img.attachment-thumbnail.attachment-document-thumbnail(src="{{documentThumbnailUrl this}}" title="{{cleanFilename name}}" alt="" loading="lazy")
+              span.attachment-thumbnail-text.attachment-document-fallback(hidden)= extension
             else if($eq extension 'svg')
               img.attachment-thumbnail(src="{{link}}" title="{{cleanFilename name}}" alt="{{cleanFilename name}}" type="image/svg+xml")
             else if($eq extension 'mp3')

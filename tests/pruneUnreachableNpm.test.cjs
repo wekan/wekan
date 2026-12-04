@@ -241,19 +241,20 @@ test('it refuses a directory that is not a Meteor bundle (negative)', dir => {
 });
 
 test('browser build inputs go only from the server dependency tree', dir => {
-  const names = ['blockly', 'meteor-node-stubs', '@wekan/office-open-xml-viewer'];
+  const names = ['blockly', 'meteor-node-stubs'];
   const bundle = makeBundle(dir, Object.assign(
     { 'programs/server/app/app.js': '// no browser imports',
       'programs/web.browser/app/client.js': 'const viewer = "keep these browser bytes";' },
-    ...names.map(name => pkg(name)),
+    ...names.map(name => pkg(name)), pkg('@wekan/office-open-xml-viewer'),
   ));
   const report = path.join(dir, 'report.json');
   prune(bundle, ['--dry-run', '--report-json', report]);
   for (const name of names) assert.ok(has(bundle, `${NM}/${name}`));
   const rows = JSON.parse(fs.readFileSync(report));
-  assert.equal(rows.filter(row => row.action === 'remove').length, 3);
+  assert.equal(rows.filter(row => row.action === 'remove').length, 2);
   prune(bundle);
   for (const name of names) assert.ok(!has(bundle, `${NM}/${name}`));
+  assert.ok(has(bundle, `${NM}/@wekan/office-open-xml-viewer`), 'the server thumbnail worker loads Office');
   assert.equal(fs.readFileSync(path.join(bundle, 'programs/web.browser/app/client.js'), 'utf8'),
     'const viewer = "keep these browser bytes";');
 });

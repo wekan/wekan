@@ -5,7 +5,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import '/client/components/cards/attachments.jade';
 import { attachmentKind, attachmentRichKind, attachmentCodeLanguage, attachmentCanPreview } from '/models/lib/attachmentKind';
 import { generateUniversalAttachmentUrl } from '/models/lib/universalUrlGenerator';
-import { canThumbnail, thumbnailUrl } from '/models/lib/attachmentThumbnail';
+import { canThumbnail, documentThumbnailKind, thumbnailUrl } from '/models/lib/attachmentThumbnail';
 import { liveAttachments } from '/models/lib/attachmentSoftDelete';
 import DOMPurify from 'dompurify';
 import { sanitizeHTML } from '/imports/lib/secureDOMPurify';
@@ -488,6 +488,12 @@ Template.registerHelper('attachmentPreviewUrl', attachmentPreviewUrl);
 // cover and the open-card cover (error events do not bubble).
 export function previewFallback(img) {
   if (!img || img.dataset.previewFellBack === '1') return;
+  if (img.classList?.contains('attachment-document-thumbnail')) {
+    img.hidden = true;
+    const fallback = img.nextElementSibling;
+    if (fallback) fallback.hidden = false;
+    return;
+  }
   const src = img.getAttribute('src') || '';
   const original = src.replace(/\/thumbnail(?=\?|$)/, '');
   if (!original || original === src) return;
@@ -519,6 +525,10 @@ Template.attachmentGallery.onCreated(function () {
 });
 
 Template.attachmentGallery.helpers({
+  documentThumbnailUrl(file) {
+    return file?._id && documentThumbnailKind(file)
+      ? thumbnailUrl(generateUniversalAttachmentUrl(file._id)) : '';
+  },
   // #6870: the "+" button - a card the user may edit, unless uploads are blocked site-wide
   canAddAttachment() {
     return Utils.canModifyCard() && !attachmentUploadsBlocked();
@@ -530,7 +540,8 @@ Template.attachmentGallery.helpers({
     const board = ReactiveCache.getBoard(file.meta?.boardId) || Utils.getCurrentBoard();
     const link = typeof file.link === 'function' ? file.link() : file.link;
     return attachmentTileCompact({
-      isImage: file.isImage, extension: file.extension, hasLink: !!link,
+      isImage: file.isImage, documentThumbnail: !!documentThumbnailKind(file),
+      extension: file.extension, hasLink: !!link,
     }, board?.allowsAttachmentPreviewsOnCard);
   },
   attachedCards() {

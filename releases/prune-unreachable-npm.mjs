@@ -90,11 +90,9 @@ const POLICY = [
       dir === join(NPM, 'meteor', name, 'node_modules', 'core-js')),
   },
   {
-    why: 'browser-only build inputs. Blockly and the Office viewer are imported '
-      + 'only by client code; meteor-node-stubs supplies browser polyfills. '
-      + 'Their compiled browser chunks ship separately in programs/web.browser.',
-    test: dir => ['blockly', 'meteor-node-stubs'].includes(basename(dir))
-      || (basename(dir) === 'office-open-xml-viewer' && basename(dirname(dir)) === '@wekan'),
+    why: 'Blockly and meteor-node-stubs compile into browser chunks. '
+      + 'The Office package also contains the Node document thumbnail renderer.',
+    test: dir => ['blockly', 'meteor-node-stubs'].includes(basename(dir)),
   },
   {
     why: 'a TypeScript compiler. A devDependency of 196 packages in this tree '

@@ -43,10 +43,32 @@ function canThumbnail(attachment) {
   return name.includes('.') || attachment.extension ? RASTER_EXTENSIONS.has(extension) : false;
 }
 
+const DOCUMENT_TYPES = new Map([
+  ['pdf', 'application/pdf'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ['pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  ['odt', 'application/vnd.oasis.opendocument.text'],
+  ['ods', 'application/vnd.oasis.opendocument.spreadsheet'],
+  ['odp', 'application/vnd.oasis.opendocument.presentation'],
+]);
+
+function documentThumbnailKind(attachment) {
+  if (!attachment) return null;
+  const type = String(attachment.type || attachment.mime || '').toLowerCase().split(';')[0].trim();
+  for (const [kind, mime] of DOCUMENT_TYPES) if (type === mime) return kind;
+  const ext = String(attachment.extension || /\.([^./]+)$/.exec(attachment.name || '')?.[1] || '')
+    .replace(/^\./, '').toLowerCase();
+  if (!DOCUMENT_TYPES.has(ext)) return null;
+  if (!type || type === 'application/octet-stream' || type === 'binary/octet-stream'
+    || (ext !== 'pdf' && type === 'application/zip')) return ext;
+  return null;
+}
+
 // The thumbnail URL for an attachment URL as built by
 // models/lib/universalUrlGenerator.js ("<root>/cdn/storage/attachments/<id>").
 function thumbnailUrl(attachmentUrl) {
   return attachmentUrl ? `${String(attachmentUrl).replace(/\/+$/, '')}/thumbnail` : '';
 }
 
-module.exports = { THUMBNAIL_EDGE, THUMBNAIL_TYPE, isThumbnailPath, canThumbnail, thumbnailUrl };
+module.exports = { THUMBNAIL_EDGE, THUMBNAIL_TYPE, isThumbnailPath, canThumbnail, documentThumbnailKind, thumbnailUrl };

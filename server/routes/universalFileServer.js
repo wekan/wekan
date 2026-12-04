@@ -26,7 +26,8 @@ import path from 'path';
 import { DocumentPreviews, indexDocumentText } from '/server/lib/documentGif';
 import { boundedStreamBuffer, gifCacheKey } from '/server/lib/imageGif';
 import { convertImageBufferToThumbnail, cachedThumbnail, rememberThumbnail } from '/server/lib/imageThumbnail';
-const { isThumbnailPath, canThumbnail, THUMBNAIL_TYPE } = require('/models/lib/attachmentThumbnail');
+import { DOCUMENT_MAX_BYTES, getDocumentThumbnail } from '/server/lib/documentThumbnail';
+const { isThumbnailPath, canThumbnail, documentThumbnailKind, THUMBNAIL_TYPE } = require('/models/lib/attachmentThumbnail');
 const { previewPartOf } = require('/models/lib/attachmentPreviewPath');
 // CacheBleed (GHSA-w3qg-pf27-g68r): files are served after an access check, so never shared-cacheable.
 const { setPrivateFileCacheHeaders, privateFileCacheHeaders } = require('/models/lib/fileCacheHeaders');
@@ -719,7 +720,8 @@ function sendThumbnail(req, res, attachment, key, buffer) {
       // already been applied, so a thumbnail is readable exactly when the
       // original is.
       const wantsThumbnail = isThumbnailPath((req.url || '').replace(/^\/cdn\/storage\/attachments(?=\/)/, ''));
-      if (wantsThumbnail && !canThumbnail(attachment)) {
+      const documentKind = wantsThumbnail && documentThumbnailKind(attachment);
+      if (wantsThumbnail && !documentKind && !canThumbnail(attachment)) {
         res.writeHead(404);
         res.end('No thumbnail for this attachment');
         return;
@@ -728,6 +730,23 @@ function sendThumbnail(req, res, attachment, key, buffer) {
       const cached = wantsThumbnail ? cachedThumbnail(thumbnailKey) : null;
       if (cached) {
         sendThumbnail(req, res, attachment, thumbnailKey, cached);
+        return;
+      }
+
+      if (documentKind) {
+        try {
+          if (Number(attachment.size) > DOCUMENT_MAX_BYTES) throw new Error('Document is too large');
+          const openStream = () => attachment.meta?.source === 'legacy'
+            ? getOldAttachmentStream(fileId)
+            : attachmentStoreFactory.getFileStrategy(attachment, 'original').getReadStream();
+          const thumbnail = await getDocumentThumbnail(attachment, thumbnailKey, documentKind, openStream,
+            () => Assets.getTextAsync('document-thumbnail-worker.cjs'));
+          rememberThumbnail(thumbnailKey, thumbnail);
+          sendThumbnail(req, res, attachment, thumbnailKey, thumbnail);
+        } catch (error) {
+          res.writeHead(404, { 'Cache-Control': 'no-store' });
+          res.end('No thumbnail for this document');
+        }
         return;
       }
 

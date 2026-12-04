@@ -79,12 +79,12 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
       'a static import would put viewer engines in every initial browser load');
   });
 
-  test('the fork exposes only the three browser viewers', () => {
+  test('the fork exposes the browser viewers and the Node thumbnail renderer', () => {
     const pkg = JSON.parse(read('npm-packages/office-open-xml-viewer/package.json'));
-    assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['./docx', './pptx', './xlsx']);
+    assert.deepStrictEqual(Object.keys(pkg.exports).sort(), ['./docx', './node', './pptx', './xlsx']);
     assert.strictEqual(pkg.dependencies, undefined);
     assert.strictEqual(pkg.scripts, undefined);
-    for (const excluded of ['node.mjs', 'math.mjs', 'tiff.mjs', 'region-map.mjs']) {
+    for (const excluded of ['math.mjs', 'tiff.mjs', 'region-map.mjs']) {
       assert.ok(!fs.existsSync(path.join(root,
         'npm-packages/office-open-xml-viewer/dist', excluded)), `${excluded} stays excluded`);
     }
@@ -101,7 +101,7 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
   test('every retained viewer import and asset reference resolves inside the fork', () => {
     const dist = path.join(root, 'npm-packages/office-open-xml-viewer/dist');
-    const pending = ['docx.mjs', 'xlsx.mjs', 'pptx.mjs'];
+    const pending = ['docx.mjs', 'xlsx.mjs', 'pptx.mjs', 'node.mjs'];
     const visited = new Set();
     while (pending.length) {
       const relative = pending.pop();
