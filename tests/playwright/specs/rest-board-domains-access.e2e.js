@@ -11,6 +11,33 @@ const db = require('../helpers/db');
 const auth = token => ({ headers: { Authorization: `Bearer ${token}` } });
 const DOMAIN = 'partner-ghsa-r3c4.example';
 
+test('a board admin can add a normalized domain without duplicating it', async ({ request, user, board }) => {
+  const url = `/api/boards/${board.boardId}/domains`;
+  const inactive = { domain: 'inactive.example', isActive: false };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { domains: [inactive] } });
+  const expected = [inactive, { domain: 'partner.example', isActive: true }];
+
+  for (const domain of [' Partner.Example ', 'partner.example', 'inactive.example']) {
+    const response = await request.post(url, { ...auth(user.token), data: { domain } });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(expected);
+  }
+  expect(db.findOne('boards', { _id: board.boardId }).domains).toEqual(expected);
+});
+
+test('a site admin can remove a single board domain', async ({ request, adminUser, board }) => {
+  const keep = { domain: 'keep.example', isActive: false };
+  db.updateOne('boards', { _id: board.boardId }, {
+    $set: { domains: [keep, { domain: 'partner.example', isActive: true }] },
+  });
+  const url = `/api/boards/${board.boardId}/domains/Partner.Example`;
+  const response = await request.delete(url, auth(adminUser.token));
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual([keep]);
+  expect(db.findOne('boards', { _id: board.boardId }).domains).toEqual([keep]);
+  expect((await request.delete(url, auth(adminUser.token))).status()).toBe(404);
+});
+
 test('only a site admin reads a board\'s domain sharing through /domains', async ({ request, adminUser, user }) => {
   const board = db.seedBoard({ ownerId: adminUser.id, title: 'GHSA-r3c4 private board' });
   const member = db.seedUser();
