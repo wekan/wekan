@@ -1878,11 +1878,18 @@ WebApp.handlers.post('/api/boards/:boardId/domains', async function(req, res) {
       sendJsonResult(res, { code: 400, data: { error: `Invalid domain: ${rawDomain}` } });
       return;
     }
+    if (authBoard.domains === null) {
+      await Boards.updateAsync({ _id: boardId, domains: null }, { $set: { domains: [] } });
+    }
     await Boards.updateAsync(
       { _id: boardId, $nor: [{ 'domains.domain': domain }] },
       { $push: { domains: { domain, isActive: true } } },
     );
     const updated = await ReactiveCache.getBoard(boardId);
+    if (!updated) {
+      sendJsonResult(res, { code: 404, data: { error: 'Board not found' } });
+      return;
+    }
     sendJsonResult(res, { code: 200, data: updated.domains || [] });
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));

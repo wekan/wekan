@@ -265,6 +265,19 @@ test('board domain mutations require a board or site admin', async () => {
   }
 });
 
+test('adding a domain returns 404 when the board disappears during the write', async () => {
+  let board = { _id: 'b', domains: [] };
+  const result = await call('server/models/boards.js', 'post', '/api/boards/:boardId/domains', {
+    params: { boardId: 'b' }, body: { domain: 'example.com' },
+    cache: { getBoard: () => board },
+    extra: () => ({
+      allowIsBoardAdmin: () => true,
+      Boards: { async updateAsync() { board = undefined; return 0; } },
+    }),
+  });
+  assert.deepEqual(result.response, { code: 404, data: { error: 'Board not found' } });
+});
+
 test('domain deletion: a domain the board does not have is 404 and the domains are not rewritten', async () => {
   const entry = { domain: 'example.com', isActive: true };
   const board = { _id: 'b', domains: [entry] };

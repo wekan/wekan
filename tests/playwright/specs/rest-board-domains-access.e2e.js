@@ -11,6 +11,19 @@ const db = require('../helpers/db');
 const auth = token => ({ headers: { Authorization: `Bearer ${token}` } });
 const DOMAIN = 'partner-ghsa-r3c4.example';
 
+test('a board admin can add the first domain to a missing or null domain list', async ({ request, user, board }) => {
+  const selector = { _id: board.boardId };
+  const domain = 'first.example';
+  const expected = [{ domain, isActive: true }];
+  for (const modifier of [{ $unset: { domains: '' } }, { $set: { domains: null } }]) {
+    db.updateOne('boards', selector, modifier);
+    const response = await request.post(`/api/boards/${board.boardId}/domains`, { ...auth(user.token), data: { domain } });
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual(expected);
+    expect(db.findOne('boards', selector).domains).toEqual(expected);
+  }
+});
+
 test('a board admin can add a normalized domain without duplicating it', async ({ request, user, board }) => {
   const url = `/api/boards/${board.boardId}/domains`;
   const inactive = { domain: 'inactive.example', isActive: false };
