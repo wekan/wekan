@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.43
+  version: v13.44
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -2485,6 +2485,14 @@ paths:
         '404':
           description: |-
             The board does not have that domain.
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+        '409':
+          description: |-
+            The domain changed during removal.
           schema:
             type: object
             properties:
