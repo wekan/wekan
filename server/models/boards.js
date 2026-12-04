@@ -1878,13 +1878,18 @@ WebApp.handlers.post('/api/boards/:boardId/domains', async function(req, res) {
       sendJsonResult(res, { code: 400, data: { error: `Invalid domain: ${rawDomain}` } });
       return;
     }
-    const domains = (authBoard.domains || []).slice();
-    if (!domains.some(d => d.domain === domain)) {
-      domains.push({ domain, isActive: true });
+    if (authBoard.domains === null) {
+      await Boards.updateAsync({ _id: boardId, domains: null }, { $set: { domains: [] } });
     }
-    // Reuse the existing setBoardDomains method (same auth + validation).
-    await Meteor.callAsync('setBoardDomains', domains, boardId);
+    await Boards.updateAsync(
+      { _id: boardId, $nor: [{ 'domains.domain': domain }] },
+      { $push: { domains: { domain, isActive: true } } },
+    );
     const updated = await ReactiveCache.getBoard(boardId);
+    if (!updated) {
+      sendJsonResult(res, { code: 404, data: { error: 'Board not found' } });
+      return;
+    }
     sendJsonResult(res, { code: 200, data: updated.domains || [] });
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));
@@ -1905,6 +1910,7 @@ WebApp.handlers.post('/api/boards/:boardId/domains', async function(req, res) {
  * @param {string} domain the email domain to remove, e.g. "example.com"
  * @return_type [{domain: string, isActive: boolean}]
  * @response 404 {error: string} The board does not have that domain.
+ * @response 409 {error: string} The domain changed during removal.
  */
 WebApp.handlers.delete('/api/boards/:boardId/domains/:domain', async function(req, res) {
   try {
@@ -1927,16 +1933,25 @@ WebApp.handlers.delete('/api/boards/:boardId/domains/:domain', async function(re
       return;
     }
     const normalized = String(req.params.domain || '').trim().toLowerCase();
-    const filtered = (authBoard.domains || []).filter(d => d.domain !== normalized);
-    // A domain the board does not have is 404, not a 200 for a removal that
-    // removed nothing.
-    if (filtered.length === (authBoard.domains || []).length) {
+    const entries = (authBoard.domains || []).filter(entry => entry.domain === normalized);
+    if (!entries.length) {
       sendJsonResult(res, { code: 404, data: { error: 'Domain not found' } });
       return;
     }
-    // Reuse the existing setBoardDomains method (same auth + validation).
-    await Meteor.callAsync('setBoardDomains', filtered, boardId);
+    // Older FerretDB versions require the complete embedded documents to remove them.
+    const removed = await Boards.updateAsync(
+      { _id: boardId, domains: { $all: entries } },
+      { $pullAll: { domains: entries } },
+    );
     const updated = await ReactiveCache.getBoard(boardId);
+    if (!removed) {
+      if (!updated?.domains?.some(entry => entry.domain === normalized)) {
+        sendJsonResult(res, { code: 404, data: { error: 'Domain not found' } });
+      } else {
+        sendJsonResult(res, { code: 409, data: { error: 'Domain changed during removal' } });
+      }
+      return;
+    }
     sendJsonResult(res, { code: 200, data: updated.domains || [] });
   } catch (error) {
     sendJsonResult(res, publicErrorData(error));

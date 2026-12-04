@@ -251,8 +251,36 @@ for (const [verb, body] of [['delete', {}], ['put', { color: 'red' }]]) {
   });
 }
 
+test('board domain mutations require a board or site admin', async () => {
+  const params = { boardId: 'b', domain: 'example.com' };
+  const cache = { getBoard: () => ({ _id: 'b', domains: [{ domain: params.domain }] }) };
+  const extra = () => ({ allowIsBoardAdmin: () => false });
+  for (const [verb, route] of [
+    ['post', '/api/boards/:boardId/domains'],
+    ['delete', '/api/boards/:boardId/domains/:domain'],
+  ]) {
+    const result = await call('server/models/boards.js', verb, route, { params, body: { domain: params.domain }, cache, extra });
+    assert.equal(result.response.code, 403);
+    assert.deepEqual(result.writes, []);
+  }
+});
+
+test('adding a domain returns 404 when the board disappears during the write', async () => {
+  let board = { _id: 'b', domains: [] };
+  const result = await call('server/models/boards.js', 'post', '/api/boards/:boardId/domains', {
+    params: { boardId: 'b' }, body: { domain: 'example.com' },
+    cache: { getBoard: () => board },
+    extra: () => ({
+      allowIsBoardAdmin: () => true,
+      Boards: { async updateAsync() { board = undefined; return 0; } },
+    }),
+  });
+  assert.deepEqual(result.response, { code: 404, data: { error: 'Board not found' } });
+});
+
 test('domain deletion: a domain the board does not have is 404 and the domains are not rewritten', async () => {
-  const board = { _id: 'b', domains: [{ domain: 'example.com' }] };
+  const entry = { domain: 'example.com', isActive: true };
+  const board = { _id: 'b', domains: [entry] };
   const extra = () => ({ allowIsBoardAdmin: () => true });
   const cache = { getBoard: () => board };
   const run = domain => call('server/models/boards.js', 'delete', '/api/boards/:boardId/domains/:domain', { params: { boardId: 'b', domain }, cache, extra });
@@ -261,7 +289,25 @@ test('domain deletion: a domain the board does not have is 404 and the domains a
   assert.deepEqual(r.writes, []);
   const ok = await run('Example.COM');
   assert.equal(ok.response.code, 200, 'normalised as before');
-  assert.deepEqual(ok.writes, [['Meteor', 'call', ['setBoardDomains', [], 'b']]]);
+  assert.deepEqual(ok.writes, [['Boards', 'update', { _id: 'b', domains: { $all: [entry] } }, { $pullAll: { domains: [entry] } }]]);
+});
+
+test('domain deletion reports a conflict if the matching entry changed before the write', async () => {
+  const entry = { domain: 'example.com', isActive: true };
+  const board = { _id: 'b', domains: [entry] };
+  const extra = () => ({
+    allowIsBoardAdmin: () => true,
+    Boards: {
+      async updateAsync() {
+        board.domains = [{ ...entry, isActive: false }];
+        return 0;
+      },
+    },
+  });
+  const result = await call('server/models/boards.js', 'delete', '/api/boards/:boardId/domains/:domain', {
+    params: { boardId: 'b', domain: entry.domain }, cache: { getBoard: () => board }, extra,
+  });
+  assert.equal(result.response.code, 409);
 });
 
 const FIELD = { _id: 'f', boardIds: ['b'], settings: { dropdownItems: [{ _id: 'item', name: 'One' }] } };
