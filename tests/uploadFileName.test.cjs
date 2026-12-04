@@ -90,6 +90,15 @@ check('preserves long names and removes incompatible characters', () => {
   assert.strictEqual(sanitizeUploadFileName('door.STEP', 'image/png'), 'door.png');
 });
 
+check('preserves IFC extensions for STEP content and corrects real mismatches', () => {
+  for (const type of ['model/step', 'application/x-step']) {
+    assert.strictEqual(sanitizeUploadFileName('building.ifc', type), 'building.ifc');
+    assert.strictEqual(sanitizeUploadFileName('building.IFC', type), 'building.IFC');
+    assert.strictEqual(sanitizeUploadFileName('building.html', type), 'building.step');
+  }
+  assert.strictEqual(sanitizeUploadFileName('building.ifc', 'application/pdf'), 'building.pdf');
+});
+
 check('preserves IGES extensions when detected as IGES or generic text', () => {
   for (const name of ['Pipe DN150 Length 800.igs', 'Pipe DN150 Length 800.IGES']) {
     assert.strictEqual(sanitizeUploadFileName(name, 'text/plain'), name);

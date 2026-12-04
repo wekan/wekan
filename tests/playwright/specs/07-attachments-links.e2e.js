@@ -52,7 +52,7 @@ test.describe('Attachments & links', () => {
     expect(count).toBeGreaterThanOrEqual(1);
   });
 
-  test('uploads CNC text files with distinct original extensions', async ({
+  test('preserves the original names of IFC and CNC attachments', async ({
     boardPage,
     board,
   }) => {
@@ -62,10 +62,15 @@ test.describe('Attachments & links', () => {
     await cp.waitForOpen();
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     await cp.openAttachmentPanel();
-    const names = ['flange.nc', 'flange.tap'];
-    const buffer = Buffer.from('%\nO1234 (FLANGE)\nG21 G90 G17 G40 G80\nM30\n%\n');
+    const names = ['building.IFC', 'flange.nc', 'flange.tap'];
+    const cnc = Buffer.from('%\nO1234 (FLANGE)\nG21 G90 G17 G40 G80\nM30\n%\n');
+    const ifc = Buffer.from("ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n");
     await boardPage.locator('.js-pop-over .js-attach-file').setInputFiles(
-      names.map(name => ({ name, mimeType: 'application/octet-stream', buffer })),
+      names.map(name => ({
+        name,
+        mimeType: 'application/octet-stream',
+        buffer: name.endsWith('.IFC') ? ifc : cnc,
+      })),
     );
 
     await expect.poll(() => db.find('attachments', { 'meta.cardId': card._id })

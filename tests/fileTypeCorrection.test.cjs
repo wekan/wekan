@@ -104,6 +104,7 @@ async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', 
     const fixtures = [
       ['mail', 'X-Account-Key: account1\r\nX-UIDL: value\r\nX-Mozilla-Status: 0001\r\nFrom: sender@example.org\r\nDate: Tue, 1 Dec 2026 10:50:00 +0000\r\nSubject: Parts\r\n\r\n<html>Order</html>', 'message/rfc822'],
       ['step', 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n', 'model/step'],
+      ['building.ifc', "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n", 'model/step', 'application/x-step'],
       ['dxf', '  0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n', 'image/vnd.dxf', 'application/x-dxf'],
     ];
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'wekan-ft-'));
@@ -113,6 +114,7 @@ async function check(name, fn) { await fn(); passed += 1; console.log('  ok -', 
         fs.writeFileSync(fixturePath, contents);
         const detected = await detectedFileMime(fixturePath);
         assert.ok(types.includes(detected), `${file}: ${detected}`);
+        if (file === 'building.ifc') assert.strictEqual(sanitizeUploadFileName(file, detected), file);
         if (file === 'dxf') assert.strictEqual(sanitizeUploadFileName('part.txt', detected), 'part.dxf');
       }
     } finally {

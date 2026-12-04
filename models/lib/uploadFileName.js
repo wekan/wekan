@@ -55,10 +55,12 @@ function mimeSaysNothing(mimeType) {
   return !t || UNINFORMATIVE_MIME.has(t);
 }
 
+const STEP_EXTENSIONS = ['.step', '.stp', '.p21', '.ifc'];
 const FORMAT_EXTENSIONS = {
   'message/rfc822': ['.eml'],
   'model/iges': ['.igs', '.iges'],
-  'model/step': ['.step', '.stp', '.p21'],
+  'model/step': STEP_EXTENSIONS,
+  'application/x-step': STEP_EXTENSIONS,
   'image/vnd.dxf': ['.dxf'],
   'application/x-dxf': ['.dxf'],
   'application/x-zip-compressed': ['.zip'],
