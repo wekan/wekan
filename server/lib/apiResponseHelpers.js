@@ -86,6 +86,8 @@ export function httpStatusForError(error) {
   // "Internal server error" instead of the 404 it is.
   if (typeof name === 'string' && /(^|-)not-found$/.test(name)) return 404;
   switch (name) {
+    case 'bad-request':
+      return 400;
     case 'Unauthorized':
       return 401;
     case 'Forbidden':
