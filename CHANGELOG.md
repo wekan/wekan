@@ -5,14 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.45 2026-12-05 WeKan ® release
 
 Card attachment tiles show previews for **DXF drawings** and
 **legacy Word, Excel and PowerPoint files**. Previews follow the board's
 attachment settings and the original file's access rules. The release also
 updates **DOMPurify** to address a template sanitization advisory.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.45](CHANGELOG-big.md#v1345-2026-12-05-wekan--release)
 
 # v13.44 2026-12-04 WeKan ® release
 
@@ -46,16 +46,3 @@ can turn due dates red before the deadline. REST list moves between boards
 honor the requested position and keep moved cards on visible lists.
 
 [All changes in v13.41](CHANGELOG-big.md#v1341-2026-12-03-wekan--release)
-
-# v13.40 2026-12-02 WeKan ® release
-
-Native **WeKan board imports** preserve required list fields
-and handle **Notion** and **Planka** synchronization metadata. Multiline
-board labels save correctly. **OpenProject** transfers preserve assignees and
-milestone dates and budgets. List Sync can write back compatible type
-changes and budget choices.
-**Jira** transfers retain description panels and API exports preserve inline
-formatting. List Sync can also read and update Jira start dates. The
-**Univention App Center** package starts with the shell-free WeKan image.
-
-[All changes in v13.40](CHANGELOG-big.md#v1340-2026-12-02-wekan--release)

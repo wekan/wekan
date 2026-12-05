@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.45 2026-12-05 WeKan ® release
 
 **In short:** Card attachment tiles show previews for **DXF drawings** and
 **legacy Word, Excel and PowerPoint files**. Previews follow the board's
