@@ -119,6 +119,18 @@ WebP previews and shows an extension tile when conversion is unavailable.
 
 </details>
 
+and fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/e6edeadc5759bd4ad1c6ea856efc8f27f7bfd2d6">Separate personal API token lookup and audit digests</a>. Thanks to xet7.</summary>
+
+The personal API audit groups requests by metadata such as IP address and
+country. Its grouping key is computed separately from the lookup digest for
+random bearer tokens, addressing CodeQL alert 621. Existing tokens and stored
+audit groups retain their keys.
+
+</details>
+
 and updates the following dependencies:
 
 - [Update DOMPurify to 3.5.1](https://github.com/wekan/wekan/commit/2428d2833894ec4b7dd93763e2504632c7419b3d). Fixes [CVE-2026-144292](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j). Thanks to dependabot and xet7.
