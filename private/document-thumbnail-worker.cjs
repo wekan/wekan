@@ -79,6 +79,43 @@ function drawRows(rows, sheet) {
   return canvas;
 }
 
+function drawDxf(paths) {
+  const canvas = createCanvas(edge, edge);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, edge, edge);
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const outline of paths) {
+    for (const [x, y] of outline) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  const span = Math.max(maxX - minX, maxY - minY);
+  if (!span) throw new Error('DXF geometry has no extent');
+  const size = edge - 32;
+  const left = (edge - (maxX - minX) / span * size) / 2;
+  const top = (edge - (maxY - minY) / span * size) / 2;
+  ctx.strokeStyle = '#202832';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const outline of paths) {
+    outline.forEach(([x, y], i) => {
+      const px = left + (x - minX) / span * size;
+      const py = top + (maxY - y) / span * size;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+  }
+  ctx.stroke();
+  return canvas;
+}
+
 async function renderOffice() {
   const { openDocxDocument, openXlsxWorkbook, openPptxPresentation } = await import(
     pathToFileURL(load.resolve('@wekan/office-open-xml-viewer/node')).href);
@@ -128,7 +165,8 @@ async function renderOffice() {
   if (kind === 'embedded') image = Buffer.from(input);
   else {
     const canvas = kind === 'pdf' ? await renderPdf()
-      : rows ? drawRows(rows, kind === 'ods') : await renderOffice();
+      : kind === 'dxf' ? drawDxf(input)
+      : rows ? drawRows(rows, kind === 'ods' || kind === 'xls') : await renderOffice();
     image = canvas.toBuffer('image/png');
   }
   const webp = await sharp(image, { limitInputPixels: 4_000_000, failOn: 'error' })

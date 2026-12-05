@@ -1,3 +1,5 @@
+import { legacyOfficeThumbnailRows } from './legacyOfficeThumbnail.js';
+import { dxfThumbnailPaths } from './dxfThumbnail.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -75,8 +77,10 @@ export async function renderDocumentThumbnail(kind, data, workerSource) {
   if (!Buffer.isBuffer(data) || data.length === 0 || data.length > DOCUMENT_MAX_BYTES) {
     throw new Error('Document exceeds the thumbnail conversion limit');
   }
-  const parameters = ['odt', 'ods', 'odp'].includes(kind)
-    ? await odfInput(kind, data) : { kind, input: data };
+  let parameters = { kind, input: data };
+  if (['odt', 'ods', 'odp'].includes(kind)) parameters = await odfInput(kind, data);
+  if (['doc', 'xls', 'ppt'].includes(kind)) parameters = { kind, rows: await legacyOfficeThumbnailRows(kind, data) };
+  if (kind === 'dxf') parameters.input = dxfThumbnailPaths(data);
   return new Promise((resolve, reject) => {
     const worker = new Worker(workerSource, {
       eval: true,

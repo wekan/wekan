@@ -44,6 +44,10 @@ function canThumbnail(attachment) {
 }
 
 const DOCUMENT_TYPES = new Map([
+  ['doc', 'application/msword'],
+  ['xls', 'application/vnd.ms-excel'],
+  ['ppt', 'application/vnd.ms-powerpoint'],
+  ['dxf', 'application/dxf'],
   ['pdf', 'application/pdf'],
   ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
@@ -59,9 +63,13 @@ function documentThumbnailKind(attachment) {
   for (const [kind, mime] of DOCUMENT_TYPES) if (type === mime) return kind;
   const ext = String(attachment.extension || /\.([^./]+)$/.exec(attachment.name || '')?.[1] || '')
     .replace(/^\./, '').toLowerCase();
+  if (['image/vnd.dxf', 'image/x-dxf', 'application/x-dxf'].includes(type)) return 'dxf';
   if (!DOCUMENT_TYPES.has(ext)) return null;
   if (!type || type === 'application/octet-stream' || type === 'binary/octet-stream'
-    || (ext !== 'pdf' && type === 'application/zip')) return ext;
+    || (['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'].includes(ext) && type === 'application/zip')
+    || (ext === 'dxf' && type === 'text/plain')
+    || (['doc', 'xls', 'ppt'].includes(ext)
+      && ['application/x-ole-storage', 'application/x-cfb', 'application/cdfv2'].includes(type))) return ext;
   return null;
 }
 

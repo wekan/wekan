@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
+const { drawing, sampleDxf, sampleDoc, sampleXls, samplePpt } = require('./lib/documentThumbnailFixtures.cjs');
 const { isThumbnailPath, canThumbnail, documentThumbnailKind, thumbnailUrl, THUMBNAIL_EDGE } = require('../models/lib/attachmentThumbnail.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -41,7 +42,14 @@ async function main() {
   assert.equal(documentThumbnailKind({ type: 'application/pdf' }), 'pdf');
   assert.equal(documentThumbnailKind({ name: 'Report.DOCX', type: 'application/zip' }), 'docx');
   assert.equal(documentThumbnailKind({ name: 'report.pdf', type: 'text/html' }), null);
-  assert.equal(documentThumbnailKind({ name: 'report.doc' }), null);
+  assert.equal(documentThumbnailKind({ name: 'report.doc' }), 'doc');
+  assert.equal(documentThumbnailKind({ type: 'application/vnd.ms-powerpoint' }), 'ppt');
+  assert.equal(documentThumbnailKind({ name: 'order.XLS', type: 'application/x-ole-storage' }), 'xls');
+  assert.equal(documentThumbnailKind({ type: 'application/dxf' }), 'dxf');
+  assert.equal(documentThumbnailKind({ type: 'image/vnd.dxf', isImage: true }), 'dxf');
+  assert.equal(documentThumbnailKind({ name: 'cut.dxf', type: 'text/plain' }), 'dxf');
+  assert.equal(documentThumbnailKind({ name: 'cut.DXF', type: 'application/octet-stream' }), 'dxf');
+  assert.equal(documentThumbnailKind({ name: 'cut.dwg', type: 'application/octet-stream' }), null);
 
   // Conversion: a WebP no larger than THUMBNAIL_EDGE, never enlarged.
   const lib = await loadImageLib();
@@ -93,6 +101,54 @@ async function main() {
     const stats = await sharp(image).stats();
     assert.ok(stats.channels.some(c => c.min < 128), `${kind} thumbnail contains document content`);
   }
+  const { legacyOfficeThumbnailRows } = await import('../server/lib/legacyOfficeThumbnail.js');
+  const { dxfThumbnailPaths } = await import('../server/lib/dxfThumbnail.js');
+  const [, , , closingEdge, firstHole, secondHole] = dxfThumbnailPaths(sampleDxf());
+  assert.deepEqual(closingEdge, [[0, 50], [0, 0]]);
+  assert.deepEqual(firstHole[0], [33, 25]);
+  assert.deepEqual(secondHole[0], [83, 25]);
+  const curves = dxfThumbnailPaths(drawing(
+    [0, 'LWPOLYLINE', 10, 0, 20, 0, 42, 1, 10, 10, 20, 0],
+    [0, 'ARC', 10, 0, 20, 0, 40, 10, 50, 350, 51, 10],
+    [0, 'ELLIPSE', 10, 0, 20, 0, 11, 10, 21, 0, 40, 0.5],
+    [0, 'SPLINE', 10, 0, 20, 0, 10, 1, 20, 2, 10, 3, 20, 4],
+    [0, 'POLYLINE', 70, 1], [0, 'VERTEX', 10, 0, 20, 0],
+    [0, 'VERTEX', 10, 1, 20, 0], [0, 'SEQEND'],
+    [0, 'LINE', 67, 1, 10, 0, 20, 0, 11, 1000, 21, 1000],
+  ));
+  assert.equal(curves.length, 6);
+  assert.ok(Math.abs(curves[0][16][1] + 5) < 1e-8, 'a bulge produces a semicircle');
+  assert.deepEqual(curves[3], [[0, 0], [1, 2], [3, 4]]);
+  const examples = [
+    ['doc', sampleDoc(), [['Workshop order'], ['Part 100']]],
+    ['xls', sampleXls(), [['Part Å-100', 42, '', '', '', '']]],
+    ['ppt', samplePpt(), [['First slide'], ['Workshop']]],
+  ];
+  for (const [kind, input, rows] of examples) {
+    assert.deepEqual(await legacyOfficeThumbnailRows(kind, input), rows);
+    await assert.rejects(() => renderDocumentThumbnail(kind, Buffer.from('not an Office file'), source));
+  }
+  for (const [kind, input] of [...examples, ['dxf', sampleDxf()]]) {
+    const image = await renderDocumentThumbnail(kind, input, source);
+    const info = await sharp(image).metadata();
+    assert.equal(info.format, 'webp', kind);
+    assert.deepEqual([info.width, info.height], [512, kind === 'xls' ? 320 : 512]);
+    assert.ok((await sharp(image).stats()).channels[0].min < 100, kind);
+    if (kind === 'dxf') {
+      const { data: pixels, info: { channels, width } } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
+      const red = (x, y) => pixels[(y * width + x) * channels];
+      assert.ok(red(16, 256) < 128, 'the rectangle outline is visible');
+      assert.ok(red(174, 256) < 128 && red(414, 256) < 128, 'both hole outlines are visible');
+      assert.ok(red(136, 256) > 240 && red(376, 256) > 240, 'the holes are white inside');
+    }
+  }
+  await assert.rejects(() => renderDocumentThumbnail('doc', sampleDoc({ encrypted: true }), source));
+  await assert.rejects(() => renderDocumentThumbnail('xls', sampleXls({ encrypted: true }), source));
+  for (const bad of [Buffer.from('AutoCAD Binary DXF\r\n\0'), drawing([0, 'TEXT', 1, 'nothing']),
+    drawing([0, 'LINE', 10, 'NaN', 20, 0, 11, 2, 21, 3]), Buffer.alloc(2 * 1024 * 1024 + 1, 32)]) {
+    await assert.rejects(() => renderDocumentThumbnail('dxf', bad, source));
+  }
+
   await assert.rejects(() => renderDocumentThumbnail('pdf', Buffer.from('not a PDF'), source));
   await assert.rejects(() => renderDocumentThumbnail('pdf', Buffer.alloc(DOCUMENT_MAX_BYTES + 1), source),
     /thumbnail conversion limit/);
