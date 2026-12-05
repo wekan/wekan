@@ -74,6 +74,19 @@ function checkHighlightRules(clean, label) {
 }
 
 async function main() {
+  // GHSA-hrxw-jjj6-2g2j: every locked copy must include the template sanitizer fix.
+  const { packages } = JSON.parse(read('package-lock.json'));
+  const isPatched = version => {
+    if (!/^\d+\.\d+\.\d+$/.test(version)) return false;
+    const [major, minor] = version.split('.').map(Number);
+    return major > 3 || (major === 3 && minor >= 5);
+  };
+  assert.ok(isPatched(packages['node_modules/dompurify'].version));
+  for (const [location, { version }] of Object.entries(packages)) {
+    if (location.endsWith('/node_modules/dompurify')) assert.ok(isPatched(version), location);
+  }
+  assert.ok(isPatched(createDOMPurify.version), 'installed DOMPurify is patched');
+
   const window = new JSDOM('').window;
 
   const { secureSanitize, getSecureDOMPurifyConfig } = await import('../packages/markdown/src/secureDOMPurify.js');

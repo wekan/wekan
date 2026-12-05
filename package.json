@@ -89,7 +89,7 @@
     "bson": "^7.3.1",
     "chart.js": "^4.6.2",
     "dhtmlx-gantt": "^10.0.3",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.1",
     "escape-string-regexp": "^5.0.0",
     "fflate": "^0.8.3",
     "file-type": "^22.2.0",
