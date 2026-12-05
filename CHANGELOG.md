@@ -9,7 +9,8 @@ make changes there.
 
 Card attachment tiles show previews for **DXF drawings** and
 **legacy Word, Excel and PowerPoint files**. Previews follow the board's
-attachment settings and the original file's access rules.
+attachment settings and the original file's access rules. The release also
+updates **DOMPurify** to address a template sanitization advisory.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

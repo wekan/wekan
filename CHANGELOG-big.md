@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** Card attachment tiles show previews for **DXF drawings** and
 **legacy Word, Excel and PowerPoint files**. Previews follow the board's
-attachment settings and the original file's access rules.
+attachment settings and the original file's access rules. The release also
+updates **DOMPurify** to address a template sanitization advisory.
 
 This release adds the following new features:
 
@@ -117,6 +118,10 @@ WebP previews and shows an extension tile when conversion is unavailable.
 [Issue #6996](https://github.com/wekan/wekan/issues/6996).
 
 </details>
+
+and updates the following dependencies:
+
+- [Update DOMPurify to 3.5.1](https://github.com/wekan/wekan/commit/2428d2833894ec4b7dd93763e2504632c7419b3d). Fixes [CVE-2026-144292](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j). Thanks to dependabot and xet7.
 
 # v13.44 2026-12-04 WeKan ® release
 
