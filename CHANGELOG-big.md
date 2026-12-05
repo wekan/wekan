@@ -97,6 +97,27 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** Card attachment tiles show previews for **DXF drawings** and
+**legacy Word, Excel and PowerPoint files**. Previews follow the board's
+attachment settings and the original file's access rules.
+
+This release adds the following new features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0f17b7b00bccd237ebaf3598358e427182ba83e0">Show DXF and legacy Office thumbnails on cards</a>. Thanks to SylcoDev and xet7.</summary>
+
+ASCII DXF tiles show outlines of supported 2D model-space geometry. Legacy
+Office tiles show the opening Word text, the first rows and columns of the
+Excel worksheet, or text from the first PowerPoint slide. WeKan caches the
+WebP previews and shows an extension tile when conversion is unavailable.
+
+[Issue #6997](https://github.com/wekan/wekan/issues/6997) and
+[Issue #6996](https://github.com/wekan/wekan/issues/6996).
+
+</details>
+
 # v13.44 2026-12-04 WeKan ® release
 
 **In short:** Opened cards show thumbnails for PDFs, Word documents, Excel

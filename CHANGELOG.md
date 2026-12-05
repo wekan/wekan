@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+Card attachment tiles show previews for **DXF drawings** and
+**legacy Word, Excel and PowerPoint files**. Previews follow the board's
+attachment settings and the original file's access rules.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.44 2026-12-04 WeKan ® release
 
 Opened cards show thumbnails for PDFs, Word documents, Excel
