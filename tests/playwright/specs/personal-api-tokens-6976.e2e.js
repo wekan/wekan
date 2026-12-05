@@ -1,5 +1,6 @@
 'use strict';
 
+const { createHash } = require('node:crypto');
 const { putWithRevision } = require('../helpers/restRevision');
 
 const { test, expect } = require('../fixtures');
@@ -54,9 +55,14 @@ test('#6976: personal API tokens are opt-in, scoped, private and auditable', asy
     expect((await putWithRevision(request, cardUrl, { ...auth(writeToken), data: { title: 'Token edit' } })).status()).toBe(200);
     expect(db.findOne('cards', { _id: card._id }).title).toBe('Token edit');
 
-    await expect.poll(() => db.find('personalApiTokenUsage', { userId: user.id }).length).toBe(2);
+    // The revision-aware edit reads the card before writing it.
+    await expect.poll(() => db.find('personalApiTokenUsage', { userId: user.id })
+      .map(row => row.action).sort()).toEqual(['Board', 'Card', 'Edit card']);
     const stored = db.find('personalApiTokens', { userId: user.id });
     expect(stored).toHaveLength(2);
+    // Keep the lookup ID compatible with tokens already issued before this change.
+    const expectedId = createHash('sha256').update(readToken).digest('hex');
+    expect(stored.find(token => token.scope === 'read')._id).toBe(expectedId);
     expect(JSON.stringify(stored)).not.toContain(readToken);
     expect(JSON.stringify(stored)).not.toContain(writeToken);
     const data = await page.evaluate(() => Meteor.callAsync('personalApiTokens.list'));

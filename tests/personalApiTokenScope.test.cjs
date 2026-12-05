@@ -20,7 +20,7 @@ test('personal API tokens constrain methods, board IDs and fields independently'
 });
 
 test('personal API audit records IPv4 and IPv6 and accepts geo data only behind the proxy', () => {
-  const { personalApiTokenSource } = require('../server/lib/personalApiTokenSource');
+  const { resolveAuditOrigin } = require('../server/lib/personalApiAudit');
   const req = {
     socket: { remoteAddress: '::ffff:192.0.2.9' },
     headers: {
@@ -30,7 +30,15 @@ test('personal API audit records IPv4 and IPv6 and accepts geo data only behind 
       'x-geoip-longitude': '24.94',
     },
   };
-  assert.deepEqual(personalApiTokenSource(req, 0), { ip: '192.0.2.9', location: {} });
-  assert.deepEqual(personalApiTokenSource(req, 1),
+  assert.deepEqual(resolveAuditOrigin(req, 0), { ip: '192.0.2.9', location: {} });
+  assert.deepEqual(resolveAuditOrigin(req, 1),
     { ip: '2001:db8::1', location: { country: 'FI', latitude: 60.17, longitude: 24.94 } });
+});
+
+test('audit grouping preserves stored usage keys and distinguishes requests', () => {
+  const { auditUsageId } = require('../server/lib/personalApiAudit');
+  const previous = require('node:crypto').createHash('sha256')
+    .update(JSON.stringify(['digest', '192.0.2.9', '', 'board', 'Card', 200])).digest('hex');
+  assert.equal(auditUsageId('digest', '192.0.2.9', undefined, 'board', 'Card', 200), previous);
+  assert.notEqual(auditUsageId('digest', '192.0.2.9', undefined, 'board', 'Card', 403), previous);
 });

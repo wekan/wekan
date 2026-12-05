@@ -8,7 +8,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 
 const { personalApiRequest } = require('/models/lib/personalApiTokenScope');
 const { memberReadsWholeBoard } = require('/models/lib/boardReadAccess');
-const { personalApiTokenSource } = require('/server/lib/personalApiTokenSource');
+const { resolveAuditOrigin, auditUsageId } = require('/server/lib/personalApiAudit');
 const { csvLine } = require('/models/lib/adminCsvExport');
 const { classifyAddress } = require('/models/lib/ipAddress');
 
@@ -17,13 +17,9 @@ const Tokens = new Mongo.Collection('personalApiTokens', { defineMutationMethods
 const Usage = new Mongo.Collection('personalApiTokenUsage', { defineMutationMethods: false });
 const DAY = 86400000;
 const DEFAULT_DAYS = 90;
-// CodeQL alert #621. WeKan issues each bearer token from 32 bytes of
-// cryptographic randomness. SHA-256 supplies an indexed lookup key without
-// storing the bearer secret. Recovering a token from its digest requires
-// guessing a 256-bit random value, so a password work factor is unnecessary.
-// This helper also hashes audit fields to make a stable grouping key.
-// codeql[js/insufficient-password-hash]
-const hash = value => createHash('sha256').update(value).digest('hex');
+// Generated bearer tokens contain 256 random bits. The digest is the
+// indexed lookup key and must stay compatible with already issued tokens.
+const tokenDigest = secret => createHash('sha256').update(secret).digest('hex');
 const publicFields = {
   _id: 0, publicId: 1, userId: 1, name: 1, scope: 1, boards: 1, createdAt: 1, expiresAt: 1, lastUsed: 1, revokedAt: 1,
 };
@@ -50,8 +46,8 @@ function activeToken(token, config, at) {
 
 async function recordUsage(token, { action, boardId }, req, status, startedAt) {
   const endedAt = new Date();
-  const { ip, location } = personalApiTokenSource(req, Number(process.env.HTTP_FORWARDED_COUNT || 0));
-  const id = hash(JSON.stringify([token._id, ip, location.country || '', boardId, action, status]));
+  const { ip, location } = resolveAuditOrigin(req, Number(process.env.HTTP_FORWARDED_COUNT || 0));
+  const id = auditUsageId(token._id, ip, location.country, boardId, action, status);
   await Usage.rawCollection().updateOne({ _id: id }, {
     $setOnInsert: { tokenId: token.publicId, userId: token.userId, tokenName: token.name, ip, boardId, action, status },
     $set: { location },
@@ -68,7 +64,7 @@ export async function authenticatePersonalApiToken(req, res, next) {
     const config = await policy();
     if (config.enabled && /^wkp_[a-f0-9]{64}$/.test(req.authToken) &&
         /^Bearer\s+wkp_[a-f0-9]{64}$/i.test(req.headers.authorization || '')) {
-      const token = await Tokens.findOneAsync(hash(req.authToken));
+      const token = await Tokens.findOneAsync(tokenDigest(req.authToken));
       if (token && activeToken(token, config, startedAt)) {
         const user = await activeUserById(token.userId, 'personal-api-token', req);
         const permitted = personalApiRequest(token, req.method, req.url, req.body);
@@ -129,7 +125,7 @@ Meteor.methods({
     }
     const secret = 'wkp_' + randomBytes(32).toString('hex');
     await Tokens.insertAsync({
-      _id: hash(secret), userId: this.userId, name, createdAt,
+      _id: tokenDigest(secret), userId: this.userId, name, createdAt,
       expiresAt: input.expiresAt, scope: input.scope, boards,
       publicId: randomBytes(16).toString('hex'),
     });
