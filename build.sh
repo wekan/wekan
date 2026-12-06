@@ -980,23 +980,19 @@ function run_pw_all_browser(){
 	# artifacts (.playwright-artifacts-N, screenshots, traces) colliding or
 	# wiping each other when Playwright clears its output dir at startup.
 	local outdir="test-results/${browser}"
-	ensure_playwright_test_dependencies || return 1
-	if ! browser_needs_docker "$browser"; then
-		if ! ensure_native_playwright_browser "$browser"; then
-			docker_available || { echo "ERROR: could not install Playwright $browser and Docker is unavailable."; return 1; }
-		fi
-	fi
-	# Prefer a working native browser, but do not turn missing immutable Flatpak
-	# runtime libraries into one failure per test. The host-Docker wrapper is
-	# available through flatpak-spawn and carries the matching browser runtime.
-	if ! browser_needs_docker "$browser" && ! native_browser_can_launch "$browser" && docker_available; then
-		echo "Native Playwright $browser cannot launch; using the official container instead."
-		( cd "$pwdir" && export PLAYWRIGHT_JSON_OUTPUT_NAME="$json" && run_playwright_docker "$browser" --output="$outdir" --reporter=list,json )
-		return $?
-	fi
+	# Clear the previous result before setup so any early failure has no report
+	# to summarize, even when the native probe sends this run to Docker.
 	ensure_test_results_writable
-	rm -f "$pwdir/$json"
+	rm -f "$pwdir/$json" || return 1
+	ensure_playwright_test_dependencies || return 1
+	local use_docker=0
 	if browser_needs_docker "$browser"; then
+		use_docker=1
+	elif ! ensure_native_playwright_browser "$browser" || ! native_browser_can_launch "$browser"; then
+		echo "Native Playwright $browser is unavailable; trying the official container."
+		use_docker=1
+	fi
+	if [ "$use_docker" = 1 ]; then
 		( cd "$pwdir" && export PLAYWRIGHT_JSON_OUTPUT_NAME="$json" && run_playwright_docker "$browser" --output="$outdir" --reporter=list,json )
 		return $?
 	fi

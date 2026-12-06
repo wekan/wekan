@@ -40,7 +40,7 @@ test("the runner installs local browsers and falls back per browser", () => {
   assert.ok(build.includes("function ensure_playwright_test_dependencies()"));
   assert.ok(build.includes("function ensure_native_playwright_browser()"));
   assert.ok(build.includes("$WEKAN_DIR/.tools/ms-playwright"));
-  assert.ok(build.includes("! native_browser_can_launch \"$browser\" && docker_available"));
+  assert.match(build, /elif ! ensure_native_playwright_browser "\$browser" \|\| ! native_browser_can_launch "\$browser"/);
   const config = fs.readFileSync(path.join(__dirname, "playwright", "playwright.config.js"), "utf8");
   assert.ok(config.includes("LOCAL_BROWSER_CACHE"));
   assert.ok(config.includes("ms-playwright"));
@@ -50,6 +50,32 @@ test("the runner installs local browsers and falls back per browser", () => {
   assert.ok(/SELECTED_BROWSER[\s\S]*name: SELECTED_BROWSER/.test(config));
 });
 
+
+test('a Docker fallback failure cannot leave a previous browser report', () => {
+  const { spawnSync } = require('node:child_process');
+  const root = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'wekan-playwright-report-'));
+  try {
+    const results = path.join(root, 'tests/playwright/test-results');
+    fs.mkdirSync(results, { recursive: true });
+    const report = path.join(results, 'all-tests-firefox.json');
+    fs.writeFileSync(report, '{"stats":{"expected":20}}');
+    const runner = build.slice(build.indexOf('function run_pw_all_browser'), build.indexOf('function run_playwright_parallel'));
+    const result = spawnSync('bash', ['-c', `
+      ensure_test_results_writable() { :; }
+      ensure_playwright_test_dependencies() { :; }
+      browser_needs_docker() { return 1; }
+      ensure_native_playwright_browser() { :; }
+      native_browser_can_launch() { return 1; }
+      run_playwright_docker() { return 37; }
+      ${runner}
+      run_pw_all_browser firefox
+    `], { env: { ...process.env, WEKAN_DIR: root }, encoding: 'utf8' });
+    assert.equal(result.status, 37, result.stderr);
+    assert.equal(fs.existsSync(report), false);
+  } finally {
+    fs.rmSync(root, { force: true, recursive: true });
+  }
+});
 
 test('browser retry policy preserves normal runs and stops immediately in bail mode', () => {
   const source = fs.readFileSync(path.join(__dirname, 'playwright', 'playwright.config.js'), 'utf8');
