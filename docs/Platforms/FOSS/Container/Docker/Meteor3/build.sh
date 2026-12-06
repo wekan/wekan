@@ -112,10 +112,13 @@ sync_list() {
 }
 
 sync_scripts() {
-	local h d files=()
+	local h d file files=()
 	h="$(host)"; d="$(dir)"
 	[ -n "$h" ] || return 0
-	mapfile -t files < <(sync_list)
+	while IFS= read -r file; do
+		files+=("$file")
+	done < <(sync_list)
+	[ "${#files[@]}" -gt 0 ] || return 1
 	echo "==> Copying ${#files[@]} scripts and templates to $h:$d"
 	(cd "$HERE" && tar -cf - -- "${files[@]}") | ssh -- "$h" "mkdir -p $(printf '%q' "$d") && tar -xf - -C $(printf '%q' "$d")"
 }
