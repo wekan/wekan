@@ -86,10 +86,11 @@ details; WeKan's are below.
   WeKan's Card Settings specs toggle them in desktop Chromium and pass; it
   needs the reporter's details to reproduce - which popup, whether as a board
   admin, and the browser console's error. The comment's spacing is fixed.)
-- Finish the full Firefox and WebKit Playwright verification on Meteor 3.6.2.
-  On this macOS runner, native Firefox starts but its page renderer crashes
-  during sandbox initialization. The Playwright Docker fallback needs a
-  running Docker daemon. Full WebKit verification is also pending.
+- Finish the full Chromium, Firefox and WebKit Playwright verification on
+  Meteor 3.6.2. On this macOS runner, the native Firefox renderer crashes
+  during sandbox initialization. The Firefox Docker smoke test passed with
+  `DOCKER_HOST` set to the macOS account's `.docker/run/docker.sock` Unix
+  socket. Confirm the full browser runs before closing this item.
 - Reproduce the intermittent Chromium global search failure from Everything
   on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
   once during the parallel run. Eight isolated reruns passed. Capture the
