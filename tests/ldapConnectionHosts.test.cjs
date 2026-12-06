@@ -41,7 +41,7 @@ const net = require('node:net');
 const ldaptsPath = path.resolve(__dirname,
   '../.build/bundle/programs/server/npm/node_modules/meteor/wekan-ldap/node_modules/ldapts');
 
-test('real LDAP client skips an unreachable host before sending credentials', {
+test('real LDAP client skips a silent host before sending credentials', {
   skip: !fs.existsSync(ldaptsPath) && 'build WeKan before running the live LDAP test',
 }, async t => {
   const { startLdap } = require('./integration/login-providers/ldap.cjs');
@@ -53,7 +53,12 @@ test('real LDAP client skips an unreachable host before sending credentials', {
     socket.on('close', () => sockets.delete(socket));
   });
   const sockets = new Set();
-  await new Promise(resolve => silent.listen(directory.port, '127.0.0.2', resolve));
+  // macOS only configures 127.0.0.1 by default. Share the port across IPv4
+  // and IPv6 loopback so the silent peer needs no extra interface address.
+  await new Promise((resolve, reject) => {
+    silent.once('error', reject);
+    silent.listen(directory.port, '::1', resolve);
+  });
   t.after(() => {
     for (const socket of sockets) socket.destroy();
     return new Promise(resolve => silent.close(resolve));
@@ -74,13 +79,13 @@ test('real LDAP client skips an unreachable host before sending credentials', {
     log_debug() {},
   });
   ldap.options = {
-    host: '127.0.0.3,127.0.0.2,127.0.0.1', port: directory.port, encryption: 'off',
+    host: '::1,127.0.0.1', port: directory.port, encryption: 'off',
     timeout: 500, connect_timeout: 500,
   };
   ldap.constructor = { settings_get: () => 'false' };
   await ldap.connect();
   t.after(() => ldap.client.unbind());
-  assert.deepEqual(Array.from(ldap.connectionAttempts, item => item.answered), [false, false, true]);
+  assert.deepEqual(Array.from(ldap.connectionAttempts, item => item.answered), [false, true]);
   await assert.rejects(ldap.client.bind('uid=alice,dc=example,dc=invalid', 'wrong'));
   await ldap.client.bind('uid=alice,dc=example,dc=invalid', 'Alice-test-password');
   assert.deepEqual(state.events.map(({ operation }) => operation), ['search', 'bind', 'bind']);

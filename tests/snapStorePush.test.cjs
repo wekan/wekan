@@ -42,7 +42,7 @@ case "$1" in
     if [ "$n" -gt ${appears} ]; then cat "${dir}/store.txt"; fi ;;
   upload)
     u=$(cat "${dir}/ucount" 2>/dev/null || echo 0); u=$((u + 1)); echo $u > "${dir}/ucount"
-    [ -f "${dir}/upload$u.txt" ] || u=$(ls "${dir}"/upload*.rc | wc -l)
+    [ -f "${dir}/upload$u.txt" ] || u=$(set -- "${dir}"/upload*.rc; echo "$#")
     cat "${dir}/upload$u.txt"; echo; exit $(cat "${dir}/upload$u.rc") ;;
   release) echo "released" ;;
 esac

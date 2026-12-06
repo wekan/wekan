@@ -31,8 +31,8 @@ test('negative: every delete path goes through the collection, so the hook sees 
   assert.doesNotMatch(read('server/models/checklists.js') + read('server/rulesHelper.js'), /Checklists\.direct\.remove/);
   // The durable rule plans too.
   assert.match(read('server/notifications/storedRulePlans.js'), /Checklists\.removeAsync\(exactFieldSelector\(current, keys\)\)/);
-  // Anywhere: the one .direct removal of checklists is deleting a CARD, which
-  // removes the card's items itself in the same breath.
+  // The card cascade removes its own items. Planka sync removes only its
+  // mirrored items and checks for remaining children before deleting the parent.
   const walk = dir => fs.readdirSync(path.join(__dirname, '..', dir), { withFileTypes: true }).flatMap(e => {
     const rel = path.join(dir, e.name);
     if (e.isDirectory()) return (['node_modules', '_build', '.build', '.tools', 'tests'].includes(e.name) || e.name.startsWith('_build')) ? [] : walk(rel);
@@ -41,6 +41,13 @@ test('negative: every delete path goes through the collection, so the hook sees 
   for (const file of [...walk('client'), ...walk('server'), ...walk('models')]) {
     const src = read(file);
     for (const m of src.matchAll(/Checklists\.direct\.removeAsync\(([^)]*)\)/g)) {
+      if (file === path.join('server', 'lib', 'plankaSyncChecklists.js')) {
+        assert.equal(m[1], 'parent');
+        assert.match(src, /const children = \{ checklistId: checklist\._id \};/);
+        assert.match(src, /ChecklistItems\.direct\.removeAsync\(\{\s*\.\.\.owned, \.\.\.children, _id: item\._id/);
+        assert.match(src, /if \(!await ChecklistItems\.findOneAsync\(children, \{ fields: \{ _id: 1 \} \}\)\) \{\s*await Checklists\.direct\.removeAsync\(parent\)/);
+        continue;
+      }
       assert.strictEqual(file, path.join('models', 'cards.js'), `${file}: a checklist removed past the hook`);
       assert.match(m[1], /cardId: doc\._id/);
       assert.match(src, /ChecklistItems\.direct\.removeAsync\(\{ cardId: doc\._id \}\)/);

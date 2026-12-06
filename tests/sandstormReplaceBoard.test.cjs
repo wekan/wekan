@@ -40,7 +40,12 @@ test('negative: every creator.create in the import methods passes a checked boar
   // `replaceId` and passed from there; the client simulation of importBoard
   // still passes it inline.
   const calls = [...src.matchAll(/creator\.create\(([^\n]*?)\)( \}\)|;)/g)].map(m => m[1]);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 3);
+  assert.match(src, /createWithProfile\(creator, importedBoard, replaceId\)/);
+  assert.match(src, /const boardId = await target\.create\(input, replaceId\)/);
+  for (const [, args] of src.matchAll(/execute: \(\) => createWithProfile\(([^)]+)\)/g)) {
+    assert.match(args, /, (?:null|replaceId)$/);
+  }
   for (const args of calls) {
     assert.match(args, /, (await replaceableBoardId\(this\.userId, currentBoard(Id)?\)|replaceId)$/, args);
   }
