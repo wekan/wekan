@@ -40,7 +40,7 @@ test('UI: the colour is on the initials avatar, the name is the tooltip, the ord
   assert.match(read('client/components/users/userAvatar.jade'), /title="\{\{#if userData\}\}\{\{userData\.profile\.fullname\}\} \(\{\{userData\.username\}\}\)/);
   assert.match(read('client/components/users/userAvatar.css'), /\.avatar-initials text \{\s*fill: currentColor;/);
   // Members are drawn as stored, in the order they were added - not sorted.
-  assert.match(read('client/components/cards/minicard.jade'), /each getMembers\n\s+\+userAvatar\(userId=this\)/);
+  assert.match(read('client/components/cards/minicard.jade'), /each getMembers\n\s+\+cardUserAvatar\(userId=this board=currentBoard side="minicard"\)/);
   assert.doesNotMatch(read('models/cards.js').slice(read('models/cards.js').indexOf('  getMembers() {'), read('models/cards.js').indexOf('  getAssignees() {')), /\.sort\(/);
 });
 

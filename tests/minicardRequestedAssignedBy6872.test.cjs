@@ -40,7 +40,7 @@ const FIELDS = [
 for (const f of FIELDS) {
   test(`${f.key}: the minicard draws the picked members as avatars`, () => {
     const b = block(minicardJade, f.key);
-    assert.match(b, new RegExp(`each userId in ${f.ids}\\s+\\+userAvatar\\(userId=userId noRemove=true\\)`));
+    assert.match(b, new RegExp(`each userId in ${f.ids}\\s+\\+cardUserAvatar\\(userId=userId noRemove=true board=currentBoard side="minicard"\\)`));
     assert.match(b, new RegExp(`if ${f.text}\\s+span \\{\\{ ${f.text} \\}\\}`));
   });
 

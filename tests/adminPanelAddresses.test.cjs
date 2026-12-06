@@ -243,7 +243,7 @@ test('the Admin Panel pane and the refused notice', () => {
   const jade = read('client/components/settings/adminPanelAddresses.jade');
   assert.match(jade, /template\(name="adminPanelAllowedAddresses"\)/);
   assert.match(jade, /'cloud-allowed-addresses-lockout' address=yourAddress/, 'warned before saving');
-  assert.match(read('client/components/settings/adminProblems.jade'), /template\(name="featuresSecurity"\)\n\s+ul\.setting-detail\n\s+li\n\s+\+adminPanelAllowedAddresses/);
+  assert.match(read('client/components/settings/adminProblems.jade'), /template\(name="featuresSecurity"\)\n\s+ul\.setting-detail\n(?: {4,}[^\n]*\n)*? {4}li\n {6}\+adminPanelAllowedAddresses/);
   assert.match(read('client/components/settings/settingHeader.jade'), /\+adminPanelAddressRefused/);
   const features = read('client/features/settings.js');
   for (const f of ['adminPanelAddresses.jade', 'adminPanelAddresses.js', 'adminPanelAddresses.css']) assert.ok(features.includes(`/client/components/settings/${f}`), f);

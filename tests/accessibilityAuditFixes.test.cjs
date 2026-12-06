@@ -98,7 +98,7 @@ test('WCAG 4.1.2: the card\'s fields have a name, and the editor takes one', () 
   assert.match(read('client/components/main/editor.jade'), /aria-label=labelText/);
   assert.match(read('client/components/main/editor.js'), /labelText\(\) \{[\s\S]{0,160}data\.labelKey \? TAPi18n\.__\(data\.labelKey\)/);
   for (const [file, pattern] of [
-    ['client/components/activities/comments.jade', /\+editor\(class="js-new-comment-input" labelKey="comment"\)/],
+    ['client/components/activities/comments.jade', /\+editor\(class="js-new-comment-input" labelKey="comment" describedBy=commentEditorHintId\)/],
     ['client/components/activities/comments.jade', /\+editor\(autofocus=true labelKey="comment"\)/],
     ['client/components/cards/cardDescription.jade', /labelKey="description"/],
     ['client/components/cards/cardPomodoro.jade', /js-pomodoro-work-minutes[^\n]*aria-label=/],

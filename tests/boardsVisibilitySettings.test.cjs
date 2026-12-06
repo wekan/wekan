@@ -252,7 +252,7 @@ test('Visibility is named groups, in order, and nothing was dropped', () => {
     // "appearance"). The Features pane's groups come first in the source, then
     // Appearance's - the old Visibility order with the feature groups taken out.
     // #6939 added Card details default width after Date.
-    ['features', 'rules', 'optional-apis', 'all-boards-hide', 'date', 'card-details-default-width', 'settings-group-url', 'external-link-pattern',
+    ['features', 'rules', 'optional-apis', 'avatars', 'all-boards-hide', 'date', 'comment', 'card-details-default-width', 'settings-group-url', 'external-link-pattern',
       'custom-product-name', 'change-color', 'settings-group-logo'],
     'the groups, top to bottom');
   // Product name holds ONE field, so its group title IS that field's label - with
