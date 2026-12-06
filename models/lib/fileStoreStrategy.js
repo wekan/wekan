@@ -288,11 +288,12 @@ class FileStoreStrategy {
   unlink() {
   }
 
-  /** rename the file (physical)
-   * @li at database the filename is updated after this method
-   * @param newFilePath the new file path
+  /** Rename the stored file when the provider supports it.
+   * @param {string} newFilePath
+   * @param {(path: string) => Promise<void>} [persistPath] Stores the confirmed path.
+   * @returns {void | Promise<void>}
    */
-  rename(newFilePath) {
+  rename(newFilePath, persistPath) {
   }
 
   /** return the storage name

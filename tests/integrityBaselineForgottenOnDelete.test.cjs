@@ -77,7 +77,9 @@ test('the filesystem strategy forgets the baseline when it deletes or renames a 
   const src = read('models/lib/fileStoreStrategy.js');
   const cls = body(src, 'export class FileStoreStrategyFilesystem');
   assert.match(body(cls, 'unlink() {'), /fs\.unlink\(filePath[\s\S]*forgetBaselines\(\[filePath/);
-  assert.match(body(cls, 'rename(newFilePath) {'), /fs\.renameSync\(current, newFilePath\);\s+[\s\S]*forgetBaselines\(\[current/);
+  const rename = body(cls, 'async rename(newFilePath, persistPath) {');
+  assert.match(rename, /await fs\.promises\.unlink\(current\)[\s\S]*forgetBaselines\(\[current, recordedPath\]\)/);
+  assert.match(rename, /await persistPath\(candidate\);\s*\} catch \(error\) \{\s*await fs\.promises\.unlink\(candidate\)/);
   const helper = body(src, 'function forgetBaselines(paths)');
   assert.match(helper, /if \(!Meteor\.isServer\) return;/);
   assert.match(helper, /try \{[\s\S]*\} catch \(e\)/, 'bookkeeping must never break a delete');
@@ -86,7 +88,9 @@ test('the filesystem strategy forgets the baseline when it deletes or renames a 
 test('every delete or rename in the filesystem strategy forgets the baseline (negative)', () => {
   const cls = body(read('models/lib/fileStoreStrategy.js'), 'export class FileStoreStrategyFilesystem')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const deletes = cls.match(/fs\.(unlink|unlinkSync|rm|rmSync|renameSync|promises\.unlink|promises\.rename)\(/g) || [];
+  // The unpersisted candidate has never had an integrity baseline.
+  const trackedRemovals = cls.replace('fs.promises.unlink(candidate)', '');
+  const deletes = trackedRemovals.match(/fs\.(unlink|unlinkSync|rm|rmSync|renameSync|promises\.unlink|promises\.rename)\(/g) || [];
   const forgets = cls.match(/forgetBaselines\(/g) || [];
   assert.ok(deletes.length > 0);
   assert.equal(forgets.length, deletes.length, 'a delete or rename without forgetBaselines() leaves a stale baseline');
