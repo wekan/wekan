@@ -1,6 +1,6 @@
 // Read-only, bounded-batch join. Callers supply an authorized card scope.
 // No child text or unverified child cardId is returned to the client.
-export async function boardTextSearch({ cards, children, scope, term, stopped = () => false }) {
+export async function boardTextSearch({ cards, children, scope, term, attachmentTextCardIds, stopped = () => false }) {
   const regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const matches = new Set();
   let after;
@@ -22,9 +22,10 @@ export async function boardTextSearch({ cards, children, scope, term, stopped = 
     }
     // The text inside the cards' attachments (server/lib/attachmentContentIndex.js),
     // live attachments only.
-    if (!stopped()) {
-      const { attachmentTextCardIds } = require('/server/lib/attachmentContentIndex');
-      for (const id of await attachmentTextCardIds({ cardIds: ids, regex })) matches.add(id);
+    if (attachmentTextCardIds && !stopped()) {
+      for (const id of await attachmentTextCardIds({ cardIds: ids, regex })) {
+        if (allowed.has(id)) matches.add(id);
+      }
     }
     after = batch[batch.length - 1]._id;
   }

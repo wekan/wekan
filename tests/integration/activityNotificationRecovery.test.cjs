@@ -25,8 +25,8 @@ test('bounded scans advance past failed and busy rows, skip completed rows and w
     await f.intents.updateOne({ _id: id }, { $set: { state: 'completed' } });
     return 'completed';
   } });
-  assert.deepEqual(await scan(), { visited: 2, completed: 0, failed: 1, busy: 1, skipped: 0 });
-  assert.deepEqual(await scan(), { visited: 1, completed: 1, failed: 0, busy: 0, skipped: 0 });
+  assert.deepEqual(await scan(), { visited: 2, completed: 0, failed: 1, busy: 1, skipped: 0, cancelled: 0 });
+  assert.deepEqual(await scan(), { visited: 1, completed: 1, failed: 0, busy: 0, skipped: 0, cancelled: 0 });
   await scan();
   assert.deepEqual(seen, ['a', 'b', 'c', 'a', 'b']);
 });
@@ -62,7 +62,7 @@ test('paused work remains pending and does not hide later runnable work', { skip
     await f.intents.updateOne({ _id: id }, { $set: { state: 'completed' } });
     return 'completed';
   } });
-  assert.deepEqual(await scan(), { visited: 1, completed: 0, failed: 0, busy: 0, skipped: 1 });
-  assert.deepEqual(await scan(), { visited: 1, completed: 1, failed: 0, busy: 0, skipped: 0 });
+  assert.deepEqual(await scan(), { visited: 1, completed: 0, failed: 0, busy: 0, skipped: 1, cancelled: 0 });
+  assert.deepEqual(await scan(), { visited: 1, completed: 1, failed: 0, busy: 0, skipped: 0, cancelled: 0 });
   assert.equal((await f.intents.findOne({ _id: 'held' })).state, 'pending');
 });

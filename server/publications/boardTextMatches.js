@@ -4,6 +4,7 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import Checklists from '/models/checklists';
 import ChecklistItems from '/models/checklistItems';
+import { attachmentTextCardIds } from '/server/lib/attachmentContentIndex';
 import { boardTextSearch } from '/server/lib/boardTextSearch';
 import { publishBoardMatches } from '/server/lib/publishBoardMatches';
 
@@ -20,6 +21,6 @@ Meteor.publish('boardTextMatches', async function(boardId, term) {
     children: sources.map(({ model, field }) => ({ model, fields: { [field]: 1 } })),
     findMatches: ({ scope, stopped }) => boardTextSearch({ cards: Cards.rawCollection(),
       children: sources.map(({ model, field }) => ({ collection: model.rawCollection(), field })),
-      scope, term, stopped }),
+      scope, term, attachmentTextCardIds, stopped }),
   });
 });

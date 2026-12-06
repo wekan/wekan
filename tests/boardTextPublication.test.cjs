@@ -29,6 +29,7 @@ async function fixture(search, snapshot = false, prepare) {
     Boards, Cards: model('cards'), CardComments: model('comments'), Checklists: model('checklists'), ChecklistItems: model('items'),
     canReadBoard: (id, doc) => !!doc && (doc.permission === 'public' || doc.members.some(m => m.userId === id && m.isActive)),
     assignedOnlyCardScope, boardTextSearch: search, prepareFixture: prepare,
+    attachmentTextCardIds: async () => [],
   });
   const context = { userId: 'reader', onStop: fn => { stop = fn; }, ready: () => ready++,
     added: (collection, id, fields) => rows.set(id, fields), removed: (collection, id) => rows.delete(id),

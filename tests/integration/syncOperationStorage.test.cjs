@@ -20,8 +20,10 @@ test('registered private storage retains recovery evidence and refuses recreated
  const sourceFile=fs.readFileSync(path.resolve(__dirname,'../../server/lib/listSyncOperations.js'),'utf8');
  vm.runInNewContext(sourceFile.replace(/^import .*;\n/gm,'').replace(/export async function/g,'async function'),context);
  for(const fn of startup)await fn();
- for(const c of collections.values()){
+ for(const [name,c] of collections){
   assert.ok(c.rules.insert());assert.ok(c.rules.update());assert.ok(c.rules.remove());
+  // The discard collection has only MongoDB's default _id index and is created on first write.
+  if(name==='listSyncOperationDiscards' && !await db.listCollections({name}).hasNext())continue;
   const indexes=await c.rawCollection().listIndexes().toArray();assert.ok(indexes.every(index=>index.expireAfterSeconds===undefined));
  }
  const source={type:'jira',url:'https://example.org',projectKey:'P'};

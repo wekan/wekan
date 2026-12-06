@@ -24,6 +24,12 @@ test('text join scans beyond one batch, matches all sources literally and restri
   ]);
   const args = { cards, children, term, scope: { boardId: 'board', archived: false, assignees: { $in: ['reader'] } } };
   assert.deepEqual((await boardTextSearch(args)).sort(), ['0002', '0003', '0004', '0005', '0500']);
+  const attachmentTextCardIds = async ({ cardIds, regex }) => {
+    assert.ok(regex.test(term));
+    return ['foreign', '0007', ...cardIds.filter(id => id === '0499')];
+  };
+  assert.deepEqual((await boardTextSearch({ ...args, attachmentTextCardIds })).sort(),
+    ['0002', '0003', '0004', '0005', '0499', '0500']);
   await children[0].collection.deleteMany({ cardId: '0003' });
   assert.ok(!(await boardTextSearch(args)).includes('0003'));
   assert.deepEqual(await boardTextSearch({ ...args, stopped: () => true }), []);
