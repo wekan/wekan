@@ -131,11 +131,14 @@ test('macOS Docker pins only gateway Mongo connections and preserves URI options
     ]) {
       const output = execFileSync('bash', ['-c', script], { encoding: 'utf8',
         env: { ...process.env, TMPDIR: temp, WEKAN_DIR: temp, WEKAN_FILES_PATH_HOST: temp, WEKAN_MONGO_URL: uri,
-          WEKAN_BASE_URL: 'http://localhost:3100/path/', WEKAN_TEST_SMTP_PORT: '' } });
+          WEKAN_BASE_URL: 'http://localhost:3100/path/', WEKAN_TEST_SMTP_PORT: '',
+          BACKUP_PASSPHRASE: 'fixture-passphrase', WEKAN_TEST_BACKUP_PASSPHRASE: 'enabled' } });
       const args = output.split('\n');
       assert.ok(args.includes(`WEKAN_MONGO_URL=${expected}`), output);
       assert.ok(args.includes('WEKAN_BASE_URL=http://localhost:3100/path'), output);
       assert.ok(args.includes('WEKAN_DOCKER_HOST_PROXY_PORT=3100'), output);
+      assert.ok(args.includes('WEKAN_TEST_BACKUP_PASSPHRASE=1'), output);
+      assert.doesNotMatch(output, /fixture-passphrase/);
     }
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
