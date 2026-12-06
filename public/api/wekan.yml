@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.45
+  version: v13.46
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -1701,35 +1701,6 @@ paths:
         - multipart/form-data
         - application/json
       parameters:
-        - name: cardId
-          in: formData
-          description: |
-            the source card ID
-          type: string
-          required: true
-        - name: dependsOn
-          in: formData
-          description: the dependsOn value
-          type: string
-          required: true
-        - name: type
-          in: formData
-          description: |
-            relation type: related-to | blocks | is-blocked-by | fixes | is-fixed-by | duplicates | is-duplicated-by
-          type: string
-          required: false
-        - name: color
-          in: formData
-          description: |
-            line/badge color, any CSS color e.g. "#eb144c"
-          type: string
-          required: false
-        - name: icon
-          in: formData
-          description: |
-            FontAwesome icon name without the "fa-" prefix
-          type: string
-          required: false
         - name: board
           in: path
           description: |
@@ -1773,17 +1744,6 @@ paths:
         - multipart/form-data
         - application/json
       parameters:
-        - name: type
-          in: formData
-          description: |
-            relation type: related-to | blocks | is-blocked-by | fixes | is-fixed-by | duplicates | is-duplicated-by
-          type: string
-          required: false
-        - name: key
-          in: formData
-          description: the key value
-          type: string
-          required: true
         - name: board
           in: path
           description: |
