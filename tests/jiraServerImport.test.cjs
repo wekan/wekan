@@ -868,6 +868,24 @@ require('node:test').test('Jira Data Center preserves compact panels and their s
     null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center keeps panel formatting when panels and quotes are combined', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const previous of [
+    '{quote}\n{panel:title=Notes|borderStyle=dashed} Before *review* {panel}\n{quote}',
+    '{quote}\n{panel:title=Notes|borderStyle=dashed}\nBefore *review*\n{panel}\n{quote}',
+    '{panel:title=Notes|borderStyle=dashed}\n{quote}\nBefore *review*\n\nKeep these details.\n{quote}\n{panel}',
+  ]) {
+    const imported = jiraWikiToMarkdown(previous);
+    assert.match(imported, /jira-panel(?:-inline)?:title%3DNotes%7CborderStyle%3Ddashed/);
+    const edited = imported.replace('Before', 'After');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Before', 'After'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    assert.throws(() => jiraDataCenterDescription(edited.replace('dashed', 'solid'), previous, jiraWikiToMarkdown), /formatting/);
+  }
+});
+
 require('node:test').test('Jira Cloud panels retain their type and editable Markdown blocks', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

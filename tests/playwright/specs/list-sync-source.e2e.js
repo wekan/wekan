@@ -1380,7 +1380,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     db.updateOne('cards', { _id: card._id }, { $set: { description: panelCard.description.replace('Original note', '**Edited** note') } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
-    const compactPanel = '{panel:title=Compact|borderStyle=dashed} Original compact note {panel}';
+    const compactPanel = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n{quote}';
     writableJiraIssue.fields.description = compactPanel;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });

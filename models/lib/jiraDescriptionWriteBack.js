@@ -7,7 +7,7 @@ const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const expandBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
-const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
+const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table', 'wikiPanel'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
@@ -391,7 +391,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const token = tokens[index++];
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
-      const panel = wiki && !endType && token.type === 'html_block' &&
+      const panel = wiki && (!endType || endType === 'blockquote_close') && token.type === 'html_block' &&
         /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<div data-jira-panel="([a-z]+)">$/.exec(token.content.trim());

@@ -148,14 +148,8 @@ export function jiraWikiToMarkdown(value) {
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
-  // Convert the quote's blocks before adding Markdown quote prefixes. Code
-  // placeholders must be expanded inside the quote so each line is prefixed.
-  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
-    const quote = restore(wikiBlocks(body, keep)).replace(/^\n+|\n+$/g, '')
-      .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
-    return `\n${keep(quote)}\n`;
-  });
-  text = text.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
+  const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
+    if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
     const oneLine = !body.includes('\n') && /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     if (!oneLine && !(body.startsWith('\n') && body.endsWith('\n'))) return all;
@@ -167,6 +161,17 @@ export function jiraWikiToMarkdown(value) {
       : `jira-panel:${encodedOptions}`;
     return `\n${keep(`<!-- ${marker} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
+  // Protect panels inside quotes first. Panels containing quotes can be
+  // converted after the quote's body has been replaced by a placeholder.
+  text = preservePanels(text);
+  // Convert the quote's blocks before adding Markdown quote prefixes. Code
+  // placeholders must be expanded inside the quote so each line is prefixed.
+  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
+    const quote = restore(wikiBlocks(body, keep)).replace(/^\n+|\n+$/g, '')
+      .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
+    return `\n${keep(quote)}\n`;
+  });
+  text = preservePanels(text);
   return restore(wikiBlocks(text, keep)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 
