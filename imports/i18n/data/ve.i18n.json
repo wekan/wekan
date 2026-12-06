@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Bvisa zwiswiswana zwoṱhe",
   "gitea-orphans-delete-confirm": "Hezwi zwi bvisa tshoṱhe kha folodara ya Gitea faela dza zwiswiswana dzine a hu na tshithu kha database tshine tsha dzi shumisa, na mitalo ya database ine faela yayo ya xela. Tshiṅwe na tshiṅwe tshine tsha khou shumiswa musi tshi tshi bviswa tshi a vhulungwa. Thaiphani tshivhalo tsha zwiswiswana u bvela phanḓa:",
   "gitea-orphans-delete-wrong-number": "Nomboro yo thaiphiwaho a si tshivhalo tsha zwiswiswana. A hu na tshe tsha bviswa.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Dzithokheni dza API dza muthu nga eṱhe",
+  "personal-api-token-max-days": "Tshifhinga tshilapfu tsha u shuma (maḓuvha)",
+  "personal-api-token-expiry": "I guma nga",
+  "personal-api-token-scope": "Thendelo",
+  "personal-api-token-write": "U vhala na u ṅwala",
+  "personal-api-token-board-ids": "ID dza bodo (dzo fhandekanywa nga dzikhoma, a zwi kombetshedzwi)",
+  "personal-api-token-once": "Kopani thokheni iyi zwino. I sumbedzwa luthihi fhedzi.",
+  "personal-api-token-revoke": "Bvisani thokheni"
 }

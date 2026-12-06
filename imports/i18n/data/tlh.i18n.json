@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "ghajwI' Hutlhbogh Dochmey Hoch yIQaw'",
   "gitea-orphans-delete-confirm": "Gitea ngaSwI'vo' ghajwI' Hutlhbogh De'wI' QonoSmey'e' lo'be'bogh qawHaq Doch, qawHaq tlheghmey'e' QonoSchaj Hutlhbogh je reH Qaw'. Qaw'lu'DI' Doch lo'lu'bogh Hoch pollu'. ruchmeH ghajwI' Hutlhbogh Dochmey mI' yIghItlh:",
   "gitea-orphans-delete-wrong-number": "ghajwI' Hutlhbogh Dochmey mI' ghaHbe' mI' ghItlhlu'pu'bogh'e'. pagh Qaw'lu'pu'.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "API ghajwI' ngoqmey",
+  "personal-api-token-max-days": "qaStaHvIS poH 'ar lo'laHlu' (jajmey)",
+  "personal-api-token-expiry": "poH mev",
+  "personal-api-token-scope": "chaw'mey",
+  "personal-api-token-write": "laD 'ej ghItlh",
+  "personal-api-token-board-ids": "'echlet ID-mey (qaghwI'mey lo'lu', poQlu'be')",
+  "personal-api-token-once": "DaH ngoqvam velqa' yIchenmoH. wa'logh neH 'anglu'.",
+  "personal-api-token-revoke": "ngoq yIQIl"
 }

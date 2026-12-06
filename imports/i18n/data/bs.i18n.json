@@ -5811,7 +5811,7 @@
   "personal-api-token-expiry": "Ističe",
   "personal-api-token-scope": "Dozvole",
   "personal-api-token-write": "Čitanje i pisanje",
-  "personal-api-token-board-ids": "ID-jevi ploča (odvojeni zarezima, neobavezno)",
+  "personal-api-token-board-ids": "ID-jevi tabli (odvojeni zarezima, neobavezno)",
   "personal-api-token-once": "Kopirajte ovaj token sada. Prikazuje se samo jednom.",
   "personal-api-token-revoke": "Opozovi token"
 }

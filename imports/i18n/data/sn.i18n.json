@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Dzima nherera dzose",
   "gitea-orphans-delete-confirm": "Izvi zvinodzima zvachose kubva mufodha yeGitea mafaira enherera asingashandiswe nechinhu chipi zvacho mudhatabhesi, nemitsara yedhatabhesi yakarasikirwa nefaira rayo. Chero chinhu chiri kushandiswa pachinodzimwa chinochengetwa. Nyora huwandu hwenherera kuti uenderere:",
   "gitea-orphans-delete-wrong-number": "Nhamba yakanyorwa haisi huwandu hwenherera. Hapana chakadzimwa.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Matokeni eAPI emunhu",
+  "personal-api-token-max-days": "Nguva yakareba kupfuura dzose (mazuva)",
+  "personal-api-token-expiry": "Inopera musi wa",
+  "personal-api-token-scope": "Mvumo",
+  "personal-api-token-write": "Kuverenga nekunyora",
+  "personal-api-token-board-ids": "MaID emabhodhi (akaparadzaniswa nemakoma, kusarudza)",
+  "personal-api-token-once": "Kopa tokeni iyi izvozvi. Inoratidzwa kamwe chete.",
+  "personal-api-token-revoke": "Kanzura tokeni"
 }
