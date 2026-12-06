@@ -42,3 +42,30 @@ test('audit grouping preserves stored usage keys and distinguishes requests', ()
   assert.equal(auditUsageId('digest', '192.0.2.9', undefined, 'board', 'Card', 200), previous);
   assert.notEqual(auditUsageId('digest', '192.0.2.9', undefined, 'board', 'Card', 403), previous);
 });
+
+test('late audit writes leave no usage row after token erasure', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../server/personalApiTokens.js'), 'utf8');
+  const start = source.indexOf('async function recordUsage(');
+  const end = source.indexOf('export async function authenticatePersonalApiToken', start);
+  assert.ok(start >= 0 && end > start);
+  const { auditUsageId, resolveAuditOrigin } = require('../server/lib/personalApiAudit');
+  const token = { _id: 'digest', publicId: 'public', userId: 'user', name: 'token' };
+  const request = { socket: { remoteAddress: '192.0.2.9' }, headers: {} };
+  const action = { boardId: 'board', action: 'Card' };
+  for (const matchedCount of [0, 1]) {
+    const rows = new Map();
+    const usage = {
+      async updateOne({ _id }, row) { rows.set(_id, row.$setOnInsert); },
+      async deleteOne({ _id }) { rows.delete(_id); },
+    };
+    const record = vm.runInNewContext(source.slice(start, end) + '\nrecordUsage', {
+      Usage: { rawCollection: () => usage },
+      Tokens: { rawCollection: () => ({ async updateOne() { return { matchedCount }; } }) },
+      auditUsageId, resolveAuditOrigin, process: { env: {} },
+    });
+    await record(token, action, request, 200, new Date());
+    assert.equal(rows.size, matchedCount);
+  }
+});

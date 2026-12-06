@@ -67,7 +67,7 @@ function seed() {
   const both = c => [{ _id: `${c}-ann`, userId: 'ann' }, { _id: `${c}-bob`, userId: 'bob' }];
   const s = {};
   for (const c of ['board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'idleSessions', 'notificationEmailCommands',
-    'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser', 'passkeyChallenges', 'presences', 'sandstorm_api_grants',
+    'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser', 'passkeyChallenges', 'personalApiTokens', 'personalApiTokenUsage', 'presences', 'sandstorm_api_grants',
     'sessiondata', 'shortPasswordLogins', 'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userPositionHistory',
     'windowsSsoTokens', 'cfs.avatars.filerecord']) s[c] = both(c);
   s.sqrlSessions = [{ _id: 's1', authUserId: 'ann' }, { _id: 's2', userId: 'bob' }];
@@ -93,7 +93,7 @@ function seed() {
 test('every rule erases a collection the inventory points here for, and every such entry has a rule', () => {
   const here = INVENTORY.filter(e => e.erasureWhere === 'models/lib/userErasure.js').map(e => e.collection).sort();
   assert.deepEqual(here, [...ERASED_COLLECTIONS]);
-  assert.equal(here.length, 35);
+  assert.equal(here.length, 37);
 });
 
 test('deleting Ann removes or unlinks her data everywhere, and leaves Bob as he was', async () => {
@@ -132,6 +132,16 @@ test('anonymising Ann keeps the references to her account, and erases the rest t
   assert.equal(db.dump('timeEntries').length, 3, 'her logged time stays, linked only to the anonymous id');
   assert.deepEqual(db.dump('sessiondata').map(d => d._id), ['sessiondata-bob']);
   assert.deepEqual(db.dump('card_comment_reactions')[0].reactions[0].userIds, ['bob']);
+});
+
+test('personal API tokens and their usage are erased only for the target account', async () => {
+  for (const mode of ['delete', 'anonymize']) {
+    const db = fakeDb(seed());
+    await applyUserErasure(buildUserErasure(ANN, mode), db.coll);
+    for (const collection of ['personalApiTokens', 'personalApiTokenUsage']) {
+      assert.deepEqual(db.dump(collection), [{ _id: `${collection}-bob`, userId: 'bob' }]);
+    }
+  }
 });
 
 test('negative: no id, or an id that is not a string, erases nothing', () => {

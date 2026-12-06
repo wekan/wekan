@@ -55,7 +55,12 @@ async function recordUsage(token, { action, boardId }, req, status, startedAt) {
     $max: { endedAt },
     $inc: { count: 1 },
   }, { upsert: true });
-  await Tokens.rawCollection().updateOne({ _id: token._id }, { $max: { lastUsed: endedAt } });
+  const { matchedCount } = await Tokens.rawCollection().updateOne(
+    { _id: token._id }, { $max: { lastUsed: endedAt } },
+  );
+  // Erasure removes the token before its usage rows. A request that finishes
+  // after the token was removed must not recreate its audit row.
+  if (!matchedCount) await Usage.rawCollection().deleteOne({ _id: id });
 }
 
 export async function authenticatePersonalApiToken(req, res, next) {

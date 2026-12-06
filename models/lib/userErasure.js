@@ -62,7 +62,7 @@ function buildUserErasure(user, mode = 'delete') {
     ...[
       'board_email_addresses', 'cloudChatMessages', 'github_import_jobs', 'idleSessions',
       'notificationEmailCommands', 'notificationEmailJobs', 'notificationTrayReceipts', 'orgUser',
-      'passkeyChallenges', 'presences', 'sandstorm_api_grants', 'sessiondata', 'shortPasswordLogins',
+      'passkeyChallenges', 'personalApiTokens', 'personalApiTokenUsage', 'presences', 'sandstorm_api_grants', 'sessiondata', 'shortPasswordLogins',
       'trello_export_jobs', 'trello_import_jobs', 'unsaved-edits', 'userPositionHistory', 'windowsSsoTokens',
       'cfs.avatars.filerecord',
     ].map(collection => ({ collection, action: 'remove', selector: { userId: id } })),
