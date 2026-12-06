@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.46 2026-12-06 WeKan ® release
 
 **In short:** The **card dependency REST API** returns clearer validation
 errors for invalid requests. This release also updates application and

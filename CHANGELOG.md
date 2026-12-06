@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.46 2026-12-06 WeKan ® release
 
 The **card dependency REST API** returns clearer validation
 errors for invalid requests. This release also updates application and
@@ -13,7 +13,7 @@ build dependencies, aligns the **S3 client and upload SDK**, removes a
 vulnerable copy of **glob**, and refreshes
 the **QNAP installation instructions**.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.46](CHANGELOG-big.md#v1346-2026-12-06-wekan--release)
 
 # v13.45 2026-12-05 WeKan ® release
 
@@ -47,12 +47,3 @@ continues processing valid cards in the same request. **DOMPurify** has been
 updated to 3.4.18.
 
 [All changes in v13.42](CHANGELOG-big.md#v1342-2026-12-03-wekan--release)
-
-# v13.41 2026-12-03 WeKan ® release
-
-IGES attachments keep their .igs or .iges extension when uploaded.
-This also applies when file detection reports them as plain text. Board admins
-can turn due dates red before the deadline. REST list moves between boards
-honor the requested position and keep moved cards on visible lists.
-
-[All changes in v13.41](CHANGELOG-big.md#v1341-2026-12-03-wekan--release)
