@@ -104,6 +104,10 @@ can edit cards with WeKan's revision checks in place. The **card REST API**
 returns HTTP 403 for protected custom-field edits, and personal API token
 labels are present in every catalog.
 
+This release adds the following features:
+
+- [Export the OpenProject responsible user separately from the assignee](https://github.com/wekan/wekan/commit/8a75039f1df8b9e3884d3b74f48c0f523b9e64a9). Thanks to xet7.
+
 This release fixes the following bugs:
 
 - [Keep DDP rejection reporting working for non-string message names](https://github.com/wekan/wekan/commit/a0a9fbb6e70f0942e01c01dd96431374ec6930a9). Thanks to xet7.
