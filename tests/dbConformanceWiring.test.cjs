@@ -185,8 +185,10 @@ test('Docker commands can reach the host from a Flatpak development shell', () =
   assert.match(sh, /command -v flatpak-spawn/);
   assert.match(sh, /flatpak-spawn --host sh -lc 'command -v docker/);
   assert.match(sh, /flatpak-spawn --host docker "\$@"/);
-  assert.match(sh, /docker_available \|\|/,
-    'the runner checks both local and host Docker before starting');
+  assert.match(sh, /docker_available && docker_exec info/,
+    'the runner verifies connectivity through the local or host Docker wrapper');
+  assert.match(sh, /if \[ -n "\$service" \]; then\s+if \[ "\$docker_ready" -eq 0 \]; then\s+echo "ERROR \$name  Docker daemon unavailable" \| tee -a "\$SUMMARY"/,
+    'an unavailable daemon fails container backends while SQLite can run');
   assert.doesNotMatch(sh, /^\s*docker (?:manifest|ps|rm|run|exec|logs)\b/m,
     'operational commands must use the local-or-host wrapper');
 });

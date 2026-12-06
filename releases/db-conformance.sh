@@ -174,10 +174,10 @@ docker_exec() {
   fi
 }
 
-docker_available || {
-  echo "ERROR: Docker is unavailable both locally and through flatpak-spawn --host." >&2
-  exit 1
-}
+docker_ready=0
+if docker_available && docker_exec info --format '{{.ServerVersion}}' >/dev/null 2>&1; then
+  docker_ready=1
+fi
 command -v git    >/dev/null 2>&1 || { echo "ERROR: git not found - it fetches the FerretDB source." >&2; exit 1; }
 command -v node   >/dev/null 2>&1 || { echo "ERROR: node not found - it runs the query catalogue." >&2; exit 1; }
 if [ ! -d node_modules/mongodb ]; then
@@ -528,6 +528,11 @@ for entry in "${BACKENDS[@]}"; do
 
   image=""
   if [ -n "$service" ]; then
+    if [ "$docker_ready" -eq 0 ]; then
+      echo "ERROR $name  Docker daemon unavailable" | tee -a "$SUMMARY"
+      stop_on_failure
+      continue
+    fi
     case "$file" in
       image:*) image="${file#image:}" ;;
       *)       image="$(image_of "$file" "$service")" ;;
