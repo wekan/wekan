@@ -157,6 +157,9 @@
       "body-parser": {
         "qs": "6.16.0"
       }
+    },
+    "file-entry-cache": {
+      "flat-cache": "4.0.1"
     }
   },
   "optionalDependencies": {

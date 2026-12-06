@@ -39,6 +39,15 @@ test('Rsdoctor manifest and lock exclude CVE-2026-61782 affected releases', () =
   }
 });
 
+test('all glob copies in the root lockfile exclude CVE-2026-144291', () => {
+  const versions = Object.entries(lock.packages)
+    .filter(([location]) => /(^|\/)node_modules\/glob$/.test(location));
+  assert.ok(versions.length > 0);
+  for (const [location, { version }] of versions) {
+    assert.ok(semver.gte(version, '14.0.6'), `${location}@${version} must be at least 14.0.6`);
+  }
+});
+
 test('Dependabot no longer excludes build-tool security updates', () => {
   const config = fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8');
   for (const name of ['@rsdoctor/rspack-plugin', '@meteorjs/rspack', '@rspack/core', '@rspack/cli', 'css-loader', 'style-loader']) {
