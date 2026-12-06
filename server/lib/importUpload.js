@@ -56,13 +56,24 @@ function receiveUpload(req, { userId, source, limit = 0, dir = uploadDir(), room
       let total = 0;
       let nextCheck = Math.min(CHECK_EVERY, free);
       let done = false;
+      let ownsFile = false;
+      out.once('open', () => { ownsFile = true; });
       const fail = error => {
         if (done) return;
         done = true;
-        try { req.unpipe(out); } catch (e) { /* not piped */ }
-        out.destroy();
-        fs.promises.unlink(file).catch(() => {});
-        reject(error);
+        req.unpipe(out);
+        // Opening is asynchronous. Close first so a pending open cannot
+        // create the file after the unlink, and only remove files we created.
+        const removePartial = async () => {
+          if (ownsFile) await fs.promises.unlink(file).catch(() => {});
+          reject(error);
+        };
+        if (out.closed) {
+          void removePartial();
+        } else {
+          out.once('close', removePartial);
+          out.destroy();
+        }
       };
       req.on('data', chunk => {
         total += chunk.length;

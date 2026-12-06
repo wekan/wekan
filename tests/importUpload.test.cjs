@@ -56,7 +56,6 @@ test('negative: over the limit, announced or streamed, and nothing is left behin
   // No Content-Length: refused at the byte past the limit.
   await assert.rejects(upload.receiveUpload(request([Buffer.alloc(3000), Buffer.alloc(3000)]),
     { userId: 'u1', source: 'mail', dir, limit: 4000, room: async () => 1e9 }), e => e.code === 'import-too-large');
-  await new Promise(r => setTimeout(r, 20));
   assert.deepStrictEqual(files(dir), []);
 });
 
@@ -69,12 +68,10 @@ test('negative: no room on the disk, before it starts or while it is written', a
   const room = async () => { const now = left; left = 0; return now; };
   await assert.rejects(upload.receiveUpload(request([Buffer.alloc(1000), Buffer.alloc(1000), Buffer.alloc(1000)]),
     { userId: 'u1', source: 'mail', dir, room }), e => e.code === 'import-disk-full');
-  await new Promise(r => setTimeout(r, 20));
   assert.deepStrictEqual(files(dir), []);
   // An interrupted upload is removed too.
   await assert.rejects(upload.receiveUpload(request([Buffer.alloc(100), 'ABORT']),
     { userId: 'u1', source: 'mail', dir, room: async () => 1e9 }), e => e.code === 'import-upload-aborted');
-  await new Promise(r => setTimeout(r, 20));
   assert.deepStrictEqual(files(dir), []);
 });
 
