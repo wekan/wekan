@@ -356,8 +356,8 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   const path = '/api/v3/workspaces/5/available_assignees';
   const user = (name, href) => ({ name, _links: { self: { href } } });
   const result = await createOpenProjectWorkPackages(credentials, '5', [
-    { cardId: 'one', title: 'First', assigneeName: 'Alex' },
-    { cardId: 'two', title: 'Second', assigneeName: 'Taylor' },
+    { cardId: 'one', title: 'First', assigneeName: 'Alex', responsibleName: 'Jordan' },
+    { cardId: 'two', title: 'Second', assigneeName: 'Taylor', responsibleName: 'Taylor' },
     { cardId: 'three', title: 'Third', assigneeName: 'Group' },
     { cardId: 'four', title: 'Fourth', assigneeName: '' },
   ], async (url, { method, body }) => {
@@ -365,13 +365,14 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
       assert.equal(body.assigneeName, undefined);
       return { _type: 'Form', _embedded: { schema: {
         assignee: { writable: true, _links: { allowedValues: { href: path } } },
+        responsible: { writable: true, _links: { allowedValues: { href: path } } },
       } } };
     }
     if (method === 'GET') {
       reads += 1;
       assert.equal(url, credentials.url + path + '?offset=1&pageSize=100');
-      return { _type: 'Collection', offset: 1, total: 4, _embedded: { elements: [
-        user('Alex', '/api/v3/users/11'), user('Taylor', '/api/v3/users/12'),
+      return { _type: 'Collection', offset: 1, total: 5, _embedded: { elements: [
+        user('Jordan', '/api/v3/users/15'), user('Alex', '/api/v3/users/11'), user('Taylor', '/api/v3/users/12'),
         user('Taylor', '/api/v3/users/13'), user('Group', '/api/v3/groups/14'),
       ] } };
     }
@@ -380,10 +381,10 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   });
   assert.equal(reads, 1);
   assert.deepEqual(sent, [
-    { subject: 'First', _links: { assignee: { href: '/api/v3/users/11' } } },
+    { subject: 'First', _links: { assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' } } },
     { subject: 'Second' }, { subject: 'Third' }, { subject: 'Fourth' },
   ]);
-  assert.equal(result.skippedWorkFields, 3);
+  assert.equal(result.skippedWorkFields, 4);
 });
 
 test('exports a milestone date only when the selected type confirms the date field', async () => {

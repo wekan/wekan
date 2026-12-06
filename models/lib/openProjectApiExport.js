@@ -7,6 +7,8 @@ import { exportDay, planExportDependencies } from './exportFields.js';
 import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 
+export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
+
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
 
 const linkedFields = {
@@ -246,7 +248,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const dueDate = exportDay(card.dueAt);
     return {
       cardId: card.cardId,
-      assigneeName: card.assigneeName,
+      people: { assignee: card.assigneeName, responsible: card.responsibleName },
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
         subject,
@@ -286,14 +288,17 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let budgetChoices;
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, assigneeName } = requests[index];
+    const { cardId, body, work, people } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
-    if (assigneeName === '') skipped += 1;
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
-    if (assigneeName) workKeys.push('assignee');
+    for (const [field, name] of Object.entries(people)) {
+      if (name === undefined) continue;
+      if (OPENPROJECT_TEXT_FIELDS.priority.valid(name)) workKeys.push(field);
+      else skipped += 1;
+    }
     if (type !== undefined || milestone || workKeys.length) {
       let form;
       const { startDate, dueDate, ...undated } = body;
@@ -339,11 +344,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
       }
       for (const field of workKeys) {
-        if (field !== 'assignee') {
+        if (!Object.hasOwn(people, field)) {
           if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
           continue;
         }
-        let property = schema?.assignee;
+        let property = schema?.[field];
         const path = property?._links?.allowedValues?.href;
         if (property?.writable === true && assigneePaths.includes(path)) {
           if (!assigneeChoices.has(path)) {
@@ -355,8 +360,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const allowedValues = await assigneeChoices.get(path);
           if (allowedValues) property = { ...property, _embedded: { allowedValues } };
         }
-        const link = allowedWorkLink(assigneeName, property, /^\/api\/v3\/users\/[1-9]\d*$/);
-        if (link) (body._links ||= {}).assignee = link;
+        const link = allowedWorkLink(people[field], property, /^\/api\/v3\/users\/[1-9]\d*$/);
+        if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }
       // Some releases expose the array field but enforce one assignment.

@@ -82,6 +82,15 @@ same from a script through the REST API.
    [API documentation](https://www.openproject.org/docs/api/introduction/)).
    The file is also what WeKan's own OpenProject import reads.
 
+### Export Responsible in the OpenProject API menu
+
+Add a text custom field named **OpenProject responsible** to the WeKan board
+and enter the person's exact display name on the card. Select **People** in
+the card, list, swimlane or board export and choose **OpenProject API**.
+The destination form must allow the field and list exactly one eligible user
+with that name. WeKan skips the field on anonymized exports and when the
+destination match is missing or ambiguous.
+
 ### How to export all boards at once
 
 1. **All Boards → sidebar → Export all boards**, then choose **OpenProject**.

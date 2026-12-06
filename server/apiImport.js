@@ -15,7 +15,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
@@ -189,9 +189,18 @@ Meteor.methods({
     const includeDates = !fields?.length || fields.includes('dates');
     const includeSubtasks = !fields?.length || fields.includes('subtasks');
     const includeDependencies = !fields?.length || fields.includes('dependencies');
-    const workMappings = fields?.includes('custom-fields')
-      ? openProjectExportWorkFields(await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: ['number', 'text', 'checkbox'] } })) : new Map();
+    const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
+    const definitions = includeWorkFields || includePeople
+      ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: includeWorkFields ? ['number', 'text', 'checkbox'] : ['text'] } })
+      : [];
+    const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
+    const responsibleFields = includePeople
+      ? definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_RESPONSIBLE_FIELD)
+      : [];
+    const responsibleMappings = responsibleFields.length === 1 && !responsibleFields[0].adminOnly
+      ? new Map([['responsibleName', responsibleFields[0]._id]])
+      : new Map();
     const includeLabels = fields?.includes('labels');
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
@@ -199,7 +208,7 @@ Meteor.methods({
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
-        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size ? { customFields: 1 } : {}),
+        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size || responsibleMappings.size ? { customFields: 1 } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
@@ -223,6 +232,7 @@ Meteor.methods({
       const names = new Map(users.map(user => [user._id, user.profile?.fullname || user.username]));
       assignments.forEach((ids, index) => {
         if (ids.length) records[index].assigneeName = ids.length === 1 ? names.get(ids[0]) || '' : '';
+        Object.assign(records[index], openProjectExportWorkValues(cards[index], responsibleMappings));
       });
     }
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
