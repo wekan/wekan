@@ -4,12 +4,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { sanitizeFilename } = require('../models/lib/filenameSanitizer');
+const { cleanFileName } = require('../imports/lib/fileNameDisplay');
 
 // Exercise the Meteor helper itself with real files, as the copy tests do.
 const source = fs.readFileSync(path.join(__dirname, '../models/lib/fileStoreStrategy.js'), 'utf8');
 const code = source.slice(source.indexOf('export const rename = ') + 'export const rename = '.length);
-const loadRename = collection => new Function('sanitizeFilename', 'Attachments', `return (${code.replace(/;\s*$/, '')});`)(sanitizeFilename, collection);
+const loadRename = collection => new Function('require', 'Attachments', 'STORAGE_NAME_FILESYSTEM',
+  `return (${code.replace(/;\s*$/, '')});`)(name => {
+  assert.equal(name, '/imports/lib/fileNameDisplay');
+  return { cleanFileName };
+}, collection, 'fs');
 
 for (const versions of [['original'], ['original', 'thumbnail'], ['thumbnail', 'original']]) {
   test(`rename keeps the upload object and persisted paths aligned: ${versions.join(', ')}`, async () => {
@@ -22,10 +26,12 @@ for (const versions of [['original'], ['original', 'thumbnail'], ['thumbnail', '
     let completedWrites = 0;
     const collection = {
       async updateAsync(selector, modifier) {
-        assert.deepEqual(selector, { _id: file._id });
+        const field = `versions.${versions[completedWrites]}.path`;
+        assert.deepEqual(selector, { _id: file._id, name: file.name, [field]: file.versions[versions[completedWrites]].path });
         await new Promise(resolve => setImmediate(resolve));
         writes.push(modifier.$set);
         completedWrites++;
+        return 1;
       },
     };
     for (const version of versions) {
@@ -41,7 +47,11 @@ for (const versions of [['original'], ['original', 'thumbnail'], ['thumbnail', '
       getFileStrategy(fileObj, version) {
         return {
           getNewPath(storagePath, name) { return path.join(storagePath, `${version}-${name}`); },
-          rename(destination) { fs.renameSync(fileObj.versions[version].path, destination); },
+          getStorageName() { return 'fs'; },
+          async rename(destination, persist) {
+            fs.renameSync(fileObj.versions[version].path, destination);
+            await persist(destination);
+          },
         };
       },
     };
@@ -75,6 +85,7 @@ test('a failed physical rename leaves paths untouched and does not write metadat
     collection: { async updateAsync() { assert.fail('a failed rename must not persist new paths'); } },
     getFileStrategy() { return {
       getNewPath() { return 'new.png'; },
+      getStorageName() { return 'fs'; },
       rename() { throw new Error('no file found on disk'); },
     }; },
   };
@@ -86,7 +97,9 @@ test('rename propagates a failed metadata write to its caller', async () => {
   const file = { _id: 'upload', path: 'old.png', versions: { original: { path: 'old.png' } } };
   const collection = { async updateAsync() { throw new Error('write failed'); } };
   const factory = { getFileStrategy() { return {
-    getNewPath() { return 'new.png'; }, rename() {},
+    getStorageName() { return 'fs'; },
+    getNewPath() { return 'new.png'; },
+    async rename(destination, persist) { await persist(destination); },
   }; } };
   await assert.rejects(loadRename(collection)(file, 'new.png', factory), /write failed/);
 });

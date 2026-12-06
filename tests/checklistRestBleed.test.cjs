@@ -62,6 +62,7 @@ function fixture() {
     // ListLockBleed's list check (tests/listPermissions.test.cjs pins it); the
     // lists of this fixture refuse nobody.
     assertListNotRefused: async () => {},
+    rememberPlankaChecklistDeletion: async () => {},
     ChecklistItems: {
       insertAsync: async doc => { inserted.push(doc); return 'new'; },
       direct: {

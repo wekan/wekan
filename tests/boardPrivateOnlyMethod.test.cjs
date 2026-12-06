@@ -19,7 +19,16 @@ const run = new AsyncFunction('payload', 'check', 'Match', 'Meteor', 'TableVisib
     for (const requested of ['private', 'public', 'instance']) {
       const logs = [];
       const settings = { findOneAsync: async key => ({ booleanValue: key === 'tableVisibilityMode-allowPrivateOnly' && privateOnly }) };
-      const result = await run.call({ userId: 'creator' }, { title: 'T', slug: 't', permission: requested }, () => {}, { ObjectIncluding: x => x, Maybe: x => x }, {}, settings, {}, () => ({ record: x => logs.push(x) }), isOpenPermission, async () => {});
+      const dependencies = name => {
+        if (name === '/server/lib/featureProfileBoardTemplate') {
+          return { async featureProfileBoardTemplate() { return null; } };
+        }
+        assert.equal(name, '/server/lib/securityLog');
+        return { record: event => logs.push(event) };
+      };
+      const result = await run.call({ userId: 'creator' }, { title: 'T', slug: 't', permission: requested },
+        () => {}, { ObjectIncluding: x => x, Maybe: x => x, Optional: x => x }, {}, settings, {},
+        dependencies, isOpenPermission, async () => {});
       assert.equal(result, privateOnly ? 'private' : requested);
       assert.equal(logs.length, privateOnly && requested !== 'private' ? 1 : 0, 'only blocked public or instance requests are logged');
     }

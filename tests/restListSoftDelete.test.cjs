@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { publicErrorData } = require('../server/lib/apiResponseHelpers');
 
 const base = '/api/boards/:boardId/lists';
 const routes = new Map();
@@ -27,6 +28,10 @@ const context = {
     getCards: find,
     getCard: selector => find(selector)[0],
   },
+  Lists: { findOneAsync: selector => find(selector)[0] },
+  Cards: { findOneAsync: selector => find(selector)[0] },
+  publicErrorData,
+  sendRevision: (res, document, data = document) => Object.assign(res, { code: 200, data }),
   require: () => ({ newestCardChangeByList: () => new Map() }),
   sendJsonResult: (res, result) => Object.assign(res, result),
   cardWithChecklists: card => card,

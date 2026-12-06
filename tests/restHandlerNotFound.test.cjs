@@ -73,7 +73,7 @@ test('no REST handler answers not-found by throwing Meteor.Error(404)', () => {
 const route = '/api/boards/:boardId/lists/:listId/cards/:cardId/customFields/:customFieldId';
 
 function customFieldFixture() {
-  const card = { _id: 'card', boardId: 'board', listId: 'list', archived: false,
+  const card = { _id: 'card', boardId: 'board', listId: 'list', archived: false, deletedAt: null,
     customFields: [{ _id: 'cf', value: 'old' }] };
   const writes = [];
   let handler;
@@ -93,9 +93,19 @@ function customFieldFixture() {
     },
     Cards: {
       direct: { async updateAsync(selector, modifier) { writes.push(modifier); } },
-      async findOneAsync() { return card; },
+      async findOneAsync(selector) {
+        return typeof selector === 'string' || Object.entries(selector).every(([key, value]) => card[key] === value)
+          ? card : null;
+      },
+    },
+    checkRevision: () => true,
+    async writeRevision(res, collection, selector, snapshot, modifier) {
+      assert.equal(snapshot, card);
+      await collection.direct.updateAsync(selector, modifier);
+      return true;
     },
     require(name) {
+      if (name === '/server/models/changeHistoryHooks') return { async recordUpdate() {} };
       assert.equal(name, '/server/models/customFieldLinks');
       return { async propagateLinkedCustomFields() {} };
     },

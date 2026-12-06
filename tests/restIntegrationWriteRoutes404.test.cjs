@@ -60,6 +60,10 @@ function run(handlerUrl, verb, integrations, { deny = false, lookupError, remove
       },
     } },
     normalizeDeliverySettings: x => x,
+    require(name) {
+      assert.equal(name, '/models/lib/webhookChangedFields');
+      return require('../models/lib/webhookChangedFields');
+    },
     // Turn off all webhooks: on here (tests/restIntegrationUpdate.test.cjs
     // covers the refusal).
     refusedWhileWebhooksOff: async () => false,
