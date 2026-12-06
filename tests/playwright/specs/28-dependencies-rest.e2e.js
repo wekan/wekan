@@ -75,28 +75,66 @@ test.describe('REST API: card dependencies', () => {
     deps = cardDeps(alphaId);
     expect(deps[0]).toMatchObject({ cardId: betaId, color: '#ff0000', type: 'is-blocked-by' });
 
+    const targetUrl = `${base}/${betaId}`;
+    const resetRes = await request.put(targetUrl, {
+      headers: authHeaders(user.token, true),
+      data: { type: '' },
+    });
+    expect(resetRes.status()).toBe(200);
+    const resetDeps = await request.get(base, { headers: authHeaders(user.token) });
+    expect(await resetDeps.json()).toEqual([
+      expect.objectContaining({ cardId: betaId, type: 'related-to' }),
+    ]);
+
     // ---- POST again with same target updates in place (no duplicate) ------
     const reAddRes = await request.post(base, {
       headers: authHeaders(user.token, true),
-      data: { cardId: betaId, type: 'fixes' },
+      data: { dependsOn: betaId, type: 'fixes' },
     });
     expect(reAddRes.status()).toBe(200);
     deps = cardDeps(alphaId);
     expect(deps).toHaveLength(1);
     expect(deps[0].type).toBe('fixes');
 
-    // ---- Validation: bad type, self-link --------------------------------
-    const badType = await request.post(base, {
+    const updateColorRes = await request.post(base, {
       headers: authHeaders(user.token, true),
-      data: { cardId: betaId, type: 'not-a-type' },
+      data: { cardId: betaId, type: '', color: '#2196f3' },
     });
-    expect(badType.status()).toBeGreaterThanOrEqual(400);
+    expect(updateColorRes.status()).toBe(200);
+    deps = cardDeps(alphaId);
+    expect(deps).toHaveLength(1);
+    expect(deps[0]).toMatchObject({ cardId: betaId, type: 'fixes', color: '#2196f3' });
 
-    const selfLink = await request.post(base, {
+    // ---- Validation -----------------------------------------------------
+    const missingTarget = 'A valid target cardId is required';
+    const emptyEdit = 'Provide at least one of type, color, icon';
+    const invalidType = /^type must be one of:/;
+    const badRequests = [
+      ['POST', base, undefined, missingTarget],
+      ['POST', base, {}, missingTarget],
+      ['POST', base, { cardId: [betaId] }, missingTarget],
+      ['POST', base, { cardId: alphaId }, missingTarget],
+      ['POST', base, { cardId: 'missing-card' }, 'Target card is not on this board'],
+      ['POST', base, { cardId: betaId, type: 'not-a-type' }, invalidType],
+      ['PUT', targetUrl, { type: 'not-a-type' }, invalidType],
+      ['PUT', targetUrl, undefined, emptyEdit],
+      ['PUT', targetUrl, {}, emptyEdit],
+    ];
+    for (const [method, url, data, message] of badRequests) {
+      const response = await request.fetch(url, {
+        method, headers: authHeaders(user.token, data !== undefined), data,
+      });
+      expect(response.status(), `${method} ${JSON.stringify(data)}`).toBe(400);
+      const error = message instanceof RegExp ? expect.stringMatching(message) : message;
+      expect(await response.json()).toEqual({ error });
+    }
+
+    const missingDependency = await request.put(`${base}/missing-card`, {
       headers: authHeaders(user.token, true),
-      data: { cardId: alphaId },
+      data: { type: 'blocks' },
     });
-    expect(selfLink.status()).toBeGreaterThanOrEqual(400);
+    expect(missingDependency.status()).toBe(404);
+    expect(cardDeps(alphaId)).toEqual(deps);
 
     // ---- DELETE -----------------------------------------------------------
     const delRes = await request.delete(`${base}/${betaId}`, {

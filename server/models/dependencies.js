@@ -360,18 +360,19 @@ if (Meteor.isServer) {
     try {
       const paramBoardId = req.params.boardId;
       const paramCardId = req.params.cardId;
-      await checkRestDependencyAccess(req.userId, paramBoardId, paramCardId, req.body && (req.body.cardId || req.body.dependsOn));
+      const body = req.body || {};
+      const targetId = body.cardId || body.dependsOn;
+      await checkRestDependencyAccess(req.userId, paramBoardId, paramCardId, targetId);
       const card = await ReactiveCache.getCard({
         _id: paramCardId,
         boardId: paramBoardId,
       });
       if (!card) throw new Meteor.Error('not-found', 'Card not found');
 
-      const targetId = req.body.cardId || req.body.dependsOn;
-      if (!targetId || targetId === paramCardId) {
+      if (typeof targetId !== 'string' || !targetId || targetId === paramCardId) {
         throw new Meteor.Error('bad-request', 'A valid target cardId is required');
       }
-      if (req.body.type && !DEPENDENCY_TYPE_IDS.includes(req.body.type)) {
+      if (body.type && !DEPENDENCY_TYPE_IDS.includes(body.type)) {
         throw new Meteor.Error('bad-request', `type must be one of: ${DEPENDENCY_TYPE_IDS.join(', ')}`);
       }
       const target = await ReactiveCache.getCard({
@@ -386,9 +387,9 @@ if (Meteor.isServer) {
       const existing = deps.find(d => d.cardId === targetId);
       const entry = normalizeDependency({
         cardId: targetId,
-        type: req.body.type || (existing && existing.type),
-        color: req.body.color || (existing && existing.color),
-        icon: req.body.icon || (existing && existing.icon),
+        type: body.type || (existing && existing.type),
+        color: body.color || (existing && existing.color),
+        icon: body.icon || (existing && existing.icon),
       });
       if (existing) {
         await Cards.updateAsync(
@@ -436,13 +437,14 @@ if (Meteor.isServer) {
         boardId: paramBoardId,
       });
       if (!card) throw new Meteor.Error('not-found', 'Card not found');
-      if (req.body.type && !DEPENDENCY_TYPE_IDS.includes(req.body.type)) {
+      const body = req.body || {};
+      if (body.type && !DEPENDENCY_TYPE_IDS.includes(body.type)) {
         throw new Meteor.Error('bad-request', `type must be one of: ${DEPENDENCY_TYPE_IDS.join(', ')}`);
       }
       const modifier = {};
       ['type', 'color', 'icon'].forEach(key => {
-        if (req.body[key] !== undefined) {
-          modifier[`cardDependencies.$.${key}`] = req.body[key];
+        if (body[key] !== undefined) {
+          modifier[`cardDependencies.$.${key}`] = body[key];
         }
       });
       if (Object.keys(modifier).length === 0) {

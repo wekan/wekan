@@ -102,6 +102,13 @@ describe('REST API response helpers (#5804)', function() {
   });
 
   describe('publicErrorData', function() {
+    it('returns 400 with the reason for a bad request', function() {
+      expect(publicErrorData({ error: 'bad-request', reason: 'Invalid input' })).to.deep.equal({
+        code: 400,
+        data: { error: 'Invalid input' },
+      });
+    });
+
     it('keeps an expected client error status and message', function() {
       expect(publicErrorData({ statusCode: 403, reason: 'Forbidden' })).to.deep.equal({
         code: 403,
