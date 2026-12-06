@@ -36,22 +36,22 @@ function cut(src, start) {
 const di = read('packages/dynamic-import/server.js');
 const shell = read('packages/shell-server/shell-server.js');
 const ctx = { randomBytes: crypto.randomBytes, timingSafeEqual: crypto.timingSafeEqual, Buffer };
-const { randomId, diKeyMatches } = vm.runInNewContext(`(() => {
-  ${cut(di, 'function randomId(n) {')}
-  ${cut(di, 'function keyMatches(given, expected) {')}
-  return { randomId, diKeyMatches: keyMatches };
-})()`, ctx);
+const dynamicImportInfo = { server: {} };
+const client = { setSecretKey() {} };
+const setUpPlatform = vm.runInNewContext(`(${cut(di, 'function setUpPlatform(platform) {')})`,
+  { ...ctx, dynamicImportInfo, client });
+const diKeyMatches = vm.runInNewContext(`(${cut(di, 'function keyMatches(given, expected) {')})`, ctx);
 const shellKeyMatches = vm.runInNewContext(`(${cut(shell, 'function keyMatches(given, expected) {')})`, ctx);
 
-test('the dynamic-import server key is 40 hex characters from the crypto RNG, never repeated', () => {
+test('the dynamic-import server key is 64 hex characters from the crypto RNG, never repeated', () => {
   const keys = new Set();
   for (let i = 0; i < 2000; i += 1) {
-    const key = randomId(40);
-    assert.match(key, /^[0-9a-f]{40}$/);
+    setUpPlatform("server");
+    const key = dynamicImportInfo.server.key;
+    assert.match(key, /^[0-9a-f]{64}$/);
     keys.add(key);
   }
   assert.strictEqual(keys.size, 2000);
-  assert.match(di, /client\.setSecretKey\(info\.key = randomId\(40\)\)/);
 });
 
 test('the meteor shell key is 128 bits from the crypto RNG', () => {
@@ -60,9 +60,9 @@ test('the meteor shell key is 128 bits from the crypto RNG', () => {
 
 for (const [name, keyMatches] of [['dynamic-import', diKeyMatches], ['meteor shell', shellKeyMatches]]) {
   test(`${name}: a key matches only itself, compared in constant time`, () => {
-    const key = randomId(40);
+    const key = crypto.randomBytes(32).toString("hex");
     assert.strictEqual(keyMatches(key, key), true);
-    assert.strictEqual(keyMatches(key.slice(0, 39), key), false, 'a shorter guess');
+    assert.strictEqual(keyMatches(key.slice(0, -1), key), false, 'a shorter guess');
     assert.strictEqual(keyMatches(`${key}0`, key), false, 'a longer guess');
     assert.strictEqual(keyMatches(key.replace(/.$/, c => (c === '0' ? '1' : '0')), key), false, 'one character wrong');
     for (const bad of [undefined, null, 42, [key], { toString: () => key }]) {

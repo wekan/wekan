@@ -26,7 +26,7 @@ const { METEOR_SECURITY_KEYS, meteorSecurityEvent } = require('../models/lib/met
 const { CATALOG } = require('../models/lib/securityCategories.js');
 
 const { METEOR_PACKAGE_FORKS: FORKS } = require('./lib/meteorPackageForks.cjs');
-const BASE_RELEASE = 'METEOR@3.6.1';
+const BASE_RELEASE = 'METEOR@3.6.2';
 // The wrap number a fork adds to the release's own version of the package.
 const FORK_VERSION = /^\d+\.\d+\.\d+_1$/;
 

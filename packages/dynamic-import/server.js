@@ -67,16 +67,8 @@ function setUpPlatform(platform) {
   }
 
   if (platform === "server") {
-    client.setSecretKey(info.key = randomId(40));
+    client.setSecretKey(info.key = randomBytes(32).toString("hex"));
   }
-}
-
-// The server platform's key: whoever presents it reads the SERVER's dynamic
-// modules (getPlatform below), so it must not be predictable. WeKan: from the
-// crypto RNG - it was Math.random(), whose xorshift128+ state can be recovered
-// from earlier outputs (CodeQL js/insecure-randomness, CWE-338).
-function randomId(n) {
-  return randomBytes(Math.ceil(n / 2)).toString("hex").slice(0, n);
 }
 
 // Compared in constant time, so the response time says nothing about how
