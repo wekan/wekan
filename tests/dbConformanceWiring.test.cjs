@@ -141,6 +141,17 @@ test('two backends failing the SAME way is agreement about a limitation', () => 
   assert.strictEqual(mixed.summary.differ, 1);
 });
 
+test('a single-backend report describes execution without claiming agreement', () => {
+  const report = renderReport(compareRuns([{ label: 'sqlite', results: [
+    { id: 'one', name: 'first case', value: 1 },
+    { id: 'two', name: 'second case', error: 'unsupported' },
+  ] }], 'sqlite'));
+  assert.match(report, /Backend tested: \*\*sqlite\*\*/);
+  assert.match(report, /Answered 1 cases\. Errors: 1\./);
+  assert.match(report, /no backend comparison was made/);
+  assert.doesNotMatch(report, /Same answer everywhere|Every backend answered/);
+});
+
 test('a missing case counts as a difference, not as a pass', () => {
   const cmp = compareRuns([
     { label: 'sqlite', results: [{ id: 'y/1', group: 'y', name: '1', compare: 'results', value: 1 }] },

@@ -81,6 +81,15 @@ function renderReport(cmp, meta = {}) {
   lines.push('');
   if (meta.when) lines.push(`Run: ${meta.when}`);
   if (meta.platform) lines.push(`Platform: ${meta.platform}`);
+  if (cmp.labels.length === 1) {
+    lines.push(`Backend tested: **${cmp.reference}**`);
+    lines.push('');
+    lines.push(`Answered ${cmp.summary.agree} cases. Errors: ${cmp.summary.error}.`);
+    lines.push('Only one backend ran, so no backend comparison was made.');
+    lines.push('', '## Every case', '');
+    for (const c of cmp.cases) lines.push(`- ${c.verdict === 'agree' ? 'OK' : 'ERROR'} ${c.name}`);
+    return lines.join('\n') + '\n';
+  }
   lines.push(`Reference backend: **${cmp.reference}**`);
   lines.push(`Backends compared: ${cmp.labels.join(', ')}`);
   lines.push('');
@@ -152,9 +161,5 @@ if (require.main === module) {
   console.log(report.split('\n## Every case')[0]);
   console.log(`Full report: ${out}`);
 
-  if (runs.length === 1) {
-    console.log('Only one backend ran, so there was nothing to compare it with.');
-    process.exit(0);
-  }
   process.exit(cmp.summary.differ > 0 ? 1 : 0);
 }
