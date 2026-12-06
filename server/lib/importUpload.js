@@ -71,7 +71,7 @@ function receiveUpload(req, { userId, source, limit = 0, dir = uploadDir(), room
         if (out.closed) {
           void removePartial();
         } else {
-          out.once('close', removePartial);
+          out.once('close', () => { void removePartial(); });
           out.destroy();
         }
       };
