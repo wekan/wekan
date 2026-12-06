@@ -2572,7 +2572,9 @@ THEME - Modern Dark
   border-bottom: 0;
 }
 .board-color-moderndark .list-body a.open-minicard-composer,
-.board-color-moderndark .list-body a.open-minicard-composer i,
+.board-color-moderndark .list-body a.open-minicard-composer i {
+  color: #f5f5f5;
+}
 .board-color-moderndark .list .list-composer .open-list-composer i {
   color: #bbb;
 }
