@@ -90,6 +90,10 @@ details; WeKan's are below.
   On this macOS runner, native Firefox starts but its page renderer crashes
   during sandbox initialization. The Playwright Docker fallback needs a
   running Docker daemon. Full WebKit verification is also pending.
+- Reproduce the intermittent Chromium global search failure from Everything
+  on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
+  once during the parallel run. Eight isolated reruns passed. Capture the
+  failed subscription or missing search session when it next occurs.
 
 ## Feature requests: Import, Export and Sync with other programs
 
