@@ -155,11 +155,17 @@ export function jiraWikiToMarkdown(value) {
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
     return `\n${keep(quote)}\n`;
   });
-  text = text.replace(/\{panel(?::([^}]*))?\}\n([\s\S]*?)\n\{panel\}/g, (all, options, body) => {
+  text = text.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
-    const content = restore(wikiBlocks(body, keep)).trim();
+    const oneLine = !body.includes('\n') && /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
+    if (!oneLine && !(body.startsWith('\n') && body.endsWith('\n'))) return all;
+    const content = restore(wikiBlocks(oneLine ? oneLine[2] : body, keep)).trim();
     if (!content) return all;
-    return `\n${keep(`<!-- jira-panel:${encodeURIComponent(options || '')} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
+    const encodedOptions = encodeURIComponent(options || '');
+    const marker = oneLine
+      ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
+      : `jira-panel:${encodedOptions}`;
+    return `\n${keep(`<!-- ${marker} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   return restore(wikiBlocks(text, keep)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
