@@ -88,7 +88,7 @@
     "blockly": "13.4.0",
     "bson": "^7.3.1",
     "chart.js": "^4.6.2",
-    "dhtmlx-gantt": "^10.0.3",
+    "dhtmlx-gantt": "^10.1.1",
     "dompurify": "^3.5.1",
     "escape-string-regexp": "^5.0.0",
     "fflate": "^0.8.3",
