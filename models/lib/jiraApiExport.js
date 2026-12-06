@@ -234,7 +234,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (!summary) throw new Error('Each exported card needs a title');
     const fields = { project: { key: projectKey }, issuetype: { id: typeId }, summary };
     if (typeof description === 'string' && description.trim()) {
-      fields.description = cloud ? jiraCloudDescription(description, null)
+      fields.description = cloud ? jiraCloudDescription(description, null, { mediaReferencesAsText: true })
         : jiraDataCenterDescription(description, null, jiraWikiToMarkdown);
     }
     const dueDate = exportDay(dueAt);

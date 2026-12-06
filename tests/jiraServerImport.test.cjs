@@ -797,6 +797,30 @@ require('node:test').test('editing a Jira Cloud disclosure preserves its media b
   assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
 });
 
+require('node:test').test('Jira Cloud write-back keeps top-level media separate from disclosure media', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const file = id => ({ type: 'media', attrs: { id, type: 'file', collection: 'jira' } });
+  const image = { type: 'mediaSingle', attrs: { layout: 'wide' }, content: [file('header')] };
+  const group = { type: 'mediaGroup', content: [file('report'), file('appendix')] };
+  const disclosure = { type: 'expand', attrs: { title: 'Checks' }, content: [
+    { type: 'mediaSingle', attrs: { layout: 'center' }, content: [file('disclosure')] },
+  ] };
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const doc = { type: 'doc', version: 1, content: [image, paragraph('Before'), disclosure, group] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /^`\[Jira media 1\]`\n\nBefore/);
+  assert.match(markdown, /<\/details>\n\n+`\[Jira media 2\]`/);
+  const edited = markdown.replace('Before', 'Reviewed');
+  const updated = jiraCloudDescription(edited, doc);
+  assert.deepEqual(updated.content, [image, paragraph('Reviewed'), disclosure, group]);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
+  assert.throws(() => jiraCloudDescription(markdown.replace(/`\[Jira media 2\]`/, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription('', doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
+});
+
 require('node:test').test('editing a Jira Data Center quote preserves its code and noformat options', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack');

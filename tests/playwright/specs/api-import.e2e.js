@@ -1222,7 +1222,7 @@ test('Notion API documents become cards in lists with their dates and labels', a
   }
 });
 
-test('Jira Cloud import shows media references inside expandable card descriptions', async ({ loggedInPage: page }) => {
+test('Jira Cloud import shows top-level and disclosure media references', async ({ loggedInPage: page }) => {
   let boardId;
   try {
     await navigateInApp(page, '/import');
@@ -1230,7 +1230,11 @@ test('Jira Cloud import shows media references inside expandable card descriptio
     await page.locator('#import-textarea').fill(JSON.stringify({ issues: [{
       key: 'PROJ-1',
       fields: { summary: 'Check the media', status: { name: 'To do' },
-        description: { type: 'doc', version: 1, content: [{ type: 'expand',
+        description: { type: 'doc', version: 1, content: [{
+          type: 'mediaGroup', content: [
+            { type: 'media', attrs: { id: 'existing-top-level-id', type: 'file', collection: 'jira' } },
+          ],
+        }, { type: 'expand',
           attrs: { title: 'Supporting files' }, content: [
             { type: 'paragraph', content: [{ type: 'text', text: 'Read this first' }] },
             { type: 'mediaSingle', attrs: { layout: 'center' }, content: [
@@ -1248,6 +1252,7 @@ test('Jira Cloud import shows media references inside expandable card descriptio
     await disclosure.locator('summary').click();
     await expect(disclosure.locator('code')).toHaveText('[Jira media 1]');
     await expect(disclosure).toContainText('Read this first');
+    await expect(page.locator('.js-card-details code').filter({ hasText: '[Jira media 1]' })).toHaveCount(2);
   } finally {
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }

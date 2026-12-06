@@ -320,6 +320,14 @@ API export and List Sync write-back preserve their title and supported
 content, including headings, lists, and paragraphs.
 [Jira ADF expand node](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/expand/).
 
+Jira Cloud media blocks at the top level and inside expandable sections
+appear as numbered references in WeKan. List Sync uses those references to
+keep the original media when it writes a description back to the same Jira
+issue. Keep each reference in its original section and relative order.
+Export to a new Jira issue keeps the references as text.
+[Jira ADF mediaSingle](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mediaSingle/).
+[Jira ADF mediaGroup](https://developer.atlassian.com/cloud/jira/platform/apis/document/nodes/mediaGroup/).
+
 Expandable sections in table cells also open and close on the card.
 Export and write-back preserve their title, headings, paragraphs, and
 neighboring paragraphs in the same cell.

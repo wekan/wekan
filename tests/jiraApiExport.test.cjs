@@ -39,6 +39,19 @@ test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   });
 });
 
+test('exporting to a new Jira Cloud issue keeps media placeholders as text', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'Issue', description: 'Review\n\n`[Jira media 1]`' }];
+  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (_url, { body }) => {
+    assert.deepEqual(body.fields.description.content, [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Review' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: '[Jira media 1]', marks: [{ type: 'code' }] }] },
+    ]);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+});
+
 test('rejects invalid selection before writing and reports an unconfirmed response', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
