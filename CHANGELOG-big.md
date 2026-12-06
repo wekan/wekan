@@ -97,6 +97,34 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **tracker compatibility APIs** can edit cards with WeKan's
+revision checks in place. The **card REST API** returns HTTP 403 for protected
+custom-field edits, and personal API token labels are present in every catalog.
+
+This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/968f6cc0f655ca9129017a73534f974253a5d663">Restore compatibility API edits and report protected-field denials</a>. Thanks to xet7.</summary>
+
+The Trello, Jira and GitHub-compatible adapters send the revision from their
+read with each card edit. REST card updates return HTTP 403 when a protected
+field change is refused. Admin Problems disclosure controls have larger
+click targets, and the affected test fixtures cover the current behavior.
+
+</details>
+
+and updates the translation catalogs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/eb3ee29870f8386ad296f389641933aeeb8bae60">Add missing personal API token labels to locale catalogs</a>. Thanks to xet7.</summary>
+
+All locale catalogs contain the eight labels in English source order.
+The fallback text is tracked in the pending translation list.
+
+</details>
+
 # v13.46 2026-12-06 WeKan ® release
 
 **In short:** The **card dependency REST API** returns clearer validation

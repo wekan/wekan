@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **tracker compatibility APIs** can edit cards with WeKan's
+revision checks in place. The **card REST API** returns HTTP 403 for protected
+custom-field edits, and personal API token labels are present in every catalog.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.46 2026-12-06 WeKan ® release
 
 The **card dependency REST API** returns clearer validation
