@@ -451,7 +451,9 @@ node -v && go version
 npm install -g npm@12.0.2
 # Meteor — the release from .meteor/release, installed under HOME=.tools so it never
 # touches a read-only ~/.meteor:
-HOME="$PWD/.tools" sh -c 'curl -fsSL "https://install.meteor.com/?release=3.6-beta.1" | sh'
+WEKAN_METEOR_RELEASE=$(sed -n 's/^METEOR@//p' .meteor/release)
+curl -fsSL "https://install.meteor.com/?release=$WEKAN_METEOR_RELEASE" |
+  HOME="$PWD/.tools" sh
 export PATH="$PWD/.tools/.meteor:$PATH"
 ```
 

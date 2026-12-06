@@ -38,6 +38,13 @@ if (require.main === module) {
   const name = process.argv[2];
   if (!['chromium', 'firefox', 'webkit'].includes(name)) process.exit(2);
   require('@playwright/test')[name].launch(browserLaunchOptions(name))
-    .then(browser => browser.close())
+    .then(async browser => {
+      try {
+        // A browser process can start while its page renderer cannot.
+        await browser.newPage();
+      } finally {
+        await browser.close();
+      }
+    })
     .catch(error => { console.error(error.message); process.exitCode = 1; });
 }

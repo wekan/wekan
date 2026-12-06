@@ -153,19 +153,19 @@ test.describe('#6750 due date keyboard shortcut', () => {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
-    const minicard = page.locator('.js-minicard', { hasText: 'Alpha Card' }).first();
+    const minicard = page.locator('a.js-minicard[href]', { hasText: 'Alpha Card' }).first();
+    const opener = minicard.locator('.js-open-minicard-details-menu');
     await minicard.hover();
-    await minicard.locator('.js-open-minicard-details-menu').click();
+    await opener.click();
     const menu = page.locator('.js-pop-over');
     await expect(menu).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
-    // The reported state: the minicard's own link keeps the focus (the blue
-    // outline in the report). Where the browser already left it there this
-    // changes nothing; where it did not, this is the same state made directly.
+    // Popup.close restores the opener's focus after Blaze flushes. Wait for
+    // that before recreating the reported state with the outer link focused.
+    await expect(opener).toBeFocused();
     await minicard.focus();
-    expect(await page.evaluate(() => document.activeElement?.matches('a.js-minicard[href]')),
-      'the minicard link has the focus').toBe(true);
+    await expect(minicard).toBeFocused();
     await minicard.hover();
     const url = page.url();
     await page.keyboard.press('d');

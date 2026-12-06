@@ -138,6 +138,14 @@ fi
 if [ -n "$_wekan_node_version" ] && [ -n "$_wekan_node_arch" ] && [ -x "$_wekan_local_node/node" ]; then
 	PATH="$_wekan_local_node:$PATH"
 fi
+# Browser probes and the Docker reverse proxy run plain Node. On a fresh
+# macOS shell the only installed Node may be Meteor's dev-bundle executable.
+if ! command -v node >/dev/null 2>&1 && command -v meteor >/dev/null 2>&1; then
+	_wekan_meteor_node="$(meteor node -p 'process.execPath' 2>/dev/null)"
+	if [ -x "$_wekan_meteor_node" ]; then
+		PATH="$(dirname "$_wekan_meteor_node"):$PATH"
+	fi
+fi
 export PATH
 
 # ensure_tool_repo <name> [git-url] - the path to .tools/<owner>/<name>, cloning
@@ -673,10 +681,13 @@ function run_playwright_docker(){
 		echo "       Install Docker, or run this browser natively (set WEKAN_PLAYWRIGHT_DOCKER=0)."
 		return 127
 	fi
+	if ! docker_exec info --format '{{.ServerVersion}}' >/dev/null; then
+		echo "ERROR: the Docker daemon is unavailable for Playwright $browser." >&2
+		return 1
+	fi
 	ensure_playwright_test_dependencies || return 1
 	local pwver
-	pwver="$(node -e "console.log(require('$pwdir/node_modules/@playwright/test/package.json').version)" 2>/dev/null)"
-	[ -z "$pwver" ] && pwver="1.60.0"
+	pwver="$(node -p 'require(process.argv[1]).version' "$pwdir/node_modules/@playwright/test/package.json")" || return 1
 	local image="mcr.microsoft.com/playwright:v${pwver}-noble"
 	local docker_base_url="${WEKAN_BASE_URL:-http://localhost:3000}"
 	local docker_mongo_url="${WEKAN_MONGO_URL:-mongodb://127.0.0.1:3001/meteor}"
