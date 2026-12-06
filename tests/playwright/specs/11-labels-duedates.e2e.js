@@ -20,14 +20,19 @@ const CardPage = require('../pages/CardPage');
 const { centerOf } = require('../helpers/dragSort');
 
 async function dragSidebarItemToCard(page, source, target) {
+  await source.scrollIntoViewIfNeeded();
+  await target.scrollIntoViewIfNeeded();
   const from = await centerOf(source);
   const to = await centerOf(target);
   await page.mouse.move(from.cx, from.cy);
   await page.mouse.down();
   await page.mouse.move(from.cx + 12, from.cy, { steps: 4 });
   await page.mouse.move(to.cx, to.cy, { steps: 16 });
-  await page.waitForTimeout(100);
-  await page.mouse.up();
+  try {
+    await expect(target).toHaveClass(/ui-droppable-hover/);
+  } finally {
+    await page.mouse.up();
+  }
 }
 
 test.describe('Labels & due dates', () => {
@@ -45,6 +50,13 @@ test.describe('Labels & due dates', () => {
       boardId: board.boardId,
       title: 'Alpha Card',
     });
+    const bp = new BoardPage(boardPage);
+    await bp.openSidebar();
+    const label = boardPage.locator('.board-sidebar .js-label').filter({
+      hasText: 'Dragged Label',
+    });
+    await expect(label).toHaveClass(/ui-draggable/);
+
     const lateCardId = db.uid('late-card');
     db.insertOne('cards', {
       ...existing,
@@ -57,19 +69,10 @@ test.describe('Labels & due dates', () => {
       dateLastActivity: new Date(),
     });
 
-    const bp = new BoardPage(boardPage);
-    await expect(bp.minicard(board.listIds[0], 'Later Card')).toBeVisible();
-    await bp.openSidebar();
-    const label = boardPage.locator('.board-sidebar .js-label').filter({
-      hasText: 'Dragged Label',
-    });
-    await expect(label).toBeVisible();
+    const laterCard = bp.minicard(board.listIds[0], 'Later Card');
+    await expect(laterCard).toHaveClass(/ui-droppable/);
 
-    await dragSidebarItemToCard(
-      boardPage,
-      label,
-      bp.minicard(board.listIds[0], 'Later Card'),
-    );
+    await dragSidebarItemToCard(boardPage, label, laterCard);
     await expect.poll(() => {
       const card = db.findOne('cards', { _id: lateCardId });
       return card && card.labelIds;
@@ -237,14 +240,15 @@ test.describe('Labels & due dates', () => {
 
     const addDueDateBtn = cp.root.locator('a.js-due-date');
     if (await addDueDateBtn.count() > 0) {
-      await cp.setDueDate('2099-12-31');
+      const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      await cp.setDueDate(dueDate);
       await expect.poll(() => {
         const saved = db.findOne('cards', {
           boardId: board.boardId,
           title: 'Alpha Card',
         })?.dueAt;
-        return saved ? new Date(saved).toISOString() : '';
-      }).toMatch(/^2099-12-31T/);
+        return saved ? new Date(saved).toISOString().slice(0, 10) : '';
+      }).toBe(dueDate);
     } else {
       console.log('Note: due-date add button not available; skipping set-date assertion');
     }
