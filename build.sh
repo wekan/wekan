@@ -1444,16 +1444,16 @@ function run_all_tests(){
 		import) echo "no server (node)" ;;
 		e2e|chromium|firefox|webkit) echo "M1 node:3000 db:3001" ;;
 	esac; }
-	# A live "tests passed" counter per job. Playwright (list reporter), Mocha
-	# (spec reporter) and the import test all print a U+2713 check mark per passing
-	# test/assertion; the Node E2E harness prints one "[wekan-e2e] ..." line per
-	# step. Both advance while the job runs.
+	# A live "tests passed" counter per job. Mocha's spec reporter prints U+2714;
+	# Playwright and the import test print U+2713. Node E2E prints one
+	# "[wekan-e2e] ..." line per step.
 	count_pass() {
 		local n
 		case "$1" in
 			e2e) n=$(grep -c '\[wekan-e2e\]' "$2" 2>/dev/null) ;;
 			# The node suites print "  ok - <name>" per assertion group.
 			unit) n=$(grep -cE '^\s*ok - ' "$2" 2>/dev/null) ;;
+			mocha) n=$(grep -cE $'^[[:space:]]*(\x1b\[[0-9;]*m)*[[:space:]]*\xe2\x9c\x94' "$2" 2>/dev/null) ;;
 			*)   n=$(grep -c $'\xe2\x9c\x93' "$2" 2>/dev/null) ;;
 		esac
 		echo "${n:-0}"
