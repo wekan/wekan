@@ -105,6 +105,8 @@ custom-field edits, and personal API token labels are present in every catalog.
 
 This release fixes the following bugs:
 
+- [Enlarge the Admin date picker and repair script copying in Bash 3](https://github.com/wekan/wekan/commit/1d771dd23ad8206f10712c60dd63f71f6ddc794e). Thanks to xet7.
+
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/968f6cc0f655ca9129017a73534f974253a5d663">Restore compatibility API edits and report protected-field denials</a>. Thanks to xet7.</summary>
 
