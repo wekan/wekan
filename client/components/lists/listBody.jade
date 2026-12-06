@@ -17,6 +17,7 @@ template(name="listBody")
                 = formattedCurrencyCustomFieldValue(value)
       each (cardsWithLimit (idOrNull containerSwimlaneId))
         a.minicard-wrapper.js-minicard(href=originRelativeUrl
+          tabindex="0"
           data-card-id="{{_id}}"
           class="{{#if cardIsSelected}}is-selected{{/if}}"
           class="{{#if MultiSelection.isSelected _id}}is-checked{{/if}}")
@@ -30,7 +31,7 @@ template(name="listBody")
         +inlinedForm(autoclose=false position="bottom")
           +addCardForm(listId=_id swimlaneId=containerSwimlaneId position="bottom")
         else
-          a.open-minicard-composer.js-card-composer.js-open-inlined-form(title="{{_ 'add-card-to-bottom-of-list'}}")
+          a.open-minicard-composer.js-card-composer.js-open-inlined-form(tabindex="0" title="{{_ 'add-card-to-bottom-of-list'}}")
             i.fa.fa-plus
             | {{_ 'add-card'}}
       +inlinedForm(autoclose=false position="bottom")
