@@ -75,6 +75,22 @@ test('negative: no room on the disk, before it starts or while it is written', a
   assert.deepStrictEqual(files(dir), []);
 });
 
+test('a final-chunk disk check can still reject the upload', async () => {
+  const dir = path.join(root, 'full-on-final-chunk');
+  let first = true;
+  const room = async () => {
+    if (first) {
+      first = false;
+      return 4;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return 0;
+  };
+  await assert.rejects(upload.receiveUpload(request([Buffer.alloc(4)]),
+    { userId: 'u1', source: 'mail', dir, room }), e => e.code === 'import-disk-full');
+  assert.deepStrictEqual(files(dir), []);
+});
+
 test('the free space is measured on the real file system, and the limit read from the setting', async () => {
   const free = await space.freeBytes(path.join(root, 'not', 'made', 'yet'));
   assert.ok(free === null || free > 0, 'measured by the nearest existing directory');
