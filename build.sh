@@ -708,9 +708,9 @@ function run_playwright_docker(){
 		# Keep the browser on that same origin and bridge its loopback to the host.
 		# Browsing host.docker.internal while ROOT_URL is localhost makes Firefox
 		# fetch dynamic modules from the container's unreachable localhost.
-		if [[ "$docker_base_url" =~ ^http://(127\.0\.0\.1|localhost):([0-9]+)$ ]]; then
+		if [[ "$docker_base_url" =~ ^http://(127\.0\.0\.1|localhost):([0-9]+)(/.*)?$ ]]; then
 			docker_host_proxy_port="${BASH_REMATCH[2]}"
-			docker_base_url="http://localhost:$docker_host_proxy_port"
+			docker_base_url="http://localhost:$docker_host_proxy_port${BASH_REMATCH[3]%/}"
 		fi
 		docker_mongo_url="${docker_mongo_url//127.0.0.1/host.docker.internal}"
 		docker_mongo_url="${docker_mongo_url//localhost/host.docker.internal}"
