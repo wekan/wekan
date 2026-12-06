@@ -125,6 +125,15 @@ The fallback text is tracked in the pending translation list.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7265e177d9d4b193a054bd8e528c26b9c6920d04">Translate personal API token controls in 103 locale catalogs</a>. Thanks to xet7.</summary>
+
+The token labels, permissions, expiration and copy instructions now use
+local translations in these catalogs. Remaining fallback labels stay in
+the pending translation list.
+
+</details>
+
 # v13.46 2026-12-06 WeKan ® release
 
 **In short:** The **card dependency REST API** returns clearer validation
