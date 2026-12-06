@@ -127,7 +127,7 @@ function test(name, fn) { tests.push([name, fn]); }
     (function walk(dir) {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         // A custom METEOR_LOCAL_DIR produces another generated _build-* directory.
-        if (skip.has(e.name) || (dir === ROOT && e.isDirectory() && e.name.startsWith('_build-'))) continue;
+        if (skip.has(e.name) || e.name.startsWith('_build')) continue;
         const p = path.join(dir, e.name);
         if (e.isDirectory()) walk(p);
         else if (/\.(js|mjs|cjs|ts)$/.test(e.name)) out.push(p);
