@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea-ի տվյալների բազայի միգրացիայի տարբերակը",
   "gitea-orphans-delete": "Ջնջել բոլոր որբերին",
   "gitea-orphans-delete-confirm": "Սա ընդմիշտ ջնջում է Gitea-ի թղթապանակից այն որբ ֆայլերը, որոնք տվյալների բազայում ոչինչ չի օգտագործում, և տվյալների բազայի այն տողերը, որոնց ֆայլը բացակայում է։ Այն ամենը, ինչ ջնջման պահին օգտագործվում է, պահպանվում է։ Շարունակելու համար մուտքագրեք որբերի քանակը՝",
-  "gitea-orphans-delete-wrong-number": "Մուտքագրված թիվը որբերի քանակը չէ։ Ոչինչ չի ջնջվել։"
+  "gitea-orphans-delete-wrong-number": "Մուտքագրված թիվը որբերի քանակը չէ։ Ոչինչ չի ջնջվել։",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

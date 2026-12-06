@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "د Gitea ډیټابیس د کډوالۍ نسخه",
   "gitea-orphans-delete": "ټول یتیمان ړنګ کړئ",
   "gitea-orphans-delete-confirm": "دا د Gitea له فولډر څخه د تل لپاره هغه یتیم فایلونه ړنګوي چې په ډیټابیس کې هېڅ شی یې نه کاروي، او د ډیټابیس هغه قطارونه چې فایل یې ورک شوی دی. هر هغه شی چې د ړنګولو پر مهال په کار وي، ساتل کېږي. د دوام لپاره د یتیمانو شمېر ولیکئ:",
-  "gitea-orphans-delete-wrong-number": "لیکل شوی شمېر د یتیمانو شمېر نه دی. هېڅ شی ړنګ نه شو."
+  "gitea-orphans-delete-wrong-number": "لیکل شوی شمېر د یتیمانو شمېر نه دی. هېڅ شی ړنګ نه شو.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

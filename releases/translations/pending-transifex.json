@@ -6571,6 +6571,38 @@
     {
       "key": "gitea-job-errors",
       "since": "2026-11-24"
+    },
+    {
+      "key": "personal-api-tokens",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-max-days",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-expiry",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-scope",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-write",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-board-ids",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-once",
+      "since": "2026-12-06"
+    },
+    {
+      "key": "personal-api-token-revoke",
+      "since": "2026-12-06"
     }
   ]
 }

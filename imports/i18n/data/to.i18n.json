@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Paaki hiki ʻo e kulupu fakamatala ʻa Gitea",
   "gitea-orphans-delete": "Tāmateʻi ʻa e ngaahi paeʻa kotoa",
   "gitea-orphans-delete-confirm": "ʻOku tāmateʻi taʻengata ʻe he meʻá ni mei he fōlitā Gitea ʻa e ngaahi faile paeʻa ʻoku ʻikai ngāueʻaki ʻe ha meʻa ʻi he kulupu fakamatalá, mo e ngaahi laine ʻo e kulupu fakamatalá kuo mole honau faile. Ko ha meʻa pē ʻoku lolotonga ngāueʻaki ʻi he taimi ʻoku tāmateʻi ai ʻe tauhi ia. Tohiʻi ʻa e lahi ʻo e ngaahi paeʻá ke hoko atu:",
-  "gitea-orphans-delete-wrong-number": "Ko e fika naʻe tohiʻí ʻoku ʻikai ko e lahi ia ʻo e ngaahi paeʻá. Naʻe ʻikai tāmateʻi ha meʻa."
+  "gitea-orphans-delete-wrong-number": "Ko e fika naʻe tohiʻí ʻoku ʻikai ko e lahi ia ʻo e ngaahi paeʻá. Naʻe ʻikai tāmateʻi ha meʻa.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ਡਾਟਾਬੇਸ ਮਾਈਗ੍ਰੇਸ਼ਨ ਸੰਸਕਰਣ",
   "gitea-orphans-delete": "ਸਾਰੇ ਅਨਾਥ ਮਿਟਾਓ",
   "gitea-orphans-delete-confirm": "ਇਹ Gitea ਫੋਲਡਰ ਵਿੱਚੋਂ ਹਮੇਸ਼ਾ ਲਈ ਉਹ ਅਨਾਥ ਫ਼ਾਈਲਾਂ ਮਿਟਾ ਦਿੰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਨੂੰ ਡਾਟਾਬੇਸ ਵਿੱਚ ਕੁਝ ਵੀ ਨਹੀਂ ਵਰਤਦਾ, ਅਤੇ ਡਾਟਾਬੇਸ ਦੀਆਂ ਉਹ ਕਤਾਰਾਂ ਜਿਨ੍ਹਾਂ ਦੀ ਫ਼ਾਈਲ ਗੁੰਮ ਹੈ। ਮਿਟਾਉਣ ਵੇਲੇ ਜੋ ਕੁਝ ਵੀ ਵਰਤੋਂ ਵਿੱਚ ਹੋਵੇ, ਉਹ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ। ਅੱਗੇ ਵਧਣ ਲਈ ਅਨਾਥਾਂ ਦੀ ਗਿਣਤੀ ਲਿਖੋ:",
-  "gitea-orphans-delete-wrong-number": "ਲਿਖਿਆ ਅੰਕ ਅਨਾਥਾਂ ਦੀ ਗਿਣਤੀ ਨਹੀਂ ਹੈ। ਕੁਝ ਨਹੀਂ ਮਿਟਾਇਆ ਗਿਆ।"
+  "gitea-orphans-delete-wrong-number": "ਲਿਖਿਆ ਅੰਕ ਅਨਾਥਾਂ ਦੀ ਗਿਣਤੀ ਨਹੀਂ ਹੈ। ਕੁਝ ਨਹੀਂ ਮਿਟਾਇਆ ਗਿਆ।",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

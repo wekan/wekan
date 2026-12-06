@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Migraasjeferzje fan de Gitea-databank",
   "gitea-orphans-delete": "Alle wezen wiskje",
   "gitea-orphans-delete-confirm": "Dit wisket foargoed út de Gitea-map de wezebestannen dy't neat yn de databank brûkt, en de rigels yn de databank wêrfan't it bestân fuort is. Alles wat yn gebrûk is as it wiske wurdt, wurdt bewarre. Typ it oantal wezen om troch te gean:",
-  "gitea-orphans-delete-wrong-number": "It typte getal is net it oantal wezen. Der is neat wiske."
+  "gitea-orphans-delete-wrong-number": "It typte getal is net it oantal wezen. Der is neat wiske.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Virsioni di migrazzioni dâ basi di dati di Gitea",
   "gitea-orphans-delete": "Cancella tutti li òrfani",
   "gitea-orphans-delete-confirm": "Chistu cancella pi sempri dâ cartedda di Gitea li file òrfani ca nenti ntâ basi di dati usa, e li righi dâ basi di dati ca lu so file nun c'è cchiù. Tuttu chiddu ca è n'usu quannu si cancella si teni. Scrivi lu nùmmiru di òrfani pi jiri avanti:",
-  "gitea-orphans-delete-wrong-number": "Lu nùmmiru scrittu nun è lu nùmmiru di òrfani. Nun fu cancillatu nenti."
+  "gitea-orphans-delete-wrong-number": "Lu nùmmiru scrittu nun è lu nùmmiru di òrfani. Nun fu cancillatu nenti.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

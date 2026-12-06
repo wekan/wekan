@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Migra versio de la Gitea-datumbazo",
   "gitea-orphans-delete": "Forigi ĉiujn orfojn",
   "gitea-orphans-delete-confirm": "Ĉi tio forigas por ĉiam el la Gitea-dosierujo la orfajn dosierojn, kiujn nenio en la datumbazo uzas, kaj la datumbazajn vicojn, kies dosiero malaperis. Ĉio, kio estas uzata kiam ĝi estas forigata, estas konservata. Tajpu la nombron de orfoj por daŭrigi:",
-  "gitea-orphans-delete-wrong-number": "La tajpita nombro ne estas la nombro de orfoj. Nenio estis forigita."
+  "gitea-orphans-delete-wrong-number": "La tajpita nombro ne estas la nombro de orfoj. Nenio estis forigita.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

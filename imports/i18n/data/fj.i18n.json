@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Na kena iwiliwili ni veisiko ni Kato ni itukutuku ni Gitea",
   "gitea-orphans-delete": "Bokoca na luveniyali kece",
   "gitea-orphans-delete-confirm": "Oqo ena bokoca tawamudu mai na kato ni faile ni Gitea na faile luveniyali e sega ni vakayagataka e dua na ka ena Kato ni itukutuku, kei na laini ni Kato ni itukutuku sa yali na nodra faile. Na ka kece e vakayagataki ena gauna e bokoci kina ena maroroi. Vola na iwiliwili ni luveniyali mo toso:",
-  "gitea-orphans-delete-wrong-number": "Na iwiliwili o volara e sega ni iwiliwili ni luveniyali. E sega ni bokoci e dua na ka."
+  "gitea-orphans-delete-wrong-number": "Na iwiliwili o volara e sega ni iwiliwili ni luveniyali. E sega ni bokoci e dua na ka.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

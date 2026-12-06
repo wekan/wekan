@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Wersija migracije datoweje banki Gitea",
   "gitea-orphans-delete": "Wšě syroty zhašeć",
   "gitea-orphans-delete-confirm": "To z rjadowaka Gitea na přeco zhaša syrotne dataje, kotrež ničo w datowej bance njewužiwa, a linki datoweje banki, kotrychž dataja je preč. Wšitko, štož so při zhašenju wužiwa, so wobchowa. Zapodajće ličbu syrotow, zo byšće pokročował:",
-  "gitea-orphans-delete-wrong-number": "Zapodata ličba njeje ličba syrotow. Ničo njeje so zhašało."
+  "gitea-orphans-delete-wrong-number": "Zapodata ličba njeje ličba syrotow. Ničo njeje so zhašało.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

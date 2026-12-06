@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ساندانىنىڭ كۆچۈش نەشرى",
   "gitea-orphans-delete": "ھەممە يېتىملەرنى ئۆچۈرۈڭ",
   "gitea-orphans-delete-confirm": "بۇ ساندانتىكى ھېچنېمە ئىشلەتمەيدىغان يېتىم ھۆججەتلەرنى ۋە ھۆججىتى يوقالغان ساندان قۇرلىرىنى Gitea قىسقۇچىدىن مەڭگۈلۈك ئۆچۈرىدۇ. ئۆچۈرۈلگەن ۋاقىتتا ئىشلىتىلىۋاتقان ھەرقانداق نەرسە ساقلىنىدۇ. داۋاملاشتۇرۇش ئۈچۈن يېتىملەرنىڭ سانىنى كىرگۈزۈڭ:",
-  "gitea-orphans-delete-wrong-number": "كىرگۈزۈلگەن سان يېتىملەرنىڭ سانى ئەمەس. ھېچنېمە ئۆچۈرۈلمىدى."
+  "gitea-orphans-delete-wrong-number": "كىرگۈزۈلگەن سان يېتىملەرنىڭ سانى ئەمەس. ھېچنېمە ئۆچۈرۈلمىدى.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

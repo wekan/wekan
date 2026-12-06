@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Thanolo ya go fudusa database ya Gitea",
   "gitea-orphans-delete": "Phimola dikhutsana tsotlhe",
   "gitea-orphans-delete-confirm": "Se se phimola ka bosakhutleng mo foltareng ya Gitea difaele tsa dikhutsana tse go se nang sepe mo database se se di dirisang, le mela ya database e faele ya yone e latlhegileng. Sengwe le sengwe se se dirisiwang fa se phimolwa se a bolokwa. Kwala palo ya dikhutsana go tswelela:",
-  "gitea-orphans-delete-wrong-number": "Nomoro e e kwadilweng ga se palo ya dikhutsana. Ga go sepe se se phimotsweng."
+  "gitea-orphans-delete-wrong-number": "Nomoro e e kwadilweng ga se palo ya dikhutsana. Ga go sepe se se phimotsweng.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

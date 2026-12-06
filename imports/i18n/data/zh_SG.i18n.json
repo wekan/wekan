@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea 数据库迁移版本",
   "gitea-orphans-delete": "删除所有孤立项",
   "gitea-orphans-delete-confirm": "此操作将从 Gitea 文件夹中永久删除数据库中没有任何内容使用的孤立文件，以及其文件已不存在的数据库行。删除时仍在使用的任何内容都会保留。输入孤立项的数量以继续：",
-  "gitea-orphans-delete-wrong-number": "输入的数字不是孤立项的数量。未删除任何内容。"
+  "gitea-orphans-delete-wrong-number": "输入的数字不是孤立项的数量。未删除任何内容。",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

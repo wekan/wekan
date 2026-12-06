@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Ụdị mbugharị nchekwa data Gitea",
   "gitea-orphans-delete": "Hichapụ ihe niile na-enweghị nne na nna",
   "gitea-orphans-delete-confirm": "Nke a na-ehichapụ ruo mgbe ebighị ebi na folda Gitea faịlụ na-enweghị nne na nna nke ọ dịghị ihe ọ bụla n'ime nchekwa data na-eji, na ahịrị nchekwa data ndị faịlụ ha furu efu. A na-edobe ihe ọ bụla a na-eji mgbe a na-ehichapụ ya. Pịnye ọnụ ọgụgụ ihe na-enweghị nne na nna ka ịga n'ihu:",
-  "gitea-orphans-delete-wrong-number": "Nọmba e pịnyere abụghị ọnụ ọgụgụ ihe na-enweghị nne na nna. Ọ dịghị ihe e hichapụrụ."
+  "gitea-orphans-delete-wrong-number": "Nọmba e pịnyere abụghị ọnụ ọgụgụ ihe na-enweghị nne na nna. Ọ dịghị ihe e hichapụrụ.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

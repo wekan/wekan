@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "เวอร์ชันการย้ายข้อมูลของฐานข้อมูล Gitea",
   "gitea-orphans-delete": "ลบรายการกำพร้าทั้งหมด",
   "gitea-orphans-delete-confirm": "การดำเนินการนี้จะลบไฟล์กำพร้าที่ไม่มีสิ่งใดในฐานข้อมูลใช้งาน และแถวในฐานข้อมูลที่ไฟล์หายไปแล้ว ออกจากโฟลเดอร์ Gitea อย่างถาวร สิ่งใดที่กำลังใช้งานอยู่ขณะลบจะถูกเก็บไว้ พิมพ์จำนวนรายการกำพร้าเพื่อดำเนินการต่อ:",
-  "gitea-orphans-delete-wrong-number": "ตัวเลขที่พิมพ์ไม่ใช่จำนวนรายการกำพร้า ไม่มีสิ่งใดถูกลบ"
+  "gitea-orphans-delete-wrong-number": "ตัวเลขที่พิมพ์ไม่ใช่จำนวนรายการกำพร้า ไม่มีสิ่งใดถูกลบ",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

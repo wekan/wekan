@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Bersyon ng migration ng database ng Gitea",
   "gitea-orphans-delete": "Burahin ang lahat ng ulila",
   "gitea-orphans-delete-confirm": "Permanenteng binubura nito mula sa folder ng Gitea ang mga ulilang file na hindi ginagamit ng anuman sa database, at ang mga row ng database na nawawala na ang file. Ang anumang ginagamit sa oras na binubura ito ay pinananatili. I-type ang bilang ng mga ulila para magpatuloy:",
-  "gitea-orphans-delete-wrong-number": "Ang na-type na numero ay hindi ang bilang ng mga ulila. Walang binura."
+  "gitea-orphans-delete-wrong-number": "Ang na-type na numero ay hindi ang bilang ng mga ulila. Walang binura.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

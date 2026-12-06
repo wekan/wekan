@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Versione di migrazione di a basa di dati di Gitea",
   "gitea-orphans-delete": "Squassà tutti l'orfani",
   "gitea-orphans-delete-confirm": "Questu squassa per sempre da u cartulare di Gitea i schedarii orfani chì nunda in a basa di dati ùn adopra è e file di a basa di dati chì u so schedariu ùn esiste più. Ciò chì hè in usu quandu hè squassatu hè cunservatu. Scrivite u numeru d'orfani per cuntinuà:",
-  "gitea-orphans-delete-wrong-number": "U numeru scrittu ùn hè micca u numeru d'orfani. Nunda hè statu squassatu."
+  "gitea-orphans-delete-wrong-number": "U numeru scrittu ùn hè micca u numeru d'orfani. Nunda hè statu squassatu.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

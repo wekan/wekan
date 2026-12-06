@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ᑐᖅᑯᖅᓯᕕᖓᑕ ᓅᑕᐅᓂᖓᑕ ᓈᓴᐅᑎᖓ",
   "gitea-orphans-delete": "ᐊᖓᔪᖅᑳᖃᙱᑦᑐᑦ ᑕᒪᐃᓐᓂᒃ ᐲᕐᓗᒋᑦ",
   "gitea-orphans-delete-confirm": "ᐅᓇ ᐲᖅᓯᔪᖅ ᐃᓱᓕᓐᓂᐊᙱᑦᑐᒥᒃ Gitea ᓴᐳᒻᒥᕝᕕᖓᓂᒃ ᐊᖓᔪᖅᑳᖃᙱᑦᑐᓂᒃ ᐊᒃᓱᕈᕐᓂᓂᒃ ᑐᖅᑯᖅᓯᕕᖕᒥ ᐊᑐᖅᑕᐅᙱᑦᑐᓂᒃ, ᑐᖅᑯᖅᓯᕕᖕᒥᓗ ᑎᑎᖅᑲᓂᒃ ᐊᒃᓱᕈᕐᓂᖏᑦ ᐊᓯᐅᔪᑦ. ᐊᑐᖅᑕᐅᔪᑦ ᐲᖅᓯᓂᖓᓂ ᐱᑕᖃᕐᓂᐊᖅᑐᑦ. ᐊᖓᔪᖅᑳᖃᙱᑦᑐᑦ ᑲᑎᓪᓗᒋᑦ ᓈᓴᐅᑎᖓ ᑎᑎᖅᑲᓕᐅᕐᓗᒍ ᑲᔪᓯᓂᐊᕈᕕᑦ:",
-  "gitea-orphans-delete-wrong-number": "ᓈᓴᐅᑎ ᑎᑎᖅᑲᓕᐅᖅᑕᐅᓯᒪᔪᖅ ᐊᖓᔪᖅᑳᖃᙱᑦᑐᑦ ᓈᓴᐅᑎᖏᙱᑦᑐᖅ. ᐲᖅᓯᔪᖃᙱᑦᑐᖅ."
+  "gitea-orphans-delete-wrong-number": "ᓈᓴᐅᑎ ᑎᑎᖅᑲᓕᐅᖅᑕᐅᓯᒪᔪᖅ ᐊᖓᔪᖅᑳᖃᙱᑦᑐᑦ ᓈᓴᐅᑎᖏᙱᑦᑐᖅ. ᐲᖅᓯᔪᖃᙱᑦᑐᖅ.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

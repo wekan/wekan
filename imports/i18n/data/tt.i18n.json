@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea мәгълүматлар базасының миграция версиясе",
   "gitea-orphans-delete": "Барлык ятимнәрне бетерү",
   "gitea-orphans-delete-confirm": "Бу Gitea папкасыннан мәгълүматлар базасында бернәрсә дә кулланмаган ятим файлларны һәм файлы югалган мәгълүматлар базасы юлларын мәңгегә бетерә. Бетерү мизгелендә кулланылган һәр нәрсә саклана. Дәвам итү өчен ятимнәр санын языгыз:",
-  "gitea-orphans-delete-wrong-number": "Язылган сан ятимнәр саны түгел. Бернәрсә дә бетерелмәде."
+  "gitea-orphans-delete-wrong-number": "Язылган сан ятимнәр саны түгел. Бернәрсә дә бетерелмәде.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

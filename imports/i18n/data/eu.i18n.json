@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea datu-basearen migrazio-bertsioa",
   "gitea-orphans-delete": "Ezabatu umezurtz guztiak",
   "gitea-orphans-delete-confirm": "Honek betiko ezabatzen ditu Gitea karpetatik datu-baseko ezerk erabiltzen ez dituen fitxategi umezurtzak eta fitxategia galdu duten datu-baseko errenkadak. Ezabatzeko unean erabiltzen ari den guztia gordetzen da. Idatzi umezurtz kopurua jarraitzeko:",
-  "gitea-orphans-delete-wrong-number": "Idatzitako zenbakia ez da umezurtz kopurua. Ez da ezer ezabatu."
+  "gitea-orphans-delete-wrong-number": "Idatzitako zenbakia ez da umezurtz kopurua. Ez da ezer ezabatu.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

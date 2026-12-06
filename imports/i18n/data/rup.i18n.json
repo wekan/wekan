@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Versia di migrare a bazãljei di dati Gitea",
   "gitea-orphans-delete": "Ashteardzi tuts orfanjlji",
   "gitea-orphans-delete-confirm": "Aestu ashteardzi tra totna dit dosarlu Gitea fishierili orfani tsi tsiva tu baza di dati nu-lj ufilisea, shi arãdzli dit baza di dati a curor fishier s-chiru. Tutã tsi easti tu ufilisiri cãndu s-ashteardzi s-tsãni. Scrie numirlu di orfanj tra s-continuj:",
-  "gitea-orphans-delete-wrong-number": "Numirlu scriat nu easti numirlu di orfanj. Tsiva nu fu ashtirsã."
+  "gitea-orphans-delete-wrong-number": "Numirlu scriat nu easti numirlu di orfanj. Tsiva nu fu ashtirsã.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Versione di migrazione del database di Gitea",
   "gitea-orphans-delete": "Elimina tutti gli orfani",
   "gitea-orphans-delete-confirm": "Questo elimina per sempre dalla cartella di Gitea i file orfani che nulla nel database usa e le righe del database il cui file non c'è più. Tutto ciò che è in uso al momento dell'eliminazione viene mantenuto. Digita il numero di orfani per continuare:",
-  "gitea-orphans-delete-wrong-number": "Il numero digitato non è il numero di orfani. Non è stato eliminato nulla."
+  "gitea-orphans-delete-wrong-number": "Il numero digitato non è il numero di orfani. Non è stato eliminato nulla.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

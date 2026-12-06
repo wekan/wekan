@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea डेटाबेस स्थलांतर आवृत्ती",
   "gitea-orphans-delete": "सर्व अनाथ हटवा",
   "gitea-orphans-delete-confirm": "हे Gitea फोल्डरमधून कायमचे त्या अनाथ फाइल्स हटवते ज्या डेटाबेसमधील काहीही वापरत नाही, आणि डेटाबेसच्या त्या पंक्ती ज्यांची फाइल गहाळ आहे. हटवताना जे काही वापरात असेल ते ठेवले जाते. पुढे जाण्यासाठी अनाथांची संख्या टाइप करा:",
-  "gitea-orphans-delete-wrong-number": "टाइप केलेली संख्या अनाथांची संख्या नाही. काहीही हटवले नाही."
+  "gitea-orphans-delete-wrong-number": "टाइप केलेली संख्या अनाथांची संख्या नाही. काहीही हटवले नाही.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

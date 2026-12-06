@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Verisiyo y'iyimurwa ry'ububiko bw'amakuru bwa Gitea",
   "gitea-orphans-delete": "Futa impfuvyi zose",
   "gitea-orphans-delete-confirm": "Ivyo bifuta burundu mu bubiko bwa Gitea amadosiye y'impfuvyi ata kintu na kimwe co mu bubiko bw'amakuru gikoresha, n'imirongo y'ububiko bw'amakuru yatakaje idosiye yayo. Ikintu cose gikoreshwa igihe gifutwa kirabikwa. Andika igitigiri c'impfuvyi kugira ngo ubandanye:",
-  "gitea-orphans-delete-wrong-number": "Igitigiri wanditse si igitigiri c'impfuvyi. Nta kintu cafuswe."
+  "gitea-orphans-delete-wrong-number": "Igitigiri wanditse si igitigiri c'impfuvyi. Nta kintu cafuswe.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

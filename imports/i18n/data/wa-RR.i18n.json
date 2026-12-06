@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Bersyon han migration han database han Gitea",
   "gitea-orphans-delete": "Paraa an ngatanan nga ilo",
   "gitea-orphans-delete-confirm": "Pirmi nga pinapara hini tikang ha folder han Gitea an mga ilo nga file nga waray bisan ano ha database nga gumagamit, ngan an mga row han database nga nawara an ira file. Bisan ano nga ginagamit ha oras nga ginpapara ini, igtatago. I-type an ihap han mga ilo basi magpadayon:",
-  "gitea-orphans-delete-wrong-number": "An gin-type nga numero diri an ihap han mga ilo. Waray napara."
+  "gitea-orphans-delete-wrong-number": "An gin-type nga numero diri an ihap han mga ilo. Waray napara.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

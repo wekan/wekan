@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ڈیٹا بیس مائیگریشن ورژن",
   "gitea-orphans-delete": "تمام یتیم حذف کریں",
   "gitea-orphans-delete-confirm": "یہ Gitea فولڈر سے ہمیشہ کے لیے وہ یتیم فائلیں حذف کر دیتا ہے جنہیں ڈیٹا بیس میں کوئی چیز استعمال نہیں کرتی، اور ڈیٹا بیس کی وہ قطاریں جن کی فائل غائب ہے۔ حذف کرتے وقت جو کچھ بھی استعمال میں ہو، اسے رکھا جاتا ہے۔ جاری رکھنے کے لیے یتیموں کی تعداد ٹائپ کریں:",
-  "gitea-orphans-delete-wrong-number": "ٹائپ کیا گیا عدد یتیموں کی تعداد نہیں ہے۔ کچھ بھی حذف نہیں ہوا۔"
+  "gitea-orphans-delete-wrong-number": "ٹائپ کیا گیا عدد یتیموں کی تعداد نہیں ہے۔ کچھ بھی حذف نہیں ہوا۔",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

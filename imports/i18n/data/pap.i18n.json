@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Version di migrashon di e base di dato di Gitea",
   "gitea-orphans-delete": "Kita tur wérfano",
   "gitea-orphans-delete-confirm": "Esaki ta eliminá pa semper for di e map di Gitea e archivonan wérfano ku nada den e base di dato no ta usa, i e filanan di e base di dato ku nan archivo a disparsé. Tur kos ku ta na uso ora e ta wòrdu eliminá ta keda. Tek e kantidat di wérfano pa sigui:",
-  "gitea-orphans-delete-wrong-number": "E número tekiá no ta e kantidat di wérfano. Nada no a wòrdu eliminá."
+  "gitea-orphans-delete-wrong-number": "E número tekiá no ta e kantidat di wérfano. Nada no a wòrdu eliminá.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

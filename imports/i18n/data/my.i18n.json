@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ဒေတာဘေ့စ် ပြောင်းရွှေ့မှု ဗားရှင်း",
   "gitea-orphans-delete": "မိဘမဲ့များ အားလုံး ဖျက်ရန်",
   "gitea-orphans-delete-confirm": "ဤသည် ဒေတာဘေ့စ်ထဲရှိ မည်သည့်အရာကမျှ အသုံးမပြုသော မိဘမဲ့ ဖိုင်များနှင့် ဖိုင် ပျောက်နေသော ဒေတာဘေ့စ် အတန်းများကို Gitea ဖိုင်တွဲမှ အပြီးတိုင် ဖျက်သည်။ ဖျက်သည့်အချိန်တွင် အသုံးပြုနေဆဲ အရာမှန်သမျှကို ထားရှိမည်။ ဆက်လုပ်ရန် မိဘမဲ့ အရေအတွက်ကို ရိုက်ပါ:",
-  "gitea-orphans-delete-wrong-number": "ရိုက်ထည့်သော နံပါတ်သည် မိဘမဲ့ အရေအတွက် မဟုတ်ပါ။ မည်သည့်အရာကိုမျှ မဖျက်ပါ။"
+  "gitea-orphans-delete-wrong-number": "ရိုက်ထည့်သော နံပါတ်သည် မိဘမဲ့ အရေအတွက် မဟုတ်ပါ။ မည်သည့်အရာကိုမျှ မဖျက်ပါ။",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

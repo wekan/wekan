@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Mtundu wa kusamutsa database ya Gitea",
   "gitea-orphans-delete": "Fufutani ana amasiye onse",
   "gitea-orphans-delete-confirm": "Izi zimachotsa kwamuyaya mu foda ya Gitea mafayilo amasiye omwe palibe chilichonse mu database chimawagwiritsa ntchito, ndi mizere ya database yomwe fayilo yake yasowa. Chilichonse chomwe chikugwiritsidwa ntchito pamene chikuchotsedwa chimasungidwa. Lembani chiwerengero cha ana amasiye kuti mupitirize:",
-  "gitea-orphans-delete-wrong-number": "Nambala yolembedwa si chiwerengero cha ana amasiye. Palibe chomwe chachotsedwa."
+  "gitea-orphans-delete-wrong-number": "Nambala yolembedwa si chiwerengero cha ana amasiye. Palibe chomwe chachotsedwa.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

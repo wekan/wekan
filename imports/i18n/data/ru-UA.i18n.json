@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Версия миграции базы данных Gitea",
   "gitea-orphans-delete": "Удалить всех сирот",
   "gitea-orphans-delete-confirm": "Это навсегда удалит из папки Gitea файлы-сироты, которые ничто в базе данных не использует, и строки базы данных, файл которых пропал. Всё, что используется в момент удаления, сохраняется. Введите количество сирот, чтобы продолжить:",
-  "gitea-orphans-delete-wrong-number": "Введённое число не совпадает с количеством сирот. Ничего не удалено."
+  "gitea-orphans-delete-wrong-number": "Введённое число не совпадает с количеством сирот. Ничего не удалено.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

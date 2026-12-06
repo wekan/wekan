@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Wersja migracji bazy danych Gitea",
   "gitea-orphans-delete": "Usuń wszystkie sieroty",
   "gitea-orphans-delete-confirm": "To trwale usuwa z folderu Gitea osierocone pliki, których nic w bazie danych nie używa, oraz wiersze bazy danych, których plik zniknął. Wszystko, co jest używane w chwili usuwania, zostaje zachowane. Wpisz liczbę sierot, aby kontynuować:",
-  "gitea-orphans-delete-wrong-number": "Wpisana liczba nie jest liczbą sierot. Nic nie zostało usunięte."
+  "gitea-orphans-delete-wrong-number": "Wpisana liczba nie jest liczbą sierot. Nic nie zostało usunięte.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

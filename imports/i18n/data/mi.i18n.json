@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Te putanga hekenga o te pātengi raraunga o Gitea",
   "gitea-orphans-delete": "Mukua ngā pani katoa",
   "gitea-orphans-delete-confirm": "Ka mukua mō ake tonu atu i te kōpaki Gitea ngā kōnae pani kāore e whakamahia e tētahi mea i te pātengi raraunga, me ngā rārangi o te pātengi raraunga kua ngaro tō rātou kōnae. Ka puritia ngā mea katoa e whakamahia ana i te wā e mukua ai. Patohia te maha o ngā pani kia haere tonu:",
-  "gitea-orphans-delete-wrong-number": "Ehara te tau i patohia i te maha o ngā pani. Kāore he mea i mukua."
+  "gitea-orphans-delete-wrong-number": "Ehara te tau i patohia i te maha o ngā pani. Kāore he mea i mukua.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

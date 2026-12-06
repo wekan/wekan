@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Migresen vesen blong database blong Gitea",
   "gitea-orphans-delete": "Diletem evri samting we i no gat papa",
   "gitea-orphans-delete-confirm": "Hemia i diletem olgeta long folda blong Gitea ol fael we i no gat papa we i no gat wan samting long database i yusum, mo ol laen long database we fael blong olgeta i lus. Eni samting we oli stap yusum taem oli diletem bambae i stap. Raetem namba blong ol samting we i no gat papa blong gohed:",
-  "gitea-orphans-delete-wrong-number": "Namba we yu raetem i no namba blong ol samting we i no gat papa. I no gat samting we i diletem."
+  "gitea-orphans-delete-wrong-number": "Namba we yu raetem i no namba blong ol samting we i no gat papa. I no gat samting we i diletem.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

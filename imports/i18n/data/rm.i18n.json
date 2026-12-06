@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Versiun da migraziun da la banca da datas da Gitea",
   "gitea-orphans-delete": "Stizzar tut ils orfens",
   "gitea-orphans-delete-confirm": "Quai stizza per adina da l'ordinatur da Gitea las datotecas orfnas che nagut en la banca da datas na dovra, e las lingias da la banca da datas che lur datoteca è svanida. Tut quai ch'è en diever il mument ch'i vegn stizzà vegn mantegnì. Tippa il dumber dad orfens per cuntinuar:",
-  "gitea-orphans-delete-wrong-number": "Il dumber tippà n'è betg il dumber dad orfens. Nagut n'è vegnì stizzà."
+  "gitea-orphans-delete-wrong-number": "Il dumber tippà n'è betg il dumber dad orfens. Nagut n'è vegnì stizzà.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

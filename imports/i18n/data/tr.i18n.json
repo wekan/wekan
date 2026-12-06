@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea veritabanı geçiş sürümü",
   "gitea-orphans-delete": "Tüm sahipsiz öğeleri sil",
   "gitea-orphans-delete-confirm": "Bu işlem, veritabanında hiçbir şeyin kullanmadığı sahipsiz dosyaları ve dosyası kaybolmuş veritabanı satırlarını Gitea klasöründen kalıcı olarak siler. Silindiği anda kullanımda olan her şey korunur. Devam etmek için sahipsiz öğe sayısını yazın:",
-  "gitea-orphans-delete-wrong-number": "Yazılan sayı sahipsiz öğe sayısı değil. Hiçbir şey silinmedi."
+  "gitea-orphans-delete-wrong-number": "Yazılan sayı sahipsiz öğe sayısı değil. Hiçbir şey silinmedi.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

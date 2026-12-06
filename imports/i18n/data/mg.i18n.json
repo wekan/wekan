@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Dikan'ny fifindran'ny tahiry angona Gitea",
   "gitea-orphans-delete": "Fafao ny kamboty rehetra",
   "gitea-orphans-delete-confirm": "Mamafa mandrakizay avy ao amin'ny lahatahiry Gitea ny rakitra kamboty tsy ampiasain'ny zavatra na inona na inona ao amin'ny tahiry angona izany, sy ireo andalana ao amin'ny tahiry angona very ny rakitrany. Tehirizina izay rehetra ampiasaina amin'ny fotoana famafana azy. Soraty ny isan'ny kamboty raha hanohy:",
-  "gitea-orphans-delete-wrong-number": "Tsy isan'ny kamboty ny isa nosoratana. Tsy nisy voafafa."
+  "gitea-orphans-delete-wrong-number": "Tsy isan'ny kamboty ny isa nosoratana. Tsy nisy voafafa.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

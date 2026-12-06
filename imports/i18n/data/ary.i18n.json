@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "نسخة الترحيل ديال قاعدة البيانات ديال Gitea",
   "gitea-orphans-delete": "مسح كاع اليتامى",
   "gitea-orphans-delete-confirm": "هادشي كيمسح نهائيا من الدوسي ديال Gitea الملفات اليتيمة اللي حتى حاجة فقاعدة البيانات ما كتخدم بيها، والسطور ديال قاعدة البيانات اللي الملف ديالها مشا. أي حاجة خدامة فاش كتتمسح كتبقى. كتب العدد ديال اليتامى باش تكمل:",
-  "gitea-orphans-delete-wrong-number": "العدد اللي تكتب ماشي العدد ديال اليتامى. ما تمسح والو."
+  "gitea-orphans-delete-wrong-number": "العدد اللي تكتب ماشي العدد ديال اليتامى. ما تمسح والو.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

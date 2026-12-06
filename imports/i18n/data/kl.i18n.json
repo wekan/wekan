@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea-p paasissutissanik toqqorsiviata nuutsinerata normua",
   "gitea-orphans-delete": "Angajoqqaaqanngitsut tamaasa piikkit",
   "gitea-orphans-delete-confirm": "Una Gitea-mi mappimit isumaannaartumik peersisarpoq angajoqqaaqanngitsunik filinik paasissutissanik toqqorsivimmi sumilluunniit atorneqanngitsunik, paasissutissanillu toqqorsivimmi titarnernik filiat annaasimasunik. Peersinermi atorneqartoq tamarmi toqqorneqassaaq. Ingerlaqqinniarlutit angajoqqaaqanngitsut amerlassusaat allaguk:",
-  "gitea-orphans-delete-wrong-number": "Kisitsit allanneqartoq angajoqqaaqanngitsut amerlassusaanngilaq. Sunik peersisoqanngilaq."
+  "gitea-orphans-delete-wrong-number": "Kisitsit allanneqartoq angajoqqaaqanngitsut amerlassusaanngilaq. Sunik peersisoqanngilaq.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Inyancuiyoliz in Gitea tlapiyalcalli",
   "gitea-orphans-delete": "Xicpolo mochintin icnotlacah",
   "gitea-orphans-delete-confirm": "Inin quipolohua mochipa ipan Gitea tlapiyalli in icnoamatl in ahtlein quitequitiltia ipan tlapiyalcalli, ihuan in tecpantli ipan tlapiyalcalli in ahmo occeppa quipiya inamauh. In tlein motequitiltia ihcuac mopolohua, mopiya. Xicihcuilo quezqui icnotlacah ic tiyaz:",
-  "gitea-orphans-delete-wrong-number": "In tlapohualli tlahcuiloltli ahmo quezqui icnotlacah. Ahtlein mopolo."
+  "gitea-orphans-delete-wrong-number": "In tlapohualli tlahcuiloltli ahmo quezqui icnotlacah. Ahtlein mopolo.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

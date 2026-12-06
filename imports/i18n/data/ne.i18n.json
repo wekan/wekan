@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea डाटाबेस माइग्रेसन संस्करण",
   "gitea-orphans-delete": "सबै टुहुराहरू मेटाउनुहोस्",
   "gitea-orphans-delete-confirm": "यसले Gitea फोल्डरबाट सधैँका लागि ती टुहुरा फाइलहरू मेटाउँछ जसलाई डाटाबेसमा कुनै कुराले प्रयोग गर्दैन, र डाटाबेसका ती पङ्क्तिहरू जसको फाइल हराएको छ। मेटाउँदा प्रयोगमा रहेको जुनसुकै कुरा राखिन्छ। अगाडि बढ्न टुहुराहरूको सङ्ख्या टाइप गर्नुहोस्:",
-  "gitea-orphans-delete-wrong-number": "टाइप गरिएको सङ्ख्या टुहुराहरूको सङ्ख्या होइन। केही मेटाइएन।"
+  "gitea-orphans-delete-wrong-number": "टाइप गरिएको सङ्ख्या टुहुराहरूको सङ्ख्या होइन। केही मेटाइएन।",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

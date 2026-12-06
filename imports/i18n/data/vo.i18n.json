@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Fomam tevoda nünodema Gitea",
   "gitea-orphans-delete": "Moükön pälöfanis valik",
   "gitea-orphans-delete-confirm": "Atos moükon ai se dosiär de Gitea ragivodis pälöfik, kelis nos in nünodem no gebon, e kedis nünodema, kelas ragiv peron. Valikos, kel pagebon ven pamoükon, pakipon. Penolös numi pälöfanas ad fovön:",
-  "gitea-orphans-delete-wrong-number": "Num pepenöl no binon num pälöfanas. Nos pemoükon."
+  "gitea-orphans-delete-wrong-number": "Num pepenöl no binon num pälöfanas. Nos pemoükon.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Versão de migração da base de dados do Gitea",
   "gitea-orphans-delete": "Eliminar todos os órfãos",
   "gitea-orphans-delete-confirm": "Isto elimina definitivamente, da pasta do Gitea, os ficheiros órfãos que nada na base de dados utiliza e as linhas da base de dados cujo ficheiro desapareceu. Tudo o que estiver em uso no momento da eliminação é mantido. Escreva o número de órfãos para continuar:",
-  "gitea-orphans-delete-wrong-number": "O número escrito não é o número de órfãos. Nada foi eliminado."
+  "gitea-orphans-delete-wrong-number": "O número escrito não é o número de órfãos. Nada foi eliminado.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Version di migrazion de base di dâts di Gitea",
   "gitea-orphans-delete": "Elimine ducj i orfins",
   "gitea-orphans-delete-confirm": "Chest al elimine par simpri de cartele di Gitea i files orfins che nuie te base di dâts al dopre e lis riis de base di dâts che il lôr file nol è plui. Dut ce che al è in ûs cuant che al ven eliminât al ven tignût. Scrîf il numar dai orfins par lâ indevant:",
-  "gitea-orphans-delete-wrong-number": "Il numar scrit nol è il numar dai orfins. Nuie al è stât eliminât."
+  "gitea-orphans-delete-wrong-number": "Il numar scrit nol è il numar dai orfins. Nuie al è stât eliminât.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

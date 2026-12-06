@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Lomiga o le femalaga'iga o le faamaumauga a Gitea",
   "gitea-orphans-delete": "Tape mea matuaoti uma",
   "gitea-orphans-delete-confirm": "O lenei e tape e faavavau mai le faila Gitea faila matuaoti e le o faaaogaina e se mea i le faamaumauga, ma laina o le faamaumauga ua leiloa a latou faila. Soo se mea o loo faaaogaina i le taimi e tape ai o le a teuina. Lolomi le aofai o mea matuaoti e faaauau ai:",
-  "gitea-orphans-delete-wrong-number": "O le numera na lolomi e le o le aofai o mea matuaoti. E leai se mea na tapeina."
+  "gitea-orphans-delete-wrong-number": "O le numera na lolomi e le o le aofai o mea matuaoti. E leai se mea na tapeina.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

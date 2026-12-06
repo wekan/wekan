@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "កំណែការផ្លាស់ប្តូរមូលដ្ឋានទិន្នន័យ Gitea",
   "gitea-orphans-delete": "លុបធាតុកំព្រាទាំងអស់",
   "gitea-orphans-delete-confirm": "វានឹងលុបចេញពីថត Gitea ជាអចិន្ត្រៃយ៍ នូវឯកសារកំព្រាដែលគ្មានអ្វីនៅក្នុងមូលដ្ឋានទិន្នន័យប្រើ និងជួរមូលដ្ឋានទិន្នន័យដែលឯកសាររបស់វាបាត់។ អ្វីៗដែលកំពុងប្រើនៅពេលលុប នឹងត្រូវរក្សាទុក។ វាយចំនួនធាតុកំព្រាដើម្បីបន្ត:",
-  "gitea-orphans-delete-wrong-number": "លេខដែលបានវាយមិនមែនជាចំនួនធាតុកំព្រាទេ។ គ្មានអ្វីត្រូវបានលុបទេ។"
+  "gitea-orphans-delete-wrong-number": "លេខដែលបានវាយមិនមែនជាចំនួនធាតុកំព្រាទេ។ គ្មានអ្វីត្រូវបានលុបទេ។",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

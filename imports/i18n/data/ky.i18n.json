@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea маалымат базасынын миграция версиясы",
   "gitea-orphans-delete": "Бардык жетимдерди өчүрүү",
   "gitea-orphans-delete-confirm": "Бул Gitea папкасынан маалымат базасында эч нерсе колдонбогон жетим файлдарды жана файлы жоголгон маалымат базасынын саптарын биротоло өчүрөт. Өчүрүү учурунда колдонулуп жаткандын баары сакталат. Улантуу үчүн жетимдердин санын териңиз:",
-  "gitea-orphans-delete-wrong-number": "Терилген сан жетимдердин саны эмес. Эч нерсе өчүрүлгөн жок."
+  "gitea-orphans-delete-wrong-number": "Терилген сан жетимдердин саны эмес. Эч нерсе өчүрүлгөн жок.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Gitea ଡାଟାବେସ ସ୍ଥାନାନ୍ତରଣ ସଂସ୍କରଣ",
   "gitea-orphans-delete": "ସମସ୍ତ ଅନାଥ ବିଲୋପ କରନ୍ତୁ",
   "gitea-orphans-delete-confirm": "ଏହା Gitea ଫୋଲ୍ଡରରୁ ସବୁଦିନ ପାଇଁ ସେହି ଅନାଥ ଫାଇଲଗୁଡ଼ିକୁ ବିଲୋପ କରେ ଯାହାକୁ ଡାଟାବେସରେ କିଛି ବ୍ୟବହାର କରେ ନାହିଁ, ଏବଂ ଡାଟାବେସର ସେହି ଧାଡ଼ିଗୁଡ଼ିକୁ ଯାହାର ଫାଇଲ ନାହିଁ। ବିଲୋପ ସମୟରେ ବ୍ୟବହାରରେ ଥିବା ଯାହା କିଛି ରଖାଯାଏ। ଆଗକୁ ବଢ଼ିବା ପାଇଁ ଅନାଥଙ୍କ ସଂଖ୍ୟା ଟାଇପ୍ କରନ୍ତୁ:",
-  "gitea-orphans-delete-wrong-number": "ଟାଇପ୍ କରାଯାଇଥିବା ସଂଖ୍ୟା ଅନାଥଙ୍କ ସଂଖ୍ୟା ନୁହେଁ। କିଛି ବିଲୋପ ହୋଇନାହିଁ।"
+  "gitea-orphans-delete-wrong-number": "ଟାଇପ୍ କରାଯାଇଥିବା ସଂଖ୍ୟା ଅନାଥଙ୍କ ସଂଖ୍ୟା ନୁହେଁ। କିଛି ବିଲୋପ ହୋଇନାହିଁ।",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }

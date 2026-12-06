@@ -5805,5 +5805,13 @@
   "gitea-db-migration-version": "Inguqulo yokuthutha idatabhesi yeGitea",
   "gitea-orphans-delete": "Susa zonke izintandane",
   "gitea-orphans-delete-confirm": "Lokhu kususa unomphela efoldeni yeGitea amafayili azintandane okungelalutho kudatabhesi olusebenzisayo, lemigca yedatabhesi elahlekelwe ngamafayili ayo. Loba yini esetshenziswayo ngesikhathi isuswa iyagcinwa. Bhala inani lezintandane ukuze uqhubeke:",
-  "gitea-orphans-delete-wrong-number": "Inombolo ebhaliweyo kayisilo inani lezintandane. Kakulalutho olususiweyo."
+  "gitea-orphans-delete-wrong-number": "Inombolo ebhaliweyo kayisilo inani lezintandane. Kakulalutho olususiweyo.",
+  "personal-api-tokens": "Personal API tokens",
+  "personal-api-token-max-days": "Maximum lifetime (days)",
+  "personal-api-token-expiry": "Expires at",
+  "personal-api-token-scope": "Permissions",
+  "personal-api-token-write": "Read and write",
+  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
+  "personal-api-token-once": "Copy this token now. It is shown only once.",
+  "personal-api-token-revoke": "Revoke token"
 }
