@@ -122,11 +122,12 @@ function test(name, fn) { tests.push([name, fn]); }
   // server at its first line, wherever it is.
   function appFiles() {
     const out = [];
-    const skip = new Set(['node_modules', 'packages', 'tests', '.tools', '_build', '_build-local-test',
+    const skip = new Set(['node_modules', 'packages', 'tests', '.tools', '_build',
       '.build', '.meteor', '.git', 'docs', 'public', 'private', 'npm-packages', 'releases', 'old-CHANGELOG']);
     (function walk(dir) {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (skip.has(e.name)) continue;
+        // A custom METEOR_LOCAL_DIR produces another generated _build-* directory.
+        if (skip.has(e.name) || (dir === ROOT && e.isDirectory() && e.name.startsWith('_build-'))) continue;
         const p = path.join(dir, e.name);
         if (e.isDirectory()) walk(p);
         else if (/\.(js|mjs|cjs|ts)$/.test(e.name)) out.push(p);

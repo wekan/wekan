@@ -175,9 +175,11 @@ test('the card displays a private PDF thumbnail and falls back for a damaged doc
     await openBoard(page, board.boardId, board.slug);
     await page.locator('.minicard', { hasText: 'Alpha Card' }).first().locator('.minicard-title').click();
     const thumbnail = page.locator('img.attachment-document-thumbnail[title="document.pdf"]');
+    await thumbnail.scrollIntoViewIfNeeded();
     await expect(thumbnail).toBeVisible();
     await expect.poll(() => thumbnail.evaluate(img => img.naturalWidth)).toBe(512);
     const broken = page.locator('.attachment-item', { hasText: 'broken.pdf' });
+    await broken.scrollIntoViewIfNeeded();
     await expect(broken.locator('.attachment-document-fallback')).toHaveText('pdf');
     await expect(broken.locator('.attachment-document-fallback')).toBeVisible();
 
@@ -206,12 +208,14 @@ test('the card displays DXF and legacy Office thumbnails and keeps extension fal
     await openBoard(page, board.boardId, board.slug);
     await page.locator('.minicard', { hasText: 'Alpha Card' }).first().locator('.minicard-title').click();
     for (const [name, , , dimensions] of files) {
+      const attachment = page.locator('.attachment-item', { hasText: name });
+      await attachment.scrollIntoViewIfNeeded();
       if (dimensions) {
-        const image = page.locator(`img.attachment-document-thumbnail[title="${name}"]`);
+        const image = attachment.locator('img.attachment-document-thumbnail');
         await expect(image).toBeVisible();
         await expect.poll(() => image.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual(dimensions);
       } else {
-        const tile = page.locator('.attachment-item', { hasText: name }).locator('.attachment-document-fallback');
+        const tile = attachment.locator('.attachment-document-fallback');
         await expect(tile).toBeVisible();
         await expect(tile).toHaveText(name.split('.').pop());
       }
