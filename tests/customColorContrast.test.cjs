@@ -117,6 +117,26 @@ function* colors(step) {
     }
   });
 
+  await test('Jira document highlights survive export but do not paint a background in Markdown', async () => {
+    const { JSDOM } = require('jsdom');
+    const createDOMPurify = require('dompurify');
+    const { secureSanitize } = await import('../packages/markdown/src/secureDOMPurify.js');
+    const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+    const { adfPlainText } = await import('../models/lib/externalParsers.js');
+    const window = new JSDOM('').window;
+    try {
+      const markdown = jiraTextToMarkdown({
+        type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{
+          type: 'text', text: 'Highlighted', marks: [{ type: 'backgroundColor', attrs: { color: '#fedec8' } }],
+        }] }],
+      }, adfPlainText);
+      assert.equal(markdown, '<span style="background-color:#fedec8">Highlighted</span>');
+      assert.equal(secureSanitize(createDOMPurify(window), markdown), '<span>Highlighted</span>');
+    } finally {
+      window.close();
+    }
+  });
+
   await test('anywhere in the tree: a custom background is never drawn without its derived text color', async () => {
     // Every template string that paints a background from a variable names its text
     // color from contrastText on the same line (or is a fixed palette, below).
@@ -126,6 +146,9 @@ function* colors(step) {
       if (entry.isDirectory()) return entry.name === 'tests' || entry.name === 'node_modules' ? null : walk(rel);
       if (!entry.name.endsWith('.js')) return null;
       read(rel).split('\n').forEach((line, i) => {
+        // This exact Jira serialization is stripped by the Markdown sanitizer, as checked above.
+        if (rel === 'models/lib/jiraWikiMarkup.js' &&
+            line.includes('<span style="background-color:${background}">${result}</span>')) return;
         if (/background(-color)?:\s*\$\{/.test(line) && !/contrastText|SCROLLBAR|kanriTagText/.test(line)
             && !/themeColorPicker|avatarColor/.test(rel)) offenders.push(`${rel}:${i + 1}`);
       });
