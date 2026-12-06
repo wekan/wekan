@@ -114,9 +114,9 @@ Completed import, export and sync changes are recorded in the
     or 64 MiB encoded server checkpoint budget, support for List Sync Markdown
     above 6 MiB per page and one-time imports above 7 MiB.
   - **Jira Cloud and Data Center** still need additional rich formatting
-    in write-back, including other Jira Cloud document structures and Data Center
-    macro combinations. More writable
-    fields in List Sync also remain open.
+    in write-back, including Jira Cloud inline media and additional
+    Data Center macro combinations. More writable fields in List Sync
+    also remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: support additional person fields in OpenProject

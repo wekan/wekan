@@ -106,6 +106,15 @@ labels are present in every catalog.
 
 This release adds the following features:
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/24ddff30e8d117ce01b241099ce314fe537a96c6">Preserve top-level Jira Cloud media during description write-back</a>. Thanks to xet7.</summary>
+
+Card descriptions show numbered references for standalone media blocks. List
+Sync preserves the original media when writing text back to the source issue.
+Export to a new Jira issue keeps the references as text.
+
+</details>
+
 - [Export the OpenProject responsible user separately from the assignee](https://github.com/wekan/wekan/commit/8a75039f1df8b9e3884d3b74f48c0f523b9e64a9). Thanks to xet7.
 
 This release fixes the following bugs:
