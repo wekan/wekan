@@ -115,6 +115,11 @@ click targets, and the affected test fixtures cover the current behavior.
 
 </details>
 
+and updates the following developer checks:
+
+- [Refresh REST and attachment regression fixtures](https://github.com/wekan/wekan/commit/3715582ec0). Thanks to xet7.
+- [Declare the asynchronous file rename contract](https://github.com/wekan/wekan/commit/61adc403b4). Thanks to xet7.
+
 and updates the translation catalogs:
 
 <details>
