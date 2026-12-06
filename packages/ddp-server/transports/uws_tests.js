@@ -4,7 +4,19 @@ import {
   backpressureOptions,
 } from './uws.js';
 
-const uws = Npm.require('uWebSockets.js');
+// WeKan's distributed package does not install the optional native transport.
+let uws;
+try {
+  uws = Npm.require('uWebSockets.js');
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND' ||
+      !error.message.startsWith("Cannot find module 'uWebSockets.js'")) throw error;
+  console.log('Skipping native uWebSockets.js tests: optional module is absent.');
+}
+
+function addNativeTest(name, run) {
+  if (uws) Tinytest.addAsync(name, run);
+}
 
 Tinytest.add('ddp-server/uws - proxy address correlation is exact and single-use', test => {
   const addresses = createProxyAddressTracker();
@@ -57,7 +69,7 @@ Tinytest.add('ddp-server/uws - native addresses decode for direct fallback', tes
 });
 
 
-Tinytest.addAsync(
+addNativeTest(
   'ddp-server/uws - LIBUS_LISTEN_EXCLUSIVE_PORT prevents SO_REUSEPORT collision',
   function (test, onComplete) {
     const host = '127.0.0.1';
@@ -114,7 +126,7 @@ Tinytest.addAsync(
   }
 );
 
-Tinytest.addAsync(
+addNativeTest(
   'ddp-server/uws - LIBUS_LISTEN_EXCLUSIVE_PORT enum exists and equals 1',
   function (test, onComplete) {
 
@@ -255,7 +267,7 @@ function sendThenShutdown(shutdown, onResult) {
   });
 }
 
-Tinytest.addAsync(
+addNativeTest(
   'ddp-server/uws - end() delivers a frame sent in the same tick, close() drops it',
   function (test, onComplete) {
     sendThenShutdown('end', function (afterEnd) {
@@ -342,7 +354,7 @@ function sendBurst(options, count) {
   });
 }
 
-Tinytest.addAsync(
+addNativeTest(
   'ddp-server/uws - default settings deliver a burst larger than 16 MiB',
   async function (test) {
     // Twice the old 16 MiB limit, so that the few MiB the kernel absorbs
@@ -356,7 +368,7 @@ Tinytest.addAsync(
   }
 );
 
-Tinytest.addAsync(
+addNativeTest(
   'ddp-server/uws - a configured maxBackpressure closes the socket and logs once',
   async function (test) {
     const originalDebug = Meteor._debug;

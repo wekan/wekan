@@ -515,7 +515,9 @@ Object.assign(Session.prototype, {
               source: 'ddp-server',
               userId: self.userId || undefined,
               ip: self.connectionHandle && self.connectionHandle.clientAddress,
-              detail: 'DDP message name ' + JSON.stringify(String(msg.msg)).slice(0, 80),
+              detail: 'DDP message name ' + (typeof msg.msg === 'string'
+                ? JSON.stringify(msg.msg.slice(0, 80)).slice(0, 80)
+                : typeof msg.msg),
             });
           }
           self.sendError('Bad request', msg);
