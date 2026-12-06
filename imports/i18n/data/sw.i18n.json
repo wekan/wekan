@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Futa yatima wote",
   "gitea-orphans-delete-confirm": "Hii inafuta kabisa kutoka kwenye folda ya Gitea faili yatima ambazo hakuna kitu kwenye hifadhidata kinachozitumia, na safu za hifadhidata ambazo faili zake zimepotea. Chochote kinachotumika wakati kinapofutwa kinahifadhiwa. Andika idadi ya yatima ili kuendelea:",
   "gitea-orphans-delete-wrong-number": "Nambari iliyoandikwa si idadi ya yatima. Hakuna kilichofutwa.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Tokeni binafsi za API",
+  "personal-api-token-max-days": "Muda wa juu wa uhalali (siku)",
+  "personal-api-token-expiry": "Inaisha tarehe",
+  "personal-api-token-scope": "Ruhusa",
+  "personal-api-token-write": "Kusoma na kuandika",
+  "personal-api-token-board-ids": "Vitambulisho vya mbao (vilivyotenganishwa kwa koma, si lazima)",
+  "personal-api-token-once": "Nakili tokeni hii sasa. Inaonyeshwa mara moja tu.",
+  "personal-api-token-revoke": "Batilisha tokeni"
 }

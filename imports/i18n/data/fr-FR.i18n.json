@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Supprimer tous les orphelins",
   "gitea-orphans-delete-confirm": "Ceci supprime définitivement du dossier Gitea les fichiers orphelins que rien dans la base de données n'utilise et les lignes de la base de données dont le fichier a disparu. Tout ce qui est utilisé au moment de la suppression est conservé. Saisissez le nombre d'orphelins pour continuer :",
   "gitea-orphans-delete-wrong-number": "Le nombre saisi n'est pas le nombre d'orphelins. Rien n'a été supprimé.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Jetons d’API personnels",
+  "personal-api-token-max-days": "Durée de validité maximale (jours)",
+  "personal-api-token-expiry": "Expire le",
+  "personal-api-token-scope": "Autorisations",
+  "personal-api-token-write": "Lecture et écriture",
+  "personal-api-token-board-ids": "Identifiants des tableaux (séparés par des virgules, facultatifs)",
+  "personal-api-token-once": "Copiez ce jeton maintenant. Il ne s’affiche qu’une seule fois.",
+  "personal-api-token-revoke": "Révoquer le jeton"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "सभी अनाथ हटाएँ",
   "gitea-orphans-delete-confirm": "यह Gitea फ़ोल्डर से हमेशा के लिए वे अनाथ फ़ाइलें हटा देता है जिनका डेटाबेस में कुछ भी उपयोग नहीं करता, और डेटाबेस की वे पंक्तियाँ जिनकी फ़ाइल गायब है। हटाते समय जो कुछ भी उपयोग में है, उसे रखा जाता है। आगे बढ़ने के लिए अनाथों की संख्या टाइप करें:",
   "gitea-orphans-delete-wrong-number": "टाइप की गई संख्या अनाथों की संख्या नहीं है। कुछ भी नहीं हटाया गया।",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "व्यक्तिगत API टोकन",
+  "personal-api-token-max-days": "अधिकतम वैधता अवधि (दिन)",
+  "personal-api-token-expiry": "समाप्ति का समय",
+  "personal-api-token-scope": "अनुमतियाँ",
+  "personal-api-token-write": "पढ़ना और लिखना",
+  "personal-api-token-board-ids": "बोर्ड आईडी (अल्पविराम से अलग, वैकल्पिक)",
+  "personal-api-token-once": "यह टोकन अभी कॉपी करें। यह केवल एक बार दिखाया जाता है।",
+  "personal-api-token-revoke": "टोकन रद्द करें"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Выдаліць усіх сірот",
   "gitea-orphans-delete-confirm": "Гэта назаўсёды выдаляе з папкі Gitea файлы-сіроты, якія нічога ў базе даных не выкарыстоўвае, і радкі базы даных, файл якіх знік. Усё, што выкарыстоўваецца ў момант выдалення, захоўваецца. Увядзіце колькасць сірот, каб працягнуць:",
   "gitea-orphans-delete-wrong-number": "Уведзеная лічба не роўная колькасці сірот. Нічога не выдалена.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Асабістыя токены API",
+  "personal-api-token-max-days": "Максімальны тэрмін дзеяння (дні)",
+  "personal-api-token-expiry": "Дзейнічае да",
+  "personal-api-token-scope": "Дазволы",
+  "personal-api-token-write": "Чытанне і запіс",
+  "personal-api-token-board-ids": "Ідэнтыфікатары дошак (праз коску, неабавязкова)",
+  "personal-api-token-once": "Скапіруйце токен зараз. Ён паказваецца толькі адзін раз.",
+  "personal-api-token-revoke": "Адклікаць токен"
 }

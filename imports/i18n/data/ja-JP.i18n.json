@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "孤立データをすべて削除",
   "gitea-orphans-delete-confirm": "この操作は、データベース内のどこからも使われていない孤立ファイルと、ファイルが失われたデータベースの行を、Gitea フォルダーから完全に削除します。削除の時点で使用中のものは保持されます。続けるには孤立データの数を入力してください:",
   "gitea-orphans-delete-wrong-number": "入力された数は孤立データの数ではありません。何も削除されませんでした。",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "個人用 API トークン",
+  "personal-api-token-max-days": "最長有効期間（日）",
+  "personal-api-token-expiry": "有効期限",
+  "personal-api-token-scope": "権限",
+  "personal-api-token-write": "読み取りと書き込み",
+  "personal-api-token-board-ids": "ボード ID（カンマ区切り、任意）",
+  "personal-api-token-once": "このトークンを今すぐコピーしてください。表示されるのは一度だけです。",
+  "personal-api-token-revoke": "トークンを取り消す"
 }

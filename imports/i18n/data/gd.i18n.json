@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Sguab às na dìlleachdain uile",
   "gitea-orphans-delete-confirm": "Sguabaidh seo às gu buan on phasgan Gitea na faidhlichean dìlleachdail nach eil dad san stòr-dàta a' cleachdadh agus na sreathan san stòr-dàta aig a bheil am faidhle air falbh. Thèid rud sam bith a tha ga chleachdadh nuair a thèid a sguabadh às a chumail. Sgrìobh àireamh nan dìlleachdan airson leantainn air adhart:",
   "gitea-orphans-delete-wrong-number": "Chan e àireamh nan dìlleachdan an àireamh a chaidh a sgrìobhadh. Cha deach dad a sguabadh às.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Tòcanan API pearsanta",
+  "personal-api-token-max-days": "Fad as motha na dligheachd (làithean)",
+  "personal-api-token-expiry": "Ceann-là crìochnachaidh",
+  "personal-api-token-scope": "Ceadan",
+  "personal-api-token-write": "Leughadh is sgrìobhadh",
+  "personal-api-token-board-ids": "IDan nam bòrd (sgaraichte le cromagan, roghainneil)",
+  "personal-api-token-once": "Dèan lethbhreac dhen tòcan seo an-dràsta. Cha nochd e ach aon turas.",
+  "personal-api-token-revoke": "Cùl-ghairm an tòcain"
 }

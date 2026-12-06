@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Vee alle weeskinders uit",
   "gitea-orphans-delete-confirm": "Dit skrap die weeslêers wat niks in die databasis gebruik nie, en die databasisrye waarvan die lêer weg is, permanent uit die Gitea-gids. Enigiets wat in gebruik is wanneer dit geskrap word, word behou. Tik die aantal weeskinders om voort te gaan:",
   "gitea-orphans-delete-wrong-number": "Die getikte getal is nie die aantal weeskinders nie. Niks is geskrap nie.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Persoonlike API-tokens",
+  "personal-api-token-max-days": "Maksimum geldigheid (dae)",
+  "personal-api-token-expiry": "Verval op",
+  "personal-api-token-scope": "Toestemmings",
+  "personal-api-token-write": "Lees en skryf",
+  "personal-api-token-board-ids": "Bord-ID's (kommageskei, opsioneel)",
+  "personal-api-token-once": "Kopieer hierdie token nou. Dit word net een keer gewys.",
+  "personal-api-token-revoke": "Herroep token"
 }

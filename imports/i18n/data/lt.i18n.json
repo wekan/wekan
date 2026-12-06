@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Ištrinti visus našlaičius",
   "gitea-orphans-delete-confirm": "Tai visam laikui ištrina iš Gitea aplanko našlaičių failus, kurių niekas duomenų bazėje nenaudoja, ir duomenų bazės eilutes, kurių failas dingo. Viskas, kas naudojama trynimo metu, išsaugoma. Įveskite našlaičių skaičių, kad tęstumėte:",
   "gitea-orphans-delete-wrong-number": "Įvestas skaičius nėra našlaičių skaičius. Niekas neištrinta.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Asmeniniai API žetonai",
+  "personal-api-token-max-days": "Ilgiausias galiojimo laikas (dienomis)",
+  "personal-api-token-expiry": "Galioja iki",
+  "personal-api-token-scope": "Leidimai",
+  "personal-api-token-write": "Skaityti ir rašyti",
+  "personal-api-token-board-ids": "Lentų ID (atskirti kableliais, neprivaloma)",
+  "personal-api-token-once": "Nukopijuokite žetoną dabar. Jis rodomas tik vieną kartą.",
+  "personal-api-token-revoke": "Atšaukti žetoną"
 }

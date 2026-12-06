@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Excluir todos os órfãos",
   "gitea-orphans-delete-confirm": "Isto exclui permanentemente, da pasta do Gitea, os arquivos órfãos que nada no banco de dados usa e as linhas do banco de dados cujo arquivo sumiu. Tudo o que estiver em uso no momento da exclusão é mantido. Digite o número de órfãos para continuar:",
   "gitea-orphans-delete-wrong-number": "O número digitado não é o número de órfãos. Nada foi excluído.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Tokens pessoais da API",
+  "personal-api-token-max-days": "Período máximo de validade (dias)",
+  "personal-api-token-expiry": "Expira em",
+  "personal-api-token-scope": "Permissões",
+  "personal-api-token-write": "Leitura e gravação",
+  "personal-api-token-board-ids": "IDs dos quadros (separados por vírgulas, opcionais)",
+  "personal-api-token-once": "Copie este token agora. Ele será exibido apenas uma vez.",
+  "personal-api-token-revoke": "Revogar token"
 }

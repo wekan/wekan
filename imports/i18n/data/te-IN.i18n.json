@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "అన్ని అనాథలను తొలగించండి",
   "gitea-orphans-delete-confirm": "ఇది డేటాబేస్‌లో ఏదీ ఉపయోగించని అనాథ ఫైల్‌లను మరియు ఫైల్ కనిపించకుండా పోయిన డేటాబేస్ వరుసలను Gitea ఫోల్డర్ నుండి శాశ్వతంగా తొలగిస్తుంది. తొలగించే సమయంలో వాడుకలో ఉన్నది ఏదైనా ఉంచబడుతుంది. కొనసాగడానికి అనాథల సంఖ్యను టైప్ చేయండి:",
   "gitea-orphans-delete-wrong-number": "టైప్ చేసిన సంఖ్య అనాథల సంఖ్య కాదు. ఏదీ తొలగించబడలేదు.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "వ్యక్తిగత API టోకెన్‌లు",
+  "personal-api-token-max-days": "గరిష్ఠ చెల్లుబాటు కాలం (రోజులు)",
+  "personal-api-token-expiry": "గడువు ముగిసే సమయం",
+  "personal-api-token-scope": "అనుమతులు",
+  "personal-api-token-write": "చదవడం మరియు రాయడం",
+  "personal-api-token-board-ids": "బోర్డు ఐడీలు (కామాలతో వేరు చేయండి, ఐచ్ఛికం)",
+  "personal-api-token-once": "ఈ టోకెన్‌ను ఇప్పుడే కాపీ చేయండి. ఇది ఒక్కసారి మాత్రమే కనిపిస్తుంది.",
+  "personal-api-token-revoke": "టోకెన్‌ను రద్దు చేయండి"
 }

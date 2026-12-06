@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Smazat všechny sirotky",
   "gitea-orphans-delete-confirm": "Tímto se ze složky Gitea natrvalo smažou osiřelé soubory, které nic v databázi nepoužívá, a řádky databáze, jejichž soubor chybí. Cokoli, co se v okamžiku mazání používá, zůstane zachováno. Pro pokračování napište počet sirotků:",
   "gitea-orphans-delete-wrong-number": "Napsané číslo není počet sirotků. Nic nebylo smazáno.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Osobní tokeny API",
+  "personal-api-token-max-days": "Maximální platnost (dny)",
+  "personal-api-token-expiry": "Platnost do",
+  "personal-api-token-scope": "Oprávnění",
+  "personal-api-token-write": "Čtení a zápis",
+  "personal-api-token-board-ids": "ID nástěnek (oddělená čárkami, nepovinná)",
+  "personal-api-token-once": "Zkopírujte token nyní. Zobrazí se pouze jednou.",
+  "personal-api-token-revoke": "Zneplatnit token"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Slet alle forældreløse",
   "gitea-orphans-delete-confirm": "Dette sletter for altid de forældreløse filer, som intet i databasen bruger, og de databaserækker, hvis fil er væk, fra Gitea-mappen. Alt, der er i brug, når det slettes, bevares. Skriv antallet af forældreløse for at fortsætte:",
   "gitea-orphans-delete-wrong-number": "Det indtastede tal er ikke antallet af forældreløse. Intet blev slettet.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Personlige API-tokens",
+  "personal-api-token-max-days": "Maksimal levetid (dage)",
+  "personal-api-token-expiry": "Udløber",
+  "personal-api-token-scope": "Tilladelser",
+  "personal-api-token-write": "Læsning og skrivning",
+  "personal-api-token-board-ids": "Tavle-id’er (kommaseparerede, valgfri)",
+  "personal-api-token-once": "Kopiér tokenet nu. Det vises kun én gang.",
+  "personal-api-token-revoke": "Tilbagekald token"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "تمام یتیم حذف کریں",
   "gitea-orphans-delete-confirm": "یہ Gitea فولڈر سے ہمیشہ کے لیے وہ یتیم فائلیں حذف کر دیتا ہے جنہیں ڈیٹا بیس میں کوئی چیز استعمال نہیں کرتی، اور ڈیٹا بیس کی وہ قطاریں جن کی فائل غائب ہے۔ حذف کرتے وقت جو کچھ بھی استعمال میں ہو، اسے رکھا جاتا ہے۔ جاری رکھنے کے لیے یتیموں کی تعداد ٹائپ کریں:",
   "gitea-orphans-delete-wrong-number": "ٹائپ کیا گیا عدد یتیموں کی تعداد نہیں ہے۔ کچھ بھی حذف نہیں ہوا۔",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "ذاتی API ٹوکن",
+  "personal-api-token-max-days": "زیادہ سے زیادہ میعاد (دن)",
+  "personal-api-token-expiry": "میعاد ختم ہونے کا وقت",
+  "personal-api-token-scope": "اجازتیں",
+  "personal-api-token-write": "پڑھنا اور لکھنا",
+  "personal-api-token-board-ids": "بورڈ کی شناختیں (کوموں سے الگ، اختیاری)",
+  "personal-api-token-once": "اس ٹوکن کو ابھی نقل کریں۔ یہ صرف ایک بار دکھایا جاتا ہے۔",
+  "personal-api-token-revoke": "ٹوکن منسوخ کریں"
 }

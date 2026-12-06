@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Xóa tất cả mục mồ côi",
   "gitea-orphans-delete-confirm": "Thao tác này xóa vĩnh viễn khỏi thư mục Gitea các tệp mồ côi mà không gì trong cơ sở dữ liệu sử dụng, và các hàng cơ sở dữ liệu có tệp đã mất. Mọi thứ đang được sử dụng tại thời điểm xóa sẽ được giữ lại. Nhập số lượng mục mồ côi để tiếp tục:",
   "gitea-orphans-delete-wrong-number": "Số đã nhập không phải là số lượng mục mồ côi. Không có gì bị xóa.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Mã thông báo API cá nhân",
+  "personal-api-token-max-days": "Thời hạn tối đa (ngày)",
+  "personal-api-token-expiry": "Hết hạn lúc",
+  "personal-api-token-scope": "Quyền",
+  "personal-api-token-write": "Đọc và ghi",
+  "personal-api-token-board-ids": "ID bảng (phân cách bằng dấu phẩy, không bắt buộc)",
+  "personal-api-token-once": "Sao chép mã này ngay. Mã chỉ được hiển thị một lần.",
+  "personal-api-token-revoke": "Thu hồi mã thông báo"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "حذف كل اليتامى",
   "gitea-orphans-delete-confirm": "هذا يحذف نهائيًا من مجلد Gitea الملفات اليتيمة التي لا يستخدمها أي شيء في قاعدة البيانات، وصفوف قاعدة البيانات التي اختفى ملفها. أي شيء قيد الاستخدام وقت حذفه يُحتفظ به. اكتب عدد اليتامى للمتابعة:",
   "gitea-orphans-delete-wrong-number": "العدد المكتوب ليس عدد اليتامى. لم يُحذف شيء.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "رموز API الشخصية",
+  "personal-api-token-max-days": "أقصى مدة للصلاحية (بالأيام)",
+  "personal-api-token-expiry": "ينتهي في",
+  "personal-api-token-scope": "الأذونات",
+  "personal-api-token-write": "قراءة وكتابة",
+  "personal-api-token-board-ids": "معرّفات اللوحات (مفصولة بفواصل، اختيارية)",
+  "personal-api-token-once": "انسخ هذا الرمز الآن. لن يظهر إلا مرة واحدة.",
+  "personal-api-token-revoke": "إلغاء الرمز"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Padam semua yatim",
   "gitea-orphans-delete-confirm": "Ini memadam buat selama-lamanya daripada folder Gitea fail yatim yang tidak digunakan oleh apa-apa dalam pangkalan data, dan baris pangkalan data yang failnya telah hilang. Apa-apa yang sedang digunakan ketika dipadam akan dikekalkan. Taip bilangan yatim untuk meneruskan:",
   "gitea-orphans-delete-wrong-number": "Nombor yang ditaip bukan bilangan yatim. Tiada apa-apa dipadam.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Token API peribadi",
+  "personal-api-token-max-days": "Tempoh sah maksimum (hari)",
+  "personal-api-token-expiry": "Tamat tempoh pada",
+  "personal-api-token-scope": "Kebenaran",
+  "personal-api-token-write": "Baca dan tulis",
+  "personal-api-token-board-ids": "ID papan (dipisahkan dengan koma, pilihan)",
+  "personal-api-token-once": "Salin token ini sekarang. Token hanya dipaparkan sekali.",
+  "personal-api-token-revoke": "Batalkan token"
 }

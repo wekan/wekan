@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Διαγραφή όλων των ορφανών",
   "gitea-orphans-delete-confirm": "Αυτό διαγράφει οριστικά από τον φάκελο Gitea τα ορφανά αρχεία που δεν χρησιμοποιεί τίποτα στη βάση δεδομένων και τις γραμμές της βάσης δεδομένων των οποίων το αρχείο λείπει. Ό,τι είναι σε χρήση τη στιγμή της διαγραφής διατηρείται. Πληκτρολογήστε τον αριθμό των ορφανών για να συνεχίσετε:",
   "gitea-orphans-delete-wrong-number": "Ο αριθμός που πληκτρολογήθηκε δεν είναι ο αριθμός των ορφανών. Τίποτα δεν διαγράφηκε.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Προσωπικά διακριτικά API",
+  "personal-api-token-max-days": "Μέγιστη διάρκεια ισχύος (ημέρες)",
+  "personal-api-token-expiry": "Λήγει στις",
+  "personal-api-token-scope": "Δικαιώματα",
+  "personal-api-token-write": "Ανάγνωση και εγγραφή",
+  "personal-api-token-board-ids": "Αναγνωριστικά πινάκων (χωρισμένα με κόμματα, προαιρετικά)",
+  "personal-api-token-once": "Αντιγράψτε τώρα το διακριτικό. Εμφανίζεται μόνο μία φορά.",
+  "personal-api-token-revoke": "Ανάκληση διακριτικού"
 }

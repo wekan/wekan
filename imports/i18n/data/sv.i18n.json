@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Ta bort alla föräldralösa",
   "gitea-orphans-delete-confirm": "Detta tar för gott bort från Gitea-mappen de föräldralösa filer som ingenting i databasen använder och de databasrader vars fil är borta. Allt som används när det tas bort behålls. Skriv antalet föräldralösa för att fortsätta:",
   "gitea-orphans-delete-wrong-number": "Det inskrivna talet är inte antalet föräldralösa. Inget togs bort.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Personliga API-token",
+  "personal-api-token-max-days": "Maximal giltighetstid (dagar)",
+  "personal-api-token-expiry": "Upphör att gälla",
+  "personal-api-token-scope": "Behörigheter",
+  "personal-api-token-write": "Läsa och skriva",
+  "personal-api-token-board-ids": "Tavlornas ID:n (kommaseparerade, valfritt)",
+  "personal-api-token-once": "Kopiera denna token nu. Den visas bara en gång.",
+  "personal-api-token-revoke": "Återkalla token"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "למחוק את כל היתומים",
   "gitea-orphans-delete-confirm": "פעולה זו מוחקת לצמיתות מתיקיית Gitea את קובצי היתומים ששום דבר במסד הנתונים אינו משתמש בהם, ואת השורות במסד הנתונים שהקובץ שלהן חסר. כל מה שנמצא בשימוש בעת המחיקה נשמר. יש להקליד את מספר היתומים כדי להמשיך:",
   "gitea-orphans-delete-wrong-number": "המספר שהוקלד אינו מספר היתומים. דבר לא נמחק.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "אסימוני API אישיים",
+  "personal-api-token-max-days": "משך תוקף מרבי (ימים)",
+  "personal-api-token-expiry": "תוקף עד",
+  "personal-api-token-scope": "הרשאות",
+  "personal-api-token-write": "קריאה וכתיבה",
+  "personal-api-token-board-ids": "מזהי לוחות (מופרדים בפסיקים, אופציונלי)",
+  "personal-api-token-once": "יש להעתיק את האסימון עכשיו. הוא יוצג פעם אחת בלבד.",
+  "personal-api-token-revoke": "ביטול האסימון"
 }
