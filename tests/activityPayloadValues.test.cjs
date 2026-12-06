@@ -77,6 +77,8 @@ async function outgoingPayload(params, type = 'outgoing', attributes) {
       getCurrentSetting: async () => ({}) },
     // #3695: the payload builder outgoing.js imports (stripped above).
     ...require('../models/lib/webhookPayload'), ...require('../models/lib/notificationDelivery'),
+    ...require('../models/lib/webhookChangedFields'),
+    ...require('../server/lib/webhookSignature'),
     TAPi18n: { ensureLanguageLoaded: async () => {}, __: () => 'changed' },
     Integrations: { Const: { TWOWAY: 'two-way' } },
     // The senders call webhookFetch: fetchSafe off Sandstorm (server/sandstormEgress.js).
