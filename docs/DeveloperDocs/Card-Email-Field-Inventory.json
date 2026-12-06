@@ -228,6 +228,7 @@
       "jiraLabelBaseline",
       "jiraSyncedVoterIds",
       "msTodoLabelBaseline",
+      "notionSyncedMemberIds",
       "openProjectTimeEntries",
       "openProjectTimeEntriesOmitted",
       "plankaLabelBaseline",
