@@ -99,11 +99,20 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** The **tracker compatibility APIs** can edit cards with WeKan's
+**In short:** WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs** can edit cards with WeKan's
 revision checks in place. The **card REST API** returns HTTP 403 for protected
 custom-field edits, and personal API token labels are present in every catalog.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d820dc71b1f0775622ff5cd7a8032c4dd0bdc0ca">Upgrade WeKan to Meteor 3.6.2</a>. Thanks to xet7 and the Meteor team.</summary>
+
+The update includes upstream fixes for WebSocket handling, async callbacks and
+MongoDB oplog subscriptions. WeKan's DDP and dynamic-import package forks
+carry the upstream changes and keep their Admin Panel reporting.
+
+</details>
 
 - [Size the native Admin date picker in WebKit](https://github.com/wekan/wekan/commit/7f2a0a94b5b4263db6ef0a2fc5cd8cd156929829). Thanks to xet7.
 

@@ -7,7 +7,7 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-The **tracker compatibility APIs** can edit cards with WeKan's
+WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs** can edit cards with WeKan's
 revision checks in place. The **card REST API** returns HTTP 403 for protected
 custom-field edits, and personal API token labels are present in every catalog.
 
