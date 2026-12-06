@@ -747,7 +747,7 @@ body.left-menu-resizing-active {
   background: #f9fbfc;
 }
 #global-date-format {
-  min-height: 24px;
+  height: max(32px, 2em);
 }
 
 .wekan-form-control.has-error {
