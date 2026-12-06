@@ -67,6 +67,10 @@ Template.globalSearch.onCreated(function () {
   });
 });
 
+Template.globalSearch.onDestroyed(function () {
+  this.search.stopSubscription();
+});
+
 Template.globalSearch.onRendered(function () {
   Meteor.subscribe('setting');
 
@@ -559,7 +563,8 @@ Template.globalSearch.events({
     const input = document.getElementById('global-search-input');
     input.value = '';
     tpl.search.query.set('');
-    tpl.search.hasResults.set(false);
+    tpl.search.resetSearch();
+    tpl.phrasedQuery.set('');
   },
   'click .js-next-page'(evt, tpl) {
     evt.preventDefault();

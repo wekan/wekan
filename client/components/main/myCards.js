@@ -28,16 +28,20 @@ Template.myCards.onCreated(function () {
   this.search = search;
 
   // Override getSubscription for myCards
-  search.getSubscription = function (queryParams) {
+  search.getSubscription = function (_queryParams, callbacks) {
     return Meteor.subscribe(
       'myCards',
       search.sessionId,
-      search.subscriptionCallbacks,
+      callbacks,
     );
   };
 
   search.runGlobalSearch(null);
   Meteor.subscribe('setting');
+});
+
+Template.myCards.onDestroyed(function () {
+  this.search.stopSubscription();
 });
 
 // Drag-to-scroll is handled centrally for all non-board pages by

@@ -28,20 +28,26 @@ export class CardSearchPaged {
     this.resultsPerPage = TABLE_PAGE_ROWS_PER_PAGE;
     this.sessionId = SessionData.getSessionId();
     this.subscriptionHandle = null;
+    this.subscriptionGeneration = 0;
     this.serverError = new ReactiveVar(false);
     this.sessionData = null;
     this.debug = new ReactiveVar(new QueryDebug());
+  }
 
+  getSubscriptionCallbacks() {
     const that = this;
-    this.subscriptionCallbacks = {
+    const generation = this.subscriptionGeneration;
+    const current = () => generation === that.subscriptionGeneration;
+    return {
       onReady() {
-        const cardsInCollection = Cards.find().count();
+        if (!current()) return;
 
         // Wait for session data to be available (with timeout)
         let waitCount = 0;
         const maxWaitCount = 50; // 10 seconds max wait
 
         const waitForSessionData = () => {
+          if (!current()) return;
           waitCount++;
           const sessionData = that.getSessionData();
 
@@ -52,7 +58,7 @@ export class CardSearchPaged {
             if ((!results || results.length === 0) && that.searchRetryCount !== undefined && that.searchRetryCount < that.maxRetries) {
               that.searchRetryCount++;
               Meteor.setTimeout(() => {
-                if (that.performSearch) {
+                if (current() && that.performSearch) {
                   that.performSearch();
                 }
               }, 500);
@@ -89,7 +95,8 @@ export class CardSearchPaged {
         // Start waiting for session data
         Meteor.setTimeout(waitForSessionData, 100);
       },
-      onError(error) {
+      onError() {
+        if (!current()) return;
         that.searching.set(false);
         that.hasResults.set(false);
         that.serverError.set(true);
@@ -98,6 +105,7 @@ export class CardSearchPaged {
   }
 
   resetSearch() {
+    this.stopSubscription();
     this.searching.set(false);
     this.results.set([]);
     this.hasResults.set(false);
@@ -173,19 +181,20 @@ export class CardSearchPaged {
   }
 
   stopSubscription() {
-    if (this.subscriptionHandle) {
-      this.subscriptionHandle.stop();
-    }
+    this.subscriptionGeneration++;
+    const handle = this.subscriptionHandle;
+    this.subscriptionHandle = null;
+    handle?.stop();
   }
 
-  getSubscription(queryParams) {
+  getSubscription(queryParams, callbacks) {
     // Subscribe to globalSearch which includes sessionData as the 11th cursor
     const globalSearchHandle = Meteor.subscribe(
       'globalSearch',
       this.sessionId,
       queryParams.params,
       queryParams.text,
-      this.subscriptionCallbacks,
+      callbacks,
     );
 
     return globalSearchHandle;
@@ -195,7 +204,7 @@ export class CardSearchPaged {
     this.searching.set(true);
     this.debug.set(new QueryDebug());
     this.stopSubscription();
-    this.subscriptionHandle = this.getSubscription(queryParams);
+    this.subscriptionHandle = this.getSubscription(queryParams, this.getSubscriptionCallbacks());
   }
 
   queryErrorMessages() {
@@ -218,7 +227,7 @@ export class CardSearchPaged {
     this.subscriptionHandle = Meteor.subscribe(
       'nextPage',
       this.sessionId,
-      this.subscriptionCallbacks,
+      this.getSubscriptionCallbacks(),
     );
   }
 
@@ -228,7 +237,7 @@ export class CardSearchPaged {
     this.subscriptionHandle = Meteor.subscribe(
       'previousPage',
       this.sessionId,
-      this.subscriptionCallbacks,
+      this.getSubscriptionCallbacks(),
     );
   }
 

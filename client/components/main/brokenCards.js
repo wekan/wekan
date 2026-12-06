@@ -4,7 +4,11 @@ Template.brokenCards.onCreated(function () {
   const search = new CardSearchPaged(this);
   this.search = search;
 
-  Meteor.subscribe('brokenCards', search.sessionId);
+  this.subscribe('brokenCards', search.sessionId);
+});
+
+Template.brokenCards.onDestroyed(function () {
+  this.search.stopSubscription();
 });
 
 Template.brokenCards.helpers({
