@@ -9,7 +9,8 @@ make changes there.
 
 The **card dependency REST API** returns clearer validation
 errors for invalid requests. This release also updates application and
-build dependencies, removes a vulnerable copy of **glob**, and refreshes
+build dependencies, aligns the **S3 client and upload SDK**, removes a
+vulnerable copy of **glob**, and refreshes
 the **QNAP installation instructions**.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)

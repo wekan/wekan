@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** The **card dependency REST API** returns clearer validation
 errors for invalid requests. This release also updates application and
-build dependencies, removes a vulnerable copy of **glob**, and refreshes
+build dependencies, aligns the **S3 client and upload SDK**, removes a
+vulnerable copy of **glob**, and refreshes
 the **QNAP installation instructions**.
 
 This release updates the following dependencies:
@@ -123,6 +124,7 @@ range for [CVE-2026-144291](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
 - [**softprops/action-gh-release 3.0.4 → 3.0.5**](https://github.com/wekan/wekan/commit/ac7bf0f0dd1ad8ae02bde69696eae6c520411f99) — GitHub release publishing.
 - [**actions/setup-node 7.1.0 → 7.2.0**](https://github.com/wekan/wekan/commit/7d96060b6786cbfa336e922e73764f5cf0af6b42) — Node.js setup in GitHub Actions.
 - [**@aws-sdk/lib-storage 3.1161.0 → 3.1184.0**](https://github.com/wekan/wekan/commit/17918ee1a7174f833ec7a6842322113d7c2bc3af) — S3 uploads.
+- [**@aws-sdk/client-s3 3.1172.0 → 3.1184.0**](https://github.com/wekan/wekan/commit/077cc4c33e8f77516897c5040aa0043f8e2b0280) — meets the S3 upload library's peer dependency.
 - [**Puppeteer 25.18.1 → 26.0.0**](https://github.com/wekan/wekan/commit/47a820bf2765f5a92834c69b67c73cbc5b76f774) — browser automation.
 - [**@fastify/busboy 3.2.6 → 3.2.7**](https://github.com/wekan/wekan/commit/5f86494230980c86bd42151e07e3c732df8f13da) — multipart form parsing.
 - [**DHTMLX Gantt 10.0.3 → 10.1.1**](https://github.com/wekan/wekan/commit/1ae1cd8de2edff6d944c396596f47c98b10e4200) — Gantt chart rendering.
@@ -140,6 +142,15 @@ successful edits and rejected requests, including checks that rejected
 requests leave existing dependency data intact.
 
 [Pull request #7000](https://github.com/wekan/wekan/pull/7000).
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/be94027f4d514dfad025ef5169486998f21b4f25">Check card write access before processing update data</a>. Thanks to xet7.</summary>
+
+Card updates check board write access before reading update fields. The REST
+route audit follows the single-card route into the shared handler and checks
+for its authorization call.
 
 </details>
 
