@@ -102,13 +102,8 @@ Completed import, export and sync changes are recorded in the
 - **One Import / Export / Sync in every hamburger menu** (asked 2026-11-28):
   the swimlane's, the list's, the card's and the board's menus each offer
   Import, Export and Sync with any program that can, choosing the program and
-  typing its API key, token or password in the popup. One capability catalog
-  should drive the available operations and directions. The scoped file
-  catalog now supplies import formats and export scope and extensions.
-  List Sync and its settings share provider directions and API project
-  lookup. Scoped API import and direct Jira and OpenProject export use the
-  provider catalog. New API providers and additional Sync targets still
-  need to use the shared definitions.
+  typing its API key, token or password in the popup. Extend the shared
+  capability definitions to new API providers and additional Sync targets.
   - **Other file-only providers** still need API import and Sync using
     stable external task IDs. See
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
@@ -121,20 +116,9 @@ Completed import, export and sync changes are recorded in the
     fields in List Sync also remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
-- **Export to the service**: the OpenProject export menu creates work
-  packages with their title, optional description, start and due dates,
-  writable work estimates and progress, parent relationships, and supported
-  dependencies between selected cards. The export can also match one card
-  assignee to an eligible destination user. Responsible and other person
-  fields remain open.
-  The Jira export menu creates issues with a title, optional description,
-  due dates, supported start dates, labels, matching priorities and versions, Jira component assignments,
-  and mapped time estimates in the
-  selected project and issue type.
-  It creates supported dependency links and exports first-level children
-  using the selected Jira subtask type. Support more fields in both services.
-  Verify the Jira Cloud hierarchy export against a live project with levels
-  above Epic.
+- **Export to the service**: support OpenProject responsible and other
+  person fields and additional fields in both services. Verify Jira Cloud
+  hierarchy export against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.
