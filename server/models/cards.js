@@ -1127,19 +1127,19 @@ async function cardEntryRequirements(before, modifier) {
   return missingListEntryFields(list, projected, definitions);
 }
 
-Cards.before.update(async (userId, doc, fields, modifier) => {
-  const missing = await cardEntryRequirements(doc, modifier);
-  if (missing.length) {
-    throw new Meteor.Error('list-entry-requirements', 'Required card fields are missing', JSON.stringify(missing));
-  }
-});
-
 // #6940: time is added with $inc, which MongoDB and FerretDB refuse on a
 // stored null (imported cards had spentTime: null). The $inc of a field that
 // is not a number becomes the $set of the sum - models/lib/spentTime.js.
 // First, so every later hook sees the modifier that is written.
 Cards.before.update((userId, doc, fieldNames, modifier) => {
   nullSafeTimeIncrement(doc, modifier);
+});
+
+Cards.before.update(async (userId, doc, fields, modifier) => {
+  const missing = await cardEntryRequirements(doc, modifier);
+  if (missing.length) {
+    throw new Meteor.Error('list-entry-requirements', 'Required card fields are missing', JSON.stringify(missing));
+  }
 });
 
 // #6815 follow-up: the same check for a card that ENTERS a board's numbering by

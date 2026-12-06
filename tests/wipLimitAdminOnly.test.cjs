@@ -56,7 +56,7 @@ function wipDeny() {
     const check = body.indexOf('if (set.wipLimit !== undefined) {');
     assert.ok(check > 0, 'no admin check for wipLimit');
     assert.match(body.slice(check, check + 200), /await Authentication\.checkBoardAdmin\(req\.userId, paramBoardId\);/);
-    assert.ok(check < body.indexOf('Lists.direct.updateAsync('), 'checked before the write');
+    assert.ok(check < body.indexOf('writeRevision(res, Lists,'), 'checked before the write');
   });
 
   await test('negative: every server method that changes a WIP limit requires a board admin first', () => {

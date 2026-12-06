@@ -55,7 +55,19 @@ function fixture() {
       getBoard: async id => (id === board._id ? board : undefined),
       getUser: async q => (users[q._id] && (!q.isAdmin || users[q._id].isAdmin) ? users[q._id] : null),
     },
-    Boards: { direct: { updateAsync: async (sel, mod) => { if (sel._id === board._id) Object.assign(board, mod.$set); } } },
+    Boards: {
+      findOneAsync: async sel => (sel._id === board._id ? board : undefined),
+      direct: { updateAsync: async (sel, mod) => { if (sel._id === board._id) Object.assign(board, mod.$set); } },
+    },
+    checkRevision(req) {
+      assert.equal(req.headers['if-match'], '"1"');
+      return true;
+    },
+    async writeRevision(res, collection, scope, snapshot, modifier) {
+      assert.equal(snapshot, board);
+      await collection.direct.updateAsync(scope, modifier);
+      return true;
+    },
     allowIsBoardMemberWithWriteAccess: () => false,
     tripCanary() {}, writeRefusalCanary() {},
     require: name => { assert.strictEqual(name, '/server/lib/securityLog'); return { record: e => recorded.push(e) }; },
@@ -69,7 +81,7 @@ function fixture() {
     board, recorded,
     async put(userId, title, boardId = board._id) {
       const res = {};
-      await handler({ userId, params: { boardId }, body: { title }, headers: {} }, res);
+      await handler({ userId, params: { boardId }, body: { title }, headers: { 'if-match': '"1"' } }, res);
       return res.result;
     },
   };
@@ -111,7 +123,7 @@ const WRITE_CHECKS = [
   /userHasBoardWriteAccess\(/,
   /callAsUser\(/, // the Meteor method checks the board
 ];
-const WRITES_BOARD = /Boards\.(?:direct\.)?(?:update|updateAsync|upsert|upsertAsync|remove|removeAsync)\(/;
+const WRITES_BOARD = /writeRevision\(res, Boards\b|Boards\.(?:direct\.)?(?:update|updateAsync|upsert|upsertAsync|remove|removeAsync)\(/;
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
