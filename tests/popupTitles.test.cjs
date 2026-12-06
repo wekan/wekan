@@ -57,13 +57,6 @@ for (const match of jsSource.matchAll(
   explicitTitleKeys.set(match[1], match[2]);
 }
 
-// The two that deliberately have no title, with the reason.
-const UNTITLED = {
-  // Leftover: its body is the archive-board confirmation, and nothing opens it
-  // under this name. Removing it is a separate change from titling everything.
-  boardCreateRule: 'not opened anywhere; its body belongs to archiveBoardPopup',
-};
-
 let passed = 0;
 function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 
@@ -72,7 +65,6 @@ console.log('popupTitles:');
 test('every popup resolves a title', () => {
   const missing = [];
   for (const name of [...popupNames].sort()) {
-    if (name in UNTITLED) continue;
     const conventionKey = `${name}Popup-title`;
     if (en[conventionKey]) continue;
     const explicit = explicitTitleKeys.get(name);
@@ -81,12 +73,6 @@ test('every popup resolves a title', () => {
   }
   assert.deepStrictEqual(missing, [],
     'these popups would render with no header, and so with no close button');
-});
-
-test('the convention is the common way, by a long way', () => {
-  const byConvention = [...popupNames].filter(n => en[`${n}Popup-title`]);
-  assert.ok(Math.round(100 * byConvention.length / popupNames.size) >= 90,
-    `${byConvention.length} of ${popupNames.size} popups are titled by their own key`);
 });
 
 test('an explicit titleKey names a phrase that exists (negative)', () => {

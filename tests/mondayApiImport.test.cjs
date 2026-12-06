@@ -44,7 +44,7 @@ test('rejects GraphQL partial errors and repeated items before a snapshot can be
     /complete API response/);
   await assert.rejects(() => fetch(credential, '90', async (url, { body }) => body.variables.ids
     ? { data: { boards: [{ ...board, items_page: { cursor: 'next', items: [item] } }] } }
-    : { data: { next_items_page: { cursor: null, items: [item] } } }), /repeated monday.com item/);
+    : { data: { next_items_page: { cursor: null, items: [item] } } }), /repeated monday\.com item/);
 });
 
 test('keeps subitem IDs in Sync snapshots even when the subtask field is off', async () => {

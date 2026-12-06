@@ -157,7 +157,10 @@ run mkdir -p "$ROOT/$TO/common"
 run cp -a "$ROOT/$FROM/common/." "$ROOT/$TO/common/"
 # The Caddyfile may name wekan-ondra's paths (its certificates).
 if [ -f "$ROOT/$TO/common/Caddyfile" ] || [ "$DRY" = 1 ]; then
-  run sed -i "s#/var/snap/$FROM/#/var/snap/$TO/#g" "$ROOT/$TO/common/Caddyfile"
+  caddyfile="$ROOT/$TO/common/Caddyfile"
+  backup=".wekan-migrate-$$"
+  run sed -i"$backup" "s#/var/snap/$FROM/#/var/snap/$TO/#g" "$caddyfile"
+  run rm -f "$caddyfile$backup"
 fi
 # A MongoDB pid or lock file of the stopped wekan-ondra is not wekan's.
 for stale in mongodb.pid mongod.lock; do
