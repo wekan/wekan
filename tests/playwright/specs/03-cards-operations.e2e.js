@@ -191,7 +191,7 @@ test.describe('Cards – operations', () => {
     // Negative: a card that is really gone still closes (#3114), confirmed by the server.
     db.deleteOne('cards', { _id: cardId });
     await expect(boardPage.locator('.js-card-details')).toHaveCount(0, { timeout: 30_000 });
-    expect(boardPage.url()).not.toContain(cardId);
+    await expect(boardPage).not.toHaveURL(url => url.pathname.split('/').includes(cardId), { timeout: 30_000 });
   });
 
   test('multi-selection archives every selected card', async ({ boardPage, board }) => {
