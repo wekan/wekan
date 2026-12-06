@@ -74,9 +74,10 @@ describe('Jira import of Scrum planning data', function () {
       const board = await Boards.rawCollection().findOne({ _id: boardId });
       assert.equal(board.scrum.enabled, true);
       // Reported: the closed sprint and the active one's missing snapshot.
-      const report = JSON.stringify(await RecoveryEvents.rawCollection().find({ boardIds: boardId }).toArray());
-      assert.ok(report.includes('closed sprint \\"Sprint 8\\" is not imported: Jira gives no start and completion date'), report.slice(0, 600));
-      assert.ok(report.includes('active sprint \\"Sprint 9\\" is imported as planned'));
+      const report = (await RecoveryEvents.rawCollection().find({ boardIds: boardId }).toArray())
+        .map(event => event.detail).join('\n');
+      assert.match(report, /closed sprint "Sprint 8" is imported without snapshots: Jira gives no usable start and completion dates/);
+      assert.match(report, /active sprint "Sprint 9" is imported as planned/);
     } finally {
       if (boardId) {
         for (const model of [Cards, Lists, Swimlanes, ScrumSprints, ScrumReleases, ScrumSnapshotRows]) {

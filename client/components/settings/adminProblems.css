@@ -138,3 +138,5 @@ button.instrumentation-area.is-active {
 .admin-problem-kind { font-weight: 600; }
 .admin-login-refusals { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
 .admin-login-refusals td { padding: 0.35rem 0.5rem; border-bottom: 1px solid rgba(128, 128, 128, 0.3); vertical-align: top; overflow-wrap: anywhere; }
+
+.admin-reports-content details > summary { min-block-size: 24px; }

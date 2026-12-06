@@ -97,7 +97,7 @@ async function applyChange(ctx, data, card, change, { listId } = {}) {
     body.labelIds = change.labelNames.map(name => ((data.board.labels || []).find(l => l.name === name) || {})._id).filter(Boolean);
   }
   if (listId && listId !== card.listId) body.listId = id(listId);
-  if (Object.keys(body).length) await ctx.wekan('PUT', `/api/boards/${id(card.boardId)}/lists/${id(card.listId)}/cards/${id(card._id)}`, body);
+  if (Object.keys(body).length) await ctx.wekan('PUT', `/api/boards/${id(card.boardId)}/lists/${id(card.listId)}/cards/${id(card._id)}`, body, card.revision);
 }
 
 const routes = [

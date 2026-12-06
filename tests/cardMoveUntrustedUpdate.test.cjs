@@ -191,9 +191,10 @@ test('a board move still writes all three ids together', () => {
   const at = src.indexOf('if (moveParams.isBoardMove)');
   assert.notStrictEqual(at, -1, 'the board-move branch must be there');
   const branch = src.slice(at, at + 3000);
-  assert.ok(/\$set: \{ boardId: newBoardId, swimlaneId: newSwimlaneId, listId: newListId/.test(branch),
+  assert.ok(/Object\.assign\(changes, \{ boardId: newBoardId, swimlaneId: newSwimlaneId, listId: newListId/.test(branch),
     'boardId, swimlaneId and listId move in ONE update - a card with some of them '
     + 'changed and not the others is on no board at all');
+  assert.match(src, /const modifier = \{[\s\S]*?\$set: changes[\s\S]*?Cards\.direct\.updateAsync\(revisionSelector\(Cards, scope, beforeEdit\), modifier/);
   assert.ok(/checkBoardWriteAccess\(req\.userId, newBoardId\)/.test(branch),
     'and the destination board is permission-checked');
 });

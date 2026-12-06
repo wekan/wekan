@@ -52,6 +52,7 @@ function fixture({ deny = false, lookupError, urlValid = false, internalAllowed 
       return true;
     },
     require(name) {
+      if (name === '/models/lib/webhookChangedFields') return require('../models/lib/webhookChangedFields');
       assert.equal(name, '/server/webhookInternalHosts');
       return { async webhookHostIsInternalAllowed() { return internalAllowed; } };
     },

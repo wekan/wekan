@@ -143,9 +143,9 @@ test('Jira unassigned component labels survive board import and JSON export', as
   let restoredId;
   try {
     const labels = db.findOne('boards', { _id: boardId }).labels;
-    expect(labels.map(label => label.name)).toEqual(['API', 'Unassigned component']);
+    expect(labels.map(label => label.name)).toEqual(['API', 'Unassigned component', 'component:API']);
     const card = db.findOne('cards', { boardId });
-    expect(card.labelIds).toEqual([labels[0]._id]);
+    expect(card.labelIds).toEqual([labels[0]._id, labels[2]._id]);
     expect(card.assignees || []).toEqual([]);
     expect(labels[0].jiraComponent).toEqual({ id: '31', description: 'Public API', assigneeType: 'COMPONENT_LEAD',
       realAssigneeType: 'UNASSIGNED', isAssigneeTypeValid: false, leadDisplayName: 'API Lead', assigneeDisplayName: 'Default Lead', leadUserId: user.id });
@@ -156,7 +156,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
     const exported = await request.get(url);
     expect(exported.status()).toBe(200);
     const document = await exported.json();
-    expect(document.board.labels).toEqual(['API', 'Unassigned component']);
+    expect(document.board.labels).toEqual(['API', 'Unassigned component', 'component:API']);
     const [api, unassigned] = source.jiraProjectComponents;
     const { lead, assignee, ...metadata } = api;
     expect(document.jiraProjectComponents).toEqual([metadata, unassigned]);
@@ -173,7 +173,7 @@ test('Jira unassigned component labels survive board import and JSON export', as
       { membersMode: 'map', membersMapping: { [userId]: userId } }, 'wekan'), { input: nativeDocument, userId: user.id });
     const restored = db.findOne('boards', { _id: restoredId }).labels;
     expect(restored.map(label => label.jiraComponent)).toEqual(labels.map(label => label.jiraComponent));
-    expect(db.findOne('cards', { boardId: restoredId }).labelIds).toEqual([restored[0]._id]);
+    expect(db.findOne('cards', { boardId: restoredId }).labelIds).toEqual([restored[0]._id, restored[2]._id]);
   } finally {
     db.cleanup({ boardIds: [boardId, restoredId].filter(Boolean) });
   }

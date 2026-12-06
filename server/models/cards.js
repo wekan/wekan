@@ -2272,6 +2272,19 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
     ...(Object.keys(changes).length ? { $set: changes } : {}),
     ...(Object.keys(clear).length ? { $unset: clear } : {}),
   };
+  if (Object.hasOwn(changes, 'customFields') || Object.hasOwn(changes, 'boardId')) {
+    // At the collection boundary, Collection2 wraps a protected-field denial
+    // as a validation error. Check here so the REST caller receives a 403.
+    const { assertFieldWrite } = require('/server/lib/adminOnlyCustomFields');
+    try {
+      await assertFieldWrite(req.userId, beforeEdit, { ...beforeEdit, ...changes }, 'rest:cards/update');
+    } catch (error) {
+      if (error?.error === 'not-authorized') {
+        return reply({ code: 403, data: { error: 'Forbidden' } });
+      }
+      throw error;
+    }
+  }
   const missingFields = await cardEntryRequirements(beforeEdit, modifier);
   if (missingFields.length) {
     return reply({ code: 422, data: { error: 'Required card fields are missing',

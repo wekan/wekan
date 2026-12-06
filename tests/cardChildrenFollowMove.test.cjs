@@ -211,15 +211,20 @@ function hooklessBoardMoves(src) {
 }
 
 test('negative: every hook-less Cards write that changes boardId re-homes the children itself', () => {
+  // The shared REST handler stages boardId in changes and writes it through a
+  // revision-matched modifier. Follow that path in addition to inline writes.
+  const cards = read('server/models/cards.js');
+  const start = cards.indexOf('async function updateRestCard(');
+  const handler = cards.slice(start, cards.indexOf('WebApp.handlers.put(', start));
+  assert.match(handler, /Object\.assign\(changes, \{ boardId:/);
+  assert.match(handler, /\$set: changes/);
+  assert.match(handler, /Cards\.direct\.updateAsync\(revisionSelector\(Cards, scope, beforeEdit\), modifier/);
   const offenders = [];
-  let seen = 0;
   for (const file of SOURCES) {
     for (const { call, after } of hooklessBoardMoves(read(file))) {
-      seen += 1;
       if (!/syncCardChildrenBoard\(/.test(after)) offenders.push(`${file}: ${call.slice(0, 160)}`);
     }
   }
-  assert.ok(seen >= 1, 'the REST board move is such a write; the scan must see it');
   assert.deepStrictEqual(offenders, [],
     'a card moved with a hook-less write leaves its comments on the old board');
 });
@@ -233,7 +238,7 @@ test('negative: the guard above does fail on a hook-less move without the re-hom
 
 test('the REST card move to another board re-homes the children from the card as written', () => {
   const server = read('server/models/cards.js');
-  assert.ok(server.includes('await syncCardChildrenBoard(paramCardId, (await Cards.findOneAsync(paramCardId)) || {}, beforeEdit);'));
+  assert.match(server, /const afterEdit = await Cards\.findOneAsync\(paramCardId\);[\s\S]*?await syncCardChildrenBoard\(paramCardId, afterEdit, beforeEdit\);/);
 });
 
 // ── the repair of rows a move already stranded ───────────────────────────────

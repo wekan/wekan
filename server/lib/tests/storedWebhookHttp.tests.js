@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import { Random } from 'meteor/random';
+import Integrations from '/models/integrations';
 import { sendStoredWebhook } from '/server/notifications/storedWebhookHttp';
 const { prepareWebhookPlan, deliveryId } = require('/server/lib/syncWebhookPlan');
 const { deliverStoredWebhookHttp } = require('/server/lib/syncWebhookHttp');
@@ -14,10 +15,12 @@ describe('Stored webhook HTTP adapter', function () {
     if (!Meteor.isAppTest) this.skip();
     const activity = { _id: Random.id(), boardId: Random.id(), cardId: Random.id(), userId: Random.id() };
     const integrationId = Random.id(), id = deliveryId(activity._id, integrationId);
+    const integrations = Integrations.rawCollection();
     async function item(url, is2way) {
-      const plan = await prepareWebhookPlan({ activity,
-        integrations: [{ _id: integrationId, boardId: activity.boardId, enabled: true, url,
-          type: is2way ? 'bidirectional-webhooks' : 'outgoing-webhooks' }],
+      const integration = { _id: integrationId, boardId: activity.boardId, enabled: true, url,
+        type: is2way ? 'bidirectional-webhooks' : 'outgoing-webhooks' };
+      await integrations.replaceOne({ _id: integrationId }, integration, { upsert: true });
+      const plan = await prepareWebhookPlan({ activity, integrations: [integration],
         prepare: async () => ({ url, headers: { 'Content-Type': 'application/json' }, body: '{}', is2way, language: 'en' }) });
       const target = plan.targets[0];
       return { activity, target, deliveryId: id,
@@ -39,6 +42,9 @@ describe('Stored webhook HTTP adapter', function () {
       assert.equal(actions, 1);
       await assert.rejects(sendStoredWebhook({ ...guards, responses, item: captured, assertTarget: async () => false,
         completeResponse: async () => assert.fail('revoked') }), /target-denied/);
-    } finally { await responses.deleteMany({ _id: id }); }
+    } finally {
+      await responses.deleteMany({ _id: id });
+      await integrations.deleteOne({ _id: integrationId });
+    }
   });
 });

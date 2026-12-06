@@ -133,7 +133,10 @@ test('both REST paths that set a parent check it first', () => {
     'card update — the PUT the advisory used');
 
   // The check must come BEFORE the write it guards.
-  const put = restCards.match(/if \(req\.body\.parentId\) \{[\s\S]*?updated = true;\n    \}/)[0];
+  const at = restCards.indexOf('if (req.body.parentId)', restCards.indexOf('async function updateRestCard('));
+  const end = restCards.indexOf('WebApp.handlers.put(', at);
+  assert.ok(at >= 0 && end > at);
+  const put = restCards.slice(at, end);
   const checkAt = put.indexOf('assertParentCardIsVisible');
   const writeAt = put.indexOf('updateAsync');
   assert.ok(checkAt > -1 && writeAt > -1 && checkAt < writeAt,

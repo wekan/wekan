@@ -160,8 +160,8 @@ test('Version Control Attachments: view, download, rename, delete', async ({ boa
 
     await actions.locator('.js-vcs-file-rename').click();
     const input = page.locator('.js-pop-over .js-edit-attachment-name');
-    await expect(input).toHaveValue('diagram');
-    await input.fill('architecture');
+    await expect(input).toHaveValue('diagram.png');
+    await input.fill('architecture.png');
     await page.locator('.js-pop-over .js-submit-edit-attachment-name').click();
     await expect.poll(() => db.findOne('attachments', { _id: image }).name).toBe('architecture.png');
     await expect(row).toContainText('architecture.png');

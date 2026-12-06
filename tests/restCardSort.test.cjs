@@ -9,19 +9,34 @@ const { test } = require('node:test');
 const route = '/api/boards/:boardId/lists/:listId/cards/:cardId';
 const plain = value => JSON.parse(JSON.stringify(value));
 
+function cardEditSource(source) {
+  const start = source.indexOf('async function updateRestCard(');
+  const end = source.indexOf(`WebApp.handlers.put('${route}'`, start);
+  assert.ok(start >= 0 && end > start);
+  return source.slice(start, end);
+}
+
 async function fixture({ archived = false } = {}) {
   const { normalizeMoveParams, parseCardScalarFields } = await import('../server/lib/restCardHelpers.js');
   const writes = [];
-  const card = { _id: 'card', boardId: 'board', listId: 'list', archived, sort: 5 };
+  const card = { _id: 'card', boardId: 'board', listId: 'list', deletedAt: null, archived, sort: 5 };
   const matches = selector => Object.entries(selector).every(([key, value]) => card[key] === value);
   let handler;
   const source = fs.readFileSync(path.join(__dirname, '../server/models/cards.js'), 'utf8');
-  const start = source.indexOf(`WebApp.handlers.put(\n  '${route}'`);
-  assert.notEqual(start, -1);
-  const end = source.indexOf('\n);', start);
-  assert.ok(end > start);
-  vm.runInNewContext(source.slice(start, end + '\n);'.length), {
+  const registration = `WebApp.handlers.put('${route}'`;
+  const start = source.indexOf(registration);
+  const end = source.indexOf('\n});', start);
+  assert.ok(start >= 0 && end > start);
+  vm.runInNewContext(cardEditSource(source) + source.slice(start, end + '\n});'.length), {
     WebApp: { handlers: { put(url, fn) { assert.equal(url, route); handler = fn; } } },
+    revisionError(value) {
+      assert.equal(value, '"1"');
+    },
+    revisionSelector(_collection, scope, snapshot) {
+      assert.deepEqual(snapshot, card);
+      return scope;
+    },
+    async cardEntryRequirements() { return []; },
     normalizeMoveParams,
     parseCardScalarFields,
     Authentication: { async checkBoardWriteAccess(userId) {
@@ -53,7 +68,7 @@ async function fixture({ archived = false } = {}) {
     writes,
     async put(body, { userId = 'member', ...params } = {}) {
       const responses = [];
-      await handler({ userId, body, params: { boardId: 'board', listId: 'list', cardId: 'card', ...params } }, responses);
+      await handler({ userId, body, headers: { 'if-match': '"1"' }, params: { boardId: 'board', listId: 'list', cardId: 'card', ...params } }, responses);
       assert.equal(responses.length, 1);
       return responses[0];
     },
@@ -67,8 +82,9 @@ for (const [sort, written] of [[0, 0], [5, 5], [-1, -1], [0.5, 0.5], ['0', 0], [
     const f = await fixture();
     assert.deepEqual(await f.put({ sort }), { code: 200, data: { _id: 'card' } });
     assert.deepEqual(f.writes, [{
-      selector: { _id: 'card', listId: 'list', boardId: 'board', archived: false },
+      selector: { _id: 'card', listId: 'list', boardId: 'board', deletedAt: null },
       modifier: { $set: { sort: written } },
+      options: { removeEmptyStrings: false },
     }]);
   });
 }
@@ -90,8 +106,9 @@ for (const [isOverTime, written] of [[false, false], ['false', false], [true, tr
     // The API spelling differs from the schema and UI. Checking only the
     // request spelling allowed successful responses with no persisted change.
     assert.deepEqual(f.writes, [{
-      selector: { _id: 'card', listId: 'list', boardId: 'board', archived: false },
+      selector: { _id: 'card', listId: 'list', boardId: 'board', deletedAt: null },
       modifier: { $set: { isOvertime: written } },
+      options: { removeEmptyStrings: false },
     }]);
   });
 }
@@ -127,7 +144,7 @@ for (const [title, written] of [['', ''], ['Renamed', 'Renamed'], ['x'.repeat(10
     const f = await fixture();
     assert.deepEqual(await f.put({ title }), { code: 200, data: { _id: 'card' } });
     assert.deepEqual(f.writes, [{
-      selector: { _id: 'card', listId: 'list', boardId: 'board', archived: false },
+      selector: { _id: 'card', listId: 'list', boardId: 'board', deletedAt: null },
       modifier: { $set: { title: written } },
       // Always false: a title of spaces is trimmed to '' and would be removed.
       options: { removeEmptyStrings: false },
@@ -154,8 +171,7 @@ for (const title of [null, false, 0, {}, ['text']]) {
 // These scalar fields accept falsy values through the shared presence check.
 test('title, sort, isOverTime and description use parsed values', () => {
   const source = fs.readFileSync(path.join(__dirname, '../server/models/cards.js'), 'utf8');
-  const start = source.indexOf(`WebApp.handlers.put(\n  '${route}'`);
-  const body = source.slice(start, source.indexOf('\n);', start));
+  const body = cardEditSource(source);
   for (const field of ['title', 'sort', 'isOverTime', 'description']) {
     assert.ok(!new RegExp(`if \\(req\\.body\\.${field}\\)`).test(body), field);
     assert.ok(new RegExp(`'${field}' in scalars\\.set`).test(body), `${field} uses the parsed value`);

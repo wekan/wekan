@@ -35,12 +35,13 @@ export class CompatError extends Error {
  * `path` is built from ids the translator checked are ids, never from a URL
  * the caller wrote.
  */
-async function wekan(ctx, method, path, body) {
+async function wekan(ctx, method, path, body, revision) {
   if (!/^\/api\/[A-Za-z0-9/_:.-]*$/.test(path)) throw new CompatError(400, 'invalid path');
   const headers = { Accept: 'application/json' };
   if (ctx.token) headers.Authorization = `Bearer ${ctx.token}`;
   for (const name of SANDSTORM_HEADERS) if (ctx.req.headers[name]) headers[name] = ctx.req.headers[name];
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (revision !== undefined) headers['If-Match'] = JSON.stringify(revision);
   // Our own server, at a fixed loopback address: not an outbound request.
   // eslint-disable-next-line no-restricted-globals
   const res = await fetch(`${loopbackBase()}${path}`, { method, headers, redirect: 'manual',
@@ -85,7 +86,7 @@ export function registerCompatApi(key, routes, { errorBody = (status, message) =
       // Who is calling is WeKan's REST API's decision too: without a
       // credential there is nothing to forward, and it answers 401 itself.
       const ctx = { req, token, query: req.query || {}, body: req.body || {}, wekan: null };
-      ctx.wekan = (method, path, body) => wekan(ctx, method, path, body);
+      ctx.wekan = (method, path, body, revision) => wekan(ctx, method, path, body, revision);
       const result = await route.run(ctx, pathname.match(route.path));
       // A route answers its body, or { status, body, headers } (pagination).
       if (result && result.status) return send(res, result.status, result.body, result.headers || {});

@@ -269,12 +269,14 @@ test('the link field is the server\'s: client writes are refused and watched, co
 
 test('every hook-skipping REST write of custom fields carries the change itself', () => {
   const cards = read('server/models/cards.js');
-  const directWrites = cards.match(/Cards\.direct\.updateAsync\([^;]*?\$set: \{ customFields: [^;]*?\);/g) || [];
-  assert.ok(directWrites.length >= 2, 'the REST custom-field writes were found');
-  for (const write of directWrites) {
-    const after = cards.slice(cards.indexOf(write) + write.length, cards.indexOf(write) + write.length + 400);
-    assert.match(after, /propagateLinkedCustomFields\(/, `no propagation after: ${write.slice(0, 80)}`);
-  }
+  const at = cards.indexOf('async function updateRestCard(');
+  const update = cards.slice(at, cards.indexOf('WebApp.handlers.put(', at));
+  assert.match(update, /changes\.customFields = req\.body\.customFields/);
+  assert.match(update, /Cards\.direct\.updateAsync\([\s\S]*?if \(Object\.hasOwn\(changes, 'customFields'\)\) \{[\s\S]*?await propagateLinkedCustomFields\(afterEdit, beforeEdit\.customFields\)/);
+
+  const field = cards.indexOf("'/api/boards/:boardId/lists/:listId/cards/:cardId/customFields/:customFieldId'");
+  const updateField = cards.slice(field, cards.indexOf('WebApp.handlers.', field));
+  assert.match(updateField, /writeRevision\(res, Cards, scope, card, \{ \$set: \{ customFields: updatedCustomFields \} \}\)[\s\S]*?await propagateLinkedCustomFields\(after, card\.customFields\)/);
 });
 
 test('the card schema keeps the links, and only the methods write them', () => {

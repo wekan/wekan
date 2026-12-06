@@ -32,7 +32,8 @@ test('negative inventory: REST board management and all rule mutations require a
     const at = boards.indexOf(`WebApp.handlers.put('/api/boards/:boardId/${route}'`);
     const body = boards.slice(at, boards.indexOf('\n});', at));
     assert.match(body, /Authentication\.checkBoardAdmin\(/);
-    assert.ok(body.indexOf('checkBoardAdmin') < body.indexOf('Boards.direct.updateAsync'));
+    const write = body.search(/Boards\.direct\.updateAsync|writeRevision\(res, Boards/);
+    assert.ok(write > body.indexOf('checkBoardAdmin'), route);
   }
   assert.equal((read('server/models/rules.js').match(/Authentication\.checkBoardAdmin\(/g) || []).length, 3);
 });

@@ -79,9 +79,12 @@ async function applyChange(ctx, data, card, change) {
     let target = vcs.stateTarget(data.lists, change.state);
     if (target.create) target = { listId: (await ctx.wekan('POST', `/api/boards/${id(card.boardId)}/lists`, { title: target.create }))._id };
     body.listId = id(target.listId);
-    if (change.state === 'open' && card.archived) await ctx.wekan('POST', `${cardPath(card)}/unarchive`, {});
+    if (change.state === 'open' && card.archived) {
+      await ctx.wekan('POST', `${cardPath(card)}/unarchive`, {});
+      card = await ctx.wekan('GET', `/api/cards/${id(card._id)}`);
+    }
   }
-  if (Object.keys(body).length) await ctx.wekan('PUT', cardPath(card), body);
+  if (Object.keys(body).length) await ctx.wekan('PUT', cardPath(card), body, card.revision);
 }
 
 function routesFor() {

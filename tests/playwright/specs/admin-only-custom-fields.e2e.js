@@ -1,6 +1,7 @@
 'use strict';
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const { putWithRevision } = require('../helpers/restRevision');
 const { loginWithToken } = require('../helpers/auth');
 const call = (page, method, ...args) => page.evaluate(async ({ method, args }) => {
   try { return { value: await Meteor.callAsync(method, ...args) }; }
@@ -61,7 +62,8 @@ for (const attack of ['insert', 'replace', 'push', 'unset', 'copy', 'rest', 'def
     if (attack === 'definition-insert') result = await call(page, '/customFields/insert', { boardIds: [f.board.boardId], name: 'Forged private field', type: 'text', settings: {}, adminOnly: true });
     if (attack === 'definition') result = await call(page, '/customFields/update', { _id: f.secret }, { $set: { adminOnly: false } });
     if (attack === 'rest') {
-      const response = await page.request.put(`/api/boards/${f.board.boardId}/lists/${f.card.listId}/cards/${f.card._id}`, { headers: { Authorization: `Bearer ${user2.token}` }, data: { customFields: [{ _id: f.secret, value: 'FORGED' }] } });
+      const response = await putWithRevision(page.request, `/api/boards/${f.board.boardId}/lists/${f.card.listId}/cards/${f.card._id}`, { headers: { Authorization: `Bearer ${user2.token}` }, data: { customFields: [{ _id: f.secret, value: 'FORGED' }] } });
+      expect(response.status()).toBe(403);
       result = { error: !response.ok() };
     }
     expect(result.error).toBeTruthy();

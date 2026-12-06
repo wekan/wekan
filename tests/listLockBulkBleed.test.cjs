@@ -170,6 +170,13 @@ test('negative: every REST card write without :listId or :cardId asks each card\
       if (/:listId|:cardId/.test(m[2])) continue;
       const next = src.indexOf('WebApp.handlers.', m.index + 1);
       const body = src.slice(m.index, next > 0 ? next : src.length);
+      if (m[1] === 'put' && m[2] === '/api/boards/:boardId/cards/bulk') {
+        assert.match(body, /await updateRestCard\(\{ userId: req\.userId, params: \{ boardId, cardId, listId: card\.listId \}/);
+        const handler = section(src, 'async function updateRestCard(');
+        before(handler, 'assertListNotRefused(', 'Cards.direct.updateAsync(', 'PUT cards/bulk delegated edit');
+        found.push(m[2]);
+        continue;
+      }
       found.push(m[2]);
       assert.match(body, /assertCardListsNotRefused\(|assertListNotRefused\(/, `${m[1].toUpperCase()} ${m[2]} asks each card's list`);
     }

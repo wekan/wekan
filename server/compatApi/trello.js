@@ -58,7 +58,7 @@ async function updateCard(ctx, card, change) {
   const path = `/api/boards/${id(card.boardId)}/lists/${id(card.listId)}/cards/${id(card._id)}`;
   const body = wekanCardFields(change);
   if (change.idList && change.idList !== card.listId) body.listId = id(change.idList);
-  if (Object.keys(body).length) await ctx.wekan('PUT', path, body);
+  if (Object.keys(body).length) await ctx.wekan('PUT', path, body, card.revision);
   const listId = body.listId || card.listId;
   if (change.set.archived === true) await ctx.wekan('POST', `/api/boards/${id(card.boardId)}/lists/${id(listId)}/cards/${id(card._id)}/archive`, {});
   if (change.set.archived === false && card.archived) await ctx.wekan('POST', `/api/boards/${id(card.boardId)}/lists/${id(listId)}/cards/${id(card._id)}/unarchive`, {});
@@ -125,7 +125,11 @@ const routes = [
     run: async (ctx, m) => {
       const f = fields(ctx);
       const boardId = id(f.idBoard || ctx.query.idBoard || '');
-      if (f.name !== undefined) await ctx.wekan('PUT', `/api/boards/${boardId}/lists/${id(m[1])}`, { title: String(f.name).slice(0, 1000) });
+      const path = `/api/boards/${boardId}/lists/${id(m[1])}`;
+      if (f.name !== undefined) {
+        const { revision } = await ctx.wekan('GET', path);
+        await ctx.wekan('PUT', path, { title: String(f.name).slice(0, 1000) }, revision);
+      }
       const closed = t.bool(f.closed);
       if (closed !== undefined) await ctx.wekan('POST', `/api/boards/${boardId}/lists/${id(m[1])}/${closed ? 'archive' : 'unarchive'}`, {});
       const list = await ctx.wekan('GET', `/api/boards/${boardId}/lists/${id(m[1])}`);

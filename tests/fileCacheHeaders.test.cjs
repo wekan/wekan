@@ -182,6 +182,14 @@ test('every route that sends an ETag sends the private policy with it (negative)
       assert.match(text, /res\.setHeader\('ETag', tag\);\s*res\.setHeader\('Cache-Control', 'private, no-cache'\);/);
       continue;
     }
+    if (path.relative(ROOT, file) === path.join('server', 'lib', 'restRevision.js')) {
+      // The write revision is an If-Match precondition. Its JSON response
+      // still uses the default no-store policy instead of file caching.
+      assert.match(text, /res\.setHeader\('ETag',[^\n]+\n\s*sendJsonResult\(res, \{ code: 200, data:/);
+      assert.match(fs.readFileSync(path.join(ROOT, 'server', 'apiMiddleware.js'), 'utf8'),
+        /function writeJsonResult[\s\S]*?res\.setHeader\('Cache-Control', 'no-store'\)/);
+      continue;
+    }
     assert.match(text, /setPrivateFileCacheHeaders|privateFileCacheHeaders/,
       `${path.relative(ROOT, file)} sends an ETag without the private cache policy`);
   }

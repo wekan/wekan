@@ -178,8 +178,9 @@ test('history has no client or API mutation surface', () => {
     .filter(name => name.endsWith('.js'))
     .map(name => read(`server/routes/${name}`)).join('\n');
   const publications = read('server/imports.js');
-  assert.doesNotMatch(routes, /ChangeHistory|changeHistory/,
+  assert.doesNotMatch(routes, /ChangeHistory(?:\.rawCollection\(\))?\.(?:insert|update|upsert|remove|delete|replace)|changeHistory\.(?:restore|undo|redo)/,
     'REST routes must not expose history mutation');
+  assert.match(read('server/routes/cardFieldHistory.js'), /WebApp\.handlers\.get\('/);
   assert.doesNotMatch(publications, /publications\/changeHistory/,
     'history is read through an access-checked method, not a client-writable publication');
   assert.doesNotMatch(model, /allow\s*\(/,

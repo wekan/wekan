@@ -58,7 +58,7 @@ describe('Import attachment files', function () {
         attachment: [{ id: '1', filename: 'spec.pdf', content: 'https://acme.atlassian.net/rest/api/3/attachment/content/1' }] } }] };
       boardId = await run(actor, () => new JiraCreator(data).create(data));
       assert.equal(await Attachments.collection.rawCollection().countDocuments({ 'meta.boardId': boardId }), 0);
-      assert.match(await lossesOf(boardId), /spec\.pdf: not downloaded: give the Jira address, email and API token on the import page/);
+      assert.match(await lossesOf(boardId), /spec\.pdf: not downloaded: give the Jira address and a token on the import page/);
     } finally {
       await cleanup(actor, boardId);
     }

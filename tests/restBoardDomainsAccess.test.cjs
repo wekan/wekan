@@ -169,6 +169,13 @@ test('negative, whole tree: every REST route with :boardId checks that board or 
         assert.match(service, /async function setAssigneeEffort\(userId, boardId,[^\n]+\n  const board = await Boards\.findOneAsync\(boardId\);[\s\S]*?!allowIsBoardMemberWithWriteAccess\(userId, board\)\) throw new Meteor\.Error\(403/);
         continue;
       }
+      if (file === 'server/routes/cardFieldHistory.js') {
+        assert.match(body, /if \(\!\(await filterReadableHistoryRows\(\[\{ boardId, cardId \}\], req\.userId\)\)\.length\)/);
+        const guard = read('server/lib/historyReadScope.js');
+        assert.match(guard, /visibleBoardIds\(userId, boardIds\)/);
+        assert.match(guard, /readableHistoryRow\(row, scopes\.get\(row\.boardId\)\)/);
+        continue;
+      }
       if (!BOARD_CHECKS.some(check => check.test(body))) unguarded.push(`${file}: ${m[1].toUpperCase()} ${m[2]}`);
     }
   }

@@ -171,14 +171,11 @@ test('the lost race is visible in Admin Panel / Problems as RaceBleed', () => {
   assert.notEqual(require('../models/lib/securityCategories').CATALOG['authz.card-delete'].blocksAccount, false);
 });
 
-test('negative: the REST board move that lost to a delete is a 404, never a crash in cardMove', () => {
-  // The other half of the race: the delete won, so the move's keyed update
-  // matched nothing, and cardMove then read `boardId` of a card that is gone
-  // (500). The update's count decides, before anything else runs for it.
+test('negative: the REST board move that lost to a delete returns a revision conflict', () => {
   const cards = read('server/models/cards.js');
-  const at = cards.indexOf('const movedCount = await Cards.direct.updateAsync(');
-  assert.ok(at > 0, 'the board move keeps its update count');
+  const at = cards.indexOf('const matched = await Cards.direct.updateAsync(revisionSelector(Cards, scope, beforeEdit)');
+  assert.ok(at > 0, 'the board move checks the revision and keeps its update count');
   const after = cards.slice(at, cards.indexOf('await cardMove(', at));
-  assert.match(after, /if \(!movedCount\) \{\s*sendJsonResult\(res, \{ code: 404, data: \{ error: 'Card not found' \} \}\);\s*return;/);
-  assert.ok(after.indexOf('if (!movedCount)') < after.indexOf('syncCardChildrenBoard('), 'before the children are re-homed');
+  assert.match(after, /if \(!matched\) return reply\(\{ code: 412,/);
+  assert.ok(after.indexOf('if (!matched)') < after.indexOf('syncCardChildrenBoard('), 'before the children are re-homed');
 });
