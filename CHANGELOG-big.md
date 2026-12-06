@@ -97,6 +97,22 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** The **ESLint development dependencies** now resolve only patched
+versions of **glob**.
+
+This release updates the following dependencies:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/63068c51352a9887b2b4ccc3145936aa2935d432">Remove vulnerable transitive glob from ESLint dependencies</a>. Thanks to dependabot and xet7.</summary>
+
+Using flat-cache 4.0.1 removes the legacy rimraf dependency and its copy of
+glob 7.2.3. All copies in the root npm lockfile now resolve above the affected
+range for [CVE-2026-144291](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
+
+</details>
+
 # v13.45 2026-12-05 WeKan ® release
 
 **In short:** Card attachment tiles show previews for **DXF drawings** and

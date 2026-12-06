@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The **ESLint development dependencies** now resolve only patched
+versions of **glob**.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.45 2026-12-05 WeKan ® release
 
 Card attachment tiles show previews for **DXF drawings** and
