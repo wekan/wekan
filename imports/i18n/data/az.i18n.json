@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Bütün yetimləri silin",
   "gitea-orphans-delete-confirm": "Bu, verilənlər bazasında heç nəyin istifadə etmədiyi yetim faylları və faylı itmiş verilənlər bazası sətirlərini Gitea qovluğundan həmişəlik silir. Silinən anda istifadədə olan hər şey saxlanılır. Davam etmək üçün yetimlərin sayını yazın:",
   "gitea-orphans-delete-wrong-number": "Yazılan rəqəm yetimlərin sayı deyil. Heç nə silinmədi.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Şəxsi API tokenləri",
+  "personal-api-token-max-days": "Maksimum etibarlılıq müddəti (gün)",
+  "personal-api-token-expiry": "Etibarlılıq müddətinin sonu",
+  "personal-api-token-scope": "İcazələr",
+  "personal-api-token-write": "Oxuma və yazma",
+  "personal-api-token-board-ids": "Lövhə identifikatorları (vergüllə ayrılmış, istəyə bağlı)",
+  "personal-api-token-once": "Bu tokeni indi kopyalayın. O, yalnız bir dəfə göstərilir.",
+  "personal-api-token-revoke": "Tokeni ləğv et"
 }

@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Dileu pob amddifad",
   "gitea-orphans-delete-confirm": "Mae hyn yn dileu am byth, o ffolder Gitea, y ffeiliau amddifad nad oes dim yn y gronfa ddata yn eu defnyddio a'r rhesi yn y gronfa ddata y mae eu ffeil wedi mynd. Cedwir unrhyw beth sy'n cael ei ddefnyddio pan gaiff ei ddileu. Teipiwch nifer yr amddifaid i barhau:",
   "gitea-orphans-delete-wrong-number": "Nid nifer yr amddifaid yw'r rhif a deipiwyd. Ni ddilëwyd dim.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Tocynnau API personol",
+  "personal-api-token-max-days": "Hyd oes mwyaf (diwrnodau)",
+  "personal-api-token-expiry": "Yn dod i ben ar",
+  "personal-api-token-scope": "Caniatadau",
+  "personal-api-token-write": "Darllen ac ysgrifennu",
+  "personal-api-token-board-ids": "IDau byrddau (wedi’u gwahanu gan atalnodau, dewisol)",
+  "personal-api-token-once": "Copïwch y tocyn hwn nawr. Dim ond unwaith y caiff ei ddangos.",
+  "personal-api-token-revoke": "Dirymu tocyn"
 }

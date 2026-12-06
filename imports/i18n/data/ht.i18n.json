@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Efase tout òfelen yo",
   "gitea-orphans-delete-confirm": "Sa a efase nèt nan dosye Gitea a fichye òfelen ke anyen nan baz done a pa itilize, ak ranje nan baz done a ki pa gen fichye yo ankò. Tout sa k ap itilize nan moman yo efase l la ap rete. Tape kantite òfelen yo pou kontinye:",
   "gitea-orphans-delete-wrong-number": "Nimewo ki tape a se pa kantite òfelen yo. Anyen pa efase.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Jeton API pèsonèl",
+  "personal-api-token-max-days": "Dire maksimòm (jou)",
+  "personal-api-token-expiry": "Ekspire nan",
+  "personal-api-token-scope": "Pèmisyon",
+  "personal-api-token-write": "Li ak ekri",
+  "personal-api-token-board-ids": "ID tablo yo (separe ak vigil, si ou vle)",
+  "personal-api-token-once": "Kopye jeton sa a kounye a. Li parèt yon sèl fwa.",
+  "personal-api-token-revoke": "Anile jeton an"
 }
