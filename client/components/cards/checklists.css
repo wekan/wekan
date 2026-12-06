@@ -1,3 +1,24 @@
+.checklist-text-review {
+  margin-block: 12px;
+}
+.checklist-text-removals {
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
+.checklist-text-metadata {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-weight: bold;
+}
+.checklist-text-warning,
+.checklist-text-edit-error {
+  padding: 8px;
+  border-inline-start: 4px solid currentColor;
+  overflow-wrap: anywhere;
+}
+.checklist-text-edit-error {
+  font-weight: bold;
+}
 .js-add-checklist {
   color: var(--wekan-quiet-text, #595959);
 }

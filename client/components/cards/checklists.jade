@@ -365,10 +365,38 @@ template(name="editChecklistItemDueDatePopup")
   of a click-drag or a click-edit-save per item.
 template(name="editChecklistItemsAsTextPopup")
   form.js-edit-checklist-items-as-text-form
-    textarea.js-checklist-items-as-text(rows='10' autofocus)= checklistItemsAsText
+    textarea.js-checklist-items-as-text(rows='10' autofocus readonly=isReviewing disabled=isSaving aria-label="{{_ 'editChecklistItemsAsTextPopup-title'}}")= checklistItemsAsText
+    if editorError
+      p.checklist-text-edit-error.js-checklist-text-error(role="alert" tabindex="-1")= editorError
+    if review
+      with review
+        section.checklist-text-review.js-checklist-text-review(aria-label="{{_ 'checklist-text-review'}}")
+          h3.js-checklist-text-review-heading(tabindex="-1") {{_ 'checklist-text-review'}}
+          p.js-checklist-text-counts {{_ 'checklist-text-counts' kept=counts.keep inserted=counts.insert removed=counts.remove}}
+          p.quiet {{_ 'checklist-text-kept-help'}}
+          if removedItems.length
+            h4 {{_ 'checklist-text-removed-items'}}
+            ul.checklist-text-removals
+              each removedItems
+                li
+                  span= title
+                  if hasDueDate
+                    span.checklist-text-metadata {{_ 'checklist-text-has-due'}}
+                  if hasAssignee
+                    span.checklist-text-metadata {{_ 'checklist-text-has-assignee'}}
+          if hasMetadataLoss
+            p.checklist-text-warning.js-checklist-text-warning {{_ 'checklist-text-metadata-warning'}}
     .edit-controls.clearfix
-      button.primary.confirm(type="submit") {{_ 'save'}}
-      a.fa.fa-times-thin.js-cancel-checklist-items-as-text(title="{{_ 'close-edit-checklist-item'}}")
+      if isReviewing
+        button.primary.confirm.js-confirm-checklist-text-edit(type="submit" disabled=isSaving)
+          if isSaving
+            | {{_ 'checklist-text-applying'}}
+          else
+            | {{_ 'checklist-text-confirm'}}
+        button.js-back-checklist-text-edit(type="button" disabled=isSaving) {{_ 'checklist-text-back'}}
+      else
+        button.primary.confirm.js-review-checklist-text-edit(type="submit") {{_ 'checklist-text-review'}}
+      button.js-cancel-checklist-items-as-text(type="button" disabled=isSaving) {{_ 'cancel'}}
 
 template(name="checklistDueDate")
   +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date due-date checklist-due-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)

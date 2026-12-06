@@ -61,7 +61,7 @@ edit the card.
 │ [ ] Check backups                        │
 │ [ ] Feed the cat                         │
 │                                          │
-│ [Save]                                   │
+│ [Review changes]                         │
 └──────────────────────────────────────────┘
 ```
 
@@ -87,9 +87,44 @@ edit the card.
    pasting, or cutting/pasting lines between two checklists (open the popup
    on each and copy the relevant lines) all work, since it is plain text. A
    line without `[x]` / `[ ]` becomes an unchecked item.
-5. Click **Save**. The checklist's items are replaced to match the text
-   exactly, in the order the lines appear, with the `[x]`/`[ ]` prefix
-   controlling each item's checked state.
+5. Click **Review changes**. The preview counts items that will keep their
+   identity, new items, and items to remove. Removed items are listed, with
+   warnings when they have a due date or an assignee. No writes happen yet.
+6. Choose **Back to editing** to keep editing the same draft, or **Cancel** to
+   leave without applying it. Choose **Confirm changes** to apply the reviewed
+   plan. A changed checklist requires another review before confirmation.
+
+An exact title match preserves the existing item's identity and metadata;
+its order or checked state may still change. Changing a title in this text
+editor can instead remove the old item and create a new one. The new item
+does not automatically inherit its predecessor's due date or assignee. Use
+the individual item editor when you want to rename that same item.
+
+The checklist's items are replaced to match the confirmed text, in the order
+the lines appear, with `[x]`/`[ ]` controlling their checked state. Confirmation
+does not bypass server permissions. Writes are awaited, but are not a single
+transaction: if one fails, some changes may already have succeeded. The editor
+shows an error and requires another review before retrying. The stale-review
+check is client-side and does not eliminate races during application.
+
+### Preview regression tests
+
+```sh
+node --test tests/checklistTextEditPreview.test.cjs
+node tests/checklistItemsAsText.test.cjs
+```
+
+With a local test/development server and its MongoDB running, the browser
+regression creates isolated fixtures and cleans them up. It does not use an
+existing person's board. Set the browser path when Puppeteer's default browser
+is not installed:
+
+```sh
+CHROMIUM_PATH=/path/to/chrome npm run test:e2e:checklist-preview
+```
+
+`WEKAN_BASE_URL` and `WEKAN_MONGO_URL` select the app and database. By default
+they are `http://localhost:3000` and `mongodb://127.0.0.1:3001/meteor`.
 
 ### Checklist deadlines
 

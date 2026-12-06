@@ -1,5 +1,7 @@
 import { isSubmitKey } from '/models/lib/editorSubmitKey';
 import { Random } from 'meteor/random';
+import { ReactiveVar } from 'meteor/reactive-var';
+import { Tracker } from 'meteor/tracker';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { dueThresholdsOf } from '/models/lib/dueDateThresholds';
 import { ReactiveCache } from '/imports/reactiveCache';
@@ -25,11 +27,8 @@ import {
 } from '/imports/lib/dateUtils';
 import { dueDateClass } from '/client/lib/dueDateColor';
 import { subscribeDateNowTicker } from '/client/lib/dateNowTicker';
-import {
-  checklistItemsToText,
-  parseChecklistItemsText,
-  planChecklistItemsTextUpdate,
-} from '/models/lib/checklistItemsAsText';
+import { checklistItemsToText } from '/models/lib/checklistItemsAsText';
+import { buildChecklistTextEditPreview, checklistTextEditSnapshot } from '/models/lib/checklistTextEditPreview';
 import { buildCardFromChecklistItem } from '/models/lib/checklistItemToCard';
 import { subtaskNavTarget } from '/client/components/cards/subtaskViewHelpers';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -552,56 +551,101 @@ Template.checklistResetIntervalPopup.events({
 });
 
 // #4218: bulk-edit a checklist's items as one multi-line text block.
+Template.editChecklistItemsAsTextPopup.onCreated(function () {
+  const checklist = this.data.checklist;
+  this.initialText = checklistItemsToText(checklist?.items ? checklist.items() : []);
+  this.review = new ReactiveVar(null);
+  this.saving = new ReactiveVar(false);
+  this.editorError = new ReactiveVar('');
+});
+
 Template.editChecklistItemsAsTextPopup.helpers({
   checklistItemsAsText() {
-    const checklist = this.checklist;
-    if (!checklist) return '';
-    const items = checklist.items ? checklist.items() : [];
-    return checklistItemsToText(items);
+    // Do not overwrite the draft when another member changes the checklist.
+    return Template.instance().initialText;
+  },
+  review() {
+    return Template.instance().review.get();
+  },
+  isReviewing() {
+    return !!Template.instance().review.get();
+  },
+  isSaving() {
+    return Template.instance().saving.get();
+  },
+  editorError() {
+    return Template.instance().editorError.get();
   },
 });
+
+function focusChecklistTextEditor(tpl, selector) {
+  Tracker.afterFlush(() => {
+    if (!tpl.view.isDestroyed) tpl.find(selector)?.focus();
+  });
+}
 
 Template.editChecklistItemsAsTextPopup.onRendered(function () {
   autosize(this.$('textarea.js-checklist-items-as-text'));
 });
 
 Template.editChecklistItemsAsTextPopup.events({
-  'click .js-cancel-checklist-items-as-text'(event) {
+  'click .js-cancel-checklist-items-as-text'(event, tpl) {
     event.preventDefault();
-    Popup.back();
+    if (!tpl.saving.get()) Popup.back();
   },
-  'submit .js-edit-checklist-items-as-text-form'(event, tpl) {
+  'click .js-back-checklist-text-edit'(event, tpl) {
     event.preventDefault();
-    const checklist = Template.currentData().checklist;
-    if (!checklist) return;
+    if (tpl.saving.get()) return;
+    tpl.review.set(null);
+    tpl.editorError.set('');
+    focusChecklistTextEditor(tpl, 'textarea.js-checklist-items-as-text');
+  },
+  async 'submit .js-edit-checklist-items-as-text-form'(event, tpl) {
+    event.preventDefault();
+    if (tpl.saving.get()) return;
+    const checklistId = Template.currentData().checklist?._id;
+    const checklist = checklistId && Checklists.findOne(checklistId);
+    if (!checklist) {
+      tpl.review.set(null);
+      tpl.editorError.set(TAPi18n.__('checklist-text-unavailable'));
+      focusChecklistTextEditor(tpl, '.js-checklist-text-error');
+      return;
+    }
     const textarea = tpl.find('textarea.js-checklist-items-as-text');
-    const parsedLines = parseChecklistItemsText(textarea.value);
-    const existingItems = (checklist.items ? checklist.items() : []).map(item => ({
-      _id: item._id,
-      title: item.title,
-    }));
-    const plan = planChecklistItemsTextUpdate(existingItems, parsedLines);
+    const items = checklist.items ? checklist.items() : [];
+    const review = tpl.review.get();
+    if (!review || review.snapshot !== checklistTextEditSnapshot(items) ||
+        review.cardId !== checklist.cardId || review.text !== textarea.value) {
+      tpl.review.set({ ...buildChecklistTextEditPreview(items, textarea.value), cardId: checklist.cardId });
+      tpl.editorError.set(review ? TAPi18n.__('checklist-text-stale') : '');
+      focusChecklistTextEditor(tpl, '.js-checklist-text-review-heading');
+      return;
+    }
 
-    plan.keep.forEach(({ _id, sort, isFinished }) => {
-      ChecklistItems.updateAsync(_id, { $set: { sort, isFinished } });
-    });
-    plan.insert.forEach(({ title, isFinished, sort }) => {
-      ChecklistItems.insert({
-        title,
-        isFinished,
-        checklistId: checklist._id,
-        cardId: checklist.cardId,
-        sort,
-      });
-    });
-    plan.remove.forEach(_id => {
-      // #3252: see js-delete-checklist-item - avoid "Removed nonexistent document".
-      if (ChecklistItems.findOne(_id)) {
-        ChecklistItems.remove(_id);
+    // No writes happen before this point. Apply the plan that was reviewed,
+    // not a silently recomputed replacement. Server permissions still apply.
+    tpl.saving.set(true);
+    tpl.editorError.set('');
+    try {
+      for (const { _id, sort, isFinished } of review.plan.keep) {
+        await ChecklistItems.updateAsync(_id, { $set: { sort, isFinished } });
       }
-    });
-
-    Popup.back();
+      for (const { title, isFinished, sort } of review.plan.insert) {
+        await ChecklistItems.insertAsync({ title, isFinished, checklistId, cardId: checklist.cardId, sort });
+      }
+      for (const _id of review.plan.remove) {
+        await ChecklistItems.removeAsync(_id);
+      }
+      if (!tpl.view.isDestroyed) Popup.back();
+    } catch (error) {
+      // The writes are not atomic. A retry must explicitly review the current
+      // items again rather than reapply a partially completed plan.
+      tpl.review.set(null);
+      tpl.editorError.set(`${TAPi18n.__('checklist-text-apply-failed')} ${errorMessage(error)}`);
+      focusChecklistTextEditor(tpl, '.js-checklist-text-error');
+    } finally {
+      tpl.saving.set(false);
+    }
   },
 });
 
