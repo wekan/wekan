@@ -52,7 +52,7 @@ test('negative: the legacy publication reads its type as a string', () => {
 
 test('negative: renaming a migrated attachment never appends "undefined"', () => {
   const src = read('client/components/cards/attachments.js');
-  assert.match(src, /const suffix = this\.extensionWithDot \|\| \(this\.extension \? `\.\$\{this\.extension\}` : ''\);/);
+  assert.match(src, /Meteor\.call\('renameAttachment', this\._id, name\)/);
   assert.doesNotMatch(src, /\.trim\(\) \+ this\.extensionWithDot/);
 });
 

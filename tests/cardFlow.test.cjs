@@ -101,7 +101,7 @@ test('negative: the flow is written only by the validated method, never by a dir
   const cards = read('models/cards.js');
   assert.match(cards, /flow: \{ type: Object, optional: true, blackbox: true \}/);
   const deny = cards.slice(cards.indexOf('Cards.deny({')).split('\n  });')[0];
-  assert.match(deny, /update\(userId, doc, fields\) \{[\s\S]*?return fields\.some\(field =>[\s\S]*?\|\| field === 'flow' \|\| field\.startsWith\('flow\.'\)/,
+  assert.match(deny, /update\(userId, doc, fields, modifier\) \{[\s\S]*?return fields\.some\(field =>[\s\S]*?\|\| field === 'flow' \|\| field\.startsWith\('flow\.'\)/,
     'a client $set of flow is denied');
   assert.match(deny, /insert\(userId, doc\) \{ return [^\n]+doc\.flow !== undefined/, 'and so is an insert carrying one');
   const method = read('server/lib/cardFlowMethod.js');

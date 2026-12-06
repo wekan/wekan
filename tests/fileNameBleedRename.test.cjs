@@ -37,7 +37,7 @@ test('renameAttachment refuses it and records the attempt, then stores a cleaned
   const body = src.slice(at, src.indexOf('\n  },', at));
   const authz = body.indexOf("requireBoardMutation(currentUserId, board, 'renameAttachment', Meteor);");
   const guard = body.indexOf('if (filenameLooksLikeExploit(newName)) {');
-  const write = body.indexOf('rename(fileObj, cleanName, fileStoreStrategyFactory);');
+  const write = body.indexOf('rename(fileObj, sanitizeUploadFileName(cleanName, detectedMime), fileStoreStrategyFactory);');
   assert.ok(authz > 0 && guard > authz && write > guard, 'access, then the name, then the write');
   assert.match(body, /key: 'file\.name', action: 'blocked', source: 'renameAttachment'/);
   assert.match(body, /const cleanName = cleanFileName\(newName\);/);

@@ -58,7 +58,7 @@ test('every strategy builds on-disk names through sanitizeFilename', () => {
 test('onBeforeUpload strips directories from the uploaded name', () => {
   const src = read('models/attachments.js');
   const hook = src.slice(src.indexOf('onBeforeUpload(file) {'));
-  assert.match(hook, /file\.name\.split\(\/\[\\\\\/\]\/\)\.pop\(\)/);
+  assert.match(hook, /file\.name = cleanFileName\(file\.name\)/);
 });
 
 // healOne, run for real against a temp directory and a one-method db.
