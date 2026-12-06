@@ -29,8 +29,8 @@ function test(name, fn) { fn(); passed += 1; console.log('  ok -', name); }
 const ESCAPERS = new Set(['escapeRegExp', 'escapeForRegex', 'escapeRegExpForExternalLink', 'escapeRegex']);
 const FULL_ESCAPE_SOURCE = '[.*+?^${}()|[\\]\\\\]';
 
-// Reviewed sites: the spliced values are constants of the file, or the pattern
-// is deliberately the user's own and runs where only that user is affected.
+// Reviewed sites: constants, deployment configuration, or intentionally
+// user-provided patterns with a documented execution boundary.
 const REVIEWED = {
   'client/components/cards/cardDetails.js': 'N is the constant number pattern of the map-link parser',
   'client/components/settings/peopleBody.js': "the admin's own search box on the admin-only People page",
@@ -42,6 +42,7 @@ const REVIEWED = {
   'models/lib/customFieldStringTemplate.js': 'a user pattern by design; capped, and the server runs it under a time limit (templateRegexDos)',
   'npm-packages/autolink/externalLinkRules.js': 'rule.source is built with externalLinkRuleEscape',
   'models/usersessiondata.js': 'unpickles a RegExp the server itself pickled (server/publications/cards.js)',
+  'packages/ddp-server/transports/sockjs.js': 'uses the deployment ROOT_URL path prefix exactly as SockJS compiles its routes, so the guard covers the same paths',
   'packages/wekan-ldap/server/groupAllowlist.js': 'every character escaped by escapeRegExpChar; only * and ? become .* and .',
   'server/models/activities.js': 'BIGEVENTS_PATTERN is an operator-supplied regex by design',
   'models/lib/obsidianKanbanFormat.js': 'pattern is built from escapeRegExp(format); emoji is a key of the constant TASK_DATES',
