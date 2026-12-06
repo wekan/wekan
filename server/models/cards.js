@@ -1951,6 +1951,7 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
   const paramBoardId = req.params.boardId;
   const paramCardId = req.params.cardId;
   const paramListId = req.params.listId;
+  await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
   // Issue #5398: consolidate the board-move parameters into one consistent set
   // instead of re-reading them under several inconsistent names. The external
   // API contract is unchanged: full move uses newBoardId/newSwimlaneId/
@@ -1961,7 +1962,6 @@ async function updateRestCard(req, reply, { customFieldUpdates, bulk = false } =
   const scope = { _id: paramCardId, boardId: paramBoardId, listId: paramListId, deletedAt: null };
   const changes = {};
   const clear = {};
-  await Authentication.checkBoardWriteAccess(req.userId, paramBoardId);
   await assertListNotRefused(req.userId, await ReactiveCache.getBoard(paramBoardId), paramListId); // #4527
   // #4527: a move INTO a list that refuses this role is refused too.
   if (typeof newListId === 'string' && newListId && newListId !== paramListId) {

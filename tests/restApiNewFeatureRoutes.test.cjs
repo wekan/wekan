@@ -392,7 +392,10 @@ function walk(dir, out) {
 }
 
 // Routes whose body delegates to a shared handler; the handler is checked instead.
-const DELEGATED = { cardMemberFieldHandler: 'server/models/cards.js' };
+const DELEGATED = {
+  cardMemberFieldHandler: 'server/models/cards.js',
+  updateRestCard: 'server/models/cards.js',
+};
 // Routes that are open by design: the login/registration entry points.
 const OPEN_BY_DESIGN = new Set(['/users/login', '/users/register', '/users/logout']);
 
@@ -408,13 +411,13 @@ test('every /api route in models/ and server/models/ checks authentication (nega
       const body = bodyOf(src, route, all);
       checked += 1;
       const hasAuth = /Authentication\.check|req\.userId|authenticate\(req|checkAdminOrCondition/.test(body);
-      const delegate = Object.keys(DELEGATED).find(fn => body.includes(`await ${fn}(req, res`));
+      const delegate = Object.keys(DELEGATED).find(fn => body.includes(`await ${fn}(req,`));
       if (hasAuth) continue;
       if (delegate) {
         const handler = read(DELEGATED[delegate]);
         const at = handler.indexOf(`async function ${delegate}(`);
         assert.ok(at !== -1, `${delegate} exists`);
-        assert.match(handler.slice(at, at + 2000), /Authentication\.check|req\.userId/, `${delegate} checks auth`);
+        assert.match(handler.slice(at, at + 2000), AUTH_RE, `${delegate} checks auth`);
         continue;
       }
       open.push(`${route.method.toUpperCase()} ${route.path} (${path.relative(ROOT, file)})`);
