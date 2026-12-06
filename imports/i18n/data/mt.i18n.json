@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Ħassar l-orfni kollha",
   "gitea-orphans-delete-confirm": "Dan iħassar għal dejjem mill-folder ta' Gitea l-fajls orfni li xejn fid-database ma juża, u r-ringieli tad-database li l-fajl tagħhom m'għadux hemm. Kull ma jkun qed jintuża meta jitħassar jinżamm. Ikteb l-għadd tal-orfni biex tkompli:",
   "gitea-orphans-delete-wrong-number": "In-numru miktub mhuwiex l-għadd tal-orfni. Xejn ma tħassar.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Tokens personali tal-API",
+  "personal-api-token-max-days": "Perjodu massimu ta’ validità (jiem)",
+  "personal-api-token-expiry": "Jiskadi fi",
+  "personal-api-token-scope": "Permessi",
+  "personal-api-token-write": "Qari u kitba",
+  "personal-api-token-board-ids": "IDs tal-bordijiet (separati b’virgoli, mhux obbligatorju)",
+  "personal-api-token-once": "Ikkopja dan it-token issa. Jintwera darba biss.",
+  "personal-api-token-revoke": "Irrevoka t-token"
 }

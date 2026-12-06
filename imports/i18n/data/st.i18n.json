@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Hlakola dikhutsana tsohle",
   "gitea-orphans-delete-confirm": "Sena se hlakola ka ho sa feleng ho tswa foldareng ya Gitea difaele tsa dikhutsana tseo ho seng letho ka hara database le di sebedisang, le mela ya database eo faele ya yona e lahlehileng. Eng kapa eng e sebediswang ha e hlakolwa e a bolokwa. Ngola palo ya dikhutsana ho tswela pele:",
   "gitea-orphans-delete-wrong-number": "Nomoro e ngotsweng hase palo ya dikhutsana. Ha ho letho le hlakotsweng.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Dithokene tsa API tsa motho ka mong",
+  "personal-api-token-max-days": "Nako e telele ka ho fetisisa ya tshebetso (matsatsi)",
+  "personal-api-token-expiry": "E felloa ke nako ka",
+  "personal-api-token-scope": "Ditumello",
+  "personal-api-token-write": "Ho bala le ho ngola",
+  "personal-api-token-board-ids": "Di-ID tsa diboto (di arohantswe ka dikoma, boikhethelo)",
+  "personal-api-token-once": "Kopitsa thokene ena hona jwale. E bontshwa hang feela.",
+  "personal-api-token-revoke": "Hlakola thokene"
 }

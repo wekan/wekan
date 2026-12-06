@@ -5806,12 +5806,12 @@
   "gitea-orphans-delete": "Diverkañ an holl emzivaded",
   "gitea-orphans-delete-confirm": "Kement-mañ a ziverk da viken eus an teuliad Gitea ar restroù emzivad ha n'int implijet gant netra en diaz roadennoù, hag al linennoù en diaz roadennoù ma'z eo aet o restr da get. Pep tra a vez implijet pa vez diverket a vez miret. Skrivit niver an emzivaded evit kenderc'hel:",
   "gitea-orphans-delete-wrong-number": "An niver skrivet n'eo ket niver an emzivaded. Netra n'eo bet diverket.",
-  "personal-api-tokens": "Personal API tokens",
-  "personal-api-token-max-days": "Maximum lifetime (days)",
-  "personal-api-token-expiry": "Expires at",
-  "personal-api-token-scope": "Permissions",
-  "personal-api-token-write": "Read and write",
-  "personal-api-token-board-ids": "Board IDs (comma-separated, optional)",
-  "personal-api-token-once": "Copy this token now. It is shown only once.",
-  "personal-api-token-revoke": "Revoke token"
+  "personal-api-tokens": "Jedouerioù API personel",
+  "personal-api-token-max-days": "Pad brasañ (deizioù)",
+  "personal-api-token-expiry": "Diamzeret d’an",
+  "personal-api-token-scope": "Aotreoù",
+  "personal-api-token-write": "Lenn ha skrivañ",
+  "personal-api-token-board-ids": "IDoù an taolennoù (dispartiet gant skejoù, diret)",
+  "personal-api-token-once": "Kopiañ ar jedouer-mañ bremañ. Diskouezet e vez ur wech hepken.",
+  "personal-api-token-revoke": "Nullañ ar jedouer"
 }
