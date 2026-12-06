@@ -19,7 +19,7 @@ const DAY = 86400000;
 const DEFAULT_DAYS = 90;
 // Generated bearer tokens contain 256 random bits. The digest is the
 // indexed lookup key and must stay compatible with already issued tokens.
-const tokenDigest = secret => createHash('sha256').update(secret).digest('hex');
+const tokenDigest = bearerToken => createHash('sha256').update(bearerToken).digest('hex');
 const publicFields = {
   _id: 0, publicId: 1, userId: 1, name: 1, scope: 1, boards: 1, createdAt: 1, expiresAt: 1, lastUsed: 1, revokedAt: 1,
 };

@@ -75,5 +75,5 @@ test('history restore, exports, imports and unchanged parents record only attemp
   assert.match(read('models/lib/transferFailure.cjs'), /severity: error\.kind === 'limit' \? 'medium' : 'high',/);
   const cards = read('server/models/cards.js');
   assert.match(cards, /if \(req\.body\.parentId !== beforeEdit\.parentId\) \{\s*await assertParentCardIsVisible/);
-  assert.match(cards, /if \(!beforeEdit\) \{\s*sendJsonResult\(res, \{ code: 404/);
+  assert.match(cards, /if \(!beforeEdit\) \{\s*reply\(\{ code: 404/);
 });

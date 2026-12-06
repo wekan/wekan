@@ -376,7 +376,7 @@ test('the settings, fetchers, schemas and both write paths are wired (source che
   for (const key of ["'syncLastSource.sprint'", "'syncLastSource.releases'", "'syncLastSource.releases.$'"]) assert.ok(cards.includes(key), key);
   const fetch = read('server/lib/listSyncFetch.js');
   assert.match(fetch, /\/rest\/api\/2\/field/);
-  assert.match(fetch, /if \(planning\.releases\) fields\.push\('fixVersions'\)/);
+  assert.match(fetch, /if \(planning\.releases \|\| planning\.labels\) fields\.push\('fixVersions'\)/);
   assert.ok(fetch.includes(`const JIRA_SPRINT_SCHEMA = '${require('../models/lib/jiraScrumPlanning').JIRA_PLANNING_SCHEMA.sprint}';`),
     'the fetcher and the Jira import find the same Sprint field');
   const sync = read('server/listSync.js');

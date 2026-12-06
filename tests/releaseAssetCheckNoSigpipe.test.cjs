@@ -32,7 +32,7 @@ test('the old shape can report a present asset missing; the new one cannot', () 
 test('every release-asset check reads the list before matching', () => {
   for (const file of ['mac.yml', 'windows.yml', 'release-all.yml', 'dockerimage.yml', 'docker-publish.yml']) {
     const src = fs.readFileSync(path.join(ROOT, '.github/workflows', file), 'utf8');
-    assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n\s+if (?:! )?grep -qxF? "[^"]+" <<< "\$assets"; then/, file);
+    assert.match(src, /assets="\$\(gh release view [^)]*--jq '\.assets\[\]\.name'[^)]*\)"\n\s+if (?:! )?grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets"(?: && grep -(?:qxF?|Fqx) "[^"]+" <<< "\$assets")*; then/, file);
   }
 });
 
