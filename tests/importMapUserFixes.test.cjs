@@ -25,7 +25,7 @@ check('A: .js-select-import maps by the anchor data-id, not Template.currentData
   const block = js.slice(at, at + 700);
   assert.ok(/event\.currentTarget\.getAttribute\('data-id'\)/.test(block),
     'reads the _id from the anchor data-id');
-  assert.ok(/if \(id\) importMapToUser\(id\)/.test(block), 'guards the id before mapping');
+  assert.ok(/if \(id\) importMapToUser\(tpl, id\)/.test(block), 'guards the id before mapping');
   assert.ok(!/Template\.currentData\(\)\._id/.test(js),
     'must not read _id from Template.currentData() (undefined on a child click)');
 });

@@ -84,7 +84,7 @@ async function main() {
   const creator = fs.readFileSync(path.join(__dirname, '../models/kanboardCreator.js'), 'utf8');
   // The creator also passes the new board's active members, the only users a
   // source watcher may become (see the watcher case below).
-  assert.match(creator, /planImportedTask\(task, \{ members: this\.members, allowedColors: CARD_COLORS,\s*boardMemberIds: \(board\.members \|\| \[\]\)/);
+  assert.match(creator, /planImportedTask\(task, \{ members: this\.members, allowedColors: CARD_COLORS, source: this\.source,\s*boardMemberIds: \(board\.members \|\| \[\]\)/);
   assert.match(creator, /if \(plan\.watcherIds\.length\) cardToCreate\.watchers = plan\.watcherIds;/);
   assert.match(creator, /\.\.\.plan\.card/);
   assert.match(creator, /cardToCreate\.members = plan\.memberIds/);
