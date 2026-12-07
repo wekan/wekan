@@ -605,10 +605,8 @@ function wikiInline(nodes, { table = false } = {}) {
       // Jira's wiki renderer treats two backslashes as a forced line break.
       text = text.replace(/[\\\[\]]/g, character => character === '\\' ? '&#92;' : '\\' + character);
     }
-    let link;
     for (const mark of node.marks || []) {
-      if (mark.type === 'link') link = mark.attrs;
-      else if (mark.type === 'textColor' || mark.type === 'code') continue;
+      if (['link', 'textColor', 'code'].includes(mark.type)) continue;
       else if (mark.type === 'subsup') {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
         const delimiter = mark.attrs.type === 'sup' ? '^' : '~';
@@ -624,7 +622,10 @@ function wikiInline(nodes, { table = false } = {}) {
         text = `${delimiter}${text}${delimiter}`;
       }
     }
-    if (!link) return text;
+    return text;
+  }
+
+  function renderLink(link, text) {
     if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link.href)) unsupported();
     const issueAnchor = jiraWikiIssueAnchorTarget(link.href, link.title);
     if (issueAnchor) {
@@ -641,15 +642,31 @@ function wikiInline(nodes, { table = false } = {}) {
 
   let out = '';
   let activeColors = [];
+  let activeLink;
+  let caption = [];
+  const closeLink = () => {
+    if (activeLink) out += renderLink(activeLink.attrs, caption.join(''));
+    caption = [];
+  };
   for (const node of nodes) {
+    // All tokens inside one link share the original Markdown opening mark.
+    const link = node.marks?.find(mark => mark.type === 'link');
+    if (link !== activeLink) {
+      closeLink();
+      activeLink = link;
+    }
     const colors = node.marks?.filter(mark => mark.type === 'textColor') || [];
     let shared = 0;
     while (shared < activeColors.length && activeColors[shared] === colors[shared]) shared++;
+    if (caption.length && (shared !== activeColors.length || shared !== colors.length)) unsupported();
     out += '{color}'.repeat(activeColors.length - shared);
     for (const color of colors.slice(shared)) out += `{color:${color.attrs.color}}`;
     activeColors = colors;
-    out += render(node);
+    const text = render(node);
+    if (activeLink) caption.push(text);
+    else out += text;
   }
+  closeLink();
   return out + '{color}'.repeat(activeColors.length);
 }
 
