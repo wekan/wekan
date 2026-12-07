@@ -1870,6 +1870,11 @@ WebApp.handlers.post(
         results.push({ index: i, error: 'Invalid parentId' });
         continue;
       }
+      const invalidTextField = ['title', 'description'].find(field => Array.isArray(input[field]));
+      if (invalidTextField) {
+        results.push({ index: i, error: `${invalidTextField} cannot be an array` });
+        continue;
+      }
       // ParentBleed, bulk sibling: the parent check the single create makes.
       // Cards.direct skips the DDP deny rule, so this is the only guard here.
       try {
