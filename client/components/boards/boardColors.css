@@ -6206,8 +6206,8 @@ docs/Features/Theme/Change-Color.md
 .board-color-moderndark .sidebar .sidebar-content h3 {
   color: var(--wekan-quiet-text);
 }
-/* moderndark: the selected minicard's title was #ccc on #666 (3.57:1). */
+/* Use the selected surface's text color outside code, which has its own palette. */
 .board-color-moderndark .is-selected > .minicard .minicard-title,
-.board-color-moderndark .is-selected > .minicard .minicard-title * {
+.board-color-moderndark .is-selected > .minicard .minicard-title :not(pre, code, pre *, code *) {
   color: #fff;
 }

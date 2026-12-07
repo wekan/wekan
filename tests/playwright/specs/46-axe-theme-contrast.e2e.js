@@ -43,7 +43,9 @@ test.describe('axe-core: colour contrast in every theme', () => {
 
   for (const theme of THEMES) {
     test(`${theme}: board, card, sidebar, Card Settings and the custom fields popup`, async ({ page, user }) => {
-      const board = db.seedBoard({ ownerId: user.id, title: `Dark ${theme}`, listCount: 2, cardTitlesPerList: [['Alpha'], ['Beta']] });
+      // The selected title and the code inside it have different surfaces.
+      const firstTitle = theme === 'moderndark' ? '`Alpha`' : 'Alpha';
+      const board = db.seedBoard({ ownerId: user.id, title: `Dark ${theme}`, listCount: 2, cardTitlesPerList: [[firstTitle], ['Beta']] });
       db.updateOne('boards', { _id: board.boardId }, { $set: { color: theme } });
       try {
         await loginWithToken(page, user.id, user.token);
