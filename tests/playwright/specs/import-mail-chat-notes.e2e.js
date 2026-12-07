@@ -99,17 +99,18 @@ test('negative: a file that is not of the chosen kind is refused and makes no bo
   expect(results).toEqual(['invalid-import-format', 'invalid-import-format', 'invalid-import-format', 'invalid-import-format']);
 });
 
-test('negative: a file over the administrator\'s largest import is refused by the upload', async ({ loggedInPage: page }) => {
+test('negative: a file over the administrator\'s largest import is refused by the upload', async ({ loggedInPage: page, user }) => {
   db.updateOne('settings', {}, { $set: { importMaxMegabytes: 1 } });
   try {
     await navigateInApp(page, '/import/mail');
-    const before = db.countDocuments('boards', {});
+    const importedBoards = { 'members.userId': user.id };
+    const before = db.countDocuments('boards', importedBoards);
     const big = Buffer.from(`${MBOX}\n${'x'.repeat(2 * 1024 * 1024)}\n`);
     await page.locator('.js-import-file').setInputFiles({ name: 'big.mbox', mimeType: 'application/mbox', buffer: big });
     await page.locator('.js-import-without-mapping').click();
     // The page says which limit, translated (import-too-large).
     await expect(page.locator('.warning').first()).toContainText(require('../../../imports/i18n/data/en.i18n.json')['import-too-large']);
-    expect(db.countDocuments('boards', {})).toBe(before);
+    expect(db.countDocuments('boards', importedBoards)).toBe(before);
     // The route answers the same to a direct POST, with the reason.
     // Signed in by the HttpOnly login cookie, as the page's own upload is.
     const status = await page.evaluate(async size => {
