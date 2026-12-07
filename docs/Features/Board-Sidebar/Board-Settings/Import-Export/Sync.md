@@ -113,6 +113,11 @@ can set or clear that link when the form marks it writable. A category name
 must match exactly one allowed category. Work packages with multiple
 categories continue to import them as labels.
 
+When exporting cards to the OpenProject API, select custom fields to send the
+card's edited **OpenProject work package category** value. When a card has a
+value in that field, it takes precedence over its category labels. Otherwise,
+select labels to export the categories recorded in those labels.
+
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the
 mapped checkboxes. OpenProject applies its scheduling rules and can reject

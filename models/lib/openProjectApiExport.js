@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectBudgetLinks } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -28,6 +28,7 @@ const workFields = [
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
+  { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
 ];
 
 export function openProjectExportWorkFields(definitions) {
@@ -97,7 +98,14 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (Object.hasOwn(linkedFields, remote)) {
+    if (remote === 'category') {
+      // The editable category is the card's current value. An old imported
+      // category label can remain after an edit or explicit clear.
+      delete payload.categories;
+      if (value === null || value === '') payload.categories = [];
+      else if (OPENPROJECT_TEXT_FIELDS.category.valid(value)) payload.categories = [value];
+      else skipped += 1;
+    } else if (Object.hasOwn(linkedFields, remote)) {
       if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
       else skipped += 1;
     } else if (remote === 'duration') {
@@ -146,6 +154,10 @@ function applyWorkField(body, field, value, schema) {
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
     const single = collection.single || target !== field;
+    if (field === 'categories' && !value.length && schema?.[target]?.writable === true) {
+      (body._links ||= {})[target] = single ? { href: null } : [];
+      return true;
+    }
     if (single && value.length !== 1) return false;
     const links = value.map(name => allowedWorkLink(name, schema?.[target], collection.path));
     if (links.some(link => !link)) return false;
@@ -420,6 +432,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   const budgetPath = `/api/v3/projects/${projectId}/budgets`;
   let budgetChoices;
+  const categoriesPath = '/api/v3/projects/' + projectId + '/categories';
+  let categoryChoices;
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, people, watcherPeople, principalFields } = requests[index];
@@ -476,6 +490,16 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           .then(openProjectBudgetLinks).catch(() => undefined);
         const allowedValues = await budgetChoices;
         if (allowedValues) schema = { ...schema, budget: { ...schema.budget, _links: { allowedValues } } };
+      }
+      if (otherWork.categories?.length) {
+        const field = schema?.categories?.writable === true ? 'categories' : 'category';
+        const property = schema?.[field];
+        if (property?.writable === true && property._links?.allowedValues?.href === categoriesPath) {
+          categoryChoices ??= request(credentials.url + categoriesPath, { method: 'GET', headers })
+            .then(openProjectCategoryLinks).catch(() => undefined);
+          const allowedValues = await categoryChoices;
+          if (allowedValues) schema = { ...schema, [field]: { ...property, _links: { allowedValues } } };
+        }
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {

@@ -435,6 +435,38 @@ test('exports categories and project phase from imported labels', async () => {
   }
 });
 
+test('exports the edited OpenProject category field ahead of an older category label', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const definition = { _id: 'category-field', type: 'text', name: 'OpenProject work package category' };
+  const mappings = openProjectExportWorkFields([definition]);
+  assert.deepEqual([...mappings], [['category', 'category-field']]);
+  const path = '/api/v3/projects/5/categories';
+  const allowed = { _type: 'Category', id: 8, name: 'Edited category', _links: { self: { href: '/api/v3/categories/8' } } };
+  for (const field of ['category', 'categories']) {
+    for (const value of ['Edited category', null]) {
+      const card = { customFields: [{ _id: 'category-field', value }] };
+      const workFields = { ...openProjectExportWorkValues(card, mappings), categories: ['Old label'] };
+      const result = await createOpenProjectWorkPackages(credentials, '5', [
+        { cardId: 'one', title: 'First', workFields },
+      ], async (url, { method, body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          [field]: { writable: true, _links: { allowedValues: { href: path } } },
+        } } };
+        if (method === 'GET') {
+          assert.notEqual(value, null, 'an explicit clear needs no category lookup');
+          assert.equal(url, credentials.url + path);
+          return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [allowed] } };
+        }
+        const link = { href: value === null ? null : '/api/v3/categories/8' };
+        assert.deepEqual(body._links, { [field]: field === 'category' ? link : value === null ? [] : [link] });
+        return { _type: 'WorkPackage', id: 1 };
+      });
+      assert.equal(result.skippedWorkFields, undefined);
+    }
+  }
+});
+
 test('resolves labels from the destination workspace collection', async () => {
   const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
   const workFields = openProjectExportLabelValues(['OpenProject label: Urgent', 'Unrelated']);
