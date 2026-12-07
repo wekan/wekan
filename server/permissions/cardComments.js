@@ -62,5 +62,5 @@ CardComments.allow({
   async remove(userId, doc) {
     return userId === doc.userId || allowIsBoardAdmin(userId, await Boards.findOneAsync(doc.boardId));
   },
-  fetch: ['userId', 'boardId'],
+  fetch: ['userId', 'boardId', 'cardId'],
 });

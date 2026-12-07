@@ -289,6 +289,12 @@ export async function assertCanMutateComment(userId, doc) {
   if (!userId) {
     return;
   }
+  const card = await ReactiveCache.getCard(doc.cardId);
+  if (card && card.boardId === doc.boardId) {
+    const { assertListNotRefused } = require('/server/lib/listPermissionGate');
+    await assertListNotRefused(userId, await Boards.findOneAsync(card.boardId),
+      card.listId, 'comment', 'comment:mutate');
+  }
   const isAuthor = userId === doc.userId;
   if (isAuthor) {
     return; // Authors may always edit/delete their own comments.

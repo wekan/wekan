@@ -67,7 +67,8 @@ test('negative: an open list, the board admin and no list do not skip', async ()
 test('every list-writing runner checks a saved skip first and decides before saving its command', () => {
   const runner = name => src.slice(src.indexOf(`export async function ${name}(`), src.indexOf('\nexport async function', src.indexOf(`export async function ${name}(`) + 10));
   for (const name of ['runStoredSyncRuleMove', 'runStoredSyncRuleMoveBoard', 'runStoredSyncRuleMoveAll', 'runStoredSyncRuleMoveAllBoard',
-    'runStoredSyncRuleCopyCard', 'runStoredSyncRuleLinkCard', 'runStoredSyncRuleCreateCard', 'runStoredSyncRuleSortList']) {
+    'runStoredSyncRuleCopyCard', 'runStoredSyncRuleLinkCard', 'runStoredSyncRuleCreateCard', 'runStoredSyncRuleSortList',
+    'runStoredSyncRuleChecklistLifecycle', 'runStoredSyncRuleChecklist']) {
     const body = runner(name);
     const recorded = body.indexOf('await skip.recorded()'), find = body.indexOf('await commands.findOne({ _id: id })');
     assert.ok(recorded > 0 && recorded < find, `${name}: a saved skip is read before a saved command`);

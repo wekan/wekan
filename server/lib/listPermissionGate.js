@@ -45,7 +45,7 @@ export async function assertListNotRefused(userId, board, listId, capability = '
   if ((await listException(userId, board, listId, capability)) !== false) return;
   try {
     require('/server/lib/securityLog').record({ key, action: 'blocked', source, userId,
-      detail: `A REST ${capability} in a list whose exception refuses the caller's role.` });
+      detail: `A ${capability} operation in a list whose exception refuses the caller's role.` });
   } catch (e) { /* logging must never break the guard */ }
   const { Meteor } = require('meteor/meteor');
   const error = new Meteor.Error('Forbidden', 'Forbidden');

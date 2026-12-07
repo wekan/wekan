@@ -136,9 +136,8 @@ test('the REST API honours a list\'s refusal on every per-list card route', () =
 // the tree that names a card must ask the list - or be named here, with why.
 test('negative: every REST write that names a card asks the list (ListLockBleed)', () => {
   const unrelated = {
-    // A comment's edit and deletion follow the comment's own rule (its author,
-    // or a board admin: assertCanMutateComment), on DDP as over REST; a list's
-    // comment refusal stops NEW comments, which the POST route asks.
+    // Comment edit and deletion use the shared model guard, which checks the
+    // current list's comment exception before checking authorship.
     'PUT /api/boards/:boardId/cards/:cardId/comments/:commentId': 'comment rule',
     'DELETE /api/boards/:boardId/cards/:cardId/comments/:commentId': 'comment rule',
     // (Dependency lines were listed here as following their own board-wide

@@ -16,6 +16,7 @@ const board = { _id: 'b', permission: 'private',
   members: [{ userId: 'owner', isActive: true, isAdmin: true }, { userId: 'member', isActive: true }] };
 const lists = {
   locked: { _id: 'locked', boardId: 'b', roleExceptions: { normal: { write: false } } },
+  commentLocked: { _id: 'commentLocked', boardId: 'b', roleExceptions: { normal: { comment: false } } },
   open: { _id: 'open', boardId: 'b' },
 };
 const listException = async (userId, b, listId, capability) => {
@@ -55,6 +56,16 @@ test('negative: an open list, the board admin and a scheduled run with no member
   assert.deepStrictEqual(records, []);
 });
 
+test('comment rules use the comment capability independently of write', async () => {
+  const records = [];
+  const h = helper(records);
+  const activity = { userId: 'member' };
+  const action = { actionType: 'addComment' };
+  assert.strictEqual(await h.ruleListRefuses(activity, action, 'b', ['locked'], 'comment'), false);
+  assert.strictEqual(await h.ruleListRefuses(activity, action, 'b', ['commentLocked'], 'comment'), true);
+  assert.strictEqual(records[0].source, 'rule:addComment');
+});
+
 test('copyRuleCard asks the destination list and copies nothing into a refusing one', async () => {
   const src = read('server/lib/ruleCopyCard.js')
     .replace("import { AsyncLocalStorage } from 'node:async_hooks';", "const { AsyncLocalStorage } = require('node:async_hooks');")
@@ -90,6 +101,14 @@ test('every list-writing rule action asks before it writes', () => {
     const body = branch(type);
     assert.ok(body.indexOf(guard) >= 0 && body.indexOf(guard) < body.indexOf(write), `${type}: asks before ${write}`);
   }
+  const checklistGate = perform.slice(perform.indexOf("if (['checkAll'"), perform.indexOf("if (action.actionType === 'checkAll')"));
+  for (const action of ['checkAll', 'uncheckAll', 'checkItem', 'uncheckItem', 'addChecklist', 'removeChecklist', 'addChecklistWithItems']) {
+    assert.ok(checklistGate.includes("'" + action + "'"), action);
+  }
+  assert.match(checklistGate, /ruleListRefuses\(/);
+  const comment = branch('addComment');
+  assert.ok(comment.indexOf("card.listId], 'comment'") < comment.indexOf('CardComments.insertAsync'));
+  assert.match(comment, /ruleListRefuses\(/);
   assert.match(src, /copyRuleCard\(\{[^}]*listWritable: async \(board, listId\) => !\(await this\.ruleListRefuses\(/);
   assert.match(read('models/lib/securityCategories.js'),
     /'authz\.rule-list-locked': \{ category: 'authz', bleed: 'ListLockRule', severity: 'low', cwe: 'CWE-863', blocksAccount: false \}/);

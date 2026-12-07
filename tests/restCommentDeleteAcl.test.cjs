@@ -138,3 +138,10 @@ test('negative: a REST edit route exists now, and it carries the same rule', () 
 });
 
 console.log(`\n${passed} tests passed`);
+
+test('the comment mutation guard checks the current list before allowing the author', () => {
+  const guard = modelComments.match(/export async function assertCanMutateComment[\s\S]*?\n\}/)[0];
+  const refusal = guard.indexOf("card.listId, 'comment', 'comment:mutate'");
+  assert.ok(refusal > 0 && refusal < guard.indexOf('if (isAuthor)'));
+  assert.match(guard, /getCard\(doc\.cardId\)/);
+});

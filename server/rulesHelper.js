@@ -755,11 +755,11 @@ export const RulesHelper = {
   // refusing the triggering user's role (#4527) is skipped - the caller returns
   // from that action, and the rest of the rule still runs. The skip shows in
   // Admin Panel -> Problems as ListLockRule (detected, low; summary row).
-  async ruleListRefuses(activity, action, boardId, listIds) {
+  async ruleListRefuses(activity, action, boardId, listIds, capability = 'write') {
     const { listException } = require('/server/lib/listPermissionGate');
     const board = await ReactiveCache.getBoard(boardId);
     for (const listId of listIds) {
-      if (!listId || (await listException(activity.userId, board, listId, 'write')) !== false) continue;
+      if (!listId || (await listException(activity.userId, board, listId, capability)) !== false) continue;
       try {
         require('/server/lib/securityLog').record({ key: 'authz.rule-list-locked', action: 'detected',
           source: `rule:${action.actionType}`, userId: activity.userId,
@@ -1051,6 +1051,10 @@ export const RulesHelper = {
     // #5283: the checklist (and checklist item) may not exist on the card — guard
     // against undefined so the rule does not crash with "Cannot read property
     // 'uncheckAllItems' of undefined".
+    if (['checkAll', 'uncheckAll', 'checkItem', 'uncheckItem', 'addChecklist',
+      'removeChecklist', 'addChecklistWithItems'].includes(action.actionType)
+      && await this.ruleListRefuses({ userId: resolveActingUserId(activity) || activity.userId },
+        action, card.boardId, [card.listId])) return;
     if (action.actionType === 'checkAll') {
       const checkList = await ReactiveCache.getChecklist({
         title: action.checklistName,
@@ -1163,6 +1167,7 @@ export const RulesHelper = {
       const authorId = resolveActingUserId(activity) || activity.userId;
       const board = await ReactiveCache.getBoard(card.boardId);
       if (text && authorId && board && memberCan(board, authorId, 'comment')) {
+        if (await this.ruleListRefuses({ userId: authorId }, action, card.boardId, [card.listId], 'comment')) return;
         await CardComments.insertAsync({ text: text.slice(0, 65536), boardId: card.boardId, cardId: card._id, userId: authorId });
       }
     }

@@ -1608,11 +1608,14 @@ export async function runStoredSyncRuleChecklistLifecycle({ index, completeDeliv
   });
   const commands = SyncRuleChecklistLifecycleCommands.rawCollection(), id = ruleChecklistLifecycleCommandId(invocation.id);
   await guard();
+  const skip = listSkipper({ plan, invocation, guard });
+  if (await skip.recorded()) { await guard(); return invocation.id; }
   let row = await commands.findOne({ _id: id });
   if (!row) {
     // The card where this plan left it - on another board after a cross-board
     // move of the same plan (2026-10-03) - and its History there.
     const card = await ruleCardNow(plan, context);
+    if (card && await skip.when(await ReactiveCache.getBoard(card.boardId), [card.listId])) return invocation.id;
     const redoRows = await ChangeHistory.find({ boardId: card?.boardId || plan.boardId, userId: plan.actorId, undone: true,
       superseded: { $ne: true } }, { transform: null, limit: 10000 }).fetchAsync();
     // The ordinary action's own title and selector (server/rulesHelper.js performAction).
@@ -1732,10 +1735,13 @@ export async function runStoredSyncRuleChecklist({ index, completeDelivery = run
   });
   const commands = SyncRuleChecklistCommands.rawCollection(), id = ruleChecklistCommandId(invocation.id);
   await guard();
+  const skip = listSkipper({ plan, invocation, guard });
+  if (await skip.recorded()) { await guard(); return invocation.id; }
   let row = await commands.findOne({ _id: id });
   if (!row) {
     // The card where this plan left it (2026-10-03: possibly another board).
     const card = await ruleCardNow(plan, context);
+    if (card && await skip.when(await ReactiveCache.getBoard(card.boardId), [card.listId])) return invocation.id;
     // The ordinary action's own lookups (server/rulesHelper.js performAction).
     const checklist = card ? await ReactiveCache.getChecklist({ title: action.checklistName, cardId: card._id }) : null;
     const items = checklist ? await ReactiveCache.getChecklistItems({ checklistId: checklist._id }) : [];
