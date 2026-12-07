@@ -122,6 +122,8 @@ sections inside Jira panels and quotes. Inline macros also preserve named
 colors and three-digit hex values. When an inline color is nested,
 <a href="https://github.com/wekan/wekan/commit/24fdbdccb48d7cbd3736d5f6cc805b77aa627879">the outer color resumes</a>
 after the inner color ends.
+<a href="https://github.com/wekan/wekan/commit/6c487fc961b53fdb1557e3312b3bcba501362c21">Nested multiline sections</a>
+also preserve both colors when List Sync writes back a description edit.
 
 </details>
 
