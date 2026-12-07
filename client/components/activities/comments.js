@@ -186,6 +186,7 @@ function commentPermalinkFor(comment) {
 }
 
 const { matchesOpenProjectJournalText } = require('/models/lib/openProjectDurations');
+const { exceptionFor } = require('/models/lib/listPermissions');
 
 Template.comment.helpers({
   visibleOpenProjectJournal() {
@@ -207,6 +208,9 @@ Template.comment.helpers({
     if (!user) return false;
     const isAuthor = user._id === this.userId;
     const board = ReactiveCache.getBoard(this.boardId);
+    const card = ReactiveCache.getCard(this.cardId);
+    const list = card && card.boardId === this.boardId && ReactiveCache.getList(card.listId);
+    if (list && list.boardId === this.boardId && exceptionFor(board, list, user._id, 'comment') === false) return false;
     const isBoardAdmin = !!board && board.hasAdmin(user._id);
     const restrictCommentEditing = !!board && !!board.restrictCommentEditing;
     return canEditComment({ isAuthor, isBoardAdmin, restrictCommentEditing });
