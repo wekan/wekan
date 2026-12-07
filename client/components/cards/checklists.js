@@ -1,4 +1,6 @@
 import { isSubmitKey } from '/models/lib/editorSubmitKey';
+import { Meteor } from 'meteor/meteor';
+import { Tracker } from 'meteor/tracker';
 import { Random } from 'meteor/random';
 import { formatDateForDisplay } from '/client/lib/dateDisplay';
 import { dueThresholdsOf } from '/models/lib/dueDateThresholds';
@@ -25,11 +27,7 @@ import {
 } from '/imports/lib/dateUtils';
 import { dueDateClass } from '/client/lib/dueDateColor';
 import { subscribeDateNowTicker } from '/client/lib/dateNowTicker';
-import {
-  checklistItemsToText,
-  parseChecklistItemsText,
-  planChecklistItemsTextUpdate,
-} from '/models/lib/checklistItemsAsText';
+import { checklistItemsToText } from '/models/lib/checklistItemsAsText';
 import { buildCardFromChecklistItem } from '/models/lib/checklistItemToCard';
 import { subtaskNavTarget } from '/client/components/cards/subtaskViewHelpers';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
@@ -552,56 +550,68 @@ Template.checklistResetIntervalPopup.events({
 });
 
 // #4218: bulk-edit a checklist's items as one multi-line text block.
+Template.editChecklistItemsAsTextPopup.onCreated(function () {
+  const checklist = this.data.checklist;
+  const items = checklist.items().slice().sort((a, b) =>
+    a.sort - b.sort || (a._id < b._id ? -1 : Number(a._id > b._id)));
+  this.text = checklistItemsToText(items);
+  this.preview = new ReactiveVar(null);
+  this.busy = new ReactiveVar(false);
+  this.error = new ReactiveVar('');
+});
+
 Template.editChecklistItemsAsTextPopup.helpers({
-  checklistItemsAsText() {
-    const checklist = this.checklist;
-    if (!checklist) return '';
-    const items = checklist.items ? checklist.items() : [];
-    return checklistItemsToText(items);
-  },
+  checklistItemsAsText: () => Template.instance().text,
+  preview: () => Template.instance().preview.get(),
+  busy: () => Template.instance().busy.get(),
+  error: () => Template.instance().error.get(),
 });
 
 Template.editChecklistItemsAsTextPopup.onRendered(function () {
-  autosize(this.$('textarea.js-checklist-items-as-text'));
+  this.autorun(() => {
+    if (this.preview.get()) return;
+    Tracker.afterFlush(() => {
+      const field = this.find('textarea.js-checklist-items-as-text');
+      if (field) autosize(field);
+    });
+  });
 });
 
 Template.editChecklistItemsAsTextPopup.events({
-  'click .js-cancel-checklist-items-as-text'(event) {
+  'click .js-cancel-checklist-items-as-text'(event, tpl) {
     event.preventDefault();
-    Popup.back();
+    if (!tpl.busy.get()) Popup.back();
   },
-  'submit .js-edit-checklist-items-as-text-form'(event, tpl) {
+  'click .js-back-to-checklist-text'(event, tpl) {
+    if (tpl.busy.get()) return;
+    tpl.error.set('');
+    tpl.preview.set(null);
+  },
+  async 'submit .js-edit-checklist-items-as-text-form'(event, tpl) {
     event.preventDefault();
-    const checklist = Template.currentData().checklist;
-    if (!checklist) return;
-    const textarea = tpl.find('textarea.js-checklist-items-as-text');
-    const parsedLines = parseChecklistItemsText(textarea.value);
-    const existingItems = (checklist.items ? checklist.items() : []).map(item => ({
-      _id: item._id,
-      title: item.title,
-    }));
-    const plan = planChecklistItemsTextUpdate(existingItems, parsedLines);
-
-    plan.keep.forEach(({ _id, sort, isFinished }) => {
-      ChecklistItems.updateAsync(_id, { $set: { sort, isFinished } });
-    });
-    plan.insert.forEach(({ title, isFinished, sort }) => {
-      ChecklistItems.insert({
-        title,
-        isFinished,
-        checklistId: checklist._id,
-        cardId: checklist.cardId,
-        sort,
-      });
-    });
-    plan.remove.forEach(_id => {
-      // #3252: see js-delete-checklist-item - avoid "Removed nonexistent document".
-      if (ChecklistItems.findOne(_id)) {
-        ChecklistItems.remove(_id);
+    if (tpl.busy.get()) return;
+    const previous = tpl.preview.get();
+    if (!previous) tpl.text = tpl.find('textarea.js-checklist-items-as-text').value;
+    tpl.busy.set(true);
+    tpl.error.set('');
+    try {
+      const result = await Meteor.callAsync('checklists.editItemsAsText',
+        tpl.data.checklist._id, tpl.text, previous?.token || '');
+      if (tpl.view.isDestroyed) return;
+      if (result.applied) {
+        Popup.back();
+      } else {
+        tpl.preview.set(result.preview);
+        if (previous) tpl.error.set(TAPi18n.__('activity-recovery-control-conflict'));
       }
-    });
-
-    Popup.back();
+    } catch (error) {
+      if (!tpl.view.isDestroyed) {
+        tpl.preview.set(null);
+        tpl.error.set(errorMessage(error));
+      }
+    } finally {
+      tpl.busy.set(false);
+    }
   },
 });
 

@@ -61,7 +61,7 @@ edit the card.
 │ [ ] Check backups                        │
 │ [ ] Feed the cat                         │
 │                                          │
-│ [Save]                                   │
+│ [Preview]                                │
 └──────────────────────────────────────────┘
 ```
 
@@ -87,9 +87,16 @@ edit the card.
    pasting, or cutting/pasting lines between two checklists (open the popup
    on each and copy the relevant lines) all work, since it is plain text. A
    line without `[x]` / `[ ]` becomes an unchecked item.
-5. Click **Save**. The checklist's items are replaced to match the text
-   exactly, in the order the lines appear, with the `[x]`/`[ ]` prefix
-   controlling each item's checked state.
+5. Click **Preview** to see how many items will be kept, added, or removed.
+   Review the removal list for items with a due date, assignee, or linked card.
+6. Click **Confirm** to apply the edit, **Back** to revise it, or **Cancel** to
+   close the editor. If the checklist changed after the preview, review the
+   refreshed preview and confirm again.
+
+The edit appears as one entry in card History. Undo restores the previous
+order and checked states, and puts removed items back with their original
+IDs and metadata. Redo reapplies the edit. Undo and redo skip an edit when
+an affected item has since changed in a way that would be overwritten.
 
 ### Checklist deadlines
 

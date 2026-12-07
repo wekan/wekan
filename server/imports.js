@@ -136,6 +136,7 @@ import '/server/models/attachedCards';
 import '/server/models/eventLog';
 import '/server/models/cardComments';
 import '/server/models/checklistItems';
+import '/server/methods/checklistTextEdit';
 import '/server/models/checklists';
 import '/server/models/collectionBootstrap';
 import '/server/models/customFields';

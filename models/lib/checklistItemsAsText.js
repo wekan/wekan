@@ -10,9 +10,7 @@
 // checklist convention, so text pasted in from elsewhere already matches) and
 // save it back as the new item list.
 //
-// Kept pure (no Meteor/DOM) so the parsing and the replace-plan can be
-// unit-tested directly; the client event handler only calls these and then
-// performs the ChecklistItems.insert/update/remove calls the plan describes.
+// Keep parsing and planning independent of Meteor for both the editor and server.
 
 // One item -> one line: "[x] title" (checked) or "[ ] title" (unchecked).
 function checklistItemsToText(items) {
@@ -67,31 +65,28 @@ function parseChecklistItemsText(text) {
 // the new order - callers only need them to sort correctly relative to each
 // other, not to match any particular numbering scheme.
 function planChecklistItemsTextUpdate(existingItems, parsedLines) {
-  const pool = Array.isArray(existingItems) ? existingItems.slice() : [];
+  const items = Array.isArray(existingItems) ? existingItems : [];
+  const matches = new Map();
+  for (const [index, item] of items.entries()) {
+    if (!matches.has(item.title)) matches.set(item.title, { indexes: [], next: 0 });
+    matches.get(item.title).indexes.push(index);
+  }
   const usedIndexes = new Set();
   const keep = [];
   const insert = [];
 
   (Array.isArray(parsedLines) ? parsedLines : []).forEach((line, order) => {
-    const matchIndex = pool.findIndex(
-      (item, idx) => !usedIndexes.has(idx) && item.title === line.title,
-    );
-    if (matchIndex === -1) {
+    const match = matches.get(line.title);
+    if (!match || match.next === match.indexes.length) {
       insert.push({ title: line.title, isFinished: !!line.isFinished, sort: order });
       return;
     }
-    usedIndexes.add(matchIndex);
-    keep.push({
-      _id: pool[matchIndex]._id,
-      sort: order,
-      isFinished: !!line.isFinished,
-    });
+    const index = match.indexes[match.next++];
+    usedIndexes.add(index);
+    keep.push({ _id: items[index]._id, sort: order, isFinished: !!line.isFinished });
   });
 
-  const remove = pool
-    .map((item, idx) => (usedIndexes.has(idx) ? null : item._id))
-    .filter(id => id !== null);
-
+  const remove = items.filter((item, index) => !usedIndexes.has(index)).map(item => item._id);
   return { keep, insert, remove };
 }
 

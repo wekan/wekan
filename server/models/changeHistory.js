@@ -38,6 +38,7 @@ import {
 } from '/models/lib/changeHistoryGroups';
 import { pageInfo } from '/models/lib/tablePage';
 const { scanHistoryPage } = require('/server/lib/historyPageScan');
+import { applyChecklistTextHistory, checklistTextField, currentChecklistTextContent } from '/server/lib/checklistTextHistory';
 import { withoutRecording } from '/server/lib/historyRecordingScope';
 import RecoveryEvents from '/models/recoveryEvents';
 import SecurityLog from '/server/lib/securityLog';
@@ -387,7 +388,12 @@ const COLLECTIONS = {
  * which is a different change and, when several restores are done in a row, a
  * false one.
  */
+function isChecklistTextRow(row) {
+  return row.entityType === 'checklist' && (row.newContent || row.previousContent)?.field === checklistTextField;
+}
+
 async function currentContentOf(row) {
+  if (isChecklistTextRow(row)) return currentChecklistTextContent(row);
   if (row.entityType === 'board' && row.group === 'labels') {
     const board = await Boards.findOneAsync(row.boardId, { transform: null });
     return board ? boardLabelSnapshot(board, row.entityId) : null;
@@ -488,7 +494,8 @@ async function applyRow(row, direction) {
     // The applier's own writes must not be recorded again: the caller writes the
     // `restored` row itself, and without this a restore left an `edited` row
     // beside it describing the same write.
-    return await withoutRecording(() => applier(row, content));
+    return await withoutRecording(() => isChecklistTextRow(row)
+      ? applyChecklistTextHistory(row, content, direction) : applier(row, content));
   } catch (error) {
     console.warn('changeHistory: could not apply a row:', error && error.message);
     return false;

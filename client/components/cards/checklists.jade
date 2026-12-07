@@ -365,10 +365,38 @@ template(name="editChecklistItemDueDatePopup")
   of a click-drag or a click-edit-save per item.
 template(name="editChecklistItemsAsTextPopup")
   form.js-edit-checklist-items-as-text-form
-    textarea.js-checklist-items-as-text(rows='10' autofocus)= checklistItemsAsText
+    if error
+      p.warning(role="alert")= error
+    if preview
+      dl
+        dt {{_ 'interrupted-import-keep'}}
+        dd= preview.kept
+        dt {{_ 'added'}}
+        dd= preview.added
+        dt {{_ 'history-change-removed'}}
+        dd= preview.removed.length
+      if preview.removed.length
+        ul
+          each preview.removed
+            li
+              span= title
+              if hasDue
+                span.checklist-text-preview-detail {{_ 'card-due'}}
+              if hasAssignee
+                span.checklist-text-preview-detail {{_ 'assignee'}}
+              if hasLinkedCard
+                span.checklist-text-preview-detail {{_ 'card-settings-linked-card'}}
+    else
+      textarea.js-checklist-items-as-text(rows="10" autofocus disabled=busy aria-label="{{_ 'editChecklistItemsAsTextPopup-title'}}")= checklistItemsAsText
     .edit-controls.clearfix
-      button.primary.confirm(type="submit") {{_ 'save'}}
-      a.fa.fa-times-thin.js-cancel-checklist-items-as-text(title="{{_ 'close-edit-checklist-item'}}")
+      if preview
+        button.primary.confirm(type="submit" disabled=busy) {{_ 'confirm-btn'}}
+        button.js-back-to-checklist-text(type="button" disabled=busy) {{_ 'back'}}
+      else
+        button.primary.confirm(type="submit" disabled=busy) {{_ 'preview'}}
+      button.js-cancel-checklist-items-as-text(type="button" disabled=busy) {{_ 'cancel'}}
+    if busy
+      p(role="status") {{_ 'loading'}}
 
 template(name="checklistDueDate")
   +dateBadgeBody(canModifyCard=canModifyCard baseClass="card-date due-date checklist-due-date" showTitle=showTitle classes=classes showISODate=showISODate showDate=showDate showWeekOfYear=showWeekOfYear showWeek=showWeek)

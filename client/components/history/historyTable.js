@@ -129,6 +129,12 @@ function summarise(row) {
     return require('/models/lib/flowHistory').dependencySummary(content.value,
       id => ReactiveCache.getCard(id)?.title || id, key => TAPi18n.__(key));
   }
+  if (content.field === 'checklistItemsAsText') {
+    return (content.value || []).map(entry => {
+      if (!entry.lifecycle) return `[${entry.value?.isFinished ? 'x' : ' '}] ${entry.title}`;
+      return `${TAPi18n.__(entry.value ? 'added' : 'history-change-removed')} ${entry.title}`;
+    }).join(', ');
+  }
   if (Array.isArray(content.value)) return content.value.join(', ');
   if (content.isDate) return formatDateForDisplay(content.value, true, formatDateTime);
   if (typeof content.value === 'number' || typeof content.value === 'boolean') {

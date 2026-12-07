@@ -260,3 +260,9 @@ textarea.js-edit-checklist-item {
   width: auto;
   padding-inline: 0.5em;
 }
+
+.checklist-text-preview-detail {
+  display: inline-block;
+  margin-inline-start: 0.5em;
+  font-weight: bold;
+}
