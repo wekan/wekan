@@ -3,7 +3,7 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
-  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
@@ -87,11 +87,12 @@ function assertEditableTable(table, inlineCards) {
       !jiraAdfTableAttributes(table.attrs)) unsupported();
   const width = table.content[0]?.content?.length;
   if (!width) unsupported();
+  const header = jiraAdfTableHasHeader(table);
   table.content.forEach((row, index) => {
     if (row?.type !== 'tableRow' || row.attrs || row.marks ||
         !Array.isArray(row.content) || row.content.length !== width) unsupported();
     for (const cell of row.content) {
-      if (cell?.type !== (index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
+      if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
           Object.entries(cell.attrs || {}).some(([key, value]) =>
             !(['rowspan', 'colspan'].includes(key) && value === 1)) ||
           !Array.isArray(cell.content) || !cell.content.length) unsupported();
@@ -542,17 +543,28 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(language ? { attrs: attrs || { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
-      } else if (!wiki && token.type === 'html_block' && token.content.startsWith('<!-- jira-adf-table:')) {
+      } else if (!wiki && token.type === 'html_block' && token.content.startsWith('<!-- jira-adf-table')) {
         const marker = token.content.trim();
-        const match = /^<!-- jira-adf-table:([A-Za-z0-9%_-]{1,512}) -->$/.exec(marker);
+        const match = /^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/.exec(marker);
+        if (!match) unsupported();
+        const headerless = Boolean(match[1]);
         let attrs;
         try {
-          if (match) attrs = jiraAdfTableAttributes(JSON.parse(decodeURIComponent(match[1])));
+          const decoded = JSON.parse(decodeURIComponent(match[2]));
+          attrs = decoded === null ? undefined : decoded;
         } catch {
           unsupported();
         }
-        if (!attrs || jiraAdfTableMarker(attrs) !== marker || tokens[index++]?.type !== 'table_open') unsupported();
-        content.push({ ...readTable(), attrs });
+        if (jiraAdfTableMarker(attrs, headerless) !== marker || tokens[index++]?.type !== 'table_open') unsupported();
+        const table = readTable();
+        if (headerless) {
+          const [placeholder, ...rows] = table.content;
+          if (!rows.length || placeholder.content.some(cell => cell.content.some(block => block.content?.length))) unsupported();
+          table.content = rows;
+        }
+        if (attrs !== undefined) table.attrs = attrs;
+        assertEditableTable(table, inlineCards);
+        content.push(table);
       } else if (token.type === 'table_open') {
         content.push(readTable());
       } else if (token.type === 'hr') {
@@ -610,7 +622,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
   const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, inlineMedia, mediaReferencesAsText });
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
-      child.type === 'table' ? [jiraAdfTableMarker(child.attrs)] : tableMarkers(child));
+      child.type === 'table' ? [jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child))] : tableMarkers(child));
     const previousMarkers = tableMarkers(previous);
     if (previousMarkers.some(Boolean) && JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }

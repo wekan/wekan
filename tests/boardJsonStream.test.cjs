@@ -158,14 +158,15 @@ function response() {
       assert.equal(result.description, jiraCloud ? '<u>Safe</u>' : panel);
       assert.equal(result.title, 'Safe');
     }
-    const tableMarker = '<!-- jira-adf-table:%7B%22width%22%3A900%7D -->';
-    const markedTable = tableMarker + '\n\n| <u>Heading</u> |\n| --- |';
-    for (const jiraCloud of [false, true]) {
-      const [result] = secureTransfer([{ description: markedTable, title: markedTable }], {
-        direction: 'export', source: 'export:jira-api', jiraCloud,
-      });
-      assert.equal(result.description, jiraCloud ? markedTable : '| <u>Heading</u> |\n| --- |');
-      assert.equal(result.title, '| Heading |\n| --- |');
+    for (const tableMarker of ['<!-- jira-adf-table:%7B%22width%22%3A900%7D -->', '<!-- jira-adf-table-body:null -->']) {
+      const markedTable = tableMarker + '\n\n| <u>Heading</u> |\n| --- |';
+      for (const jiraCloud of [false, true]) {
+        const [result] = secureTransfer([{ description: markedTable, title: markedTable }], {
+          direction: 'export', source: 'export:jira-api', jiraCloud,
+        });
+        assert.equal(result.description, jiraCloud ? markedTable : '| <u>Heading</u> |\n| --- |');
+        assert.equal(result.title, '| Heading |\n| --- |');
+      }
     }
     const cloudPanel = '<div data-jira-panel="info">\n\nText\n\n</div>';
     const [exportedPanel] = secureTransfer([{

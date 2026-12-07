@@ -746,6 +746,25 @@ require('node:test').test('Jira Cloud retains table display settings through a c
   assert.throws(() => jiraCloudDescription(edited.replace('900', '0'), null), /formatting/);
 });
 
+require('node:test').test('Jira Cloud edits preserve tables with no header row', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const row = text => ({ type: 'tableRow', content: [{
+    type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  }] });
+  for (const attrs of [undefined, {}, { layout: 'full-width', isNumberColumnEnabled: true }]) {
+    const table = { type: 'table', ...(attrs === undefined ? {} : { attrs }), content: [row('Ready'), row('Next row')] };
+    const previous = { type: 'doc', version: 1, content: [table] };
+    const edited = jiraTextToMarkdown(previous, adfPlainText).replace('Ready', 'Done');
+    const written = jiraCloudDescription(edited, previous);
+    assert.deepEqual(written.content[0], { ...table, content: [row('Done'), row('Next row')] });
+    assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+    assert.throws(() => jiraCloudDescription(edited.replace('|  |', '| A real header |'), previous), /formatting/);
+    assert.throws(() => jiraCloudDescription(edited.replace(/^<!-- jira-adf-table-body:.+ -->\n\n/m, ''), previous), /formatting/);
+  }
+});
+
 require('node:test').test('Jira Cloud mentions preserve the account id and optional labels', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

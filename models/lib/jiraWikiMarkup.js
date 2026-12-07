@@ -495,10 +495,17 @@ export function jiraAdfTableAttributes(attributes) {
     .map(key => [key, attributes[key]]));
 }
 
-export function jiraAdfTableMarker(attributes) {
+export function jiraAdfTableHasHeader(table) {
+  const cells = table.content?.[0]?.content;
+  return Array.isArray(cells) && cells.every(cell => cell?.type === 'tableHeader');
+}
+
+export function jiraAdfTableMarker(attributes, headerless = false) {
   const valid = jiraAdfTableAttributes(attributes);
-  if (!valid || !Object.keys(valid).length) return '';
-  return '<!-- jira-adf-table:' + encodeURIComponent(JSON.stringify(valid)) + ' -->';
+  if (!valid || (!headerless && !Object.keys(valid).length)) return '';
+  const name = headerless ? 'jira-adf-table-body' : 'jira-adf-table';
+  const encoded = encodeURIComponent(JSON.stringify(attributes === undefined ? null : valid));
+  return '<!-- ' + name + ':' + encoded + ' -->';
 }
 
 function adfTableToMarkdown(node, readText) {
@@ -511,7 +518,7 @@ function adfTableToMarkdown(node, readText) {
   const rendered = rows.map(row => row.content.map(cell =>
     adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
       .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
-  if (!rows[0].content.every(cell => cell.type === 'tableHeader')) rendered.unshift(Array(width).fill(''));
+  if (!jiraAdfTableHasHeader(node)) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');
 }
@@ -686,7 +693,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (node.type === 'table') {
     const table = adfTableToMarkdown(node, readText);
     if (table !== null) {
-      const marker = jiraAdfTableMarker(node.attrs);
+      const marker = jiraAdfTableMarker(node.attrs, !jiraAdfTableHasHeader(node));
       return { type: 'text', text: '\n' + (marker ? marker + '\n\n' : '') + table + '\n\n' };
     }
   }

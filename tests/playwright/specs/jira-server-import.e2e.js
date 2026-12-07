@@ -55,6 +55,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
           { type: 'paragraph', content: [{ type: 'text', text: 'Review the gate', marks: [{ type: 'strong' }] }] },
         ] },
       ] }] },
+    ] }, { type: 'table', content: [
+      { type: 'tableRow', content: [{ type: 'tableCell', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Headerless row' }] },
+      ] }] },
     ] }],
   } } }] };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document, { membersMode: 'me' }, 'jira'), source);
@@ -64,6 +68,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const card = db.findOne('cards', { boardId });
     expect(card.description).toContain('<div data-jira-panel="warning">');
     expect(card.description).toContain('<!-- jira-adf-table:');
+    expect(card.description).toContain('<!-- jira-adf-table-body:');
     expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>');
     await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
     const cp = new CardPage(page);
@@ -101,6 +106,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await nested.locator('summary').click();
     await expect(nested.locator('strong')).toBeVisible();
     await expect(nested.locator('strong')).toHaveText('Review the gate');
+    await expect(cp.root.locator('td', { hasText: 'Headerless row' })).toBeVisible();
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

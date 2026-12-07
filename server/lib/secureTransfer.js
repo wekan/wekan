@@ -4,7 +4,7 @@ import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { randomUUID } from 'node:crypto';
 
 const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
-const jiraCloudTableLine = /^<!-- jira-adf-table:[A-Za-z0-9%_-]{1,512} -->$/gm;
+const jiraCloudTableLine = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,512} -->$/gm;
 
 // Server wrapper around the pure structural boundary. This is deliberately the
 // only place that couples transfer validation to server HTML sanitization and Admin Problems,
