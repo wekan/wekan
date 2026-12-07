@@ -483,6 +483,18 @@ export function jiraAdfMediaBlock(node) {
     node.content.every(child => child?.type === 'media' && typeof child.attrs?.id === 'string');
 }
 
+export function jiraAdfInlineMedia(node) {
+  return node?.type === 'mediaInline' && typeof node.attrs?.id === 'string' && Boolean(node.attrs.id.trim()) &&
+    typeof node.attrs.collection === 'string' && (node.marks === undefined || Array.isArray(node.marks)) &&
+    Object.keys(node).every(key => ['type', 'attrs', 'marks'].includes(key));
+}
+
+export function mapJiraAdfInlineMedia(node, visit) {
+  if (jiraAdfInlineMedia(node)) return visit(node);
+  if (!Array.isArray(node?.content)) return node;
+  return { ...node, content: node.content.map(child => mapJiraAdfInlineMedia(child, visit)) };
+}
+
 export const jiraAdfPanelTypes = Object.freeze(['info', 'note', 'warning', 'success', 'error']);
 export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
 
@@ -586,7 +598,11 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
 // round trip would read `# Heading` as a numbered list.
 export function jiraTextToMarkdown(value, adfPlainText, { markdown = false } = {}) {
   if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value);
-  return adfPlainText(adfWithMarkdown(value, adfPlainText)).replace(/^\n+/, '');
+  let inlineMediaIndex = 0;
+  const withReferences = mapJiraAdfInlineMedia(value, () => ({
+    [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',
+  }));
+  return adfPlainText(adfWithMarkdown(withReferences, adfPlainText)).replace(/^\n+/, '');
 }
 
 // Whether a Jira document is WeKan's own export, whose text is Markdown.

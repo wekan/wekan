@@ -771,6 +771,37 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud writes existing inline media back without exposing or inventing metadata', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const image = { type: 'mediaInline', attrs: { id: 'existing-inline-image', collection: '', type: 'image', alt: 'Diagram' },
+    marks: [{ type: 'annotation', attrs: { id: 'existing-note', annotationType: 'inlineComment' } }] };
+  const file = { type: 'mediaInline', attrs: { id: 'existing-inline-file', collection: 'existing-collection', occurrenceKey: 'key' } };
+  const paragraph = (...content) => ({ type: 'paragraph', content });
+  const text = value => ({ type: 'text', text: value });
+  const doc = { type: 'doc', version: 1, content: [
+    paragraph(text('Before '), image, text(' after.')),
+    { type: 'table', content: [{ type: 'tableRow', content: [
+      { type: 'tableHeader', content: [paragraph(text('Open '), file)] },
+    ] }] },
+  ] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(markdown, /`\[Jira inline media 1\]`/);
+  assert.match(markdown, /`\[Jira inline media 2\]`/);
+  assert.doesNotMatch(markdown, /existing-inline|existing-note|existing-collection/);
+  const edited = markdown.replace('Before', 'Reviewed');
+  const written = jiraCloudDescription(edited, doc);
+  assert.deepEqual(written.content[0].content, [text('Reviewed '), image, text(' after.')]);
+  assert.deepEqual(written.content[1], doc.content[1]);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace('`[Jira inline media 1]`', ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('media 2', 'media 1'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited, null), /formatting/);
+  const copied = jiraCloudDescription(edited, null, { mediaReferencesAsText: true });
+  assert.equal(copied.content[0].content[1].type, 'text');
+});
+
 require('node:test').test('editing a Jira Cloud disclosure preserves its media blocks', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
