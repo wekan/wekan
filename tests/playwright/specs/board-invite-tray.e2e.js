@@ -21,7 +21,7 @@ const bell = userId => (db.findOne('users', { _id: userId }).profile?.notificati
 const memberActivities = (boardId, memberId) =>
   db.find('activities', { boardId, memberId, activityType: 'addBoardMember' });
 
-test('an invited existing user gets the membership activity in the bell', async ({ boardPage: page, board, user, user2 }) => {
+test('an invited existing user gets the membership activity in the bell', { tag: '@shared-smtp' }, async ({ boardPage: page, board, user, user2 }) => {
   await invite(page, user2.username, board.boardId);
   await expect.poll(() => bell(user2.id).length).toBe(1);
   const [activityId] = bell(user2.id);
@@ -42,7 +42,7 @@ test('an invited existing user gets the membership activity in the bell', async 
   expect(memberActivities(board.boardId, user2.id)).toHaveLength(2);
 });
 
-test('an invitee who turned the bell off gets no entry', async ({ boardPage: page, board, user2 }) => {
+test('an invitee who turned the bell off gets no entry', { tag: '@shared-smtp' }, async ({ boardPage: page, board, user2 }) => {
   db.updateOne('users', { _id: user2.id }, { $set: { 'profile.notifyOverrideTray': false } });
   await invite(page, user2.username, board.boardId);
   // The membership itself is recorded; only the bell is skipped.

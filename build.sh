@@ -980,10 +980,15 @@ function run_pw_all_browser(){
 	local browser="$1" scope="${2:-all}"
 	local pwdir="$WEKAN_DIR/tests/playwright"
 	local report_key="$browser"
+	local shared_tags='@site-wide|@shared-smtp'
 	local filters=()
 	case "$scope" in
-		parallel) filters=(--grep-invert '@site-wide') ;;
-		site-wide) filters=(--grep '@site-wide' --workers=1); report_key="$browser-site-wide" ;;
+		parallel)
+			filters=(--grep-invert "$shared_tags")
+			local WEKAN_TEST_SMTP_PORT=""
+			export WEKAN_TEST_SMTP_PORT
+			;;
+		shared) filters=(--grep "$shared_tags" --workers=1); report_key="$browser-shared" ;;
 	esac
 	local json="test-results/all-tests-${report_key}.json"
 	# Per-browser output dir so suites can run in parallel without their
@@ -1448,7 +1453,7 @@ function run_all_tests(){
 		chromium) echo "Playwright Chromium" ;;
 		firefox) echo "Playwright Firefox" ;;
 		webkit) echo "Playwright WebKit" ;;
-		*-site-wide) echo "$(label_of "${1%-site-wide}") (site-wide settings)" ;;
+		*-shared) echo "$(label_of "${1%-shared}") (shared settings and SMTP)" ;;
 	esac; }
 	# Which Meteor instance each job talks to, with the Node.js (app) port and the
 	# bundled MongoDB port (Meteor runs Mongo on app-port+1). The E2E and browser
@@ -1591,7 +1596,7 @@ function run_all_tests(){
 			unit)   NODE_OPTIONS="$TEST_NODE_OPTIONS" meteor npm run test:unit:all || rc=$? ;;
 			import) NODE_OPTIONS="$TEST_NODE_OPTIONS" node tests/wekanCreator.import.test.js || rc=$? ;;
 			e2e)    if browser_needs_docker chromium; then NODE_OPTIONS="$TEST_NODE_OPTIONS" run_node_e2e_docker || rc=$?; else NODE_OPTIONS="$TEST_NODE_OPTIONS" meteor npm run test:e2e || rc=$?; fi ;;
-			*-site-wide) NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "${k%-site-wide}" site-wide || rc=$? ;;
+			*-shared) NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "${k%-shared}" shared || rc=$? ;;
 			*)      NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "$k" "$RUN_MODE" || rc=$? ;;
 		esac
 		echo "$rc" > "$STATDIR/$k"
@@ -1933,12 +1938,12 @@ function run_all_tests(){
 	fi
 	for p in $BPIDS; do wait "$p" 2>/dev/null || true; done
 
-	# Site-wide settings affect every browser sharing this server. Run those
-	# tests once per browser, after all parallel jobs have left the server.
+	# Run site-wide settings and shared SMTP tests after the parallel jobs.
+	# The Docker SMTP proxy and native browsers need the same host port.
 	if [ "$RUN_MODE" = parallel ] && [[ " $ALLKEYS " == *" chromium "* ]]; then
 		local parallel_mode="$RUN_MODE"
 		RUN_MODE=sequential
-		for k in chromium-site-wide firefox-site-wide webkit-site-wide; do
+		for k in chromium-shared firefox-shared webkit-shared; do
 			launch_job "$k" || return $?
 			ALLKEYS+=" $k"
 		done
@@ -1950,7 +1955,7 @@ function run_all_tests(){
 		rc=$(cat "$STATDIR/$k" 2>/dev/null); rc=${rc:-1}
 		label="$(label_of "$k")"
 		case "$k" in
-			chromium|firefox|webkit|*-site-wide)
+			chromium|firefox|webkit|*-shared)
 				json="$WEKAN_DIR/tests/playwright/test-results/all-tests-${k}.json"
 				stats="$(pw_stats_of "$json")"
 				if [ "$rc" = "0" ]; then record PASS "$label" "$stats"; else record FAIL "$label" "$stats"; fi

@@ -65,7 +65,7 @@ test('Recovery groups email jobs by recipient, paginates, and denies non-admin a
     db.deleteMany('notificationEmailControls', { _id: { $in: ids } });
   }
 });
-test('admin pauses new delivery, resumes it, confirms cancellation, and retries busy controls', async ({ page, adminUser, user2 }) => {
+test('admin pauses new delivery, resumes it, confirms cancellation, and retries busy controls', { tag: '@shared-smtp' }, async ({ page, adminUser, user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires local SMTP capture');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   const first = db.uid('held-mail'), second = db.uid('new-held-mail'), third = db.uid('cancel-mail'), fourth = db.uid('later-mail');
@@ -119,7 +119,7 @@ test('admin pauses new delivery, resumes it, confirms cancellation, and retries 
   }
 });
 
-test('permanent SMTP rejection stays stopped until an administrator retries delivery', async ({ page, adminUser, user2 }) => {
+test('permanent SMTP rejection stays stopped until an administrator retries delivery', { tag: '@shared-smtp' }, async ({ page, adminUser, user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires local SMTP capture');
   let accept = false;
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT), { accept: () => accept, rejectionCode: 550 });
@@ -152,7 +152,7 @@ test('permanent SMTP rejection stays stopped until an administrator retries deli
   }
 });
 
-test('a slow SMTP recipient remains visible while another recipient completes delivery', async ({ page, adminUser, user, user2 }) => {
+test('a slow SMTP recipient remains visible while another recipient completes delivery', { tag: '@shared-smtp' }, async ({ page, adminUser, user, user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires local SMTP capture');
   const [slowUser, fastUser] = [user, user2].sort((a, b) => a.id < b.id ? -1 : 1);
   let release;
@@ -195,7 +195,7 @@ test('a slow SMTP recipient remains visible while another recipient completes de
   }
 });
 
-for (const phase of ['greeting', 'idle', 'total']) test(`SMTP ${phase} timeout closes the socket and retains delivery for retry`, async ({ page, adminUser, user2 }) => {
+for (const phase of ['greeting', 'idle', 'total']) test(`SMTP ${phase} timeout closes the socket and retains delivery for retry`, { tag: '@shared-smtp' }, async ({ page, adminUser, user2 }) => {
   test.skip(phase === 'total' ? process.env.WEKAN_TEST_MAIL_TOTAL_TIMEOUT !== '1000' :
     process.env.WEKAN_TEST_MAIL_TIMEOUTS !== '1000',
     'Use one-second total timeout and longer phase limits, or one-second phase limits');
@@ -234,7 +234,7 @@ for (const phase of ['greeting', 'idle', 'total']) test(`SMTP ${phase} timeout c
   }
 });
 
-test('deployment SMTP capacity keeps queued mail visible without spending retry attempts', async ({ page, adminUser, user2 }) => {
+test('deployment SMTP capacity keeps queued mail visible without spending retry attempts', { tag: '@shared-smtp' }, async ({ page, adminUser, user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires local SMTP capture');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   const owner = db.uid('capacity-owner'), id = db.uid('capacity-job');

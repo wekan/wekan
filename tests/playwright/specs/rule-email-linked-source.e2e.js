@@ -5,7 +5,7 @@ const { smtpSink } = require('../helpers/smtpSink');
 const fs = require('node:fs');
 const path = require('node:path');
 const call = (page, method, ...args) => page.evaluate(({ method, args }) => Meteor.callAsync(method, ...args), { method, args });
-test('linked-card mail uses current authorized source content and stops after source access is revoked', async ({ loggedInPage: page, user }) => {
+test('linked-card mail uses current authorized source content and stops after source access is revoked', { tag: '@shared-smtp' }, async ({ loggedInPage: page, user }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT || !process.env.WEKAN_FILES_PATH, 'requires local SMTP and file storage');
   const local = db.seedBoard({ ownerId: user.id, cardTitlesPerList: [['Mail link']] });
   const source = db.seedBoard({ ownerId: user.id, cardTitlesPerList: [['Live source card']] });

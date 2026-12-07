@@ -11,7 +11,7 @@ const path = require('node:path');
 const call = (page, method, ...args) => page.evaluate(({ method, args }) => Meteor.callAsync(method, ...args), { method, args });
 
 for (const backend of ['fs', 'gridfs']) {
-test(`email rule form and SMTP carry only live triggering-card bytes from ${backend}`, async ({ boardPage: page, board, user, user2, request }) => {
+test(`email rule form and SMTP carry only live triggering-card bytes from ${backend}`, { tag: '@shared-smtp' }, async ({ boardPage: page, board, user, user2, request }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT || !process.env.WEKAN_FILES_PATH, 'requires isolated SMTP capture and local file storage');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   const id = db.uid('mailattachment'), bytes = Buffer.from([0, 255, 128, 10, 13, 65, 66, 67]);

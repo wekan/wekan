@@ -16,7 +16,7 @@ const recent = () => new Date();
 
 // Start the test app with MAIL_URL=smtp://127.0.0.1:<port> and
 // EMAIL_NOTIFICATION_TIMEOUT=100; run this spec with workers=1.
-for (const scope of ['board', 'list', 'card']) test(`#6658 ${scope} watching delivers SMTP email`, async ({ page, user, user2, board }) => {
+for (const scope of ['board', 'list', 'card']) test(`#6658 ${scope} watching delivers SMTP email`, { tag: '@shared-smtp' }, async ({ page, user, user2, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the app to use the local SMTP capture port');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   try {
@@ -66,7 +66,7 @@ for (const scope of ['board', 'list', 'card']) test(`#6658 ${scope} watching del
   } finally { await sink.close(); }
 });
 
-for (const reason of ['muted', 'email disabled']) test(`#6658 ${reason} recipient receives no SMTP email`, async ({ page, user, user2, adminUser, board }) => {
+for (const reason of ['muted', 'email disabled']) test(`#6658 ${reason} recipient receives no SMTP email`, { tag: '@shared-smtp' }, async ({ page, user, user2, adminUser, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the app to use the local SMTP capture port');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   try {
@@ -95,7 +95,7 @@ for (const reason of ['muted', 'email disabled']) test(`#6658 ${reason} recipien
   } finally { await sink.close(); }
 });
 
-test('custom-field notifications retain numeric zero and checkbox false in delivered email', async ({ page, user, user2, board }) => {
+test('custom-field notifications retain numeric zero and checkbox false in delivered email', { tag: '@shared-smtp' }, async ({ page, user, user2, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the local SMTP capture port');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   const card = db.find('cards', { boardId: board.boardId })[0];
@@ -134,7 +134,7 @@ test('custom-field notifications retain numeric zero and checkbox false in deliv
   }
 });
 
-test('SMTP rejection is retried automatically without another notification', async ({ page, user, user2, board }) => {
+test('SMTP rejection is retried automatically without another notification', { tag: '@shared-smtp' }, async ({ page, user, user2, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the local SMTP capture port');
   let accepting = false;
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT), { accept: () => accepting });
@@ -164,7 +164,7 @@ test('SMTP rejection is retried automatically without another notification', asy
 });
 
 
-test('legacy email buffer is migrated and delivered without a new board event', async ({ user2 }) => {
+test('legacy email buffer is migrated and delivered without a new board event', { tag: '@shared-smtp' }, async ({ user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the local SMTP capture port');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   try {
@@ -202,7 +202,7 @@ test('clients cannot create or alter private email jobs and recipient leases', a
   }
 });
 
-test('a queued digest is cancelled when its recipient loses board membership', async ({ user2, board }) => {
+test('a queued digest is cancelled when its recipient loses board membership', { tag: '@shared-smtp' }, async ({ user2, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the local SMTP capture port');
   const sink = await smtpSink(Number(process.env.WEKAN_TEST_SMTP_PORT));
   const id = db.uid('revoked-mail');
@@ -223,7 +223,7 @@ test('a queued digest is cancelled when its recipient loses board membership', a
   }
 });
 
-test('background recovery delivers a persisted plan without a new activity and preserves missing-activity orphans', async ({ user2 }) => {
+test('background recovery delivers a persisted plan without a new activity and preserves missing-activity orphans', { tag: '@shared-smtp' }, async ({ user2 }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the app to use the local SMTP capture port');
   const { canonical, sha256 } = require('../../../models/lib/changeHistoryIntegrity');
   const { randomUUID } = require('node:crypto');
@@ -270,7 +270,7 @@ test('background recovery delivers a persisted plan without a new activity and p
   }
 });
 
-test('background recovery prepares a plan when the process stopped after activity persistence', async ({ user, user2, board }) => {
+test('background recovery prepares a plan when the process stopped after activity persistence', { tag: '@shared-smtp' }, async ({ user, user2, board }) => {
   test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires local SMTP capture');
   const { canonical, sha256 } = require('../../../models/lib/changeHistoryIntegrity');
   const { randomUUID } = require('node:crypto');

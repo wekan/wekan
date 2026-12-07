@@ -38,7 +38,7 @@ async function openView(page, board, view) {
 }
 
 test.describe('Email view', () => {
-  test('folders, labels, rows, the card popup and Compose', async ({ boardPage: page, board, user }) => {
+  test('folders, labels, rows, the card popup and Compose', { tag: '@shared-smtp' }, async ({ boardPage: page, board, user }) => {
     // Compose sends real mail: catch it locally, as the other mail specs do,
     // or Send answers "The email could not be sent" with no server to take it.
     test.skip(!process.env.WEKAN_TEST_SMTP_PORT, 'Requires the local SMTP capture port');

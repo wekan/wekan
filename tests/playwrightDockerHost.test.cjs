@@ -51,7 +51,7 @@ test("the runner installs local browsers and falls back per browser", () => {
 });
 
 
-test('parallel browsers leave site-wide tests for the serial browser pass', () => {
+test('parallel browsers leave site-wide and SMTP fixtures for the serial browser pass', () => {
   const { spawnSync } = require('node:child_process');
   const root = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'wekan-playwright-scope-'));
   const runner = build.slice(build.indexOf('function run_pw_all_browser'), build.indexOf('function run_playwright_parallel'));
@@ -61,17 +61,17 @@ test('parallel browsers leave site-wide tests for the serial browser pass', () =
       ensure_test_results_writable() { :; }
       ensure_playwright_test_dependencies() { :; }
       browser_needs_docker() { :; }
-      run_playwright_docker() { printf '%s %s\n' "$PLAYWRIGHT_JSON_OUTPUT_NAME" "$*"; }
+      run_playwright_docker() { printf '%s %s SMTP=%s\n' "$PLAYWRIGHT_JSON_OUTPUT_NAME" "$*" "$WEKAN_TEST_SMTP_PORT"; }
       ${runner}
       run_pw_all_browser firefox parallel
-      run_pw_all_browser firefox site-wide
+      run_pw_all_browser firefox shared
       run_pw_all_browser firefox
-    `], { env: { ...process.env, WEKAN_DIR: root }, encoding: 'utf8' });
+    `], { env: { ...process.env, WEKAN_DIR: root, WEKAN_TEST_SMTP_PORT: '2525' }, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.stdout.trim().split('\n'), [
-      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json --grep-invert @site-wide',
-      'test-results/all-tests-firefox-site-wide.json firefox --output=test-results/firefox-site-wide --reporter=list,json --grep @site-wide --workers=1',
-      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json',
+      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json --grep-invert @site-wide|@shared-smtp SMTP=',
+      'test-results/all-tests-firefox-shared.json firefox --output=test-results/firefox-shared --reporter=list,json --grep @site-wide|@shared-smtp --workers=1 SMTP=2525',
+      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json SMTP=2525',
     ]);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

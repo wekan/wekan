@@ -20,7 +20,7 @@ const call = (page, name, ...args) =>
 const isMember = (boardId, userId) =>
   (db.findOne('boards', { _id: boardId }).members || []).some(m => m.userId === userId && m.isActive);
 
-test('an existing colleague is invited by email in any letter case', async ({ boardPage: page, board, user2 }) => {
+test('an existing colleague is invited by email in any letter case', { tag: '@shared-smtp' }, async ({ boardPage: page, board, user2 }) => {
   const stored = user2.email.replace(/^e2e_/, 'E2E_').replace('@wekan-test.invalid', '@WeKan-Test.INVALID');
   db.updateOne('users', { _id: user2.id }, { $set: { 'emails.0.address': stored } });
   // The invitation is mailed, and a mail that cannot be sent is reported to
@@ -68,7 +68,7 @@ test('search offers no disabled account, and finds a colleague behind five other
 // #6831: an address with no account yet. createUser was not awaited, so the
 // board got the first user of the database - the site administrator - and
 // the invitee nothing.
-test('a new address is invited as a new account, and nobody else joins the board', async ({ boardPage: page, board, user }) => {
+test('a new address is invited as a new account, and nobody else joins the board', { tag: '@shared-smtp' }, async ({ boardPage: page, board, user }) => {
   const settings = db.findOne('settings', {});
   const disabled = settings && settings.disableRegistration;
   if (settings && disabled) db.updateOne('settings', { _id: settings._id }, { $set: { disableRegistration: false } });
