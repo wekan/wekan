@@ -1855,10 +1855,12 @@ WebApp.handlers.post(
         results.push({ index: i, error: 'card must be an object' });
         continue;
       }
-      const invalidTextField = ['title', 'description'].find(field =>
-        input[field] !== null && typeof input[field] === 'object');
-      if (invalidTextField) {
-        results.push({ index: i, error: `Invalid ${invalidTextField}` });
+      const objectTextField = ['title', 'description'].find(field => {
+        const value = input[field];
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+      });
+      if (objectTextField) {
+        results.push({ index: i, error: `Invalid ${objectTextField}` });
         continue;
       }
       const swimlaneId = input.swimlaneId || req.body.swimlaneId;
