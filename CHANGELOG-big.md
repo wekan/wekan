@@ -116,6 +116,9 @@ can resume beyond 256 MiB of decoded or 64 MiB of encoded checkpoint data.
 Checkpoints written by earlier versions remain readable.
 A <a href="https://github.com/wekan/wekan/commit/82e2a77430b930134130df5ed1cfe5a7c7200c30">one-time import</a>
 can also read up to 10 MiB of Markdown per page.
+<a href="https://github.com/wekan/wekan/commit/d79d98b56589de4225bb076c8f5ed2a3f6b95d49">Notion List Sync</a>
+reads up to 7 MiB of Markdown per page and preserves the description and
+its history when replaying an interrupted Sync.
 
 </details>
 
