@@ -157,6 +157,7 @@ test.describe('Card drag-sort reordering', () => {
       cardTitlesPerList: [titles, [], []],
     });
     try {
+      db.updateOne('users', { _id: user.id }, { $set: { 'profile.showDesktopDragHandles': true } });
       await loggedInPage.setViewportSize({ width: 1000, height: 600 });
       await openBoard(loggedInPage, board.boardId, board.slug);
       await waitForMeteor(loggedInPage);
@@ -167,23 +168,20 @@ test.describe('Card drag-sort reordering', () => {
         title: titles[0],
       });
       const source = list.locator(`.js-minicard[data-card-id="${sourceCard._id}"]`);
-      await expect(source).toBeVisible({ timeout: 20_000 });
+      const handle = source.locator('.handle');
+      await expect(handle).toBeVisible({ timeout: 20_000 });
+      await expect.poll(() => list.locator('.js-minicards').evaluate(element =>
+        Boolean(window.$(element).data('ui-sortable')))).toBe(true);
       const originalSort = sourceCard.sort;
-      const sourceBox = await source.boundingBox();
-      const bodyBox = await body.boundingBox();
-      expect(sourceBox).toBeTruthy();
-      expect(bodyBox).toBeTruthy();
-
-      await loggedInPage.mouse.move(
-        sourceBox.x + sourceBox.width / 2,
-        sourceBox.y + 12,
-      );
+      const { x, y, width, height } = await handle.boundingBox();
+      const startX = x + width / 2;
+      const startY = y + height / 2;
+      await loggedInPage.mouse.move(startX, startY);
       await loggedInPage.mouse.down();
-      await loggedInPage.mouse.move(
-        sourceBox.x + sourceBox.width / 2 + 10,
-        sourceBox.y + 24,
-        { steps: 4 },
-      );
+      await loggedInPage.mouse.move(startX, startY + 16, { steps: 4 });
+      await expect(list.locator('.ui-sortable-placeholder')).toHaveCount(1);
+      const bodyBox = await body.boundingBox();
+      expect(bodyBox).toBeTruthy();
       const edgeX = bodyBox.x + bodyBox.width / 2;
       // A list can extend slightly below the viewport (Firefox's scrollbars
       // change its geometry). Keep the gesture at the visible bottom edge:
@@ -208,6 +206,7 @@ test.describe('Card drag-sort reordering', () => {
       }).sort).not.toBe(originalSort);
     } finally {
       await loggedInPage.mouse.up().catch(() => {});
+      db.updateOne('users', { _id: user.id }, { $unset: { 'profile.showDesktopDragHandles': '' } });
       db.cleanup({ boardIds: [board.boardId] });
     }
   });
