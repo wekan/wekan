@@ -1,14 +1,14 @@
 'use strict';
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { openBoard } = require('../helpers/auth');
+const { navigateInApp, openBoard } = require('../helpers/auth');
 
 for (const language of ['en', 'ku', 'ckb', 'tt', 'so', 'ny', 'mi', 'sm', 'tk_TM', 'yi', 'bho', 'mai', 'or_IN', 'kok', 'pap', 'ary', 'st', 'tn', 'nso', 'zu', 'zu-ZA', 'xh', 'ss', 'nd', 'ts', 've', 'bi', 'tpi', 'fj', 'to', 'haw', 'om', 'rw', 'rn', 'lg', 'wa', 'wa-RR', 'ace', 'gv', 'se', 've-CC', 'rup', 'ak', 'bm', 'ee', 'wo', 'ff', 'ks', 'bua', 'cv', 'sah', 'bo', 'dz', 'ti', 'qu', 'ay', 'gn', 've-PP', 'vo', 'tlh', 'nah', 'wal', 'zgh', 'kl', 'chr', 'iu', 'tig']) {
   const locale = require(`../../../imports/i18n/data/${language}.i18n.json`);
   test(`String Template help preserves literal examples and is hidden for other field types (${language})`, async ({ loggedInPage: page, board }) => {
     await page.evaluate(language => Meteor.callAsync('setLanguage', language), language);
-    await openBoard(page, board.boardId, board.slug);
-    await page.locator('.js-minicard .minicard-title').first().click();
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card._id}`);
     // The opened card is still drawing: a popup opened in that moment closed
     // again before its button could be clicked (ve-CC, Firefox, 1 in 67).
     // Open it until its Create button is there.
