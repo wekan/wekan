@@ -115,6 +115,11 @@ On an unfiltered list, the mapped category field can set or clear the source
 category when OpenProject’s edit form allows it. Sync checks for a unique
 allowed category before writing and reports ambiguous names.
 
+[OpenProject API export](https://github.com/wekan/wekan/commit/3f750f9123cc33e5c29e1578a338f436efe6000a)
+uses the edited category when exporting a card or list with custom fields
+selected. It supports the destination's single-category and multiple-category
+forms and uses the card's explicit category value ahead of older labels.
+
 </details>
 
 <details>
