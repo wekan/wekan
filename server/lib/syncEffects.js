@@ -1,5 +1,5 @@
 'use strict';
-const { EJSON } = require('bson');
+const { EJSON, calculateObjectSize } = require('bson');
 const { validateSyncEffectPolicy, assertSyncEffectPolicy } = require('./syncEffectPolicy');
 const { reuseWithinEvaluation } = require('./syncGuardWindow');
 const { syncOperationEffectId, applySyncOperationStep } = require('./syncOperationApply');
@@ -44,7 +44,7 @@ function validateSyncEffects(plan, step, effectId) {
     const actor = step.kind === 'create' ? plan.activities.activity : plan.activities.context;
     if (plan.history.userId !== actor.userId || plan.history.rows.some(row => row.createdAt.getTime() !== actor.createdAt.getTime())) fail();
   } else if (plan.activities !== null) fail();
-  if (Buffer.byteLength(EJSON.stringify(plan)) > 15 * 1024 * 1024) fail();
+  if (calculateObjectSize(plan) > 15 * 1024 * 1024) fail();
   return true;
 }
 

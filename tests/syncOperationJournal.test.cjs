@@ -93,6 +93,23 @@ test('mapped-field plans retain entry and payload bounds',()=>{
  assert.throws(()=>validateStep(large),/step-too-large/);
 });
 
+test('durable Notion steps allow large Markdown while preserving other payload bounds', () => {
+  const update = step();
+  update.kind = 'update';
+  update.after.syncSourceType = 'notionapi';
+  const previous = 'a'.repeat(7 * 1024 * 1024);
+  const next = 'b'.repeat(7 * 1024 * 1024);
+  update.before = { ...update.after, description: previous, syncLastSource: { description: previous } };
+  update.after.description = next;
+  update.after.syncLastSource.description = next;
+
+  assert.doesNotThrow(() => validateStep(update));
+  const oversizedTitle = { ...update, after: { ...update.after, title: 'x'.repeat(1024 * 1024) } };
+  assert.throws(() => validateStep(oversizedTitle), /step-too-large/);
+  const wrongProvider = { ...update, before: { ...update.before, syncSourceType: 'jira' } };
+  assert.throws(() => validateStep(wrongProvider), /step-too-large/);
+});
+
 test('durable completion requires a stable intent and a private completion collection',async()=>{
  const scope={listId:'list',boardId:'board',sourceKey:'key',revision:null,incarnation:null};
  await assert.rejects(runSyncOperation({scope,assertCurrent:async()=>{}}),/intent-required/);

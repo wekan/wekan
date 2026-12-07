@@ -21,6 +21,27 @@ test('same edits on both sides converge and missing source fields do not erase t
  const absent=planSyncTextMerge([{externalId:'1'}],[card]);assert.equal(absent.conflicts.length,0);assert.equal(absent.baselines.size,0);
  assert.equal(absent.tasks[0].description,undefined);
 });
+test('Notion description conflicts and resolution survive baseline migration', () => {
+  const { setSyncDescriptionBaseline } = require('../models/lib/listSyncTextMerge');
+  const { describeSyncConflict, planSyncConflictResolution } = require('../server/lib/listSyncConflict');
+  const original = { ...card, syncSourceType: 'notionapi', description: 'Local' };
+  const migrated = { ...original, syncLastSource: setSyncDescriptionBaseline(
+    { ...original.syncLastSource }, 'notionapi', original.syncLastSource.description) };
+  const sourceEdit = { ...task, description: 'Remote' };
+  const list = { _id: 'list', boardId: 'board', syncRevision: 'revision' };
+  const conflict = planSyncTextMerge([sourceEdit], [original]).conflicts[0];
+  const preview = describeSyncConflict(conflict, original, sourceEdit, list, 'key');
+
+  assert.deepEqual(planSyncTextMerge([sourceEdit], [migrated]).conflicts, [conflict]);
+  assert.equal(planSyncTextMerge([task], [migrated]).tasks[0].description, 'Local');
+  const changes = planSyncConflictResolution([conflict], [migrated], [sourceEdit], list, 'key',
+    { cardId: 'c', field: 'description', choice: 'source', fingerprint: preview.fingerprint }).changes;
+  assert.equal(changes.description, 'Remote');
+  assert.equal(changes.syncLastSource.description, undefined);
+  assert.match(changes.syncLastSource.descriptionHash, /^[a-f0-9]{64}$/);
+  assert.notEqual(changes.syncLastSource.descriptionHash, migrated.syncLastSource.descriptionHash);
+});
+
 test('write preconditions retain board, list, text and baseline identity',()=>{
  const selector=syncTextSelector(card,'board','list');assert.equal(selector.boardId,'board');assert.equal(selector.listId,'list');
  assert.equal(selector.title,'Original');assert.deepEqual(selector.syncSourceType,{$exists:false});

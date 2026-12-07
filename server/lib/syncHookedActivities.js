@@ -2,6 +2,7 @@
 const { EJSON } = require('bson');
 const { canonical } = require('../../models/lib/changeHistoryIntegrity');
 const { validateSyncEffects } = require('./syncEffects');
+const { materializeSyncUpdateActivity } = require('./syncUpdateActivities');
 const { withSyncActivityDeferred } = require('./syncActivityScope');
 const copy = value => EJSON.parse(EJSON.stringify(value), { relaxed: true });
 const fail = () => { throw new Error('sync-hooked-activity-adapter-invalid'); };
@@ -11,7 +12,8 @@ function createSyncHookedActivities({ activities, plan, step, effectId, userId, 
   validateSyncEffects(plan, step, effectId);
   if (!plan.activities || userId !== plan.history.userId || typeof withActor !== 'function' ||
       !['findOneAsync', 'insertAsync'].every(key => typeof activities?.[key] === 'function')) fail();
-  const rows = step.kind === 'create' ? [plan.activities.activity] : plan.activities.rows.map(row => row.activity);
+  const rows = step.kind === 'create' ? [plan.activities.activity]
+    : plan.activities.rows.map(row => materializeSyncUpdateActivity(row.activity, plan.activities, step));
   const expected = new Map(rows.map(row => [row._id, copy(row)]));
   return {
     findOneAsync: async id => {

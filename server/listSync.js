@@ -43,7 +43,7 @@ import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
-const { planSyncTextMerge, syncTextSelector, selectSyncTextFields } = require('/models/lib/listSyncTextMerge');
+const { planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
 const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning } = require('/models/lib/listSyncPlanning');
@@ -437,6 +437,23 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     deletedAt: c.deletedAt,
   }));
 
+  if (source.type === 'notionapi' && !dryRun && (!conflictScope || resolution)) {
+    // Drop the duplicate legacy baseline before an atomic update has to send
+    // both the previous and replacement descriptions to MongoDB.
+    for (const card of existingCards) {
+      if (typeof card.syncLastSource?.description !== 'string') continue;
+      const previous = card.syncLastSource;
+      const baseline = setSyncDescriptionBaseline({ ...previous }, source.type, previous.description);
+      await assertCurrent();
+      const selector = { _id: card._id, boardId: list.boardId, listId: list._id, syncSourceType: source.type,
+        syncSourceKey: sourceKey, syncExternalId: card.syncExternalId, syncLastSource: { $eq: previous } };
+      const changed = await Cards.rawCollection().updateOne(conflictScope ? { $and: [selector, conflictScope] } : selector,
+        { $set: { syncLastSource: baseline } });
+      if (changed.matchedCount !== 1) return { error: 'Sync card changed while updating its baseline; retry sync.' };
+      card.syncLastSource = baseline;
+    }
+  }
+
   const merge = planSyncTextMerge(externalTasks, existingCards, estimateMapping, timeMappings);
   const plan = merge.conflicts.length ? null : planListSyncReconcile({ externalTasks: merge.tasks, existingCards });
   const syncSourceSubtasks = SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks');
@@ -818,7 +835,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ...(task.startDate !== undefined ? { startDate: task.startDate, ...(task.startDateMapping ? { startDateMapping: task.startDateMapping } : {}) } : {}),
       ...(task.reminderDate !== undefined ? { reminderDate: task.reminderDate } : {}),
       ...(task.title !== undefined ? { title: task.title } : {}),
-      ...(task.description !== undefined ? { description: task.description } : {}),
+      ...(task.description !== undefined ? setSyncDescriptionBaseline({}, source.type, task.description) : {}),
       ...(task.spentTime !== undefined ? { spentTime: task.spentTime } : {}),
       ...(task.estimate !== undefined ? { estimate: task.estimate, estimateMapping: estimateMapping.identity } : {}),
       ...(creationPlanning.get(String(task.externalId))?.baseline || {}),

@@ -1,3 +1,4 @@
+import { calculateObjectSize } from 'bson';
 import { isNotionId, MAX_NOTION_IMPORT_MARKDOWN_BYTES } from '../notionApiFormat.js';
 
 const API = 'https://api.notion.com/v1';
@@ -104,7 +105,7 @@ const MAX_BODY_PAGES = 100;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 // A synced card also stores a source baseline. Keep the assembled value well
 // below half of MongoDB's document limit even when the baseline repeats it.
-const MAX_SYNC_PAGE_BYTES = 6 * 1024 * 1024;
+const MAX_SYNC_PAGE_BYTES = 7 * 1024 * 1024;
 
 function unknownBlockReference(url, ids) {
   // Notion uses hyphenated UUIDs and compact UUIDs in links. Match the
@@ -207,9 +208,9 @@ async function readPageBodies(get, pages, after, resume, forSync) {
       throw new Error('Invalid Notion page Markdown');
     }
     const resultBytes = Buffer.byteLength(result.markdown);
-    const singleRoot = requests === 1 && cachedBlocks.size === 0;
+    const firstDownload = requests === 1;
     received += resultBytes;
-    if (resultBytes > maxPageBytes || (received > downloadBudget && !singleRoot)) {
+    if (resultBytes > maxPageBytes || (received > downloadBudget && !firstDownload)) {
       throw Object.assign(new Error('Notion page body limit exceeded'), { code: 'notion-body-limit' });
     }
     if (after !== undefined) cachedBlocks.set(id, {
@@ -240,7 +241,7 @@ async function readPageBodies(get, pages, after, resume, forSync) {
       if (canResume && (result.budgetLimited || rateLimited) &&
           (cachedBlocks.size > (saved?.blocks.length || 0) || (rateLimited && saved))) {
         const blocks = [...cachedBlocks];
-        if (Buffer.byteLength(JSON.stringify(blocks)) <= 6 * 1024 * 1024) {
+        if (calculateObjectSize({ blocks }) <= MAX_SYNC_PAGE_BYTES) {
           checkpoint = saved && blocks.length === saved.blocks.length
             ? saved : { pageId: page.id, lastEdited: page.lastEdited, blocks };
           deferred = true;

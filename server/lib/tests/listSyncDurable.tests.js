@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { sweepUntil } from './sweepUntil';
 import { Meteor } from 'meteor/meteor';
 import { DDP } from 'meteor/ddp';
@@ -23,6 +24,77 @@ const { createSyncRuleArchiveRetention } = require('/server/lib/syncRuleArchiveR
 // interrupted run resumes from its saved plan, without duplicates.
 describe('Durable list Sync', function () {
   this.timeout(60000);
+  it('resumes Notion description updates above six MiB without losing text', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id(), boardId = Random.id(), listId = Random.id(), laneId = Random.id();
+    const sourceId = '00aa1234-1234-1234-1234-123456789ab1';
+    const pageId = '00aa1234-1234-1234-1234-123456789ab2';
+    const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
+    const db = MongoInternals.defaultRemoteCollectionDriver().mongo.db;
+    const before = 'a\n'.repeat(7 * 512 * 1024);
+    const after = 'b\n'.repeat(7 * 512 * 1024);
+    let body = before;
+    const fetchers = { notionapi: async () => ({ source: { name: 'Notion' },
+      pages: [{ id: pageId, title: 'Large page', body }] }) };
+    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, previewConflicts: true }));
+    const current = () => Cards.rawCollection().findOne({ listId, syncExternalId: pageId });
+    const originalUpdate = Cards.updateAsync;
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'notion-sync-' + actor, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Notion Sync', permission: 'private', archived: false,
+        syncEffectsEnabled: true, members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: laneId, boardId, title: 'Lane', archived: false, sort: 0 });
+      await Lists.rawCollection().insertOne({ _id: listId, boardId, title: 'Watched', archived: false, sort: 0, swimlaneId: laneId,
+        syncCredentialIncarnation: Random.id() });
+      await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context,
+        [listId, { type: 'notionapi', projectKey: sourceId, token: 'fixture', fields: ['title', 'description'] }]));
+      const created = await run();
+      assert.equal(created.created, 1, JSON.stringify(created));
+      assert.equal(created.durable, true);
+      assert.ok((await current()).description === before, 'creation saved the full description');
+      const createdCard = await current();
+      assert.equal(createdCard.syncLastSource.descriptionHash, createHash('sha256').update(before, 'utf16le').digest('hex'));
+      await Cards.rawCollection().updateOne({ _id: createdCard._id },
+        { $set: { 'syncLastSource.description': before }, $unset: { 'syncLastSource.descriptionHash': '' } });
+
+      body = after;
+      Cards.updateAsync = async () => { throw new Error('injected crash'); };
+      const interrupted = await run();
+      Cards.updateAsync = originalUpdate;
+      assert.match(interrupted.error, /resumes automatically/);
+      const operation = await db.collection('listSyncOperations').findOne({ _id: listId, state: 'applying' });
+      assert.ok(operation);
+      const steps = db.collection('listSyncOperationSteps');
+      assert.equal(await steps.countDocuments({ operationId: operation.operationId, index: { $lt: 0 } }), 2);
+      assert.ok((await current()).description === before, 'interrupted update left the old description intact');
+      const replay = await replayStoredListSync();
+      assert.ok(replay.resumed >= 1, JSON.stringify(replay));
+      const card = await current();
+      assert.ok(card.description === after, 'resumed update saved the full description');
+      assert.equal(card.syncLastSource.descriptionHash, createHash('sha256').update(after, 'utf16le').digest('hex'));
+      assert.equal(card.syncLastSource.description, undefined);
+      const activity = await db.collection('activities').findOne({ cardId: card._id, activityType: 'a-changedDescription' });
+      assert.ok(activity?.oldValue === before && activity?.value === after, 'the activity retained both descriptions');
+      assert.equal(await steps.countDocuments({ operationId: operation.operationId }), 0);
+    } finally {
+      Cards.updateAsync = originalUpdate;
+      const operation = await db.collection('listSyncOperations').findOne({ _id: listId });
+      if (operation) await db.collection('listSyncOperationSteps').deleteMany({ operationId: operation.operationId });
+      for (const name of ['listSyncOperations', 'listSyncCredentials', 'listSyncTargets', 'listSyncRunReports']) {
+        await db.collection(name).deleteMany({ $or: [{ _id: listId }, { listId }] });
+      }
+      for (const name of ['listSyncOperationCompletions', 'listSyncOperationIntents']) {
+        await db.collection(name).deleteMany({ 'scope.listId': listId });
+      }
+      for (const name of ['cards', 'activities', 'changeHistory', 'swimlanes', 'lists']) {
+        await db.collection(name).deleteMany({ boardId });
+      }
+      await Boards.rawCollection().deleteOne({ _id: boardId });
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+
   it('creates, updates and archives through the journal and resumes after an interruption', async function () {
     if (!Meteor.isAppTest) this.skip();
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), laneId = Random.id();

@@ -481,6 +481,7 @@ Cards.attachSchema(
     'syncLastSource.dueComplete': { type: Boolean, optional: true },
     'syncLastSource.title': { type: String, optional: true },
     'syncLastSource.description': { type: String, optional: true },
+    'syncLastSource.descriptionHash': { type: String, optional: true, regEx: /^[a-f0-9]{64}$/ },
     'syncLastSource.estimate': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.originalEstimate': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.remainingEstimate': { type: Number, optional: true, min: 0, max: 1e12 },

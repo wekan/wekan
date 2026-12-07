@@ -1,11 +1,16 @@
 const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { createHash } = require('node:crypto');
-const { compareSyncCardIds } = require('../../models/lib/listSyncTextMerge');
+const { compareSyncCardIds, setSyncDescriptionBaseline } = require('../../models/lib/listSyncTextMerge');
+
+function normalizedNotionBaseline(card) {
+  if (card.syncSourceType !== 'notionapi' || typeof card.syncLastSource?.description !== 'string') return card;
+  return { ...card, syncLastSource: setSyncDescriptionBaseline({ ...card.syncLastSource }, 'notionapi', card.syncLastSource.description) };
+}
 
 function describeSyncConflict(conflict, card, task, list, sourceKey, cards = []) {
   if (conflict.field === 'archive' && card) {
     const fingerprint = createHash('sha256').update(JSON.stringify([
-      list._id, list.boardId, list.syncRevision, sourceKey, conflict.field, card,
+      list._id, list.boardId, list.syncRevision, sourceKey, conflict.field, normalizedNotionBaseline(card),
     ])).digest('hex');
     return { ...conflict, archive: true, local: [card.title || '', card.description || ''].filter(Boolean).join('\n\n'), fingerprint };
   }
@@ -14,7 +19,7 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
     if (!card || group.length < 2 || group[0]._id === card._id) return conflict;
     const fingerprint = createHash('sha256').update(JSON.stringify([
       list._id, list.boardId, list.syncRevision, sourceKey, conflict.cardId,
-      conflict.externalId, conflict.field, group,
+      conflict.externalId, conflict.field, group.map(normalizedNotionBaseline),
     ])).digest('hex');
     const text = row => [row.title || '', row.description || ''].filter(Boolean).join('\n\n');
     return { ...conflict, duplicate: true, local: text(card), retained: text(group[0]), fingerprint };
@@ -24,7 +29,7 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
   const local = card[field], incoming = task[field];
   const fingerprint = createHash('sha256').update(JSON.stringify([
     list._id, list.boardId, list.syncRevision, sourceKey, conflict.cardId,
-    conflict.externalId, field, local, incoming, card.syncLastSource, task.startDateMapping,
+    conflict.externalId, field, local, incoming, normalizedNotionBaseline(card).syncLastSource, task.startDateMapping,
     card.archived, Object.hasOwn(card, field),
   ])).digest('hex');
   return { ...conflict, local: local ?? '', incoming: incoming ?? '', fingerprint };
@@ -41,8 +46,11 @@ function planSyncConflictResolution(conflicts, cards, tasks, list, sourceKey, re
   }
   if (!preview?.fingerprint || preview.fingerprint !== resolution.fingerprint ||
       !['local', 'source'].includes(resolution.choice)) return null;
+  const baseline = { ...(card.syncLastSource || {}) };
+  if (resolution.field === 'description') setSyncDescriptionBaseline(baseline, card.syncSourceType, task.description);
+  else baseline[resolution.field] = task[resolution.field];
   return { card, changes: {
-    syncLastSource: { ...(card.syncLastSource || {}), [resolution.field]: task[resolution.field],
+    syncLastSource: { ...baseline,
       ...(timeMappings[resolution.field] ? { [`${resolution.field}Mapping`]: timeMappings[resolution.field].identity } : {}),
       ...(resolution.field === 'startDate' && task.startDateMapping ? { startDateMapping: task.startDateMapping } : {}),
       ...(resolution.field === 'estimate' && estimateMapping ? { estimateMapping: estimateMapping.identity } : {}) },

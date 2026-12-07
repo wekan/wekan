@@ -9,6 +9,9 @@ const { GITLAB_ESTIMATES } = require('../../models/lib/listSyncEstimate');
 const { validStepScrum, validPlanningBaseline, validatePlanningChange } = require('../../models/lib/listSyncPlanning');
 
 const MAX_STEPS = 10000;
+const MAX_STEP_METADATA_BYTES = 1024 * 1024;
+const MAX_STEP_RECORD_BYTES = 15 * 1024 * 1024;
+const SNAPSHOTS = ['before', 'after'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const digest = value => createHash('sha256').update(EJSON.stringify(value, { relaxed: false })).digest('hex');
 const fail = code => { throw Object.assign(new Error(code), { code }); };
@@ -123,7 +126,7 @@ function validateStep(step) {
     if (Object.hasOwn(snapshot, 'customFields')) validateCustomFields(snapshot.customFields);
     if (Object.hasOwn(snapshot, 'scrum') && !validStepScrum(snapshot.scrum)) fail('invalid-sync-operation-planning');
     if (Object.hasOwn(snapshot, 'scrumRevision') && (!Number.isSafeInteger(snapshot.scrumRevision) || snapshot.scrumRevision < 0)) fail('invalid-sync-operation-planning');
-    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','spentTime','dueDate','dueComplete','startDate','sprint','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
+    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','descriptionHash','spentTime','dueDate','dueComplete','startDate','sprint','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
   }
   for (const snapshot of [step.before, step.after]) {
     const ids = new Set();
@@ -144,6 +147,9 @@ function validateStep(step) {
           fail('invalid-sync-operation-estimate');
         }
         estimateIdentity(snapshot.syncLastSource[`${key}Mapping`], key, snapshot.syncSourceType);
+      } else if (key === 'descriptionHash') {
+        if (snapshot.syncSourceType !== 'notionapi' || typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value) ||
+            Object.hasOwn(snapshot.syncLastSource, 'description')) fail('invalid-sync-operation-baseline-value');
       } else if (key === 'dueComplete') {
         if (typeof value !== 'boolean') fail('invalid-sync-operation-baseline-value');
       } else if (key === 'spentTime' ? typeof value !== 'number' || !Number.isFinite(value) : typeof value !== 'string') fail('invalid-sync-operation-baseline-value');
@@ -152,8 +158,70 @@ function validateStep(step) {
   validateEstimateChange(step);
   validatePlanningChange(step, fail);
   if (step.kind === 'archive' && step.after.archived !== true) fail('invalid-sync-operation-archive');
-  if (Buffer.byteLength(EJSON.stringify(step, { relaxed: false })) > 1024 * 1024) fail('sync-operation-step-too-large');
+  const metadata = isNotionStep(step) ? { ...step,
+    before: withoutNotionMarkdown(step.before), after: withoutNotionMarkdown(step.after) } : step;
+  if (Buffer.byteLength(EJSON.stringify(metadata, { relaxed: false })) > MAX_STEP_METADATA_BYTES) fail('sync-operation-step-too-large');
   return step;
+}
+
+function isNotionStep(step) {
+  return step.after?.syncSourceType === 'notionapi' &&
+    (step.before === null || step.before?.syncSourceType === 'notionapi');
+}
+
+function withoutNotionMarkdown(snapshot) {
+  if (!snapshot) return snapshot;
+  const { description, syncLastSource, ...metadata } = snapshot;
+  if (syncLastSource) {
+    const { description: sourceDescription, ...sourceMetadata } = syncLastSource;
+    metadata.syncLastSource = sourceMetadata;
+  } else if (Object.hasOwn(snapshot, 'syncLastSource')) metadata.syncLastSource = syncLastSource;
+  return metadata;
+}
+
+function snapshotRecordIdentity(operationId, index, name) {
+  // Regular steps use nonnegative indexes in the same unique index.
+  return { _id: operationId + ':' + index + ':' + name, operationId,
+    index: -(2 * index + SNAPSHOTS.indexOf(name) + 1) };
+}
+
+async function storeStep(steps, record, guard) {
+  if (calculateObjectSize(record) > MAX_STEP_RECORD_BYTES) {
+    if (!isNotionStep(record.step)) fail('sync-operation-unit-too-large');
+    const parts = [];
+    for (const name of SNAPSHOTS) {
+      if (!record.step[name]) continue;
+      const part = { ...snapshotRecordIdentity(record.operationId, record.index, name), snapshot: record.step[name] };
+      if (calculateObjectSize(part) > MAX_STEP_RECORD_BYTES) fail('sync-operation-unit-too-large');
+      parts.push(part);
+    }
+    record = { ...record, splitSnapshots: true, step: { ...record.step, before: null, after: null } };
+    if (calculateObjectSize(record) > MAX_STEP_RECORD_BYTES) fail('sync-operation-unit-too-large');
+    for (const part of parts) {
+      await guard();
+      await steps.insertOne(part);
+    }
+  }
+  await guard();
+  await steps.insertOne(record);
+}
+
+async function readStep(steps, operationId, index) {
+  const record = await steps.findOne({ _id: operationId + ':' + index, operationId, index });
+  if (!record || calculateObjectSize(record) > MAX_STEP_RECORD_BYTES) fail('sync-operation-plan-damaged');
+  if (record.splitSnapshots === undefined) return record;
+  if (record.splitSnapshots !== true || record.step?.before !== null || record.step?.after !== null) {
+    fail('sync-operation-plan-damaged');
+  }
+  const step = { ...record.step };
+  for (const name of SNAPSHOTS) {
+    if (name === 'before' && step.kind === 'create') continue;
+    const part = await steps.findOne(snapshotRecordIdentity(operationId, index, name));
+    if (!plain(part?.snapshot) || calculateObjectSize(part) > MAX_STEP_RECORD_BYTES) fail('sync-operation-plan-damaged');
+    step[name] = part.snapshot;
+  }
+  if (!isNotionStep(step)) fail('sync-operation-plan-damaged');
+  return { ...record, step };
 }
 
 // A delete acknowledgement alone does not establish cleanup. Read back the
@@ -286,9 +354,7 @@ async function runSyncOperation({ operations, steps, completions, intentId, scop
         const checksum = digest(withEffects ? payload : payload.step); checksums.push(checksum);
         const stored = { _id: `${operation.operationId}:${index}`, operationId: operation.operationId,
           index, checksum, ...payload };
-        if (calculateObjectSize(stored) > 15 * 1024 * 1024) fail('sync-operation-unit-too-large');
-        await guard();
-        await steps.insertOne(stored);
+        await storeStep(steps, stored, guard);
       }
       await update({ state: 'preparing' }, { state: 'applying', total: planned.length, planChecksum: digest(checksums), checkpoint: 0 });
       operation = await operations.findOne(selector);
@@ -299,18 +365,16 @@ async function runSyncOperation({ operations, steps, completions, intentId, scop
     if (operation.state !== 'applying' && operation.checkpoint !== operation.total) fail('invalid-sync-operation-checkpoint');
     if (operation.state === 'applying') {
       // Validate the entire persisted plan before any writes on every resume.
-      // One-document payloads stay bounded; only checksums are retained here.
+      // Stored records stay bounded; only checksums are retained here.
       const checksums = [];
       for (let index = 0; index < operation.total; index++) {
         await guard();
-        const stored = await steps.findOne({ _id: `${operation.operationId}:${index}`, operationId: operation.operationId, index });
-        if (!stored) fail('sync-operation-plan-damaged');
+        const stored = await readStep(steps, operation.operationId, index);
         validateStep(stored.step);
         if (withEffects && (!plain(stored.effects) || await validateEffects(stored.effects, stored.step,
           { operationId: operation.operationId, index, assertCurrent: guard }) !== true)) fail('sync-operation-effects-invalid');
         if (!withEffects && Object.hasOwn(stored, 'effects')) fail('sync-operation-effects-mode-changed');
-        if (digest(withEffects ? { step: stored.step, effects: stored.effects } : stored.step) !== stored.checksum ||
-            calculateObjectSize(stored) > 15 * 1024 * 1024) fail('sync-operation-plan-damaged');
+        if (digest(withEffects ? { step: stored.step, effects: stored.effects } : stored.step) !== stored.checksum) fail('sync-operation-plan-damaged');
         for (const snapshot of [stored.step.before,stored.step.after]) {
           if (snapshot && (snapshot.boardId !== scope.boardId || snapshot.listId !== scope.listId)) fail('sync-operation-card-outside-scope');
         }
@@ -319,8 +383,8 @@ async function runSyncOperation({ operations, steps, completions, intentId, scop
       if (digest(checksums) !== operation.planChecksum) fail('sync-operation-plan-damaged');
       for (let index = operation.checkpoint; index < operation.total; index++) {
         await guard();
-        const stored = await steps.findOne({ _id: `${operation.operationId}:${index}`, operationId: operation.operationId, index });
-        if (!stored || digest(withEffects ? { step: stored.step, effects: stored.effects } : stored.step) !== checksums[index]) fail('sync-operation-plan-damaged');
+        const stored = await readStep(steps, operation.operationId, index);
+        if (digest(withEffects ? { step: stored.step, effects: stored.effects } : stored.step) !== checksums[index]) fail('sync-operation-plan-damaged');
         const outcome = await apply(stored.step, { operationId: operation.operationId, index,
           ...(withEffects ? { effects: stored.effects } : {}), assertCurrent: guard });
         if (!['applied','already-applied'].includes(outcome)) fail('sync-operation-result-unverified');

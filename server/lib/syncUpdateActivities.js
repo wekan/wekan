@@ -6,7 +6,14 @@ const { persistSyncActivity } = require('./syncActivityPersistence');
 const fail = () => { throw new Error('sync-update-activities-invalid'); };
 const copy = value => EJSON.parse(EJSON.stringify(value), { relaxed: true });
 
-function activityRows(step, effectId, context) {
+const MAX_ACTIVITY_PLAN_BYTES = 1024 * 1024;
+
+function usesSavedDescriptions(step) {
+  return step.before?.syncSourceType === 'notionapi' && step.after?.syncSourceType === 'notionapi' &&
+    Buffer.byteLength(step.before.description || '') + Buffer.byteLength(step.after.description || '') > MAX_ACTIVITY_PLAN_BYTES / 2;
+}
+
+function activityRows(step, effectId, context, savedDescriptions) {
   const { before, after } = step;
   const { userId, username, listName, createdAt } = context;
   const base = { userId, boardId: after.boardId, cardId: after._id, listId: after.listId, swimlaneId: after.swimlaneId };
@@ -22,7 +29,8 @@ function activityRows(step, effectId, context) {
     activityType: 'a-changedTitle', username, cardTitle: after.title, oldValue: before.title || '', value: after.title });
   if ((after.description || '') !== (before.description || '')) add('description', {
     activityType: 'a-changedDescription', username, cardTitle: after.title,
-    oldValue: before.description || '', value: after.description || '' });
+    // Large Notion descriptions are already covered by the journal checksum.
+    ...(savedDescriptions ? {} : { oldValue: before.description || '', value: after.description || '' }) });
   const values = snapshot => new Map((snapshot.customFields || []).map(field => [field._id, field.value ?? null]));
   const old = values(before), next = values(after);
   for (const id of new Set([...old.keys(), ...next.keys()])) {
@@ -46,17 +54,27 @@ function prepareSyncUpdateActivities({ step, effectId, userId, username, created
   if (!list || list._id !== step.after?.listId || list.boardId !== step.after?.boardId) fail();
   const context = { userId, username, listName: list.title, createdAt };
   validateContext(context, step, effectId);
-  const plan = { effectId, context, rows: activityRows(step, effectId, context) };
+  const savedDescriptions = usesSavedDescriptions(step);
+  const plan = { effectId, context, rows: activityRows(step, effectId, context, savedDescriptions),
+    ...(savedDescriptions ? { savedDescriptions: true } : {}) };
   validateSyncUpdateActivities(plan, step, effectId);
   return copy(plan);
 }
 function validateSyncUpdateActivities(plan, step, effectId) {
-  if (!plan || Object.keys(plan).sort().join(',') !== 'context,effectId,rows' || plan.effectId !== effectId) fail();
+  if (!plan || plan.effectId !== effectId) fail();
+  const savedDescriptions = Object.hasOwn(plan, 'savedDescriptions');
+  if (Object.keys(plan).sort().join(',') !== (savedDescriptions ? 'context,effectId,rows,savedDescriptions' : 'context,effectId,rows') ||
+      (savedDescriptions && (plan.savedDescriptions !== true || !usesSavedDescriptions(step)))) fail();
   validateContext(plan.context, step, effectId);
-  if (!Array.isArray(plan.rows) || canonical(plan.rows) !== canonical(activityRows(step, effectId, plan.context)) ||
-      Buffer.byteLength(EJSON.stringify(plan)) > 1024 * 1024) fail();
+  if (!Array.isArray(plan.rows) || canonical(plan.rows) !== canonical(activityRows(step, effectId, plan.context, savedDescriptions)) ||
+      Buffer.byteLength(EJSON.stringify(plan)) > MAX_ACTIVITY_PLAN_BYTES) fail();
   return true;
 }
+function materializeSyncUpdateActivity(activity, plan, step) {
+  if (activity.activityType !== 'a-changedDescription' || !plan.savedDescriptions) return activity;
+  return { ...activity, oldValue: step.before.description || '', value: step.after.description || '' };
+}
+
 // Internal only. Normal hooks, feature flags and durable downstream adapters
 // still need coordination before this is enabled in production Sync.
 async function persistSyncUpdateActivities({ activities, plan, step, effectId, assertCurrent, completeDelivery }) {
@@ -65,9 +83,10 @@ async function persistSyncUpdateActivities({ activities, plan, step, effectId, a
       !['findOneAsync','insertAsync'].every(key => typeof activities?.[key] === 'function')) fail();
   plan = copy(plan);
   for (const row of plan.rows) {
-    await persistSyncActivity({ activities, activity: row.activity, effectId: row.receiptId, assertCurrent, completeDelivery });
+    const activity = materializeSyncUpdateActivity(row.activity, plan, step);
+    await persistSyncActivity({ activities, activity, effectId: row.receiptId, assertCurrent, completeDelivery });
   }
   await assertCurrent();
   return effectId;
 }
-module.exports = { prepareSyncUpdateActivities, validateSyncUpdateActivities, persistSyncUpdateActivities };
+module.exports = { prepareSyncUpdateActivities, validateSyncUpdateActivities, persistSyncUpdateActivities, materializeSyncUpdateActivity };

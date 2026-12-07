@@ -3,7 +3,7 @@ const { diffFields, groupForField, valueFromContent } = require('../../models/li
 const { positionChange } = require('../../models/lib/timeHistory');
 const { canonical, sha256, rowHashIsValid, PROTECTED } = require('../../models/lib/changeHistoryIntegrity');
 const { prepareSyncOperationMutation } = require('./syncOperationMutation');
-const { EJSON } = require('bson');
+const { EJSON, calculateObjectSize } = require('bson');
 const { syncOperationEffectId } = require('./syncOperationApply');
 const { exactFieldSelector } = require('../../models/lib/exactFieldSelector');
 const { historyDocument } = require('../../models/lib/scrumHistory');
@@ -276,7 +276,7 @@ function validatePlan(plan, allowed = SYNC_FIELDS) {
     }
     ids.add(row._id);
   }
-  if (Buffer.byteLength(EJSON.stringify(plan)) > 15 * 1024 * 1024) fail();
+  if (calculateObjectSize(plan) > 15 * 1024 * 1024) fail();
 }
 
 // Sync writes only as a writer the board's History gate admits, and links each

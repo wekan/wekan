@@ -38,8 +38,8 @@ mapping when **Labels** is selected.
 The full-board import page fetches page contents in batches. If the fetch
 leaves page contents pending, click **Fetch** again on the same page to
 continue before importing the board. The first page in a batch can supply
-up to 10 MiB of Markdown across its responses. List Sync uses a 6 MiB
-limit because it also keeps the source value for conflict detection.
+up to 10 MiB of Markdown across its responses. List Sync accepts up to
+7 MiB per page and can resume fetching a page's blocks on later runs.
 
 After reloading the same tab, enter the same Notion token and select the
 same source and fields to continue. WeKan compresses the checkpoint when
