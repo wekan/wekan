@@ -1380,14 +1380,16 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     db.updateOne('cards', { _id: card._id }, { $set: { description: panelCard.description.replace('Original note', '**Edited** note') } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
-    const compactPanel = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n{quote}';
-    writableJiraIssue.fields.description = compactPanel;
+    const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n{quote}\n\n' +
+      '{quote} Original quote {quote}';
+    writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
     expect(compactCard.description).toContain('<!-- jira-panel-inline:');
-    db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replace('Original compact', 'Edited compact') } });
+    expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
+    db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
     await call(page, 'syncListNow', listId);
-    expect(jiraWrites[3].body).toEqual({ fields: { description: compactPanel.replace('Original compact', 'Edited compact') } });
+    expect(jiraWrites[3].body).toEqual({ fields: { description: compactMacros.replaceAll('Original', 'Edited') } });
     writableJiraIssue.fields.description = '{include:original}';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Replacement' } });
