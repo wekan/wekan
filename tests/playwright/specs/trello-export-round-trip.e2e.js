@@ -83,6 +83,7 @@ test('a Trello .zip export carries the attachment files and imports back with th
     await navigateInApp(page, '/import/trello');
     await page.locator('.js-import-zip-file').setInputFiles({ name: 'trello.zip', mimeType: 'application/zip', buffer: zipBuffer });
     await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
   };
   const document = JSON.parse(fs.readFileSync(path.join(fixtures, 'trello.json')));
   document.name += ` ${db.uniqueSuffix()}`;
