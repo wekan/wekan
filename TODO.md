@@ -121,7 +121,7 @@ Completed import, export and sync changes are recorded in the
     also remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
-- **Export to the service**: support additional person fields in OpenProject
+- **Export to the service**: support user-valued custom fields in OpenProject
   and more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
