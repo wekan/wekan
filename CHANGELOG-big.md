@@ -117,6 +117,9 @@ mode, and row numbering when Jira supplies them.
 also keep their original structure when sent back to Jira.
 <a href="https://github.com/wekan/wekan/commit/2089bc5bfc1bf89fbb91fecc0566e7a01617c1b0">Cells in rectangular tables</a>
 retain their column widths, background colors, and local identifiers.
+<a href="https://github.com/wekan/wekan/commit/f93cdf6488b84ef03348e93c157943dc08dffcb9">Merged cells</a>
+retain their row and column spans on write-back. The card displays their
+text without printing Jira table metadata.
 
 </details>
 
