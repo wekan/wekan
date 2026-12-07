@@ -139,6 +139,14 @@ checking the chart action in its normal, hover and focus states.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4ceb5f1be77ac9a6b5a8b775a4ed5b69966fb6d2">Open the seeded card directly in custom field link tests</a>. Thanks to xet7.</summary>
+
+The test opens the card by its route before checking custom field links,
+so the setup no longer depends on a minicard click after changing language.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/96e4f43f690155538a863d29b2a7fa0a5351870a">Preserve multiline Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 List Sync restores the original color around an edited section, including
