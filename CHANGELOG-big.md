@@ -172,6 +172,8 @@ changes. Anchor parsing uses
 <a href="https://github.com/wekan/wekan/commit/41955f87884b9bd0e0a645dc2c19a2c005d9a11a">Cross-issue links</a>
 open the named section in the source Jira instance when the issue includes
 its REST URL. List Sync preserves Jira’s original link notation in edits.
+<a href="https://github.com/wekan/wekan/commit/e30a6147f63baf7e164c4465e95725a25cb72b73">Captions with mixed formatting</a>
+stay together as one link.
 
 </details>
 
