@@ -14,7 +14,7 @@
 // Inside {code} and {noformat} nothing is converted, and neither is
 // {{monospace}}, which become a fenced block and inline code.
 //
-// Pure, no Meteor: tests/jiraWikiMarkup.test.cjs.
+// Pure, no Meteor: tests/jiraServerImport.test.cjs.
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
 const PLACEHOLDER = '\u0000';
@@ -120,6 +120,13 @@ export function jiraCodeMacroLanguage(options, macro) {
   return language;
 }
 
+export function jiraCompactLiteralLanguage(options, macro) {
+  if (options === undefined) return macro === 'code' ? 'text' : 'noformat';
+  return jiraCodeMacroLanguage(options, macro) ||
+    (macro === 'code' && /^[a-z0-9_+.#-]{1,32}$/i.test(options) &&
+      options.toLowerCase() !== 'noformat' ? options.toLowerCase() : false);
+}
+
 export function jiraWikiToMarkdown(value) {
   if (typeof value !== 'string' || !value) return '';
   const kept = [];
@@ -130,6 +137,13 @@ export function jiraWikiToMarkdown(value) {
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
   text = text.replace(/\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g, (all, macro, options, body) => {
+    if (body && !body.includes('\n')) {
+      const compactLanguage = jiraCompactLiteralLanguage(options, macro);
+      if (compactLanguage) {
+        const info = `${compactLanguage} jira-compact:${macro}:${encodeURIComponent(options || '')}`;
+        return `\n${keep(fence(body, info, { preserveBlankLines: true }))}\n`;
+      }
+    }
     const language = jiraCodeMacroLanguage(options, macro);
     if (language) {
       const info = language + ' jira-macro:' + encodeURIComponent(options);

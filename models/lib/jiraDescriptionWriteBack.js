@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelBlocks, jiraCodeMacroLanguage } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelBlocks, jiraCodeMacroLanguage, jiraCompactLiteralLanguage } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -329,17 +329,24 @@ function readJiraTableCell(tokens, inlineCards) {
 }
 
 function wikiMacroFence(info) {
-  const match = /^([a-z0-9_+.#-]{1,32}) jira-macro:(\S+)$/.exec(info || '');
+  const match = /^([a-z0-9_+.#-]{1,32}) jira-(?:macro:(\S+)|compact:(code|noformat):(\S*))$/.exec(info || '');
   if (!match) return undefined;
+  const [, language, blockOptions, compactMacro, compactOptions] = match;
+  const encoded = compactMacro ? compactOptions : blockOptions;
   let options;
   try {
-    options = decodeURIComponent(match[2]);
+    options = decodeURIComponent(encoded);
   } catch {
     unsupported();
   }
-  const macro = match[1] === 'noformat' ? 'noformat' : 'code';
-  if (jiraCodeMacroLanguage(options, macro) !== match[1] || encodeURIComponent(options) !== match[2]) unsupported();
-  return { language: match[1], wikiMacroOptions: options };
+  if (encodeURIComponent(options) !== encoded) unsupported();
+  if (compactMacro) {
+    if (jiraCompactLiteralLanguage(options || undefined, compactMacro) !== language) unsupported();
+    return { language, wikiMacroOptions: options, wikiCompactMacro: compactMacro };
+  }
+  const macro = language === 'noformat' ? 'noformat' : 'code';
+  if (jiraCodeMacroLanguage(options, macro) !== language) unsupported();
+  return { language, wikiMacroOptions: options };
 }
 
 function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], mediaByExpand = [], mediaReferencesAsText = false } = {}) {
@@ -631,6 +638,12 @@ function wikiBlock(block) {
     const text = block.content?.[0]?.text || '';
     const language = block.attrs?.language;
     const options = block.attrs?.wikiMacroOptions;
+    const compactMacro = block.attrs?.wikiCompactMacro;
+    if (compactMacro) {
+      const body = text.replace(/\n$/, '');
+      if (!body || body.includes('\n') || body.includes(`{${compactMacro}}`)) unsupported();
+      return `{${compactMacro}${options ? ':' + options : ''}}${body}{${compactMacro}}`;
+    }
     if (options) {
       const macro = language === 'noformat' ? 'noformat' : 'code';
       if (text.includes(`{${macro}}`)) unsupported();

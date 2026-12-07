@@ -1380,16 +1380,20 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     db.updateOne('cards', { _id: card._id }, { $set: { description: panelCard.description.replace('Original note', '**Edited** note') } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
-    const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n{quote}\n\n' +
+    const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n\n' +
+      '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
       '{quote} Original quote {quote}';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
     expect(compactCard.description).toContain('<!-- jira-panel-inline:');
     expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
+    expect(compactCard.description).toContain('jira-compact:code:js%7Ctitle%3DSample');
+    expect(compactCard.description).toContain('jira-compact:noformat:');
     db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
     await call(page, 'syncListNow', listId);
-    expect(jiraWrites[3].body).toEqual({ fields: { description: compactMacros.replaceAll('Original', 'Edited') } });
+    expect(jiraWrites[3]?.body, db.findOne('lists', { _id: listId })?.syncWriteBackError || 'compact description was written')
+      .toEqual({ fields: { description: compactMacros.replaceAll('Original', 'Edited') } });
     writableJiraIssue.fields.description = '{include:original}';
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     db.updateOne('cards', { _id: card._id }, { $set: { description: 'Replacement' } });

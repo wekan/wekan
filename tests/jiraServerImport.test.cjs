@@ -868,6 +868,37 @@ require('node:test').test('Jira Data Center preserves compact panels and their s
     null, jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves compact literal blocks inside panels and quotes', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const literal of [
+    '{code}  a * b {code}',
+    '{code:Java}run();{code}',
+    '{code:js|title=Run}a ` b{code}',
+    '{noformat}  [keep]  {noformat}',
+    '{noformat:title=Run}  [keep]  {noformat}',
+  ]) {
+    for (const previous of [
+      `Before\n\n${literal}`,
+      `{panel:title=Plan}\n{quote}\nBefore\n\n${literal}\n{quote}\n{panel}`,
+    ]) {
+      const imported = jiraWikiToMarkdown(previous);
+      const edited = imported.replace('Before', '**After**');
+      const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+      assert.equal(written, previous.replace('Before', '*After*'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      assert.throws(() => jiraDataCenterDescription(edited.replace('jira-compact:', 'jira-other:'), previous,
+        jiraWikiToMarkdown), /formatting/);
+    }
+  }
+  const existing = '{code:js}before();{code}';
+  const markdown = jiraWikiToMarkdown(existing);
+  assert.equal(jiraDataCenterDescription(markdown.replace('before();', 'after();'), existing, jiraWikiToMarkdown),
+    '{code:js}after();{code}');
+  assert.throws(() => jiraDataCenterDescription(markdown.replace('before();', 'before();\nafter();'), existing,
+    jiraWikiToMarkdown), /formatting/);
+});
+
 require('node:test').test('Jira Data Center keeps panel formatting when panels and quotes are combined', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
