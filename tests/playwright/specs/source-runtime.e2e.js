@@ -4,7 +4,7 @@ const { test, expect } = require('../fixtures');
 test.describe('Dev server nobuild', () => {
   test.skip(process.env.WEKAN_TEST_SERVER_MODE !== 'source', 'Requires the source-loader development server');
 
-  test('source-loaded sign-in preserves native browser fetch', async ({ page }) => {
+  test('source-loaded sign-in preserves native browser fetch', async ({ page, baseURL }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/sign-in', { waitUntil: 'domcontentloaded' });
@@ -13,7 +13,9 @@ test.describe('Dev server nobuild', () => {
       const url = Meteor.absoluteUrl('__source/status');
       return (await fetch(url)).json();
     });
-    expect(status).toEqual({ mode: 'source', port: 3000, mongoPort: 3001 });
+    const port = Number(new URL(baseURL).port || 80);
+    const mongoPort = Number(new URL(process.env.WEKAN_MONGO_URL || `mongodb://localhost:${port + 1}`).port);
+    expect(status).toEqual({ mode: 'source', port, mongoPort });
     expect(errors).toEqual([]);
   });
 

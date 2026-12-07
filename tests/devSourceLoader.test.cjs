@@ -27,7 +27,8 @@ console.log('  ok - only declared client imports and registered parents are acce
 
 assert.equal(access.file(path.join(root, 'models/cards.js')), 'models/cards.js');
 assert.equal(access.file(path.join(root, 'server/lib/cardCopyHelpers.js')), 'server/lib/cardCopyHelpers.js');
-for (const file of ['server/main.js', 'models/attachments.server.js', 'package.json', '.meteor/packages']) {
+assert.equal(access.file(path.join(root, 'sandstorm.js')), 'sandstorm.js');
+for (const file of ['server/main.js', 'server/sandstorm.js', 'models/attachments.server.js', 'package.json', '.meteor/packages']) {
   assert.throws(() => access.file(path.join(root, file)), /outside the client/);
 }
 const temp = fs.mkdtempSync(path.join(root, '.tools/tmp/source-access-'));

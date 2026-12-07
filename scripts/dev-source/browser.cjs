@@ -11,6 +11,9 @@ const {
   CachedInputFileSystem
 } = require(path.join(root, 'node_modules/enhanced-resolve'));
 const alias = require(path.join(root, 'node_modules/@meteorjs/rspack/lib/meteorRspackHelpers')).makeWebNodeBuiltinsAlias();
+// npm may keep the browser polyfill nested under meteor-node-stubs.
+const stubRequire = require('node:module').createRequire(require.resolve('meteor-node-stubs/package.json'));
+alias['util$'] = alias['node:util$'] = stubRequire.resolve('util/util.js');
 const resolver = ResolverFactory.createResolver({
   fileSystem: new CachedInputFileSystem(fs, 0),
   useSyncFileSystemCalls: true,

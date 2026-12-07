@@ -41,10 +41,11 @@ class ClientImports {
   file(filename) {
     const real = fs.realpathSync(filename);
     const relative = path.relative(this.root, real).replace(/\\/g, '/');
-    // These pure helpers are already imported unconditionally by shared models.
-    const sharedHelper = ['server/lib/cardCopyHelpers.js', 'server/lib/removeMember.js', 'server/lib/labelRemap.js'].includes(relative);
+    // The client imports the shared Sandstorm entry and these pure model helpers.
+    const sharedModule = ['sandstorm.js', 'server/lib/cardCopyHelpers.js',
+      'server/lib/removeMember.js', 'server/lib/labelRemap.js'].includes(relative);
     // Never serve server, private, toolchain, dotfile or outside-checkout code.
-    if (!sharedHelper && (!/^(client|imports|models|config|node_modules|npm-packages|packages)\//.test(relative) || relative.split('/').some(part => part.startsWith('.')) || /(^|\/)(server|private)\//.test(relative) || !/\.(js|mjs|cjs|json|jade|css)$/.test(relative) || /\.server\.[cm]?js$/.test(relative))) {
+    if (!sharedModule && (!/^(client|imports|models|config|node_modules|npm-packages|packages)\//.test(relative) || relative.split('/').some(part => part.startsWith('.')) || /(^|\/)(server|private)\//.test(relative) || !/\.(js|mjs|cjs|json|jade|css)$/.test(relative) || /\.server\.[cm]?js$/.test(relative))) {
       throw new Error('File is outside the client source tree');
     }
     return relative;
