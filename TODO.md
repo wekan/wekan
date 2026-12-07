@@ -91,7 +91,7 @@ details; WeKan's are below.
   during sandbox initialization. Docker Firefox runs with `DOCKER_HOST` set
   to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
   complete passing matrix on the current checkout, including the serial
-  site-wide terms test in Everything mode.
+  site-wide terms and shared SMTP tests in Everything mode.
 - Reproduce the intermittent Chromium global search failure from Everything
   on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
   once during the parallel run. Eight isolated reruns passed. Capture the
@@ -121,8 +121,7 @@ Completed import, export and sync changes are recorded in the
     also remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
-- **Export to the service**: support user-valued custom fields in OpenProject
-  and more fields in both services. Verify Jira Cloud hierarchy export
+- **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
