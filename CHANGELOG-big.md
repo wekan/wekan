@@ -115,6 +115,8 @@ Description edits and API exports retain the table width, layout, display
 mode, and row numbering when Jira supplies them.
 <a href="https://github.com/wekan/wekan/commit/3b1acfba40c8cf01004487277ee33d6f8c3dbdea">Tables without a header row</a>
 also keep their original structure when sent back to Jira.
+<a href="https://github.com/wekan/wekan/commit/2089bc5bfc1bf89fbb91fecc0566e7a01617c1b0">Cells in rectangular tables</a>
+retain their column widths, background colors, and local identifiers.
 
 </details>
 
