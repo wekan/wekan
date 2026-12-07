@@ -595,14 +595,18 @@ Template.tableVisibilityModeSettings.onCreated(function () {
   // #6837: the feature profiles, with the names of what they apply to. The
   // page edits these rows; Save sends them all (saveFeatureProfiles).
   this.featureProfiles = new ReactiveVar([]);
+  this.featureProfilesLoadState = new ReactiveVar('loading');
   if (tenantAdmin.isSiteAdmin(ReactiveCache.getCurrentUser())) {
     Meteor.callAsync('getFeaturePilotUsernames')
       .then(names => this.featurePilotUsernames.set(names.join(', ')))
       .catch(() => {});
     Meteor.callAsync('getFeatureProfiles')
-      .then(profiles => this.featureProfiles.set(profiles.map(p => ({ ...p,
-        teams: p.teams.join('\n'), orgs: p.orgs.join('\n'), usernames: p.usernames.join(', ') }))))
-      .catch(() => {});
+      .then(profiles => {
+        this.featureProfiles.set(profiles.map(p => ({ ...p,
+          teams: p.teams.join('\n'), orgs: p.orgs.join('\n'), usernames: p.usernames.join(', ') })));
+        this.featureProfilesLoadState.set('ready');
+      })
+      .catch(() => this.featureProfilesLoadState.set('error'));
   }
 });
 
@@ -661,6 +665,13 @@ Template.tableVisibilityModeSettings.helpers({
       rows: instanceFeatures.FEATURES.map(feature => ({ key: feature.key, labelKey: feature.labelKey,
         hidden: (profile.hidden || []).includes(feature.key) })),
     }));
+  },
+  featureProfilesDisabled() {
+    return Template.instance().featureProfilesLoadState.get() !== 'ready';
+  },
+  featureProfilesLoadMessage() {
+    const state = Template.instance().featureProfilesLoadState.get();
+    return state === 'ready' ? '' : TAPi18n.__(state);
   },
   isGlobalDateFormat(format) {
     return (ReactiveCache.getCurrentSetting()?.globalDateFormat || 'YYYY-MM-DD') === format;

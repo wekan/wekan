@@ -92,9 +92,25 @@ test('#6982: profile board template applies to browser, REST and imports', async
   try {
     db.updateOne('settings', { _id: saved._id }, { $set: { featureProfiles: [] } });
     await loginWithToken(page, adminUser.id, adminUser.token);
+    await page.evaluate(() => {
+      const callAsync = Meteor.callAsync;
+      const gate = new Promise(resolve => {
+        window.releaseFeatureProfiles = () => {
+          Meteor.callAsync = callAsync;
+          resolve();
+        };
+      });
+      Meteor.callAsync = function (method, ...args) {
+        const result = callAsync.call(this, method, ...args);
+        return method === 'getFeatureProfiles' ? result.then(profiles => gate.then(() => profiles)) : result;
+      };
+    });
     await navigateInApp(page, '/admin/settings/feature-profiles');
-    await waitForMeteor(page);
-    await page.locator('.js-feature-profile-add').click();
+    const addProfile = page.locator('.js-feature-profile-add');
+    await expect(addProfile).toBeDisabled();
+    await expect(page.locator('.js-feature-profiles-save')).toBeDisabled();
+    await page.evaluate(() => window.releaseFeatureProfiles());
+    await addProfile.click();
     await page.locator('.js-feature-profile-name').fill('Starter');
     await page.locator('.js-feature-profile-users').fill(user.username);
     await page.locator('.js-feature-profile-board-template').fill('missingBoard');

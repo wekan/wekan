@@ -485,8 +485,10 @@ template(name='tableVisibilityModeSettings')
               textarea.wekan-form-control.js-feature-profile-orgs(rows="2" aria-label="{{_ 'feature-profile-orgs'}}")= profile.orgs
             button.js-feature-profile-remove(type="button") {{_ 'feature-profile-remove'}}
         li
-          button.js-feature-profile-add(type="button") {{_ 'feature-profile-add'}}
-          button.js-feature-profiles-save.primary(type="button") {{_ 'save'}}
+          button.js-feature-profile-add(type="button" disabled=featureProfilesDisabled) {{_ 'feature-profile-add'}}
+          button.js-feature-profiles-save.primary(type="button" disabled=featureProfilesDisabled) {{_ 'save'}}
+          if featureProfilesDisabled
+            span(role="status") {{featureProfilesLoadMessage}}
           span.js-feature-profiles-status
     else
       //- Every group here writes the INSTANCE settings, so it is site-admin only.
