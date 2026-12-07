@@ -174,6 +174,10 @@ for (const vp of [{ name: 'laptop', width: 1366, height: 768 }, { name: 'phone',
       // The stock logo is white for the blue bar; on glass it is drawn dark.
       const logo = boardPage.locator('#header-quick-access div.header-logo img');
       if (await logo.count()) expect(await logo.evaluate(img => getComputedStyle(img).filter)).toContain('brightness');
+      // A new composer fades in, so sample its settled foreground opacity.
+      await expect.poll(() => boardPage.locator('.open-minicard-composer').evaluateAll(elements =>
+        elements.some(element => element.getAnimations().some(animation => animation.playState === 'running')),
+      )).toBe(false);
       await measure(boardPage, '#header-quick-access, #header, .board-canvas', `${vp.name}-board`);
     });
 
