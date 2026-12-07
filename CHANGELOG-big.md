@@ -103,6 +103,8 @@ This release fixes the following bugs:
 
 - [Load the card-field action definitions in rule unit test fixtures](https://github.com/wekan/wekan/commit/684489748ee311b3784f4ad7910b02897fe08073). Thanks to xet7.
 - [Save the global search session diagnostic when the browser test fails](https://github.com/wekan/wekan/commit/f7d6a21e3d6450a6da9b72a7119e0f2b8063459f). Thanks to xet7.
+- [Keep global search sessions for a full day](https://github.com/wekan/wekan/commit/8b041ffd15a4c3f337b204b9b25abd1d97d7612d). Search cleanup previously removed sessions after one millisecond, which could interrupt concurrent searches and pagination. Thanks to xet7.
+- [Update the rule comment permission and Sandstorm workflow checks](https://github.com/wekan/wekan/commit/3a7a2c2fbe5d20349c0cd536f4157db6d4cd9289). Thanks to xet7.
 
 # v13.47 2026-12-07 WeKan ® release
 
