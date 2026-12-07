@@ -105,6 +105,18 @@ returns HTTP 403 for protected custom-field edits, and personal API token
 labels are present in every catalog. **Checklist text edits** now have a
 preview and can be undone through History.
 
+This release fixes the following security issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5effdbdf84837d59b9cba209eaa929951a9052fd">Enforce list role exceptions on rule and comment mutations</a></summary>
+
+Checklist rule actions honor the list's write exception, including during
+List Sync replay. Comment rules and comment edits and deletions honor the
+list's comment exception. The <a href="https://github.com/wekan/wekan/commit/776ee791099d4487b034c1c0a5050b16b2d28c2b">comment controls</a>
+follow the same restriction, and denials are visible in Admin Panel / Problems.
+
+</details>
+
 This release adds the following features:
 
 <details>
