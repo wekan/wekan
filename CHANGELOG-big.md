@@ -113,6 +113,8 @@ This release fixes the following bugs:
 
 Description edits and API exports retain the table width, layout, display
 mode, and row numbering when Jira supplies them.
+<a href="https://github.com/wekan/wekan/commit/3b1acfba40c8cf01004487277ee33d6f8c3dbdea">Tables without a header row</a>
+also keep their original structure when sent back to Jira.
 
 </details>
 
