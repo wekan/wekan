@@ -765,6 +765,30 @@ require('node:test').test('Jira Cloud edits preserve tables with no header row',
   }
 });
 
+require('node:test').test('Jira Cloud edits preserve rectangular table cell attributes', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const cell = (type, text, attrs) => ({ type, attrs, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+  const head = { colwidth: [240], background: '#E6FCFF', localId: 'check-heading' };
+  const body = { colwidth: [240], background: 'rgb(255, 0, 0)', rowspan: 1, colspan: 1, localId: 'result' };
+  const table = { type: 'table', content: [
+    { type: 'tableRow', content: [cell('tableHeader', 'Check', head)] },
+    { type: 'tableRow', content: [cell('tableCell', 'Ready', body)] },
+  ] };
+  const doc = { type: 'doc', version: 1, content: [table] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  const edited = markdown.replace('Ready', 'Done');
+  const written = jiraCloudDescription(edited, doc);
+  assert.deepEqual(written.content[0].content[0].content[0], cell('tableHeader', 'Check', head));
+  assert.deepEqual(written.content[0].content[1].content[0], cell('tableCell', 'Done', body));
+  const withAddedRow = jiraCloudDescription(edited + '\n| Added row |', doc);
+  assert.equal(withAddedRow.content[0].content[2].content[0].content[0].content[0].text, 'Added row');
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace(/<!-- jira-adf-cell:.+? -->/g, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('%5B240%5D', '%5B0%5D'), null), /formatting/);
+});
+
 require('node:test').test('Jira Cloud mentions preserve the account id and optional labels', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

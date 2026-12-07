@@ -47,7 +47,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     ] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'table', attrs: { layout: 'align-start', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true }, content: [
-      { type: 'tableRow', content: [{ type: 'tableHeader', content: [
+      { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { colwidth: [240], background: '#E6FCFF', localId: 'check-heading' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
       ] }] },
       { type: 'tableRow', content: [{ type: 'tableCell', content: [
@@ -69,6 +69,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     expect(card.description).toContain('<div data-jira-panel="warning">');
     expect(card.description).toContain('<!-- jira-adf-table:');
     expect(card.description).toContain('<!-- jira-adf-table-body:');
+    expect(card.description).toContain('<!-- jira-adf-cell:');
     expect(card.description).toContain('<time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>');
     await navigateInApp(page, `/b/${boardId}/${board.slug}/${card._id}`);
     const cp = new CardPage(page);

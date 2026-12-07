@@ -3,7 +3,7 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
-  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
@@ -93,8 +93,7 @@ function assertEditableTable(table, inlineCards) {
         !Array.isArray(row.content) || row.content.length !== width) unsupported();
     for (const cell of row.content) {
       if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
-          Object.entries(cell.attrs || {}).some(([key, value]) =>
-            !(['rowspan', 'colspan'].includes(key) && value === 1)) ||
+          (cell.attrs !== undefined && Object.keys(cell.attrs || {}).length && !jiraAdfCellMarker(cell.attrs)) ||
           !Array.isArray(cell.content) || !cell.content.length) unsupported();
       const hasExpand = cell.content.some(block => block?.type === 'nestedExpand');
       if (!hasExpand && (cell.content.length !== 1 || cell.content[0]?.type !== 'paragraph')) unsupported();
@@ -427,12 +426,29 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           if (tokens[index++].attrs?.length) unsupported();
           const inline = tokens[index++];
           if (inline?.type !== 'inline' || tokens[index++]?.type !== tag + '_close') unsupported();
-          if (!wiki && inline.children.some(child => child.type === 'html_inline' && child.content === nestedExpandStart)) {
-            cells.push({ type, content: readJiraTableCell(inline.children, inlineCards, restoreInlineMedia) });
-          } else {
-            const content = inlineContent(inline.children, wiki, inlineCards, restoreInlineMedia);
-            cells.push({ type, content: [{ type: 'paragraph', ...(content.length ? { content } : {}) }] });
+          let children = inline.children;
+          const leading = children[0];
+          const marker = !wiki && leading?.type === 'html_inline' &&
+            /^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,2048}) -->$/.exec(leading.content);
+          const cell = { type };
+          if (marker) {
+            let attrs;
+            try {
+              attrs = JSON.parse(decodeURIComponent(marker[1]));
+            } catch {
+              unsupported();
+            }
+            if (jiraAdfCellMarker(attrs) !== leading.content) unsupported();
+            cell.attrs = attrs;
+            children = children.slice(1);
           }
+          if (!wiki && children.some(child => child.type === 'html_inline' && child.content === nestedExpandStart)) {
+            cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
+          } else {
+            const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);
+            cell.content = [{ type: 'paragraph', ...(content.length ? { content } : {}) }];
+          }
+          cells.push(cell);
         }
         if (tokens[index++]?.type !== 'tr_close') unsupported();
         rows.push({ type: 'tableRow', content: cells });
@@ -559,7 +575,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         const table = readTable();
         if (headerless) {
           const [placeholder, ...rows] = table.content;
-          if (!rows.length || placeholder.content.some(cell => cell.content.some(block => block.content?.length))) unsupported();
+          if (!rows.length || placeholder.content.some(cell => cell.attrs || cell.content.some(block => block.content?.length))) unsupported();
           table.content = rows;
         }
         if (attrs !== undefined) table.attrs = attrs;
@@ -622,9 +638,13 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
   const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, inlineMedia, mediaReferencesAsText });
   if (previous !== null) {
     const tableMarkers = node => (node?.content || []).flatMap(child =>
-      child.type === 'table' ? [jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child))] : tableMarkers(child));
+      child.type === 'table' ? [[
+        jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child)),
+        ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
+      ]] : tableMarkers(child));
     const previousMarkers = tableMarkers(previous);
-    if (previousMarkers.some(Boolean) && JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
+    if (previousMarkers.some(markers => markers.some(Boolean)) &&
+        JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
   }
   return doc;
 }

@@ -495,6 +495,32 @@ export function jiraAdfTableAttributes(attributes) {
     .map(key => [key, attributes[key]]));
 }
 
+export function jiraAdfCellAttributes(attributes) {
+  if (attributes === undefined) return {};
+  if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) return undefined;
+  const validators = {
+    colspan: value => value === 1,
+    rowspan: value => value === 1,
+    colwidth: value => Array.isArray(value) && value.length === 1 &&
+      Number.isSafeInteger(value[0]) && value[0] > 0,
+    background: value => typeof value === 'string' && value.length <= 96 &&
+      /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?)\([0-9.,% /\t+-]+\))$/i.test(value),
+    localId: value => typeof value === 'string' && value.length > 0 && value.length <= 128 &&
+      value.isWellFormed() && !/[\x00-\x1f\x7f]/.test(value),
+  };
+  if (Object.entries(attributes).some(([key, value]) => !Object.hasOwn(validators, key) || !validators[key](value))) {
+    return undefined;
+  }
+  return Object.fromEntries(Object.keys(validators).filter(key => Object.hasOwn(attributes, key))
+    .map(key => [key, attributes[key]]));
+}
+
+export function jiraAdfCellMarker(attributes) {
+  const valid = jiraAdfCellAttributes(attributes);
+  if (!valid || !Object.keys(valid).length) return '';
+  return '<!-- jira-adf-cell:' + encodeURIComponent(JSON.stringify(valid)) + ' -->';
+}
+
 export function jiraAdfTableHasHeader(table) {
   const cells = table.content?.[0]?.content;
   return Array.isArray(cells) && cells.every(cell => cell?.type === 'tableHeader');
@@ -516,7 +542,7 @@ function adfTableToMarkdown(node, readText) {
   // ADF text rendering already escapes literal backslashes. At the table
   // boundary only pipes need one extra escape, including pipes after a slash.
   const rendered = rows.map(row => row.content.map(cell =>
-    adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
+    jiraAdfCellMarker(cell.attrs) + adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
       .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
   if (!jiraAdfTableHasHeader(node)) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));

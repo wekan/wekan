@@ -168,6 +168,12 @@ function response() {
         assert.equal(result.title, '| Heading |\n| --- |');
       }
     }
+    const cellMarker = '<!-- jira-adf-cell:%7B%22colwidth%22%3A%5B240%5D%7D -->';
+    const markedCell = '| ' + cellMarker + '<u>Heading</u> |\n| --- |';
+    const [exportedCell] = secureTransfer([{ description: markedCell, title: markedCell }],
+      { direction: 'export', source: 'export:jira-api', jiraCloud: true });
+    assert.equal(exportedCell.description, markedCell);
+    assert.equal(exportedCell.title, '| Heading |\n| --- |');
     const cloudPanel = '<div data-jira-panel="info">\n\nText\n\n</div>';
     const [exportedPanel] = secureTransfer([{
       description: cloudPanel.replace('<div ', '<div class="discard" '), title: cloudPanel,
