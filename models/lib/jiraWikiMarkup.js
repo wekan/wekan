@@ -21,28 +21,73 @@ const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
 const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
+const wikiColorMarker = /\{color(?::([^\n{}]*))?\}/gi;
+// Match MarkdownIt's default nesting limit for the generated block markers.
+export const JIRA_WIKI_COLOR_MAX_DEPTH = 20;
 
 export function jiraWikiColor(value) {
   return typeof value === 'string' &&
     /^(?:#(?:[a-f0-9]{3}|[a-f0-9]{6})|aqua|black|blue|fuchsia|fuschia|gray|grey|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)$/i.test(value);
 }
 
-function inlineWikiColors(text, keep) {
-  const pattern = /\{color(?::([^\n{}]*))?\}/gi;
+function matchedWikiColors(text) {
   const openings = [];
-  const tags = new Map();
-  for (const match of text.matchAll(pattern)) {
+  const pairs = [];
+  for (const match of text.matchAll(wikiColorMarker)) {
     if (match[1] !== undefined) {
       openings.push(match);
       continue;
     }
     const opening = openings.pop();
-    if (opening && jiraWikiColor(opening[1])) {
-      tags.set(opening.index, keep(`<span style="color:${opening[1]}">`));
-      tags.set(match.index, keep('</span>'));
+    if (opening && jiraWikiColor(opening[1])) pairs.push([opening, match]);
+  }
+  return pairs;
+}
+
+function inlineWikiColors(text, keep) {
+  const tags = new Map();
+  for (const [opening, closing] of matchedWikiColors(text)) {
+    tags.set(opening.index, keep(`<span style="color:${opening[1]}">`));
+    tags.set(closing.index, keep('</span>'));
+  }
+  return text.replace(wikiColorMarker, (_marker, _color, offset) => tags.get(offset) || '');
+}
+
+function preserveColorSections(text, keep, restore) {
+  const boundaries = [];
+  for (const [opening, closing] of matchedWikiColors(text)) {
+    const bodyStart = opening.index + opening[0].length;
+    if (text[bodyStart] === '\n' && text[closing.index - 1] === '\n') {
+      boundaries.push(opening, closing);
     }
   }
-  return text.replace(pattern, (_marker, _color, offset) => tags.get(offset) || '');
+  boundaries.sort((a, b) => a.index - b.index);
+  // A completed inner section becomes one placeholder before its parent is rendered.
+  const sections = [];
+  let chunks = [];
+  let offset = 0;
+  for (const marker of boundaries) {
+    chunks.push(text.slice(offset, marker.index));
+    offset = marker.index + marker[0].length;
+    if (marker[1] !== undefined) {
+      if (sections.length >= JIRA_WIKI_COLOR_MAX_DEPTH) return text;
+      sections.push({ chunks, opening: marker });
+      chunks = [];
+      continue;
+    }
+    const body = chunks.join('');
+    const section = sections.pop();
+    chunks = section.chunks;
+    const color = section.opening[1];
+    const content = /\{(?:panel|quote)(?=[:}])/.test(body) ? '' : restore(wikiBlocks(body, keep)).trim();
+    if (content) {
+      chunks.push(`\n${keep(`<!-- jira-color-block:${color} -->\n\n${content}\n\n<!-- /jira-color-block -->`)}\n`);
+    } else {
+      chunks.push(section.opening[0] + body + marker[0]);
+    }
+  }
+  chunks.push(text.slice(offset));
+  return chunks.join('');
 }
 
 export function decodeJiraWikiAnchor(value) {
@@ -198,13 +243,7 @@ export function jiraWikiToMarkdown(value) {
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
-  text = text.replace(/\{color:([^\n{}]+)\}\n([\s\S]*?)\n\{color\}/g, (all, color, body) => {
-    if (!jiraWikiColor(color) || /\{(?:color|panel|quote)(?=[:}])/.test(body)) return all;
-    const content = restore(wikiBlocks(body, keep)).trim();
-    if (!content) return all;
-    const section = `<!-- jira-color-block:${color} -->\n\n${content}\n\n<!-- /jira-color-block -->`;
-    return `\n${keep(section)}\n`;
-  });
+  text = preserveColorSections(text, keep, restore);
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;

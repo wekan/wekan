@@ -986,6 +986,24 @@ require('node:test').test('Jira Data Center restores the outer color after a nes
   assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(same), same, jiraWikiToMarkdown), same);
 });
 
+require('node:test').test('Jira Data Center preserves nested multiline colors and the surrounding text', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const nested = '{color:red}\nBefore.\n\n{color:teal}\nInner {color:#b0d}*note*{color}.\n\n' +
+    '* First item\n* Second item\n{color}\n\nAfter.\n{color}';
+  for (const previous of [nested, `{quote}\n${nested}\n{quote}`, `{panel:title=Plan}\n${nested}\n{panel}`]) {
+    const markdown = jiraWikiToMarkdown(previous);
+    assert.match(markdown, /jira-color-block:red/);
+    assert.match(markdown, /jira-color-block:teal/);
+    const edited = markdown.replace('Before', 'Start').replace('After', 'End').replace('note', 'message');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Before', 'Start').replace('After', 'End').replace('note', 'message'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    const changedMarker = edited.replace('jira-color-block:teal', 'jira-color-block:green');
+    assert.throws(() => jiraDataCenterDescription(changedMarker, previous, jiraWikiToMarkdown), /formatting/);
+  }
+});
+
 require('node:test').test('Jira Data Center keeps panel formatting when panels and quotes are combined', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
