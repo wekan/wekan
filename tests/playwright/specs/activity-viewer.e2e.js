@@ -5,7 +5,7 @@ const CardPage = require('../pages/CardPage');
 
 test.describe.configure({ mode: 'serial' });
 for (const [language, policy] of [['en', 'formatted'], ['en', 'plain-links'], ['en', 'plain-source'], ['st', 'formatted']]) {
-  test(`card and sidebar activities obey ${policy} in ${language}`, async ({ boardPage, board, user }) => {
+  test(`card and sidebar activities obey ${policy} in ${language}`, { tag: '@site-wide' }, async ({ boardPage, board, user }) => {
     if (policy === 'plain-source') test.setTimeout(90_000);
     await boardPage.evaluate(language => Meteor.callAsync('setLanguage', language), language);
     const setting = db.findOne('settings', {});

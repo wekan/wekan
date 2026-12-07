@@ -23,7 +23,7 @@ test('Time view renders card title Markdown and emoji through the safe viewer', 
   await expect(title.locator('script')).toHaveCount(0);
 });
 
-test('Time view honors the Admin Panel plain-text security setting', async ({ page, user, board }) => {
+test('Time view honors the Admin Panel plain-text security setting', { tag: '@site-wide' }, async ({ page, user, board }) => {
   const setting = db.findOne('settings', {});
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('settings', { _id: setting._id }, { $set: { alwaysShowCodeAsText: true } });
@@ -45,7 +45,7 @@ test('Time view honors the Admin Panel plain-text security setting', async ({ pa
 });
 
 for (const plainLinks of [false, true]) {
-  test(`Time view honors render-links-as-plain-text=${plainLinks}`, async ({ page, user, board }) => {
+  test(`Time view honors render-links-as-plain-text=${plainLinks}`, { tag: '@site-wide' }, async ({ page, user, board }) => {
     const setting = db.findOne('settings', {});
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('settings', { _id: setting._id }, { $set: {

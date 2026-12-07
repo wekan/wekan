@@ -16,7 +16,7 @@ for (const view of [
   { name: 'DHTMLX Gantt', menu: '.js-open-gantt-dhtmlx-view', title: '.gantt_tree_content' },
 ]) {
   for (const policy of ['formatted', 'plain-links', 'plain-source']) {
-    test(`${view.name} title honors ${policy}`, async ({ page, user, board }) => {
+    test(`${view.name} title honors ${policy}`, { tag: '@site-wide' }, async ({ page, user, board }) => {
       const setting = db.findOne('settings', {});
       const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
       const errors = [];
