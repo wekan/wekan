@@ -186,7 +186,7 @@ test.describe('Search', () => {
     }
   });
 
-  test('all seeded cards are findable via global search', async ({ boardPage, board }) => {
+  test('all seeded cards are findable via global search', async ({ boardPage, user }, testInfo) => {
     const sp = new SearchPage(boardPage);
     const cardTitles = ['Alpha Card', 'Beta Card', 'Gamma Card'];
 
@@ -204,19 +204,47 @@ test.describe('Search', () => {
       // round-trip settle (matching the resilient pattern of the tests above).
       await sp.globalSearch(title);
 
-      await expect
-        .poll(
-          async () => {
-            const titles = await sp.globalSearchResultTitles();
-            return titles.some(t => t.includes(title));
-          },
-          {
-            timeout: 20_000,
-            intervals: [250, 500, 1000, 2000],
-            message: `Expected to find "${title}" in global search`,
-          },
-        )
-        .toBe(true);
+      try {
+        await expect
+          .poll(
+            async () => {
+              const titles = await sp.globalSearchResultTitles();
+              return titles.some(t => t.includes(title));
+            },
+            {
+              timeout: 20_000,
+              intervals: [250, 500, 1000, 2000],
+              message: `Expected to find "${title}" in global search`,
+            },
+          )
+          .toBe(true);
+      } catch (error) {
+        try {
+          const { sessionId, ...client } = await boardPage.evaluate(userId => ({
+            connection: Meteor.status().status,
+            expectedUser: Meteor.userId() === userId,
+            sessionId: Session.get('sessionId'),
+          }), user.id);
+          const stored = sessionId && db.findOne(
+            'sessiondata',
+            { userId: user.id, sessionId },
+            { cards: 1, errors: 1 },
+          );
+          await testInfo.attach('global-search-session', {
+            contentType: 'application/json',
+            body: JSON.stringify({
+              title,
+              ...client,
+              hasSessionId: Boolean(sessionId),
+              hasStoredSearch: Boolean(stored),
+              storedCardCount: stored?.cards?.length ?? 0,
+              storedErrorCount: stored?.errors?.length ?? 0,
+            }),
+          });
+        } finally {
+          throw error;
+        }
+      }
     }
   });
 
