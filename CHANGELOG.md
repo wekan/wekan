@@ -7,6 +7,11 @@ make changes there.
 
 # Upcoming WeKan ® release
 
+**Global search** keeps active sessions long enough to finish
+searches and navigate their results. Browser checks now hold card moves pending
+while inspecting drag previews, and rule unit tests use the current permission
+checks.
+
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
 # v13.47 2026-12-07 WeKan ® release

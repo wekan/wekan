@@ -99,13 +99,45 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
+**In short:** **Global search** keeps active sessions long enough to finish
+searches and navigate their results. Browser checks now hold card moves pending
+while inspecting drag previews, and rule unit tests use the current permission
+checks.
+
 This release fixes the following bugs:
 
-- [Load the card-field action definitions in rule unit test fixtures](https://github.com/wekan/wekan/commit/684489748ee311b3784f4ad7910b02897fe08073). Thanks to xet7.
-- [Save the global search session diagnostic when the browser test fails](https://github.com/wekan/wekan/commit/f7d6a21e3d6450a6da9b72a7119e0f2b8063459f). Thanks to xet7.
-- [Keep global search sessions for a full day](https://github.com/wekan/wekan/commit/8b041ffd15a4c3f337b204b9b25abd1d97d7612d). Search cleanup previously removed sessions after one millisecond, which could interrupt concurrent searches and pagination. Thanks to xet7.
-- [Update the rule comment permission and Sandstorm workflow checks](https://github.com/wekan/wekan/commit/3a7a2c2fbe5d20349c0cd536f4157db6d4cd9289). Thanks to xet7.
-- [Keep card moves pending until the browser tests finish checking their drop previews](https://github.com/wekan/wekan/commit/97995dec3de5d3ada35ca57adbae7a4ab47d3acf). Thanks to xet7.
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8b041ffd15a4c3f337b204b9b25abd1d97d7612d">Keep global search sessions for a full day</a>. Thanks to xet7.</summary>
+
+Search cleanup previously removed sessions after one millisecond, which could
+interrupt concurrent searches and pagination. When a search browser test fails,
+it <a href="https://github.com/wekan/wekan/commit/f7d6a21e3d6450a6da9b72a7119e0f2b8063459f">saves the search session diagnostic</a>.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/b78e91b50336efb623e92ee21455b42d8969fb1f">Restore global search pagination and text ranking</a>. Thanks to xet7.</summary>
+
+The total includes matching cards beyond the current page. Each click moves
+one page, and free-text searches preserve their ranking across pages.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/97995dec3de5d3ada35ca57adbae7a4ab47d3acf">Hold card moves pending while browser tests check their drop previews</a>. Thanks to xet7.</summary>
+
+The tests release the move after checking the preview and then verify the saved
+card order.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/684489748ee311b3784f4ad7910b02897fe08073">Run rule unit tests with the card-field action definitions</a>. Thanks to xet7.</summary>
+
+The <a href="https://github.com/wekan/wekan/commit/3a7a2c2fbe5d20349c0cd536f4157db6d4cd9289">rule comment and Sandstorm workflow checks</a>
+also follow the current list permissions and app market configuration.
+
+</details>
 
 # v13.47 2026-12-07 WeKan ® release
 
