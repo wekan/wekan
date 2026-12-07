@@ -930,6 +930,25 @@ require('node:test').test('Jira Data Center preserves compact literal blocks ins
     jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves multiline color sections in a panel or quote', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const [prefix, suffix] of [['', ''], ['{panel:title=Plan}\n', '\n{panel}'], ['{quote}\n', '\n{quote}']]) {
+    const previous = `${prefix}{color:teal}\nBefore *review*.\n\n* First item\n* Second item\n{color}${suffix}`;
+    const markdown = jiraWikiToMarkdown(previous);
+    assert.match(markdown, /jira-color-block:teal/);
+    const edited = markdown.replace('Before', 'After');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Before', 'After'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    assert.throws(() => jiraDataCenterDescription(edited.replace('jira-color-block:teal', 'jira-color-block:red'),
+      previous, jiraWikiToMarkdown), /formatting/);
+  }
+  const inline = 'Read {color:#abc}the *plan*{color} and {color:olive}check it{color}.';
+  assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(inline).replace('Read', 'Use'), inline, jiraWikiToMarkdown),
+    inline.replace('Read', 'Use'));
+});
+
 require('node:test').test('Jira Data Center preserves named anchors and same-description links', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

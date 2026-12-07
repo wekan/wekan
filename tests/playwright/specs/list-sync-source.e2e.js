@@ -1381,6 +1381,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
     const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n\n' +
+      '{color:teal}\nOriginal checklist\n\n* First item\n* Second item\n{color}\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
       '{quote} Original quote {quote}\n\nSee [#build].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
@@ -1390,6 +1391,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
     expect(compactCard.description).toContain('jira-compact:code:js%7Ctitle%3DSample');
     expect(compactCard.description).toContain('jira-compact:noformat:');
+    expect(compactCard.description).toContain('<!-- jira-color-block:teal -->');
     expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
     db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
     await call(page, 'syncListNow', listId);

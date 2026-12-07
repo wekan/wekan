@@ -22,6 +22,11 @@ const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
 const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
 
+export function jiraWikiColor(value) {
+  return typeof value === 'string' &&
+    /^(?:#(?:[a-f0-9]{3}|[a-f0-9]{6})|aqua|black|blue|fuchsia|fuschia|gray|grey|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)$/i.test(value);
+}
+
 export function decodeJiraWikiAnchor(value) {
   try {
     const name = decodeURIComponent(value);
@@ -73,8 +78,8 @@ function inline(line, keep) {
     const destination = /[()]/.test(name) ? `<${name}>` : name;
     return keep(`![${label}](${destination})`);
   });
-  out = out.replace(/\{color:(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)\}([^\n{}]+)\{color\}/gi,
-    (_all, color, body) => `<span style="color:${color}">${body}</span>`);
+  out = out.replace(/\{color:([^\n{}]+)\}([^\n{}]+)\{color\}/gi,
+    (all, color, body) => jiraWikiColor(color) ? `<span style="color:${color}">${body}</span>` : all);
   // Keep the readable text for unsupported or unpaired color macros.
   out = out.replace(/\{color(?::[^}]*)?\}/g, '');
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
@@ -178,6 +183,13 @@ export function jiraWikiToMarkdown(value) {
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
+  text = text.replace(/\{color:([^\n{}]+)\}\n([\s\S]*?)\n\{color\}/g, (all, color, body) => {
+    if (!jiraWikiColor(color) || /\{(?:color|panel|quote)(?=[:}])/.test(body)) return all;
+    const content = restore(wikiBlocks(body, keep)).trim();
+    if (!content) return all;
+    const section = `<!-- jira-color-block:${color} -->\n\n${content}\n\n<!-- /jira-color-block -->`;
+    return `\n${keep(section)}\n`;
+  });
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;

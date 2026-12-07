@@ -4,7 +4,7 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
   jiraAdfPanelBlocks, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  jiraCompactLiteralLanguage, decodeJiraWikiAnchor,
+  jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiColor,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
@@ -12,7 +12,8 @@ const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const expandBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
-const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table', 'wikiPanel'];
+const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
+const wikiColorBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
@@ -261,14 +262,14 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
     }
     const type = markTypes[token.type.replace(/_(?:open|close)$/, '')];
     const inlineTag = token.type === 'html_inline' && /^<(\/?)(su[bp]|u|cite)>$/i.exec(token.content);
-    const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):(#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)">$/i.exec(token.content);
+    const colorOpen = token.type === 'html_inline' && /^<span style="(color|background-color):([^"<>]+)">$/i.exec(token.content);
     const colorClose = token.type === 'html_inline' && /^<\/span>$/i.test(token.content);
     if (colorOpen || colorClose) {
       if (colorOpen) {
         const background = colorOpen[1].toLowerCase() === 'background-color';
         const type = background ? 'backgroundColor' : 'textColor';
         const color = colorOpen[2];
-        if ((wiki && background) || (!wiki && !textColorHex.test(color)) ||
+        if ((wiki ? background || !jiraWikiColor(color) : !textColorHex.test(color)) ||
             active.some(mark => mark.type === type || mark.type === 'code' || (!background && mark.type === 'link'))) unsupported();
         active.push({ type, attrs: { color: wiki ? color : color.toLowerCase() } });
       } else if (!['textColor', 'backgroundColor'].includes(active.pop()?.type)) unsupported();
@@ -440,6 +441,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
       const panel = wiki && (!endType || endType === 'blockquote_close') && token.type === 'html_block' &&
         /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
+      const colorBlock = wiki && endType !== 'jira_color_block_close' && token.type === 'html_block' &&
+        /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<div data-jira-panel="([a-z]+)">$/.exec(token.content.trim());
       if (cloudPanel) {
@@ -450,6 +453,15 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push({ type: 'panel', attrs: { panelType }, content: body });
       } else if (endType === 'jira_cloud_panel_close' && token.type === 'html_block' &&
           token.content.trim() === '</div>') {
+        return content;
+      } else if (colorBlock) {
+        const color = colorBlock[1];
+        if (!jiraWikiColor(color)) unsupported();
+        const body = readBlocks('jira_color_block_close');
+        if (!body.length || body.some(child => !wikiColorBlocks.includes(child.type))) unsupported();
+        content.push({ type: 'wikiColorBlock', attrs: { color }, content: body });
+      } else if (endType === 'jira_color_block_close' && token.type === 'html_block' &&
+          token.content.trim() === '<!-- /jira-color-block -->') {
         return content;
       } else if (panel) {
         const [, inline, inlineOptions, encodedBefore, encodedAfter, blockOptions] = panel;
@@ -658,6 +670,11 @@ function markdownToWiki(markdown) {
 }
 
 function wikiBlock(block) {
+  if (block.type === 'wikiColorBlock') {
+    const body = block.content.map(wikiBlock).join('\n\n');
+    if (/\{color(?=[:}])/.test(body)) unsupported();
+    return `{color:${block.attrs.color}}\n${body}\n{color}`;
+  }
   if (block.type === 'wikiPanel') {
     const { options, before, after } = block.attrs;
     const start = `{panel${options ? ':' + options : ''}}`;
@@ -719,6 +736,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'inline') return token.children.filter(child =>
         child.type === 'html_inline' && wikiAnchorTag.test(child.content)).map(child => child.content);
       return [];
