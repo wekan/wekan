@@ -6,7 +6,7 @@
 // a card the user cannot read is refused as not found.
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
-const { openBoard } = require('../helpers/auth');
+const { navigateInApp } = require('../helpers/auth');
 
 for (const language of ['ig', 'gd', 'ga', 'mg', 'ht', 'la', 'st', 'co', 'sw', 'mt', 'en', 'haw', 'lt', 'yi', 'wuu-Hans', 'xh', 'zu', 'zu-ZA', 'pap', 'eo', 'fi', 'sv', 'nb', 'da', 'it', 'de', 'de-AT', 'de-CH', 'de_DE', 'fr', 'fr-FR', 'fr-BE', 'fr-CA', 'fr-CH', 'es', 'es-AR', 'es-CL', 'es-CO', 'es-LA', 'es-MX', 'es-PE', 'es-PY', 'es_CO', 'pt', 'pt-BR', 'pt-PT', 'pt_PT', 'nl', 'nl-NL', 'pl', 'pl-PL', 'cs', 'cs-CZ', 'sk', 'hu', 'ro', 'ro-RO', 'tr', 'uk', 'uk-UA', 'ru', 'ru_RU', 'ru-UA', 'ja', 'ja-JP', 'ja-HI', 'ko', 'ko-KR', 'id', 'ms', 'ms-MY', 'el', 'el-GR', 'ca', 'ca_ES', 'ca@valencia', 'gl', 'gl-ES', 'eu', 'vi', 'vi-VN', 'hr', 'sr', 'sl', 'sl_SI', 'bg', 'mk', 'lv', 'sq', 'bs', 'is', 'be', 'af', 'af_ZA', 'et-EE', 'fa', 'fa-IR', 'he', 'he-IL', 'ar', 'ar-DZ', 'ar-EG', 'cmn', 'zh', 'zh-CN', 'zh-GB', 'zh-Hans', 'zh_SG', 'zh-Hant', 'zh-TW', 'zh-HK', 'hi', 'hi-IN', 'gu-IN', 'bn', 'mr', 'ne', 'ta', 'th', 'kn', 'ur', 'ml', 'az', 'az-AZ', 'az-LA', 'uz', 'uz-UZ', 'uz-LA']) {
 test(`a card's custom fields are linked, carry a change, and are unlinked in ${language} (#5681)`, async ({ boardPage: page, board }) => {
@@ -31,8 +31,7 @@ test(`a card's custom fields are linked, carry a change, and are unlinked in ${l
   const hidden = db.seedBoard({ ownerId: db.uid('user'), title: 'Somebody else', cardTitlesPerList: [['Secret card']] });
   const hiddenCard = db.findOne('cards', { boardId: hidden.boardId });
   try {
-    await openBoard(page, board.boardId, board.slug);
-    await page.locator('.minicard', { hasText: card.title }).first().locator('.minicard-title').click();
+    await navigateInApp(page, '/b/' + board.boardId + '/' + board.slug + '/' + card._id);
     await page.locator('.card-details .js-open-custom-fields-settings').click();
     await page.locator('.js-pop-over .js-open-custom-field-links').click();
     const pop = page.locator('.js-pop-over');
