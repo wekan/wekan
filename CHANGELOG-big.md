@@ -111,7 +111,9 @@ This release fixes the following bugs:
 
 List Sync restores the original color around an edited section, including
 sections inside Jira panels and quotes. Inline macros also preserve named
-colors and three-digit hex values.
+colors and three-digit hex values. When an inline color is nested,
+<a href="https://github.com/wekan/wekan/commit/24fdbdccb48d7cbd3736d5f6cc805b77aa627879">the outer color resumes</a>
+after the inner color ends.
 
 </details>
 
