@@ -102,9 +102,19 @@ Which databases WeKan supports
 **In short:** WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
 can edit cards with WeKan's revision checks in place. The **card REST API**
 returns HTTP 403 for protected custom-field edits, and personal API token
-labels are present in every catalog.
+labels are present in every catalog. **Checklist text edits** now have a
+preview and can be undone through History.
 
 This release adds the following features:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/0dfc99a29a4e7d1297d50b83c42bdd1eb97518c8">Preview bulk checklist edits and undo them in History</a>. Thanks to LayonFMartins and xet7.</summary>
+
+Review additions, kept items, and removals before confirming. The preview
+flags removed items with due dates, assignees, or linked cards. Each save is
+one History change with Undo, Redo, and Restore.
+
+</details>
 
 - [Preserve Jira Data Center panels and quotes nested together during description write-back](https://github.com/wekan/wekan/commit/844ee61643c68290ec705abc71cb7e5254aa911e). Thanks to xet7.
 
@@ -9010,110 +9020,6 @@ file, Wolaytta in Ethiopic script, Tsonga in Swati, Luganda in Swahili, the
 Armenian "board" and the Vietnamese "history". Words correct in both languages
 are kept. Low confidence: the chart and metric names in Veps, Wolaytta, Tsonga,
 Luganda and Northern Sami.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their
-translations.
-
-# v13.20 2026-11-19 WeKan ® release
-
-**In short:** The **REST API** card lists of a list and of a swimlane now carry
-what a syncing client needs - when a card changed, its labels, members and
-custom field values - so syncing a board needs no request per card. **build.sh**
-and **build.bat** can run a single **Playwright** spec.
-
-This release adds the following new features:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/97809cbb3373400992766826aa49349cf89539b7">REST API: the card lists of a list and of a swimlane carry modifiedAt, labelIds, members and customFields</a>. Thanks to rmb82 and xet7.</summary>
-
-`GET /api/boards/:boardId/lists/:listId/cards` and
-`GET /api/boards/:boardId/swimlanes/:swimlaneId/cards` returned only the
-title, description, placement, dates, assignees and sort of each card. A client
-keeping a copy of a dozen boards ([#6928](https://github.com/wekan/wekan/issues/6928))
-had to GET every card on its own to learn its labels, members or custom field
-values, or whether it had changed. Each item now also has `modifiedAt`,
-`dateLastActivity`, `labelIds`, `members` and `customFields`
-(`[{ _id, value }]`), and both routes build it in
-`models/lib/restCardListItem.js`, so they stay alike. The board access check
-is the same and there is no extra query. An admin-only custom field's value is
-still `null` for a member who is not a board admin, through the same
-redaction as the single-card GET. Each item carries its `boardId` so that
-redaction is scoped to this board, and an admin of it still reads a field
-shared with other boards. `tests/restCardListFields.test.cjs` pins the fields,
-that nothing else of the card is added, and the concealment;
-`tests/playwright/specs/rest-card-list-fields.e2e.js` checks both routes
-against a running server, as a board admin and as a member.
-
-</details>
-
-and adds the following developer tooling:
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/e1d6ad77c0c0c687b74d930b9d361d422891ccb8">build.sh and build.bat: Tests -> Playwright single spec runs one spec on the browsers you choose</a>. Thanks to xet7.</summary>
-
-Running one Playwright spec used to mean starting a server by hand and calling
-Playwright with the right environment, or running a whole suite. The new Tests
-menu option, and `./build.sh --playwright-spec <spec>
-[chromium|firefox|webkit|all]
-[title filter]`, find the spec by its file name or a part of it. A WeKan
-already answering on `:3000` is used as it is. Otherwise a fresh bundle is built
-and the test server started the way the whole-suite runs start it, and stopped
-afterwards, so a single spec does not pass or fail on a stale bundle. Each
-browser runs natively when it can launch and in the Playwright container when
-it cannot; Chromium in the VSCodium Flatpak on arm64 runs natively. Logs go to
-`.tools/log/test-playwright-spec/<datetime>/`.
-`tests/playwrightSingleSpec.test.cjs` checks how a spec is found, that a wrong
-spec or browser is refused before anything is built, and that both menus start
-and stop the same server.
-
-</details>
-
-Thanks to above GitHub users for their contributions and translators for their
-translations.
-
-# v13.19 2026-11-19 WeKan ® release
-
-**In short:** **Release builds** no longer fail when the **Snap Store** is slow
-to process an upload, or when a **Termux** or **BSD** package mirror has a bad
-minute.
-
-This release fixes the following bugs:
-
-**Release builds** - an outside service having a slow moment no longer fails a
-target.
-
-<details>
-<summary><a href="https://github.com/wekan/wekan/commit/d49922a6da63e6b71c18521dcb630eb7559a698d">Snap uploads wait a bounded time for the store, and package mirrors are retried</a>. Thanks to xet7.</summary>
-
-In the v13.18 release run, every wekan and wekan-gantt-gpl snap uploaded and
-then sat in the Snap Store's "Status: processing" for hours. `snapcraft upload`
-polls that with no limit of its own, so GitHub cancelled the jobs at their
-`timeout-minutes` (2 hours native, 6 hours Launchpad) and reported a failed
-release. The wekan-ondra snaps, in the same run, were processed in five
-minutes. `releases/snap-upload-retry.sh` now gives one upload 30 minutes
-(`SNAP_UPLOAD_PROCESSING_BUDGET`). A revision the store has accepted is not
-uploaded again: the channels were sent with it, so the store releases it itself
-when processing finishes, and the job says so in a warning and in its summary.
-An upload cut off before the store accepted it is retried.
-
-Bun android-arm64 died on a Termux mirror mid-sync ("File has unexpected size
-... Mirror sync in progress?"), and Bun freebsd-x64 on a FreeBSD package mirror
-that was briefly unreachable ("No route to host"). The Termux installs of the
-Bun and Android bundles, and single-file's i386 libraries, now go through
-`releases/apt-install.sh`, which waits a mirror out. It now also works in
-Termux, which has no sudo and keeps apt under its own prefix. Every FreeBSD,
-OpenBSD and NetBSD VM `prepare` retries its package install five times, and
-says that the mirror is down when it gives up.
-
-`tests/snapUploadProcessingBudget.test.cjs` runs the upload script against a
-fake snapcraft: one that is still processing, one cut off before the store
-accepted it, and the normal and refused cases. It also checks that no workflow
-uploads around the script. `tests/vmPrepareRetry.test.cjs` checks the retry
-loop in every VM `prepare`, and that it gives up after its last attempt.
-`tests/releaseAptInstall.test.cjs` covers Termux mode and now checks every
-workflow for a bare `apt-get`.
 
 </details>
 
