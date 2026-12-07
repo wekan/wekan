@@ -20,7 +20,7 @@ details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Import, Export and Sync of OpenProject and Jira (planned) | The Firefox and WebKit stages, on a host; push the security fixes of ferretdb-test, hx, minio-metadata, trello-attachments-downloader and the caddy plugins; Dependabot off in 16 repositories |
+| WeKan | Remaining OpenProject and Jira Import, Export and Sync work; full browser verification on Meteor 3.6.2 | Push the security fixes of ferretdb-test, hx, minio-metadata, trello-attachments-downloader and the caddy plugins; Dependabot off in 16 repositories |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -88,9 +88,10 @@ details; WeKan's are below.
   admin, and the browser console's error. The comment's spacing is fixed.)
 - Finish the full Chromium, Firefox and WebKit Playwright verification on
   Meteor 3.6.2. On this macOS runner, the native Firefox renderer crashes
-  during sandbox initialization. The Firefox Docker smoke test passed with
-  `DOCKER_HOST` set to the macOS account's `.docker/run/docker.sock` Unix
-  socket. Confirm the full browser runs before closing this item.
+  during sandbox initialization. Docker Firefox runs with `DOCKER_HOST` set
+  to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
+  complete passing matrix on the current checkout, including the serial
+  site-wide terms test in Everything mode.
 - Reproduce the intermittent Chromium global search failure from Everything
   on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
   once during the parallel run. Eight isolated reruns passed. Capture the
