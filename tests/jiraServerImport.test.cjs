@@ -970,6 +970,22 @@ require('node:test').test('Jira Data Center preserves named anchors and same-des
     unicode, jiraWikiToMarkdown), unicode.replace('Before', 'After'));
 });
 
+require('node:test').test('Jira Data Center restores the outer color after a nested inline color', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const line = '{color:teal}Outside {color:#b0d}*inner*{color} and outside{color}.';
+  for (const previous of [line, `{quote}\n${line}\n{quote}`, `{panel:title=Plan}\n${line}\n{panel}`]) {
+    const markdown = jiraWikiToMarkdown(previous);
+    assert.match(markdown, /<span style="color:teal">Outside <span style="color:#b0d">\*\*inner\*\*<\/span> and outside<\/span>/);
+    const edited = markdown.replace('Outside', 'Outer').replace('inner', 'nested');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Outside', 'Outer').replace('inner', 'nested'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+  const same = '{color:red}Outer {color:red}inner{color} outer{color}';
+  assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(same), same, jiraWikiToMarkdown), same);
+});
+
 require('node:test').test('Jira Data Center keeps panel formatting when panels and quotes are combined', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

@@ -27,6 +27,24 @@ export function jiraWikiColor(value) {
     /^(?:#(?:[a-f0-9]{3}|[a-f0-9]{6})|aqua|black|blue|fuchsia|fuschia|gray|grey|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)$/i.test(value);
 }
 
+function inlineWikiColors(text, keep) {
+  const pattern = /\{color(?::([^\n{}]*))?\}/gi;
+  const openings = [];
+  const tags = new Map();
+  for (const match of text.matchAll(pattern)) {
+    if (match[1] !== undefined) {
+      openings.push(match);
+      continue;
+    }
+    const opening = openings.pop();
+    if (opening && jiraWikiColor(opening[1])) {
+      tags.set(opening.index, keep(`<span style="color:${opening[1]}">`));
+      tags.set(match.index, keep('</span>'));
+    }
+  }
+  return text.replace(pattern, (_marker, _color, offset) => tags.get(offset) || '');
+}
+
 export function decodeJiraWikiAnchor(value) {
   try {
     const name = decodeURIComponent(value);
@@ -78,10 +96,7 @@ function inline(line, keep) {
     const destination = /[()]/.test(name) ? `<${name}>` : name;
     return keep(`![${label}](${destination})`);
   });
-  out = out.replace(/\{color:([^\n{}]+)\}([^\n{}]+)\{color\}/gi,
-    (all, color, body) => jiraWikiColor(color) ? `<span style="color:${color}">${body}</span>` : all);
-  // Keep the readable text for unsupported or unpaired color macros.
-  out = out.replace(/\{color(?::[^}]*)?\}/g, '');
+  out = inlineWikiColors(out, keep);
   out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
   out = out.replace(/\{anchor:[^}]*\}/g, '');
   out = inlineEffects(out);

@@ -270,7 +270,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
         const type = background ? 'backgroundColor' : 'textColor';
         const color = colorOpen[2];
         if ((wiki ? background || !jiraWikiColor(color) : !textColorHex.test(color)) ||
-            active.some(mark => mark.type === type || mark.type === 'code' || (!background && mark.type === 'link'))) unsupported();
+            active.some(mark => (!wiki && mark.type === type) || mark.type === 'code' || (!background && mark.type === 'link'))) unsupported();
         active.push({ type, attrs: { color: wiki ? color : color.toLowerCase() } });
       } else if (!['textColor', 'backgroundColor'].includes(active.pop()?.type)) unsupported();
     } else if (inlineTag) {
@@ -629,17 +629,17 @@ function wikiInline(nodes, { table = false } = {}) {
   }
 
   let out = '';
-  let activeColor;
+  let activeColors = [];
   for (const node of nodes) {
-    const color = node.marks?.find(mark => mark.type === 'textColor');
-    if (color !== activeColor) {
-      if (activeColor) out += '{color}';
-      if (color) out += `{color:${color.attrs.color}}`;
-      activeColor = color;
-    }
+    const colors = node.marks?.filter(mark => mark.type === 'textColor') || [];
+    let shared = 0;
+    while (shared < activeColors.length && activeColors[shared] === colors[shared]) shared++;
+    out += '{color}'.repeat(activeColors.length - shared);
+    for (const color of colors.slice(shared)) out += `{color:${color.attrs.color}}`;
+    activeColors = colors;
     out += render(node);
   }
-  return out + (activeColor ? '{color}' : '');
+  return out + '{color}'.repeat(activeColors.length);
 }
 
 function wikiList(block, parents = '') {
