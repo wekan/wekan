@@ -143,6 +143,37 @@ test.describe('REST API: data + permissions', () => {
     createdIds.forEach(id => expect(remainingIds).not.toContain(id));
   });
 
+  test('bulk create reports array titles and descriptions and continues', async ({ request, user, board }) => {
+    const listId = board.listIds[0];
+    const before = listCards(board.boardId, listId);
+    const response = await request.post(`/api/boards/${board.boardId}/lists/${listId}/cards/bulk`, {
+      headers: authHeaders(user.token, true),
+      data: {
+        swimlaneId: board.swimlaneId,
+        cards: [
+          { title: 'First card' },
+          { title: ['Invalid title'] },
+          { title: 'Invalid description', description: ['text'] },
+          { title: 42, description: false },
+        ],
+      },
+    });
+
+    expect(response.status()).toBe(200);
+    const after = listCards(board.boardId, listId);
+    expect(after).toHaveLength(before.length + 2);
+    const first = after.find(card => card.title === 'First card');
+    const last = after.find(card => card.title === '42');
+    expect(first).toBeDefined();
+    expect(last).toMatchObject({ description: 'false' });
+    expect(await response.json()).toEqual([
+      { index: 0, _id: first._id },
+      { index: 1, error: 'title cannot be an array' },
+      { index: 2, error: 'description cannot be an array' },
+      { index: 3, _id: last._id },
+    ]);
+  });
+
   test('#4743 bulk create rejects an oversized array (>500)', async ({ request, user, board }) => {
     const listId = board.listIds[0];
     const cards = Array.from({ length: 501 }, (_, i) => ({ title: `x${i}` }));
