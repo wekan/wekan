@@ -487,7 +487,7 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     assert.doesNotMatch(src, /adfPlainText\((?:fields\.description|c\.body|comment\.body)\)/, `${rel}: a body through adfPlainText alone`);
   }
-  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: jiraTextToMarkdown\(fields\.description, adfPlainText, \{ markdown: jiraTextIsMarkdown\(data\) \}\)/);
+  assert.match(fs.readFileSync(path.join(root, 'models/jiraCreator.js'), 'utf8'), /description: jiraTextToMarkdown\(fields\.description, adfPlainText, \{ markdown: jiraTextIsMarkdown\(data\), baseUrl: jiraWikiBaseUrl\(issue\) \}\)/);
 
   console.log('jiraServerImport: ok');
 })().catch(error => {
@@ -1066,4 +1066,38 @@ require('node:test').test('Jira Cloud panels retain their type and editable Mark
   assertEquivalentDescription(updated, jiraTextToMarkdown(exported, adfPlainText));
   assert.throws(() => jiraCloudDescription(updated.replace('warning', 'custom'), previous), /does not support/);
   assert.throws(() => jiraCloudDescription(updated.replace('</div>', ''), previous), /does not support/);
+});
+
+require('node:test').test('Jira wiki issue anchors use the REST issue instance and retain the original notation', async () => {
+  const { jiraWikiBaseUrl, jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const self = 'https://jira.example.test/company/jira/rest/api/2/issue/HELP-12';
+  const baseUrl = jiraWikiBaseUrl({ self });
+  assert.equal(baseUrl, 'https://jira.example.test/company/jira');
+  for (const invalid of ['https://jira.example.test/browse/HELP-12', 'file:///rest/api/2/issue/HELP-12',
+    'https://user:pass@jira.example.test/rest/api/2/issue/HELP-12']) {
+    assert.equal(jiraWikiBaseUrl({ self: invalid }), undefined);
+  }
+
+  const wiki = '[HELP-14#plan] and [*Go*|PRJ_2-7#résumé] and [#local]';
+  assert.equal(jiraWikiToMarkdown(wiki, { baseUrl }),
+    '[HELP-14#plan](<https://jira.example.test/company/jira/browse/HELP-14#plan> "jira-issue-anchor-unlabeled") and ' +
+    '[**Go**](<https://jira.example.test/company/jira/browse/PRJ_2-7#r%C3%A9sum%C3%A9> "jira-issue-anchor") and ' +
+    '[#local](#jira-anchor-local)');
+  assert.ok(jiraWikiToMarkdown(wiki).includes('[HELP-14#plan]'));
+  assert.ok(jiraWikiToMarkdown('|| [Go|HELP-14#plan] || Note ||', { baseUrl })
+    .includes('[Go](<https://jira.example.test/company/jira/browse/HELP-14#plan> "jira-issue-anchor") | Note'));
+  assert.equal(jiraWikiToMarkdown('{{[HELP-14#plan]}}', { baseUrl }), '\x60[HELP-14#plan]\x60');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const { parseJira } = await import('../models/lib/externalParsers.js');
+  const [task] = parseJira({ issues: [{ self, key: 'HELP-12', fields: { description: wiki },
+    syncComments: [{ id: '1', body: wiki }] }] }).tasks;
+  assert.equal(task.description, jiraWikiToMarkdown(wiki, { baseUrl }));
+  assert.equal(task.comments[0].text, task.description);
+  const readWiki = value => jiraWikiToMarkdown(value, { baseUrl });
+  const changed = task.description.replace(' and ', ' plus ');
+  const written = jiraDataCenterDescription(changed, wiki, readWiki);
+  assert.equal(written, wiki.replace(' and ', ' plus '));
+  assertEquivalentDescription(changed, readWiki(written));
+  assert.throws(() => assertEquivalentDescription(changed.replace('jira.example.test', 'elsewhere.test'), readWiki(written)),
+    /formatting/);
 });

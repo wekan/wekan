@@ -250,7 +250,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
 
 test('Jira Cloud and Data Center underline renders on imported cards', async ({ loggedInPage: page }) => {
   const source = { issues: [
-    { key: 'DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat:title=Run log|borderStyle=dashed|bgColor=#FFFFCE}\n  *literal log*\n{noformat}\n\nJump to [the checkpoint|#build].\n\n{anchor:build}Checkpoint.' } },
+    { key: 'DC-1', self: 'https://jira.example.test/company/jira/rest/api/2/issue/DC-1', fields: { summary: 'Data Center underline', description: 'Read +the incident+. See ??Project handbook??.\\\\Continue here.\n\n{noformat:title=Run log|borderStyle=dashed|bgColor=#FFFFCE}\n  *literal log*\n{noformat}\n\nJump to [the checkpoint|#build] or [the release notes|DC-2#résumé].\n\n{anchor:build}Checkpoint.' } },
     { key: 'CLOUD-1', fields: { summary: 'Cloud underline', description: { type: 'doc', version: 1,
       content: [{ type: 'paragraph', content: [
         { type: 'text', text: 'Read ' },
@@ -318,6 +318,8 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         });
         await cp.root.getByRole('link', { name: 'the checkpoint' }).click();
         await expect(anchor).toHaveAttribute('data-scrolled-to', 'true');
+        await expect(cp.root.getByRole('link', { name: 'the release notes' }))
+          .toHaveAttribute('href', 'https://jira.example.test/company/jira/browse/DC-2#r%C3%A9sum%C3%A9');
       }
     }
   } finally {

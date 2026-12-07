@@ -1,7 +1,7 @@
 'use strict';
 
 import { adfPlainText } from './externalParsers.js';
-import { jiraTextToMarkdown } from './jiraWikiMarkup.js';
+import { jiraWikiBaseUrl, jiraTextToMarkdown } from './jiraWikiMarkup.js';
 
 // What a Jira Cloud REST v3 issue carries beyond the fields JiraCreator has
 // always mapped (summary, ADF description, status, labels, assignee, reporter,
@@ -48,7 +48,8 @@ export { JIRA_VOTES_FIELD };
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {
-  const text = value => jiraTextToMarkdown(value, adfPlainText, { markdown });
+  const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
+  const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
   const at = `/issues/${issue && issue.key ? issue.key : '?'}`;
   const tags = [];

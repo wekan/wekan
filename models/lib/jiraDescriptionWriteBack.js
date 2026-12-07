@@ -4,7 +4,7 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
   jiraAdfPanelBlocks, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
+  jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
@@ -290,7 +290,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
         const title = token.attrGet('title');
         if ((!wiki && active.some(mark => mark.type === 'textColor')) ||
             !(supportedLink(href) || (wiki && wikiAnchorLinkName(href))) ||
-            (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
+            (title !== null && (wiki ? !jiraWikiIssueAnchorTarget(href, title) : !supportedLinkTitle(title)))) unsupported();
         active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
@@ -607,7 +607,7 @@ function wikiInline(nodes, { table = false } = {}) {
     }
     let link;
     for (const mark of node.marks || []) {
-      if (mark.type === 'link') link = mark.attrs.href;
+      if (mark.type === 'link') link = mark.attrs;
       else if (mark.type === 'textColor' || mark.type === 'code') continue;
       else if (mark.type === 'subsup') {
         if (!/^[\p{L}\p{N}+-]+$/u.test(text)) unsupported();
@@ -625,10 +625,18 @@ function wikiInline(nodes, { table = false } = {}) {
       }
     }
     if (!link) return text;
-    if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link)) unsupported();
-    const anchor = wikiAnchorLinkName(link);
+    if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link.href)) unsupported();
+    const issueAnchor = jiraWikiIssueAnchorTarget(link.href, link.title);
+    if (issueAnchor) {
+      if (link.title === 'jira-issue-anchor-unlabeled') {
+        if (text !== issueAnchor) unsupported();
+        return '[' + issueAnchor + ']';
+      }
+      return '[' + text + '|' + issueAnchor + ']';
+    }
+    const anchor = wikiAnchorLinkName(link.href);
     if (anchor) return text === `#${anchor}` ? `[${text}]` : `[${text}|#${anchor}]`;
-    return `[${text}|${link}]`;
+    return `[${text}|${link.href}]`;
   }
 
   let out = '';

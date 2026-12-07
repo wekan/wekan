@@ -1,7 +1,7 @@
 import { jiraIssueHistory } from '/models/lib/jiraIssueHistory';
 import { membersMode, membersMappingFor } from '/models/lib/importMembersMode';
 import { adfPlainText } from './lib/externalParsers';
-import { jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedImages } from './lib/jiraWikiMarkup';
+import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown, linkImportedImages } from './lib/jiraWikiMarkup';
 import { Meteor } from 'meteor/meteor';
 import { ReactiveCache } from '/imports/reactiveCache';
 import Activities from '/models/activities';
@@ -269,7 +269,7 @@ export class JiraCreator {
         boardId,
         dateLastActivity: this._now(),
         // ADF from Cloud's API v3; wiki markup from Server, Data Center and v2.
-        description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown: jiraTextIsMarkdown(data) }),
+        description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown: jiraTextIsMarkdown(data), baseUrl: jiraWikiBaseUrl(issue) }),
         listId: this.lists[statusName],
         swimlaneId: this.swimlane,
         // Search order, which is the JQL's ORDER BY.

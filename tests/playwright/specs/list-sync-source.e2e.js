@@ -1351,7 +1351,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
   const fieldId = `${listId}-jira-estimate`;
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Jira points',
     settings: { jiraEstimateFieldId: 'customfield_100', jiraEstimateUnit: 'points' } });
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { customfield_100: 3, summary: 'Original title', description: 'Original *description*', duedate: '2028-02-29' } };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', self: base + '/rest/api/2/issue/901', fields: { customfield_100: 3, summary: 'Original title', description: 'Original *description*', duedate: '2028-02-29' } };
   jiraWrites = [];
   changeJiraBeforeWrite = false;
   await loginWithToken(page, user.id, user.token);
@@ -1384,7 +1384,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{color:teal}\nOriginal checklist\n\n{color:red}\n* First item\n* Second item\n{color}\n\nOriginal ending\n{color}\n\n' +
       '{color:teal}Original outer {color:#b0d}*inner*{color} and outer{color}.\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
-      '{quote} Original quote {quote}\n\nSee [#build].\n\n{anchor:build}Checkpoint.';
+      '{quote} Original quote {quote}\n\nSee [#build] and [*Guide*|JIRAWB-2#résumé].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
@@ -1396,6 +1396,8 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('<!-- jira-color-block:red -->');
     expect(compactCard.description).toContain('<span style="color:teal">Original outer <span style="color:#b0d">**inner**</span> and outer</span>');
     expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
+    expect(compactCard.description).toContain('[**Guide**](<' + base +
+      '/browse/JIRAWB-2#r%C3%A9sum%C3%A9> "jira-issue-anchor")');
     db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[3]?.body, db.findOne('lists', { _id: listId })?.syncWriteBackError || 'compact description was written')

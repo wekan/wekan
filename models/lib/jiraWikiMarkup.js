@@ -53,7 +53,45 @@ function inlineWikiColors(text, keep) {
   return text.replace(wikiColorMarker, (_marker, _color, offset) => tags.get(offset) || '');
 }
 
-function preserveColorSections(text, keep, restore) {
+const issueAnchor = /^([A-Z][A-Z0-9_]*-\d+)#([\p{L}\p{M}\p{N}_.-]+)$/u;
+
+export function jiraWikiBaseUrl(issue) {
+  if (typeof issue?.self !== 'string') return undefined;
+  try {
+    const url = new URL(issue.self);
+    const restPath = /\/rest\/api\/(?:\d+|latest)\/issue\/[^/]+\/?$/.exec(url.pathname);
+    if (!restPath || !/^https?:$/.test(url.protocol) || url.username || url.password) return undefined;
+    return url.origin + url.pathname.slice(0, restPath.index);
+  } catch {
+    return undefined;
+  }
+}
+
+function issueAnchorLink(target, caption, baseUrl) {
+  const match = baseUrl && issueAnchor.exec(target);
+  if (!match) return undefined;
+  const [, key, name] = match;
+  const destination = baseUrl + '/browse/' + key + '#' + encodeURIComponent(name);
+  const title = caption ? 'jira-issue-anchor' : 'jira-issue-anchor-unlabeled';
+  return '[' + (caption ? inlineEffects(caption) : target) + '](<' + destination + '> "' + title + '")';
+}
+
+export function jiraWikiIssueAnchorTarget(href, title) {
+  if (title !== 'jira-issue-anchor' && title !== 'jira-issue-anchor-unlabeled') return undefined;
+  try {
+    const url = new URL(href);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search) return undefined;
+    const target = url.pathname.split('/').slice(-2);
+    const name = decodeJiraWikiAnchor(url.hash.slice(1));
+    if (target[0] !== 'browse' || !name) return undefined;
+    const notation = target[1] + '#' + name;
+    if (issueAnchor.test(notation)) return notation;
+  } catch {
+    return undefined;
+  }
+}
+
+function preserveColorSections(text, keep, restore, renderBlocks) {
   const boundaries = [];
   for (const [opening, closing] of matchedWikiColors(text)) {
     const bodyStart = opening.index + opening[0].length;
@@ -79,7 +117,7 @@ function preserveColorSections(text, keep, restore) {
     const section = sections.pop();
     chunks = section.chunks;
     const color = section.opening[1];
-    const content = /\{(?:panel|quote)(?=[:}])/.test(body) ? '' : restore(wikiBlocks(body, keep)).trim();
+    const content = /\{(?:panel|quote)(?=[:}])/.test(body) ? '' : restore(renderBlocks(body)).trim();
     if (content) {
       chunks.push(`\n${keep(`<!-- jira-color-block:${color} -->\n\n${content}\n\n<!-- /jira-color-block -->`)}\n`);
     } else {
@@ -117,16 +155,22 @@ function inlineCode(body) {
 
 // Text effects inside one line. Jira's effect characters count only at a
 // word's edge: `*bold*`, not the * of 2*3*4; and not a Markdown `**`.
-function inline(line, keep) {
+function inline(line, keep, baseUrl) {
   let out = line;
   // [text|url], [url], [~username], [mailto:x], and an anchor [#name].
   out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
+    const crossIssue = issueAnchorLink(target.trim(), label.trim(), baseUrl);
+    if (crossIssue) return keep(crossIssue);
     const url = target.split('|')[0].trim();
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
     const fragment = url.startsWith('#') && anchorName.test(url.slice(1));
     const destination = fragment ? `#jira-anchor-${encodeURIComponent(url.slice(1))}` : /[()]/.test(url) ? `<${url}>` : url;
     const caption = label.trim();
     return keep(`[${caption ? inlineEffects(caption) : url}](${destination})`);
+  });
+  out = out.replace(/\[([A-Z][A-Z0-9_]*-\d+#[\p{L}\p{M}\p{N}_.-]+)\]/gu, (all, target) => {
+    const crossIssue = issueAnchorLink(target, '', baseUrl);
+    return crossIssue ? keep(crossIssue) : all;
   });
   out = out.replace(anchorLink, (_all, name) => keep(`[#${name}](#jira-anchor-${encodeURIComponent(name)})`));
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
@@ -170,12 +214,12 @@ function escapeTableCell(text) {
   return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 }
 
-function tableRow(line, keep) {
+function tableRow(line, renderInline) {
   const header = /^\s*\|\|/.test(line);
   const protectedCells = line.trim().replace(/^\|\|?/, '').replace(/\|\|?$/, '')
-    .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#)[^\[\]|\n]+\]/gi, link => inline(link, keep));
+    .replace(/\[[^\[\]|\n]*\|(?:https?:|mailto:|ftp:|#|[A-Z][A-Z0-9_]*-\d+#)[^\[\]|\n]+\]/gi, renderInline);
   const cells = protectedCells.split(/\|\|?/)
-    .map(cell => escapeTableCell(inline(cell.trim(), keep)));
+    .map(cell => escapeTableCell(renderInline(cell.trim())));
   return { header, cells };
 }
 
@@ -208,7 +252,7 @@ export function jiraCompactLiteralLanguage(options, macro) {
       options.toLowerCase() !== 'noformat' ? options.toLowerCase() : false);
 }
 
-export function jiraWikiToMarkdown(value) {
+export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   if (typeof value !== 'string' || !value) return '';
   const kept = [];
   const keep = text => {
@@ -243,13 +287,14 @@ export function jiraWikiToMarkdown(value) {
   text = text.replace(/\{\{([^\n]*?)\}\}/g, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
-  text = preserveColorSections(text, keep, restore);
+  const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl));
+  text = preserveColorSections(text, keep, restore, renderBlocks);
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
     const oneLine = !body.includes('\n') && /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     if (!oneLine && !(body.startsWith('\n') && body.endsWith('\n'))) return all;
-    const content = restore(wikiBlocks(oneLine ? oneLine[2] : body, keep)).trim();
+    const content = restore(renderBlocks(oneLine ? oneLine[2] : body)).trim();
     if (!content) return all;
     const encodedOptions = encodeURIComponent(options || '');
     const marker = oneLine
@@ -264,7 +309,7 @@ export function jiraWikiToMarkdown(value) {
   // placeholders must be expanded inside the quote so each line is prefixed.
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
-    const quote = restore(wikiBlocks(compact ? compact[2] : body, keep)).replace(/^\n+|\n+$/g, '')
+    const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
     if (compact && !quote.includes('\n')) {
       const before = encodeURIComponent(compact[1]);
@@ -277,10 +322,10 @@ export function jiraWikiToMarkdown(value) {
     return `\n${keep(quote)}\n`;
   });
   text = preservePanels(text);
-  return restore(wikiBlocks(text, keep)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+  return restore(renderBlocks(text)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 
-function wikiBlocks(text, keep) {
+function wikiBlocks(text, renderInline) {
   text = text.replace(/\{panel(?::[^}]*)?\}/g, '\n');
 
   const out = [];
@@ -298,26 +343,26 @@ function wikiBlocks(text, keep) {
   for (const line of text.split('\n')) {
     if (/^\s*\|/.test(line) && /\|\s*$/.test(line)) {
       if (!table) table = [];
-      table.push(tableRow(line, keep));
+      table.push(tableRow(line, renderInline));
       continue;
     }
     flushTable();
     let match;
     if ((match = /^\s*h([1-6])\.\s+(.*)$/.exec(line))) {
-      out.push(`${'#'.repeat(Number(match[1]))} ${inline(match[2], keep)}`);
+      out.push(`${'#'.repeat(Number(match[1]))} ${renderInline(match[2])}`);
     } else if ((match = /^\s*bq\.\s+(.*)$/.exec(line))) {
-      out.push(`> ${inline(match[1], keep)}`);
+      out.push(`> ${renderInline(match[1])}`);
     } else if ((match = /^\s*([*#-]+)\s+(.*)$/.exec(line)) && !/^-{2,}$/.test(match[1])
       && (match[1].length === 1 || /^[*#]+$/.test(match[1]))) {
       // * bullet, # numbered, ** and #* nested: each level by the last mark.
       const marks = match[1];
       const indent = '   '.repeat(marks.length - 1);
       const bullet = marks[marks.length - 1] === '#' ? '1.' : '-';
-      out.push(`${indent}${bullet} ${inline(match[2], keep)}`);
+      out.push(`${indent}${bullet} ${renderInline(match[2])}`);
     } else if (/^\s*-{4,}\s*$/.test(line)) {
       out.push('---');
     } else {
-      out.push(inline(line, keep));
+      out.push(renderInline(line));
     }
   }
   flushTable();
@@ -661,8 +706,8 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
 // Jira export writes Markdown and says so (`wekanTextFormat: 'markdown'`, see
 // models/lib/externalExportFormatters.js): its text is kept as it is, or a
 // round trip would read `# Heading` as a numbered list.
-export function jiraTextToMarkdown(value, adfPlainText, { markdown = false } = {}) {
-  if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value);
+export function jiraTextToMarkdown(value, adfPlainText, { markdown = false, baseUrl } = {}) {
+  if (typeof value === 'string') return markdown ? value : jiraWikiToMarkdown(value, { baseUrl });
   let inlineMediaIndex = 0;
   const withReferences = mapJiraAdfInlineMedia(value, () => ({
     [mediaMarker]: '\x60[Jira inline media ' + (++inlineMediaIndex) + ']\x60',

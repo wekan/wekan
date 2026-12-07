@@ -716,6 +716,10 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const cloud = isJiraCloud(source.url);
+  const { jiraTextToMarkdown, jiraWikiToMarkdown, jiraWikiBaseUrl } = require('/models/lib/jiraWikiMarkup');
+  const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
+  const { adfPlainText } = require('/models/lib/externalParsers');
+  const readWiki = issue => value => jiraWikiToMarkdown(value, { baseUrl: jiraWikiBaseUrl(issue) });
   const writableTimes = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
   const writableMappings = estimateMapping ? { ...writableTimes, estimate: estimateMapping } : writableTimes;
@@ -781,12 +785,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     }
     let canonicalDescription;
     if (body.description !== undefined) {
-      const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
-      const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
-      const { adfPlainText } = require('/models/lib/externalParsers');
       remoteFields.description = cloud ? jiraCloudDescription(body.description, issue.fields.description)
-        : jiraDataCenterDescription(body.description, issue.fields.description, jiraWikiToMarkdown);
-      canonicalDescription = jiraTextToMarkdown(remoteFields.description, adfPlainText);
+        : jiraDataCenterDescription(body.description, issue.fields.description, readWiki(issue));
+      canonicalDescription = jiraTextToMarkdown(remoteFields.description, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) });
       assertEquivalentDescription(body.description, canonicalDescription);
     }
     const startDateField = body.startDate !== undefined && raw.jiraStartDateFieldId &&
@@ -825,12 +826,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   if (sendComments && ['business', 'software'].includes(raw.commentProjectType)) {
     const targets = new Map([...byKey].filter(([, issue]) => issue.fields?.security === null));
-    const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
-    const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
-    const { adfPlainText } = require('/models/lib/externalParsers');
-    const prepareBody = text => {
-      const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
-      assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText));
+    const prepareBody = (text, issue) => {
+      const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, readWiki(issue));
+      assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) }));
       return body;
     };
     await writeJiraCommentEdits({ scope, cards, targets, assertCurrent, prepareBody,
@@ -845,12 +843,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (sendComments && raw.commentProjectType === 'service_desk' && source.jiraServicePublicCommentsSince instanceof Date) {
     const targets = new Map([...byKey].filter(([, issue]) =>
       issue.fields?.security === null && Array.isArray(issue.syncComments)));
-    const { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription } = require('/models/lib/jiraDescriptionWriteBack');
-    const { jiraTextToMarkdown, jiraWikiToMarkdown } = require('/models/lib/jiraWikiMarkup');
-    const { adfPlainText } = require('/models/lib/externalParsers');
-    const prepareEditBody = text => {
-      const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
-      assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText));
+    const prepareEditBody = (text, issue) => {
+      const body = cloud ? jiraCloudDescription(text, null) : jiraDataCenterDescription(text, null, readWiki(issue));
+      assertEquivalentDescription(text, jiraTextToMarkdown(body, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) }));
       return body;
     };
     await writeJiraCommentEdits({ scope, cards, targets, assertCurrent, serviceRequest: true, prepareBody: prepareEditBody,
@@ -859,10 +854,10 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
           previous, body, checkCurrent, { serviceRequest: true }),
     });
     await writeNewSyncComments({ source: { ...source, writeBackSince: source.jiraServicePublicCommentsSince },
-      assertCurrent, scope, cards, targets, trackJiraEdit: true, serviceRequest: true, prepareBody: text => {
+      assertCurrent, scope, cards, targets, trackJiraEdit: true, serviceRequest: true, prepareBody: (text, issue) => {
         // The customer request API accepts a string on both Cloud and Data Center.
-        const body = jiraDataCenterDescription(text, null, jiraWikiToMarkdown);
-        assertEquivalentDescription(text, jiraWikiToMarkdown(body));
+        const body = jiraDataCenterDescription(text, null, readWiki(issue));
+        assertEquivalentDescription(text, readWiki(issue)(body));
         return body;
       },
       send: (issue, body, claim) => addJiraServiceRequestComment(source, credential, issue, body, claim),
@@ -893,7 +888,8 @@ async function writeJiraCommentEdits({ scope, cards, targets, assertCurrent, pre
       if (!!baseline.serviceRequest !== serviceRequest || baseline.issueKey !== card.syncExternalId || comment.text === baseline.text || !comment.text?.trim()) continue;
       const selector = { _id: comment._id, boardId: scope.boardId, cardId: card._id, deletedAt: null,
         ...exactFieldSelector(comment, ['text', 'jiraCommentSentBaseline']) };
-      const updated = await send(targets.get(card.syncExternalId), comment, prepareBody(baseline.text), prepareBody(comment.text), async () => {
+      const issue = targets.get(card.syncExternalId);
+      const updated = await send(issue, comment, prepareBody(baseline.text, issue), prepareBody(comment.text, issue), async () => {
         await assertCurrent();
         const current = await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
           archived: { $ne: true }, deletedAt: null }, { fields: { _id: 1 } });
@@ -931,13 +927,14 @@ async function writeNewSyncComments({ source, assertCurrent, scope, cards, targe
     { fields: { cardId: 1, text: 1 }, sort: { createdAt: 1, _id: 1 }, limit: MAX_WRITES_PER_RUN }).fetchAsync();
   for (const comment of comments) {
     if (typeof comment.text !== 'string' || !comment.text.trim()) continue;
-    const body = prepareBody(comment.text);
     const card = activeCards.get(comment.cardId);
+    const target = targets.get(card.syncExternalId);
+    const body = prepareBody(comment.text, target);
     const attemptedAt = new Date();
     const deliveryId = trackDelivery ? randomUUID() : undefined;
     const filter = { ...unsent, _id: comment._id, cardId: card._id, text: comment.text,
       [pendingField]: { $exists: false } };
-    const id = await send(targets.get(card.syncExternalId), body, async () => {
+    const id = await send(target, body, async () => {
       await assertCurrent();
       if (!await Cards.findOneAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
         archived: { $ne: true } }, { fields: { _id: 1 } })) return false;

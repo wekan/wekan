@@ -7,7 +7,7 @@ import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectChoi
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
-import { jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
+import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { mstodoBodyText } from './mstodoApiFormat.js';
 import { kanboardRecurrence, KANBOARD_ESTIMATE_FIELD, KANBOARD_COLORS } from './kanboardFields.js';
 import { parseTodoTxt } from './todoTxtFormat.js';
@@ -1572,6 +1572,7 @@ export function parseJira(data) {
   const markdown = jiraTextIsMarkdown(data);
   const tasks = issues.map(issue => {
     const fields = issue.fields || {};
+    const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
     const reporter = fields.reporter;
     const parentKey = fields.parent?.key;
     const time = jiraTimeTracking(fields);
@@ -1585,14 +1586,14 @@ export function parseJira(data) {
         return {
           externalId: `jira:${comment.id}`,
           ...(deliveryId ? { jiraDeliveryId: deliveryId } : {}),
-          text: jiraTextToMarkdown(comment.body, adfPlainText, { markdown }),
+          text: jiraTextToMarkdown(comment.body, adfPlainText, textOptions),
           authorName: comment.author?.displayName || comment.author?.name,
           date: comment.created,
         };
       }) } : {}),
       title: [issue.key ? `[${issue.key}]` : null, fields.summary]
         .filter(Boolean).join(' ') || 'Imported issue',
-      description: jiraTextToMarkdown(fields.description, adfPlainText, { markdown }),
+      description: jiraTextToMarkdown(fields.description, adfPlainText, textOptions),
       column_name: (fields.status && fields.status.name) || 'Imported',
       swimlane_name: 'Default',
       date_due: fields.duedate,
