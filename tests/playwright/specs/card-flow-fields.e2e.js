@@ -58,7 +58,7 @@ test.describe('Flow fields', () => {
     await expect(bp.minicard(board.listIds[1], 'Beta Card').locator('[class*="minicard-flow-"]')).toHaveCount(0);
   });
 
-  test('Expedite has a WIP limit of one, and Admin Panel hides a field everywhere', async ({ boardPage, board }) => {
+  test('Expedite has a WIP limit of one, and Admin Panel hides a field everywhere', { tag: '@site-wide' }, async ({ boardPage, board }) => {
     db.updateOne('boards', { _id: board.boardId }, { $set: allOn() });
     const alpha = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.updateOne('cards', { _id: alpha._id }, { $set: { flow: { classOfService: 'expedite', blocked: true } } });
@@ -75,9 +75,15 @@ test.describe('Flow fields', () => {
 
     const badge = bp.minicard(board.listIds[0], 'Alpha Card').locator('.js-minicard-flow-blocked');
     await expect(badge).toBeVisible({ timeout: 15_000 });
-    db.updateOne('settings', {}, { $set: { 'cardFieldStates.blocked': false } });
-    await expect(badge).toHaveCount(0, { timeout: 15_000 });
-    db.updateOne('settings', {}, { $unset: { 'cardFieldStates.blocked': 1 } });
+    const settings = db.findOne('settings', {}, { cardFieldStates: 1 });
+    try {
+      db.updateOne('settings', { _id: settings._id }, { $set: { 'cardFieldStates.blocked': false } });
+      await expect(badge).toHaveCount(0, { timeout: 15_000 });
+    } finally {
+      db.updateOne('settings', { _id: settings._id }, settings.cardFieldStates === undefined
+        ? { $unset: { cardFieldStates: '' } }
+        : { $set: { cardFieldStates: settings.cardFieldStates } });
+    }
     await expect(badge).toBeVisible({ timeout: 15_000 });
   });
 });

@@ -105,7 +105,7 @@ test('rows for what had none: card color and the description badge, each side on
   await expect(cp.root.locator('.card-details-description-badge')).toBeVisible();
 });
 
-test('full names beside avatars follow independent board and admin settings', async ({ boardPage: page, board, user, adminUser, browser }) => {
+test('full names beside avatars follow independent board and admin settings', { tag: '@site-wide' }, async ({ boardPage: page, board, user, adminUser, browser }) => {
   const { loginWithToken, navigateInApp } = require('../helpers/auth');
   const fields = ['showCardAvatarFullNames', 'showMinicardAvatarFullNames'];
   const settings = db.findOne('settings', {});

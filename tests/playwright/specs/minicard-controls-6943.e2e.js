@@ -65,10 +65,11 @@ test('Board Settings / Card hides the minicard caret and menu, and the content w
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
 });
 
-test('the Admin Panel hides both on every board', async ({ boardPage: page, board }) => {
+test('the Admin Panel hides both on every board', { tag: '@site-wide' }, async ({ boardPage: page, board }) => {
   const mini = new BoardPage(page).minicard(board.listIds[0], 'Alpha Card');
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
-  db.updateOne('settings', {}, { $set: { 'cardFieldStates.minicardMenu': false, 'cardFieldStates.collapse': false } });
+  const settings = db.findOne('settings', {}, { cardFieldStates: 1 });
+  db.updateOne('settings', { _id: settings._id }, { $set: { 'cardFieldStates.minicardMenu': false, 'cardFieldStates.collapse': false } });
   try {
     await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(0);
     await expect(mini.locator('.js-collapse-minicard')).toHaveCount(0);
@@ -76,7 +77,9 @@ test('the Admin Panel hides both on every board', async ({ boardPage: page, boar
     const stored = db.findOne('boards', { _id: board.boardId });
     expect(stored.allowsMinicardMenu).not.toBe(false);
   } finally {
-    db.updateOne('settings', {}, { $unset: { 'cardFieldStates.minicardMenu': 1, 'cardFieldStates.collapse': 1 } });
+    db.updateOne('settings', { _id: settings._id }, settings.cardFieldStates === undefined
+      ? { $unset: { cardFieldStates: '' } }
+      : { $set: { cardFieldStates: settings.cardFieldStates } });
   }
   await expect(mini.locator('.js-open-minicard-details-menu')).toHaveCount(1);
 });

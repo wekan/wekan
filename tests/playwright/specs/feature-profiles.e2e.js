@@ -8,12 +8,14 @@ const db = require('../helpers/db');
 const { loginWithToken, waitForMeteor, navigateInApp } = require('../helpers/auth');
 
 const setting = () => db.findOne('settings', {}, { _id: 1, featureProfiles: 1 });
-const restore = saved => db.updateOne('settings', { _id: saved._id }, { $set: { featureProfiles: saved.featureProfiles || [] } });
+const restore = saved => db.updateOne('settings', { _id: saved._id }, saved.featureProfiles === undefined
+  ? { $unset: { featureProfiles: '' } }
+  : { $set: { featureProfiles: saved.featureProfiles } });
 const openViewMenu = page => page.evaluate(() => Popup.open('boardChangeView')({
   currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {} }));
 const profile = extra => ({ _id: 'e2eProfile', name: 'Starter', hidden: ['views-gantt'], teamIds: [], orgIds: [], ...extra });
 
-test.describe('Feature profiles', () => {
+test.describe('Feature profiles', { tag: '@site-wide' }, () => {
   test('a user\'s profile hides its features and says so; nobody else is affected', async ({ boardPage: page, user }) => {
     const saved = setting();
     try {
@@ -81,7 +83,7 @@ test.describe('Feature profiles', () => {
   });
 });
 
-test('#6982: profile board template applies to browser, REST and imports', async ({ page, request, adminUser, user, user2 }) => {
+test('#6982: profile board template applies to browser, REST and imports', { tag: '@site-wide' }, async ({ page, request, adminUser, user, user2 }) => {
   const saved = setting();
   const source = db.seedBoard({ ownerId: adminUser.id, cardTitlesPerList: [['Source card']] });
   const created = [source.boardId];

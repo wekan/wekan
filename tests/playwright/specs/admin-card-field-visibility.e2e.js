@@ -39,7 +39,7 @@ async function tickPomodoro(page) {
 }
 
 test.describe('Admin card field visibility', () => {
-  test('unticking Pomodoro hides it on every board, ticking restores the board\'s own choice', async ({ page, adminUser }) => {
+  test('unticking Pomodoro hides it on every board, ticking restores the board\'s own choice', { tag: '@site-wide' }, async ({ page, adminUser }) => {
     const saved = setting();
     const seeded = db.seedBoard({ ownerId: adminUser.id, cardTitlesPerList: [['Pomodoro Card']] });
     try {
