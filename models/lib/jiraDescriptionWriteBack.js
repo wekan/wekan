@@ -3,7 +3,7 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
-  jiraAdfPanelBlocks, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
@@ -83,9 +83,8 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
 }
 
 function assertEditableTable(table, inlineCards) {
-  const defaults = { isNumberColumnEnabled: false, layout: 'default', displayMode: 'default' };
   if (table.marks || !Array.isArray(table.content) || !table.content.length ||
-      Object.entries(table.attrs || {}).some(([key, value]) => defaults[key] !== value)) unsupported();
+      !jiraAdfTableAttributes(table.attrs)) unsupported();
   const width = table.content[0]?.content?.length;
   if (!width) unsupported();
   table.content.forEach((row, index) => {
@@ -543,6 +542,17 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(language ? { attrs: attrs || { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
+      } else if (!wiki && token.type === 'html_block' && token.content.startsWith('<!-- jira-adf-table:')) {
+        const marker = token.content.trim();
+        const match = /^<!-- jira-adf-table:([A-Za-z0-9%_-]{1,512}) -->$/.exec(marker);
+        let attrs;
+        try {
+          if (match) attrs = jiraAdfTableAttributes(JSON.parse(decodeURIComponent(match[1])));
+        } catch {
+          unsupported();
+        }
+        if (!attrs || jiraAdfTableMarker(attrs) !== marker || tokens[index++]?.type !== 'table_open') unsupported();
+        content.push({ ...readTable(), attrs });
       } else if (token.type === 'table_open') {
         content.push(readTable());
       } else if (token.type === 'hr') {
@@ -597,7 +607,14 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
     inlineMedia.push(node);
     return node;
   });
-  return markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, inlineMedia, mediaReferencesAsText });
+  const doc = markdownToAdf(markdown, { inlineCards, rootMedia, mediaByExpand, inlineMedia, mediaReferencesAsText });
+  if (previous !== null) {
+    const tableMarkers = node => (node?.content || []).flatMap(child =>
+      child.type === 'table' ? [jiraAdfTableMarker(child.attrs)] : tableMarkers(child));
+    const previousMarkers = tableMarkers(previous);
+    if (previousMarkers.some(Boolean) && JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
+  }
+  return doc;
 }
 
 function wikiInline(nodes, { table = false } = {}) {

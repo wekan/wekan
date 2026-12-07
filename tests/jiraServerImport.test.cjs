@@ -726,6 +726,26 @@ require('node:test').test('Jira Cloud status badges retain metadata and read the
   assert.deepEqual(jiraCloudDescription(jiraTextToMarkdown(table, adfPlainText), table), table);
 });
 
+require('node:test').test('Jira Cloud retains table display settings through a cell edit', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const attrs = { layout: 'align-start', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true };
+  const cell = (type, text) => ({ type, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', attrs, content: [
+    { type: 'tableRow', content: [cell('tableHeader', 'Result')] },
+    { type: 'tableRow', content: [cell('tableCell', 'Ready')] },
+  ] }] };
+  const markdown = jiraTextToMarkdown(doc, adfPlainText);
+  const edited = markdown.replace('Ready', 'Done');
+  const written = jiraCloudDescription(edited, doc);
+  assert.deepEqual(written.content[0].attrs, attrs);
+  assert.deepEqual(jiraCloudDescription(edited, null), written);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace(/^<!-- jira-adf-table:.+ -->\n\n/m, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('900', '0'), null), /formatting/);
+});
+
 require('node:test').test('Jira Cloud mentions preserve the account id and optional labels', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

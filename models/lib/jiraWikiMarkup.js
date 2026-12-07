@@ -479,6 +479,28 @@ function adfTableCellMarkdown(cell, readText) {
   return readText(adfWithMarkdown(cell, readText));
 }
 
+export function jiraAdfTableAttributes(attributes) {
+  if (attributes === undefined) return {};
+  if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) return undefined;
+  const validators = {
+    isNumberColumnEnabled: value => typeof value === 'boolean',
+    layout: value => ['default', 'wide', 'full-width', 'center', 'align-start'].includes(value),
+    width: value => Number.isSafeInteger(value) && value > 0,
+    displayMode: value => ['default', 'fixed'].includes(value),
+  };
+  if (Object.entries(attributes).some(([key, value]) => !Object.hasOwn(validators, key) || !validators[key](value))) {
+    return undefined;
+  }
+  return Object.fromEntries(Object.keys(validators).filter(key => Object.hasOwn(attributes, key))
+    .map(key => [key, attributes[key]]));
+}
+
+export function jiraAdfTableMarker(attributes) {
+  const valid = jiraAdfTableAttributes(attributes);
+  if (!valid || !Object.keys(valid).length) return '';
+  return '<!-- jira-adf-table:' + encodeURIComponent(JSON.stringify(valid)) + ' -->';
+}
+
 function adfTableToMarkdown(node, readText) {
   const rows = node.content;
   const width = rows[0]?.content?.length;
@@ -663,7 +685,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (!Array.isArray(node.content)) return node;
   if (node.type === 'table') {
     const table = adfTableToMarkdown(node, readText);
-    if (table !== null) return { type: 'text', text: `\n${table}\n\n` };
+    if (table !== null) {
+      const marker = jiraAdfTableMarker(node.attrs);
+      return { type: 'text', text: '\n' + (marker ? marker + '\n\n' : '') + table + '\n\n' };
+    }
   }
   if (node.type === 'bulletList' || node.type === 'orderedList') {
     const list = adfListToMarkdown(node, readText, alternateListMarker);

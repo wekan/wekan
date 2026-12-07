@@ -4,6 +4,7 @@ import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { randomUUID } from 'node:crypto';
 
 const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
+const jiraCloudTableLine = /^<!-- jira-adf-table:[A-Za-z0-9%_-]{1,512} -->$/gm;
 
 // Server wrapper around the pure structural boundary. This is deliberately the
 // only place that couples transfer validation to server HTML sanitization and Admin Problems,
@@ -15,14 +16,13 @@ export function secureTransfer(value, context = {}) {
       sanitizeHtml: (input, path) => {
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
           /^\/\d+\/description$/.test(path);
-        // sanitize-html removes comments, including the Data Center panel
-        // boundaries. Protect only these standalone marker lines, while the
-        // panel body still passes through the usual sanitizer.
-        const panelMarkers = new Map();
-        const text = jiraDescription && context.jiraCloud !== true
-          ? input.replace(jiraPanelLine, marker => {
-            const placeholder = `JIRAPANEL${randomUUID()}`;
-            panelMarkers.set(placeholder, marker);
+        // sanitize-html removes comments. Keep the standalone markers the
+        // Jira converters need while sanitizing the surrounding markup.
+        const jiraMarkers = new Map();
+        const text = jiraDescription
+          ? input.replace(context.jiraCloud === true ? jiraCloudTableLine : jiraPanelLine, marker => {
+            const placeholder = `JIRAMARKUP${randomUUID()}`;
+            jiraMarkers.set(placeholder, marker);
             return placeholder;
           })
           : input;
@@ -31,8 +31,8 @@ export function secureTransfer(value, context = {}) {
           allowJiraBackgroundColor: jiraDescription && context.jiraCloud === true,
           allowJiraCloudNodes: jiraDescription && context.jiraCloud === true,
         });
-        return panelMarkers.size ? clean.replace(/^JIRAPANEL[0-9a-f-]{36}$/gm,
-          marker => panelMarkers.get(marker) || marker) : clean;
+        return jiraMarkers.size ? clean.replace(/^JIRAMARKUP[0-9a-f-]{36}$/gm,
+          marker => jiraMarkers.get(marker) || marker) : clean;
       },
       maxDepth: context.maxDepth,
       maxNodes: context.maxNodes,

@@ -39,6 +39,22 @@ test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   });
 });
 
+test('exports Jira Cloud table display settings with the edited cell text', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { jiraAdfTableMarker } = await import('../models/lib/jiraWikiMarkup.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
+  const attrs = { layout: 'wide', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true };
+  const description = jiraAdfTableMarker(attrs) + '\n\n| Result |\n| --- |\n| Approved |';
+  await createJiraIssues(credentials, 'PROJ', '10000', [{ cardId: 'one', title: 'Issue', description }], async (url, options) => {
+    assert.equal(url, credentials.url + '/rest/api/3/issue');
+    const [table] = options.body.fields.description.content;
+    assert.equal(table.type, 'table');
+    assert.deepEqual(table.attrs, attrs);
+    assert.equal(table.content[1].content[0].content[0].content[0].text, 'Approved');
+    return { key: 'PROJ-9', id: '10003' };
+  });
+});
+
 test('exporting to a new Jira Cloud issue keeps media placeholders as text', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
