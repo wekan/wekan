@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.48 2026-12-08 WeKan ® release
 
 **Global search** keeps active sessions long enough to finish
 searches and navigate their results. Code in a selected **Modern Dark** card
@@ -14,7 +14,7 @@ noformat macros and local anchor links when writing back a description edit.
 **Notion** can resume larger bulk imports and import pages with up to 10 MiB
 of Markdown. **Desktop list headers** fit the title and controls on one row.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.48](CHANGELOG-big.md#v1348-2026-12-08-wekan--release)
 
 # v13.47 2026-12-07 WeKan ® release
 
@@ -53,11 +53,3 @@ sheets, PowerPoint slides and OpenDocument attachments. IFC building models
 keep their original extensions when WeKan detects their STEP file format.
 
 [All changes in v13.44](CHANGELOG-big.md#v1344-2026-12-04-wekan--release)
-
-# v13.43 2026-12-04 WeKan ® release
-
-CAD and CNC attachments keep their original extensions when file
-detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
-`flange.tap` keep distinct names.
-
-[All changes in v13.43](CHANGELOG-big.md#v1343-2026-12-04-wekan--release)

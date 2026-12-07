@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.48 2026-12-08 WeKan ® release
 
 **In short:** **Global search** keeps active sessions long enough to finish
 searches and navigate their results. Code in a selected **Modern Dark** card
