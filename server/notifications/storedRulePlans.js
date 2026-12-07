@@ -545,6 +545,8 @@ export async function runStoredSyncRuleCard({ index, completeDelivery = runStore
   });
   const commands = SyncRuleCardCommands.rawCollection(), id = ruleCardCommandId(invocation.id);
   await guard();
+  const skip = listSkipper({ plan, invocation, guard });
+  if (await skip.recorded()) return invocation.id;
   let row = await commands.findOne({ _id: id });
   if (!row) {
     const card = await ruleCardNow(plan, context);
@@ -552,6 +554,9 @@ export async function runStoredSyncRuleCard({ index, completeDelivery = runStore
     const real = card && realCardId(card) !== card._id
       ? await Cards.findOneAsync({ _id: realCardId(card) }, { transform: null }) : card;
     if (real && real.boardId !== plan.boardId) await assertDestinationBoard(real.boardId, plan, options.trigger);
+    if (card && await skip.when(await ReactiveCache.getBoard(card.boardId), [card.listId])) return invocation.id;
+    if (real && real !== card
+      && await skip.when(await ReactiveCache.getBoard(real.boardId), [real.listId])) return invocation.id;
     const redoRows = await ChangeHistory.find({ boardId: real?.boardId || plan.boardId, userId: plan.actorId, undone: true,
       superseded: { $ne: true } }, { transform: null, limit: 10000 }).fetchAsync();
     const actor = await Meteor.users.findOneAsync(plan.actorId, { fields: { username: 1 } });

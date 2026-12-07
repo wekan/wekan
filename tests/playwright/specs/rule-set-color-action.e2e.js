@@ -62,3 +62,39 @@ test.describe('#6748 rule Set color action', () => {
     await expect.poll(() => savedAction(board, 'Paint default')?.selectedColor, { timeout: 15_000 }).toBe('green');
   });
 });
+
+test('a comment-triggered color rule respects the list’s write permission', async ({ page, board, user2 }) => {
+  const BoardPage = require('../pages/BoardPage');
+  const CardPage = require('../pages/CardPage');
+  const { loginWithToken, openBoard } = require('../helpers/auth');
+  const [lockedListId, openListId] = board.listIds;
+  const locked = db.findOne('cards', { listId: lockedListId });
+  const open = db.findOne('cards', { listId: openListId });
+  const id = db.uid('list-lock-rule');
+  db.addBoardMember({ boardId: board.boardId, userId: user2.id });
+  db.updateOne('lists', { _id: lockedListId }, { $set: { roleExceptions: { normal: { write: false } } } });
+  db.insertOne('triggers', { _id: id, boardId: board.boardId, activityType: 'addComment', userId: '*', cardTitle: '*' });
+  db.insertOne('actions', { _id: id, boardId: board.boardId, actionType: 'setColor', selectedColor: 'red' });
+  db.insertOne('rules', { _id: id, boardId: board.boardId, triggerId: id, actionId: id });
+  try {
+    await loginWithToken(page, user2.id, user2.token);
+    await openBoard(page, board.boardId, board.slug);
+    const bp = new BoardPage(page);
+    const cp = new CardPage(page);
+    await bp.clickCard(openListId, open.title);
+    await cp.waitForOpen();
+    await cp.addComment('Color rule on the open list');
+    await expect.poll(() => db.findOne('cards', { _id: open._id }).color).toBe('red');
+    await cp.close();
+
+    await bp.clickCard(lockedListId, locked.title);
+    await cp.waitForOpen();
+    await cp.addComment('Color rule on the locked list');
+    await expect(cp.comments().filter({ hasText: 'Color rule on the locked list' })).toBeVisible();
+    await expect.poll(() => db.find('eventlog', { bleed: 'ListLockRule', source: 'rule:setColor' })
+      .some(row => Object.values(row.actors || {}).some(actor => actor.value === user2.username))).toBe(true);
+    expect(db.findOne('cards', { _id: locked._id }).color).toBe(locked.color);
+  } finally {
+    for (const collection of ['rules', 'triggers', 'actions']) db.deleteOne(collection, { _id: id });
+  }
+});

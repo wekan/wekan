@@ -25,7 +25,8 @@ test('add comment: written as the person whose change ran it, only where they ma
   assert.ok(at > 0);
   const block = helper.slice(at, at + 800);
   assert.match(block, /resolveActingUserId\(activity\) \|\| activity\.userId/);
-  assert.match(block, /memberCan\(board, authorId, 'comment'\)/);
+  assert.match(block, /canCommentInList\(authorId, board, card.listId\)/);
+  assert.match(block, /assignedOnlyAllowsCard\(board, authorId, card\)/);
   assert.match(block, /substituteVars\(action\.commentText/);
   assert.match(read('client/components/rules/actions/cardActions.js'), /actionType: 'addComment',\s*commentText,/);
 });

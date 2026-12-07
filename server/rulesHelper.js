@@ -28,6 +28,8 @@ import { resolveRuleSwimlaneId, resolveRuleListId } from '/models/lib/ruleAction
 import { cardTitleMatchList, cardTitleFilterMatches } from '/models/lib/ruleCardTitleFilter';
 import { triggerMatchesWithVars } from '/models/lib/ruleTriggerVars';
 import { isTimingClear } from '/server/lib/timingChangeActivity';
+import { assignedOnlyAllowsCard } from '/models/lib/boardCardScope';
+import { canCommentInList } from '/server/lib/listPermissionGate';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { tripCanary } from '/server/lib/canary';
 import { substituteVars, recipientVars } from '/models/lib/ruleVarsSubstitute';
@@ -37,7 +39,7 @@ import { cardMatchesAdvancedFilter } from '/server/lib/advancedFilterMatch';
 import { cardTextContainsMatch } from '/models/lib/ruleTextContainsMatch';
 import { RULE_ACTING_USER_SENTINEL, resolveActingUserId } from '/models/lib/ruleActingUser';
 import { ruleActionIds, uniqueRules } from '/models/lib/ruleParts';
-const { memberCan } = require('/models/lib/boardRoleCapabilities');
+const { RULE_CARD_ACTIONS, realCardId } = require('/server/lib/syncRuleCardCommand');
 
 // #5536: robustly resolve a destination board's default swimlane, tolerating a
 // board that lacks a swimlane literally titled 'Default' (renamed/translated) or
@@ -813,6 +815,15 @@ export const RulesHelper = {
         return;
       }
     }
+    // Field setters can write through a linked card to its source. Both
+    // placements must honor the actor's list restrictions.
+    if (card && Object.hasOwn(RULE_CARD_ACTIONS, action.actionType)) {
+      if (await this.ruleListRefuses(activity, action, card.boardId, [card.listId])) return;
+      if (realCardId(card) !== card._id) {
+        const source = await ReactiveCache.getCard(realCardId(card));
+        if (!source || await this.ruleListRefuses(activity, action, source.boardId, [source.listId])) return;
+      }
+    }
     // #2475: variables available for substitution in action text fields.
     const ruleVars = await buildRuleVars(activity, card);
     if (
@@ -1166,8 +1177,9 @@ export const RulesHelper = {
       const text = String(substituteVars(action.commentText || '', await buildRuleVars(activity, card)) || '').trim();
       const authorId = resolveActingUserId(activity) || activity.userId;
       const board = await ReactiveCache.getBoard(card.boardId);
-      if (text && authorId && board && memberCan(board, authorId, 'comment')) {
+      if (text && authorId && board && assignedOnlyAllowsCard(board, authorId, card)) {
         if (await this.ruleListRefuses({ userId: authorId }, action, card.boardId, [card.listId], 'comment')) return;
+        if (!(await canCommentInList(authorId, board, card.listId))) return;
         await CardComments.insertAsync({ text: text.slice(0, 65536), boardId: card.boardId, cardId: card._id, userId: authorId });
       }
     }

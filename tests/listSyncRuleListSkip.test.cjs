@@ -68,7 +68,7 @@ test('every list-writing runner checks a saved skip first and decides before sav
   const runner = name => src.slice(src.indexOf(`export async function ${name}(`), src.indexOf('\nexport async function', src.indexOf(`export async function ${name}(`) + 10));
   for (const name of ['runStoredSyncRuleMove', 'runStoredSyncRuleMoveBoard', 'runStoredSyncRuleMoveAll', 'runStoredSyncRuleMoveAllBoard',
     'runStoredSyncRuleCopyCard', 'runStoredSyncRuleLinkCard', 'runStoredSyncRuleCreateCard', 'runStoredSyncRuleSortList',
-    'runStoredSyncRuleChecklistLifecycle', 'runStoredSyncRuleChecklist']) {
+    'runStoredSyncRuleChecklistLifecycle', 'runStoredSyncRuleChecklist', 'runStoredSyncRuleCard']) {
     const body = runner(name);
     const recorded = body.indexOf('await skip.recorded()'), find = body.indexOf('await commands.findOne({ _id: id })');
     assert.ok(recorded > 0 && recorded < find, `${name}: a saved skip is read before a saved command`);

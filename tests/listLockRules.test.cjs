@@ -9,11 +9,15 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { RULE_CARD_ACTIONS, realCardId } = require('../server/lib/syncRuleCardCommand');
+const { assignedOnlyAllowsCard } = require('../models/lib/boardCardScope');
+const { memberCan } = require('../models/lib/boardRoleCapabilities');
 const { exceptionFor } = require('../models/lib/listPermissions');
 
 const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const board = { _id: 'b', permission: 'private',
-  members: [{ userId: 'owner', isActive: true, isAdmin: true }, { userId: 'member', isActive: true }] };
+  members: [{ userId: 'owner', isActive: true, isAdmin: true }, { userId: 'member', isActive: true },
+    { userId: 'assigned', isActive: true, isNormalAssignedOnly: true }] };
 const lists = {
   locked: { _id: 'locked', boardId: 'b', roleExceptions: { normal: { write: false } } },
   commentLocked: { _id: 'commentLocked', boardId: 'b', roleExceptions: { normal: { comment: false } } },
@@ -24,7 +28,7 @@ const listException = async (userId, b, listId, capability) => {
   return list && b && list.boardId === b._id ? exceptionFor(b, list, userId, capability) : undefined;
 };
 
-function helper(records) {
+function helper(records, scope = {}) {
   const source = read('server/rulesHelper.js');
   const object = source.slice(source.indexOf('export const RulesHelper = ') + 'export const RulesHelper = '.length).trim().replace(/;$/, '');
   return vm.runInNewContext(`(${object})`, {
@@ -34,7 +38,16 @@ function helper(records) {
       if (name === '/server/lib/securityLog') return { record: e => records.push(e) };
       throw new Error(name);
     },
+    buildRuleVars: async () => ({}),
+    substituteVars: text => text,
+    resolveActingUserId: activity => activity.userId,
+    RULE_CARD_ACTIONS,
+    realCardId,
+    assignedOnlyAllowsCard,
+    canCommentInList: async (id, board, listId) =>
+      (await listException(id, board, listId, 'comment')) ?? memberCan(board, id, 'comment'),
     console,
+    ...scope,
   });
 }
 
@@ -112,4 +125,53 @@ test('every list-writing rule action asks before it writes', () => {
   assert.match(src, /copyRuleCard\(\{[^}]*listWritable: async \(board, listId\) => !\(await this\.ruleListRefuses\(/);
   assert.match(read('models/lib/securityCategories.js'),
     /'authz\.rule-list-locked': \{ category: 'authz', bleed: 'ListLockRule', severity: 'low', cwe: 'CWE-863', blocksAccount: false \}/);
+});
+
+test('every card-field rule skips locked placements before preparing the write', async () => {
+  const records = [];
+  const card = { _id: 'card', boardId: 'b', listId: 'locked' };
+  const helperUnderTest = helper(records, {
+    ReactiveCache: { getBoard: async () => board, getCard: async () => card },
+    buildRuleVars: () => assert.fail('denied actions must exit before preparation'),
+  });
+  const actions = Object.keys(RULE_CARD_ACTIONS);
+  for (const actionType of actions) {
+    await helperUnderTest.performAction({ userId: 'member', boardId: 'b', cardId: card._id }, { actionType });
+  }
+  assert.deepStrictEqual(records.map(record => record.source), actions.map(action => 'rule:' + action));
+});
+
+test('field rules honor the linked source list and still write to open lists', async () => {
+  const writes = [];
+  const sourceCard = { _id: 'source', boardId: 'b', listId: 'locked' };
+  const card = { _id: 'card', boardId: 'b', listId: 'open', type: 'cardType-linkedCard', linkedId: 'source',
+    setColor: async color => writes.push(color) };
+  const helperUnderTest = helper([], {
+    ReactiveCache: { getBoard: async () => board, getCard: async id => id === card._id ? card : sourceCard },
+  });
+  const activity = { userId: 'member', boardId: 'b', cardId: card._id };
+  const action = { actionType: 'setColor', selectedColor: 'red' };
+  await helperUnderTest.performAction(activity, action);
+  assert.deepStrictEqual(writes, []);
+  sourceCard.listId = 'open';
+  await helperUnderTest.performAction(activity, action);
+  assert.deepStrictEqual(writes, ['red']);
+});
+
+test('rule comments stay within the actor’s list permission and assigned-card scope', async () => {
+  const writes = [];
+  const card = { _id: 'card', boardId: 'b', listId: 'commentLocked' };
+  const helperUnderTest = helper([], {
+    ReactiveCache: { getBoard: async () => board, getCard: async () => card },
+    CardComments: { insertAsync: async doc => writes.push(doc.userId) },
+  });
+  const activity = { boardId: 'b', cardId: card._id };
+  const action = { actionType: 'addComment', commentText: 'Rule comment' };
+  await helperUnderTest.performAction({ ...activity, userId: 'member' }, action);
+  card.listId = 'open';
+  await helperUnderTest.performAction({ ...activity, userId: 'assigned' }, action);
+  assert.deepStrictEqual(writes, []);
+  card.assignees = ['assigned'];
+  await helperUnderTest.performAction({ ...activity, userId: 'assigned' }, action);
+  assert.deepStrictEqual(writes, ['assigned']);
 });
