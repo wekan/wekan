@@ -11,7 +11,8 @@ WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
 can edit cards with WeKan's revision checks in place. The **card REST API**
 returns HTTP 403 for protected custom-field edits, and personal API token
 labels are present in every catalog. **Checklist text edits** now have a
-preview and can be undone through History.
+preview and can be undone through History. **List role restrictions** also
+apply to rule-driven card changes and comment edits and deletions.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

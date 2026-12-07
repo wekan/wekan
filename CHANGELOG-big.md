@@ -103,21 +103,24 @@ Which databases WeKan supports
 can edit cards with WeKan's revision checks in place. The **card REST API**
 returns HTTP 403 for protected custom-field edits, and personal API token
 labels are present in every catalog. **Checklist text edits** now have a
-preview and can be undone through History.
+preview and can be undone through History. **List role restrictions** also
+apply to rule-driven card changes and comment edits and deletions.
 
-This release fixes the following security issue:
+This release fixes the following CRITICAL SECURITY ISSUE of [ListLockBleed](https://wekan.fi/hall-of-fame/listlockbleed/):
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/5effdbdf84837d59b9cba209eaa929951a9052fd">Enforce list role exceptions on rule and comment mutations</a></summary>
 
-Checklist rule actions honor the list's write exception, including during
-List Sync replay. Comment rules and comment edits and deletions honor the
-list's comment exception. The <a href="https://github.com/wekan/wekan/commit/776ee791099d4487b034c1c0a5050b16b2d28c2b">comment controls</a>
-follow the same restriction, and denials are visible in Admin Panel / Problems.
+Checklist and <a href="https://github.com/wekan/wekan/commit/6ae0b60e18a151ecfdd65dbc2c76ecbd80104cf1">card-field rules</a>
+honor list write restrictions, including in List Sync and through linked
+cards. Rule comments honor list and assigned-only permissions. Comment
+edits, deletions, and their <a href="https://github.com/wekan/wekan/commit/776ee791099d4487b034c1c0a5050b16b2d28c2b">controls</a>
+honor list comment restrictions. Admin Panel / Problems records denials.
+Thanks to waterxx666 and xet7.
 
 </details>
 
-This release adds the following features:
+and adds the following features:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/0dfc99a29a4e7d1297d50b83c42bdd1eb97518c8">Preview bulk checklist edits and undo them in History</a>. Thanks to LayonFMartins and xet7.</summary>
