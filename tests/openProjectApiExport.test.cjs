@@ -109,6 +109,74 @@ test('a watcher is omitted when the new work package offers no allowed add actio
   assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0, skippedWatchers: 1 });
 });
 
+test('exports imported user-valued fields using writable destination schemas and destination principal IDs', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportPrincipalFields } = await import('../models/lib/openProjectApiExport.js');
+  const option = (_id, name, openProjectHref) => ({ _id, name, openProjectHref });
+  const fields = [
+    { _id: 'reviewer', name: 'Reviewer', type: 'dropdown', settings: { dropdownItems: [
+      option('4', 'Casey Patel - casey', '/api/v3/users/100'),
+    ] } },
+    { _id: 'reviewers', name: 'Review team', type: 'dropdownMultiSelect', settings: { dropdownItems: [
+      option('7', 'Casey Patel - casey', '/api/v3/users/100'), option('8', 'QA', '/api/v3/groups/300'),
+    ] } },
+    { _id: 'hidden', name: 'Internal', type: 'dropdown', adminOnly: true, settings: { dropdownItems: [
+      option('1', 'Casey Patel - casey', '/api/v3/users/100'),
+    ] } },
+  ];
+  const values = [{ _id: 'reviewer', value: '4' }, { _id: 'reviewers', value: ['7', '8'] }, { _id: 'hidden', value: '1' }];
+  const principalFields = openProjectExportPrincipalFields({ customFields: values }, fields);
+  assert.deepEqual(principalFields.map(field => field.name), ['Reviewer', 'Review team']);
+  const principals = '/api/v3/principals?filters=%5B%5D&pageSize=-1';
+  const schema = {
+    customField40: { name: 'Reviewer', type: 'User', writable: true, _links: { allowedValues: { href: principals } } },
+    customField41: { name: 'Review team', type: '[]User', writable: true, _links: { allowedValues: { href: principals } } },
+  };
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', cards.slice(0, 2).map(card => ({
+    ...card, principalFields,
+  })), async (url, options) => {
+    const path = url.slice(credentials.url.length);
+    sent.push({ path, ...options });
+    if (path.endsWith('/form')) return { _type: 'Form', _embedded: { schema } };
+    if (path === principals) return { _type: 'Collection', total: 3, _embedded: { elements: [
+      { _links: { self: { href: '/api/v3/users/16', title: 'Casey Patel - casey' } } },
+      { _links: { self: { href: '/api/v3/groups/24', title: 'QA' } } },
+      { _links: { self: { href: '/api/v3/users/98', title: 'QA' } } },
+    ] } };
+    return packageResponse(sent.length);
+  });
+  assert.equal(result.skippedWorkFields, undefined);
+  assert.equal(sent.filter(row => row.path === principals).length, 1);
+  for (const { body } of sent.filter(row => row.path === '/api/v3/projects/5/work_packages')) {
+    assert.deepEqual(body._links, {
+      customField40: { href: '/api/v3/users/16' },
+      customField41: [{ href: '/api/v3/users/16' }, { href: '/api/v3/groups/24' }],
+    });
+  }
+});
+
+test('leaves unsafe, read-only, mismatched and ambiguous principal fields unset', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const names = ['Foreign', 'Read only', 'Wrong cardinality', 'Ambiguous choice', 'Partial', 'Duplicate schema'];
+  const principalFields = names.map(name => ({
+    name, multi: false, complete: name !== 'Partial', choices: [{ title: 'Alex', kind: 'users' }],
+  }));
+  const links = [{ href: '/api/v3/users/1', title: 'Alex' }, { href: '/api/v3/users/2', title: 'Alex' }];
+  const schema = Object.fromEntries([...names, 'Duplicate schema'].map((name, index) => [`customField${index + 1}`, {
+    name, type: name === 'Wrong cardinality' ? '[]User' : 'User', writable: name !== 'Read only',
+    _links: { allowedValues: name === 'Foreign' ? { href: 'https://other.invalid/api/v3/principals' } : links },
+  }]));
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{ ...cards[0], principalFields }], async (url, options) => {
+    sent.push({ url, ...options });
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema } };
+    return packageResponse(9);
+  });
+  assert.equal(result.skippedWorkFields, names.length);
+  assert.deepEqual(sent.map(row => row.method), ['POST', 'POST']);
+  assert.equal(sent[1].body._links, undefined);
+});
+
 test('rejects invalid input before the first write', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const request = () => assert.fail('must not send a request');

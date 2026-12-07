@@ -15,7 +15,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as planka from '/models/lib/apiImport/planka';
@@ -191,8 +191,11 @@ Meteor.methods({
     const includeDependencies = !fields?.length || fields.includes('dependencies');
     const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
+    const includePrincipalFields = includeWorkFields && includePeople;
+    const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox'] : ['text'];
+    if (includePrincipalFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
     const definitions = includeWorkFields || includePeople
-      ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: includeWorkFields ? ['number', 'text', 'checkbox'] : ['text'] } })
+      ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
     const workMappings = includeWorkFields ? openProjectExportWorkFields(definitions) : new Map();
     const responsibleFields = includePeople
@@ -208,7 +211,8 @@ Meteor.methods({
     const cards = await ReactiveCache.getCards(selector, {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
-        ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size || responsibleMappings.size ? { customFields: 1 } : {}),
+        ...(includeDependencies ? { cardDependencies: 1 } : {}),
+        ...(workMappings.size || responsibleMappings.size || includePrincipalFields ? { customFields: 1 } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
@@ -241,6 +245,7 @@ Meteor.methods({
         if (ids.length) records[index].assigneeName = ids.length === 1 ? people.get(ids[0])?.name || '' : '';
         if (watchers[index].length) records[index].watcherPeople = watchers[index].map(id => people.get(id) || {});
         Object.assign(records[index], openProjectExportWorkValues(cards[index], responsibleMappings));
+        if (includePrincipalFields) records[index].principalFields = openProjectExportPrincipalFields(cards[index], definitions);
       });
     }
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
