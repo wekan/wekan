@@ -225,7 +225,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     // back keeps a heading a heading (negative: not a numbered list).
     db.updateOne('cards', { _id: card._id }, { $set: { description: '# Heading\n- item' } });
     const response = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
-    expect(response.status()).toBe(200);
+    expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
     expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });

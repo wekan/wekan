@@ -23,7 +23,7 @@ function seedHabit(board, userId) {
   db.insertMany('activities', rows);
 }
 
-test.describe('Rule suggestions', () => {
+test.describe('Rule suggestions', { tag: '@site-wide' }, () => {
   test.use({ storageState: undefined });
 
   test('a habit is suggested, Create makes the rule, Dismiss hides one', async ({ page, adminUser }) => {

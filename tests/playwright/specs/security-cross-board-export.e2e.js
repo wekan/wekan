@@ -50,7 +50,7 @@ test('a checklist of another board is not exported through this board\'s checkli
   } finally { db.cleanup({ boardIds: [other.boardId] }); }
 });
 
-test('"Disable all export" refuses every export route, the streaming CSV/TSV first among them', async ({ request, user, board }) => {
+test('"Disable all export" refuses every export route, the streaming CSV/TSV first among them', { tag: '@site-wide' }, async ({ request, user, board }) => {
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   const routes = ['export', 'export/csv', 'exportZip', 'exportExcel', 'exportPDF', 'calendar.ics',
     'charts/burndown/exportPDF', 'charts/burndown/exportExcel', 'export/kanboard'];
@@ -76,7 +76,7 @@ test('"Disable all export" refuses every export route, the streaming CSV/TSV fir
   expect(await allowed.text()).toContain('Alpha Card');
 });
 
-test('"Anonymize export users" leaves no real name in the streaming CSV/TSV or the external formats', async ({ request, user, board }) => {
+test('"Anonymize export users" leaves no real name in the streaming CSV/TSV or the external formats', { tag: '@site-wide' }, async ({ request, user, board }) => {
   const realName = db.findOne('users', { _id: user.id }).username;
   const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
   db.updateOne('cards', { _id: card._id }, { $set: { title: `Alpha Card for @${realName}`, members: [user.id],

@@ -14,7 +14,7 @@ const call = (page, method, ...args) => page.evaluate(async ({ method, args }) =
 }, { method, args });
 
 for (const language of ['mg', 'ht', 'la', 'st', 'sw', 'en', 'mt']) {
-test(`Scrum planning imports into an existing board once, matching its cards in ${language}`, async ({ page, browser, request, user, board }) => {
+test(`Scrum planning imports into an existing board once, matching its cards in ${language}`, { tag: '@site-wide' }, async ({ page, browser, request, user, board }) => {
   const destination = db.seedBoard({ ownerId: user.id, title: 'Scrum import destination',
     cardTitlesPerList: [['Alpha Card'], ['Beta Card'], ['Not the same card']] });
   const member = db.seedUser();

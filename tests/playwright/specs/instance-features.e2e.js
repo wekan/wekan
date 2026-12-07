@@ -16,7 +16,7 @@ const restore = saved => db.updateOne('settings', { _id: saved._id }, { $set: {
 const openViewMenu = page => page.evaluate(() => Popup.open('boardChangeView')({
   currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {} }));
 
-test.describe('Instance features', () => {
+test.describe('Instance features', { tag: '@site-wide' }, () => {
   test('a disabled feature is gone from the Board View menu, and a pilot user still sees it', async ({ boardPage: page, user }) => {
     const saved = setting();
     try {

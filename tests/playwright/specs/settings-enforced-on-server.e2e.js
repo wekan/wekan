@@ -26,7 +26,7 @@ const settingId = () => db.findOne('settings', {}, { _id: 1 })._id;
 const resetLockout = () => db.deleteMany('AccountsLockout.Connections',
   { clientAddress: { $in: ['127.0.0.1', '::1', '::ffff:127.0.0.1'] } });
 
-test.describe('Settings enforced on the server', () => {
+test.describe('Settings enforced on the server', { tag: '@site-wide' }, () => {
   test('an unticked feature refuses its method and its board view, and answers again once ticked', async ({ boardPage: page, board }) => {
     const id = settingId();
     const before = db.findOne('settings', { _id: id }, { featureStates: 1 }).featureStates || {};

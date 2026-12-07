@@ -18,7 +18,7 @@ const restoreFeatures = saved => (saved
   ? db.updateOne('settings', {}, { $set: { featureStates: saved } })
   : db.updateOne('settings', {}, { $unset: { featureStates: 1 } }));
 
-test.describe('Scrum meetings', () => {
+test.describe('Scrum meetings', { tag: '@site-wide' }, () => {
   test('the daily standup gives each member a timebox, one after another', async ({ boardPage }) => {
     await openBoardMenu(boardPage);
     await boardPage.locator('.js-pop-over .js-open-daily-standup').click();

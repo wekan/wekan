@@ -1705,7 +1705,7 @@ test('OpenProject List Sync sends new time entries once', async ({ page, user, b
   }
 });
 
-test('OpenProject List Sync mirrors visible time entries on the card', async ({ page, user, board }) => {
+test('OpenProject List Sync mirrors visible time entries on the card', { tag: '@site-wide' }, async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   openProjectTimeMode = 'scoped';
   await loginWithToken(page, user.id, user.token);

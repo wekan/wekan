@@ -15,7 +15,7 @@ async function openBoardMenu(page) {
   await cog.click();
 }
 
-test.describe('Board summary', () => {
+test.describe('Board summary', { tag: '@site-wide' }, () => {
   test('what each person did, by day and by week', async ({ boardPage, board, user }) => {
     const alpha = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     const beta = db.findOne('cards', { boardId: board.boardId, title: 'Beta Card' });

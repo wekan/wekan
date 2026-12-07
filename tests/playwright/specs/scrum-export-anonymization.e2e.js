@@ -1,7 +1,7 @@
 'use strict';
 const {test,expect}=require('../fixtures');
 const db=require('../helpers/db');
-test('native streaming export anonymizes Scrum prose only when enabled',async({request,user,board})=>{
+test('native streaming export anonymizes Scrum prose only when enabled', { tag: '@site-wide' }, async ({ request, user, board }) => {
  const settings=db.findOne('settings',{});
  const original=settings.anonymizeExportUsers;
  const username=db.findOne('users',{_id:user.id}).username;

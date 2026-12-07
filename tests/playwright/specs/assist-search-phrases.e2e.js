@@ -8,7 +8,7 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const SearchPage = require('../pages/SearchPage');
 
-test.describe('Search phrases', () => {
+test.describe('Search phrases', { tag: '@site-wide' }, () => {
   test('"my cards" finds my cards and shows the query it ran', async ({ boardPage, board, user }) => {
     const me = db.findOne('users', { _id: user.id });
     db.updateOne('cards', { boardId: board.boardId, title: 'Alpha Card' }, { $set: { members: [user.id] } });

@@ -3310,7 +3310,7 @@ test('Excel: a WeKan export workbook in Finnish with a sheet per board imports a
   } finally { if (boardIds.length) db.cleanup({ boardIds }); }
 });
 
-test('Trello HTTP import enforces the Admin Panel import switch and rejects invalid requests', async ({ page, adminUser, request }) => {
+test('Trello HTTP import enforces the Admin Panel import switch and rejects invalid requests', { tag: '@site-wide' }, async ({ page, adminUser, request }) => {
   const { loginWithToken } = require('../helpers/auth');
   await loginWithToken(page, adminUser.id, adminUser.token);
   await navigateInApp(page, '/admin/settings/security');
