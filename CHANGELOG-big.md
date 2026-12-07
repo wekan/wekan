@@ -101,10 +101,19 @@ Which databases WeKan supports
 
 **In short:** **Global search** keeps active sessions long enough to finish
 searches and navigate their results. Code in a selected **Modern Dark** card
-title stays readable. **Jira Data Center** sync preserves single-line code and
-noformat macros when writing back a description edit.
+title stays readable. **Jira Data Center** sync preserves single-line code,
+noformat macros and local anchor links when writing back a description edit.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/80ba54cb3905c77550c390df6f275127e5729330">Preserve Jira Data Center anchors and local links</a>. Thanks to xet7.</summary>
+
+Imported links jump to the named anchor in the same card description. List
+Sync sends both the anchors and their links back to Jira when the description
+changes.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/68a4f1caf7ff149f84db4357df3c0dc0de6fc9ad">Show the correct controls in the template picker</a>. Thanks to xet7.</summary>
