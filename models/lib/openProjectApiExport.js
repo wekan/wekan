@@ -189,6 +189,65 @@ function requestFailure(error) {
   return { outcome: status >= 400 && status < 500 && status !== 408 ? 'rejected' : 'unknown', status };
 }
 
+async function addWorkPackageWatchers(base, headers, workPackage, people, request) {
+  if (!people?.length) return 0;
+  const path = `/api/v3/work_packages/${workPackage.id}`;
+  const watcherPath = `${path}/watchers`;
+  const availablePath = `${path}/available_watchers`;
+  const userPath = /^\/api\/v3\/users\/[1-9]\d*$/;
+  const userHref = user => {
+    const href = user?._links?.self?.href;
+    return user?._type === 'User' && typeof href === 'string' && userPath.test(href) ? href : undefined;
+  };
+  const completeUsers = catalog => {
+    const choices = catalog?._embedded?.elements;
+    return catalog?._type === 'Collection' && Array.isArray(choices) &&
+      catalog.total === choices.length && catalog.count === choices.length && choices.every(userHref)
+      ? choices : undefined;
+  };
+  if (workPackage._links?.addWatcher?.href !== watcherPath ||
+      workPackage._links?.availableWatchers?.href !== availablePath) return people.length;
+  let available, existing;
+  try {
+    const catalog = await request(base + availablePath, { method: 'GET', headers });
+    available = completeUsers(catalog);
+    if (!available && catalog?.offset === 1 && catalog.total > catalog.count) {
+      available = await readWorkspaceChoices(request, base, availablePath, headers, userHref);
+    }
+    if (workPackage._links?.watchers?.href === watcherPath) {
+      existing = completeUsers(await request(base + watcherPath, { method: 'GET', headers }));
+      if (!existing) return people.length;
+    }
+  } catch {
+    return people.length;
+  }
+  if (!available) return people.length;
+  const alreadyWatching = new Set((existing || []).map(userHref));
+  const users = [...new Map([...available, ...(existing || [])].map(user => [userHref(user), user])).values()];
+  let skipped = 0;
+  const posted = new Set();
+  for (const { login, name } of people) {
+    const loginMatches = login ? users.filter(user => user.login === login) : [];
+    const matches = loginMatches.length || !name || people.filter(person => person.name === name).length !== 1
+      ? loginMatches
+      : users.filter(user => name === (user.name || [user.firstName, user.lastName].filter(Boolean).join(' ')));
+    const href = matches.length === 1 ? userHref(matches[0]) : undefined;
+    if (!href || posted.has(href)) {
+      skipped += 1;
+      continue;
+    }
+    posted.add(href);
+    if (alreadyWatching.has(href)) continue;
+    try {
+      const added = await request(base + watcherPath, { method: 'POST', headers, body: { user: { href } } });
+      if (userHref(added) !== href) skipped += 1;
+    } catch {
+      skipped += 1;
+    }
+  }
+  return skipped;
+}
+
 async function createRelations(credentials, headers, cards, createdIds, request) {
   const byCard = new Map(cards.map((card, index) => [card.cardId, createdIds.get(index)]));
   const { links, skippedDependencies } = planExportDependencies(cards, byCard);
@@ -249,6 +308,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return {
       cardId: card.cardId,
       people: { assignee: card.assigneeName, responsible: card.responsibleName },
+      watcherPeople: card.watcherPeople,
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
         subject,
@@ -274,9 +334,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (const ancestor of chain.reverse()) order.add(ancestor);
   }
   let skippedWorkFields = 0;
+  let skippedWatchers = 0;
   const omissions = () => ({
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
+    ...(skippedWatchers ? { skippedWatchers } : {}),
   });
   const created = [];
   const createdIds = new Map();
@@ -288,7 +350,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let budgetChoices;
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, people } = requests[index];
+    const { cardId, body, work, people, watcherPeople } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
@@ -389,6 +451,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     skippedWorkFields += skipped + Number(work.automatic);
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
+    skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
   }
   const relations = await createRelations(credentials, headers, cards, createdIds, request);
   // Automatic mode is validated only after parents, children and relations exist.

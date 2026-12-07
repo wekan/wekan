@@ -25,6 +25,90 @@ test('creates work packages in the chosen project in card order', async () => {
   assert.deepEqual(sent[1].body, { subject: 'Second' });
 });
 
+test('exports uniquely matched card watchers after creation and reports unconfirmed additions', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const workPackagePath = '/api/v3/work_packages/9';
+  const availablePath = `${workPackagePath}/available_watchers`;
+  const watcherPath = `${workPackagePath}/watchers`;
+  const user = (id, rest) => ({ _type: 'User', _links: { self: { href: `/api/v3/users/${id}` } }, ...rest });
+  const elements = [
+    user(1, { login: 'casey', firstName: 'Casey', lastName: 'Patel' }),
+    user(2, { login: 'different', name: 'Casey Patel' }),
+    user(3, { name: 'Terry Diaz' }),
+    user(4, { name: 'Terry Diaz' }),
+    user(5, { firstName: 'Morgan', lastName: 'Lee' }),
+  ];
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{
+    ...cards[0],
+    watcherPeople: [{ login: 'casey', name: 'Casey Patel' }, { name: 'Terry Diaz' }, { name: 'Morgan Lee' }, {}],
+  }], async (url, options) => {
+    const path = url.slice(credentials.url.length);
+    sent.push({ path, method: options.method, body: options.body });
+    if (path === availablePath) return { _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } };
+    if (path === watcherPath) {
+      if (options.body.user.href === '/api/v3/users/5') throw new Error('Unconfirmed watcher write');
+      return elements[0];
+    }
+    return { ...packageResponse(9), _links: {
+      ...packageResponse(9)._links,
+      addWatcher: { href: watcherPath }, availableWatchers: { href: availablePath },
+    } };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0, skippedWatchers: 3 });
+  assert.deepEqual(sent.map(row => [row.method, row.path]), [
+    ['POST', '/api/v3/projects/5/work_packages'], ['GET', availablePath], ['POST', watcherPath], ['POST', watcherPath],
+  ]);
+  assert.deepEqual(sent.slice(2).map(row => row.body), [
+    { user: { href: '/api/v3/users/1' } }, { user: { href: '/api/v3/users/5' } },
+  ]);
+  assert.equal(Object.hasOwn(sent[0].body, 'watcherPeople'), false);
+});
+
+test('preserves an existing watcher and searches the complete paginated eligibility list', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const watchers = '/api/v3/work_packages/9/watchers';
+  const available = '/api/v3/work_packages/9/available_watchers';
+  const existing = { _type: 'User', login: 'casey', _links: { self: { href: '/api/v3/users/1' } } };
+  const extra = { _type: 'User', login: 'morgan', _links: { self: { href: '/api/v3/users/2' } } };
+  const collection = (elements, total = elements.length, offset) => ({
+    _type: 'Collection', count: elements.length, total, offset, _embedded: { elements },
+  });
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{
+    ...cards[0], watcherPeople: [{ login: 'casey' }, { login: 'morgan' }],
+  }], async (url, options) => {
+    const path = url.slice(credentials.url.length);
+    if (path === available) return collection([existing], 2, 1);
+    if (path === `${available}?offset=1&pageSize=100`) return collection([existing], 2, 1);
+    if (path === `${available}?offset=2&pageSize=100`) return collection([extra], 2, 2);
+    if (path === watchers && options.method === 'GET') return collection([existing]);
+    if (path === watchers && options.method === 'POST') {
+      sent.push(options.body);
+      return extra;
+    }
+    return { ...packageResponse(9), _links: {
+      ...packageResponse(9)._links, watchers: { href: watchers },
+      addWatcher: { href: watchers }, availableWatchers: { href: available },
+    } };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0 });
+  assert.deepEqual(sent, [{ user: { href: '/api/v3/users/2' } }]);
+});
+
+test('a watcher is omitted when the new work package offers no allowed add action', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const paths = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [{
+    ...cards[0], watcherPeople: [{ login: 'casey' }],
+  }], async url => {
+    paths.push(url);
+    return packageResponse(9);
+  });
+  assert.deepEqual(paths, [credentials.url + '/api/v3/projects/5/work_packages']);
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 9 }], remaining: 0, skippedWatchers: 1 });
+});
+
 test('rejects invalid input before the first write', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const request = () => assert.fail('must not send a request');

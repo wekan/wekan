@@ -179,6 +179,8 @@ template(name="directApiExport")
           p {{_ 'export-card-subtasks'}} — {{_ 'sync-report-skipped'}} {{skippedParents}}
         if skippedWorkFields
           p(role="status") {{_ 'custom-fields'}} — {{_ 'sync-report-skipped'}} {{skippedWorkFields}}
+        if skippedWatchers
+          p(role="status") {{_ 'watching'}} — {{_ 'sync-report-skipped'}} {{skippedWatchers}}
         if skippedTimeEstimates
           p(role="status") {{_ 'workload-estimated-hours'}} — {{_ 'sync-report-skipped'}} {{skippedTimeEstimates}}
         if skippedStartDates

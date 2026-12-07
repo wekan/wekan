@@ -209,7 +209,7 @@ Meteor.methods({
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}), ...(workMappings.size || responsibleMappings.size ? { customFields: 1 } : {}),
-        ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1 } : {}) },
+        ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
     const records = cards.map(card => ({
@@ -225,13 +225,21 @@ Meteor.methods({
       // OpenProject supports one assignee. Preserve an unambiguous assignment
       // and leave multi-person cards unassigned.
       const assignments = cards.map(card => [...new Set(card.assignees || [])]);
-      const ids = [...new Set(assignments.filter(ids => ids.length === 1).map(([id]) => id))];
+      const watchers = cards.map(card => [...new Set(Array.isArray(card.watchers) ? card.watchers : [])]);
+      const ids = [...new Set([
+        ...assignments.filter(ids => ids.length === 1).map(([id]) => id),
+        ...watchers.flat(),
+      ])];
       const users = ids.length ? await ReactiveCache.getUsers({ _id: { $in: ids } }, {
         fields: { username: 1, 'profile.fullname': 1 },
       }) : [];
-      const names = new Map(users.map(user => [user._id, user.profile?.fullname || user.username]));
+      const people = new Map(users.map(user => [user._id, {
+        login: user.username,
+        name: user.profile?.fullname || user.username,
+      }]));
       assignments.forEach((ids, index) => {
-        if (ids.length) records[index].assigneeName = ids.length === 1 ? names.get(ids[0]) || '' : '';
+        if (ids.length) records[index].assigneeName = ids.length === 1 ? people.get(ids[0])?.name || '' : '';
+        if (watchers[index].length) records[index].watcherPeople = watchers[index].map(id => people.get(id) || {});
         Object.assign(records[index], openProjectExportWorkValues(cards[index], responsibleMappings));
       });
     }
