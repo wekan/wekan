@@ -7,17 +7,17 @@ const { loginWithToken, openBoard } = require('../helpers/auth');
 
 // Through the Board View menu, as a person switches views (it reloads the page).
 async function openMap(page) {
-  // The language was switched just before: applying it re-renders the header,
-  // which can close the Board View popup between its two clicks (WebKit under
-  // a full run: a 15 s timeout on the map item). Open it again until the item
-  // is actually clicked.
+  const menu = page.locator('.pop-over[data-popup="boardChangeViewPopup"]');
+  // Applying a language can re-render the header while the menu opens.
+  // An open menu may cover the trigger, so use it before retrying the opener.
   for (let attempt = 0; ; attempt++) {
-    await page.locator('.js-toggle-board-view').first().click();
+    if (!await menu.isVisible()) await page.locator('.js-toggle-board-view').first().click();
     try {
-      await page.locator('.pop-over .js-open-map-view').click({ timeout: 5000 });
+      await menu.locator('.js-open-map-view').click({ timeout: 5000 });
       break;
     } catch (error) {
       if (attempt === 2) throw error;
+      if (await menu.isVisible()) await menu.locator('.js-close-pop-over').click();
     }
   }
   await expect(page.locator('.js-map-view')).toBeVisible({ timeout: 15000 });
