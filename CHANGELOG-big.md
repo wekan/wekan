@@ -104,9 +104,17 @@ searches and navigate their results. Code in a selected **Modern Dark** card
 title stays readable. **Jira Data Center** sync preserves single-line code,
 noformat macros and local anchor links when writing back a description edit.
 **Notion** can resume larger bulk imports and import pages with up to 10 MiB
-of Markdown.
+of Markdown. **Desktop list headers** fit the title and controls on one row.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/601650df604a8739dc98a794d3c8e8bbaa9c4584">Remove extra space from desktop list headers</a>. Thanks to MaxWeissenborn and xet7.</summary>
+
+Expanded desktop lists show the collapse caret, title and controls in a
+single row by default. Long titles wrap within the available width.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/3b86588a994095ed0004a7fde1e8c8fa8673c3c0">Sync single-category OpenProject work packages</a>. Thanks to xet7.</summary>
