@@ -17,19 +17,26 @@ for (const theme of ['belize', 'pomegranate', 'dark', 'custom']) {
       const button = page.locator('.chart-options button[type=submit]');
       await expect(button).toBeVisible();
       await expect(button).toHaveClass(/primary/);
-      const expected = await button.evaluate(el => {
-        const reference = document.createElement('button');
-        reference.type = 'submit';
-        reference.className = 'primary';
-        reference.textContent = 'Theme reference';
-        el.parentElement.appendChild(reference);
-        const style = getComputedStyle(reference);
-        const colors = { background: style.backgroundColor, color: style.color };
-        reference.remove();
-        return colors;
+      const knownBackground = { custom: 'rgb(102, 51, 153)', belize: 'rgb(33, 102, 148)' };
+      let expected;
+      await expect.poll(async () => {
+        expected = await button.evaluate(el => {
+          if (!el.isConnected) return null;
+          const reference = document.createElement('button');
+          reference.type = 'submit';
+          reference.className = 'primary';
+          reference.textContent = 'Theme reference';
+          el.parentElement.appendChild(reference);
+          const style = getComputedStyle(reference);
+          const colors = { background: style.backgroundColor, color: style.color };
+          reference.remove();
+          return colors;
+        });
+        return expected;
+      }).toMatchObject({
+        background: knownBackground[theme] ?? expect.stringMatching(/^rgb\(/),
+        color: 'rgb(255, 255, 255)',
       });
-      if (theme === 'custom') expect(expected.background).toBe('rgb(102, 51, 153)');
-      if (theme === 'belize') expect(expected.background).toBe('rgb(33, 102, 148)');
       for (const state of ['normal', 'hover', 'focus']) {
         if (state === 'hover') await button.hover();
         if (state === 'focus') { await page.mouse.move(0, 0); await button.focus(); }
