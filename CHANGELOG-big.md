@@ -107,6 +107,15 @@ noformat macros and local anchor links when writing back a description edit.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/96e4f43f690155538a863d29b2a7fa0a5351870a">Preserve multiline Jira Data Center color macros</a>. Thanks to xet7.</summary>
+
+List Sync restores the original color around an edited section, including
+sections inside Jira panels and quotes. Inline macros also preserve named
+colors and three-digit hex values.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/d19a91f68849ba9bf1ea3d4bbd190efc5ee0a9ec">Preserve inline media already present in Jira Cloud descriptions</a>. Thanks to xet7.</summary>
 
 Imported descriptions show numbered references. Write-back restores the

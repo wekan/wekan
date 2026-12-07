@@ -114,8 +114,8 @@ Completed import, export and sync changes are recorded in the
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
     descriptions that already contain inline media. Data Center cross-issue
-    anchor links, other macro combinations and more writable List Sync fields
-    remain open.
+    anchor links, nested color macros and other macro combinations remain open,
+    along with more writable List Sync fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
