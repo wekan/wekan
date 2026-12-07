@@ -27,6 +27,26 @@ async function dbOrder(boardId, listId) {
     .map((c) => c.title);
 }
 
+async function checkWhileMoveIsPending(source, check) {
+  const release = await source.evaluateHandle(element => {
+    const card = Blaze.getData(element);
+    const move = card.move.bind(card);
+    let unblock;
+    const gate = new Promise(resolve => { unblock = resolve; });
+    card.move = async (...args) => {
+      await gate;
+      return move(...args);
+    };
+    return unblock;
+  });
+  try {
+    await check();
+  } finally {
+    await release.evaluate(unblock => unblock());
+    await release.dispose();
+  }
+}
+
 test.describe('Card drag-sort reordering', () => {
   test('without drag handles, dragging from the title reorders the card', async ({
     loggedInPage,
@@ -313,33 +333,16 @@ test.describe('Card drag-sort reordering', () => {
       );
       await source.waitFor({ timeout: 30_000 });
 
-      // Make the reconciliation gap deterministic. The object attached to the
-      // rendered source node is the same object list.js reads in sortable's
-      // stop callback, so delaying this method emulates a costly large-board
-      // flush without changing production timing.
-      await source.evaluate((element) => {
-        const card = Blaze.getData(element);
-        const move = card.move.bind(card);
-        card.move = (...args) =>
-          new Promise((resolve, reject) => {
-            setTimeout(() => move(...args).then(resolve, reject), 750);
-          });
+      await checkWhileMoveIsPending(source, async () => {
+        await dragCardOnto(loggedInPage, source, target, { place: 'center' });
+        await expect(target.locator('[data-card-id]')).toHaveCount(1);
+        await expect(target.locator('.card-drop-preview')).toHaveCount(1);
+        // The temporary preview is the only visible copy of the card.
+        const sourceList = loggedInPage.locator(`#js-list-${board.listIds[0]}`);
+        await expect(
+          sourceList.locator('.js-minicard', { hasText: 'Moving Card' }).filter({ visible: true }),
+        ).toHaveCount(0);
       });
-
-      await dragCardOnto(loggedInPage, source, target, { place: 'center' });
-
-      // At all times after mouse-up the target contains either the temporary
-      // preview or the real reactive card. The old cancel-then-render sequence
-      // left it empty for the duration of a large board's Blaze flush.
-      await expect(target.locator('[data-card-id]')).toHaveCount(1);
-      await expect(target.locator('.card-drop-preview')).toHaveCount(1);
-      // ...and while the preview stands in for it, the card is NOT also shown
-      // at its source. sortable('cancel') put the real node back there; it was
-      // drawn in both lists until the source re-rendered (comment 6111272360).
-      const sourceList = loggedInPage.locator(`#js-list-${board.listIds[0]}`);
-      await expect(
-        sourceList.locator('.js-minicard', { hasText: 'Moving Card' }).filter({ visible: true }),
-      ).toHaveCount(0);
       await expect
         .poll(
           () => target.locator('.js-minicard:not(.card-drop-preview)').count(),
@@ -375,33 +378,17 @@ test.describe('Card drag-sort reordering', () => {
       const target = list.locator('.js-minicard', { hasText: 'Last Card' }).first();
       await source.waitFor({ timeout: 30_000 });
 
-      // The same deterministic gap as above.
-      await source.evaluate((element) => {
-        const card = Blaze.getData(element);
-        const move = card.move.bind(card);
-        card.move = (...args) =>
-          new Promise((resolve, reject) => {
-            setTimeout(() => move(...args).then(resolve, reject), 750);
-          });
+      await checkWhileMoveIsPending(source, async () => {
+        await dragCardOnto(loggedInPage, source, target, { place: 'after' });
+        await expect(list.locator('.card-drop-preview')).toHaveCount(1);
+        // The preview is a clone, so read its title from the markup.
+        const visibleTitles = await list.evaluate(el =>
+          Array.from(el.querySelectorAll('.js-minicard'))
+            .filter(card => getComputedStyle(card).display !== 'none')
+            .map(card => card.querySelector('.minicard-title-text')?.textContent.trim()),
+        );
+        expect(visibleTitles).toEqual(['Middle Card', 'Last Card', 'Moving Card']);
       });
-
-      await dragCardOnto(loggedInPage, source, target, { place: 'after' });
-
-      // While the move is pending the card is visible once, in the drop slot:
-      // not jumped back to the top of the list, and not drawn twice.
-      await expect(list.locator('.card-drop-preview')).toHaveCount(1);
-      // The preview is a clone, so the title is read from the markup rather
-      // than from Blaze data.
-      const visibleTitles = await list.evaluate((el) =>
-        Array.from(el.querySelectorAll('.js-minicard'))
-          .filter((card) => getComputedStyle(card).display !== 'none')
-          .map((card) => card.querySelector('.minicard-title-text')?.textContent.trim()),
-      );
-      expect(visibleTitles).toEqual([
-        'Middle Card',
-        'Last Card',
-        'Moving Card',
-      ]);
 
       await expect.poll(() => dbOrder(board.boardId, board.listIds[0]), { timeout: 15_000 })
         .toEqual(['Middle Card', 'Last Card', 'Moving Card']);
