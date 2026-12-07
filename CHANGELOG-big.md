@@ -109,6 +109,14 @@ of Markdown.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/fb1ec3a89d3a39e273215b1cbf164533123d9a7c">Preserve Jira Cloud table display settings</a>. Thanks to xet7.</summary>
+
+Description edits and API exports retain the table width, layout, display
+mode, and row numbering when Jira supplies them.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/7a9c4d1d8012fc68187c186178ac96160d063d4d">Resume larger Notion bulk import checkpoints</a>. Thanks to xet7.</summary>
 
 WeKan stores the cursor and compresses each page separately so bulk imports
