@@ -39,6 +39,10 @@ function supportedLink(href) {
   return typeof href === 'string' && /^(?:https?:\/\/|mailto:)/i.test(href) && !/[\s<>\\]/.test(href);
 }
 
+function supportedWikiLink(href) {
+  return supportedLink(href) || (typeof href === 'string' && /^ftp:\/\//i.test(href) && !/[\s<>\\]/.test(href));
+}
+
 function supportedLinkTitle(title) {
   return typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title);
 }
@@ -205,7 +209,18 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       continue;
     }
     if (token.type === 'link_open' && token.markup === 'autolink' && !active.length) {
-      const url = inlineCards?.get(token.attrGet('href'));
+      const href = token.attrGet('href');
+      const [text, close] = tokens.slice(index + 1, index + 3);
+      if (wiki && supportedWikiLink(href) &&
+          text?.type === 'text' && close?.type === 'link_close') {
+        const target = href.startsWith('mailto:') && !/^mailto:/i.test(text.content)
+          ? 'mailto:' + text.content : text.content;
+        if (/[[\]|{}]/.test(target) || parser.normalizeLink(target) !== href) unsupported();
+        content.push({ type: 'wikiAutolink', target });
+        index += 2;
+        continue;
+      }
+      const url = inlineCards?.get(href);
       if (url && tokens[index + 1]?.type === 'text' && tokens[index + 2]?.type === 'link_close') {
         content.push({ type: 'inlineCard', attrs: { url } });
         index += 2;
@@ -289,7 +304,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
         const href = token.attrGet('href');
         const title = token.attrGet('title');
         if ((!wiki && active.some(mark => mark.type === 'textColor')) ||
-            !(supportedLink(href) || (wiki && wikiAnchorLinkName(href))) ||
+            !(wiki ? supportedWikiLink(href) || wikiAnchorLinkName(href) : supportedLink(href)) ||
             (title !== null && (wiki ? !jiraWikiIssueAnchorTarget(href, title) : !supportedLinkTitle(title)))) unsupported();
         active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
       } else active.push({ type });
@@ -587,6 +602,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
 
 function wikiInline(nodes, { table = false } = {}) {
   function render(node) {
+    if (node.type === 'wikiAutolink') return '[' + node.target + ']';
     if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       if (table) unsupported();

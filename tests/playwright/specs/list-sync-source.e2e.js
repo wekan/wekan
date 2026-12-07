@@ -1384,7 +1384,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{color:teal}\nOriginal checklist\n\n{color:red}\n* First item\n* Second item\n{color}\n\nOriginal ending\n{color}\n\n' +
       '{color:teal}Original outer {color:#b0d}*inner*{color} and outer{color}.\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
-      '{quote} Original quote {quote}\n\nSee [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\n{anchor:build}Checkpoint.';
+      '{quote} Original quote {quote}\n\nSee [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });

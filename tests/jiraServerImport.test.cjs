@@ -527,6 +527,25 @@ require('node:test').test('Jira Data Center writes mixed-format captions as a si
   }
 });
 
+require('node:test').test('Jira Data Center preserves bracketed URL and email links after editing', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const links = [
+    '[https://example.org/guide_(latest)]',
+    '[mailto:reviewer@example.org]',
+    '[mailto:reviewer@example.org?subject=Review]',
+    '[ftp://example.org/archives]',
+    '[Archives|ftp://example.org/archives]',
+  ];
+  for (const link of links) {
+    const wiki = 'Read ' + link;
+    const markdown = jiraWikiToMarkdown(wiki).replace('Read', 'Review');
+    const written = jiraDataCenterDescription(markdown, wiki, jiraWikiToMarkdown);
+    assert.equal(written, 'Review ' + link);
+    assertEquivalentDescription(markdown, jiraWikiToMarkdown(written));
+  }
+});
+
 require('node:test').test('Jira Data Center preserves formatted link captions on write-back', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

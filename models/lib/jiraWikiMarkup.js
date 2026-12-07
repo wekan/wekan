@@ -174,7 +174,10 @@ function inline(line, keep, baseUrl) {
   });
   out = out.replace(anchorLink, (_all, name) => keep(`[#${name}](#jira-anchor-${encodeURIComponent(name)})`));
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
-  out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));
+  out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => {
+    const address = /^mailto:([^?]+)$/i.exec(url)?.[1];
+    return keep('<' + (address || url) + '>');
+  });
   // !image.png! and !image.png|thumbnail! - the issue's attachment of that
   // name, or an address.
   out = out.replace(/!([^!\s|][^!|\n]*?)(?:\|([^!\n]*))?!/g, (all, src, options) => {
