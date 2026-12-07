@@ -228,22 +228,29 @@ test.describe('Fixed-bug regressions', () => {
       const list = loggedInPage.locator(`#js-list-${board.listIds[0]}`);
       await list.locator('.js-add-card.list-header-plus-top').first().click();
       await list.locator('.js-inlined-form textarea.js-card-title').first().waitFor();
-      await loggedInPage.locator('.js-inlined-form .js-card-template').first().click();
+      const templateLink = list.locator('.js-inlined-form .js-card-template');
+      await templateLink.click();
+      await expect(templateLink, 'the Template link opened the picker').toHaveClass(/\bis-active\b/);
 
       // Search for the template first. The template search is server-side; on the
       // CI production bundle (polling reactivity, no oplog) results can take longer
       // than the default timeout.
-      await loggedInPage.locator('.js-element-title').waitFor();
-      const term = loggedInPage.locator('.js-search-term-form input[name="searchTerm"]');
+      const picker = loggedInPage.locator('.pop-over[data-popup="searchElementPopup"]');
+      const title = picker.locator('.js-element-title');
+      await expect(title).toBeVisible();
+      await expect(picker.locator('.js-select-boards'), 'the picker is in template mode').toHaveCount(0);
+      const term = picker.locator('.js-search-term-form input[name="searchTerm"]');
       await term.fill('Template');
+      await expect(term).toHaveValue('Template');
       await term.press('Enter');
-      await loggedInPage.locator('.search-card-results .js-minicard').first().waitFor({ timeout: 30_000 });
+      const template = picker.locator('.search-card-results .js-minicard').filter({ hasText: 'My Card Template' });
+      await expect(template).toBeVisible({ timeout: 30_000 });
       // Set the new card's name *immediately before* picking the template: the
       // search re-renders the popup, which can clear an earlier value on the slower
       // CI bundle. The click handler reads .js-element-title and creates nothing if
       // it is empty, which previously left the card uncreated (boardId poll → null).
-      await loggedInPage.locator('.js-element-title').fill(createdTitle);
-      await loggedInPage.locator('.search-card-results .js-minicard').first().click();
+      await title.fill(createdTitle);
+      await template.click();
 
       // The new card must belong to the CURRENT board (#5798), not the templates board.
       // The copy is an async server method; allow time on the CI production bundle.

@@ -1516,6 +1516,21 @@ Template.searchElementPopup.onCreated(function () {
 });
 
 Template.searchElementPopup.helpers({
+  isTemplateSearch() {
+    return Template.instance().isTemplateSearch;
+  },
+  isCardTemplateSearch() {
+    return Template.instance().isCardTemplateSearch;
+  },
+  isListTemplateSearch() {
+    return Template.instance().isListTemplateSearch;
+  },
+  isSwimlaneTemplateSearch() {
+    return Template.instance().isSwimlaneTemplateSearch;
+  },
+  isBoardTemplateSearch() {
+    return Template.instance().isBoardTemplateSearch;
+  },
   boards() {
     const ret = ReactiveCache.getBoards(
       {
