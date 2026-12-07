@@ -92,6 +92,11 @@ details; WeKan's are below.
   to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
   complete passing matrix on the current checkout, including the serial
   site-wide terms and shared SMTP tests in Everything mode.
+- Reproduce the WebKit card-template picker failure from Everything on
+  2026-12-07. The failure snapshot showed the board selector used by the
+  ordinary card picker, and the template never appeared. The suite retry and
+  15 isolated repetitions passed. Capture the popup opener on the next
+  failure to identify which control received the click.
 
 ## Feature requests: Import, Export and Sync with other programs
 
