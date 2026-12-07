@@ -77,6 +77,10 @@ SessionData.attachSchema(
       blackbox: true,
       defaultValue: {},
     },
+    searchText: {
+      type: String,
+      optional: true,
+    },
     errorMessages: {
       type: Array,
       optional: true,

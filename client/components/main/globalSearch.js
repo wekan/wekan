@@ -618,31 +618,3 @@ Template.resultsPaged.helpers({
     return false;
   },
 });
-
-Template.resultsPaged.events({
-  'click .js-next-page'(evt) {
-    evt.preventDefault();
-    // Walk up to find the search instance
-    let view = Template.instance().view;
-    while (view) {
-      const tplInst = view.templateInstance && view.templateInstance();
-      if (tplInst && tplInst.search) {
-        tplInst.search.nextPage();
-        return;
-      }
-      view = view.parentView;
-    }
-  },
-  'click .js-previous-page'(evt) {
-    evt.preventDefault();
-    let view = Template.instance().view;
-    while (view) {
-      const tplInst = view.templateInstance && view.templateInstance();
-      if (tplInst && tplInst.search) {
-        tplInst.search.previousPage();
-        return;
-      }
-      view = view.parentView;
-    }
-  },
-});

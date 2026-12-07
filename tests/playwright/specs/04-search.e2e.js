@@ -205,6 +205,33 @@ test.describe('Search', () => {
     }
   });
 
+  test('global search can page through cards after the first result', async ({ boardPage, user }) => {
+    const titles = Array.from({ length: 11 }, (_, i) => `Paging Sample ${i + 1}`);
+    const { boardId } = db.seedBoard({ ownerId: user.id, cardTitlesPerList: [titles] });
+    try {
+      const sp = new SearchPage(boardPage);
+      await sp.navigateToGlobalSearch();
+      const searches = [
+        ['title:"Paging Sample" limit:10', titles],
+        ['Paging Sample limit:10', [...titles].sort()],
+      ];
+      for (const [query, orderedTitles] of searches) {
+        const firstPage = orderedTitles.slice(0, 10).sort();
+        const readTitles = async () => (await sp.globalSearchResultTitles()).sort();
+        await sp.globalSearch(query);
+        await expect.poll(readTitles).toEqual(firstPage);
+
+        await boardPage.locator('.js-next-page').click();
+        await expect.poll(readTitles).toEqual(orderedTitles.slice(10));
+
+        await boardPage.locator('.js-previous-page').click();
+        await expect.poll(readTitles).toEqual(firstPage);
+      }
+    } finally {
+      db.cleanup({ boardIds: [boardId] });
+    }
+  });
+
   test('all seeded cards are findable via global search', async ({ boardPage, user }, testInfo) => {
     const sp = new SearchPage(boardPage);
     const cardTitles = ['Alpha Card', 'Beta Card', 'Gamma Card'];
