@@ -103,8 +103,18 @@ Which databases WeKan supports
 searches and navigate their results. Code in a selected **Modern Dark** card
 title stays readable. **Jira Data Center** sync preserves single-line code,
 noformat macros and local anchor links when writing back a description edit.
+**Notion** can resume bulk imports above its previous checkpoint size limits.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/7a9c4d1d8012fc68187c186178ac96160d063d4d">Resume larger Notion bulk import checkpoints</a>. Thanks to xet7.</summary>
+
+WeKan stores the cursor and compresses each page separately so bulk imports
+can resume beyond 256 MiB of decoded or 64 MiB of encoded checkpoint data.
+Checkpoints written by earlier versions remain readable.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/7ccf20ad15cebb664e3b1fa196a98e4a58743609">Wait for chart button theme colors in browser tests</a>. Thanks to xet7.</summary>

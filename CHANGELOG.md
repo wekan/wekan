@@ -11,6 +11,7 @@ make changes there.
 searches and navigate their results. Code in a selected **Modern Dark** card
 title stays readable. **Jira Data Center** sync preserves single-line code,
 noformat macros and local anchor links when writing back a description edit.
+**Notion** can resume bulk imports above its previous checkpoint size limits.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
