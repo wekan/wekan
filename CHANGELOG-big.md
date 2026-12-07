@@ -153,6 +153,9 @@ Imported links jump to the named anchor in the same card description. List
 Sync sends both the anchors and their links back to Jira when the description
 changes. Anchor parsing uses
 <a href="https://github.com/wekan/wekan/commit/91c99d6685d9680e2aa1684e661a99e9492e2f8b">literal patterns</a>.
+<a href="https://github.com/wekan/wekan/commit/41955f87884b9bd0e0a645dc2c19a2c005d9a11a">Cross-issue links</a>
+open the named section in the source Jira instance when the issue includes
+its REST URL. List Sync preserves Jira’s original link notation in edits.
 
 </details>
 
