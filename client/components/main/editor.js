@@ -345,7 +345,11 @@ Template.viewer.events({
       event.preventDefault();
       event.stopPropagation();
       const id = rawHref.slice(1);
-      const target = id && document.getElementById(id);
+      const jiraPrefix = 'jira-anchor-';
+      const target = id.startsWith(jiraPrefix)
+        ? Array.from(link.closest('.viewer')?.querySelectorAll('[data-jira-anchor]') || [])
+          .find(anchor => anchor.dataset.jiraAnchor === id.slice(jiraPrefix.length))
+        : id && document.getElementById(id);
       if (target) target.scrollIntoView();
       return;
     }

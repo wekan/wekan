@@ -18,6 +18,20 @@
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
 const PLACEHOLDER = '\u0000';
+const JIRA_WIKI_ANCHOR = '[\\p{L}\\p{M}\\p{N}_.-]+';
+const anchorName = new RegExp(`^${JIRA_WIKI_ANCHOR}$`, 'u');
+const anchorLink = new RegExp(`\\[#(${JIRA_WIKI_ANCHOR})\\]`, 'gu');
+const anchorMacro = new RegExp(`\\{anchor:(${JIRA_WIKI_ANCHOR})\\}`, 'gu');
+
+export function decodeJiraWikiAnchor(value) {
+  try {
+    const name = decodeURIComponent(value);
+    if (anchorName.test(name) && encodeURIComponent(name) === value) return name;
+  } catch {
+    // An invalid percent escape cannot name an anchor.
+  }
+  return undefined;
+}
 
 function fence(body, lang, { preserveBlankLines = false } = {}) {
   const text = preserveBlankLines ? body : body.replace(/^\n+|\n+$/g, '');
@@ -42,10 +56,12 @@ function inline(line, keep) {
   out = out.replace(/\[([^\[\]|\n]*)\|([^\[\]\n]+)\]/g, (all, label, target) => {
     const url = target.split('|')[0].trim();
     if (!/^(https?:|mailto:|ftp:|#)/i.test(url)) return all;
-    const destination = /[()]/.test(url) ? `<${url}>` : url;
+    const fragment = url.startsWith('#') && anchorName.test(url.slice(1));
+    const destination = fragment ? `#jira-anchor-${encodeURIComponent(url.slice(1))}` : /[()]/.test(url) ? `<${url}>` : url;
     const caption = label.trim();
     return keep(`[${caption ? inlineEffects(caption) : url}](${destination})`);
   });
+  out = out.replace(anchorLink, (_all, name) => keep(`[#${name}](#jira-anchor-${encodeURIComponent(name)})`));
   out = out.replace(/\[~([^\[\]\n]+)\]/g, (all, user) => `@${user.trim()}`);
   out = out.replace(/\[((?:https?|ftp):\/\/[^\[\]\s|]+|mailto:[^\[\]\s|]+)\]/gi, (all, url) => keep(`<${url.replace(/^mailto:/i, '')}>`));
   // !image.png! and !image.png|thumbnail! - the issue's attachment of that
@@ -62,6 +78,7 @@ function inline(line, keep) {
     (_all, color, body) => `<span style="color:${color}">${body}</span>`);
   // Keep the readable text for unsupported or unpaired color macros.
   out = out.replace(/\{color(?::[^}]*)?\}/g, '');
+  out = out.replace(anchorMacro, (_all, name) => keep(`<span data-jira-anchor="${encodeURIComponent(name)}"></span>`));
   out = out.replace(/\{anchor:[^}]*\}/g, '');
   out = inlineEffects(out);
   // A forced line break.

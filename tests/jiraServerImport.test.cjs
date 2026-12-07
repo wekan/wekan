@@ -899,6 +899,27 @@ require('node:test').test('Jira Data Center preserves compact literal blocks ins
     jiraWikiToMarkdown), /formatting/);
 });
 
+require('node:test').test('Jira Data Center preserves named anchors and same-description links', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const previous = 'See [#build] and [review steps|#build].\n\n' +
+    '{quote}\n{anchor:build}\n\nBefore *review*.\n{quote}';
+  const markdown = jiraWikiToMarkdown(previous);
+  assert.match(markdown, /\[#build\]\(#jira-anchor-build\)/);
+  assert.match(markdown, /<span data-jira-anchor="build"><\/span>/);
+  const edited = markdown.replace('Before', 'After');
+  const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+  assert.equal(written, previous.replace('Before', 'After'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription(edited.replace('data-jira-anchor="build"', 'data-jira-anchor="other"'),
+    previous, jiraWikiToMarkdown), /formatting/);
+  assert.throws(() => jiraDataCenterDescription('<span data-jira-anchor="bad name"></span>',
+    null, jiraWikiToMarkdown), /formatting/);
+  const unicode = '[#検証]\n\n{anchor:検証}Before.';
+  assert.equal(jiraDataCenterDescription(jiraWikiToMarkdown(unicode).replace('Before', 'After'),
+    unicode, jiraWikiToMarkdown), unicode.replace('Before', 'After'));
+});
+
 require('node:test').test('Jira Data Center keeps panel formatting when panels and quotes are combined', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

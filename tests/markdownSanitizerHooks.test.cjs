@@ -120,6 +120,11 @@ async function main() {
   const unsafeEmoji = emoji.replace('<span ', '<span onclick="alert(1)" data-unrelated="ignored" ');
   assert.equal(secureSanitize(markdownPurifier, unsafeEmoji), emoji);
   assert.equal(viewer.sanitizeHTML(unsafeEmoji), emoji);
+  const anchor = '<a href="#jira-anchor-build">Build</a><span data-jira-anchor="build"></span>';
+  const anchorWithExtraAttribute = anchor.replace('<span ', '<span data-unrelated="ignored" ');
+  assert.equal(secureSanitize(markdownPurifier, anchorWithExtraAttribute), anchor);
+  assert.equal(viewer.sanitizeHTML(anchorWithExtraAttribute), anchor);
+  assert.equal(viewer.sanitizeHTML(anchor, { stripLinks: true }), 'Build<span data-jira-anchor="build"></span>');
   const details = '<details><summary>Notes</summary><p>Ready</p></details>';
   const unsafeDetails = details.replace('<details>', '<details ontoggle="alert(1)">');
   assert.equal(secureSanitize(markdownPurifier, unsafeDetails), details);

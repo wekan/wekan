@@ -1,6 +1,6 @@
 'use strict';
 
-const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelBlocks, jiraCodeMacroLanguage, jiraCompactLiteralLanguage } = require('./jiraWikiMarkup');
+const { jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback, jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelBlocks, jiraCodeMacroLanguage, jiraCompactLiteralLanguage, decodeJiraWikiAnchor } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
@@ -11,6 +11,13 @@ const wikiQuoteBlocks = [...quoteBlocks, 'heading', 'rule', 'table', 'wikiPanel'
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
+const wikiAnchorTag = /^<span data-jira-anchor="([A-Za-z0-9%_.-]+)">$/;
+const wikiAnchorHref = /^#jira-anchor-([A-Za-z0-9%_.-]+)$/;
+
+function wikiAnchorLinkName(href) {
+  const fragment = wikiAnchorHref.exec(href);
+  return fragment && decodeJiraWikiAnchor(fragment[1]);
+}
 
 function supportedListItem(blocks, wiki = false) {
   const first = blocks?.[0]?.type;
@@ -171,6 +178,15 @@ function inlineContent(tokens, wiki, inlineCards) {
   const content = [];
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
+    const anchor = wiki && token.type === 'html_inline' && wikiAnchorTag.exec(token.content);
+    if (anchor) {
+      const name = decodeJiraWikiAnchor(anchor[1]);
+      if (!name || active.length || tokens[index + 1]?.type !== 'html_inline' ||
+          tokens[index + 1].content !== '</span>') unsupported();
+      content.push({ type: 'wikiAnchor', name });
+      index += 1;
+      continue;
+    }
     if (token.type === 'link_open' && token.markup === 'autolink' && !active.length) {
       const url = inlineCards?.get(token.attrGet('href'));
       if (url && tokens[index + 1]?.type === 'text' && tokens[index + 2]?.type === 'link_close') {
@@ -255,7 +271,9 @@ function inlineContent(tokens, wiki, inlineCards) {
       if (type === 'link') {
         const href = token.attrGet('href');
         const title = token.attrGet('title');
-        if ((!wiki && active.some(mark => mark.type === 'textColor')) || !supportedLink(href) || (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
+        if ((!wiki && active.some(mark => mark.type === 'textColor')) ||
+            !(supportedLink(href) || (wiki && wikiAnchorLinkName(href))) ||
+            (title !== null && (wiki || !supportedLinkTitle(title)))) unsupported();
         active.push({ type, attrs: { href, ...(title !== null ? { title } : {}) } });
       } else active.push({ type });
     } else if (type && token.nesting === -1) {
@@ -527,6 +545,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
 
 function wikiInline(nodes, { table = false } = {}) {
   function render(node) {
+    if (node.type === 'wikiAnchor') return `{anchor:${node.name}}`;
     if (node.type === 'wikiImage') {
       if (table) unsupported();
       const attributes = node.alt === node.src.split('/').pop() ? '' : `|alt=${node.alt}`;
@@ -565,6 +584,8 @@ function wikiInline(nodes, { table = false } = {}) {
     }
     if (!link) return text;
     if (/[\[\]|\n]/.test(text) || /[\[\]|]/.test(link)) unsupported();
+    const anchor = wikiAnchorLinkName(link);
+    if (anchor) return text === `#${anchor}` ? `[${text}]` : `[${text}|#${anchor}]`;
     return `[${text}|${link}]`;
   }
 
@@ -671,6 +692,8 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'inline') return token.children.filter(child =>
+        child.type === 'html_inline' && wikiAnchorTag.test(child.content)).map(child => child.content);
       return [];
     });
     if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();

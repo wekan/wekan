@@ -1382,7 +1382,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
     const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
-      '{quote} Original quote {quote}';
+      '{quote} Original quote {quote}\n\nSee [#build].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
@@ -1390,6 +1390,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
     expect(compactCard.description).toContain('jira-compact:code:js%7Ctitle%3DSample');
     expect(compactCard.description).toContain('jira-compact:noformat:');
+    expect(compactCard.description).toContain('[#build](#jira-anchor-build)');
     db.updateOne('cards', { _id: card._id }, { $set: { description: compactCard.description.replaceAll('Original', 'Edited') } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[3]?.body, db.findOne('lists', { _id: listId })?.syncWriteBackError || 'compact description was written')
