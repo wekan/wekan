@@ -1176,12 +1176,18 @@ function playwright_specs_matching(){
 # Sets SPEC_SERVER_PID / SPEC_MONGOD_PID for the processes it started.
 function start_spec_test_server(){
 	local logdir="$1" build="$2"
+	local base_url="${WEKAN_BASE_URL:-http://localhost:3000}"
+	base_url="${base_url%/}"
 	SPEC_SERVER_PID=""; SPEC_MONGOD_PID=""
-	if curl -fsS --max-time 3 -o /dev/null http://localhost:3000/sign-in 2>/dev/null; then
-		echo "==> Using the WeKan already running on http://localhost:3000 (not started or stopped here)."
+	if curl -fsS --max-time 3 -o /dev/null "$base_url/sign-in" 2>/dev/null; then
+		echo "==> Using the WeKan already running on $base_url (not started or stopped here)."
 		echo "    It runs whatever code it was started with: after changing the source, stop it"
 		echo "    and run this again, so a fresh bundle is built."
 		return 0
+	fi
+	if [ "$base_url" != http://localhost:3000 ]; then
+		echo "ERROR: Nothing answers at $base_url/sign-in. Start the server configured by WEKAN_BASE_URL."
+		return 1
 	fi
 	if [ "$build" = ask ]; then
 		local ans

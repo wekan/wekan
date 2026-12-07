@@ -76,6 +76,31 @@ test('build.sh: the menu entry, its case arm and the server it starts', () => {
   assert.match(fn('stop_spec_test_server'), /SPEC_SERVER_PID[\s\S]*SPEC_MONGOD_PID/);
 });
 
+test('build.sh probes the configured spec server and only builds for the default URL', () => {
+  const script = `
+    ${fn('start_spec_test_server')}
+    curl() { printf 'probe %s\\n' "\${@: -1}"; return "$PROBE_STATUS"; }
+    build_wekan() { echo 'build invoked'; return 1; }
+    start_spec_test_server . auto
+  `;
+  const run = (baseUrl, probeStatus) => spawnSync('bash', ['-c', script], {
+    encoding: 'utf8',
+    env: { ...process.env, WEKAN_BASE_URL: baseUrl, PROBE_STATUS: String(probeStatus) },
+  });
+  const customUrl = 'http://127.0.0.1:39597/path';
+  const live = run(`${customUrl}/`, 0);
+  assert.strictEqual(live.status, 0);
+  assert.ok(live.stdout.includes(`probe ${customUrl}/sign-in\n`));
+  assert.doesNotMatch(live.stdout, /build invoked/);
+  const unavailable = run(customUrl, 1);
+  assert.strictEqual(unavailable.status, 1);
+  assert.ok(unavailable.stdout.includes(`Nothing answers at ${customUrl}/sign-in`));
+  assert.doesNotMatch(unavailable.stdout, /build invoked/);
+  const fallback = run('', 1);
+  assert.strictEqual(fallback.status, 1);
+  assert.match(fallback.stdout, /^probe http:\/\/localhost:3000\/sign-in\n[\s\S]*build invoked/);
+});
+
 test('build.bat: the same option, with the same server steps', () => {
   assert.match(bat, /echo  19\^\) Playwright single spec/);
   assert.match(bat, /if "%choice%"=="19" goto test_pw_spec/);
