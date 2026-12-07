@@ -5,7 +5,7 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.47 2026-12-07 WeKan ® release
 
 WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
 can edit cards with WeKan's revision checks in place. The **card REST API**
@@ -14,7 +14,7 @@ labels are present in every catalog. **Checklist text edits** now have a
 preview and can be undone through History. **List role restrictions** also
 apply to rule-driven card changes and comment edits and deletions.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.47](CHANGELOG-big.md#v1347-2026-12-07-wekan--release)
 
 # v13.46 2026-12-06 WeKan ® release
 
@@ -50,11 +50,3 @@ detection identifies only plain text, XML or ZIP. Files such as `flange.nc` and
 `flange.tap` keep distinct names.
 
 [All changes in v13.43](CHANGELOG-big.md#v1343-2026-12-04-wekan--release)
-
-# v13.42 2026-12-03 WeKan ® release
-
-The bulk card API now skips cards with invalid parent IDs and
-continues processing valid cards in the same request. **DOMPurify** has been
-updated to 3.4.18.
-
-[All changes in v13.42](CHANGELOG-big.md#v1342-2026-12-03-wekan--release)

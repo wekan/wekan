@@ -7,6 +7,7 @@
 // Needs WITH_API=true for the board export.
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const { selectBoardView } = require('../helpers/boardView');
 const { loginWithToken, openBoard } = require('../helpers/auth');
 const call = (page, method, ...args) => page.evaluate(async ({ method, args }) => {
   try { return await Meteor.callAsync(method, ...args); }
@@ -62,8 +63,7 @@ test(`Scrum planning imports into an existing board once, matching its cards in 
     expect(db.find('scrumSprints', { boardId: destination.boardId })).toHaveLength(0);
 
     await openBoard(page, destination.boardId, destination.slug);
-    await page.locator('.js-toggle-board-view').first().click();
-    await page.locator('.pop-over .js-open-sprints-view').click();
+    await selectBoardView(page, '.js-open-sprints-view');
     const panel = page.locator('details.scrum-transfer-import');
     await panel.locator('summary').click();
     if (language === 'ht') {
