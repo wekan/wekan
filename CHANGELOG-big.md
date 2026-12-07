@@ -109,6 +109,15 @@ of Markdown.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/3b86588a994095ed0004a7fde1e8c8fa8673c3c0">Sync single-category OpenProject work packages</a>. Thanks to xet7.</summary>
+
+On an unfiltered list, the mapped category field can set or clear the source
+category when OpenProject’s edit form allows it. Sync checks for a unique
+allowed category before writing and reports ambiguous names.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/fb1ec3a89d3a39e273215b1cbf164533123d9a7c">Preserve Jira Cloud table display settings</a>. Thanks to xet7.</summary>
 
 Description edits and API exports retain the table width, layout, display
