@@ -514,6 +514,8 @@ Cards.attachSchema(
     'syncLastSource.statusMapping': { type: String, optional: true },
     'syncLastSource.priority': { type: String, optional: true, max: 256 },
     'syncLastSource.priorityMapping': { type: String, optional: true },
+    'syncLastSource.category': { type: String, optional: true, max: 256 },
+    'syncLastSource.categoryMapping': { type: String, optional: true },
     'syncLastSource.displayId': { type: String, optional: true, max: 128 },
     'syncLastSource.displayIdMapping': { type: String, optional: true },
     'syncLastSource.duration': { type: String, optional: true },

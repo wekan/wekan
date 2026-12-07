@@ -18,6 +18,20 @@ export function openProjectBudgetLinks(page) {
   return rows.map(row => ({ title: row.subject, href: row._links.self.href }));
 }
 
+export function openProjectCategoryLinks(page) {
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
+      rows.length !== page.count || rows.length > 10000) return undefined;
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== 'Category' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
+        row._links?.self?.href !== '/api/v3/categories/' + row.id ||
+        !openProjectDurations.OPENPROJECT_TEXT_FIELDS.category.valid(row.name)) return undefined;
+    ids.add(row.id);
+  }
+  return rows.map(row => ({ title: row.name, href: row._links.self.href }));
+}
+
 export function openProjectApiHeaders(token) {
   return {
     Authorization: `Basic ${Buffer.from(`apikey:${token}`).toString('base64')}`,

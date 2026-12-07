@@ -354,6 +354,15 @@ test.beforeAll(async () => {
       }));
       return;
     }
+    if (url.pathname === '/api/v3/projects/10/categories' && req.method === 'GET') {
+      const categories = [[14, 'Release'], [15, 'Ambiguous'], [16, 'Ambiguous']];
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        _type: 'Collection', total: categories.length, count: categories.length,
+        _embedded: { elements: categories.map(([id, name]) => ({ _type: 'Category', id, name,
+          _links: { self: { href: '/api/v3/categories/' + id } } })) },
+      }));
+      return;
+    }
     if (url.pathname === '/api/v3/work_packages/41/form' && req.method === 'POST') {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
@@ -364,6 +373,7 @@ test.beforeAll(async () => {
           _embedded: { payload, validationErrors: {}, schema: {
             dueDate: { type: 'Date' },
             budget: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
+            category: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
             type: { writable: true, _links: { allowedValues: [{ href: '/api/v3/types/9', title: 'Bug' }] } },
             status: { writable: true, _links: { allowedValues: [{ href: '/api/v3/statuses/6', title: 'Done' }] } },
             priority: { writable: true, _embedded: { allowedValues: [
@@ -388,6 +398,8 @@ test.beforeAll(async () => {
         if (body.subject !== undefined) writablePackage.subject = body.subject;
         if (body._links?.budget) writablePackage._links.budget = body._links.budget.href === null
           ? { href: null } : { ...body._links.budget, title: 'Operations' };
+        if (body._links?.category) writablePackage._links.category = body._links.category.href === null
+          ? null : { ...body._links.category, title: 'Release' };
         if (body._links?.type) writablePackage._links.type = { ...body._links.type, title: 'Bug' };
         if (body._links?.status) writablePackage._links.status = { ...body._links.status, title: 'Done' };
         if (body._links?.priority) writablePackage._links.priority = { ...body._links.priority, title: 'High' };
@@ -3590,18 +3602,20 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
 });
 
 
-test('OpenProject List Sync writes only allowed work package status, priority, type and budget values', async ({ page, user, board }) => {
+test('OpenProject List Sync writes only allowed work package status, priority, type, budget and category values', async ({ page, user, board }) => {
   const listId = board.listIds[0];
+  const categoryId = db.uid('op-writable-category');
   const budgetId = db.uid('op-writable-budget');
   const typeId = db.uid('op-writable-type');
   const fieldId = db.uid('op-writable-status');
   const priorityId = db.uid('op-writable-priority');
+  db.insertOne('customFields', { _id: categoryId, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package category' });
   db.insertOne('customFields', { _id: budgetId, boardIds: [board.boardId], type: 'text', name: 'OpenProject budget name' });
   db.insertOne('customFields', { _id: typeId, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package type' });
   db.insertOne('customFields', { _id: priorityId, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package priority' });
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'OpenProject work package status' });
   writablePackage = { id: 41, subject: 'Status change', lockVersion: 7,
-    _links: { project: { href: '/api/v3/projects/10' }, budget: { href: null }, type: { href: '/api/v3/types/3', title: 'Feature' }, status: { href: '/api/v3/statuses/4', title: 'In progress' }, priority: { href: '/api/v3/priorities/5', title: 'Normal' } } };
+    _links: { project: { href: '/api/v3/projects/10' }, budget: { href: null }, category: { href: null }, type: { href: '/api/v3/types/3', title: 'Feature' }, status: { href: '/api/v3/statuses/4', title: 'In progress' }, priority: { href: '/api/v3/priorities/5', title: 'Normal' } } };
   openProjectWrites = [];
   raceOpenProject = false;
   try {
@@ -3609,33 +3623,35 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, {
       type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
-      fields: ['title', 'status', 'priority', 'type', 'budget'], writeBack: true,
+      fields: ['title', 'status', 'priority', 'type', 'budget', 'category'], writeBack: true,
     });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
-    const edit = (value, priority = 'Normal', type = 'Feature', budget = null) => db.updateOne('cards', { _id: card()._id }, {
-      $set: { customFields: [{ _id: fieldId, value }, { _id: priorityId, value: priority }, { _id: typeId, value: type }, ...(budget ? [{ _id: budgetId, value: budget }] : [])] },
+    const edit = (value, priority = 'Normal', type = 'Feature', budget = null, category = null) => db.updateOne('cards', { _id: card()._id }, {
+      $set: { customFields: [{ _id: fieldId, value }, { _id: priorityId, value: priority }, { _id: typeId, value: type }, ...(budget ? [{ _id: budgetId, value: budget }] : []), ...(category ? [{ _id: categoryId, value: category }] : [])] },
     });
-    edit('Unavailable');
+    edit('Unavailable', 'Normal', 'Feature', null, 'Ambiguous');
     db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Edited title' } });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
     expect(openProjectWrites[0].body).toEqual({ lockVersion: 7, subject: 'Edited title' });
     expect(writablePackage._links.status.title).toBe('In progress');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unique allowed transition');
-    edit('Done', 'High', 'Bug', 'Operations');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('category as a unique allowed value');
+    edit('Done', 'High', 'Bug', 'Operations', 'Release');
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(2);
-    expect(openProjectWrites[1].body).toEqual({ lockVersion: 8, _links: { budget: { href: '/api/v3/budgets/12' }, type: { href: '/api/v3/types/9' }, status: { href: '/api/v3/statuses/6' }, priority: { href: '/api/v3/priorities/7' } } });
-    expect(card().syncLastSource).toMatchObject({ status: 'Done', priority: 'High', type: 'Bug', budget: 'Operations' });
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 8, _links: { budget: { href: '/api/v3/budgets/12' }, category: { href: '/api/v3/categories/14' }, type: { href: '/api/v3/types/9' }, status: { href: '/api/v3/statuses/6' }, priority: { href: '/api/v3/priorities/7' } } });
+    expect(card().syncLastSource).toMatchObject({ status: 'Done', priority: 'High', type: 'Bug', budget: 'Operations', category: 'Release' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(2);
     edit('Done', 'High', 'Bug');
     await call(page, 'syncListNow', listId);
-    expect(openProjectWrites[2].body).toEqual({ lockVersion: 9, _links: { budget: { href: null } } });
+    expect(openProjectWrites[2].body).toEqual({ lockVersion: 9, _links: { budget: { href: null }, category: { href: null } } });
     expect(card().syncLastSource.budget).toBeNull();
+    expect(card().syncLastSource.category).toBeNull();
   } finally {
-    db.deleteMany('customFields', { _id: { $in: [fieldId, priorityId, typeId, budgetId] } });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, priorityId, typeId, budgetId, categoryId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

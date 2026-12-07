@@ -71,6 +71,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },
   status: { name: 'OpenProject work package status', linked: true, valid: validLinkTitle },
   priority: { name: 'OpenProject work package priority', linked: true, valid: validLinkTitle },
+  category: { name: 'OpenProject work package category', linked: true, valid: validLinkTitle },
   displayId: { name: 'OpenProject work package identifier',
     valid: value => typeof value === 'string' && value.length <= 128 && value.trim() === value &&
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
@@ -78,6 +79,7 @@ const OPENPROJECT_TEXT_FIELDS = {
 
 function openProjectTextValue(workPackage, field) {
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
+  if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
   const link = workPackage?._links?.[field];
   if (link === null || link?.href === null) return null;
   if (typeof link?.title === 'string') return link.title;

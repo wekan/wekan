@@ -3,6 +3,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('OpenProject only trusts complete category collections with matching resource IDs', async () => {
+  const { openProjectCategoryLinks } = await import('../models/lib/apiImport/openproject.js');
+  const first = { _type: 'Category', id: 8, name: 'Release', _links: { self: { href: '/api/v3/categories/8' } } };
+  const page = elements => ({ _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } });
+  assert.deepEqual(openProjectCategoryLinks(page([first])), [{ title: 'Release', href: '/api/v3/categories/8' }]);
+  assert.equal(openProjectCategoryLinks({ ...page([first]), total: 2 }), undefined);
+  assert.equal(openProjectCategoryLinks(page([first, first])), undefined);
+  assert.equal(openProjectCategoryLinks(page([{ ...first, id: 9 }])), undefined);
+  assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
+});
+
 test('OpenProject lists projects and imports all pages of the selected project', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

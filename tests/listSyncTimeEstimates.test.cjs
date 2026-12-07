@@ -8,6 +8,30 @@ const definitions = ['original', 'remaining'].map(key => ({ _id: key, type: 'num
 const source = { type: 'jira', fields: ['originalEstimate', 'remainingEstimate'] };
 const mappings = time.syncTimeMappings(source, definitions);
 const parse = fields => time.addSyncTimeEstimates([{ externalId: 'A' }], { issues: [{ key: 'A', fields }] }, mappings)[0];
+test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
+  const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
+  const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');
+  const source = { type: 'openproject', fields: ['category'], writeBack: true };
+  const definition = { _id: 'category-field', type: 'text', name: OPENPROJECT_TEXT_FIELDS.category.name };
+  const mappings = syncTimeMappings(source, [definition]);
+  assert.equal(mappings.category.remote, 'category');
+  assert.equal(syncTimeMappings(source, [{ ...definition, readOnly: true }]).category.openProjectReadOnly, true);
+  assert.throws(() => syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
+
+  const category = { href: '/api/v3/categories/8', title: 'Release' };
+  const items = [
+    { id: 1, _links: { category } },
+    { id: 2, _links: { category: { href: null } } },
+    { id: 3, _links: { category, categories: [category] } },
+  ];
+  assert.equal(openProjectTextValue(items[0], 'category'), 'Release');
+  assert.equal(openProjectTextValue(items[1], 'category'), null);
+  assert.equal(openProjectTextValue(items[2], 'category'), undefined);
+  const tasks = addSyncTimeEstimates(items.map(item => ({ externalId: String(item.id) })),
+    { _embedded: { elements: items } }, mappings);
+  assert.deepEqual(tasks.map(task => task.category), ['Release', null, undefined]);
+});
+
 test('OpenProject scheduling maps false as a value and keeps missing flags distinct', () => {
   const source = { type: 'openproject', fields: ['scheduleManually', 'ignoreNonWorkingDays'] };
   const fields = [

@@ -21,7 +21,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectBudgetLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
@@ -803,16 +803,23 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
     ['type', /^\/api\/v3\/types\/[1-9]\d*$/],
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],
+    ['category', /^\/api\/v3\/categories\/[1-9]\d*$/],
   ].filter(([field]) => Object.hasOwn(fields, field));
   if (linkFields.length) {
     if (source.statusId || source.filterId || linkFields.some(([field]) =>
-        !(field === 'budget' && fields.budget === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
+        !(['budget', 'category'].includes(field) && fields[field] === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
       throw new Error('OpenProject link fields require an allowed value on an unfiltered list.');
     }
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
     if (stillCurrent && !await stillCurrent()) return;
     for (const [field, path] of linkFields) {
-      const property = form?._embedded?.schema?.[field];
+      const schema = form?._embedded?.schema;
+      const property = schema?.[field];
+      if (field === 'category' && (Object.hasOwn(workPackage._links || {}, 'categories') ||
+          Object.hasOwn(schema || {}, 'categories'))) {
+        warnings.push('OpenProject uses multiple categories on this work package.');
+        continue;
+      }
       let links = property?._links?.allowedValues;
       if (field === 'budget' && property?.writable === true) {
         if (fields.budget === null) {
@@ -825,6 +832,20 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         if (budgetsPath && links?.href === budgetsPath) {
           links = await fetchJson(base + budgetsPath, { ...auth, Accept: 'application/hal+json' })
             .then(({ body }) => openProjectBudgetLinks(body)).catch(() => undefined);
+          if (stillCurrent && !await stillCurrent()) return;
+        }
+      }
+      if (field === 'category' && property?.writable === true) {
+        if (fields.category === null) {
+          (payload._links ||= {}).category = { href: null };
+          continue;
+        }
+        const project = workPackage._links?.project?.href;
+        const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
+        const categoriesPath = projectId ? '/api/v3/projects/' + projectId + '/categories' : undefined;
+        if (categoriesPath && links?.href === categoriesPath) {
+          links = await fetchJson(base + categoriesPath, { ...auth, Accept: 'application/hal+json' })
+            .then(({ body }) => openProjectCategoryLinks(body)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;
         }
       }
@@ -891,7 +912,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
-      Object.entries(payload._links || {}).some(([field, link]) => updated._links?.[field]?.href !== link.href) ||
+      Object.entries(payload._links || {}).some(([field, link]) => {
+        const confirmed = updated._links?.[field];
+        return !(field === 'category' && link.href === null && confirmed === null) && confirmed?.href !== link.href;
+      }) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
     throw new Error('OpenProject did not confirm the work package update.');
