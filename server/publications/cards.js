@@ -15,12 +15,10 @@ import {
   isAfter,
   isSame,
   add,
-  subtract,
   startOf,
   endOf,
   format,
   parseDate,
-  now,
   createDate,
   fromNow,
   calendar
@@ -1482,11 +1480,7 @@ async function findCards(sessionId, query, userId) {
   // held 4,751 of them, 10 GB, each with the pickled selector of every board
   // the user can see). Cheap with the modifiedAt index above (#6824).
   const removeSelector = {
-    modifiedAt: {
-      $lt: new Date(
-        subtract(now(), 1, 'day').toISOString(),
-      ),
-    },
+    modifiedAt: { $lt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
   };
   if (typeof SessionData.removeAsync === 'function') {
     await SessionData.removeAsync(removeSelector);

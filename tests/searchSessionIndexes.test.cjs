@@ -10,6 +10,8 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('node:vm');
+const { subtract } = require('../imports/lib/dateUtils');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'server/publications/cards.js'), 'utf8');
 let passed = 0;
@@ -39,8 +41,14 @@ test('stale sessions of every user are pruned, not only the searching user\'s', 
   const selector = src.slice(at, src.indexOf('};', at));
   assert.match(selector, /modifiedAt: \{/);
   assert.doesNotMatch(selector, /\buserId\b/);
-  // negative: still only sessions older than a day, never a current one
-  assert.match(selector, /subtract\(now\(\), 1, 'day'\)/);
+  const time = Date.UTC(2026, 11, 7, 12);
+  class SearchClock extends Date {
+    static now() { return time; }
+  }
+  const cutoff = vm.runInNewContext(`${selector}}; removeSelector.modifiedAt.$lt`, {
+    Date: SearchClock, now: () => new SearchClock(time), subtract,
+  });
+  assert.strictEqual(cutoff.toISOString(), '2026-12-06T12:00:00.000Z');
 });
 
 console.log(`\n${passed} tests passed`);

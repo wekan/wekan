@@ -187,6 +187,24 @@ test.describe('Search', () => {
     }
   });
 
+  test('global search retains recent sessions and prunes expired sessions', async ({ boardPage, user }) => {
+    const now = Date.now();
+    const recent = { _id: db.uid('search'), userId: user.id, sessionId: 'recent', modifiedAt: new Date(now - 60_000) };
+    const expired = { _id: db.uid('search'), userId: user.id, sessionId: 'expired', modifiedAt: new Date(now - 25 * 60 * 60 * 1000) };
+    const fixtureIds = { _id: { $in: [recent._id, expired._id] } };
+    db.insertMany('sessiondata', [recent, expired]);
+    try {
+      const sp = new SearchPage(boardPage);
+      await sp.navigateToGlobalSearch();
+      await sp.globalSearch('Alpha Card');
+      await expect(sp.globalSearchResultByTitle('Alpha Card')).toBeVisible();
+      expect(db.findOne('sessiondata', { _id: recent._id })).toBeTruthy();
+      expect(db.findOne('sessiondata', { _id: expired._id })).toBeNull();
+    } finally {
+      db.deleteMany('sessiondata', fixtureIds);
+    }
+  });
+
   test('all seeded cards are findable via global search', async ({ boardPage, user }, testInfo) => {
     const sp = new SearchPage(boardPage);
     const cardTitles = ['Alpha Card', 'Beta Card', 'Gamma Card'];
