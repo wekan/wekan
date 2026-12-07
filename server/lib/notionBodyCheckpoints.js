@@ -17,11 +17,12 @@ Meteor.startup(async () => {
 const lifetime = 60 * 60 * 1000;
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
-// Bound both the stored snapshot and its expansion. Most Markdown compresses
-// much smaller than its decoded size.
-const maxBulkBytes = 256 * 1024 * 1024;
-const maxEncodedBytes = 64 * 1024 * 1024;
-const chunkSize = 8 * 1024 * 1024;
+// Older generations compressed the entire snapshot together. New generations
+// hold one compressed entry per page, plus an entry for the cursor and source.
+const legacyMaxDecodedBytes = 256 * 1024 * 1024;
+const maxEncodedEntryBytes = 64 * 1024 * 1024;
+const maxDecodedEntryBytes = 64 * 1024 * 1024;
+const chunkSize = 4 * 1024 * 1024;
 
 export async function readNotionBodyCheckpoint(list, credential) {
   return (await NotionBodyCheckpoints.findOneAsync({
@@ -62,8 +63,58 @@ export function notionBulkCheckpointId(userId, sourceId, fields, token) {
   return `bulk:${createHash('sha256').update(JSON.stringify([userId, sourceId, fields, token])).digest('hex')}`;
 }
 
+function decodeCheckpointEntry(contents, maxOutputLength) {
+  return decompress(Buffer.from(contents, 'base64'), { maxOutputLength })
+    .then(bytes => JSON.parse(bytes.toString()));
+}
+
+async function readPagedCheckpoint(id, saved) {
+  const cursor = NotionBodyCheckpoints.rawCollection().find({ bulkCheckpointId: id, generation: saved.generation }, {
+    sort: { part: 1 }, projection: { part: 1, entry: 1, last: 1, contents: 1 }, batchSize: 1,
+  });
+  const pages = [];
+  let header;
+  let pieces = [];
+  let encodedSize = 0;
+  let part = 0;
+  let entry = 0;
+  try {
+    for await (const piece of cursor) {
+      if (piece.part !== part || piece.entry !== entry || part >= saved.parts ||
+          typeof piece.contents !== 'string' || typeof piece.last !== 'boolean') return undefined;
+      part++;
+      encodedSize += piece.contents.length;
+      if (encodedSize > maxEncodedEntryBytes) return undefined;
+      pieces.push(piece.contents);
+      if (!piece.last) continue;
+      const decoded = await decodeCheckpointEntry(pieces.join(''), maxDecodedEntryBytes);
+      if (entry === 0) header = decoded;
+      else pages.push(decoded);
+      entry++;
+      pieces = [];
+      encodedSize = 0;
+    }
+  } finally {
+    await cursor.close();
+  }
+  if (!header || part !== saved.parts || pieces.length ||
+      pages.length !== (saved.pageCount ?? 0)) return undefined;
+  if (saved.pageCount !== null) header.document.pages = pages;
+  return header;
+}
+
 export async function readNotionBulkCheckpoint(id) {
-  const saved = await NotionBodyCheckpoints.findOneAsync({ _id: id, expiresAt: { $gt: new Date() } });
+  const selector = { _id: id, expiresAt: { $gt: new Date() } };
+  let saved = await NotionBodyCheckpoints.findOneAsync(selector);
+  if (saved?.format === 'pages') {
+    const progress = await readPagedCheckpoint(id, saved);
+    if (progress) return progress;
+    // A replacement may remove the generation this reader started on.
+    const replacement = await NotionBodyCheckpoints.findOneAsync(selector);
+    if (replacement?.generation === saved.generation) return undefined;
+    saved = replacement;
+    if (saved?.format === 'pages') return readPagedCheckpoint(id, saved);
+  }
   let contents = saved?.contents;
   if (saved?.generation) {
     const pieces = await NotionBodyCheckpoints.find({ bulkCheckpointId: id, generation: saved.generation },
@@ -71,8 +122,8 @@ export async function readNotionBulkCheckpoint(id) {
     if (pieces.length !== saved.parts || pieces.some((piece, index) => piece.part !== index)) return undefined;
     contents = pieces.map(piece => piece.contents).join('');
   }
-  if (!contents || contents.length > maxEncodedBytes) return undefined;
-  return JSON.parse((await decompress(Buffer.from(contents, 'base64'), { maxOutputLength: maxBulkBytes })).toString());
+  if (!contents || contents.length > maxEncodedEntryBytes) return undefined;
+  return decodeCheckpointEntry(contents, legacyMaxDecodedBytes);
 }
 
 export async function writeNotionBulkCheckpoint(id, progress) {
@@ -80,29 +131,37 @@ export async function writeNotionBulkCheckpoint(id, progress) {
     await NotionBodyCheckpoints.removeAsync({ $or: [{ _id: id }, { bulkCheckpointId: id }] });
     return;
   }
-  const bytes = Buffer.from(JSON.stringify(progress));
-  if (bytes.length > maxBulkBytes) return false;
-  const contents = (await compress(bytes)).toString('base64');
-  if (contents.length > maxEncodedBytes) return false;
+  const pages = progress.document?.pages;
+  const hasPages = Array.isArray(pages);
+  const header = hasPages ? { ...progress, document: { ...progress.document } } : progress;
+  if (hasPages) delete header.document.pages;
+
   const expiresAt = new Date(Date.now() + lifetime);
   const previous = await NotionBodyCheckpoints.findOneAsync(id, { fields: { generation: 1 } });
-  if (contents.length <= chunkSize) {
-    await NotionBodyCheckpoints.upsertAsync({ _id: id },
-      { $set: { contents, expiresAt }, $unset: { generation: '', parts: '' } });
-  } else {
-    const generation = randomUUID();
-    const parts = Math.ceil(contents.length / chunkSize);
-    try {
-      for (let part = 0; part < parts; part += 1) {
-        await NotionBodyCheckpoints.insertAsync({ bulkCheckpointId: id, generation, part, expiresAt,
-          contents: contents.slice(part * chunkSize, (part + 1) * chunkSize) });
+  const generation = randomUUID();
+  const identity = { bulkCheckpointId: id, generation };
+  let part = 0;
+  let published = false;
+  try {
+    let entry = 0;
+    for (const value of [header, ...(hasPages ? pages : [])]) {
+      const bytes = Buffer.from(JSON.stringify(value));
+      if (bytes.length > maxDecodedEntryBytes) return false;
+      const contents = (await compress(bytes)).toString('base64');
+      if (contents.length > maxEncodedEntryBytes) return false;
+      for (let offset = 0; offset < contents.length; offset += chunkSize) {
+        await NotionBodyCheckpoints.insertAsync({ ...identity, part, entry, expiresAt,
+          last: offset + chunkSize >= contents.length, contents: contents.slice(offset, offset + chunkSize) });
+        part++;
       }
-      await NotionBodyCheckpoints.upsertAsync({ _id: id },
-        { $set: { generation, parts, expiresAt }, $unset: { contents: '' } });
-    } catch (error) {
-      await NotionBodyCheckpoints.removeAsync({ bulkCheckpointId: id, generation });
-      throw error;
+      entry++;
     }
+    await NotionBodyCheckpoints.upsertAsync({ _id: id },
+      { $set: { generation, parts: part, format: 'pages', pageCount: hasPages ? pages.length : null, expiresAt },
+        $unset: { contents: '' } });
+    published = true;
+  } finally {
+    if (!published && part) await NotionBodyCheckpoints.removeAsync(identity);
   }
   if (previous?.generation) {
     await NotionBodyCheckpoints.removeAsync({ bulkCheckpointId: id, generation: previous.generation });
