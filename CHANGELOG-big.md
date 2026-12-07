@@ -107,6 +107,23 @@ noformat macros and local anchor links when writing back a description edit.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/d19a91f68849ba9bf1ea3d4bbd190efc5ee0a9ec">Preserve inline media already present in Jira Cloud descriptions</a>. Thanks to xet7.</summary>
+
+Imported descriptions show numbered references. Write-back restores the
+original inline nodes and their metadata from the same issue. Live Jira Cloud
+acceptance remains to be verified.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/804db02a948d6c76f53879d606207fce04c022d9">Isolate browser tests that change shared feature and card settings</a>. Thanks to xet7.</summary>
+
+These tests run in the serial settings pass and restore the original settings
+even if an assertion fails.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/80ba54cb3905c77550c390df6f275127e5729330">Preserve Jira Data Center anchors and local links</a>. Thanks to xet7.</summary>
 
 Imported links jump to the named anchor in the same card description. List
