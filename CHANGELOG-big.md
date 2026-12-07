@@ -174,6 +174,8 @@ open the named section in the source Jira instance when the issue includes
 its REST URL. List Sync preserves Jira’s original link notation in edits.
 <a href="https://github.com/wekan/wekan/commit/e30a6147f63baf7e164c4465e95725a25cb72b73">Captions with mixed formatting</a>
 stay together as one link.
+<a href="https://github.com/wekan/wekan/commit/b6bf67db0e76d10a27ded83e3c958d5b96b3bd24">Bracketed URLs and email links</a>
+also keep their Jira notation, including links with an email subject.
 
 </details>
 
