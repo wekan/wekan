@@ -1233,7 +1233,7 @@ test('Notion API fetch restores encrypted progress after reload', async ({ logge
 test('Notion API documents become cards in lists with their dates and labels', async ({ loggedInPage: page }) => {
   let boardId;
   const body = '## Checklist\n- Read pressure\n  - Recovered detail\n\n' +
-    'Long Notion page. '.repeat(350000) + '\n\nEnd of imported page';
+    'Long Notion page. '.repeat(475000) + '\n\nEnd of imported page';
   try {
     await navigateInApp(page, '/import');
     const notion = page.locator('.js-select-import-source[data-source="notion"]');

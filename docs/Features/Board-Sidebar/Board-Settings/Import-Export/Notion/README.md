@@ -38,7 +38,7 @@ mapping when **Labels** is selected.
 The full-board import page fetches page contents in batches. If the fetch
 leaves page contents pending, click **Fetch** again on the same page to
 continue before importing the board. The first page in a batch can supply
-up to 7 MiB of Markdown across its responses. List Sync uses a 6 MiB
+up to 10 MiB of Markdown across its responses. List Sync uses a 6 MiB
 limit because it also keeps the source value for conflict detection.
 
 After reloading the same tab, enter the same Notion token and select the
@@ -55,10 +55,8 @@ To create several boards at once, select multiple data sources and click
 contents and reports any missing content through its import report. If a
 fetch pauses, that source stays available to retry. Repeat the import with the
 same source, token, and selected fields within one hour to continue from its
-server checkpoint. Each source checkpoint can hold up to 256 MiB of decoded
-data and 64 MiB after compression and storage encoding. If an incomplete
-source exceeds either limit, WeKan reports that it is too large to import
-and leaves it available for a smaller import.
+server checkpoint. WeKan compresses pages separately so a source can resume
+with more than 256 MiB of decoded or 64 MiB of encoded checkpoint data.
 
 When importing into an existing board, choose **Notion (API)** in the
 destination's import menu. WeKan fetches up to eight batches at a time.

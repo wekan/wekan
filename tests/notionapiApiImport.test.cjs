@@ -543,9 +543,9 @@ test('Notion can assemble a page beyond the per-run download budget over two syn
   assert.equal(complete.pages[0].bodyOmitted, undefined);
   assert.equal(complete.bodyCheckpoint, undefined);
 
-  secondSize = 3 * 1024 * 1024;
+  secondSize = 4608 * 1024;
   const imported = await fetch(credentials, id, request, ['description'], { importBodyAfter: '' });
-  assert.equal(imported.pages[0].body.length, 6 * 1024 * 1024 + 1);
+  assert.equal(imported.pages[0].body.length, 7680 * 1024 + 1);
   assert.equal(imported.pages[0].bodyOmitted, undefined);
   assert.equal(imported.nextImportBodyAfter, null);
 });
@@ -755,15 +755,16 @@ test('Notion Sync reuses already verified direct relations without consuming rol
 
 test('Notion one-time import can fetch an intact page above the batch budget', async () => {
   const { fetch } = await import('../models/lib/apiImport/notionapi.js');
-  const bytes = 4608 * 1024;
+  const markdown = 'å'.repeat(4 * 1024 * 1024);
   const request = async (target, { method }) => {
     if (method === 'POST') return { results: [card], has_more: false };
     if (!target.includes('/markdown?')) return source;
-    return { object: 'page_markdown', id: card.id, markdown: 'x'.repeat(bytes),
+    return { object: 'page_markdown', id: card.id, markdown,
       truncated: false, unknown_block_ids: [] };
   };
   const page = (await fetch(credentials, id, request, ['description'], { importBodyAfter: '' })).pages[0];
-  assert.equal(page.body.length, bytes);
+  assert.equal(page.body, markdown);
+  assert.equal(Buffer.byteLength(page.body), 8 * 1024 * 1024);
   assert.equal(page.bodyOmitted, undefined);
 });
 
