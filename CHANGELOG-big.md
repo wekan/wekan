@@ -107,6 +107,14 @@ noformat macros and local anchor links when writing back a description edit.
 This release fixes the following bugs:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/7ccf20ad15cebb664e3b1fa196a98e4a58743609">Wait for chart button theme colors in browser tests</a>. Thanks to xet7.</summary>
+
+The test waits for the reference button to have a computed color before
+checking the chart action in its normal, hover and focus states.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/96e4f43f690155538a863d29b2a7fa0a5351870a">Preserve multiline Jira Data Center color macros</a>. Thanks to xet7.</summary>
 
 List Sync restores the original color around an edited section, including
