@@ -120,6 +120,8 @@ acceptance remains to be verified.
 
 These tests run in the serial settings pass and restore the original settings
 even if an assertion fails.
+Tests that change <a href="https://github.com/wekan/wekan/commit/a37cbc626fcde1fc516549c206a650164e330453">registration and password policy</a>
+also use that pass to keep the policy stable during each test.
 
 </details>
 
@@ -128,7 +130,8 @@ even if an assertion fails.
 
 Imported links jump to the named anchor in the same card description. List
 Sync sends both the anchors and their links back to Jira when the description
-changes.
+changes. Anchor parsing uses
+<a href="https://github.com/wekan/wekan/commit/91c99d6685d9680e2aa1684e661a99e9492e2f8b">literal patterns</a>.
 
 </details>
 
