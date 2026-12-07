@@ -447,6 +447,17 @@ body.swimlane-resizing-active * {
   overflow-wrap: anywhere;
 }
 
+/* #7013: the title sits inline in the header, as a list title does (lists/list.css).
+   As blocks, the paragraph's margin, the viewer's min-height and the line feed
+   markdown-it writes after the paragraph were laid out under the title, so the bar
+   grew and the title sat at its top instead of on the header's centre line. */
+.swimlane .swimlane-header-wrap .swimlane-header .viewer,
+.swimlane .swimlane-header-wrap .swimlane-header .viewer p {
+  display: inline;
+  min-height: 0;
+  margin: 0;
+}
+
 /* Keep placement controls beside their text, below the new swimlane title. */
 .swimlane-placement-option {
   display: flex;
