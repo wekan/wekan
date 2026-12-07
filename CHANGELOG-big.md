@@ -100,11 +100,20 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Global search** keeps active sessions long enough to finish
-searches and navigate their results. Browser checks now hold card moves pending
-while inspecting drag previews, and rule unit tests use the current permission
-checks.
+searches and navigate their results. Code in a selected **Modern Dark** card
+title stays readable. Browser checks now hold card moves pending while
+inspecting drag previews, and rule unit tests use the current permission checks.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/6a2d1d096de959881e6091e691158a583e749d91">Keep code readable on selected Modern Dark cards</a>. Thanks to xet7.</summary>
+
+Card titles retain the code viewer's contrasting colors. Browser tests that
+change the instance-wide viewer policies now run in the
+<a href="https://github.com/wekan/wekan/commit/c9f37a01f9a57da356142a2fb3205a25fc04b8b5">serial settings pass</a>.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/8b041ffd15a4c3f337b204b9b25abd1d97d7612d">Keep global search sessions for a full day</a>. Thanks to xet7.</summary>
