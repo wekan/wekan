@@ -1842,15 +1842,25 @@ WebApp.handlers.post(
       { listId: paramListId, archived: false },
       { sort: ['sort'] },
     );
-    const baseSort = currentCards.length;
+    let nextSort = currentCards.length;
 
     const results = [];
     for (let i = 0; i < cardsInput.length; i++) {
-      const input = cardsInput[i] || {};
+      const input = cardsInput[i];
       // GHSA-6jr3-42jf-vhm5: the session identity, not the body's - per card,
       // because the bulk form let each entry name its own author too.
       noteAuthorSpoof(req, 'POST cards/bulk');
       const authorId = req.userId;
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        results.push({ index: i, error: 'card must be an object' });
+        continue;
+      }
+      const invalidTextField = ['title', 'description'].find(field =>
+        input[field] !== null && typeof input[field] === 'object');
+      if (invalidTextField) {
+        results.push({ index: i, error: `Invalid ${invalidTextField}` });
+        continue;
+      }
       const swimlaneId = input.swimlaneId || req.body.swimlaneId;
       if (swimlaneId === undefined || swimlaneId === null || swimlaneId === '') {
         results.push({ index: i, error: 'swimlaneId is required' });
@@ -1889,7 +1899,7 @@ WebApp.handlers.post(
         description: input.description,
         userId: authorId,
         swimlaneId,
-        sort: baseSort + i,
+        sort: nextSort,
         cardNumber: nextCardNumber,
         customFields: customFieldsArr,
         // #2875: same normalization as the single-card create above.
@@ -1901,6 +1911,7 @@ WebApp.handlers.post(
           ? await assignableOnBoard(board, coerceRestArrayParam(input.assignees))
           : undefined,
       });
+      nextSort += 1;
       const card = await ReactiveCache.getCard(id);
       await cardCreation(authorId, card);
       results.push({ index: i, _id: id });
