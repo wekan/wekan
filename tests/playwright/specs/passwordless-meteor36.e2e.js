@@ -3,7 +3,7 @@ const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { waitForMeteor } = require('../helpers/auth');
 
-test('closed registration rejects a new passwordless account before sending a code', async ({ page }) => {
+test('closed registration rejects a new passwordless account before sending a code', { tag: '@site-wide' }, async ({ page }) => {
   const setting = db.findOne('settings', {});
   const before = {
     disableRegistration: setting.disableRegistration,

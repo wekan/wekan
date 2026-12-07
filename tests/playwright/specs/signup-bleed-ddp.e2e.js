@@ -8,7 +8,7 @@ const { waitForMeteor } = require('../helpers/auth');
 
 const BASE_URL = process.env.WEKAN_BASE_URL || 'http://localhost:3000';
 
-test('with registration disabled, a client cannot sign up by claiming admin or LDAP creation', async ({ page }) => {
+test('with registration disabled, a client cannot sign up by claiming admin or LDAP creation', { tag: '@site-wide' }, async ({ page }) => {
   const setting = db.findOne('settings', {});
   const names = [];
   // Refused sign-ups count as failed logins from this address (the unknown

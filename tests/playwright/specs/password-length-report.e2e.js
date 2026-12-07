@@ -67,7 +67,7 @@ async function withPassword(adminPage, user, password) {
   await adminPage.evaluate(async ({ id, pw }) => Meteor.callAsync('setPassword', pw, id), { id: user.id, pw: password });
 }
 
-test('the minimum length decides what is reported; nothing is refused unless enforced', async ({ page, browser, adminUser, user }) => {
+test('the minimum length decides what is reported; nothing is refused unless enforced', { tag: '@site-wide' }, async ({ page, browser, adminUser, user }) => {
   db.updateOne('settings', { _id: setting._id }, { $unset: { 'loginOptions.passwordMinLength': '', 'loginOptions.passwordMinLengthEnforce': '' } });
   await openPage(page, adminUser);
   await expect(page.locator('.js-password-min-length')).toHaveValue('8', { timeout: 10_000 });
@@ -98,7 +98,7 @@ test('the minimum length decides what is reported; nothing is refused unless enf
   }
 });
 
-test('enforcing, switched on and off on the page, refuses a short sign-up and forces the change', async ({ page, browser, adminUser, user }) => {
+test('enforcing, switched on and off on the page, refuses a short sign-up and forces the change', { tag: '@site-wide' }, async ({ page, browser, adminUser, user }) => {
   db.updateOne('settings', { _id: setting._id }, { $set: { disableRegistration: false } });
   await openPage(page, adminUser);
   await save(page, { min: 10, enforce: false });
@@ -153,7 +153,7 @@ test('enforcing, switched on and off on the page, refuses a short sign-up and fo
   }
 });
 
-test('the table: one row per account, the filter, and a changed password moves it to Fixed', async ({ page, browser, adminUser, user }) => {
+test('the table: one row per account, the filter, and a changed password moves it to Fixed', { tag: '@site-wide' }, async ({ page, browser, adminUser, user }) => {
   await openPage(page, adminUser);
   await save(page, { min: 8, enforce: false });
   const context = await browser.newContext({ baseURL: BASE_URL });
@@ -208,7 +208,7 @@ test('the table: one row per account, the filter, and a changed password moves i
   }
 });
 
-test('Password length exports an admin-only CSV summary', async ({ page, adminUser, user }) => {
+test('Password length exports an admin-only CSV summary', { tag: '@site-wide' }, async ({ page, adminUser, user }) => {
   const id = db.uid('password-report');
   const now = new Date();
   try {

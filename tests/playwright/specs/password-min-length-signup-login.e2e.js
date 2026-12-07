@@ -89,7 +89,7 @@ async function signUp(browser, username, password, min = 0) {
   return { context, page };
 }
 
-test('sign-up registers when not enforced, and an enforced minimum refuses only a too short password', async ({ browser }) => {
+test('sign-up registers when not enforced, and an enforced minimum refuses only a too short password', { tag: '@site-wide' }, async ({ browser }) => {
   const names = [];
   const created = name => !!db.findOne('users', { username: name });
   try {
@@ -137,7 +137,7 @@ test('sign-up registers when not enforced, and an enforced minimum refuses only 
   }
 });
 
-test('a password shorter than a later minimum signs in, must be changed, and the change signs every session out', async ({ page, browser, user }) => {
+test('a password shorter than a later minimum signs in, must be changed, and the change signs every session out', { tag: '@site-wide' }, async ({ page, browser, user }) => {
   const SHORT = 'Short-7';
   const TOO_SHORT_NEW = 'Still-short';
   const LONG = 'A-much-longer-password-2026';
@@ -203,7 +203,7 @@ test('a password shorter than a later minimum signs in, must be changed, and the
   }
 });
 
-test('negative: not enforced, a short password signs in, is reported and is never asked to change', async ({ page, user }) => {
+test('negative: not enforced, a short password signs in, is reported and is never asked to change', { tag: '@site-wide' }, async ({ page, user }) => {
   db.updateOne('users', { _id: user.id }, { $set: { isAdmin: true } });
   await loginWithToken(page, user.id, user.token);
   await untilServerHas(page, 0);
