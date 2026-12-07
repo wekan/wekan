@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { RULE_CARD_ACTIONS, realCardId } = require('../server/lib/syncRuleCardCommand');
 const source = fs.readFileSync(require.resolve('../server/rulesHelper.js'), 'utf8');
 const object = source.slice(source.indexOf('export const RulesHelper = ') + 'export const RulesHelper = '.length).trim().replace(/;$/, '');
 const action = { actionType: 'sendEmail', emailTo: 'person@example.org', emailSubject: 'Subject', emailMsg: 'Body' };
@@ -16,6 +17,7 @@ function fixture(fallback = false) {
   const send = async mail => { mails.push(mail); entered(); await pending; };
   const helper = vm.runInNewContext(`(${object})`, {
     ReactiveCache: cache, console: { error: error => errors.push(error) },
+    RULE_CARD_ACTIONS, realCardId,
     // The rule-loop depth guard (BypassBleed DoS): one level, pass-through.
     ruleDepth: { get: () => 0, withValue: (value, fn) => fn() }, MAX_RULE_DEPTH: 5,
     buildRuleVars: async () => ({ cardname: 'Card', description: 'Description', cardlink: 'https://example.org/card' }),

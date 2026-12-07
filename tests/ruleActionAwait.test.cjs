@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { RULE_CARD_ACTIONS, realCardId } = require('../server/lib/syncRuleCardCommand');
 const source = fs.readFileSync(require.resolve('../server/rulesHelper.js'), 'utf8');
 const object = source.slice(source.indexOf('export const RulesHelper = ') + 'export const RulesHelper = '.length).trim().replace(/;$/, '');
 const activity = { cardId: 'card', boardId: 'board', userId: 'actor' };
@@ -22,11 +23,13 @@ function fixture(action, method) {
   // Observe the injected failure even in a regression where the caller drops
   // the Promise; the assertion must report early completion, not crash Node.
   pending.catch(() => {});
-  const card = { _id: 'card', getStart() {}, getEnd() {}, getDue() {}, getReceived() {},
+  const card = { _id: 'card', boardId: 'board', listId: 'list',
+    getStart() {}, getEnd() {}, getDue() {}, getReceived() {},
     [method]() { calls++; started(); return calls === 1 ? pending : Promise.resolve(); } };
   const helper = vm.runInNewContext(`(${object})`, {
     // Rules with several triggers/actions (models/lib/ruleParts.js).
     ...require('../models/lib/ruleParts.js'),
+    RULE_CARD_ACTIONS, realCardId,
     console: { error() {} },
     // The rule-loop depth guard (BypassBleed DoS): one level, pass-through.
     ruleDepth: { get: () => 0, withValue: (value, fn) => fn() }, MAX_RULE_DEPTH: 5,
