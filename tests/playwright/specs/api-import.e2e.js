@@ -670,7 +670,19 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
   const assignee = db.findOne('users', { _id: boardDoc.members[0].userId });
   const assigneeName = assignee.profile?.fullname || assignee.username;
   const versions = [{ href: '/api/v3/versions/4' }, { href: '/api/v3/versions/7' }];
+  const watcherPath = '/api/v3/work_packages/21/watchers';
+  const availableWatchersPath = '/api/v3/work_packages/21/available_watchers';
+  const remoteWatcher = {
+    _type: 'User', login: assignee.username, _links: { self: { href: '/api/v3/users/11' } },
+  };
   const server = http.createServer((request, response) => {
+    if (request.method === 'GET' && request.url === availableWatchersPath) {
+      calls.push({ method: 'GET', path: request.url });
+      response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
+        _type: 'Collection', total: 1, count: 1, _embedded: { elements: [remoteWatcher] },
+      }));
+      return;
+    }
     if (request.method === 'GET' && request.url === '/api/v3/work_packages/21') {
       calls.push({ method: 'GET', path: request.url });
       response.writeHead(200, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify({
@@ -718,6 +730,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     request.on('data', chunk => { body += chunk; });
     request.on('end', () => {
       calls.push({ path: request.url, method: request.method, body: JSON.parse(body) });
+      if (request.url === watcherPath) {
+        response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(remoteWatcher));
+        return;
+      }
       if (request.url === '/api/v3/work_packages/21/form' || request.method === 'PATCH') {
         const result = request.method === 'PATCH'
           ? { _type: 'WorkPackage', id: 21, scheduleManually: false }
@@ -749,7 +765,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
         return;
       }
       const result = request.url.endsWith('/relations') ? { _type: 'Relation', id: 101 } : {
-        _type: 'WorkPackage', id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: { project: { href: '/api/v3/projects/7' } },
+        _type: 'WorkPackage', id: 20 + calls.filter(call => call.method === 'POST' && call.path === '/api/v3/projects/7/work_packages').length, _links: {
+          project: { href: '/api/v3/projects/7' },
+          addWatcher: { href: watcherPath }, availableWatchers: { href: availableWatchersPath },
+        },
       };
       response.writeHead(201, { 'Content-Type': 'application/hal+json' }).end(JSON.stringify(result));
     });
@@ -786,6 +805,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     db.updateOne('cards', { _id: card._id }, { $set: {
       assignees: [assignee._id],
+      watchers: [assignee._id, db.uid('missing-watcher')],
       labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label', ...(scope === 'card' ? ['later-version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
     if (scope === 'list') {
@@ -818,6 +838,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(scope === 'list' ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
+    if (scope === 'card') await expect(form.getByText('Watching — Skipped 1', { exact: true })).toBeVisible();
     if (scope === 'list') {
       await expect(form.getByText('Dependencies: Completed 1', { exact: true })).toBeVisible();
       await expect(form.getByText('Custom Fields — Skipped 1')).toBeVisible();
@@ -844,6 +865,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
           ...(scope === 'card' ? { percentageDone: 40 } : {}),
         },
       })),
+      ...(scope === 'card' ? [
+        { method: 'GET', path: availableWatchersPath },
+        { method: 'POST', path: watcherPath, body: { user: { href: '/api/v3/users/11' } } },
+      ] : []),
       ...(scope === 'list' ? [{ path: '/api/v3/projects/7/work_packages', method: 'POST',
         body: { subject: 'Beta Card', _links: { parent: { href: '/api/v3/work_packages/21' } } } },
       { path: '/api/v3/work_packages/21/relations', method: 'POST',
