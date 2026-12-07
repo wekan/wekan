@@ -1084,6 +1084,16 @@ test('Planka List Sync sends a new comment once and stops retrying after uncerta
   }
 });
 
+async function syncWhenIdle(page, listId) {
+  let result;
+  // The background replay scan can briefly hold the lease.
+  await expect.poll(async () => {
+    result = await call(page, 'syncListNow', listId);
+    return result.error !== 'Sync is already running or its settings are being saved. Retry shortly.';
+  }).toBe(true);
+  return result;
+}
+
 test('Planka List Sync deletes a previously sent comment only while the remote text matches', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
@@ -1096,13 +1106,14 @@ test('Planka List Sync deletes a previously sent comment only while the remote t
   try {
     await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
       username: 'user', token: 'fixture-password', fields: ['title', 'comments'], writeBack: true });
-    await call(page, 'syncListNow', listId);
+    expect(await syncWhenIdle(page, listId)).not.toHaveProperty('error');
     const card = db.findOne('cards', { listId, syncExternalId: '90' });
+    expect(card).toBeTruthy();
     const commentId = db.uid('comment');
     const text = 'Checked the pump';
     db.insertOne('card_comments', { _id: commentId, boardId: board.boardId, cardId: card._id,
       userId: user.id, text, createdAt: new Date() });
-    await call(page, 'syncListNow', listId);
+    expect(await syncWhenIdle(page, listId)).not.toHaveProperty('error');
     expect(plankaCommentWrites).toEqual([text]);
     const deletion = await page.request.delete(`/api/boards/${board.boardId}/cards/${card._id}/comments/${commentId}`, {
       headers: { Authorization: `Bearer ${user.token}` },
@@ -1110,12 +1121,12 @@ test('Planka List Sync deletes a previously sent comment only while the remote t
     expect(deletion.status()).toBe(200);
     expect(db.findOne('plankaCommentDeletes', { _id: commentId })).toMatchObject({ remoteId: 'planka:201' });
     plankaComments.items[0].text = 'Changed in Planka';
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
     expect(plankaComments.items[0].text).toBe('Changed in Planka');
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('unavailable for deletion');
     plankaComments.items[0].text = text;
-    await call(page, 'syncListNow', listId);
-    await call(page, 'syncListNow', listId);
+    await syncWhenIdle(page, listId);
+    await syncWhenIdle(page, listId);
     expect(plankaComments.items).toEqual([]);
     expect(db.findOne('plankaCommentDeletes', { _id: commentId })).toBeNull();
     expect(db.find('card_comments', { cardId: card._id })).toHaveLength(0);
@@ -2035,15 +2046,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
   const local = { _id: db.uid('op-local-label'), name: 'Local label', color: 'blue' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
   const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
-  const sync = async () => {
-    let result;
-    // The background replay scan can briefly hold the lease after a manual sync.
-    await expect.poll(async () => {
-      result = await call(page, 'syncListNow', listId);
-      return result.error !== 'Sync is already running or its settings are being saved. Retry shortly.';
-    }).toBe(true);
-    return result;
-  };
+  const sync = () => syncWhenIdle(page, listId);
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
