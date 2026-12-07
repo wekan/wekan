@@ -94,8 +94,10 @@ details; WeKan's are below.
   site-wide terms and shared SMTP tests in Everything mode.
 - Reproduce the intermittent Chromium global search failure from Everything
   on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
-  once during the parallel run. Eight isolated reruns passed. Capture the
-  failed subscription or missing search session when it next occurs.
+  once during the parallel run. Isolated reruns and the search case in the
+  current three-browser run passed. Use the Playwright failure attachment to
+  check the client connection and whether MongoDB stored the search session
+  when it next occurs.
 
 ## Feature requests: Import, Export and Sync with other programs
 
