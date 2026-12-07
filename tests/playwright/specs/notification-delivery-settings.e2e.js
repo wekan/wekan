@@ -4,6 +4,7 @@
 // webhook's own form, and the tray honours grouping.
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
+const corsican = require('../../../imports/i18n/data/co.i18n.json');
 
 async function openPopup(page, name, dataContext) {
   await page.evaluate(({ name, dataContext }) => {
@@ -139,7 +140,10 @@ test('Corsican clear notification drawer renders corrected card activity', async
   try {
     await page.evaluate(() => Meteor.callAsync('setLanguage', 'co'));
     await page.reload();
-    await page.locator('.notifications-drawer-toggle').first().click();
+    const bell = page.locator('#notifications .notifications-drawer-toggle');
+    await expect(bell).toHaveAttribute('title', corsican.notifications);
+    await expect(bell).toHaveClass(/alert/);
+    await bell.click();
     const item = page.locator('#notifications-drawer .notification-clear-item').filter({ hasText: card.title });
     await expect(item).toBeVisible();
     await expect(item).toContainText('hà creatu a carta');
@@ -160,11 +164,14 @@ test('Corsican delete-all confirmation preserves cancellation', async ({ boardPa
   try {
     await page.evaluate(() => Meteor.callAsync('setLanguage', 'co'));
     await page.reload();
-    await page.locator('.notifications-drawer-toggle').first().click();
+    const bell = page.locator('#notifications .notifications-drawer-toggle');
+    await expect(bell).toHaveAttribute('title', corsican.notifications);
+    await expect(bell).toHaveClass(/alert/);
+    await bell.click();
     await page.locator('#notifications-drawer .notification-menu-toggle').click();
     const dialogSeen = new Promise((resolve, reject) => page.once('dialog', async dialog => {
       try {
-        expect(dialog.message()).toBe(require('../../../imports/i18n/data/co.i18n.json')['delete-all-notifications-confirm']);
+        expect(dialog.message()).toBe(corsican['delete-all-notifications-confirm']);
         expect(dialog.message()).toContain('ùn pò micca esse annullata');
         await dialog.dismiss();
         resolve();
