@@ -2009,6 +2009,15 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
   const local = { _id: db.uid('op-local-label'), name: 'Local label', color: 'blue' };
   db.updateOne('boards', { _id: board.boardId }, { $push: { labels: local } });
   const card = () => db.findOne('cards', { listId, syncExternalId: '1' });
+  const sync = async () => {
+    let result;
+    // The background replay scan can briefly hold the lease after a manual sync.
+    await expect.poll(async () => {
+      result = await call(page, 'syncListNow', listId);
+      return result.error !== 'Sync is already running or its settings are being saved. Retry shortly.';
+    }).toBe(true);
+    return result;
+  };
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
@@ -2020,7 +2029,7 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     const preview = await call(page, 'previewListSync', listId);
     expect(preview.preview.items).toContainEqual(expect.objectContaining({ action: 'create', fields: expect.arrayContaining(['labels']) }));
     expect(card()).toBeFalsy();
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ created: 1, details: { labels: 1 } });
     const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'observed-in:Preview');
     const upstream = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject label: Urgent');
     const categoryIds = db.findOne('boards', { _id: board.boardId }).labels
@@ -2030,46 +2039,46 @@ test('OpenProject List Sync mirrors observed versions and OpenProject labels', a
     db.updateOne('cards', { _id: card()._id }, { $push: { labelIds: local._id } });
     for (const unavailable of [undefined, [{ href: '/api/v3/versions/3' }]]) {
       openProjectObservedVersions = unavailable;
-      expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
+      expect(await sync()).toMatchObject({ details: { labels: 0 } });
       expect(card().labelIds).toEqual(expect.arrayContaining([remote._id, upstream._id, local._id]));
     }
     openProjectCategories = undefined;
     openProjectObservedVersions = [];
     openProjectLabels = undefined;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual(expect.arrayContaining([upstream._id, local._id]));
     expect(card().labelIds).not.toContain(remote._id);
     openProjectObservedVersions = undefined;
     openProjectLabels = [];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual(expect.arrayContaining([local._id, ...categoryIds]));
     openProjectCategories = [];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
     openProjectCategories = undefined;
     openProjectLegacyCategory = { title: 'Legacy' };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     const legacy = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject category: Legacy');
     expect(card().labelIds).toContain(legacy._id);
     openProjectLegacyCategory = undefined;
-    await call(page, 'syncListNow', listId);
+    await sync();
     expect(card().labelIds).toContain(legacy._id);
     openProjectLegacyCategory = { href: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
     openProjectPhase = { title: 'Planning', href: '/api/v3/project_phases/9' };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     const phase = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'OpenProject phase: Planning');
     expect(card().labelIds).toContain(phase._id);
     openProjectPhase = undefined;
     for (const title of ['High', 'Low']) {
       openProjectPriority = { title };
-      expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+      expect(await sync()).toMatchObject({ details: { labels: 1 } });
       const priority = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === `priority:${title}`);
       expect(new Set(card().labelIds)).toEqual(new Set([local._id, priority._id, phase._id]));
     }
     openProjectPhase = { href: null };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    expect(await sync()).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).not.toContain(phase._id);
   } finally {
     openProjectPhase = undefined;
