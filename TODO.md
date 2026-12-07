@@ -92,12 +92,12 @@ details; WeKan's are below.
   to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
   complete passing matrix on the current checkout, including the serial
   site-wide terms and shared SMTP tests in Everything mode.
-- Reproduce the intermittent Chromium global search failure from Everything
-  on 2026-12-06. Searching for “Alpha Card” showed the Server Error panel
-  once during the parallel run. Isolated reruns and the search case in the
-  current three-browser run passed. Use the Playwright failure attachment to
-  check the client connection and whether MongoDB stored the search session
-  when it next occurs.
+- Fix the intermittent Chromium global search failure in Everything. The
+  parallel run showed Server Error for “Alpha Card” on 2026-12-06 and for
+  “Gamma Card” on 2026-12-07. The latter case passed 25 isolated repetitions.
+  Compare the Playwright failure's search session artifact with the server
+  log to see whether the subscription became ready and which data reached
+  Minimongo and MongoDB.
 
 ## Feature requests: Import, Export and Sync with other programs
 

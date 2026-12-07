@@ -11,6 +11,7 @@
  *  - Filter sidebar: filter by member and by title fragment
  */
 
+const { writeFile } = require('node:fs/promises');
 const { test, expect } = require('../fixtures');
 const db = require('../helpers/db');
 const { loginWithToken } = require('../helpers/auth');
@@ -220,27 +221,37 @@ test.describe('Search', () => {
           .toBe(true);
       } catch (error) {
         try {
-          const { sessionId, ...client } = await boardPage.evaluate(userId => ({
-            connection: Meteor.status().status,
-            expectedUser: Meteor.userId() === userId,
-            sessionId: Session.get('sessionId'),
-          }), user.id);
+          const { sessionId, ...client } = await boardPage.evaluate(userId => {
+            const form = document.querySelector('.js-search-query-form');
+            let view = form && Blaze.getView(form);
+            while (view && view.name !== 'Template.globalSearch') view = view.parentView;
+            const search = view?.templateInstance().search;
+            const sessionId = Session.get('sessionId');
+            const published = sessionId && search?.getSessionData(sessionId);
+            return {
+              connection: Meteor.status().status,
+              expectedUser: Meteor.userId() === userId,
+              sessionId,
+              subscriptionReady: search?.subscriptionHandle?.ready() ?? false,
+              hasPublishedSearch: Boolean(published),
+              publishedCardCount: published?.cards?.length ?? 0,
+            };
+          }, user.id);
           const stored = sessionId && db.findOne(
             'sessiondata',
             { userId: user.id, sessionId },
             { cards: 1, errors: 1 },
           );
-          await testInfo.attach('global-search-session', {
-            contentType: 'application/json',
-            body: JSON.stringify({
-              title,
-              ...client,
-              hasSessionId: Boolean(sessionId),
-              hasStoredSearch: Boolean(stored),
-              storedCardCount: stored?.cards?.length ?? 0,
-              storedErrorCount: stored?.errors?.length ?? 0,
-            }),
-          });
+          const path = testInfo.outputPath('global-search-session.json');
+          await writeFile(path, JSON.stringify({
+            title,
+            ...client,
+            hasSessionId: Boolean(sessionId),
+            hasStoredSearch: Boolean(stored),
+            storedCardCount: stored?.cards?.length ?? 0,
+            storedErrorCount: stored?.errors?.length ?? 0,
+          }, null, 2));
+          await testInfo.attach('global-search-session', { path, contentType: 'application/json' });
         } finally {
           throw error;
         }
