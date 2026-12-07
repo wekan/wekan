@@ -47,12 +47,19 @@ test('the resize line covers the visible swimlane at every horizontal scroll pos
       }, { message: `scrolled ${fraction * 100}%: the line reaches both edges` }).toBe(true);
     }
 
-    // Negative: hovering the right end of the scrolled line is still the
-    // resize handle, not the list under it.
+    // The right end must receive pointer events with the scrollbar visible.
+    const lane = page.locator(`#swimlane-${board.swimlaneId}`);
+    const before = await lane.boundingBox();
+    const box = await lane.locator('.js-swimlane-resize-handle').boundingBox();
     const e = await edges(page, board.swimlaneId);
-    const box = await page.locator(`#swimlane-${board.swimlaneId} .js-swimlane-resize-handle`).boundingBox();
-    const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.js-swimlane-resize-handle'),
-      [e.laneRight - 10, box.y + box.height / 2]);
+    const x = e.laneRight - 10;
+    const y = box.y + box.height / 2;
+    const hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.js-swimlane-resize-handle'), [x, y]);
     expect(hit).toBe(true);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 40, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(async () => (await lane.boundingBox()).height).toBeGreaterThan(before.height + 30);
   } finally { db.cleanup({ boardIds: [board.boardId] }); }
 });

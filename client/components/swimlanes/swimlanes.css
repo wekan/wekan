@@ -304,7 +304,8 @@
 /* Swimlane resize handle */
 .swimlane-resize-handle {
   position: absolute;
-  bottom: 0;
+  /* Keep the grip above the native horizontal scrollbar hit area. */
+  bottom: 16px;
   inset-inline-start: 0;
   inset-inline-end: 0;
   height: 8px;
