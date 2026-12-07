@@ -25,8 +25,7 @@ test('Board View Settings stays visible and supports title drag and resizing', a
   // and the drag check below failed with y 12 -> 12. Make room under it first
   // with its own size grip (Up = 20px shorter), so the drag has somewhere to go.
   const sizeGrip = popup.locator('.js-date-popup-resize');
-  await sizeGrip.focus();
-  for (let i = 0; i < 8; i += 1) await page.keyboard.press('ArrowUp');
+  for (let i = 0; i < 8; i += 1) await sizeGrip.press('ArrowUp');
   const initial = await popup.boundingBox();
   expect(initial.height).toBeLessThan(opened.height);
   expect(viewport.height - 12 - (initial.y + initial.height)).toBeGreaterThan(30);
