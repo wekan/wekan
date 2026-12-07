@@ -167,8 +167,17 @@ export function jiraWikiToMarkdown(value) {
   // Convert the quote's blocks before adding Markdown quote prefixes. Code
   // placeholders must be expanded inside the quote so each line is prefixed.
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
-    const quote = restore(wikiBlocks(body, keep)).replace(/^\n+|\n+$/g, '')
+    const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
+    const quote = restore(wikiBlocks(compact ? compact[2] : body, keep)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
+    if (compact && !quote.includes('\n')) {
+      const before = encodeURIComponent(compact[1]);
+      const after = encodeURIComponent(compact[3]);
+      return `\n${keep(`> <!-- jira-quote:inline:${before}:${after} -->\n>\n${quote}`)}\n`;
+    }
+    if (/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) {
+      return `\n${keep(`> <!-- jira-quote:block -->\n>\n${quote}`)}\n`;
+    }
     return `\n${keep(quote)}\n`;
   });
   text = preservePanels(text);

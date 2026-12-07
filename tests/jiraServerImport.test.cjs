@@ -886,6 +886,32 @@ require('node:test').test('Jira Data Center keeps panel formatting when panels a
   }
 });
 
+require('node:test').test('Jira Data Center preserves single-line quote delimiters in description write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const previous of [
+    '{quote}Before *review*{quote}',
+    '{quote}  Before *review* \t{quote}',
+    '{quote}\nBefore *review*\n{quote}',
+    '{panel:title=Plan}\n{quote}Before *review*{quote}\n{panel}',
+  ]) {
+    const markdown = jiraWikiToMarkdown(previous).replace('Before', 'After');
+    const written = jiraDataCenterDescription(markdown, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Before', 'After'));
+    assertEquivalentDescription(markdown, jiraWikiToMarkdown(written));
+    const withoutMarker = markdown.replace(/^> <!-- jira-quote:.*\n>\n/m, '');
+    assert.throws(() => jiraDataCenterDescription(withoutMarker, previous, jiraWikiToMarkdown), /formatting/);
+  }
+  const previous = '{quote}\nBefore *review*\n{quote}';
+  const expanded = jiraWikiToMarkdown(previous).replace('Before', 'After') + '\n>\n> Another paragraph';
+  const written = jiraDataCenterDescription(expanded, previous, jiraWikiToMarkdown);
+  assert.equal(written, '{quote}\nAfter *review*\n\nAnother paragraph\n{quote}');
+  const canonical = jiraWikiToMarkdown(written);
+  assertEquivalentDescription(expanded, canonical);
+  assert.equal(jiraDataCenterDescription(canonical.replace('Another', 'Second'), written, jiraWikiToMarkdown),
+    written.replace('Another', 'Second'));
+});
+
 require('node:test').test('Jira Cloud panels retain their type and editable Markdown blocks', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

@@ -471,10 +471,16 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'hr') {
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
+        const quoteMarker = wiki && tokens[index]?.type === 'html_block' &&
+          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)) -->$/.exec(tokens[index].content.trim());
+        if (quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiQuoteBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
-        content.push({ type: 'blockquote', content: children });
+        const attrs = quoteMarker && (quoteMarker[1] === 'block' ? { wikiQuote: 'block' } : {
+          wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]),
+        });
+        content.push({ type: 'blockquote', ...(attrs ? { attrs } : {}), content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
         const close = ordered ? 'ordered_list_close' : 'bullet_list_close';
@@ -613,6 +619,11 @@ function wikiBlock(block) {
   if (block.type === 'blockquote') {
     const quote = block.content.map(wikiBlock).join('\n\n');
     if (quote.includes('{quote}')) unsupported();
+    if (block.attrs?.wikiQuote === 'inline') {
+      if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || quote.includes('\n')) unsupported();
+      return `{quote}${block.attrs.before}${quote}${block.attrs.after}{quote}`;
+    }
+    if (block.attrs?.wikiQuote === 'block') return `{quote}\n${quote}\n{quote}`;
     return block.content[0].type !== 'paragraph' || quote.includes('\n')
       ? `{quote}\n${quote}\n{quote}` : `bq. ${quote}`;
   }
@@ -646,6 +657,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
     const macroInfos = value => parser.parse(value, {}).flatMap(token => {
       if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       return [];
     });
     if (JSON.stringify(macroInfos(previousMarkdown)) !== JSON.stringify(macroInfos(markdown))) unsupported();
@@ -654,7 +666,8 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
 }
 
 function assertEquivalentDescription(markdown, canonical) {
-  if (parser.render(markdown) !== parser.render(canonical)) unsupported();
+  const render = value => parser.render(value).replace(/<!-- jira-quote:block -->\n/g, '');
+  if (render(markdown) !== render(canonical)) unsupported();
 }
 
 module.exports = { jiraCloudDescription, jiraDataCenterDescription, assertEquivalentDescription };
