@@ -71,9 +71,9 @@ test('Card Settings: its sections follow the theme, and the white text of the da
   assert.ok(Number(section[1]) <= 0.15, 'a faint lift of the surface, not a light block');
 });
 
-test('exodark\'s Card Settings popup has dark sections too, and moderndark\'s selected minicard has white text', () => {
+test('exodark Card Settings stays dark and selected Modern Dark titles preserve the code palette', () => {
   assert.match(colors, /\.pop-over\.board-color-exodark \{[^}]*--card-settings-section-bg: rgba\(255, 255, 255, 0\.08\);/);
-  assert.match(colors, /\.board-color-moderndark \.is-selected > \.minicard \.minicard-title,\s*\.board-color-moderndark \.is-selected > \.minicard \.minicard-title \* \{\s*color: #fff;/);
+  assert.match(colors, /\.board-color-moderndark \.is-selected > \.minicard \.minicard-title,\s*\.board-color-moderndark \.is-selected > \.minicard \.minicard-title :not\(pre, code, pre \*, code \*\) \{\s*color: #fff;/);
 });
 
 test('the sidebar shortcuts row is white in the themes whose sidebar is dark', () => {
