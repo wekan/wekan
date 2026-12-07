@@ -666,7 +666,12 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
 }
 
 function assertEquivalentDescription(markdown, canonical) {
-  const render = value => parser.render(value).replace(/<!-- jira-quote:block -->\n/g, '');
+  const render = value => {
+    const env = {};
+    const tokens = parser.parse(value, env).filter(token =>
+      token.type !== 'html_block' || token.content.trim() !== '<!-- jira-quote:block -->');
+    return parser.renderer.render(tokens, parser.options, env);
+  };
   if (render(markdown) !== render(canonical)) unsupported();
 }
 
