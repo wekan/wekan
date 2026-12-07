@@ -18,10 +18,9 @@
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
 const PLACEHOLDER = '\u0000';
-const JIRA_WIKI_ANCHOR = '[\\p{L}\\p{M}\\p{N}_.-]+';
-const anchorName = new RegExp(`^${JIRA_WIKI_ANCHOR}$`, 'u');
-const anchorLink = new RegExp(`\\[#(${JIRA_WIKI_ANCHOR})\\]`, 'gu');
-const anchorMacro = new RegExp(`\\{anchor:(${JIRA_WIKI_ANCHOR})\\}`, 'gu');
+const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
+const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
+const anchorMacro = /\{anchor:([\p{L}\p{M}\p{N}_.-]+)\}/gu;
 
 export function decodeJiraWikiAnchor(value) {
   try {
