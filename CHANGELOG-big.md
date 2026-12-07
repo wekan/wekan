@@ -101,10 +101,28 @@ Which databases WeKan supports
 
 **In short:** **Global search** keeps active sessions long enough to finish
 searches and navigate their results. Code in a selected **Modern Dark** card
-title stays readable. Browser checks now hold card moves pending while
-inspecting drag previews, and rule unit tests use the current permission checks.
+title stays readable. **Jira Data Center** sync preserves single-line code and
+noformat macros when writing back a description edit.
 
 This release fixes the following bugs:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/68a4f1caf7ff149f84db4357df3c0dc0de6fc9ad">Show the correct controls in the template picker</a>. Thanks to xet7.</summary>
+
+The picker uses the selected template type to render its results and
+board selector. The card-template test checks that the Template link opens
+the picker in template mode and that the new card belongs to the current
+board.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c325b82c27fd371916b6054367d53752ef5613aa">Preserve compact Jira Data Center code and noformat blocks</a>. Thanks to xet7.</summary>
+
+Description write-back preserves single-line delimiters, options and literal
+text, including code blocks inside panels and quotes.
+
+</details>
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/6a2d1d096de959881e6091e691158a583e749d91">Keep code readable on selected Modern Dark cards</a>. Thanks to xet7.</summary>
@@ -112,6 +130,8 @@ This release fixes the following bugs:
 Card titles retain the code viewer's contrasting colors. Browser tests that
 change the instance-wide viewer policies now run in the
 <a href="https://github.com/wekan/wekan/commit/c9f37a01f9a57da356142a2fb3205a25fc04b8b5">serial settings pass</a>.
+The <a href="https://github.com/wekan/wekan/commit/da87bbd7d444496c0a85bfe12bda64225cd607c8">contrast unit check</a>
+also checks that the selected-card rule preserves the code palette.
 
 </details>
 

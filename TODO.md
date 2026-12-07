@@ -92,11 +92,6 @@ details; WeKan's are below.
   to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
   complete passing matrix on the current checkout, including the serial
   site-wide terms and shared SMTP tests in Everything mode.
-- Reproduce the WebKit card-template picker failure from Everything on
-  2026-12-07. The failure snapshot showed the board selector used by the
-  ordinary card picker, and the template never appeared. The suite retry and
-  15 isolated repetitions passed. Capture the popup opener on the next
-  failure to identify which control received the click.
 
 ## Feature requests: Import, Export and Sync with other programs
 
@@ -118,8 +113,8 @@ Completed import, export and sync changes are recorded in the
     above 6 MiB per page and one-time imports above 7 MiB.
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back, including Jira Cloud inline media and additional
-    Data Center macro combinations. More writable fields in List Sync
-    also remain open.
+    Data Center anchors and other macro combinations. More writable fields in
+    List Sync also remain open.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export

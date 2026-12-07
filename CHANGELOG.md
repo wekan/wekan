@@ -9,8 +9,8 @@ make changes there.
 
 **Global search** keeps active sessions long enough to finish
 searches and navigate their results. Code in a selected **Modern Dark** card
-title stays readable. Browser checks now hold card moves pending while
-inspecting drag previews, and rule unit tests use the current permission checks.
+title stays readable. **Jira Data Center** sync preserves single-line code and
+noformat macros when writing back a description edit.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
