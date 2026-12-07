@@ -28,11 +28,10 @@ test('every Sandstorm build installs Sandstorm from install.sandstorm.org', () =
   assert.match(read('releases/install-sandstorm.sh'), /curl https:\/\/install\.sandstorm\.org \| bash/);
 });
 
-test('the store workflow publishes to both app markets (#6833)', () => {
+test('the store workflow publishes only to the current app market', () => {
   const store = read('.github/workflows/sandstorm-store.yml');
   assert.match(store, /"\$SPK_BIN" publish --webkey=https:\/\/api-[0-9a-f]+\.oasis\.sandstorm\.org#\S+ "\$SPK"/);
-  // The older market's API, alpha-api.sandstorm.<its own TLD>.
-  assert.match(store, /"\$SPK_BIN" publish --webkey=https:\/\/alpha-api\.sandstorm\.(?!org\b)[a-z]+\/#\S+ "\$SPK"/);
+  assert.equal([...store.matchAll(/"\$SPK_BIN" publish\b/g)].length, 1);
 });
 
 // A Sandstorm host on any top-level domain but org, written as a URL: with a
@@ -55,15 +54,8 @@ function otherHosts(line) {
   return hosts;
 }
 
-// Kept on purpose, each by its subdomain and where it is:
-//   demo      - the app demo has no sandstorm.org name;
-//   alpha-api - the store workflow publishes to the older app market too
-//               (#6833), and this is that market's API.
-const KEPT = [
-  { subdomain: 'demo', where: () => true },
-  { subdomain: 'alpha-api', where: (file, line) => file === '.github/workflows/sandstorm-store.yml' && /--webkey=https:\/\/alpha-api\./.test(line) },
-];
-const kept = (file, line, host) => KEPT.some(k => k.subdomain === host.subdomain && k.where(file, line));
+// The app demo still has no sandstorm.org name.
+const kept = host => host.subdomain === 'demo';
 
 test('negative: no tracked file names a Sandstorm host on another top-level domain', () => {
   // A released changelog section is a record, and stays as it was written.
@@ -76,7 +68,7 @@ test('negative: no tracked file names a Sandstorm host on another top-level doma
     if (text.includes('\0') || !/sandstorm\./.test(text)) continue;
     text.split('\n').forEach((line, i) => {
       for (const host of otherHosts(line)) {
-        if (!kept(f, line, host)) found.push(`${f}:${i + 1}: ${host.host}`);
+        if (!kept(host)) found.push(`${f}:${i + 1}: ${host.host}`);
       }
     });
   }
@@ -97,11 +89,9 @@ test('the host check finds what it should, and nothing else', () => {
     'https://abc123.sandstorm.example/x', 'Sandstorm is at sandstorm.org']) {
     assert.deepEqual(hostsOf(line), [], line);
   }
-  // The exceptions hold only where they are written.
-  assert.ok(kept('docs/x.md', `https://demo.sandstorm.${tld}/appdemo/x`, { subdomain: 'demo' }));
-  assert.ok(kept('.github/workflows/sandstorm-store.yml', `publish --webkey=https://alpha-api.sandstorm.${tld}/#k`, { subdomain: 'alpha-api' }));
-  assert.ok(!kept('docs/x.md', `--webkey=https://alpha-api.sandstorm.${tld}/#k`, { subdomain: 'alpha-api' }));
-  assert.ok(!kept('docs/x.md', `curl https://install.sandstorm.${tld}`, { subdomain: 'install' }));
+  assert.ok(kept({ subdomain: 'demo' }));
+  assert.ok(!kept({ subdomain: 'alpha-api' }));
+  assert.ok(!kept({ subdomain: 'install' }));
 });
 
 console.log(`sandstormOrgHosts: ${passed} tests passed`);
