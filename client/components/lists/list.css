@@ -612,24 +612,6 @@ form.inlined-form .list-composer {
   clear: both;
 }
 
-/* Expanded desktop collapse button. #6675: floated to the START of the
-   header's top content line, the same line .list-header-menu (the
-   hamburger/+ icons, below) floats to the END of - so the caret lands at
-   the header's top corner, level with those icons (the left edge for LTR,
-   the right for RTL, from the logical float value with no extra rule),
-   instead of wherever plain static in-flow order put it (between the card
-   count and them, nowhere near either). */
-.list:not(.list-collapsed):not(.mobile-view) .list-header .js-collapse {
-  position: static !important;
-  top: auto !important;
-  inset-inline-start: auto !important;
-  inset-inline-end: auto !important;
-  transform: none !important;
-  float: inline-start;
-  margin: 0 !important;
-  min-width: 24px;
-  padding: 2px 4px !important;
-}
 .list.list-collapsed .list-header .js-collapse {
   display: inline-block !important;
   visibility: visible !important;
@@ -1241,12 +1223,6 @@ form.inlined-form .list-composer {
   grid-column: 1 !important;
 }
 
-/* Allow long list titles to expand on desktop (non-mobile, non-collapsed) */
-.list:not(.mobile-view):not(.list-collapsed) .list-header {
-  padding-top: 22px !important;
-  overflow: visible !important;
-}
-
 .list:not(.mobile-view):not(.list-collapsed) .list-header .list-header-name {
   /* Permit wrapping and full visibility */
   white-space: pre-wrap !important;
@@ -1480,35 +1456,27 @@ form.inlined-form .list-composer {
   cursor: grabbing;
 }
 
-/* Final expanded desktop header layout:
-   collapse, title, drag handle, add-to-top, menu. */
-/* Final expanded desktop header layout:
-   Row 1: collapse | drag handle | + add card | menu
-   Row 2: list title (full width) */
+/* Expanded desktop lists share one row for the title and controls. */
 .list:not(.list-collapsed):not(.mobile-view) .list-header {
   display: block !important;
-  /* Match collapsed header top anchor for toolbar controls. */
-  padding-top: 5px !important;
+  padding: 5px 8px 6px !important;
 }
 
 .list:not(.list-collapsed):not(.mobile-view) .list-header > .js-inlined-form-wrapper {
   display: flex !important;
-  flex-wrap: wrap;
   align-items: flex-start;
   width: 100%;
-  gap: 0;
+  gap: 4px;
 }
 
-/* Collapse button — first item in toolbar row */
 .list:not(.list-collapsed):not(.mobile-view) .list-header > .js-inlined-form-wrapper > .js-collapse {
-  order: 1;
   flex: 0 0 auto;
   position: static !important;
   top: auto !important;
   inset-inline-start: auto !important;
   inset-inline-end: auto !important;
   transform: none !important;
-  margin: 2px 2px 0 0 !important;
+  margin: 0 !important;
   padding: 2px 4px !important;
   min-width: 24px;
   width: auto;
@@ -1518,13 +1486,14 @@ form.inlined-form .list-composer {
   z-index: 20 !important;
 }
 
-/* Title div — second row, full width */
-.list:not(.list-collapsed):not(.mobile-view) .list-header > .js-inlined-form-wrapper > div:not(.list-header-menu) {
-  order: 10;
-  flex: 1 0 100%;
+.list:not(.list-collapsed):not(.mobile-view) .list-header > .js-inlined-form-wrapper > .list-header-title {
+  flex: 1 1 auto;
   min-width: 0;
-  padding-top: 4px !important;
-  padding-inline-end: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+.list:not(.list-collapsed):not(.mobile-view) .list-header-title .list-header-name {
+  min-width: 0;
 }
 
 /* Hide standalone duplicate drag handle outside the menu group */
@@ -1532,24 +1501,22 @@ form.inlined-form .list-composer {
   display: none !important;
 }
 
-/* Watch icon in toolbar row */
 .list:not(.list-collapsed):not(.mobile-view) .list-header .list-header-watch-icon {
-  order: 2;
   flex: 0 0 auto;
   padding-inline-start: 0;
-  align-self: center;
 }
 
-/* Menu group — right side of toolbar row */
 .list:not(.list-collapsed):not(.mobile-view) .list-header .list-header-menu {
-  order: 5;
   float: none;
   display: inline-flex !important;
   align-items: center;
   gap: 4px;
   margin-inline-start: auto;
-  margin-top: 2px;
   flex: 0 0 auto;
+}
+
+.list:not(.list-collapsed):not(.mobile-view) .list-header-menu:empty {
+  display: none !important;
 }
 
 /* Reset absolute positioning on all menu-group items */
@@ -1565,7 +1532,7 @@ form.inlined-form .list-composer {
   align-items: center;
   justify-content: center;
   margin: 0 !important;
-  padding: 2px 6px !important;
+  padding: 2px 4px !important;
 }
 
 .list:not(.list-collapsed):not(.mobile-view) .list-header .list-header-menu .list-header-handle-desktop {

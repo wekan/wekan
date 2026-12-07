@@ -65,40 +65,30 @@ template(name="listHeader")
                span(class="{{#if exceededWipLimit}}highlight{{/if}}") {{cardsCountWhole}}
                |/#{wipLimit.value})
         else
-          //- #6675: a sibling BEFORE the title, same as the collapsed branch
-          //- - NOT nested inside h2.list-header-name (that was tried and
-          //- reverted: the h2 carries js-open-inlined-form/is-editable, so a
-          //- click on the caret bubbled up and opened the rename form
-          //- instead of collapsing the list). list.css floats it to the
-          //- START of the header's top content line - the same line
-          //- .list-header-menu (the hamburger/+ icons) floats to the END of
-          //- - so it lands at the header's top corner, level with those
-          //- icons, rather than wherever plain in-flow order used to put a
-          //- static element (between the card count and them).
+          //- Keep the collapse control outside the click-to-rename heading.
           a.list-collapse-indicator.js-collapse(title="{{_ 'collapse'}}" aria-label="{{_ 'collapse'}}")
             i.fa.fa-caret-down
-          div
+          .list-header-title
             h2.list-header-name(
               title="{{ displayDate modifiedAt 'LLL' }}"
               class="{{#if currentUser.isBoardMember}}{{#unless currentUser.isCommentOnly}}{{#unless currentUser.isWorker}}js-open-inlined-form is-editable{{/unless}}{{/unless}}{{/if}}"
-          class="{{#if exceededWipLimitGroup}}highlight{{/if}}")
+              class="{{#if exceededWipLimitGroup}}highlight{{/if}}")
               +viewer
                 = title
               if wipLimit.enabled
                |&nbsp;(
                span(class="{{#if exceededWipLimit}}highlight{{/if}}") {{cardsCountWhole}}
                |/#{wipLimit.value})
-        unless collapsed
-          //- List policy and commitment point (listFlowPolicies.jade).
-          +listFlowMarks
-          if showCardsCountForList cardsCountWhole
-            span.cardCount {{cardsCount containerSwimlaneId}} {{cardsCountForListIsOne cardsCountWhole}}
-            if hasNumberFieldsSum
-              | &nbsp;
-              span.list-sum-badge(title="{{numberFieldsSumTooltip containerSwimlaneId}}") ∑ {{numberFieldsSum containerSwimlaneId}}
-            if hasDateFieldsRange
-              | &nbsp;
-              span.list-sum-badge(title="{{dateFieldsRangeTooltip containerSwimlaneId}}") {{dateFieldsRangeLabel containerSwimlaneId}}
+            //- List policy and commitment point (listFlowPolicies.jade).
+            +listFlowMarks
+            if showCardsCountForList cardsCountWhole
+              span.cardCount {{cardsCount containerSwimlaneId}} {{cardsCountForListIsOne cardsCountWhole}}
+              if hasNumberFieldsSum
+                | &nbsp;
+                span.list-sum-badge(title="{{numberFieldsSumTooltip containerSwimlaneId}}") ∑ {{numberFieldsSum containerSwimlaneId}}
+              if hasDateFieldsRange
+                | &nbsp;
+                span.list-sum-badge(title="{{dateFieldsRangeTooltip containerSwimlaneId}}") {{dateFieldsRangeLabel containerSwimlaneId}}
       if isMiniScreen
         if isCurrentList
           if isWatching

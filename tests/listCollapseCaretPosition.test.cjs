@@ -1,17 +1,7 @@
 'use strict';
 
-// #6675: an expanded list's collapse caret rendered as a static sibling
-// BEFORE the title wrapper - which put it on the row with the card count and
-// the +/menu icons (normal document flow), nowhere visually near either the
-// title (its own row, below) or the hamburger menu (floated to the far end
-// of the SAME row). Nesting it inside the title heading was tried first, but
-// reverted: that heading carries js-open-inlined-form/is-editable, so a
-// click on the caret bubbled up and opened the rename form instead of
-// collapsing the list (see .tools/list1's screenshots). The fix that stuck:
-// keep the caret a sibling BEFORE the title, same as a collapsed list
-// already had it, and float it to the START of the header's top line - the
-// same line the hamburger menu floats to the END of - so it lands level
-// with that menu, at the header's top corner.
+// Keep the collapse controls outside the click-to-rename title (#6675)
+// and on the same row as the title and menu in expanded desktop lists (#7012).
 // Run: node tests/listCollapseCaretPosition.test.cjs
 
 const assert = require('assert');
@@ -77,19 +67,22 @@ test('the collapsed caret is still absolutely positioned against .list-header', 
     'a logical inset, so it is already the correct side under RTL');
 });
 
-test('the expanded caret floats to the START of the top line, like the menu floats to the END', () => {
-  const at = css.indexOf('.list:not(.list-collapsed):not(.mobile-view) .list-header .js-collapse');
-  assert.ok(at !== -1, 'the expanded-caret rule exists');
-  const rule = css.slice(at);
-  const block = rule.slice(0, rule.indexOf('}'));
-  assert.match(block, /float:\s*inline-start/,
-    'a logical float, so it lands on the correct side under RTL too');
+const expanded = '.list:not(.list-collapsed):not(.mobile-view) .list-header';
+function declarations(selector) {
+  const start = css.indexOf(`${selector} {`);
+  assert.notStrictEqual(start, -1, selector);
+  return css.slice(start, css.indexOf('}', start));
+}
 
-  const menuAt = css.search(/^\.list-header \.list-header-menu \{/m);
-  assert.ok(menuAt !== -1, 'the hamburger-menu rule exists');
-  const menuBlock = css.slice(menuAt, css.indexOf('}', menuAt));
-  assert.match(menuBlock, /float:\s*inline-end/,
-    'the two floats share one line from opposite logical sides');
+test('the expanded caret, title and menu share one desktop row', () => {
+  const wrapper = declarations(`${expanded} > .js-inlined-form-wrapper`);
+  assert.match(wrapper, /display:\s*flex/);
+  assert.doesNotMatch(wrapper, /flex-wrap:\s*wrap/);
+  assert.match(declarations(`${expanded} > .js-inlined-form-wrapper > .js-collapse`),
+    /position:\s*static/);
+  assert.match(declarations(`${expanded} > .js-inlined-form-wrapper > .list-header-title`), /min-width:\s*0/);
+  assert.match(declarations(`${expanded} .list-header-menu`), /flex:\s*0 0 auto/);
+  assert.match(jade.slice(expandedCaretAt, thirdH2), /\n {10}\.list-header-title\n/);
 });
 
 console.log(`\nlistCollapseCaretPosition: ${passed} tests passed`);
