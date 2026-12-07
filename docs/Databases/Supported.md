@@ -1,5 +1,9 @@
 # Supported databases
 
+WeKan has been tested with MongoDB 3–9 across WeKan releases and with
+SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1.
+SQL Server and Oracle require an [experimental FerretDB build](https://github.com/wekan/FerretDB#oracle-and-sql-server-development-builds).
+
 WeKan stores its data in a MongoDB-compatible database. Which ones work, and how
 each was checked:
 
@@ -10,6 +14,8 @@ each was checked:
 | FerretDB v1 + MySQL | Experimental | Conformance catalogue |
 | FerretDB v1 + MariaDB | Experimental | Conformance catalogue |
 | FerretDB v1 + SAP HANA | Experimental, amd64 only | Conformance catalogue only when asked (`WEKAN_CONFORMANCE_HANA=1`) |
+| FerretDB v1 + SQL Server | Experimental development build | See the FerretDB build and integration test instructions above |
+| FerretDB v1 + Oracle | Experimental development build | See the FerretDB build and integration test instructions above |
 | FerretDB 2 + PostgreSQL/DocumentDB | Not tested | — |
 | **MongoDB 9** | Works for the queries WeKan makes | Conformance catalogue (9.0.2) |
 | **MongoDB 8** | Works | Conformance catalogue (8.0.32); WeKan's Mocha tests and dev server run on Meteor's bundled MongoDB 8.0.29 |

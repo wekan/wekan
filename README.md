@@ -33,9 +33,8 @@ that by providing one-click installation on various platforms.
     experimental.
   - MongoDB 6, 7, 8 and 9. MongoDB refuses to start on Linux kernels 6.19 to
     7.0.13, which FerretDB is not affected by.
-  - All of them - SAP HANA only when asked - answer the same 110-query
-    conformance catalogue the same way, checked by EVERYTHING in build.sh and
-    build.bat.
+  - WeKan has been tested with MongoDB 3–9 across WeKan releases and with
+    SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1. See the database matrix for current test coverage.
 - [Features](https://github.com/wekan/wekan/tree/main/docs/Features):
   - Real-time user interface
   - [Help button](docs/Features/Help-Button.md): a ? at every feature place - board views, sidebar, Board and Member Settings,

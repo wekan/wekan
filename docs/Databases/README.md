@@ -1,5 +1,8 @@
 # Databases
 
+WeKan has been tested with MongoDB 3–9 across WeKan releases and with
+SQLite, PostgreSQL, MySQL, MariaDB, SAP HANA, SQL Server, and Oracle through FerretDB v1.
+
 WeKan stores its data in a MongoDB-compatible database. That can be MongoDB
 itself, or FerretDB — which speaks the MongoDB wire protocol and stores the data
 in SQLite, PostgreSQL, MySQL, MariaDB or SAP HANA. The **default** is FerretDB v1
