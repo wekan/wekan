@@ -271,9 +271,18 @@ test('on macOS the SMTP port and the mock-server pool are forwarded into the con
         run_playwright_docker firefox --list
       `;
       const env = { ...process.env, TMPDIR: temp, WEKAN_DIR: temp, WEKAN_FILES_PATH_HOST: temp, WEKAN_TEST_SMTP_PORT: smtp };
+      const mailFlags = {
+        WEKAN_TEST_MAIL_TIMEOUTS: smtp ? '1000' : '',
+        WEKAN_TEST_MAIL_TOTAL_TIMEOUT: smtp ? '1000' : '',
+        WEKAN_TEST_EMAIL_RETENTION: smtp ? '1' : '',
+      };
+      Object.assign(env, mailFlags);
       delete env.WEKAN_TEST_REVERSE_PORTS;
       if (pool) env.WEKAN_TEST_REVERSE_PORTS = pool;
       const out = execFileSync('bash', ['-c', script], { encoding: 'utf8', env }).split('\n');
+      for (const [name, value] of Object.entries(mailFlags)) {
+        assert.ok(out.includes(`${name}=${value}`), `${os}: forwards ${name} to the specs`);
+      }
       const file = path.join(temp, 'forwarded');
       const got = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [];
       assert.deepStrictEqual(got, forwarded, `${os}: the ports forwarded from the host`);
