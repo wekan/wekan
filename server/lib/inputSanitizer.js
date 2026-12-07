@@ -15,14 +15,15 @@ export function sanitizeInput(input, { allowJiraTextColor = false, allowJiraBack
     allowedAttributes: {},
   }) : sanitizeHtml(input, {
     allowedTags: ['span', 'u', 'sub', 'sup', ...(allowJiraCloudNodes ? ['time', 'details', 'summary', 'div'] : ['cite'])],
-    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'], div: ['data-jira-panel'] } : {}) },
+    allowedAttributes: { span: ['style', ...(allowJiraCloudNodes ? ['data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-adf-cell'] : [])], ...(allowJiraCloudNodes ? { time: ['datetime'], details: ['data-jira-expand'], div: ['data-jira-panel', 'data-jira-adf-table', 'data-jira-adf-table-body'] } : {}) },
     allowedStyles: { span: {
       color: [/^(?:#[a-f0-9]{6}|red|green|blue|black|white|yellow|gray|grey|orange|purple)$/i],
       ...(allowJiraBackgroundColor ? { 'background-color': [/^#[a-f0-9]{6}$/i] } : {}),
     } },
-    exclusiveFilter: frame => frame.tag === 'div' && !/^(?:info|note|warning|success|error)$/.test(frame.attribs['data-jira-panel'])
+    exclusiveFilter: frame => frame.tag === 'div' && !/^(?:info|note|warning|success|error)$/.test(frame.attribs['data-jira-panel']) &&
+      !frame.attribs['data-jira-adf-table'] && !frame.attribs['data-jira-adf-table-body']
       ? 'excludeTag'
-      : frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] ? 'excludeTag' : false,
+      : frame.tag === 'span' && !frame.attribs.style && !frame.attribs['data-jira-status'] && !frame.attribs['data-jira-mention'] && !frame.attribs['data-jira-emoji'] && !frame.attribs['data-jira-cell-block'] && !frame.attribs['data-jira-adf-cell'] ? 'excludeTag' : false,
   });
 
   // Additional check for CSS injection patterns

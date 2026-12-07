@@ -741,8 +741,11 @@ require('node:test').test('Jira Cloud retains table display settings through a c
   const written = jiraCloudDescription(edited, doc);
   assert.deepEqual(written.content[0].attrs, attrs);
   assert.deepEqual(jiraCloudDescription(edited, null), written);
+  const legacy = edited.replace(/<div data-jira-adf-table="([^"]+)"><\/div>/, '<!-- jira-adf-table:$1 -->');
+  assert.deepEqual(jiraCloudDescription(legacy, doc), written);
+  assertEquivalentDescription(legacy, jiraTextToMarkdown(written, adfPlainText));
   assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
-  assert.throws(() => jiraCloudDescription(edited.replace(/^<!-- jira-adf-table:.+ -->\n\n/m, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace(/^<div data-jira-adf-table="[^"]+"><\/div>\n\n/m, ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(edited.replace('900', '0'), null), /formatting/);
 });
 
@@ -761,7 +764,7 @@ require('node:test').test('Jira Cloud edits preserve tables with no header row',
     assert.deepEqual(written.content[0], { ...table, content: [row('Done'), row('Next row')] });
     assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
     assert.throws(() => jiraCloudDescription(edited.replace('|  |', '| A real header |'), previous), /formatting/);
-    assert.throws(() => jiraCloudDescription(edited.replace(/^<!-- jira-adf-table-body:.+ -->\n\n/m, ''), previous), /formatting/);
+    assert.throws(() => jiraCloudDescription(edited.replace(/^<div data-jira-adf-table-body="[^"]+"><\/div>\n\n/m, ''), previous), /formatting/);
   }
 });
 
@@ -785,8 +788,34 @@ require('node:test').test('Jira Cloud edits preserve rectangular table cell attr
   const withAddedRow = jiraCloudDescription(edited + '\n| Added row |', doc);
   assert.equal(withAddedRow.content[0].content[2].content[0].content[0].content[0].text, 'Added row');
   assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
-  assert.throws(() => jiraCloudDescription(edited.replace(/<!-- jira-adf-cell:.+? -->/g, ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace(/<span data-jira-adf-cell="[^"]+"><\/span>/g, ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(edited.replace('%5B240%5D', '%5B0%5D'), null), /formatting/);
+});
+
+require('node:test').test('Jira Cloud restores merged table cells and rejects text in covered positions', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const cell = (type, text, attrs) => ({ type, ...(attrs ? { attrs } : {}),
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+  const a = { colspan: 2, colwidth: [200, 0] };
+  const b = { rowspan: 2, background: '#ABC' };
+  const table = { type: 'table', content: [
+    { type: 'tableRow', content: [cell('tableHeader', 'Deployment', a)] },
+    { type: 'tableRow', content: [cell('tableCell', 'Ready', b), cell('tableCell', 'Tuesday')] },
+    { type: 'tableRow', content: [cell('tableCell', 'Wednesday')] },
+  ] };
+  const doc = { type: 'doc', version: 1, content: [table] };
+  const imported = jiraTextToMarkdown(doc, adfPlainText);
+  const edited = imported.replace('Ready', 'Done');
+  const restored = jiraCloudDescription(edited, doc);
+  const expected = structuredClone(doc);
+  expected.content[0].content[1].content[0].content[0].content[0].text = 'Done';
+  assert.deepEqual(restored, expected);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(restored, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace('|  | Wednesday |', '| New cell | Wednesday |'), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('%22rowspan%22%3A2', '%22rowspan%22%3A3'), null), /formatting/);
+  assert.throws(() => jiraCloudDescription(edited.replace('%22colspan%22%3A2', '%22colspan%22%3A1001'), null), /formatting/);
 });
 
 require('node:test').test('Jira Cloud mentions preserve the account id and optional labels', async () => {

@@ -498,11 +498,12 @@ export function jiraAdfTableAttributes(attributes) {
 export function jiraAdfCellAttributes(attributes) {
   if (attributes === undefined) return {};
   if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) return undefined;
+  const span = value => Number.isSafeInteger(value) && value >= 1 && value <= 1000;
   const validators = {
-    colspan: value => value === 1,
-    rowspan: value => value === 1,
-    colwidth: value => Array.isArray(value) && value.length === 1 &&
-      Number.isSafeInteger(value[0]) && value[0] > 0,
+    colspan: span,
+    rowspan: span,
+    colwidth: value => Array.isArray(value) && value.length === (attributes.colspan ?? 1) &&
+      value.every(width => Number.isSafeInteger(width) && width >= 0) && value.some(width => width > 0),
     background: value => typeof value === 'string' && value.length <= 96 &&
       /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?)\([0-9.,% /\t+-]+\))$/i.test(value),
     localId: value => typeof value === 'string' && value.length > 0 && value.length <= 128 &&
@@ -515,10 +516,11 @@ export function jiraAdfCellAttributes(attributes) {
     .map(key => [key, attributes[key]]));
 }
 
-export function jiraAdfCellMarker(attributes) {
+export function jiraAdfCellMarker(attributes, legacy = false) {
   const valid = jiraAdfCellAttributes(attributes);
   if (!valid || !Object.keys(valid).length) return '';
-  return '<!-- jira-adf-cell:' + encodeURIComponent(JSON.stringify(valid)) + ' -->';
+  const encoded = encodeURIComponent(JSON.stringify(valid));
+  return legacy ? '<!-- jira-adf-cell:' + encoded + ' -->' : '<span data-jira-adf-cell="' + encoded + '"></span>';
 }
 
 export function jiraAdfTableHasHeader(table) {
@@ -526,24 +528,67 @@ export function jiraAdfTableHasHeader(table) {
   return Array.isArray(cells) && cells.every(cell => cell?.type === 'tableHeader');
 }
 
-export function jiraAdfTableMarker(attributes, headerless = false) {
+export function jiraAdfTableMarker(attributes, headerless = false, legacy = false) {
   const valid = jiraAdfTableAttributes(attributes);
   if (!valid || (!headerless && !Object.keys(valid).length)) return '';
   const name = headerless ? 'jira-adf-table-body' : 'jira-adf-table';
   const encoded = encodeURIComponent(JSON.stringify(attributes === undefined ? null : valid));
-  return '<!-- ' + name + ':' + encoded + ' -->';
+  return legacy ? '<!-- ' + name + ':' + encoded + ' -->' : '<div data-' + name + '="' + encoded + '"></div>';
+}
+
+// ADF omits cells covered by a span. Markdown uses an empty cell in each
+// covered position so the remaining cells still align with their columns.
+export function jiraAdfTableGrid(rows, padded = false) {
+  if (!rows.length || rows.some(row => !Array.isArray(row?.content) || !row.content.length ||
+      row.content.some(cell => !cell))) return undefined;
+  const merged = rows.some(row => row.content.some(cell =>
+    (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1));
+  if (!merged) {
+    const width = rows[0].content.length;
+    return rows.every(row => row.content.length === width) ? rows.map(row => row.content) : undefined;
+  }
+
+  const widthLimit = Math.floor(100000 / rows.length);
+  const grid = rows.map(() => []);
+  for (const [rowIndex, row] of rows.entries()) {
+    let column = 0;
+    for (const cell of row.content) {
+      if (padded && grid[rowIndex][column] === null) {
+        if (cell.attrs || cell.content?.some(block => block.content?.length)) return undefined;
+        column++;
+        continue;
+      }
+      while (grid[rowIndex][column] !== undefined) column++;
+      const rowspan = cell.attrs?.rowspan ?? 1;
+      const colspan = cell.attrs?.colspan ?? 1;
+      if (!Number.isSafeInteger(rowspan) || rowspan < 1 || rowIndex + rowspan > rows.length ||
+          !Number.isSafeInteger(colspan) || colspan < 1 || column + colspan > widthLimit ||
+          (padded && column + colspan > row.content.length)) return undefined;
+      for (let y = rowIndex; y < rowIndex + rowspan; y++) {
+        for (let x = column; x < column + colspan; x++) {
+          if (grid[y][x] !== undefined) return undefined;
+          grid[y][x] = y === rowIndex && x === column ? cell : null;
+        }
+      }
+      column += padded ? 1 : colspan;
+    }
+  }
+  const width = grid[0].length;
+  return grid.every((row, index) => row.length === width &&
+    (!padded || rows[index].content.length === width) && Array.from(row).every(cell => cell !== undefined))
+    ? grid : undefined;
 }
 
 function adfTableToMarkdown(node, readText) {
-  const rows = node.content;
-  const width = rows[0]?.content?.length;
-  if (!width || rows.some(row => !Array.isArray(row?.content) || row.content.length !== width ||
-      row.content.some(cell => !cell || (cell.attrs?.rowspan ?? 1) !== 1 || (cell.attrs?.colspan ?? 1) !== 1))) return null;
+  const grid = jiraAdfTableGrid(node.content);
+  if (!grid) return null;
+  const width = grid[0].length;
   // ADF text rendering already escapes literal backslashes. At the table
   // boundary only pipes need one extra escape, including pipes after a slash.
-  const rendered = rows.map(row => row.content.map(cell =>
-    jiraAdfCellMarker(cell.attrs) + adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
-      .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')));
+  const rendered = grid.map(row => row.map(cell => cell
+    ? jiraAdfCellMarker(cell.attrs) + adfTableCellMarkdown(cell, readText).replaceAll('|', '\\|')
+      .replace(/ {2}\n/g, '<br>').replace(/[ \t]*\n+/g, ' ')
+    : ''));
   if (!jiraAdfTableHasHeader(node)) rendered.unshift(Array(width).fill(''));
   rendered.splice(1, 0, Array(width).fill('---'));
   return rendered.map(row => `| ${row.join(' | ')} |`).join('\n');

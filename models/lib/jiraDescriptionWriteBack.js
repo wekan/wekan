@@ -3,7 +3,7 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
-  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
@@ -85,12 +85,10 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
 function assertEditableTable(table, inlineCards) {
   if (table.marks || !Array.isArray(table.content) || !table.content.length ||
       !jiraAdfTableAttributes(table.attrs)) unsupported();
-  const width = table.content[0]?.content?.length;
-  if (!width) unsupported();
+  if (!jiraAdfTableGrid(table.content)) unsupported();
   const header = jiraAdfTableHasHeader(table);
   table.content.forEach((row, index) => {
-    if (row?.type !== 'tableRow' || row.attrs || row.marks ||
-        !Array.isArray(row.content) || row.content.length !== width) unsupported();
+    if (row?.type !== 'tableRow' || row.attrs || row.marks) unsupported();
     for (const cell of row.content) {
       if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
           (cell.attrs !== undefined && Object.keys(cell.attrs || {}).length && !jiraAdfCellMarker(cell.attrs)) ||
@@ -428,19 +426,24 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           if (inline?.type !== 'inline' || tokens[index++]?.type !== tag + '_close') unsupported();
           let children = inline.children;
           const leading = children[0];
-          const marker = !wiki && leading?.type === 'html_inline' &&
-            /^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,2048}) -->$/.exec(leading.content);
           const cell = { type };
-          if (marker) {
-            let attrs;
-            try {
-              attrs = JSON.parse(decodeURIComponent(marker[1]));
-            } catch {
-              unsupported();
+          if (!wiki && leading?.type === 'html_inline') {
+            const legacy = /^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/.exec(leading.content);
+            const current = /^<span data-jira-adf-cell="([A-Za-z0-9%_!~*'().-]{1,32768})">$/.exec(leading.content);
+            const marker = current || legacy;
+            if (marker) {
+              let attrs;
+              try {
+                attrs = JSON.parse(decodeURIComponent(marker[1]));
+              } catch {
+                unsupported();
+              }
+              if (current && (children[1]?.type !== 'html_inline' || children[1].content !== '</span>')) unsupported();
+              const raw = leading.content + (current ? children[1].content : '');
+              if (jiraAdfCellMarker(attrs, Boolean(legacy)) !== raw) unsupported();
+              cell.attrs = attrs;
+              children = children.slice(current ? 2 : 1);
             }
-            if (jiraAdfCellMarker(attrs) !== leading.content) unsupported();
-            cell.attrs = attrs;
-            children = children.slice(1);
           }
           if (!wiki && children.some(child => child.type === 'html_inline' && child.content === nestedExpandStart)) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
@@ -456,7 +459,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       if (tokens[index++]?.type !== section + '_close') unsupported();
     }
     if (tokens[index++]?.type !== 'table_close') unsupported();
-    const table = { type: 'table', content: rows };
+    const grid = jiraAdfTableGrid(rows, true);
+    if (!grid) unsupported();
+    const table = { type: 'table', content: rows.map((row, index) => ({ ...row, content: grid[index].filter(Boolean) })) };
     assertEditableTable(table, inlineCards);
     return table;
   }
@@ -559,9 +564,11 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(language ? { attrs: attrs || { language } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
-      } else if (!wiki && token.type === 'html_block' && token.content.startsWith('<!-- jira-adf-table')) {
+      } else if (!wiki && token.type === 'html_block' &&
+          (token.content.startsWith('<!-- jira-adf-table') || token.content.startsWith('<div data-jira-adf-table'))) {
         const marker = token.content.trim();
-        const match = /^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/.exec(marker);
+        const legacy = /^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/.exec(marker);
+        const match = legacy || /^<div data-jira-adf-table(-body)?="([A-Za-z0-9%_-]{1,512})"><\/div>$/.exec(marker);
         if (!match) unsupported();
         const headerless = Boolean(match[1]);
         let attrs;
@@ -571,7 +578,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         } catch {
           unsupported();
         }
-        if (jiraAdfTableMarker(attrs, headerless) !== marker || tokens[index++]?.type !== 'table_open') unsupported();
+        if (jiraAdfTableMarker(attrs, headerless, Boolean(legacy)) !== marker || tokens[index++]?.type !== 'table_open') unsupported();
         const table = readTable();
         if (headerless) {
           const [placeholder, ...rows] = table.content;
@@ -843,6 +850,20 @@ function assertEquivalentDescription(markdown, canonical) {
     const env = {};
     const tokens = parser.parse(value, env).filter(token =>
       token.type !== 'html_block' || token.content.trim() !== '<!-- jira-quote:block -->');
+    // Earlier imports used comments. Normalize those markers for comparison
+    // without modifying the source of a code block or an inline code span.
+    for (const token of tokens) {
+      if (token.type === 'html_block') {
+        token.content = token.content.replace(/^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/gm,
+          (_line, suffix, encoded) => '<div data-jira-adf-table' + (suffix || '') + '="' + encoded + '"></div>');
+      }
+      for (const child of token.children || []) {
+        if (child.type === 'html_inline') {
+          child.content = child.content.replace(/^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/,
+            (_marker, encoded) => '<span data-jira-adf-cell="' + encoded + '"></span>');
+        }
+      }
+    }
     return parser.renderer.render(tokens, parser.options, env);
   };
   if (render(markdown) !== render(canonical)) unsupported();
