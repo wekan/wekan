@@ -80,6 +80,7 @@ test.describe('List flow policies', { tag: '@site-wide' }, () => {
     // Negative: nothing until the board allows split lists and the list is split.
     await expect(mini.locator('.js-minicard-split-done')).toHaveCount(0);
     try {
+      db.updateOne('settings', {}, { $set: { 'featureStates.split-lists': true } });
       db.updateOne('boards', { _id: board.boardId }, { $set: { allowsSplitLists: true } });
       db.updateOne('lists', { _id: listId }, { $set: { split: true } });
       await mini.locator('.js-minicard-split-done').click({ timeout: 15_000 });
