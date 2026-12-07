@@ -97,6 +97,13 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+This release fixes the following bugs:
+
+- [Load the card-field action definitions in rule unit test fixtures](https://github.com/wekan/wekan/commit/684489748ee311b3784f4ad7910b02897fe08073). Thanks to xet7.
+- [Save the global search session diagnostic when the browser test fails](https://github.com/wekan/wekan/commit/f7d6a21e3d6450a6da9b72a7119e0f2b8063459f). Thanks to xet7.
+
 # v13.47 2026-12-07 WeKan ® release
 
 **In short:** WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**

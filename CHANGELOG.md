@@ -5,6 +5,10 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.47 2026-12-07 WeKan ® release
 
 WeKan uses **Meteor 3.6.2**. The **tracker compatibility APIs**
