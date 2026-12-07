@@ -51,6 +51,31 @@ test("the runner installs local browsers and falls back per browser", () => {
 });
 
 
+test('parallel browsers leave site-wide tests for the serial browser pass', () => {
+  const { spawnSync } = require('node:child_process');
+  const root = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'wekan-playwright-scope-'));
+  const runner = build.slice(build.indexOf('function run_pw_all_browser'), build.indexOf('function run_playwright_parallel'));
+  try {
+    fs.mkdirSync(path.join(root, 'tests/playwright'), { recursive: true });
+    const result = spawnSync('bash', ['-c', `
+      ensure_test_results_writable() { :; }
+      ensure_playwright_test_dependencies() { :; }
+      browser_needs_docker() { :; }
+      run_playwright_docker() { printf '%s %s\n' "$PLAYWRIGHT_JSON_OUTPUT_NAME" "$*"; }
+      ${runner}
+      run_pw_all_browser firefox parallel
+      run_pw_all_browser firefox site-wide
+      run_pw_all_browser firefox
+    `], { env: { ...process.env, WEKAN_DIR: root }, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json --grep-invert @site-wide',
+      'test-results/all-tests-firefox-site-wide.json firefox --output=test-results/firefox-site-wide --reporter=list,json --grep @site-wide --workers=1',
+      'test-results/all-tests-firefox.json firefox --output=test-results/firefox --reporter=list,json',
+    ]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('a Docker fallback failure cannot leave a previous browser report', () => {
   const { spawnSync } = require('node:child_process');
   const root = fs.mkdtempSync(path.join(process.env.TMPDIR || require('node:os').tmpdir(), 'wekan-playwright-report-'));

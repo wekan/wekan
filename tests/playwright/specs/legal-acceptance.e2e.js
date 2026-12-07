@@ -15,7 +15,7 @@ const ready = page => expect.poll(() => page.evaluate(() => typeof Meteor !== 'u
   && Meteor.status().connected && !!Meteor.userId()).catch(() => false), { timeout: 30_000 }).toBe(true);
 const callError = (page, name) => page.evaluate(n => Meteor.callAsync(n).then(() => null, e => e.error), name);
 
-test('the terms must be accepted, and each new version again', async ({ page, user }) => {
+test('the terms must be accepted, and each new version again', { tag: '@site-wide' }, async ({ page, user }) => {
   db.updateOne('users', { _id: user.id }, { $set: { isAdmin: true }, $unset: { legalAcceptances: 1 } });
   db.deleteMany('legalPages', { _id: 'terms' });
   await loginWithToken(page, user.id, user.token);

@@ -974,13 +974,19 @@ function native_browser_can_launch(){
 # Writes test-results/all-tests-<browser>.json and returns playwright's exit code.
 # On Linux arm64 every browser goes through Docker (see browser_needs_docker).
 function run_pw_all_browser(){
-	local browser="$1"
+	local browser="$1" scope="${2:-all}"
 	local pwdir="$WEKAN_DIR/tests/playwright"
-	local json="test-results/all-tests-${browser}.json"
+	local report_key="$browser"
+	local filters=()
+	case "$scope" in
+		parallel) filters=(--grep-invert '@site-wide') ;;
+		site-wide) filters=(--grep '@site-wide' --workers=1); report_key="$browser-site-wide" ;;
+	esac
+	local json="test-results/all-tests-${report_key}.json"
 	# Per-browser output dir so suites can run in parallel without their
 	# artifacts (.playwright-artifacts-N, screenshots, traces) colliding or
 	# wiping each other when Playwright clears its output dir at startup.
-	local outdir="test-results/${browser}"
+	local outdir="test-results/${report_key}"
 	# Clear the previous result before setup so any early failure has no report
 	# to summarize, even when the native probe sends this run to Docker.
 	ensure_test_results_writable
@@ -994,7 +1000,7 @@ function run_pw_all_browser(){
 		use_docker=1
 	fi
 	if [ "$use_docker" = 1 ]; then
-		( cd "$pwdir" && export PLAYWRIGHT_JSON_OUTPUT_NAME="$json" && run_playwright_docker "$browser" --output="$outdir" --reporter=list,json )
+		( cd "$pwdir" && export PLAYWRIGHT_JSON_OUTPUT_NAME="$json" && run_playwright_docker "$browser" --output="$outdir" --reporter=list,json "${filters[@]}" )
 		return $?
 	fi
 	(
@@ -1005,7 +1011,7 @@ function run_pw_all_browser(){
 		export WEKAN_PLAYWRIGHT_ALL=1
 		export WEKAN_PLAYWRIGHT_PROJECT="$browser"
 		export PLAYWRIGHT_JSON_OUTPUT_NAME="$json"
-		PLAYWRIGHT_HTML_OPEN=never meteor npm exec playwright test -- --project="$browser" --output="$outdir" --reporter=list,json
+		PLAYWRIGHT_HTML_OPEN=never meteor npm exec playwright test -- --project="$browser" --output="$outdir" --reporter=list,json "${filters[@]}"
 	)
 	return $?
 }
@@ -1433,6 +1439,7 @@ function run_all_tests(){
 		chromium) echo "Playwright Chromium" ;;
 		firefox) echo "Playwright Firefox" ;;
 		webkit) echo "Playwright WebKit" ;;
+		*-site-wide) echo "$(label_of "${1%-site-wide}") (site-wide settings)" ;;
 	esac; }
 	# Which Meteor instance each job talks to, with the Node.js (app) port and the
 	# bundled MongoDB port (Meteor runs Mongo on app-port+1). The E2E and browser
@@ -1575,7 +1582,8 @@ function run_all_tests(){
 			unit)   NODE_OPTIONS="$TEST_NODE_OPTIONS" meteor npm run test:unit:all || rc=$? ;;
 			import) NODE_OPTIONS="$TEST_NODE_OPTIONS" node tests/wekanCreator.import.test.js || rc=$? ;;
 			e2e)    if browser_needs_docker chromium; then NODE_OPTIONS="$TEST_NODE_OPTIONS" run_node_e2e_docker || rc=$?; else NODE_OPTIONS="$TEST_NODE_OPTIONS" meteor npm run test:e2e || rc=$?; fi ;;
-			*)      NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "$k" || rc=$? ;;
+			*-site-wide) NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "${k%-site-wide}" site-wide || rc=$? ;;
+			*)      NODE_OPTIONS="$TEST_NODE_OPTIONS" run_pw_all_browser "$k" "$RUN_MODE" || rc=$? ;;
 		esac
 		echo "$rc" > "$STATDIR/$k"
 		echo
@@ -1916,12 +1924,24 @@ function run_all_tests(){
 	fi
 	for p in $BPIDS; do wait "$p" 2>/dev/null || true; done
 
+	# Site-wide settings affect every browser sharing this server. Run those
+	# tests once per browser, after all parallel jobs have left the server.
+	if [ "$RUN_MODE" = parallel ] && [[ " $ALLKEYS " == *" chromium "* ]]; then
+		local parallel_mode="$RUN_MODE"
+		RUN_MODE=sequential
+		for k in chromium-site-wide firefox-site-wide webkit-site-wide; do
+			launch_job "$k" || return $?
+			ALLKEYS+=" $k"
+		done
+		RUN_MODE="$parallel_mode"
+	fi
+
 	# Roll the results into the summary (browsers carry pass/fail stats).
 	for k in $ALLKEYS; do
 		rc=$(cat "$STATDIR/$k" 2>/dev/null); rc=${rc:-1}
 		label="$(label_of "$k")"
 		case "$k" in
-			chromium|firefox|webkit)
+			chromium|firefox|webkit|*-site-wide)
 				json="$WEKAN_DIR/tests/playwright/test-results/all-tests-${k}.json"
 				stats="$(pw_stats_of "$json")"
 				if [ "$rc" = "0" ]; then record PASS "$label" "$stats"; else record FAIL "$label" "$stats"; fi
