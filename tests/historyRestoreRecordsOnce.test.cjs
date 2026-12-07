@@ -58,8 +58,8 @@ const asyncTest = (name, run) => {
 
 test('the applier runs with recording suppressed', () => {
   assert.match(server, /import \{ withoutRecording \} from '\/server\/lib\/historyRecordingScope'/);
-  assert.match(server, /withoutRecording\(\(\) => applier\(row, content\)\)/,
-    'the suppression must wrap the applier, which is what does the writing');
+  assert.match(server, /withoutRecording\(\(\) => isChecklistTextRow\(row\)\s*\? applyChecklistTextHistory\(row, content, direction\)\s*:\s*applier\(row, content\)\)/,
+    'the suppression must wrap both checklist text writes and the general applier');
 });
 
 test('and every recording path asks before writing', () => {

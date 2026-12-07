@@ -137,12 +137,12 @@ test('the board title itself is centred, not just its box', () => {
 });
 
 test('no band of grey follows the swimlane resize bar', () => {
-  // The bar is pinned to the bottom edge of the lists container, so a margin AFTER
-  // that container is a fixed band of grey sitting under the bar - and it travels with
-  // the bar as the swimlane is resized, which is exactly how it was described.
+  // The grip clears the native horizontal scrollbar inside the lists container.
+  // A margin after the container adds a separate grey band that moves as the
+  // swimlane is resized.
   const handle = rule(read('client/components/swimlanes/swimlanes.css'),
     '.swimlane-resize-handle');
-  assert.ok(/bottom:\s*0/.test(handle), 'the bar is pinned to the bottom edge');
+  assert.match(handle, /bottom:\s*16px\s*;/, 'the grip clears the native scrollbar');
   const all = rule(boardHeader, '.mobile-mode .swimlane');
   assert.ok(/margin-bottom:\s*0 !important/.test(all),
     'no margin after a swimlane - its header bar separates it from the next');
