@@ -188,6 +188,11 @@ Choose a subset of the fields selected in the list and optionally
 disable archival for that scope. Its preview and manual runs use those
 preferences with the list's saved source and credential.
 
+[Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
+Manual scoped Sync can apply verified-member changes from Jira,
+OpenProject, Notion, and Teamwork, as well as OpenProject watchers
+and visible time entries. Preview and run counts include these changes.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
