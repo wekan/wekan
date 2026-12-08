@@ -56,7 +56,9 @@ incomplete response leaves the last stored history in place. Jira import and
 JSON export include source history with **Comments** selected.
 When a changelog is unavailable, closed-sprint import can use the current
 fields of an unrestricted issue whose last update was at or before the
-sprint boundary. Rebuilt snapshots are marked partial.
+sprint boundary. A status-category change date can establish completion
+for an issue already counted in the snapshot when the current category
+was set at or before that boundary. Rebuilt snapshots are marked partial.
 
 For Teamwork, enter the site URL and API key, then choose a project.
 Board import brings in its task lists and tasks. List Sync uses the Teamwork

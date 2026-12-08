@@ -535,7 +535,15 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       const historicalId = String(then?.id ?? '');
       const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
-      const historicalDone = doneById.get(historicalId) ?? doneByName.get(then?.name);
+      const { status: currentStatus, statuscategorychangedate: categoryChangedAt, created } = issue.fields;
+      const categoryChanged = typeof categoryChangedAt === 'string' ? Date.parse(categoryChangedAt) : NaN;
+      const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
+      // The category can be known even when there is no evidence for the
+      // exact historical status within that category.
+      const currentCategory = !then && !issue.fields.security && Number.isFinite(categoryChanged) &&
+        categoryChanged <= at && !(categoryChanged < createdAt) ? currentStatus?.statusCategory?.key : undefined;
+      const historicalDone = doneById.get(historicalId) ?? doneByName.get(then?.name) ??
+        (['new', 'indeterminate', 'done'].includes(currentCategory) ? currentCategory === 'done' : undefined);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
         const resolution = valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');

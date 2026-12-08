@@ -407,3 +407,27 @@ test('Jira imports sprint snapshots for issues unchanged at the boundary when ch
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira imports sprint completion from a status-category change date', async ({ loggedInPage: page }) => {
+  const sprint = { id: 94, name: 'Sprint with category dates', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, statuscategorychangedate) => ({ key, fields: {
+    summary: key, created: '2028-04-01T00:00:00Z', statuscategorychangedate, security: null,
+    customfield_1: [sprint], status: { name: 'Done', statusCategory: { key: 'done' } },
+  } });
+  const source = { board: { name: 'Jira issue category dates' }, names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('DATE-1', '2028-04-08T00:00:00.000+0000'), makeIssue('DATE-2', '2028-04-13T00:00:00Z'),
+  ] };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['scrum'] }, 'jira'), source);
+  try {
+    const imported = db.findOne('scrumSprints', { boardId, name: sprint.name });
+    const done = kind => db.find('scrumSnapshotRows', { boardId, sprintId: imported._id, kind })
+      .flatMap(chunk => chunk.rows).filter(row => row.done);
+    expect(done('start')).toHaveLength(0);
+    expect(done('close')).toHaveLength(1);
+    expect(db.findOne('cards', { _id: done('close')[0].cardId }).title).toContain('DATE-1');
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});

@@ -494,3 +494,22 @@ test('closed sprint snapshots recover unchanged issues when Jira history is unav
   assert.equal(record.startSnapshot.partial, true);
   assert.equal(record.closeSnapshot.partial, true);
 });
+
+test('Jira category change dates establish sprint completion when status history is absent', () => {
+  const sprint = { id: 94, name: 'Sprint 94', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, when, statusCategory, extra = {}) => ({ key, fields: {
+    created: '2028-04-01T00:00:00Z', statuscategorychangedate: when, security: null,
+    customfield_1: [sprint], status: { name: statusCategory, statusCategory: { key: statusCategory } }, ...extra,
+  } });
+  const plan = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('DATE-1', '2028-04-08T00:00:00.000+0000', 'done'),
+    makeIssue('DATE-2', '2028-04-02T00:00:00Z', 'indeterminate', { resolutiondate: '2028-04-03T00:00:00Z' }),
+    makeIssue('DATE-3', '2028-04-13T00:00:00Z', 'done'),
+    makeIssue('DATE-4', '2028-04-02T00:00:00Z', 'done', { security: { id: '9' } }),
+  ] });
+  const { startSnapshot, closeSnapshot } = plan.transfer.sprints[0];
+  const done = snapshot => snapshot.cards.filter(card => card.done).map(card => card.cardId);
+  assert.deepEqual(done(startSnapshot), []);
+  assert.deepEqual(done(closeSnapshot), ['DATE-1']);
+});
