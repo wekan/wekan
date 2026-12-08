@@ -355,7 +355,8 @@ function wikiBlocks(text, renderInline) {
     rows.slice(1).forEach(row => out.push(`| ${pad(row.cells).join(' | ')} |`));
     table = null;
   };
-  for (const line of text.split('\n')) {
+  const lines = text.split('\n');
+  for (const [index, line] of lines.entries()) {
     if (/^\s*\|/.test(line) && /\|\s*$/.test(line)) {
       if (!table) table = [];
       table.push(tableRow(line, renderInline));
@@ -366,7 +367,13 @@ function wikiBlocks(text, renderInline) {
     if ((match = /^\s*h([1-6])\.\s+(.*)$/.exec(line))) {
       out.push(`${'#'.repeat(Number(match[1]))} ${renderInline(match[2])}`);
     } else if ((match = /^\s*bq\.\s+(.*)$/.exec(line))) {
+      const before = Boolean(lines[index - 1]?.trim());
+      const after = Boolean(lines[index + 1]?.trim());
+      // Markdown otherwise treats the next prose line as part of the quote.
+      if (before && out[out.length - 1] !== '') out.push('');
+      if (before || after) out.push(`> <!-- jira-quote:paragraph:${Number(before)}:${Number(after)} -->`, '>');
       out.push(`> ${renderInline(match[1])}`);
+      if (after) out.push('');
     } else if ((match = /^\s*([*#-]+)\s+(.*)$/.exec(line)) && !/^-{2,}$/.test(match[1])
       && (match[1].length === 1 || /^[*#]+$/.test(match[1]))) {
       // * bullet, # numbered, ** and #* nested: each level by the last mark.

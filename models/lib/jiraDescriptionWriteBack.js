@@ -701,13 +701,15 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
         const quoteMarker = wiki && tokens[index]?.type === 'html_block' &&
-          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)) -->$/.exec(tokens[index].content.trim());
+          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)|paragraph:([01]):([01])) -->$/.exec(tokens[index].content.trim());
         if (quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
         let attrs;
-        if (quoteMarker?.[4]) {
+        if (quoteMarker?.[6]) {
+          attrs = { wikiQuote: 'paragraph', joinBefore: quoteMarker[6] === '1', joinAfter: quoteMarker[7] === '1' };
+        } else if (quoteMarker?.[4]) {
           attrs = { wikiQuote: 'multiline', before: quoteMarker[4] === 'newline' ? '\n' : '', after: quoteMarker[5] === 'newline' ? '\n' : '' };
         } else if (quoteMarker?.[1] === 'block') {
           attrs = { wikiQuote: 'block' };
@@ -890,18 +892,26 @@ function wikiTable(table) {
 function markdownToWiki(markdown) {
   const adf = markdownToAdf(markdown, { wiki: true });
   if (!adf) return null;
-  return adf.content.map(wikiBlock).join('\n\n');
+  return wikiBlockSequence(adf.content);
+}
+
+function wikiBlockSequence(blocks) {
+  return blocks.map((block, index) => {
+    if (!index) return wikiBlock(block);
+    const adjacent = block.attrs?.joinBefore || blocks[index - 1].attrs?.joinAfter;
+    return (adjacent ? '\n' : '\n\n') + wikiBlock(block);
+  }).join('');
 }
 
 function wikiBlock(block) {
   if (block.type === 'wikiColorBlock') {
-    const body = block.content.map(wikiBlock).join('\n\n');
+    const body = wikiBlockSequence(block.content);
     return `{color:${block.attrs.color}}\n${body}\n{color}`;
   }
   if (block.type === 'wikiPanel') {
     const { options, before, after } = block.attrs;
     const start = `{panel${options ? ':' + options : ''}}`;
-    const body = block.content.map(wikiBlock).join('\n\n');
+    const body = wikiBlockSequence(block.content);
     if (before !== undefined) {
       if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || body.includes('\n')) unsupported();
       return `${start}${before}${body}${after}{panel}`;
@@ -912,9 +922,13 @@ function wikiBlock(block) {
   if (block.type === 'rule') return '----';
   if (block.type === 'table') return wikiTable(block);
   if (block.type === 'blockquote') {
-    const quote = block.content.map(wikiBlock).join('\n\n');
+    const quote = wikiBlockSequence(block.content);
     // The wiki reader consumes literal blocks and inline code before quotes.
     if (quote.replace(JIRA_WIKI_LITERAL_BLOCK, '').replace(JIRA_WIKI_INLINE_LITERAL, '').includes('{quote}')) unsupported();
+    if (block.attrs?.wikiQuote === 'paragraph') {
+      if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || quote.includes('\n')) unsupported();
+      return `bq. ${quote}`;
+    }
     if (block.attrs?.wikiQuote === 'inline') {
       if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || quote.includes('\n')) unsupported();
       return `{quote}${block.attrs.before}${quote}${block.attrs.after}{quote}`;

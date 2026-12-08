@@ -1451,3 +1451,19 @@ require('node:test').test('Jira resolution names and timestamps survive JSON tra
   input.issues[0].fields.resolutiondate = '2028-02-30T13:14:15Z';
   assert.equal(jiraIssueExtras(input.issues[0]).custom_fields['Jira resolution timestamp'], undefined);
 });
+
+require('node:test').test('Jira Data Center keeps adjacent prose outside paragraph quotes during write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const quote = 'Before.\nbq. Inner text.\nAfter.';
+  for (const previous of [quote, `{quote}\n${quote}\n{quote}`, `{panel:title=Plan}\n${quote}\n{panel}`,
+    'bq. Inner text.\nbq. Second quote.\nAfter.']) {
+    const markdown = jiraWikiToMarkdown(previous);
+    assert.match(markdown, /jira-quote:paragraph:/);
+    assert.match(markdown, /Inner text\.\n(?:>\s*\n|\n)(?:> )?(?:After\.|> <!-- jira-quote:paragraph:)/);
+    const edited = markdown.replace('Inner text.', 'Changed text.');
+    const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+    assert.equal(written, previous.replace('Inner text.', 'Changed text.'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+});
