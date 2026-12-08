@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+The vendored **ExcelJS** package uses a patched unzipper release
+in standalone installations.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.48 2026-12-08 WeKan ® release
 
 **Global search** keeps active sessions long enough to finish
