@@ -88,6 +88,15 @@ function jiraVersionRelease(version) {
       ...releaseDates(jiraVersionDateValue(version.startDate), jiraVersionDateValue(version.releaseDate), version.released === true) }) : null;
 }
 
+function jiraSprintPlanningRecord(sprint) {
+  const open = sprint.state !== 'closed';
+  return sprintRecord(sprint.id, sprint.name, open, { goal: sprint.goal,
+    ...plannedDates(sprint.startDate, sprint.endDate),
+    ...(!open && sprint.startDate ? { startedAt: sprint.startDate } : {}),
+    ...(!open && sprint.completeDate && (!sprint.startDate || sprint.completeDate >= sprint.startDate)
+      ? { completedAt: sprint.completeDate } : {}) });
+}
+
 function sourceProjectPlanning(type, raw, fields) {
   if (type === 'openproject') {
     const { sprints = [], versions = [] } = raw?.openProjectPlanningCatalog || {};
@@ -114,13 +123,7 @@ function sourceProjectPlanning(type, raw, fields) {
   if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
     for (const value of raw.jiraProjectSprints) {
       const sprint = parseJiraSprint(value);
-      if (!sprint) continue;
-      const open = sprint.state !== 'closed';
-      records.push(sprintRecord(sprint.id, sprint.name, open, { goal: sprint.goal,
-        ...plannedDates(sprint.startDate, sprint.endDate),
-        ...(!open && sprint.startDate ? { startedAt: sprint.startDate } : {}),
-        ...(!open && sprint.completeDate && (!sprint.startDate || sprint.completeDate >= sprint.startDate)
-          ? { completedAt: sprint.completeDate } : {}) }));
+      if (sprint) records.push(jiraSprintPlanningRecord(sprint));
     }
   }
   return records;
@@ -137,10 +140,9 @@ function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog) {
     else if (parsed.every(Boolean)) {
       const open = parsed.filter(sprint => sprint.state !== 'closed');
       const chosen = open.find(sprint => sprint.state === 'active') || open[open.length - 1];
-      if (chosen) {
-        result.sprint = sprintRecord(chosen.id, chosen.name, true, { goal: chosen.goal,
-          ...plannedDates(chosen.startDate, chosen.endDate) });
-      }
+      if (chosen) result.sprint = jiraSprintPlanningRecord(chosen);
+      const past = parsed.filter(sprint => sprint.state === 'closed');
+      if (past.length) result.pastSprints = past.map(jiraSprintPlanningRecord);
     }
     // A sprint value in an unknown form: unchanged, never a clear.
   }
@@ -382,6 +384,7 @@ function planningRecords(planningByIssue) {
   const records = [];
   for (const planning of planningByIssue.values()) {
     if (planning.sprint) records.push(planning.sprint);
+    for (const sprint of planning.pastSprints || []) records.push(sprint);
     for (const release of planning.releases || []) records.push(release);
   }
   return records;
@@ -396,6 +399,13 @@ function localPlanning(planning, resolved) {
   else if (planning.sprint) {
     const found = resolved.get(recordKey('sprint', planning.sprint.recordId));
     if (found && OPEN_SPRINT.has(found.state)) result.sprintId = found._id;
+  }
+  if (planning.pastSprints) {
+    const ids = planning.pastSprints.flatMap(sprint => {
+      const found = resolved.get(recordKey('sprint', sprint.recordId));
+      return found?.state === 'closed' ? [found._id] : [];
+    });
+    if (ids.length) result.pastSprintIds = [...new Set(ids)].slice(0, 1000);
   }
   if (Array.isArray(planning.releases)) {
     const ids = planning.releases.map(release => resolved.get(recordKey('release', release.recordId))?._id);
@@ -446,6 +456,18 @@ function planCardPlanning({ card = {}, incoming = {}, fields }) {
     if (JSON.stringify(next) !== JSON.stringify(local)) metadata.releaseIds = next;
     baseline.releases = [...source];
   }
+  if (fields.includes('sprint') && Array.isArray(incoming.pastSprintIds)) {
+    const past = Array.isArray(scrum.pastSprintIds) ? scrum.pastSprintIds : [];
+    const movingFrom = metadata.sprintId !== undefined && scrum.sprintId && scrum.sprintId !== metadata.sprintId;
+    const existing = movingFrom ? [...new Set([...past, scrum.sprintId])] : past;
+    const current = metadata.sprintId === undefined ? scrum.sprintId : metadata.sprintId;
+    const added = incoming.pastSprintIds.filter(id => id !== current && !existing.includes(id))
+      .slice(0, Math.max(0, 1000 - existing.length));
+    if (added.length) {
+      metadata.pastSprintIds = [...existing, ...added];
+      baseline.pastSprints = added;
+    }
+  }
   if (!Object.keys(metadata).length) return { changes: null, baseline };
   let after = applyCardReleaseChange(scrum, metadata);
   if (Object.hasOwn(metadata, 'sprintId')) {
@@ -455,6 +477,7 @@ function planCardPlanning({ card = {}, incoming = {}, fields }) {
       after.pastSprintIds = [...new Set([...(Array.isArray(scrum.pastSprintIds) ? scrum.pastSprintIds : []), scrum.sprintId])];
     }
   }
+  if (metadata.pastSprintIds) after.pastSprintIds = metadata.pastSprintIds;
   const revision = Number.isSafeInteger(card.scrumRevision) && card.scrumRevision >= 0 ? card.scrumRevision : 0;
   return { changes: { scrum: after, scrumRevision: revision + 1 }, baseline };
 }
@@ -479,7 +502,7 @@ function validStepScrum(scrum) {
 // The baseline values a step may record.
 function validPlanningBaseline(key, value) {
   if (key === 'sprint') return typeof value === 'string' && value.length <= 200;
-  return idList(value) && value.length <= MAX_CARD_RELEASES;
+  return idList(value) && (key === 'pastSprints' || value.length <= MAX_CARD_RELEASES);
 }
 // A planning change in a saved step: only Sync's keys change, the revision
 // moves on by one with it (and only with it), and the baseline says the
@@ -503,8 +526,10 @@ function validatePlanningChange(step, fail) {
   if (!scrumChanged) return;
   if (changedKeys.some(key => !SYNC_SCRUM_KEYS.includes(key))) fail('sync-operation-unmapped-planning-change');
   const source = after.syncLastSource || {};
-  if (!Object.hasOwn(source, 'sprint') && !Object.hasOwn(source, 'releases')) fail('invalid-sync-operation-planning');
-  if (changedKeys.some(key => key === 'sprintId' || key === 'pastSprintIds') && !Object.hasOwn(source, 'sprint')) fail('invalid-sync-operation-planning');
+  if (!Object.hasOwn(source, 'sprint') && !Object.hasOwn(source, 'pastSprints') && !Object.hasOwn(source, 'releases')) fail('invalid-sync-operation-planning');
+  if (changedKeys.includes('sprintId') && !Object.hasOwn(source, 'sprint')) fail('invalid-sync-operation-planning');
+  if (changedKeys.includes('pastSprintIds') && !Object.hasOwn(source, 'sprint') &&
+      !Object.hasOwn(source, 'pastSprints')) fail('invalid-sync-operation-planning');
   if (changedKeys.some(key => key === 'releaseId' || key === 'releaseIds') && !Object.hasOwn(source, 'releases')) fail('invalid-sync-operation-planning');
   if (Object.hasOwn(afterScrum, 'releaseIds') && (afterScrum.releaseIds[0] ?? null) !== (afterScrum.releaseId ?? null)) {
     fail('invalid-sync-operation-planning');

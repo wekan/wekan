@@ -518,6 +518,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const named = new Set(projectPlanning.map(record => resolved.get(`${record.kind}:${record.recordId}`)._id));
     const nameRecords = scrum => {
       if (scrum.sprintId) named.add(scrum.sprintId);
+      for (const id of scrum.pastSprintIds || []) named.add(id);
       for (const id of scrum.releaseIds || []) named.add(id);
     };
     const updates = new Map(plan.toUpdate.map(row => [row.cardId, row]));

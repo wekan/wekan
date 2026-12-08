@@ -843,6 +843,7 @@ test.beforeAll(async () => {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
+      ...(project === 'EMPTY' ? { customfield_44: [33] } : {}),
       ...(project === 'VOTES' && jiraVoteCount !== undefined && url.searchParams.get('fields')?.split(',').includes('votes')
         ? { votes: { votes: jiraVoteCount } } : {}),
       ...(project === 'VOTES' && jiraEnvironment !== undefined && url.searchParams.get('fields')?.split(',').includes('environment')
@@ -4110,6 +4111,15 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
       .toEqual(sprints.map(row => row._id).sort());
+    emptyProjects.delete('EMPTY');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const linkedCard = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const closedId = sprints.find(row => row.provenance.recordId === '33')._id;
+    expect(linkedCard()).toMatchObject({ scrum: { pastSprintIds: [closedId] } });
+    expect(linkedCard().scrum.sprintId).toBeFalsy();
+    const revision = linkedCard().scrumRevision;
+    await call(page, 'syncListNow', listId);
+    expect(linkedCard().scrumRevision).toBe(revision);
     jiraProjectReleaseArchived = false;
     await openSync(page, listId);
     await page.locator('.js-list-sync-preview').click();
@@ -4130,6 +4140,7 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     await page.locator('.pop-over .js-open-sprints-view').click();
     await expect(page.locator('.scrum-view h4', { hasText: 'Unassigned Jira release' })).toContainText('Archived');
   } finally {
+    emptyProjects.add('EMPTY');
     jiraProjectReleaseArchived = true;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });

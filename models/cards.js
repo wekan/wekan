@@ -562,6 +562,8 @@ Cards.attachSchema(
     // The planning Sync last applied (models/lib/listSyncPlanning.js), in this
     // board's record ids; '' is "no sprint".
     'syncLastSource.sprint': { type: String, optional: true },
+    'syncLastSource.pastSprints': { type: Array, optional: true },
+    'syncLastSource.pastSprints.$': { type: String },
     'syncLastSource.releases': { type: Array, optional: true },
     'syncLastSource.releases.$': { type: String },
     syncExternalId: {

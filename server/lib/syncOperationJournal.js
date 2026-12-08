@@ -134,12 +134,12 @@ function validateStep(step) {
     if (Object.hasOwn(snapshot, 'customFields')) validateCustomFields(snapshot.customFields);
     if (Object.hasOwn(snapshot, 'scrum') && !validStepScrum(snapshot.scrum)) fail('invalid-sync-operation-planning');
     if (Object.hasOwn(snapshot, 'scrumRevision') && (!Number.isSafeInteger(snapshot.scrumRevision) || snapshot.scrumRevision < 0)) fail('invalid-sync-operation-planning');
-    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','descriptionHash','spentTime','dueDate','dueComplete','startDate','sprint','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
+    if (snapshot.syncLastSource !== undefined && snapshot.syncLastSource !== null && (!plain(snapshot.syncLastSource) || Object.keys(snapshot.syncLastSource).some(key => !['title','description','descriptionHash','spentTime','dueDate','dueComplete','startDate','sprint','pastSprints','releases', ...estimateFields, ...estimateFields.map(field => `${field}Mapping`)].includes(key)))) fail('invalid-sync-operation-baseline');
   }
   for (const snapshot of [step.before, step.after]) {
     const ids = new Set();
     for (const [key, value] of Object.entries(snapshot?.syncLastSource || {})) {
-      if (key === 'sprint' || key === 'releases') {
+      if (key === 'sprint' || key === 'pastSprints' || key === 'releases') {
         if (!validPlanningBaseline(key, value)) fail('invalid-sync-operation-baseline-value');
       } else if (estimateFields.some(field => key === `${field}Mapping`)) {
         const id = estimateIdentity(value, key.slice(0, -'Mapping'.length), snapshot.syncSourceType);

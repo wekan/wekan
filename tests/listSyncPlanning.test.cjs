@@ -96,7 +96,8 @@ test('Jira: the active sprint (else the last future one) and every fix version, 
   assert.deepEqual(two.releases, [], 'an empty fixVersions list says: no releases');
   assert.deepEqual(planning.get('PLAN-3'), { sprint: null, releases: [] }, 'null clears');
   assert.equal(planning.has('PLAN-4'), false, 'absent fields say nothing');
-  assert.equal(planning.has('PLAN-5'), false, 'only a closed sprint: unchanged, never a clear');
+  assert.equal(planning.get('PLAN-5').sprint, undefined, 'a closed-only source leaves the current sprint alone');
+  assert.equal(planning.get('PLAN-5').pastSprints[0].recordId, '41');
   assert.equal(planning.has('PLAN-6'), false, 'malformed values: unchanged, never a clear');
   assert.deepEqual([planning.get('PLAN-7').sprint.recordId, planning.get('PLAN-7').sprint.name], ['45', 'Sprint 45']);
   // Without the schema, nothing names the Sprint field: no sprint at all.
@@ -265,6 +266,12 @@ test('the journal accepts a planning step, and only one (negative)', () => {
   const releases = { ...after, scrum: { ...before.scrum, releaseId: 'r', releaseIds: ['r'] } };
   assert.throws(() => validateStep(structuredClone({ ...step, after: releases })), /planning/);
   validateStep(structuredClone({ ...step, after: { ...releases, syncLastSource: { title: 'T', sprint: 'old', releases: ['r'] } } }));
+  const historical = { ...before, scrum: { ...before.scrum, pastSprintIds: ['closed'] },
+    scrumRevision: 5, syncLastSource: { ...before.syncLastSource, pastSprints: ['closed'] } };
+  validateStep(structuredClone({ ...step, after: historical }));
+  assert.throws(() => validateStep(structuredClone({
+    ...step, after: { ...historical, syncLastSource: { pastSprints: [42] } },
+  })), /baseline/);
   // A new card's planning starts at revision one.
   const create = { kind: 'create', cardId: 'n', before: null, after: { _id: 'n', boardId: 'board', listId: 'list',
     title: 'N', scrum: { sprintId: 's' }, scrumRevision: 1, syncLastSource: { sprint: 's' } } };
@@ -560,5 +567,12 @@ test('Jira preserves a closed catalog sprint separately from a local open sprint
   assert.equal(closed.startedAt.toISOString(), '2028-01-03T10:00:00.000Z');
   assert.equal(closed.completedAt, undefined, 'an invalid completion date is omitted');
   assert.equal(plan.resolved.get('sprint:13')._id, 'local');
-  assert.equal(P.sourcePlanning('jira', raw, ['sprint']).has('PLAN-1'), false);
+  const issue = P.sourcePlanning('jira', raw, ['sprint']).get('PLAN-1');
+  const incoming = P.localPlanning(issue, plan.resolved);
+  const old = { scrum: { sprintId: 'local', pastSprintIds: ['earlier'] }, scrumRevision: 4 };
+  const applied = P.planCardPlanning({ card: old, incoming, fields: ['sprint'] });
+  assert.deepEqual(applied.changes.scrum, { sprintId: 'local', pastSprintIds: ['earlier', closed._id] });
+  assert.deepEqual(applied.baseline, { pastSprints: [closed._id] });
+  const replay = P.planCardPlanning({ card: { ...applied.changes, syncLastSource: applied.baseline }, incoming, fields: ['sprint'] });
+  assert.equal(replay.changes, null);
 });
