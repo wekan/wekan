@@ -385,7 +385,14 @@ export function parseNextcloudDeck(data) {
       if (counted) {
         unsupported.push({ path: `${at}/attachments`, reason: `${counted} attachment(s) not listed in the export (GET .../cards/{id}/attachments lists them)` });
       }
+      const due = Object.hasOwn(card, 'duedate') ? card.duedate : card.dueDate;
+      const dueDate = typeof due === 'string' && due && Number.isFinite(Date.parse(due)) ? new Date(due).toISOString() : undefined;
+      const done = typeof card.done === 'boolean' || card.done === null || typeof card.done === 'string';
+      const externalId = typeof card.id === 'number' && Number.isSafeInteger(card.id) ? String(card.id) : card.id;
       tasks.push({
+        ...(typeof externalId === 'string' && /^[1-9]\d{0,15}$/.test(externalId) ? { externalId, ref: externalId } : {}),
+        ...(dueDate !== undefined ? { dueDate } : due === null ? { dueDate: '' } : {}),
+        ...(done ? { dueComplete: Boolean(card.done) } : {}),
         ...(files.length ? { attachments: files } : {}),
         title: card.title || 'Imported card',
         description: card.description || '',

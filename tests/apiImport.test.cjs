@@ -15,8 +15,8 @@ const { API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiIm
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
-const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
+const KEYS = ['deck', 'planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
+const PARSERS = { deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
   basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', mondayapi: 'parseMondayApi', wrikeapi: 'parseWrikeApi', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi', linearapi: 'parseLinearApi', taiga: 'parseTaiga', notionapi: 'parseNotionApi' };
 
 (async () => {
@@ -95,14 +95,15 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
     assert.equal(isApiImport(key), true, key);
     assert.match(shape, new RegExp(`case '${key}'`), key);
     assert.match(parsers, new RegExp(`  ${key}: ${PARSERS[key]},`), key);
-    if (!['openproject', 'asana'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
+    if (!['openproject', 'asana', 'deck'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     const testPrefix = { mondayapi: 'monday', wrikeapi: 'wrike' }[key] || key;
-    assert.ok(fs.existsSync(path.join(ROOT, `tests/${testPrefix}ApiImport.test.cjs`)), `${key} test`);
+    const testFile = key === 'deck' ? 'apiSyncSources.test.cjs' : testPrefix + 'ApiImport.test.cjs';
+    assert.ok(fs.existsSync(path.join(ROOT, 'tests', testFile)), key + ' test');
     if (['todoistapi', 'redmineapi', 'clickupapi', 'linearapi', 'taiga', 'notionapi', 'mondayapi', 'wrikeapi'].includes(key)) {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
-    } else if (!['openproject', 'jira', 'asana'].includes(key)) {
+    } else if (!['openproject', 'jira', 'asana', 'deck'].includes(key)) {
       assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
       assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
     }
@@ -137,6 +138,7 @@ const PARSERS = { planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', one
 require('node:test').test('scoped API import uses the selected provider and rejects mismatched documents', async () => {
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const payloads = {
+    deck: { title: 'Board', stacks: [{ title: 'Doing', cards: [{ id: 1, title: 'Issue' }] }] },
     redmineapi: { project: { name: 'Project' }, issues: [{ id: 1, subject: 'Issue' }] },
     linearapi: { team: { name: 'Team' }, issues: [{ id: '1', title: 'Issue' }] },
     clickupapi: { list: { name: 'List' }, tasks: [{ id: '1', name: 'Issue' }] },

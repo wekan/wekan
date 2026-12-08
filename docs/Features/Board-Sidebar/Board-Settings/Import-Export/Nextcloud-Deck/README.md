@@ -1,5 +1,18 @@
 # Nextcloud Deck
 
+## Import and Sync from the API
+
+Choose **Nextcloud Deck** in the WeKan API import selector. Enter the
+Nextcloud instance URL, including its installation directory if it has
+one, your username, and a Nextcloud app password. List the Deck boards and
+select the board to import. WeKan reads the board and its active stacks
+and cards.
+
+To keep cards updated in an existing WeKan list, open its Sync settings,
+select **Nextcloud Deck**, and enter the same instance and credentials.
+Select the Deck board to sync. WeKan matches each card by its Deck ID
+and can refresh its title, description, due date, and completion state.
+
 ## What it is
 
 WeKan imports boards from [Nextcloud Deck](https://apps.nextcloud.com/apps/deck)

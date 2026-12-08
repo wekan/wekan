@@ -1251,7 +1251,7 @@ Template.listSyncPopup.events({
     }
     const credentials = account ? { account, token } : sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token }
       : sign === 'password' ? { url, username, password: token }
-        : { url, token, ...(type === 'jira' && username ? { username } : {}) };
+        : { url, token, ...((type === 'jira' || sign === 'usertoken') && username ? { username } : {}) };
     const request = {};
     tpl.projectLookup = request;
     tpl.syncFinding.set(true);

@@ -17,6 +17,10 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 const apiSync = require('../models/lib/apiSyncSources.js');
 
 const documents = {
+  deck: { id: 7, title: 'Deck', stacks: [{ id: 12, boardId: 7, title: 'Doing', cards: [
+    { id: 101, stackId: 12, title: 'Buy milk', duedate: '2026-12-01T10:00:00+02:00', done: true },
+    { id: 102, stackId: 12, title: 'Post a letter', duedate: null, done: false },
+  ] }] },
   basecamp: { basecamp: true, project: { id: '77', name: 'Errands' }, cardTables: [
     { id: '1', lists: [{ id: '2', cards: [{ id: '101', title: 'Buy milk' }] }] },
   ], todolists: [{ id: '3', todos: [{ id: '102', title: 'Post a letter' }] }] },
@@ -229,4 +233,39 @@ test('Sync provider capabilities reuse API import lookup and keep directions con
   assert.deepEqual(apiSync.listSyncProvider('gitlab').writeBack, []);
   assert.equal(apiSync.listSyncProvider('googlekeep'), null);
   assert.equal(apiSync.listSyncProvider('constructor'), null);
+});
+
+test('Deck API retrieves the selected board and refuses incomplete or mixed snapshots', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/deck.js');
+  const { parseNextcloudDeck } = await import('../models/lib/externalParsers.js');
+  const url = 'https://cloud.example/nextcloud';
+  const base = url + '/index.php/apps/deck/api/v1.0/boards';
+  const credentials = apiSync.apiSyncCredentials('deck', { url }, { username: 'member', token: 'fixture' });
+  assert.throws(() => apiSync.apiSyncCredentials('deck', { url }, { token: 'fixture' }), /username/);
+  const stack = documents.deck.stacks[0];
+  const responses = {
+    [base]: [{ id: 7, title: 'Deck' }, { id: 8, title: 'Archived', archived: true }],
+    [base + '/7']: { id: 7, title: 'Deck' },
+    [base + '/7/stacks']: [stack],
+  };
+  const request = async (target, options) => {
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers.Authorization, 'Basic ' + Buffer.from('member:fixture').toString('base64'));
+    assert.equal(options.headers['OCS-APIRequest'], 'true');
+    assert.ok(Object.hasOwn(responses, target), target);
+    return responses[target];
+  };
+  assert.deepEqual(await list(credentials, request), [{ id: '7', name: 'Deck' }]);
+  const { tasks } = parseNextcloudDeck(await fetch(credentials, '7', request));
+  assert.deepEqual(tasks.map(({ externalId, dueDate, dueComplete }) => [externalId, dueDate, dueComplete]),
+    [['101', '2026-12-01T08:00:00.000Z', true], ['102', '', false]]);
+  await assert.rejects(fetch(credentials, '../7', request), /Choose a Nextcloud Deck board/);
+  for (const invalid of [{ ...stack, cards: undefined }, { ...stack, boardId: 8 },
+    { ...stack, cards: [{ ...stack.cards[0], stackId: 13 }] },
+    { ...stack, cards: [stack.cards[0], stack.cards[0]] }]) {
+    responses[base + '/7/stacks'] = [invalid];
+    await assert.rejects(fetch(credentials, '7', request), /complete (stacks|cards)/);
+  }
+  responses[base + '/7'] = { id: 8 };
+  await assert.rejects(fetch(credentials, '7', request), /selected active board/);
 });

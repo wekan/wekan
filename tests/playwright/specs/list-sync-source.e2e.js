@@ -32,6 +32,7 @@ let plankaChecklistFixture;
 let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
+let deckCard;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -42,6 +43,18 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
+    if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('deck-user:deck-app-password').toString('base64') ||
+          req.headers['ocs-apirequest'] !== 'true') return res.writeHead(401).end();
+      const board = { id: 7, title: 'Deck fixture' };
+      const path = url.pathname.slice(deckRoot.length);
+      const body = path === '' ? [board] : path === '/7' ? board : path === '/7/stacks'
+        ? [{ id: 12, boardId: 7, title: 'Doing', cards: [deckCard] }] : undefined;
+      if (!body) return res.writeHead(404).end();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+      return;
+    }
     if (['/rest/api/2/project', '/api/v3/projects'].includes(url.pathname) && req.headers.authorization?.includes('import-only-fixture')) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([{ key: 'DEMO', name: 'Imported demo' }]));
       return;
@@ -792,6 +805,45 @@ test.beforeAll(async () => {
   base = await listenReachable(server);
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
+
+test('Nextcloud Deck API import and List Sync use the selected board and stable card IDs', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const url = base + '/nextcloud';
+  const sign = { url, username: 'deck-user', token: 'deck-app-password' };
+  deckCard = { id: 42, stackId: 12, title: 'Deck task', description: 'Original',
+    duedate: '2026-12-01T10:00:00+02:00', done: true };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '42' });
+  let importedBoardId;
+  try {
+    const document = await call(page, 'apiImportFetch', 'deck', sign, '7', []);
+    expect(document).toMatchObject({
+      id: 7, stacks: [{ cards: [expect.objectContaining({ id: 42 })] }],
+    });
+    importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'deck');
+    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Deck task' })).toMatchObject({ description: 'Original' });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-type').selectOption({ label: 'Nextcloud Deck' });
+    await page.locator('.js-list-sync-url').fill(url);
+    await page.locator('.js-list-sync-username').fill(sign.username);
+    await page.locator('.js-list-sync-token').fill(sign.token);
+    await page.locator('.js-list-sync-find').click();
+    await expect(page.locator('.js-list-sync-found option')).toHaveText('Deck fixture');
+    await call(page, 'setListSyncSource', listId, {
+      type: 'deck', projectKey: '7', ...sign, fields: ['title', 'description', 'dueDate', 'dueComplete'],
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const first = card();
+    expect(first).toMatchObject({ title: 'Deck task', description: 'Original', dueAt: '2026-12-01T08:00:00.000Z', dueComplete: true });
+    Object.assign(deckCard, { title: 'Changed task', duedate: null, done: false });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card()).toMatchObject({ _id: first._id, title: 'Changed task', dueComplete: false });
+    expect(card().dueAt ?? null).toBeNull();
+  } finally {
+    deckCard = undefined;
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 test('Basecamp List Sync offers project lookup and validates the account address', async ({ boardPage: page, board }) => {
   await openSync(page, board.listIds[0]);
