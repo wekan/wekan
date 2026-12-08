@@ -108,7 +108,7 @@ export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 Card and swimlane menus can preview pending Sync changes. Jira and
-OpenProject release dates can sync in both directions.
+OpenProject release dates and status can sync in both directions.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -317,6 +317,11 @@ explicit clear, when the other side still matches its baseline.
 Linked releases can receive and send start and end date changes while
 preserving competing edits and keeping the dates in order. Sync can apply
 explicit clears from either provider and send clears to OpenProject.
+
+[Sync Jira and OpenProject release catalog status](https://github.com/wekan/wekan/commit/3b18dd057c02c14155bbb089ce9d5461b9393694).
+Linked releases can move between Planned and Released when the other side
+still matches the last synced status. Sync preserves WeKan’s Cancelled and
+OpenProject’s Finished states.
 
 </details>
 

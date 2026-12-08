@@ -16,7 +16,7 @@ export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 Card and swimlane menus can preview pending Sync changes. Jira and
-OpenProject release dates can sync in both directions.
+OpenProject release dates and status can sync in both directions.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
