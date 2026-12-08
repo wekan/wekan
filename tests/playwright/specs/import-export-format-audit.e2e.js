@@ -139,6 +139,9 @@ const FIDELITY = {
       expect(values).toEqual({
         'Audit text field': 'Audit value', 'Audit list field': 'Option B',
         'Estimated time (hours)': 3, 'Progress (%)': 40,
+        'OpenProject assignee reference': '/api/v3/users/5',
+        'OpenProject author name': 'op-author',
+        'OpenProject responsible reference': '/api/v3/users/6',
         'OpenProject source creation time': '2026-08-01T10:00:00Z',
         'OpenProject work package priority': 'High',
         'OpenProject work package status': 'Audit list',
