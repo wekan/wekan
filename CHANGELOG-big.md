@@ -139,6 +139,10 @@ requested type by name and confirms the change before writing it.
 Both match the requested name against active priorities when the form
 links to the collection.
 
+[OpenProject API export preserves statuses from linked collections](https://github.com/wekan/wekan/commit/d3cff3f0d893aa4d07a6fca7f920acf4ba516a52).
+When the create form links to the status collection, export matches the
+requested status by name and submits it only if the form confirms it.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
