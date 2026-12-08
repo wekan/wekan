@@ -115,6 +115,15 @@ mirrors subtasks and writes back titles and completion.
 This release fixes the following Jira integration issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/cf8540aec87439ee9ebb7869e205da0dd0213415">Keep reading Jira project sprints until the last page</a>. Thanks to xet7.</summary>
+
+Jira import and List Sync follow the Agile page marker when the reported
+total changes. They reject repeated records so an incomplete fetch cannot
+silently omit project sprints.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/2a74236f3d590db5a5e5cd830cd133f35cf58b8c">Preserve literal quote markers in Jira Data Center descriptions</a>. Thanks to xet7.</summary>
 
 Description write-back distinguishes the surrounding quote delimiters from
