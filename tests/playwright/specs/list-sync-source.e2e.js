@@ -1822,6 +1822,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{panel:title=Adjacent}Original panel{panel}\n{quote}\nOriginal multiline quote\n\nOriginal second paragraph\n{quote}\n' +
       '{code:js}const ready = true;{code}\n\n' +
       '{panel:title=Same line}Original lead{panel}{quote} Original quote {quote}{code:js}const ready = true;{code}\n\n' +
+      '{panel:title=With spaces}Original lead{panel} \t{quote} Original spaced quote {quote}  {code:js}const ready = true;{code}\n\n' +
       'Before\n{quote}\nOriginal first quote\n{quote}\n{quote} Original second quote {quote}\nAfter\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
