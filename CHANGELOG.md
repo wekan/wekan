@@ -11,7 +11,8 @@ make changes there.
 and author names when work packages provide only resource links. API
 import also recovers assignee and responsible-party names. **Jira** API
 export skips descriptions, due dates and labels when the create form
-disallows them.
+disallows them. **Jira List Sync** preserves project components
+without issue assignments.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

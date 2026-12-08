@@ -103,7 +103,8 @@ Which databases WeKan supports
 and author names when work packages provide only resource links. API
 import also recovers assignee and responsible-party names. **Jira** API
 export skips descriptions, due dates and labels when the create form
-disallows them.
+disallows them. **Jira List Sync** preserves project components
+without issue assignments.
 
 This release fixes the following OpenProject integration issue:
 
@@ -179,6 +180,11 @@ or rejects the request as too large. Repeated version IDs are rejected.
 Compass-backed projects can return a page from the full-list endpoint.
 Import follows the remaining pages and preserves the component labels
 and descriptions.
+
+[Project-wide Jira List Sync preserves unassigned components](https://github.com/wekan/wekan/commit/80b3f6ce86b7ff4e0331cc926613e56f3eb21f80).
+With Labels selected, Sync adds missing component labels and their
+descriptions even when Jira returns no issues. Filtered lists continue
+to use the labels on the issues in scope.
 
 </details>
 
