@@ -842,7 +842,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   const warnings = [];
   let schemaPromise;
   const readSchema = () => {
-    const path = openProjectSchemaPath(workPackage._links?.schema);
+    const path = workPackage._links?.schema && openProjectSchemaPath(workPackage._links.schema);
     return path ? (schemaPromise ||= fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })
       .then(({ body }) => body).catch(error => {
         if (![403, 404, 410].includes(error.status)) throw error;
@@ -854,23 +854,33 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const duration = `P${days}D`;
     const start = Object.hasOwn(payload, 'startDate') ? payload.startDate : workPackage.startDate;
     const due = Object.hasOwn(payload, 'dueDate') ? payload.dueDate : workPackage.dueDate;
-    if (!/^P[1-9]\d{0,8}D$/.test(duration) || !sameOpenProjectDuration(fields.duration, duration)) {
+    if (dueField === 'date') {
+      warnings.push('OpenProject milestones do not have an editable duration.');
+    } else if (fields.duration === null && start && due) {
+      warnings.push('OpenProject derives duration when both schedule dates are set.');
+    } else if (fields.duration === null) {
+      payload.duration = null;
+    } else if (!/^P[1-9]\d{0,8}D$/.test(duration) || !sameOpenProjectDuration(fields.duration, duration)) {
       warnings.push('OpenProject scheduled duration requires whole days, for example P2D.');
-    } else if (dueField === 'date' || (!start && !due)) {
-      warnings.push('OpenProject scheduled duration requires a dated work package other than a milestone.');
     } else {
       payload.duration = duration;
     }
   }
   const schedulingFields = ['scheduleManually', 'ignoreNonWorkingDays', 'duration']
     .filter(field => Object.hasOwn(payload, field));
-  if (schedulingFields.length && workPackage._links?.schema) {
+  if (schedulingFields.length && (workPackage._links?.schema || payload.duration === null)) {
     const schema = await readSchema();
     if (stillCurrent && !await stillCurrent()) return;
     for (const field of schedulingFields) {
-      if (schema?.[field]?.writable !== false) continue;
+      const property = schema?.[field];
+      if (field === 'duration' && payload.duration === null) {
+        if (property?.writable === true && property.required === false) continue;
+        warnings.push('OpenProject does not report duration as writable and optional.');
+      } else {
+        if (property?.writable !== false) continue;
+        warnings.push(`OpenProject reports ${field} as read-only.`);
+      }
       delete payload[field];
-      warnings.push(`OpenProject reports ${field} as read-only.`);
     }
   }
   if (Object.hasOwn(fields, 'estimate')) {
@@ -1090,7 +1100,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (updated?.id !== id || (payload.subject !== undefined && updated.subject !== payload.subject) ||
       (payload.description && updated.description?.raw !== payload.description.raw) ||
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
-      (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
+      (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;

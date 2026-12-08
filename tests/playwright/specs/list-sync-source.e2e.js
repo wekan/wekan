@@ -2295,7 +2295,7 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8, subject: 'Update without duration' });
     expect(writablePackage.duration).toBe('PT48H');
     const skipped = db.findOne('lists', { _id: listId }).syncWriteBackError;
-    expect(skipped).toContain('requires whole days');
+    expect(skipped).toContain('duration as writable and optional');
     expect(skipped).toContain('whole-second precision');
     expect(skipped).toContain('nonnegative whole numbers');
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title', customFields: currentFields } });

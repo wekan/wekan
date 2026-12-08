@@ -1015,9 +1015,9 @@ test('OpenProject writes whole-day duration equivalents and reports unsupported 
     [workPackage, 'PT48H', { duration: 'P2D' }],
     [workPackage, 'P1DT24H', { duration: 'P2D' }],
     [workPackage, 'PT25H', {}, /requires whole days/],
-    [workPackage, null, {}, /requires whole days/],
-    [{ ...workPackage, dueDate: null }, 'P2D', {}, /requires a dated work package/],
-    [{ ...workPackage, date: '2028-03-04' }, 'P2D', {}, /requires a dated work package/],
+    [workPackage, null, {}, /duration as writable and optional/],
+    [{ ...workPackage, dueDate: null }, 'P2D', { duration: 'P2D' }],
+    [{ ...workPackage, date: '2028-03-04' }, 'P2D', {}, /milestones do not have an editable duration/],
   ]) {
     const { context, calls } = harness([{ body: { id: 41, subject: 'Updated title', duration: 'PT48H' } }]);
     const warning = await context.updateOpenProjectWorkPackage(config, credential, item, { title: 'Updated title', duration });
@@ -1061,4 +1061,20 @@ test('OpenProject honors read-only scheduling fields and writes independent edit
   assert.deepEqual(JSON.parse(calls[1].options.body), {
     lockVersion: 7, subject: 'Updated title', ignoreNonWorkingDays: false, percentageDone: 10,
   });
+});
+
+test('OpenProject clears an explicitly optional duration when the dates do not derive it', async () => {
+  const credential = { token: 'fixture' };
+  const undated = { id: 41, lockVersion: 7, duration: 'P2D', startDate: null, dueDate: null,
+    _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } } };
+  const { openProjectSchemaPath } = await import('../models/lib/apiImport/openproject.js');
+  const { context, calls } = harness([
+    { body: { duration: { writable: true, required: false } } }, { body: { id: 41, duration: null } },
+  ], { openProjectSchemaPath });
+  assert.equal(await context.updateOpenProjectWorkPackage(config, credential, undated, { duration: null }), undefined);
+  assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, duration: null });
+  const dated = harness([{ body: { id: 41, subject: 'Renamed' } }], { openProjectSchemaPath });
+  assert.match(await dated.context.updateOpenProjectWorkPackage(config, credential,
+    { ...undated, startDate: '2028-03-01', dueDate: '2028-03-02' }, { title: 'Renamed', duration: null }), /derives duration/);
+  assert.deepEqual(JSON.parse(dated.calls[0].options.body), { lockVersion: 7, subject: 'Renamed' });
 });

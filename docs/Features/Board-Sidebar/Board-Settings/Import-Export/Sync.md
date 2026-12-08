@@ -187,9 +187,10 @@ OpenProject still applies its scheduling rules to the remaining edits.
 
 With write-back enabled, **OpenProject scheduled duration** sends whole-day
 values such as `P2D` from the mapped text field. Equivalent durations such as
-`PT48H` are sent as days. The work package needs a start or due date and must
-allow editing its duration. Sync reports a skipped duration edit and sends
-other valid updates.
+`PT48H` are sent as days. A work package can have a duration without dates.
+Sync can clear it when OpenProject marks duration writable and optional and
+the two schedule dates do not determine it. A skipped duration edit is
+reported while other valid updates are sent.
 
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are
