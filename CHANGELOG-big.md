@@ -147,6 +147,10 @@ requested status by name and submits it only if the form confirms it.
 Sync checks that the versioned edit form accepts the requested
 transition. If it declines the status, independent edits can still sync.
 
+[OpenProject export accepts complete assignee collections](https://github.com/wekan/wekan/commit/5b6a917e24f63d260b12781afe6d94f9a51faac1).
+Workspace APIs can return all assignment choices without a page offset.
+Export verifies the counts before using those choices.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
