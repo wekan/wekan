@@ -247,12 +247,14 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   const resources = Object.entries({
     labels: { path: /^\/api\/v3\/labels\/([1-9]\d{0,15})$/, type: 'Label', many: true },
     categories: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category', many: true },
+    observedInVersions: { path: /^\/api\/v3\/versions\/([1-9]\d{0,15})$/, type: 'Version', many: true },
     category: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category' },
     status: { path: /^\/api\/v3\/statuses\/([1-9]\d{0,15})$/, type: 'Status' },
     type: { path: /^\/api\/v3\/types\/([1-9]\d{0,15})$/, type: 'Type' },
     priority: { path: /^\/api\/v3\/priorities\/([1-9]\d{0,15})$/, type: 'Priority' },
     budget: { path: /^\/api\/v3\/budgets\/([1-9]\d{0,15})$/, type: 'Budget', nameField: 'subject' },
     projectPhase: { path: /^\/api\/v3\/project_phases\/([1-9]\d{0,15})$/, type: 'ProjectPhase' },
+    projectPhaseDefinition: { path: /^\/api\/v3\/project_phase_definitions\/([1-9]\d{0,15})$/, type: 'ProjectPhaseDefinition' },
   }).filter(([field]) => fields.includes(field));
   if (!resources.length) return workPackages;
   const pending = new Map();
@@ -437,8 +439,8 @@ export async function fetch(credentials, id, request, fields) {
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
-  if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority');
-  if (includeCustomFields) linkFields.push('budget');
+  if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');
+  if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const elements = await readOpenProjectLinkTitles(get, details, linkFields);
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields

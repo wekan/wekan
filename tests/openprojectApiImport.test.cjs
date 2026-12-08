@@ -22,12 +22,15 @@ test('OpenProject API import fills untitled links from their matching resources'
   const type = '/api/v3/types/6';
   const phase = '/api/v3/project_phases/9';
   const budget = '/api/v3/budgets/10';
+  const definition = '/api/v3/project_phase_definitions/11';
+  const version = '/api/v3/versions/12';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
-        projectPhase: { href: phase }, budget: { href: budget } } },
+        projectPhase: { href: phase }, budget: { href: budget }, projectPhaseDefinition: { href: definition },
+        observedInVersions: [{ href: version }] } },
     ] } };
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
@@ -35,6 +38,8 @@ test('OpenProject API import fills untitled links from their matching resources'
       [type]: { _type: 'Type', id: 6, name: 'Task' },
       [phase]: { _type: 'ProjectPhase', id: 9, name: 'Delivery' },
       [budget]: { _type: 'Budget', id: 10, subject: 'Operating budget' },
+      [definition]: { _type: 'ProjectPhaseDefinition', id: 11, name: 'Standard delivery' },
+      [version]: { _type: 'Version', id: 12, name: 'Previous release' },
     };
     assert.ok(records[pathname]);
     return { ...records[pathname], _links: { self: { href: pathname } } };
@@ -45,6 +50,8 @@ test('OpenProject API import fills untitled links from their matching resources'
   assert.deepEqual(task.openProjectCategoryLabels, ['OpenProject category: Operations']);
   assert.deepEqual(task.openProjectPhaseLabels, ['OpenProject phase: Delivery']);
   assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
+  assert.equal(task.custom_fields['OpenProject phase definition name'], 'Standard delivery');
+  assert.deepEqual(task.observedVersionLabels, ['observed-in:Previous release']);
 });
 
 test('OpenProject discovers projects and versions when only workspace routes are available', async () => {

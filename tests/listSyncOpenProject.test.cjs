@@ -112,16 +112,19 @@ test('OpenProject List Sync reads workspace pages when the project collection is
   ]);
 });
 
-test('OpenProject List Sync reads missing category, label and priority titles by resource ID', async () => {
+test('OpenProject List Sync resolves untitled label collections by resource ID', async () => {
   const label = '/api/v3/labels/3';
   const category = '/api/v3/categories/4';
   const priority = '/api/v3/priorities/5';
-  const task = { ...wp(1, 'One'), _links: { labels: [{ href: label }], categories: [{ href: category }], priority: { href: priority } } };
+  const version = '/api/v3/versions/6';
+  const task = { ...wp(1, 'One'), _links: { labels: [{ href: label }], categories: [{ href: category }],
+    priority: { href: priority }, observedInVersions: [{ href: version }] } };
   const other = { ...wp(2, 'Two'), _links: { labels: [{ href: label }], categories: [{ href: 'https://other.example/categories/4' }] } };
   const { context, calls } = harness([
     { body: { total: 2, _embedded: { elements: [task, other] } } },
     { body: { _type: 'Label', id: 3, name: 'Urgent', _links: { self: { href: label } } } },
     { status: 403 },
+    { body: { _type: 'Version', id: 6, name: 'Previous release', _links: { self: { href: version } } } },
     { body: { _type: 'Priority', id: 5, name: 'High', _links: { self: { href: priority } } } },
   ]);
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['labels'] }, { token: 'KEY' });
@@ -129,25 +132,31 @@ test('OpenProject List Sync reads missing category, label and priority titles by
   const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
   const previous = ['OpenProject category: Existing'];
   const [first, second] = parseOpenProject(raw).tasks;
-  assert.deepEqual(selectedIssueLabelNames(first, 'openproject', previous), ['priority:High', 'OpenProject label: Urgent', ...previous]);
+  assert.deepEqual(selectedIssueLabelNames(first, 'openproject', previous),
+    ['observed-in:Previous release', 'priority:High', 'OpenProject label: Urgent', ...previous]);
   assert.deepEqual(selectedIssueLabelNames(second, 'openproject', previous), ['OpenProject label: Urgent', ...previous]);
-  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, priority]);
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, version, priority]);
 });
 
-test('OpenProject List Sync reads untitled budget and phase mappings by resource ID', async () => {
+test('OpenProject List Sync reads untitled budget, phase and phase definition mappings by resource ID', async () => {
   const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
   const budget = '/api/v3/budgets/12';
   const phase = '/api/v3/project_phases/13';
-  const item = { ...wp(1, 'One'), _links: { budget: { href: budget }, projectPhase: { href: phase } } };
+  const definition = '/api/v3/project_phase_definitions/14';
+  const item = { ...wp(1, 'One'), _links: {
+    budget: { href: budget }, projectPhase: { href: phase }, projectPhaseDefinition: { href: definition },
+  } };
   const { context } = harness([
     { body: { total: 1, _embedded: { elements: [item] } } },
     { body: { _type: 'Budget', id: 12, subject: 'Operating budget', _links: { self: { href: budget } } } },
     { body: { _type: 'ProjectPhase', id: 13, name: 'Delivery', _links: { self: { href: phase } } } },
+    { body: { _type: 'ProjectPhaseDefinition', id: 14, name: 'Standard delivery', _links: { self: { href: definition } } } },
   ]);
-  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['budget', 'projectPhase'] }, { token: 'KEY' });
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['budget', 'projectPhase', 'projectPhaseDefinition'] }, { token: 'KEY' });
   const [workPackage] = raw._embedded.elements;
   assert.equal(openProjectTextValue(workPackage, 'budget'), 'Operating budget');
   assert.equal(openProjectTextValue(workPackage, 'projectPhase'), 'Delivery');
+  assert.equal(openProjectTextValue(workPackage, 'projectPhaseDefinition'), 'Standard delivery');
 });
 
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
