@@ -1613,7 +1613,7 @@ test('OpenProject List Sync writes progress only when the work package schema pe
   }
 });
 
-test('OpenProject List Sync writes selected text, dates, estimates and scheduling back using the work package version', async ({ page, user, board }) => {
+test('OpenProject List Sync writes selected text, dates, estimates and scheduling back using the work package version with durable Sync', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const fields = ['Estimated time (hours)', 'Remaining time (hours)', 'Story points'].map((name, index) => ({
     _id: `${listId}-estimate-${index}`, boardIds: [board.boardId], type: 'number', name,
@@ -1621,6 +1621,7 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
   fields.push({ _id: `${listId}-manual`, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject manual scheduling' });
   fields.push({ _id: `${listId}-days`, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject allow non-working days' });
   fields.push({ _id: `${listId}-duration`, boardIds: [board.boardId], type: 'text', name: 'OpenProject scheduled duration' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   fields.forEach(field => db.insertOne('customFields', field));
   writablePackage = { duration: 'P1D', scheduleManually: true, ignoreNonWorkingDays: true, storyPoints: 5, estimatedTime: 'PT2H', remainingTime: 'PT1H', id: 41, subject: 'First title', description: { raw: 'Original body' }, lockVersion: 7, startDate: '2028-02-29', dueDate: '2028-03-01' };
   openProjectWrites = [];
@@ -1633,7 +1634,7 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
   await openSync(page, listId);
   await expect(page.locator('[data-operation="writeBack"]')).toContainText('WeKan → OpenProject');
   try {
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z'), customFields: [{ _id: fields[0]._id, value: 1.5 }, { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }, { _id: fields[5]._id, value: 'P2D' }] }, $unset: { startAt: '' } });
     const result = await call(page, 'syncListNow', listId);

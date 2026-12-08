@@ -159,3 +159,35 @@ test('durable OpenProject plans validate points, work estimates and progress map
     assert.throws(() => validateStep(bad), /invalid-sync-operation-estimate/);
   }
 });
+
+test('durable OpenProject Sync accepts mapped text and retains its duration identity', () => {
+  const { OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
+  const { syncTimeMappings, syncTimeBaseline, syncValueChanges } = require('../models/lib/listSyncTimeEstimates');
+  const values = {
+    createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-02T10:00:00Z',
+    displayId: 'DEMO-41', duration: 'PT48H',
+  };
+  for (const [field, { name }] of Object.entries(OPENPROJECT_TEXT_FIELDS)) {
+    const fieldId = 'local-text';
+    const value = values[field] ?? 'Work package option';
+    const mappings = syncTimeMappings({ type: 'openproject', fields: [field] }, [{ _id: fieldId, name, type: 'text' }]);
+    if (field === 'duration') assert.equal(mappings[field].identity, JSON.stringify([fieldId, 'duration', 'duration']));
+    const create = step();
+    Object.assign(create.after, {
+      syncSourceType: 'openproject',
+      syncLastSource: syncTimeBaseline({ [field]: value }, mappings),
+      ...syncValueChanges({ [field]: value }, null, null, mappings),
+    });
+    assert.doesNotThrow(() => validateStep(create), field);
+    assert.throws(() => validateStep({ ...create, after: { ...create.after,
+      customFields: [{ _id: fieldId, value: 42 }],
+    } }), /invalid-sync-operation-estimate/);
+    const before = { ...create.after, customFields: [{ _id: fieldId, value: '' }] };
+    assert.doesNotThrow(() => validateStep({ kind: 'update', cardId: create.cardId, before, after: create.after }));
+    const clear = { ...create.after, customFields: [], syncLastSource: syncTimeBaseline({ [field]: null }, mappings) };
+    assert.doesNotThrow(() => validateStep({ kind: 'update', cardId: create.cardId, before: create.after, after: clear }));
+    assert.throws(() => validateStep({ ...create, after: { ...create.after,
+      syncLastSource: { ...create.after.syncLastSource, [field]: '\u0000' },
+    } }), /invalid-sync-operation-estimate/);
+  }
+});

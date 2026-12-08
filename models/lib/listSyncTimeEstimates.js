@@ -15,7 +15,8 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
     .map(([remote, name]) => [remote, { remote, name, unit: 'boolean' }])),
   openProjectMilestone: { remote: 'date', name: OPENPROJECT_MILESTONE_FIELD, unit: 'boolean' },
   ...Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS)
-    .map(([remote, { name }]) => [remote, { remote, name, unit: 'text' }])),
+    .map(([remote, { name }]) => [remote, { remote, name, unit: 'text',
+      ...(remote === 'duration' ? { identityUnit: 'duration' } : {}) }])),
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
@@ -73,7 +74,7 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     const localFieldId = matches[0]._id;
     if (typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) invalid('Sync estimate mappings must use distinct valid local fields.');
     // Keep existing scheduled-duration baselines after sharing text validation.
-    const identityUnit = field === 'duration' ? 'duration' : openProject?.unit || 'hours';
+    const identityUnit = openProject?.identityUnit || openProject?.unit || 'hours';
     mappings[field] = openProject
       ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, identityUnit]),
         ...(['status', 'priority', 'type', 'budget', 'category'].includes(field) && matches[0].readOnly ? { openProjectReadOnly: true } : {}) }

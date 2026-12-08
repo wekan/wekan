@@ -2,7 +2,7 @@
 const { randomUUID, createHash } = require('node:crypto');
 const { EJSON, calculateObjectSize } = require('bson');
 const { normalizeJiraEstimateMapping } = require('../../models/lib/jiraEstimateMapping');
-const { OPENPROJECT_TIME_FIELDS } = require('../../models/lib/openProjectDurations');
+const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('../../models/lib/openProjectDurations');
 const { validJiraEnvironment } = require('../../models/lib/jiraEnvironment');
 const { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { isCalendarDate } = require('../../models/lib/listSyncIssueDueDates');
@@ -27,7 +27,7 @@ const plain = value => value && typeof value === 'object' && [Object.prototype, 
 const estimateFields = ['estimate', ...MAPPED_FIELDS];
 const OPENPROJECT_ESTIMATES = {
   estimate: ['openproject:storyPoints', 'points'],
-  ...Object.fromEntries(Object.entries(OPENPROJECT_READ_ONLY_FIELDS).map(([key, spec]) => [key, [spec.remote, spec.unit]])),
+  ...Object.fromEntries(Object.entries(OPENPROJECT_READ_ONLY_FIELDS).map(([key, spec]) => [key, [spec.remote, spec.identityUnit || spec.unit]])),
   ...Object.fromEntries(Object.entries(OPENPROJECT_TIME_FIELDS).map(([key, spec]) => [key, [spec.remote, 'hours']])),
 };
 function estimateIdentity(value, field = 'estimate', sourceType) {
@@ -84,15 +84,18 @@ function validateEstimateChange(step) {
   if (![step.before, step.after].some(snapshot => snapshot && Object.hasOwn(snapshot, 'customFields'))) return;
   const mappings = estimateFields.filter(field => Object.hasOwn(step.after.syncLastSource || {}, `${field}Mapping`))
     .map(field => [estimateIdentity(step.after.syncLastSource[`${field}Mapping`], field, step.after.syncSourceType),
-      field === 'jiraEnvironment' ? field : OPENPROJECT_READ_ONLY_FIELDS[field]?.unit]);
+      field]);
   const ids = mappings.map(([id]) => id);
   if (!ids.length) fail('invalid-sync-operation-estimate-mapping');
   const unrelated = snapshot => (snapshot?.customFields || []).filter(field => !ids.includes(field._id));
   if (digest(unrelated(step.before)) !== digest(unrelated(step.after))) fail('sync-operation-unmapped-field-change');
-  for (const snapshot of [step.before, step.after]) for (const [fieldId, unit] of mappings) {
+  for (const snapshot of [step.before, step.after]) for (const [fieldId, field] of mappings) {
     const value = snapshot?.customFields?.find(field => field._id === fieldId)?.value;
     if (value === undefined || value === null) continue;
-    const valid = unit === 'jiraEnvironment' ? validJiraEnvironment(value) : unit === 'boolean' ? typeof value === 'boolean'
+    const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
+    const valid = field === 'jiraEnvironment' ? validJiraEnvironment(value)
+      : unit === 'text' ? value === '' || OPENPROJECT_TEXT_FIELDS[field].valid(value)
+      : unit === 'boolean' ? typeof value === 'boolean'
       : unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
       : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
     if (!valid) fail('invalid-sync-operation-estimate');
@@ -144,7 +147,9 @@ function validateStep(step) {
         ids.add(id);
       } else if (estimateFields.includes(key)) {
         const unit = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit;
-        const valid = key === 'jiraEnvironment' ? validJiraEnvironment(value) : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
+        const valid = key === 'jiraEnvironment' ? validJiraEnvironment(value)
+          : unit === 'text' ? OPENPROJECT_TEXT_FIELDS[key].valid(value)
+          : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||
