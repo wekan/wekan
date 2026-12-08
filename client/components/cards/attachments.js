@@ -177,6 +177,9 @@ function openAttachmentViewer(attachmentId) {
       loaded only when such a file is opened
   */
   const kind = attachmentKind(attachment);
+  const pdfSlot = document.getElementById('pdf-viewer-slot');
+  if (!kind.isPDF) pdfSlot?.replaceChildren();
+
   // Any other text (a .txt, a .log) is read windowed as well, only what is on
   // the screen (client/lib/attachmentWindow.js).
   const rich = attachmentRichKind(attachment) || ((kind.isText || kind.isJSON) ? 'text' : null);
@@ -208,10 +211,19 @@ function openAttachmentViewer(attachmentId) {
       if (attachment.name) $("#image-viewer").attr("alt", attachment.name);
       $("#image-viewer").removeClass("hidden");
       break;
-    case (kind.isPDF):
-      $("#pdf-viewer").attr("data", getAttachmentUrl(attachment));
-      $("#pdf-viewer").removeClass("hidden");
+    case (kind.isPDF): {
+      // A fresh object starts a new native PDF viewer in Chromium.
+      const pdf = document.createElement('object');
+      pdf.id = 'pdf-viewer';
+      pdf.type = 'application/pdf';
+      pdf.data = getAttachmentUrl(attachment);
+      const fallback = document.createElement('span');
+      fallback.className = 'pdf-preview-error';
+      fallback.textContent = pdfSlot.dataset.fallback;
+      pdf.append(fallback);
+      pdfSlot.replaceChildren(pdf);
       break;
+    }
     case (kind.isVideo):
       // We have to create a new <source> DOM element and append it to the video
       // element, otherwise the video won't load
@@ -335,8 +347,7 @@ function closeAttachmentViewer(restoreFocus = true) {
   $("#image-viewer").attr("src", "");
   $("#image-viewer").addClass("hidden");
 
-  $("#pdf-viewer").attr("data", "");
-  $("#pdf-viewer").addClass("hidden");
+  document.getElementById('pdf-viewer-slot')?.replaceChildren();
 
 
   $("#video-viewer").get(0)?.pause(); // Stop playback

@@ -90,15 +90,67 @@ test.describe('Attachments & links', () => {
     await cp.waitForOpen();
 
     const pdf = boardPage.locator('#pdf-viewer');
-    await expect(pdf).toHaveCount(1);
-    await expect(pdf).toHaveAttribute('type', 'application/pdf');
-    await expect(pdf).toBeHidden();
-    await expect(pdf.locator('.pdf-preview-error')).toHaveCount(1);
+    await expect(pdf).toHaveCount(0);
     const office = boardPage.locator('#office-viewer');
     await expect(office).toHaveCount(1);
     await expect(office).toBeHidden();
     await expect(office.locator('iframe, object, embed')).toHaveCount(0);
     await expect(boardPage.locator('#document-gif-viewer')).toHaveCount(0);
+  });
+
+  test('PDF previews are replaced when navigating or reopening the viewer', async ({
+    boardPage,
+    board,
+  }) => {
+    const bp = new BoardPage(boardPage);
+    const cp = new CardPage(boardPage);
+    await bp.clickCard(board.listIds[0], 'Alpha Card');
+    await cp.waitForOpen();
+    await cp.openAttachmentPanel();
+
+    const PDFDocument = require('pdfkit');
+    const names = ['First preview.pdf', 'Second preview.pdf'];
+    const uploads = await Promise.all(names.map(name => new Promise((resolve, reject) => {
+      const doc = new PDFDocument();
+      const chunks = [];
+      doc.on('data', chunk => chunks.push(chunk));
+      doc.on('error', reject);
+      doc.on('end', () => resolve({
+        name, mimeType: 'application/pdf', buffer: Buffer.concat(chunks),
+      }));
+      doc.text(name);
+      doc.end();
+    })));
+    await boardPage.locator('.js-pop-over .js-attach-file').setInputFiles(uploads);
+    const cardId = db.findCardIdByTitle({ boardId: board.boardId, title: 'Alpha Card' });
+    const [first, second] = await Promise.all(names.map(async name => {
+      const attachment = () => db.findOne('attachments', { 'meta.cardId': cardId, name });
+      await expect.poll(() => !!attachment()?.uploadedAtOstrio, { timeout: 30_000 }).toBe(true);
+      return attachment()._id;
+    }));
+
+    const pdf = boardPage.locator('#pdf-viewer');
+    await boardPage.locator(`.open-preview[data-attachment-id="${first}"]`).click();
+    await expect(pdf).toBeVisible();
+    await expect(pdf).toHaveAttribute('type', 'application/pdf');
+    await expect(pdf).toHaveAttribute('data', `/cdn/storage/attachments/${first}`);
+    await expect(pdf.locator('.pdf-preview-error')).toHaveText(/\S/);
+    const firstObject = await pdf.elementHandle();
+
+    await boardPage.locator('#next-attachment').click();
+    await expect(pdf).toHaveAttribute('data', `/cdn/storage/attachments/${second}`);
+    expect(await firstObject.evaluate(element => element.isConnected)).toBe(false);
+    const secondObject = await pdf.elementHandle();
+
+    await boardPage.locator('#prev-attachment').click();
+    await expect(pdf).toHaveAttribute('data', `/cdn/storage/attachments/${first}`);
+    expect(await secondObject.evaluate(element => element.isConnected)).toBe(false);
+
+    await boardPage.locator('#viewer-close').click();
+    await expect(pdf).toHaveCount(0);
+    await boardPage.locator(`.open-preview[data-attachment-id="${second}"]`).click();
+    await expect(pdf).toBeVisible();
+    await expect(pdf).toHaveAttribute('data', `/cdn/storage/attachments/${second}`);
   });
 
   test('stored HTML is forced to a safe download on the original Meteor-Files route', async ({

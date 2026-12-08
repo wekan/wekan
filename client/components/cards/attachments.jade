@@ -75,8 +75,7 @@ template(name="attachmentViewer")
         img#image-viewer.hidden(alt="{{_ 'preview'}}")
         video#video-viewer.hidden(controls="true")
         audio#audio-viewer.hidden(controls="true")
-        object#pdf-viewer.hidden(type="application/pdf")
-          span.pdf-preview-error {{_ 'preview-pdf-not-supported' }}
+        #pdf-viewer-slot(data-fallback="{{_ 'preview-pdf-not-supported'}}")
         #zip-viewer.hidden(aria-live="polite")
         #office-viewer.hidden
         #rich-viewer.hidden(aria-live="polite")
