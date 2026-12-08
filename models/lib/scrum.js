@@ -40,6 +40,10 @@ function provenance(value) {
     system: v => text(v, 100), projectId: v => text(v, 500), recordId: v => text(v, 500),
     sourceTimestamp: date, unit: v => text(v, 80),
     jiraArchived: v => choice(v, [true, false]),
+    syncCatalogNameHash: v => {
+      if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) fail('Invalid Sync catalog name baseline');
+      return v;
+    },
     openProjectVersionLocked: v => choice(v, [true, false]),
     openProjectVersionSharing: v => choice(v, ['none', 'descendants', 'hierarchy', 'tree', 'system']),
   });

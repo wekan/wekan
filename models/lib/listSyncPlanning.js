@@ -111,7 +111,7 @@ function sourceProjectPlanning(type, raw, fields) {
     if (fields.includes('releases')) {
       for (const version of versions) {
         const record = openProjectReleaseRecord(String(version.id), version);
-        if (record) records.push(record);
+        if (record) records.push({ ...record, fromCatalog: true });
       }
     }
     return records;
@@ -119,7 +119,7 @@ function sourceProjectPlanning(type, raw, fields) {
   if (type !== 'jira') return [];
   const records = [];
   if (fields.includes('releases') && Array.isArray(raw?.jiraProjectVersions)) {
-    records.push(...raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean));
+    records.push(...raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean).map(record => ({ ...record, fromCatalog: true })));
   }
   if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
     for (const value of raw.jiraProjectSprints) {
@@ -325,6 +325,7 @@ const recordKey = (kind, recordId) => `${kind}:${recordId}`;
 function syncRecordId({ boardId, kind, system, origin, recordId }) {
   return `sync-${kind}-${createHash('sha256').update(JSON.stringify([boardId, kind, system, origin, recordId])).digest('hex').slice(0, 24)}`;
 }
+const catalogNameHash = name => createHash('sha256').update(name, 'utf16le').digest('hex');
 const fold = name => (typeof name === 'string' ? name.trim().toLowerCase() : '');
 const sameOrigin = (provenance, system, origin) => !!provenance && provenance.system === system &&
   (provenance.projectId === origin || provenance.projectId === undefined || provenance.projectId === null);
@@ -375,15 +376,24 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
       if (byId && origin && byId.provenance.projectId === origin) {
         const changes = Object.fromEntries(Object.entries(metadata)
           .filter(([field, value]) => value !== byId.provenance[field]));
+        const nextHash = record.fromCatalog && catalogNameHash(record.name);
+        const previousHash = byId.provenance.syncCatalogNameHash;
+        const rename = nextHash && previousHash && typeof byId.name === 'string' && byId.name !== record.name &&
+          catalogNameHash(byId.name) === previousHash ? record.name : undefined;
+        if (nextHash && nextHash !== previousHash && (byId.name === record.name || rename)) {
+          changes.syncCatalogNameHash = nextHash;
+        }
         if (Object.keys(changes).length) {
-          releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata: changes });
+          releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata: changes,
+            ...(rename ? { rename } : {}) });
         }
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;
     }
     const _id = syncRecordId({ boardId, kind: record.kind, system, origin, recordId: record.recordId });
-    const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata };
+    const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata,
+      ...(record.fromCatalog ? { syncCatalogNameHash: catalogNameHash(record.name) } : {}) };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: record.open === false ? 'closed' : 'planned', provenance,
         ...(record.startedAt ? { startedAt: record.startedAt } : {}),

@@ -617,6 +617,26 @@ test('Jira List Sync resolves name-only closed sprint history only when the name
   assert.equal(planning.sprint, undefined);
 });
 
+test('project catalogs refresh names only when the linked release still has its baseline name', () => {
+  const origin = 'https://jira.example.test';
+  const plan = (name, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'jira', origin, existing: { releases },
+    records: P.sourceProjectPlanning('jira', { jiraProjectVersions: [{ id: '60', name }] }, ['releases']),
+  });
+  const [{ document }] = plan('Original').create;
+  assert.ok(document.provenance.syncCatalogNameHash);
+  const rename = plan('Remote rename', [document]).releaseMetadataUpdates[0];
+  assert.equal(rename.rename, 'Remote rename');
+  assert.notEqual(rename.metadata.syncCatalogNameHash, document.provenance.syncCatalogNameHash);
+  assert.deepEqual(plan('Remote rename', [{ ...document, name: 'Local edit' }]).releaseMetadataUpdates, []);
+  const { syncCatalogNameHash, ...legacyProvenance } = document.provenance;
+  const legacy = { ...document, provenance: legacyProvenance };
+  assert.deepEqual(plan('Remote rename', [legacy]).releaseMetadataUpdates, []);
+  const [seed] = plan('Original', [legacy]).releaseMetadataUpdates;
+  assert.equal(seed.rename, undefined);
+  assert.equal(seed.metadata.syncCatalogNameHash, syncCatalogNameHash);
+});
+
 test('OpenProject List Sync creates and refreshes linked version metadata independently of release state', () => {
   const origin = 'https://openproject.example.test';
   const version = { id: 8, name: 'Release', status: 'locked', sharing: 'tree' };

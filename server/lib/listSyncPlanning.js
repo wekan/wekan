@@ -69,11 +69,12 @@ export async function createPlanningRecords({ boardId, create, releaseMetadataUp
         await recordScrumChange(boardId, `scrum-${kind}`, null, record, actorId);
       }
     }
-    for (const { _id, provenance, metadata } of releaseMetadataUpdates) {
-      const selector = { _id, boardId, provenance: { $eq: provenance } };
+    for (const { _id, name, provenance, metadata, rename } of releaseMetadataUpdates) {
+      const selector = { _id, boardId, provenance: { $eq: provenance }, ...(rename ? { name } : {}) };
       const before = await ScrumReleases.findOneAsync(selector);
       if (!before) continue;
-      const changes = { provenance: { ...provenance, ...metadata }, updatedAt: now, updatedBy: actorId };
+      const changes = { provenance: { ...provenance, ...metadata }, updatedAt: now, updatedBy: actorId,
+        ...(rename ? normalizeScrumRecord('release', { name: rename }) : {}) };
       await assertCurrent();
       const updated = await ScrumReleases.updateAsync({ ...selector, revision: before.revision }, {
         $set: changes, $inc: { revision: 1 },

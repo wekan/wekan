@@ -5068,6 +5068,23 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     const assignments = () => db.findOne('cards', { listId, syncExternalId: '1' }).scrum;
     const expected = { releaseId: releases[0]._id, sprintId: sprints[0]._id };
     expect(assignments()).toMatchObject(expected);
+    openProjectVersionMetadata = { name: 'Renamed in OpenProject' };
+    openProjectCatalogWorkPackage._links.version.title = openProjectVersionMetadata.name;
+    const catalogRename = (await call(page, 'previewListSync', listId)).preview;
+    expect(catalogRename.items).toContainEqual(expect.objectContaining({
+      releaseMetadata: true, title: releases[0].name, releaseName: 'Renamed in OpenProject',
+    }));
+    expect(readRelease().name).toBe(releases[0].name);
+    await call(page, 'syncListNow', listId);
+    expect(readRelease().name).toBe('Renamed in OpenProject');
+    expect(assignments()).toMatchObject(expected);
+
+    db.updateOne('scrumReleases', { _id: releases[0]._id }, { $set: { name: 'Local release name' } });
+    openProjectVersionMetadata = { name: 'Conflicting remote rename' };
+    await call(page, 'syncListNow', listId);
+    expect(readRelease().name).toBe('Local release name');
+    openProjectVersionMetadata = { name: 'Renamed in OpenProject' };
+
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
     const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;
     expect(rows).toContainEqual(expect.objectContaining({
