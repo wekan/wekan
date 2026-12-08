@@ -235,6 +235,10 @@ memberships confirmed by the project catalog and a complete changelog.
 A changelog entry that provides only a name can now link a card to
 its closed sprint when the project catalog identifies it uniquely.
 
+[Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
+Imports display prose outside the short quote, including inside panels
+and longer quotes. Description write-back preserves the original line breaks.
+
 </details>
 
 This release fixes the following browser test:
