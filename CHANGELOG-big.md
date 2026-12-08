@@ -137,6 +137,9 @@ Older history entries without field IDs still use the field name.
 can also restore historical membership when the name identifies one known
 sprint. Ambiguous names and comma-separated entries are left unresolved.
 
+[Import reports the number of affected issues](https://github.com/wekan/wekan/commit/84a614a8b40ea06ecdf755bc92ecf682bd934404)
+when name-only changes leave historical sprint membership unresolved.
+
 </details>
 
 <details>
