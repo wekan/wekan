@@ -4,9 +4,10 @@ import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescripti
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
+import { validJiraResolution } from './jiraSyncTextFields.js';
 
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
-const optionFields = new Set(['priority', ...Object.keys(optionLabels)]);
+const optionFields = new Set(['priority', 'resolution', ...Object.keys(optionLabels)]);
 
 function validLabel(name) {
   return typeof name === 'string' && name.length <= 255 && /^\S+$/u.test(name);
@@ -226,7 +227,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -235,6 +236,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const fields = { project: { key: projectKey }, issuetype: { id: typeId }, summary };
     if (typeof description === 'string' && description.trim()) requested.add('description');
     if (typeof environment === 'string' && environment.trim()) requested.add('environment');
+    if (validJiraResolution(resolution)) requested.add('resolution');
     const dueDate = exportDay(dueAt);
     if (dueDate) {
       fields.duedate = dueDate;
@@ -265,7 +267,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution };
   });
 
   const availableByType = new Map();
@@ -296,7 +298,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -304,6 +306,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (startDate && startField) fields[startField] = startDate;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
+    const wantsResolution = validJiraResolution(resolution);
+    if (wantsResolution) {
+      const matches = matchingOptionIds(available.get('resolution'), resolution.toLowerCase());
+      if (matches.length === 1) fields.resolution = { id: matches[0] };
+    }
     const mappedLabels = new Set();
     for (const [field, entries] of Object.entries(selectedOptions)) {
       const ids = new Set();
@@ -342,6 +349,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     for (const [field, value] of Object.entries({ description, environment })) {
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
+    if (wantsResolution && !fields.resolution) skippedWorkFields += 1;
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;
     skippedLabels += remainingLabels.length - (fields.labels?.length || 0);

@@ -19,6 +19,7 @@ import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/impo
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
+import { JIRA_RESOLUTION_FIELD } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as kanboard from '/models/lib/apiImport/kanboard';
 import * as deck from '/models/lib/apiImport/deck';
@@ -279,10 +280,16 @@ Meteor.methods({
     const includeCustomFields = fields?.includes('custom-fields');
     const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
     const timeFields = includeCustomFields ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number', adminOnly: { $ne: true } }) : [];
-    const environmentFields = includeCustomFields ? await ReactiveCache.getCustomFields({
-      boardIds: boardId, name: JIRA_ENVIRONMENT_FIELD, type: 'text', adminOnly: { $ne: true },
+    const textFields = includeCustomFields ? await ReactiveCache.getCustomFields({
+      boardIds: boardId, name: { $in: [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD] },
+      type: 'text', adminOnly: { $ne: true },
     }) : [];
-    const environmentId = environmentFields.length === 1 ? environmentFields[0]._id : undefined;
+    const fieldId = name => {
+      const matches = textFields.filter(field => field.name === name);
+      return matches.length === 1 ? matches[0]._id : undefined;
+    };
+    const environmentId = fieldId(JIRA_ENVIRONMENT_FIELD);
+    const resolutionId = fieldId(JIRA_RESOLUTION_FIELD);
     const estimateSelection = new Set(['custom-fields']);
     const includeDependencies = fields?.includes('dependencies');
     const includeSubtasks = fields?.includes('subtasks');
@@ -300,6 +307,7 @@ Meteor.methods({
       cardId: _id, title, description, startAt, dueAt, cardDependencies, parentId, parentIds,
       ...(includeCustomFields ? { timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection) } : {}),
       ...(environmentId ? { environment: customFields?.find(field => field._id === environmentId)?.value } : {}),
+      ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

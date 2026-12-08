@@ -519,3 +519,29 @@ test('exports a four-level Jira hierarchy only with a unique, writable path', as
     }
   }
 });
+
+test('exports a resolution only if Jira create metadata offers one matching option', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const resolution = { id: '18', name: 'Fixed' };
+  const supported = { fieldId: 'resolution', operations: ['set'], allowedValues: [resolution] };
+  for (const [url, version, rows] of [
+    ['https://example.atlassian.net', '3', 'fields'],
+    ['https://jira.example.test/jira', '2', 'values'],
+  ]) {
+    for (const [metadata, expected] of [
+      [[supported], { id: '18' }],
+      [[], undefined],
+      [[{ ...supported, operations: ['remove'] }], undefined],
+      [[{ ...supported, allowedValues: [resolution, { id: '19', name: 'FIXED' }] }], undefined],
+    ]) {
+      const result = await createJiraIssues({ url, username: 'name@example.com', token: 'test-token' },
+        'PROJ', '10000', [{ cardId: 'one', title: 'Resolved issue', resolution: 'Fixed' }], async (endpoint, options) => {
+          assert.match(endpoint, new RegExp('/rest/api/' + version + '/issue'));
+          if (options.method === 'GET') return { startAt: 0, total: metadata.length, [rows]: metadata };
+          assert.deepEqual(options.body.fields.resolution, expected);
+          return { key: 'PROJ-9', id: '9' };
+        });
+      assert.equal(result.skippedWorkFields, expected ? undefined : 1);
+    }
+  }
+});
