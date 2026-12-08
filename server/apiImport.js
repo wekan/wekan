@@ -249,6 +249,8 @@ Meteor.methods({
       }]));
       assignments.forEach((ids, index) => {
         if (ids.length) records[index].assigneeName = ids.length === 1 ? people.get(ids[0])?.name || '' : '';
+        const login = ids.length === 1 ? people.get(ids[0])?.login : undefined;
+        if (login) records[index].assigneeLogin = login;
         if (watchers[index].length) records[index].watcherPeople = watchers[index].map(id => people.get(id) || {});
         Object.assign(records[index], openProjectExportWorkValues(cards[index], responsibleMappings));
         if (includePrincipalFields) records[index].principalFields = openProjectExportPrincipalFields(cards[index], definitions);

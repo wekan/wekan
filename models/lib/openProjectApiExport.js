@@ -400,6 +400,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     return {
       cardId: card.cardId,
       people: { assignee: card.assigneeName, responsible: card.responsibleName },
+      assigneeLogin: card.assigneeLogin,
       watcherPeople: card.watcherPeople,
       principalFields: card.principalFields || [],
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
@@ -477,7 +478,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, people, watcherPeople, principalFields } = requests[index];
+    const { cardId, body, work, people, assigneeLogin, watcherPeople, principalFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
@@ -581,7 +582,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const allowedValues = await assigneeChoices.get(path);
           if (allowedValues) property = { ...property, _embedded: { allowedValues } };
         }
-        const link = allowedWorkLink(people[field], property, /^\/api\/v3\/users\/[1-9]\d*$/);
+        const userPath = /^\/api\/v3\/users\/[1-9]\d*$/;
+        const embedded = property?._embedded?.allowedValues;
+        const byLogin = field === 'assignee' && property?.writable === true &&
+            OPENPROJECT_TEXT_FIELDS.priority.valid(assigneeLogin) && Array.isArray(embedded)
+          ? new Set(embedded.filter(row => row?.login === assigneeLogin && row.name === people[field] &&
+              typeof row._links?.self?.href === 'string' && userPath.test(row._links.self.href))
+            .map(row => row._links.self.href)) : new Set();
+        const link = byLogin.size === 1 ? { href: byLogin.values().next().value }
+          : byLogin.size === 0 ? allowedWorkLink(people[field], property, userPath) : undefined;
         if (link) (body._links ||= {})[field] = link;
         else skipped += 1;
       }

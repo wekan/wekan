@@ -710,9 +710,11 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
     { cardId: 'two', title: 'Second', assigneeName: 'Taylor', responsibleName: 'Taylor' },
     { cardId: 'three', title: 'Third', assigneeName: 'Group' },
     { cardId: 'four', title: 'Fourth', assigneeName: '' },
+    { cardId: 'five', title: 'Fifth', assigneeName: 'Taylor', assigneeLogin: 'taylor-2' },
   ], async (url, { method, body }) => {
     if (url.endsWith('/form')) {
       assert.equal(body.assigneeName, undefined);
+      assert.equal(body.assigneeLogin, undefined);
       return { _type: 'Form', _embedded: { schema: {
         assignee: { writable: true, _links: { allowedValues: { href: path } } },
         responsible: { writable: true, _links: { allowedValues: { href: path } } },
@@ -723,7 +725,7 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
       assert.equal(url, credentials.url + path + '?offset=1&pageSize=100');
       return { _type: 'Collection', offset: 1, total: 5, _embedded: { elements: [
         user('Jordan', '/api/v3/users/15'), user('Alex', '/api/v3/users/11'), user('Taylor', '/api/v3/users/12'),
-        user('Taylor', '/api/v3/users/13'), user('Group', '/api/v3/groups/14'),
+        { ...user('Taylor', '/api/v3/users/13'), login: 'taylor-2' }, user('Group', '/api/v3/groups/14'),
       ] } };
     }
     sent.push(body);
@@ -733,6 +735,7 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   assert.deepEqual(sent, [
     { subject: 'First', _links: { assignee: { href: '/api/v3/users/11' }, responsible: { href: '/api/v3/users/15' } } },
     { subject: 'Second' }, { subject: 'Third' }, { subject: 'Fourth' },
+    { subject: 'Fifth', _links: { assignee: { href: '/api/v3/users/13' } } },
   ]);
   assert.equal(result.skippedWorkFields, 4);
 });
