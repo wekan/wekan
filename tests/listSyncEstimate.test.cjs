@@ -121,3 +121,14 @@ test('Jira estimate write-back refuses an administrator-only field', () => {
   assert.doesNotThrow(() => syncEstimateMapping(source, definition));
   assert.throws(() => syncEstimateMapping({ ...source, writeBack: true }, definition), /administrator-only/);
 });
+
+test('OpenProject keeps a read-only story point mapping available for inbound Sync', () => {
+  const config = { ...source, type: 'openproject' };
+  const editable = syncEstimateMapping(config, definition);
+  const restricted = syncEstimateMapping(config, { ...definition, readOnly: true });
+  assert.equal(restricted.openProjectReadOnly, true);
+  assert.equal(restricted.identity, editable.identity);
+  const [task] = addSyncEstimates([{ externalId: '5' }],
+    { _embedded: { elements: [{ id: 5, storyPoints: 8 }] } }, restricted);
+  assert.equal(task.estimate, 8);
+});

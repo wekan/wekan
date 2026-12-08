@@ -82,7 +82,7 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     const identityUnit = openProject?.identityUnit || openProject?.unit || 'hours';
     mappings[field] = openProject
       ? { ...openProject, localFieldId, identity: JSON.stringify([localFieldId, openProject.remote, identityUnit]),
-        ...(['status', 'priority', 'type', 'budget', 'category', 'projectPhase', 'assignee', 'responsible'].includes(field) && matches[0].readOnly ? { openProjectReadOnly: true } : {}) }
+        ...(matches[0].readOnly ? { openProjectReadOnly: true } : {}) }
       : { ...spec, localFieldId, ...(matches[0].adminOnly || matches[0].readOnly ? { jiraReadOnly: true } : {}), identity: JSON.stringify([localFieldId, spec.key, 'hours']) };
   }
   return mappings;

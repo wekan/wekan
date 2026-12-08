@@ -34,7 +34,8 @@ function syncEstimateMapping(source, definition) {
       invalid('Select a board-visible numeric field for OpenProject story points.');
     }
     return { estimateFieldId: 'storyPoints', estimateUnit: 'points', localFieldId: definition._id,
-      provider: 'openproject', identity: JSON.stringify([definition._id, 'openproject:storyPoints', 'points']) };
+      provider: 'openproject', identity: JSON.stringify([definition._id, 'openproject:storyPoints', 'points']),
+      ...(definition.readOnly ? { openProjectReadOnly: true } : {}) };
   }
   if (source.type !== 'jira' || !definition || definition.type !== 'number' ||
       definition._id !== source.estimateCustomFieldId) invalid('Select a mapped numeric Jira estimate field on this board.');

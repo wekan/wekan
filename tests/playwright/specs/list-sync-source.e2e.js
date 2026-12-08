@@ -2075,6 +2075,21 @@ test('OpenProject List Sync writes progress only when the work package schema pe
     expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, subject: 'Edited title' }, { lockVersion: 8, percentageDone: 0 }]);
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.progress).toBe(0);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toBeFalsy();
+
+    db.updateOne('customFields', { _id: fieldId }, { $set: { readOnly: true } });
+    db.updateOne('cards', { _id: card._id }, { $set: {
+      title: 'Title after locking progress', customFields: [{ _id: fieldId, value: 25 }],
+    } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites.map(write => write.body).slice(2)).toEqual([
+      { lockVersion: 9, subject: 'Title after locking progress' },
+    ]);
+    expect(writablePackage.percentageDone).toBe(0);
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: [{ _id: fieldId, value: 0 }] } });
+    writablePackage.percentageDone = 80;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 80 });
+    expect(openProjectWrites).toHaveLength(3);
   } finally {
     progressWritable = undefined;
     db.deleteOne('customFields', { _id: fieldId });

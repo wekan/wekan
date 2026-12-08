@@ -711,13 +711,15 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
-    .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'progress'].includes(field)));
+    .filter(([field, mapping]) => !mapping.openProjectReadOnly &&
+      ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'progress'].includes(field)));
   if (!source.statusId && !source.filterId) {
     for (const field of ['status', 'priority', 'type', 'budget', 'category', 'projectPhase', 'assignee', 'responsible']) {
       if (timeMappings[field] && !timeMappings[field].openProjectReadOnly) writableTimeMappings[field] = timeMappings[field];
     }
   }
-  const writableMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
+  const writableEstimate = estimateMapping?.openProjectReadOnly ? null : estimateMapping;
+  const writableMappings = writableEstimate ? { ...writableTimeMappings, estimate: writableEstimate } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
   if (!source.statusId && !source.filterId) writable.push('dueComplete');
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
@@ -732,7 +734,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
   const { addSyncTimeEstimates, cardSyncTimes } = require('/models/lib/listSyncTimeEstimates');
   const { addSyncEstimates } = require('/models/lib/listSyncEstimate');
-  let tasks = addSyncTimeEstimates(addSyncEstimates(parseOpenProject(raw).tasks, raw, estimateMapping), raw, writableTimeMappings);
+  let tasks = addSyncTimeEstimates(addSyncEstimates(parseOpenProject(raw).tasks, raw, writableEstimate), raw, writableTimeMappings);
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }

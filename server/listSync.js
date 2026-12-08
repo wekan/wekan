@@ -138,7 +138,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!Object.keys(timeMappings).length) return;
     const current = await readTimeMappings();
     if (JSON.stringify(timeMappingIdentities(current)) !== JSON.stringify(timeMappingIdentities(timeMappings)) ||
-        Object.entries(timeMappings).some(([field, mapping]) => current[field]?.jiraReadOnly !== mapping.jiraReadOnly)) {
+        Object.entries(timeMappings).some(([field, mapping]) => current[field]?.jiraReadOnly !== mapping.jiraReadOnly ||
+          current[field]?.openProjectReadOnly !== mapping.openProjectReadOnly)) {
       throw new Meteor.Error('sync-time-estimate-changed', 'Time estimate mapping changed. Save Sync settings again.');
     }
   };
@@ -146,8 +147,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (estimateMapping) {
       const current = syncEstimateMapping(source, await CustomFields.findOneAsync({
         _id: estimateMapping.localFieldId, boardIds: list.boardId }));
-      if (current.identity !== estimateMapping.identity) throw new Meteor.Error('sync-estimate-changed',
-        'Estimate field mapping changed. Save Sync settings again.');
+      if (current.identity !== estimateMapping.identity || current.openProjectReadOnly !== estimateMapping.openProjectReadOnly) {
+        throw new Meteor.Error('sync-estimate-changed',
+          'Estimate field mapping changed. Save Sync settings again.');
+      }
     }
   };
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: source,
