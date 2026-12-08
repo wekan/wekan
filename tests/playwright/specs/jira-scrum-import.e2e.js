@@ -76,11 +76,16 @@ test('Jira Scrum metadata imports hidden, exports and survives native import', a
       expect(db.findOne('lists', { boardId: copied, title: 'Finished' }).scrum.category).toBe('done');
     }
     await navigateInApp(page, '/import/jira');
-    const toggle = page.locator('.js-import-part-toggle[data-field="scrum"]');
+    const titleWithoutScrum = `${source.board.name} without Scrum`;
+    await page.locator('#import-textarea').fill(JSON.stringify({ ...source, board: { name: titleWithoutScrum } }));
+    const toggle = page.locator('.js-import-part-toggle[data-field="scrum"] .materialCheckBox');
+    await expect(toggle).toHaveClass(/is-checked/);
     await toggle.click();
-    await page.locator('#import-textarea').fill(JSON.stringify(source));
-    await page.locator('.js-import-without-mapping').click(); await waitForImportedBoard(page);
+    await expect(toggle).not.toHaveClass(/is-checked/);
+    await page.locator('.js-import-without-mapping').click();
+    await waitForImportedBoard(page);
     const omitted = page.url().match(/\/b\/([^/]+)/)[1]; ids.push(omitted);
+    expect(db.findOne('boards', { _id: omitted }).title).toBe(titleWithoutScrum);
     expect(db.find('cards', { boardId: omitted }).every(card => !card.scrum?.issueType)).toBe(true);
     expect(db.find('lists', { boardId: omitted }).every(list => !list.scrum?.category)).toBe(true);
   } finally { for (const id of ids) db.cleanup({ boardIds: [id] }); }

@@ -99,8 +99,10 @@ details; WeKan's are below.
   Expanded runs passed 34 Jira integration cases and 34 OpenProject
   integration cases in each of Chromium and WebKit. The runs covered API
   import and export, JSON round trips, Scrum import, and List Sync.
-  Firefox still crashed at page creation before reaching WeKan, and Docker
-  had no reachable daemon for the fallback.
+  Native Firefox still crashed at page creation before reaching WeKan.
+  With Docker Desktop running and `DOCKER_HOST` pointed at its per-user
+  socket, Firefox passed all eight Jira Scrum import cases in Docker.
+  The full Firefox run and Everything mode verification are still pending.
 
 ## Feature requests: Import, Export and Sync with other programs
 
