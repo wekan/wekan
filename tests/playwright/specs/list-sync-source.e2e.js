@@ -852,6 +852,10 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ start, values, isLastPage }));
       return;
     }
+    if (url.pathname === '/rest/api/2/project/LABELWRITE/components' && jiraLabelWriteFixture) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraLabelWriteFixture.options.components));
+      return;
+    }
     if (url.pathname === '/rest/api/2/project/LABELS/components') {
       if (jiraComponentCatalogForbidden) {
         res.writeHead(403).end();
