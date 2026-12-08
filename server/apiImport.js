@@ -231,8 +231,10 @@ Meteor.methods({
       sort: { sort: 1, _id: 1 },
     });
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
-    const releases = releaseIds.length ? await ScrumReleases.find({
-      boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
+    const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
+    const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
+      boardId, ...(!includeReleaseCatalog ? { _id: { $in: releaseIds } } : {}),
+      state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
     }, { fields: { name: 1, state: 1, notes: 1, plannedStart: 1, plannedEnd: 1, provenance: 1 } }).fetchAsync() : [];
     const releaseVersions = new Map(releases.map(({ _id, name, provenance }) => {
       const recordId = provenance?.recordId;

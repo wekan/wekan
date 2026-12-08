@@ -1392,6 +1392,7 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
 for (const preserveSharing of [false, true]) test(`OpenProject API export can opt in to creating an assigned locked release (preserve visibility: ${preserveSharing})`, async ({ boardPage: page, board }) => {
   const versions = [];
   const writes = [];
+  let nextWorkPackageId = 21;
   const project = { href: '/api/v3/projects/7' };
   const server = http.createServer((request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
@@ -1402,24 +1403,26 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
     if (request.method === 'GET' && path === '/api/v3/workspaces/7/versions') {
       return json(200, { _type: 'Collection', total: versions.length, _embedded: { elements: versions } });
     }
-    if (request.method === 'GET' && path === '/api/v3/versions/41') return json(200, versions[0]);
+    const versionIndex = versions.findIndex(version => version._links.self.href === path.replace(/\/form$/, ''));
+    if (request.method === 'GET' && versionIndex >= 0) return json(200, versions[versionIndex]);
     let raw = '';
     request.on('data', chunk => { raw += chunk; });
     request.on('end', () => {
       const body = JSON.parse(raw);
-      if (path === '/api/v3/versions/41/form') return json(200, {
-        _type: 'Form', _embedded: { payload: { ...versions[0], ...body } },
+      if (versionIndex >= 0 && path.endsWith('/form')) return json(200, {
+        _type: 'Form', _embedded: { payload: { ...versions[versionIndex], ...body } },
       });
-      if (request.method === 'PATCH' && path === '/api/v3/versions/41') {
+      if (versionIndex >= 0 && request.method === 'PATCH') {
         writes.push(body);
-        versions[0] = { ...versions[0], ...body };
-        return json(200, versions[0]);
+        versions[versionIndex] = { ...versions[versionIndex], ...body };
+        return json(200, versions[versionIndex]);
       }
       if (path === '/api/v3/versions/form') return json(200, { _type: 'Form', _embedded: { payload: body } });
       if (path === '/api/v3/versions') {
         writes.push(body);
-        const version = { ...body, _type: 'Version', id: 41,
-          _links: { ...body._links, self: { href: '/api/v3/versions/41' } } };
+        const id = 41 + versions.length;
+        const version = { ...body, _type: 'Version', id,
+          _links: { ...body._links, self: { href: `/api/v3/versions/${id}` } } };
         versions.push(version);
         return json(201, version);
       }
@@ -1430,14 +1433,16 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
       } } });
       if (path === '/api/v3/projects/7/work_packages') {
         writes.push(body);
-        return json(201, { _type: 'WorkPackage', id: 21, _links: body._links });
+        return json(201, { _type: 'WorkPackage', id: nextWorkPackageId++, _links: body._links });
       }
       return json(404, { _type: 'Error' });
     });
   });
   const url = await listenReachable(server);
   const releaseId = db.uid('openproject-release');
+  const unassignedId = db.uid('openproject-unassigned');
   try {
+    db.insertOne('scrumReleases', { _id: unassignedId, boardId: board.boardId, name: 'Unassigned release', state: 'released' });
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Launch', state: 'planned',
       notes: 'Release planning', plannedStart: new Date('2028-02-29T00:00:00Z'),
@@ -1468,8 +1473,17 @@ for (const preserveSharing of [false, true]) test(`OpenProject API export can op
       expect.objectContaining({ subject: 'Alpha Card', _links: { targetVersions: [{ href: '/api/v3/versions/41' }] } }),
       { status: 'locked' },
     ]);
+    if (preserveSharing) {
+      const result = await page.evaluate(({ boardId, url }) => Meteor.callAsync('apiExportOpenProject',
+        boardId, {}, { url, token: 'fixture-token' }, '7', ['title', 'scrum'], true), { boardId: board.boardId, url });
+      expect(result.createdVersions).toBe(1);
+      expect(result.skippedVersionStatuses).toBeUndefined();
+      expect(versions.map(({ name, status }) => [name, status])).toEqual([
+        ['Launch', 'locked'], ['Unassigned release', 'closed'],
+      ]);
+    }
   } finally {
-    db.deleteMany('scrumReleases', { _id: releaseId });
+    db.deleteMany('scrumReleases', { _id: { $in: [releaseId, unassignedId] } });
     await new Promise(resolve => server.close(resolve));
   }
 });
