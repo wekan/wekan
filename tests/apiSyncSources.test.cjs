@@ -42,6 +42,8 @@ const documents = {
   mondayapi: { board: { id: '90', name: 'Errands', groups: [{ id: 'todo', title: 'To do' }] },
     items: [{ id: '901', name: 'Buy milk', group: { id: 'todo' } },
       { id: '902', name: 'Post a letter', group: { id: 'todo' } }] },
+  teamworkapi: { project: { id: 70, name: 'Errands' }, tasklists: [{ id: 71, name: 'Milestones' }],
+    tasks: [{ id: 72, tasklistId: 71, name: 'Buy milk' }, { id: 73, tasklistId: 71, name: 'Post a letter' }] },
   wrikeapi: { folder: { id: 'Folder1', name: 'Errands' }, tasks: [{ id: 'Task1', title: 'Buy milk', status: 'Active' }, { id: 'Task2', title: 'Post a letter', status: 'Active' }] },
   redmineapi: { project: { id: 1, name: 'Errands' }, issues: [{ id: 1, subject: 'Buy milk' }, { id: 2, subject: 'Post a letter' }] },
   todoistapi: { project: { id: 'P1', name: 'Errands' }, sections: [],

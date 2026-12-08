@@ -578,6 +578,7 @@ Meteor.methods({
       case 'planka':
       case 'mstodo':
       case 'kanbanflow':
+      case 'teamworkapi':
       case 'basecamp':
       case 'googletasks':
       case 'todoistapi':

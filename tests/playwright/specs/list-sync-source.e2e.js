@@ -8,6 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let progressWritable;
+let teamworkTasks;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
@@ -70,6 +71,23 @@ test.beforeAll(async () => {
         }));
       });
       return;
+    }
+    if (url.pathname.startsWith('/projects/api/v3/') && teamworkTasks) {
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('teamwork-key:').toString('base64')) {
+        return res.writeHead(401).end();
+      }
+      const project = { id: 70, name: 'Teamwork fixture' };
+      const meta = { page: { pageOffset: 0, hasMore: false } };
+      const payload = {
+        '/projects/api/v3/projects.json': { projects: [project], meta },
+        '/projects/api/v3/projects/70.json': { project },
+        '/projects/api/v3/tasklists': { tasklists: [
+          { id: 71, projectId: 70, name: 'Milestones' }, { id: 73, projectId: 70, name: 'Empty list' },
+        ], meta },
+        '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta },
+      }[url.pathname];
+      if (!payload) return res.writeHead(404).end();
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
     }
     const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
     if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
@@ -925,6 +943,43 @@ test('Nextcloud Deck API import and List Sync use the selected board and stable 
     expect(card().dueAt ?? null).toBeNull();
   } finally {
     deckCard = undefined;
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Teamwork API imports a project and List Sync updates its stable task ID', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base, token: 'teamwork-key' };
+  teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
+    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active' }];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
+  let importedBoardId;
+  try {
+    expect(await call(page, 'apiImportList', 'teamworkapi', sign)).toEqual([{ id: '70', name: 'Teamwork fixture' }]);
+    const [result] = await call(page, 'apiImportProjects', 'teamworkapi', sign, ['70'], [], 'me');
+    expect(result).toMatchObject({ ok: true, boardId: expect.any(String) });
+    importedBoardId = result.boardId;
+    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Teamwork task' })).toMatchObject({ description: 'Original' });
+    expect(db.findOne('lists', { boardId: importedBoardId, title: 'Empty list' })).toBeTruthy();
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-type').selectOption({ label: 'Teamwork' });
+    await page.locator('.js-list-sync-url').fill(sign.url);
+    await page.locator('.js-list-sync-token').fill(sign.token);
+    await page.locator('.js-list-sync-find').click();
+    await expect(page.locator('.js-list-sync-found option')).toHaveText('Teamwork fixture');
+    await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const first = card();
+    expect(first).toMatchObject({ title: 'Teamwork task', description: 'Original', dueComplete: false,
+      startAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-04T00:00:00.000Z' });
+    Object.assign(teamworkTasks[0], { name: 'Updated task', dueDate: null, status: 'completed' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card()).toMatchObject({ _id: first._id, title: 'Updated task', dueComplete: true });
+    expect(card().dueAt ?? null).toBeNull();
+  } finally {
+    teamworkTasks = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
   }

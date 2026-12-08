@@ -13,6 +13,7 @@
 // redirect is refused. What a member sees of a failure is the origin and the
 // HTTP status, never the response, because the error text is returned by the
 // preview and stored in syncSource.lastSyncError for the board to read.
+import * as teamworkapiClient from '/models/lib/apiImport/teamworkapi';
 import { fetchSafe } from '/server/lib/ssrfGuard';
 // In a Sandstorm grain the bridge proxy is the only way out: through the
 // Powerbox grant a board member gave the list's tracker (server/sandstormEgress.js).
@@ -1128,6 +1129,7 @@ export const LIST_SYNC_FETCHERS = {
   wrikeapi: apiSyncFetcher('wrikeapi', () => wrikeapiClient),
   redmineapi: apiSyncFetcher('redmineapi', () => redmineapiClient),
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
+  teamworkapi: apiSyncFetcher('teamworkapi', () => teamworkapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
   kanboard: apiSyncFetcher('kanboard', () => kanboardClient),

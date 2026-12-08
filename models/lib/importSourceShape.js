@@ -5,6 +5,7 @@ export function validateImportSourceShape(source, value) {
   let valid = false;
   switch (source) {
     case 'wekan': case 'trello': valid = arrayAt(value, 'cards') && arrayAt(value, 'lists'); break;
+    case 'teamworkapi': valid = typeof value?.project?.name === 'string' && arrayAt(value, 'tasks') && arrayAt(value, 'tasklists'); break;
     case 'kanboard': valid = arrayAt(value, 'tasks'); break;
     case 'linearapi': valid = typeof value?.team?.name === 'string' && arrayAt(value, 'issues'); break;
     case 'clickupapi': valid = typeof value?.list?.name === 'string' && arrayAt(value, 'tasks'); break;

@@ -85,6 +85,7 @@ export const IMPORT_SOURCES = [
   { key: 'kanri', name: 'Kanri', ...JSON_SOURCE },
   { key: 'pivotal', name: 'Pivotal Tracker', ...TEXT, files: ['.csv'] },
   { key: 'mondayapi', name: 'monday.com (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
+  { key: 'teamworkapi', name: 'Teamwork (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'wrikeapi', name: 'Wrike (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'redmineapi', name: 'Redmine (API)', ...JSON_SOURCE, instructionKey: 'api-import-desc' },
   { key: 'redmine', name: 'Redmine', ...TEXT, files: ['.csv'] },

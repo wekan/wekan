@@ -4,6 +4,7 @@ import { notionBulkCheckpointId, readNotionBulkCheckpoint, writeNotionBulkCheckp
 // gets back is imported like a pasted export, through importBoard. The
 // credentials come with each call and are never logged. Project imports can
 // opt in to retaining them on the server for List Sync setup.
+import * as teamworkapi from '/models/lib/apiImport/teamworkapi';
 import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
@@ -45,7 +46,7 @@ import * as taiga from '/models/lib/apiImport/taiga';
 
 const { apiImportService, boardApiImportService, cleanApiImportCredentials, DIRECT_API_EXPORT_SERVICES } = require('/models/lib/apiImportServices');
 
-const CLIENTS = { kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
+const CLIENTS = { teamworkapi, kanboard, deck, planka, mstodo, onenote, teams, kanbanflow, basecamp, googletasks, googlekeep, trellolist, todoistapi, openproject, redmineapi, wrikeapi, mondayapi, asana, clickupapi, linearapi, jira, taiga, notionapi };
 const MAX_ID_LENGTH = 200;
 
 async function prepare(userId, service, credentials) {

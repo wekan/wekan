@@ -55,6 +55,11 @@ is paginated. Data Center Sync uses complete expanded changelogs, and an
 incomplete response leaves the last stored history in place. Jira import and
 JSON export include source history with **Comments** selected.
 
+For Teamwork, enter the site URL and API key, then choose a project.
+Board import brings in its task lists and tasks. List Sync uses the Teamwork
+task ID to update the same card when its title, description, dates or
+completion change.
+
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual
 changes and preserves other labels already in Jira. Disabling and

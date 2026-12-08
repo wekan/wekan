@@ -1,4 +1,5 @@
 import { MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
+import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
@@ -1698,6 +1699,7 @@ export const EXTERNAL_PARSERS = {
   wrike: parseWrikeRows,
   // Teamwork.com's Excel task import template, as a sheet of rows (server/lib/teamworkWorkbook.js).
   teamwork: parseTeamworkSheet,
+  teamworkapi: parseTeamworkApi,
   // A Quire project CSV, columns matched by name (quireCsvFormat.js).
   quire: parseQuireCsv,
   // Notion's Markdown & CSV export: a database CSV, or what server/lib/notionArchive.js reads from the zip.

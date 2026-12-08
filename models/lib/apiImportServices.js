@@ -49,6 +49,10 @@ const API_IMPORT_SERVICES = [
   { key: 'kanbanflow', name: 'KanbanFlow', fields: [
     { name: 'token', label: 'api-import-token', secret: true, required: true },
   ] },
+  { key: 'teamworkapi', name: 'Teamwork', batch: true, fields: [
+    { name: 'url', label: 'api-import-url', required: true },
+    { name: 'token', label: 'api-import-token', secret: true, required: true },
+  ] },
   { key: 'basecamp', name: 'Basecamp', fields: [
     { name: 'account', label: 'api-import-account', required: true },
     { name: 'token', label: 'api-import-token', secret: true, required: true },
