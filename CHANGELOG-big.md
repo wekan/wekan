@@ -213,7 +213,12 @@ for its selected cards. Card and swimlane settings can turn write-back off.
 
 [Write Planka and Trello edits back from a card or swimlane](https://github.com/wekan/wekan/commit/9778e319f61fd887a573113c87c5ebc976b90a33).
 Scoped Sync sends selected card fields and supported Planka comments when
-write-back is enabled. Trello archive and reopen actions use List Sync.
+write-back is enabled. Use List Sync to send Trello card archives.
+
+[Write GitLab edits and comments back from a card or swimlane](https://github.com/wekan/wekan/commit/92eef7721ceeb836cd9cc4e2a1ea37bb72262b09).
+When write-back is enabled, scoped Sync sends selected title and
+description edits and eligible new comments for the selected cards.
+List Sync handles closing and reopening GitLab issues.
 
 </details>
 
