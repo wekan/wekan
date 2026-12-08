@@ -8,8 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 **Jira Data Center** description edits preserve literal quote
-markers inside code and noformat blocks. This lets WeKan send an edited
-description back while keeping the original Jira markup.
+markers inside inline code, code blocks and noformat blocks. This lets WeKan
+send an edited description back while keeping the original Jira markup.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

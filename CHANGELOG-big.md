@@ -100,10 +100,10 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Jira Data Center** description edits preserve literal quote
-markers inside code and noformat blocks. This lets WeKan send an edited
-description back while keeping the original Jira markup.
+markers inside inline code, code blocks and noformat blocks. This lets WeKan
+send an edited description back while keeping the original Jira markup.
 
-This release fixes the following Jira integration issue:
+This release fixes the following Jira integration issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/2a74236f3d590db5a5e5cd830cd133f35cf58b8c">Preserve literal quote markers in Jira Data Center descriptions</a>. Thanks to xet7.</summary>
@@ -111,6 +111,14 @@ This release fixes the following Jira integration issue:
 Description write-back distinguishes the surrounding quote delimiters from
 literal text in a code or noformat block. Round-trip tests cover compact and
 multiline blocks, including quotes inside a panel.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/938c05a19b440d2ace0abfde9c89a0c4761af1fb">Preserve literal quote markers in Jira Data Center inline code</a>. Thanks to xet7.</summary>
+
+Compact and multiline Jira quotes can be edited while keeping the literal
+marker inside inline monospace text, including within a panel.
 
 </details>
 
