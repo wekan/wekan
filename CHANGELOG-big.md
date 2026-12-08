@@ -242,6 +242,11 @@ visible in the destination metadata but cannot be set.
 When the create screen hides the description or disallows setting it,
 export creates the issue and reports the skipped field.
 
+[Preserve Jira project descriptions in board imports and exports](https://github.com/wekan/wekan/commit/a81666ddcc95ff19ee8990cd113723ea7b50d1b5).
+With Description selected, Jira API import reads the project overview
+into the WeKan board description. Full-board Jira JSON export includes
+it so it can be restored on import.
+
 [Preserve allowed Jira resolutions in API export](https://github.com/wekan/wekan/commit/c827f57a094ed953e64c285a825fff5931d53a1d).
 With Custom Fields selected, export uses the saved resolution if Jira’s
 create metadata offers one writable match. It reports a skipped field if
