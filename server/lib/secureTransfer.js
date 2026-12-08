@@ -14,6 +14,10 @@ export function secureTransfer(value, context = {}) {
     const result = sanitizeTransferValue(value, {
       direction: context.direction || 'import',
       sanitizeHtml: (input, path) => {
+        // The website reader needs the root XML intact. The boundary checks
+        // its size first and sanitizes the parsed board's fields afterward.
+        if (path === '' && context.direction === 'import' &&
+            (context.source === 'import:wordpress' || context.source === 'import:blogger')) return input;
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
           /^\/\d+\/description$/.test(path);
         // sanitize-html removes comments. Keep the standalone markers the
