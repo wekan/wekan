@@ -252,7 +252,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   const syncOrder = !cardScope && orderSince instanceof Date && source.fields?.includes('taskOrder');
   const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks'), syncOrder });
   const parentSince = source.googleTaskParentWriteBackSince;
-  const syncParent = !cardScope && parentSince instanceof Date && source.fields?.includes('subtasks');
+  const syncParent = parentSince instanceof Date && source.fields?.includes('subtasks');
   const orderFields = syncOrder ? { sort: 1, swimlaneId: 1, syncSourceKey: 1, googleTaskOrderBaseline: 1 } : {};
   const parentFields = syncParent || syncOrder ? { parentId: 1, parentIds: 1, googleTaskParentBaseline: 1, deletedAt: 1 } : {};
   const syncDue = source.fields?.includes('dueDate');
@@ -262,7 +262,8 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
     for (const task of tasks) task.dueDate = task.date_due?.slice(0, 10) || '';
   }
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
+  const listScope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { ...listScope, ...cardScope };
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
       syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...parentFields, ...orderFields, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
@@ -302,7 +303,13 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     await Cards.updateAsync(selector, { $set: { syncLastSource: baseline } }, { removeEmptyStrings: false, trimStrings: false });
   }
   if (syncParent) {
-    const cardsById = new Map(cards.map(card => [card._id, card]));
+    const parentCards = cardScope ? await Cards.find({ ...listScope, archived: { $ne: true }, deletedAt: null,
+      syncSourceType: source.type, syncExternalId: { $in: tasks.map(task => task.externalId) },
+    }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
+    const counts = new Map();
+    for (const card of parentCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
+    const cardsById = new Map(parentCards.filter(card => !cardScope || counts.get(card.syncExternalId) === 1)
+      .map(card => [card._id, card]));
     for (const card of cards) {
       if (writes >= MAX_WRITES_PER_RUN) break;
       const move = planGoogleTaskParentMove(card, cardsById, targets, parentSince);
@@ -311,7 +318,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
       await assertCurrent();
       if (!await Cards.findOneAsync({ ...scope, _id: card._id, ...exactFieldSelector(card, tracked) },
         { fields: { _id: 1 } })) continue;
-      if (move.localParent && !await Cards.findOneAsync({ ...scope, _id: move.localParent._id, deletedAt: null,
+      if (move.localParent && !await Cards.findOneAsync({ ...listScope, _id: move.localParent._id, deletedAt: null,
         archived: { $ne: true }, syncExternalId: move.localParent.syncExternalId }, { fields: { _id: 1 } })) continue;
       await assertCurrent();
       const task = await moveGoogleTask(credential, move.listId, move.task, request, { parent: move.parent });

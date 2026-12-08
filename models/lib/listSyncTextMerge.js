@@ -96,7 +96,8 @@ const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi',
 function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
     (!source.writeBack || SCOPED_WRITE_BACK_SOURCES.has(source.type)) &&
-    (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field)));
+    (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field) ||
+      (source.type === 'googletasks' && field === 'subtasks')));
 }
 
 function selectSyncTextFields(tasks, fields) {

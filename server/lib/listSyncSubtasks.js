@@ -3,19 +3,32 @@ const { cardParentIds, parentFields, collectAllAncestorIds, wouldCreateParentCyc
 
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
-export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, preserveMissing = false, googleTaskParentSince }) {
+export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, preserveMissing = false, googleTaskParentSince, cardScope, dryRun = false, markChanged }) {
   const taskById = new Map(tasks.map(task => [String(task.externalId), task]));
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
+  const listScope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
+  const scope = { ...listScope, ...cardScope };
   const fields = { parentId: 1, parentIds: 1 };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskById.keys()] } }, {
     transform: null, fields: { ...fields, syncExternalId: 1, syncParentId: 1,
       ...(googleTaskParentSince ? { googleTaskParentBaseline: 1 } : {}) },
   }).fetchAsync();
-  const ids = new Map(cards.map(card => [card.syncExternalId, card._id]));
+  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: 'googletasks',
+    syncExternalId: { $in: [...taskById.keys()] },
+  }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
+  const ids = new Map();
+  for (const card of references) {
+    ids.set(card.syncExternalId, cardScope && ids.has(card.syncExternalId) ? undefined : card._id);
+  }
+  const hasMissingParent = parent => cardScope && parent && !ids.get(parent);
   const updated = new Set();
 
   async function write(card, parents, owned) {
-    await assertCurrent();
+    if (!dryRun) {
+      await assertCurrent();
+      if (cardScope && owned && !await Cards.findOneAsync({ ...listScope, _id: owned, deletedAt: null,
+        syncSourceType: 'googletasks', syncExternalId: taskById.get(card.syncExternalId).parent_ref },
+      { fields: { _id: 1 } })) throw new Error('The synced parent card moved.');
+    }
     const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,
       parentId: card.parentId ?? { $exists: false },
       parentIds: card.parentIds ?? { $exists: false },
@@ -23,12 +36,13 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     const next = parentFields(parents);
     if (owned) next.syncParentId = owned;
     const modifier = { $set: next, ...(!owned ? { $unset: { syncParentId: '' } } : {}) };
-    if (!await Cards.updateAsync(selector, modifier, { removeEmptyStrings: false })) {
+    if (!dryRun && !await Cards.updateAsync(selector, modifier, { removeEmptyStrings: false })) {
       throw new Error('Sync subtask state changed');
     }
     Object.assign(card, next);
     if (!owned) delete card.syncParentId;
     updated.add(card._id);
+    markChanged?.(card._id);
   }
 
   const pendingGoogleParent = card => {
@@ -46,25 +60,28 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
   for (const card of cards) {
     if (pendingGoogleParent(card)) continue;
     const parent = taskById.get(card.syncExternalId).parent_ref;
-    if (preserveMissing && parent === undefined) continue;
+    if ((preserveMissing && parent === undefined) || hasMissingParent(parent)) continue;
     const wanted = ids.get(parent);
     if (card.syncParentId && card.syncParentId !== wanted) {
       await write(card, cardParentIds(card).filter(id => id !== card.syncParentId), '');
     }
   }
+  const selectedById = new Map(cards.map(card => [card._id, card]));
   for (const card of cards) {
     if (pendingGoogleParent(card)) continue;
     const wanted = ids.get(taskById.get(card.syncExternalId).parent_ref);
     const parents = cardParentIds(card);
     if (!wanted || parents.includes(wanted)) continue;
-    const ancestors = await collectAllAncestorIds([wanted], frontier =>
-      Cards.find({ _id: { $in: frontier } }, { transform: null, fields }).fetchAsync());
+    const ancestors = await collectAllAncestorIds([wanted], async frontier => {
+      const rows = await Cards.find({ _id: { $in: frontier } }, { transform: null, fields }).fetchAsync();
+      return dryRun ? rows.map(row => selectedById.get(row._id) || row) : rows;
+    });
     if (wouldCreateParentCycle(card._id, wanted, ancestors)) {
       throw new Error('A source subtask conflicts with the WeKan card hierarchy');
     }
     await write(card, [...parents, wanted], wanted);
   }
-  if (googleTaskParentSince) {
+  if (!dryRun && googleTaskParentSince) {
     for (const card of cards) {
       const parent = taskById.get(card.syncExternalId).parent_ref;
       const wanted = ids.get(parent);
