@@ -249,6 +249,11 @@ and the destination confirms the user. Skipped people are reported
 separately. Identity anonymization excludes these references.
 [The Jira export dialog passes the People selection through](https://github.com/wekan/wekan/commit/66186d1c8141fed9cb68e0d94789dfee85b89942).
 
+[Preserve Jira assignee and reporter references through imports](https://github.com/wekan/wekan/commit/dd60b0056b883988b039d3f19245b2ab117b26ec).
+Jira import can retain the original account IDs or usernames for later
+API export. These references survive Jira JSON transfers. People
+selection and identity anonymization control whether they are included.
+
 [Sync allowed corrections to existing Jira resolutions](https://github.com/wekan/wekan/commit/3a114b270a694b8ae111f75dc79dcf0bb467653f).
 With Write Back enabled, a mapped resolution can change on an already
 resolved issue when Jira’s edit screen offers one matching option and
