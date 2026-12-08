@@ -180,6 +180,12 @@ When Dates are selected and no named status is being exported, a
 completed card uses a unique closed status confirmed by the destination
 form. The export reports completion separately if it cannot be preserved.
 
+[Export scalar custom fields through the OpenProject create form](https://github.com/wekan/wekan/commit/5820966bfbf663a9e2af392c2cd08e05bf94939d).
+With Custom Fields selected, export can preserve text, long text,
+numbers, checkboxes and dates when the destination confirms a unique
+writable field with the same name and a compatible type. It reports
+skipped fields and continues with the remaining values.
+
 </details>
 
 This release fixes the following Jira integration issue:
