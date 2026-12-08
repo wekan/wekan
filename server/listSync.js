@@ -147,7 +147,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (estimateMapping) {
       const current = syncEstimateMapping(source, await CustomFields.findOneAsync({
         _id: estimateMapping.localFieldId, boardIds: list.boardId }));
-      if (current.identity !== estimateMapping.identity || current.openProjectReadOnly !== estimateMapping.openProjectReadOnly) {
+      if (current.identity !== estimateMapping.identity || current.readOnly !== estimateMapping.readOnly) {
         throw new Meteor.Error('sync-estimate-changed',
           'Estimate field mapping changed. Save Sync settings again.');
       }

@@ -35,7 +35,7 @@ function syncEstimateMapping(source, definition) {
     }
     return { estimateFieldId: 'storyPoints', estimateUnit: 'points', localFieldId: definition._id,
       provider: 'openproject', identity: JSON.stringify([definition._id, 'openproject:storyPoints', 'points']),
-      ...(definition.readOnly ? { openProjectReadOnly: true } : {}) };
+      ...(definition.readOnly ? { readOnly: true } : {}) };
   }
   if (source.type !== 'jira' || !definition || definition.type !== 'number' ||
       definition._id !== source.estimateCustomFieldId) invalid('Select a mapped numeric Jira estimate field on this board.');
@@ -45,7 +45,8 @@ function syncEstimateMapping(source, definition) {
     estimateUnit: definition.settings?.jiraEstimateUnit }); }
   catch (_) { invalid('Invalid Jira estimate field mapping.'); }
   return { ...mapping, localFieldId: definition._id,
-    identity: JSON.stringify([definition._id, mapping.estimateFieldId, mapping.estimateUnit]) };
+    identity: JSON.stringify([definition._id, mapping.estimateFieldId, mapping.estimateUnit]),
+    ...(definition.readOnly ? { readOnly: true } : {}) };
 }
 // A GitLab issue's estimate as the mapping reads it: null when GitLab says
 // nothing (no weight), undefined when the issue does not carry the attribute.

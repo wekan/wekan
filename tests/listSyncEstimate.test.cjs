@@ -126,9 +126,18 @@ test('OpenProject keeps a read-only story point mapping available for inbound Sy
   const config = { ...source, type: 'openproject' };
   const editable = syncEstimateMapping(config, definition);
   const restricted = syncEstimateMapping(config, { ...definition, readOnly: true });
-  assert.equal(restricted.openProjectReadOnly, true);
+  assert.equal(restricted.readOnly, true);
   assert.equal(restricted.identity, editable.identity);
   const [task] = addSyncEstimates([{ externalId: '5' }],
     { _embedded: { elements: [{ id: 5, storyPoints: 8 }] } }, restricted);
   assert.equal(task.estimate, 8);
+});
+
+test('Jira keeps a read-only story point mapping available for inbound Sync', () => {
+  const restricted = syncEstimateMapping(source, { ...definition, readOnly: true });
+  assert.equal(restricted.readOnly, true);
+  assert.equal(restricted.identity, mapping.identity);
+  const [task] = addSyncEstimates([{ externalId: 'A' }],
+    { issues: [{ key: 'A', fields: { customfield_100: 13 } }] }, restricted);
+  assert.equal(task.estimate, 13);
 });

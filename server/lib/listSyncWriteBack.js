@@ -718,7 +718,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       if (timeMappings[field] && !timeMappings[field].openProjectReadOnly) writableTimeMappings[field] = timeMappings[field];
     }
   }
-  const writableEstimate = estimateMapping?.openProjectReadOnly ? null : estimateMapping;
+  const writableEstimate = estimateMapping?.readOnly ? null : estimateMapping;
   const writableMappings = writableEstimate ? { ...writableTimeMappings, estimate: writableEstimate } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
   if (!source.statusId && !source.filterId) writable.push('dueComplete');
@@ -792,20 +792,21 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
   const writableCustomFields = { ...writableTimes, ...Object.fromEntries(Object.entries(timeMappings)
     .filter(([field, mapping]) => Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field) && !mapping.jiraReadOnly)) };
-  const writableMappings = estimateMapping ? { ...writableCustomFields, estimate: estimateMapping } : writableCustomFields;
+  const writableEstimate = estimateMapping?.readOnly ? null : estimateMapping;
+  const writableMappings = writableEstimate ? { ...writableCustomFields, estimate: writableEstimate } : writableCustomFields;
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate', 'startDate'].includes(field) || Object.hasOwn(writableMappings, field));
   const sendComments = source.fields?.includes('comments');
   const sendLabels = source.fields?.includes('labels') && source.jiraLabelWriteBackSince instanceof Date && jiraLabelSnapshots;
   if (!fields.length && !sendComments && !sendLabels) return;
   const raw = await fetchJiraIssues({ ...source, fields: [...fields, ...(sendComments ? ['comments'] : []), ...(sendLabels ? ['labels'] : [])],
-    estimateFieldId: estimateMapping?.estimateFieldId }, credential);
+    estimateFieldId: writableEstimate?.estimateFieldId }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
   const { addIssueDueDates } = require('/models/lib/listSyncIssueDueDates');
   const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
   const { addSyncTimeEstimates, cardSyncTimes, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
-  let tasks = addSyncTimeEstimates(addSyncEstimates(parseJira(raw).tasks, raw, estimateMapping), raw, writableCustomFields);
+  let tasks = addSyncTimeEstimates(addSyncEstimates(parseJira(raw).tasks, raw, writableEstimate), raw, writableCustomFields);
   if (fields.includes('dueDate')) tasks = addIssueDueDates('jira', raw, tasks);
   if (fields.includes('startDate')) {
     tasks = addIssueDueDates('jira', raw, tasks, 'startDate');
@@ -839,7 +840,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
     }
   }
-  const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableCustomFields), estimate: cardSyncEstimate(card, estimateMapping),
+  const datedCards = cards.map(card => ({ ...card, ...cardSyncTimes(card, writableCustomFields), estimate: cardSyncEstimate(card, writableEstimate),
     startDate: card.startAt?.toISOString().slice(0, 10) || '',
     dueDate: card.dueAt?.toISOString().slice(0, 10) || '' }));
   let invalidTimeEstimates = 0;
@@ -883,7 +884,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       card.syncLastSource?.startDateMapping === raw.jiraStartDateFieldId ? raw.jiraStartDateFieldId : undefined;
     if (startDateField) remoteFields[startDateField] = body.startDate || null;
     if (body.dueDate !== undefined) remoteFields.duedate = body.dueDate || null;
-    if (body.estimate !== undefined) remoteFields[estimateMapping.estimateFieldId] = body.estimate;
+    if (body.estimate !== undefined) remoteFields[writableEstimate.estimateFieldId] = body.estimate;
     const edit = {};
     for (const field of Object.keys(writableTimes)) {
       if (body[field] === undefined || !issue.fields?.timetracking) continue;

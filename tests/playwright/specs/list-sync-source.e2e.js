@@ -1857,6 +1857,21 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     const conflict = await call(page, 'syncListNow', listId);
     expect(conflict.conflicts).toContainEqual(expect.objectContaining({ field: 'estimate', local: 2, incoming: 8 }));
     expect(jiraWrites).toHaveLength(4);
+
+    db.updateOne('customFields', { _id: fieldId }, { $set: { readOnly: true } });
+    const baseline = db.findOne('cards', { _id: card._id }).syncLastSource;
+    writableJiraIssue.fields.summary = baseline.title.replace(/^\[JIRAWB-1\] /, '');
+    writableJiraIssue.fields.customfield_100 = baseline.estimate;
+    db.updateOne('cards', { _id: card._id }, { $set: { title: '[JIRAWB-1] Edit with read-only estimate' } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites[4]?.body).toEqual({ fields: { summary: 'Edit with read-only estimate' } });
+    expect(writableJiraIssue.fields.customfield_100).toBe(baseline.estimate);
+    const originalEstimate = baseline.estimate === null ? [] : [{ _id: fieldId, value: baseline.estimate }];
+    db.updateOne('cards', { _id: card._id }, { $set: { customFields: originalEstimate } });
+    writableJiraIssue.fields.customfield_100 = 13;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 13 });
+    expect(jiraWrites).toHaveLength(5);
   } finally {
     db.deleteOne('customFields', { _id: fieldId });
     changeJiraBeforeWrite = false;
