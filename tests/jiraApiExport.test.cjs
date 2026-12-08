@@ -13,6 +13,8 @@ test('exports to Cloud and Data Center with their respective authentication and 
     [{ url: 'https://jira.example.test/jira', token: 'test-token' }, '2', 'Bearer test-token', 'Details'],
   ]) {
     const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+      if (options.method === 'GET') return { startAt: 0, total: 1,
+        [version === '3' ? 'fields' : 'values']: [{ fieldId: 'description', operations: ['set'] }] };
       assert.equal(url, `${credentials.url}/rest/api/${version}/issue`);
       assert.equal(options.method, 'POST');
       assert.equal(options.headers.Authorization, auth);
@@ -66,6 +68,7 @@ test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
   const cards = [{ cardId: 'one', title: 'Issue', description: '<span style="background-color:#fedec8">Marked</span> <time datetime="2023-07-26T04:14:39.000Z">2023-07-26</time>' }];
   await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+    if (options.method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
     assert.equal(url, credentials.url + '/rest/api/3/issue');
     assert.deepEqual(options.body.fields.description.content[0].content,
       [
@@ -84,6 +87,7 @@ test('exports Jira Cloud table display settings with the edited cell text', asyn
   const attrs = { layout: 'wide', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true };
   const description = jiraAdfTableMarker(attrs) + '\n\n| Result |\n| --- |\n| Approved |';
   await createJiraIssues(credentials, 'PROJ', '10000', [{ cardId: 'one', title: 'Issue', description }], async (url, options) => {
+    if (options.method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
     assert.equal(url, credentials.url + '/rest/api/3/issue');
     const [table] = options.body.fields.description.content;
     assert.equal(table.type, 'table');
@@ -97,7 +101,8 @@ test('exporting to a new Jira Cloud issue keeps media placeholders as text', asy
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };
   const cards = [{ cardId: 'one', title: 'Issue', description: 'Review\n\n`[Jira media 1]`' }];
-  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (_url, { body }) => {
+  await createJiraIssues(credentials, 'PROJ', '10000', cards, async (_url, { method, body }) => {
+    if (method === 'GET') return { startAt: 0, total: 1, fields: [{ fieldId: 'description' }] };
     assert.deepEqual(body.fields.description.content, [
       { type: 'paragraph', content: [{ type: 'text', text: 'Review' }] },
       { type: 'paragraph', content: [{ type: 'text', text: '[Jira media 1]', marks: [{ type: 'code' }] }] },
@@ -402,20 +407,23 @@ test('exports fix and affected versions to the selected Jira issue type without 
   });
 });
 
-test('Jira export skips due dates and labels when create metadata disallows setting them', async () => {
+test('Jira export skips descriptions, due dates and labels that cannot be set', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
-  const cards = [{ cardId: 'one', title: 'First', dueAt: '2026-12-09', labelNames: ['Support'] }];
+  const cards = [{ cardId: 'one', title: 'First', description: 'Details', dueAt: '2026-12-09', labelNames: ['Support'] }];
   const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
     if (request.method === 'GET') return { start: 0, last: true, values: [
       { fieldId: 'duedate', operations: [] },
       { fieldId: 'labels', operations: ['add'] },
+      { fieldId: 'description', operations: [] },
     ] };
     assert.equal(Object.hasOwn(request.body.fields, 'duedate'), false);
     assert.equal(Object.hasOwn(request.body.fields, 'labels'), false);
+    assert.equal(Object.hasOwn(request.body.fields, 'description'), false);
     return { key: 'PROJ-9', id: '10003' };
   });
-  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedDueDates: 1, skippedLabels: 1 });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0,
+    skippedDueDates: 1, skippedLabels: 1, skippedWorkFields: 1 });
 });
 
 test('exports explicitly tagged Jira components without treating ordinary labels as components', async () => {

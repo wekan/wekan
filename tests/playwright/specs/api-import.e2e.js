@@ -931,6 +931,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
+          ...(includeDescription ? [{ fieldId: 'description', operations: ['set'] }] : []),
           ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
             { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }] },
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
