@@ -160,6 +160,10 @@ Open Sync preview from the card menu to see which fields would change,
 whether the card would be archived, or which fields have conflicts.
 The preview uses the list's saved source and leaves card content unchanged.
 
+[Resolve a field conflict from the card preview](https://github.com/wekan/wekan/commit/2cbb0fc60abee5b3e09db13143b0cbdb76e15197).
+Review the current WeKan and source values, choose which to keep, and
+refresh the preview for that card. Other cards keep their pending changes.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
