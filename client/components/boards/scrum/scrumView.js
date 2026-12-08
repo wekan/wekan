@@ -201,7 +201,10 @@ Template.scrumView.helpers({
       .map(report => [report.releaseId, report]));
     const label = value => t('scrum-total', { count: value.count, estimate: value.estimate, unknown: value.unknown });
     return result.releases.map(r => ({ ...r, stateLabel: stateLabel(r.state), startLabel: dateValue(r.plannedStart), endLabel: dateValue(r.plannedEnd), releasedLabel: r.releasedAt ? new Date(r.releasedAt).toLocaleString() : '',
-      scopeLabel: label(totals.get(r._id).scope), doneLabel: label(totals.get(r._id).done) }));
+      scopeLabel: label(totals.get(r._id).scope), doneLabel: label(totals.get(r._id).done),
+      openProjectVersionDetails: r.provenance?.system === 'openproject' &&
+        (r.provenance.openProjectVersionLocked || Boolean(r.provenance.openProjectVersionSharing)),
+    }));
   },
   selectedRelease: () => selectedRelease(current()),
   releaseOptions: () => (data()?.releases || []).map(r => ({ ...r, selected: r._id === current().releaseId.get() })),

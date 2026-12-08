@@ -180,6 +180,13 @@ template(name="scrumView")
                       | {{name}} — {{stateLabel}}
                       if provenance.jiraArchived
                         |  ({{_ 'archived'}})
+                    if openProjectVersionDetails
+                      p.scrum-release-openproject(data-release-id=_id)
+                        | OpenProject
+                        if provenance.openProjectVersionLocked
+                          |  · {{_ 'status'}}: locked
+                        if provenance.openProjectVersionSharing
+                          |  · {{_ 'visibility'}}: {{provenance.openProjectVersionSharing}}
                     p.scrum-release-scope(data-release-id=_id) {{_ 'scrum-release-scope'}}: {{scopeLabel}}
                     p.scrum-release-done(data-release-id=_id) {{_ 'scrum-completed'}}: {{doneLabel}}
                     p {{goal}}

@@ -574,10 +574,11 @@ test('External JSON exports follow list, swimlane and card scopes', async ({ pag
 });
 
 test('OpenProject board JSON preserves planning records with no work package assignments', async ({ request, user, loggedInPage: page }) => {
+  const { openBoard } = require('../helpers/auth');
   const boardIds = [];
   const source = { planningCatalogUnavailable: ['sprints'], _embedded: {
     elements: [{ id: 1, subject: 'Unassigned work package' }],
-    versions: [{ id: 2, name: 'Unassigned version', status: 'open' }],
+    versions: [{ id: 2, name: 'Unassigned version', status: 'locked', sharing: 'tree' }],
     sprints: [{ id: 3, name: 'Unassigned sprint', _links: {
       status: { href: 'urn:openproject-org:api:v3:sprints:status:in_planning' },
     } }],
@@ -595,6 +596,15 @@ test('OpenProject board JSON preserves planning records with no work package ass
     const boardId = await importBoard(source);
     const readReport = id => page.evaluate(boardId => Meteor.callAsync('importReportForBoard', boardId), id);
     expect(JSON.stringify(await readReport(boardId))).toContain("did not allow reading the project's sprints catalog");
+    const board = db.findOne('boards', { _id: boardId });
+    const release = db.findOne('scrumReleases', { boardId, name: 'Unassigned version' });
+    await openBoard(page, boardId, board.slug);
+    await page.locator('.js-toggle-board-view').first().click();
+    await page.locator('.pop-over .js-open-sprints-view').click();
+    const details = page.locator(`.scrum-release-openproject[data-release-id="${release._id}"]`);
+    await expect(details).toContainText('OpenProject');
+    await expect(details).toContainText('Status: locked');
+    await expect(details).toContainText('Visibility: tree');
     const omittedId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
       { importFields: ['dates'], membersMode: 'me' }, 'openproject'), source);
     boardIds.push(omittedId);
@@ -605,7 +615,10 @@ test('OpenProject board JSON preserves planning records with no work package ass
     expect(exported.status()).toBe(200);
     const restoredId = await importBoard(await exported.json());
     expect(db.find('scrumSprints', { boardId: restoredId }).map(row => row.name)).toEqual(['Unassigned sprint']);
-    expect(db.find('scrumReleases', { boardId: restoredId }).map(row => row.name)).toEqual(['Unassigned version']);
+    expect(db.find('scrumReleases', { boardId: restoredId })).toMatchObject([{
+      name: 'Unassigned version',
+      provenance: { system: 'openproject', openProjectVersionLocked: true, openProjectVersionSharing: 'tree' },
+    }]);
     expect(db.findOne('cards', { boardId: restoredId }).scrum?.sprintId).toBeFalsy();
     expect(db.findOne('cards', { boardId: restoredId }).scrum?.releaseId).toBeFalsy();
   } finally {
