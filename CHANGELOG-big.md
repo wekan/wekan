@@ -193,6 +193,11 @@ Manual scoped Sync can apply verified-member changes from Jira,
 OpenProject, Notion, and Teamwork, as well as OpenProject watchers
 and visible time entries. Preview and run counts include these changes.
 
+[Sync provider comments and labels within a card or swimlane](https://github.com/wekan/wekan/commit/e794c21bfa959bfb0693150e43d7a3870af2afcf).
+Scoped runs preserve local comments and labels and update the
+source-owned copies on the selected cards. They add board labels
+needed by those cards without importing unassigned project components.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
