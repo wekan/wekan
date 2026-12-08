@@ -515,6 +515,8 @@ Cards.attachSchema(
     'syncLastSource.projectPhase': { type: String, optional: true, max: 256 },
     'syncLastSource.assignee': { type: String, optional: true, max: 256 },
     'syncLastSource.assigneeMapping': { type: String, optional: true },
+    'syncLastSource.author': { type: String, optional: true, max: 256 },
+    'syncLastSource.authorMapping': { type: String, optional: true },
     'syncLastSource.responsible': { type: String, optional: true, max: 256 },
     'syncLastSource.responsibleMapping': { type: String, optional: true },
     'syncLastSource.projectPhaseMapping': { type: String, optional: true },

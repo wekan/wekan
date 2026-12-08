@@ -45,6 +45,7 @@ async function main() {
     'Estimated time (hours)': 3, 'Progress (%)': 40,
     'OpenProject assignee reference': '/api/v3/users/5',
     'OpenProject responsible reference': '/api/v3/users/6',
+    'OpenProject author name': 'op-author',
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
     'OpenProject work package type': 'Task',
@@ -91,11 +92,12 @@ async function main() {
     { name: 'OpenProject responsible reference', type: 'text' },
     { name: 'OpenProject source creation time', type: 'text' },
     { name: 'OpenProject workspace name', type: 'text' },
+    { name: 'OpenProject author name', type: 'text' },
     { name: 'OpenProject work package type', type: 'text' },
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', 'Task', 'Audit list', 'High']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', 'op-author', 'Task', 'Audit list', 'High']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },
@@ -185,13 +187,15 @@ async function main() {
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');
     const customFields = { 'OpenProject assignee reference': '/api/v3/users/5',
-      'OpenProject responsible reference': null };
+      'OpenProject responsible reference': null, 'OpenProject author name': 'Source Author' };
     const document = formatters.openproject({ items: [{ cardId: 'ref', title: 'Assigned work',
-      owner: 'Local owner', assignees: ['Local responsible'], customFields }] });
+      owner: 'Local owner', creator: 'Local creator', assignees: ['Local responsible'], customFields }] });
     const [row] = document._embedded.elements;
     assert.deepEqual(row._links.assignee, { href: '/api/v3/users/5' });
     assert.deepEqual(row._links.responsible, { href: null });
+    assert.deepEqual(row._links.author, { title: 'Source Author' });
     assert.equal(parseOpenProject(document).tasks[0].custom_fields['OpenProject assignee reference'], '/api/v3/users/5');
+    assert.equal(parseOpenProject(document).tasks[0].custom_fields['OpenProject author name'], 'Source Author');
   }
   // Remaining time in; spent time out and back.
   {

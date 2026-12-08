@@ -438,6 +438,11 @@ The field does not change the WeKan list order. OpenProject JSON import
 creates the field when the source reports a position. JSON export preserves
 that value alongside any Scrum ranking already set in WeKan.
 
+Select **OpenProject author name** to mirror the displayed source author in
+a single board-visible text field of that name. A link without a title leaves
+the field intact, and an explicit clear removes it. JSON import and export
+carry the name with the work package.
+
 To mirror the schedule calculated from descendants, select **Derived start
 date** or **Derived due date**. Each requires a board-visible date field with
 the matching name. Sync applies these values to those fields. Null clears the

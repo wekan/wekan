@@ -1922,6 +1922,40 @@ test('OpenProject List Sync mirrors allocated time and backlog position', async 
   }
 });
 
+test('OpenProject List Sync mirrors the source author name', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('openproject-author');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'OpenProject author name' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  const href = '/api/v3/users/23';
+  writablePackage = { id: 41, subject: 'Authored work', _links: { author: { href, title: 'Source Author' } } };
+  const authorField = () => db.findOne('cards', { listId, syncExternalId: '41' })?.customFields?.find(field => field._id === fieldId);
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'author'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="author"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
+    expect(authorField()?.value).toBe('Source Author');
+    writablePackage._links.author = { href };
+    await call(page, 'syncListNow', listId);
+    expect(authorField()?.value).toBe('Source Author');
+    writablePackage._links.author = { href, title: 'Renamed Author' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
+    expect(authorField()?.value).toBe('Renamed Author');
+    writablePackage._links.author = { href: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
+    expect(authorField()).toBeUndefined();
+  } finally {
+    writablePackage = undefined;
+    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('OpenProject List Sync writes progress only when the work package schema permits it', async ({ page, user, board }) => {
   const listId = db.findOne('lists', { boardId: board.boardId })._id;
   const fieldId = db.uid('op-progress');

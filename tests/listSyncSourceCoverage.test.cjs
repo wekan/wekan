@@ -148,17 +148,18 @@ test('OpenProject coverage recognizes hierarchy selections and clears but keeps 
 
 test('OpenProject linked text coverage distinguishes titled links, unavailable titles and explicit clears', () => {
   const raw = { _embedded: { elements: [
-    { id: 1, _links: { project: { href: '/api/v3/projects/12', title: 'Private workspace' } } },
+    { id: 1, _links: { project: { href: '/api/v3/projects/12', title: 'Private workspace' }, author: { title: 'Private Author' } } },
     { id: 2, _links: { project: { href: '/api/v3/projects/12' } } },
-    { id: 3, _links: { project: null, budget: { href: null } } },
+    { id: 3, _links: { project: null, budget: { href: null }, author: { href: null } } },
     { id: 4, _links: {} },
   ] } };
   const path = '/_embedded/elements/*/_links/';
-  const result = report('openproject', raw, ['project', 'budget'], null, { project: {}, budget: {} });
+  const result = report('openproject', raw, ['project', 'budget', 'author'], null, { project: {}, budget: {}, author: {} });
   assert.equal(row(result, path + 'project', 'converted').count, 2);
   assert.equal(row(result, path + 'project', 'unmapped').count, 1);
   assert.equal(row(result, path + 'budget', 'converted').count, 1);
-  assert.doesNotMatch(JSON.stringify(result), /Private workspace|\/api\/v3\/projects/);
+  assert.equal(row(result, path + 'author', 'converted').count, 2);
+  assert.doesNotMatch(JSON.stringify(result), /Private Author|Private workspace|\/api\/v3\/projects/);
   const excluded = report('openproject', raw, [], null, { project: {} });
   assert.equal(row(excluded, path + 'project', 'excluded').count, 2);
 });

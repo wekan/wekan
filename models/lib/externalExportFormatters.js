@@ -647,7 +647,7 @@ export const formatters = {
                 title: sprintOf(planning, i).name } } : {}),
               ...(!Object.hasOwn(customLinks, 'assignee') && has(i.owner) ? { assignee: { title: i.owner } } : {}),
               ...(!Object.hasOwn(customLinks, 'responsible') && list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
-              ...(has(i.creator) ? { author: { title: i.creator } } : {}),
+              ...(!Object.hasOwn(customLinks, 'author') && has(i.creator) ? { author: { title: i.creator } } : {}),
               ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
             },
             // Comments and relations use the work package API shapes.
