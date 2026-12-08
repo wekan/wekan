@@ -157,6 +157,10 @@ after the sprint closed.
 orders each issue's changelog once and reuses that order across sprint
 boundaries and fields.
 
+[Jira sprint definitions from the project catalog](https://github.com/wekan/wekan/commit/b35cfdf80a0209afc04c78d374ff6f8ebc1ee9cc)
+provide the current names, goals and dates for sprints already assigned to
+imported issues. Dates present only on the issues are retained.
+
 </details>
 
 <details>
