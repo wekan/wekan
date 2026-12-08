@@ -119,6 +119,10 @@ verified email to active board members with full card visibility. Sync
 keeps local subscriptions and removes a subscription it added only when
 the source confirms the watcher is gone.
 
+[Include watcher changes in list and card Sync previews](https://github.com/wekan/wekan/commit/78ae5a7ab2d16deed53dd3f32307862130618688).
+The preview identifies cards whose subscriptions would change without
+displaying watcher identities.
+
 </details>
 
 This release fixes the following OpenProject export issue:
