@@ -103,6 +103,12 @@ test('ownership of an existing user with no boards still returns an empty list',
   assert.ok(f.calls.some(([name]) => name === 'boards'));
 });
 
+test('taking ownership from yourself returns no transfers before selecting boards', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.put('takeOwnership', 'user', 'user'), { code: 200, data: [] });
+  assert.deepEqual(f.calls, [['authorize', 'user'], ['lookup', { _id: 'user' }]]);
+});
+
 test('authentication and admin authorization finish before the target lookup', async () => {
   for (const denied of [401, 403]) {
     for (const id of ['user', 'missing']) {
