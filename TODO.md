@@ -81,19 +81,15 @@ details; WeKan's are below.
   desktop Chromium and WebKit. Reproducing the report still needs the
   affected popup, the reporter's board role, and any console error.
 - Finish the full Chromium, Firefox and WebKit Playwright verification on
-  Meteor 3.6.2, including the serial site-wide and shared SMTP tests in
-  Everything mode. On this macOS runner, native Firefox can fail before
+  Meteor 3.6.2 in Everything mode. On this macOS runner, native Firefox can fail before
   reaching WeKan, either opening its profile or initializing its sandbox.
   The Docker fallback needs a running daemon and the macOS account's
   `DOCKER_HOST` socket setting.
   A standalone Firefox probe with isolated app data still fails at renderer
   sandbox initialization, before loading WeKan.
   On 2026-12-08, the Jira import, export, and Environment List Sync tests
-  passed in Chromium and WebKit on a fresh bundle. Each browser passed 104
-  enabled site-wide and shared SMTP tests on that bundle, including terms
-  acceptance. The three SMTP deadline tests skipped in the standard runs
-  and passed in each browser with their dedicated one-second settings.
-  A later bundle also passed all 24 Jira Server and Jira Scrum import
+  passed in Chromium and WebKit on a fresh bundle. A later bundle also
+  passed all 24 Jira Server and Jira Scrum import
   checks across Chromium and WebKit, including the four cases that failed
   in the older full run.
   Expanded runs passed 34 Jira integration cases and 34 OpenProject
