@@ -474,6 +474,11 @@ can use the last recorded destination before the boundary. It preserves
 explicit clears and leaves unresolved estimates or membership unknown.
 Thanks to xet7.
 
+[Preserve active Jira sprints with reconstructable commitments](https://github.com/wekan/wekan/commit/4cc13852e35da6f5d48b1ddfc267b6d7f763b7ff).
+Jira import keeps a sprint active when issue data establishes a starting
+commitment. Jira board JSON export and reimport preserve the active state
+and its partial snapshot. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
