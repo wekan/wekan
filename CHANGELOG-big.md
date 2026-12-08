@@ -125,6 +125,10 @@ with missing or repeated record IDs. List Sync retains its last complete copy.
 and omits the affected issues from reconstructed sprint snapshots.
 List Sync coverage also reports unavailable changelogs.
 
+[Reconstructed Jira Cloud sprint snapshots](https://github.com/wekan/wekan/commit/26937b021f4214c804f4a5127b8d99477f202fab)
+undo changes with the same timestamp in reverse source order to recover
+the earlier sprint assignment and estimate.
+
 </details>
 
 <details>
