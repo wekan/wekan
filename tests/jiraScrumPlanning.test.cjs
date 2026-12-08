@@ -253,3 +253,17 @@ test('scoped Jira planning keeps numeric snapshot field references when custom f
   const excluded = scopedExternalDocument(doc, { includeCustomFields: false });
   assert.equal(excluded.scrumTransfer.sprints[0].closeSnapshot.estimateCustomFieldId, null);
 });
+
+test('Jira Cloud undoes same-timestamp sprint additions and estimate changes in reverse source order', () => {
+  const at = new Date('2028-03-01T10:00:00Z');
+  const created = '2028-03-01T10:00:01.000Z';
+  const issue = { changelog: { oldestFirst: true, histories: [
+    { created, items: [{ field: 'Sprint', from: '10', to: '11' },
+      { fieldId: 'customfield_10', fromString: '3', toString: '5' }] },
+    { created, items: [{ field: 'Sprint', from: '11', to: '12' },
+      { fieldId: 'customfield_10', fromString: '5', toString: '8' }] },
+  ] } };
+  assert.equal(P.jiraValueAt(issue, 'sprint', at, { id: '12' }).id, '10');
+  assert.equal(P.jiraValueAt(issue, 'customfield_10', at, { name: 8 }).name, '3');
+  assert.equal(P.jiraValueAt(issue, 'sprint', new Date(created), { id: '12' }).id, '12');
+});

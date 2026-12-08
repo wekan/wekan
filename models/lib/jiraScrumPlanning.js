@@ -94,10 +94,13 @@ function jiraValueAt(issue, fieldName, at, current, numericNames) {
   const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
   if (!histories) return undefined;
   let value = current;
+  // The Cloud changelog endpoint delivers oldest-first history. Undo ties
+  // in reverse source order instead of relying on the timestamp alone.
+  const oldestFirst = issue.changelog.oldestFirst === true;
   const later = histories
-    .map(history => ({ created: new Date(history.created), items: Array.isArray(history.items) ? history.items : [] }))
+    .map((history, index) => ({ index, created: new Date(history.created), items: Array.isArray(history.items) ? history.items : [] }))
     .filter(history => Number.isFinite(history.created.getTime()) && history.created > at)
-    .sort((a, b) => b.created - a.created);
+    .sort((a, b) => b.created - a.created || (oldestFirst ? b.index - a.index : a.index - b.index));
   for (const history of later) {
     for (const item of history.items) {
       if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : String(item.field).toLowerCase() === fieldName)) {

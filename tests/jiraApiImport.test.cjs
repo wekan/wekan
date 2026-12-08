@@ -273,6 +273,7 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
     '/rest/api/3/issue/DEMO-1/changelog?startAt=1&maxResults=100',
   ]);
   assert.deepEqual(result[0].changelog.histories, [{ id: '1' }, { id: '2' }]);
+  assert.equal(result[0].changelog.oldestFirst, true);
   assert.equal(result[1].changelog, undefined);
   await assert.rejects(readJiraCloudIssueHistories(() => assert.fail('Made request'), 'DEMO',
     [issues[0], { key: 'OTHER-1' }]), /Unexpected Jira history/);
@@ -321,6 +322,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
       }, fields);
       assert.deepEqual(result.issues[0].changelog?.histories, full ? [sourceEvent] : scrumOnly ? [{ created: event.created,
         items: [{ field: 'status', from: undefined, fromString: 'To Do' }, { fieldId: 'customfield_12', from: undefined, fromString: '3.5' }] }] : undefined);
+      assert.equal(result.issues[0].changelog?.oldestFirst, cloud && expected ? true : undefined);
       assert.equal(result.issues[1].changelog, undefined);
       assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done' }] : undefined);
       assert.equal(historyRequests, cloud && expected ? 1 : 0);

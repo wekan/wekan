@@ -157,7 +157,7 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
     }
     try {
       const { values: histories } = await issueRecords(get, `/rest/api/3/issue/${issue.key}/changelog`, 'values');
-      result.push({ ...issue, changelog: { histories } });
+      result.push({ ...issue, changelog: { histories, oldestFirst: true } });
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
       result.push({ ...issue, jiraHistoryUnavailable: true });
@@ -311,7 +311,7 @@ function scrumIssueHistory(issue, numericFields, numericNames) {
     });
     return items.length ? [{ created: history.created, items }] : [];
   });
-  return { ...row, changelog: { histories } };
+  return { ...row, changelog: { histories, ...(changelog.oldestFirst === true ? { oldestFirst: true } : {}) } };
 }
 
 async function completeIssueRecords({ issues, names, schema }, get, cloud, fields, projectKey) {
