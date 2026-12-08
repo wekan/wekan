@@ -204,6 +204,11 @@ snapshots remain unavailable when Sync has only the project catalog.
 Synced cards keep their past sprint references alongside their current
 sprint. Repeat Sync preserves the existing history without duplicates.
 
+[Use Jira’s actual sprint activation to reconstruct commitments](https://github.com/wekan/wekan/commit/5d611446adb2a432df0ac416a1f26f4408e158b7).
+When Jira supplies an activation date, issues added before it count toward
+the reconstructed commitment. Import, List Sync, and Jira JSON export
+preserve the scheduled start separately.
+
 </details>
 
 This release fixes the following browser test:
