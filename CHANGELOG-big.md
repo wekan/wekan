@@ -108,6 +108,16 @@ the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 
+This release fixes the following List Sync permissions issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c97d4558775d230997682b027d3a0dc2c6e34550">Honor list write permissions in Sync</a>. Thanks to xet7.</summary>
+
+Manual Sync, its settings and history, and scheduled runs now honor the
+list's write policy.
+
+</details>
+
 This release fixes the following OpenProject integration issue:
 
 <details>
