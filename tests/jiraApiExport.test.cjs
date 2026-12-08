@@ -402,6 +402,22 @@ test('exports fix and affected versions to the selected Jira issue type without 
   });
 });
 
+test('Jira export skips due dates and labels when create metadata disallows setting them', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const cards = [{ cardId: 'one', title: 'First', dueAt: '2026-12-09', labelNames: ['Support'] }];
+  const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, request) => {
+    if (request.method === 'GET') return { start: 0, last: true, values: [
+      { fieldId: 'duedate', operations: [] },
+      { fieldId: 'labels', operations: ['add'] },
+    ] };
+    assert.equal(Object.hasOwn(request.body.fields, 'duedate'), false);
+    assert.equal(Object.hasOwn(request.body.fields, 'labels'), false);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+  assert.deepEqual(result, { created: [{ cardId: 'one', id: 'PROJ-9' }], remaining: 0, skippedDueDates: 1, skippedLabels: 1 });
+});
+
 test('exports explicitly tagged Jira components without treating ordinary labels as components', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };

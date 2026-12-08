@@ -27,7 +27,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
     if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
-    } else if (!optionFields.has(field) && field !== 'startDate' && requested.has(field) && (!['timetracking', 'parent', 'environment'].includes(field) || canSet)) {
+    } else if (!optionFields.has(field) && field !== 'startDate' && requested.has(field) && canSet) {
       available.set(field, field);
     }
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
