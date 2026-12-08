@@ -363,12 +363,13 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
   };
 }
 
-export async function readOpenProjectPlanning(get, workPackages, kind) {
+export async function readOpenProjectPlanning(get, workPackages, kind, { onlyUntitled = false } = {}) {
   const records = new Map();
   for (const item of workPackages) {
     const links = kind === 'version' ? openProjectVersionLinks(item) || [] : [item._links?.[kind]];
     const embedded = kind === 'version' ? openProjectEmbeddedVersions(item) : [item._embedded?.[kind]];
     for (const link of links) {
+      if (onlyUntitled && typeof link?.title === 'string' && link.title.trim()) continue;
       const href = link?.href;
       const id = openProjectPlanningLinkId(href, kind);
       if (!id || records.get(id)) continue;
@@ -469,7 +470,7 @@ export async function fetch(credentials, id, request, fields) {
   }
   const planning = !fields?.length || fields.includes('scrum');
   const [versions, sprints, catalog] = await Promise.all([
-    planning ? readOpenProjectPlanning(get, elements, 'version') : [],
+    planning || includeLabels ? readOpenProjectPlanning(get, elements, 'version', { onlyUntitled: !planning }) : [],
     planning ? readOpenProjectPlanning(get, elements, 'sprint') : [],
     planning ? readOpenProjectPlanningCatalog(get, id, ['sprint', 'releases']) : {},
   ]);

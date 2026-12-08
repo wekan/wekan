@@ -4,7 +4,7 @@ import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -557,6 +557,7 @@ export function parseOpenProject(data) {
     (data._embedded && data._embedded.elements) ||
     data.elements ||
     (Array.isArray(data) ? data : []);
+  const projectVersions = new Map(embeddedElements(data, 'versions').map(version => [String(version?.id), version?.name]));
   // The same custom field ID can have different schemas across work package types.
   const schemas = new Map();
   const fallbackSchema = Object.create(null);
@@ -814,9 +815,14 @@ export function parseOpenProject(data) {
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
     }
+    const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
     const tags = [
       halTitle(links.type),
-      ...(openProjectVersionLinks(wp) || []).map(halTitle).filter(Boolean).map(title => `version:${title}`),
+      ...(openProjectVersionLinks(wp) || []).map(link => {
+        const id = openProjectPlanningLinkId(link?.href, 'version');
+        const name = halTitle(link) || (id && (versions.get(id) || projectVersions.get(id)));
+        return typeof name === 'string' && name.trim() ? `version:${name}` : null;
+      }),
       ...sourceLabels,
     ].filter(Boolean);
     const journal = openProjectJournal(wp);

@@ -14,6 +14,27 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
+test('OpenProject labels-only import resolves untitled target versions without reading the full catalog', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const lookup = '/api/v3/versions/8';
+  const paths = [];
+  const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
+    const { pathname } = new URL(url);
+    paths.push(pathname);
+    if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
+    if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
+      { id: 1, subject: 'Task', _links: { version: { href: '/api/v3/versions/99' }, targetVersions: [
+        { href: lookup }, { href: '/api/v3/versions/9', title: 'Already named' },
+      ] } },
+    ] } };
+    assert.equal(pathname, lookup);
+    return { id: 8, name: 'Next release' };
+  }, ['labels']);
+  assert.deepEqual(paths, ['/api/v3/projects/7', '/api/v3/projects/7/work_packages', lookup]);
+  assert.deepEqual(parseOpenProject(raw).tasks[0].tags, ['version:Next release', 'version:Already named']);
+});
+
 test('OpenProject API import fills untitled links from their matching resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
