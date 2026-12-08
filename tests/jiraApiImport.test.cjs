@@ -415,7 +415,7 @@ test('Jira Scrum import reads owned sprints across Agile pages and reports missi
     if (pathname.endsWith('/board')) {
       assert.equal(searchParams.get('projectKeyOrId'), 'DEMO');
       assert.equal(searchParams.get('type'), 'scrum');
-      return { startAt, isLast: startAt === 1, values: [{ id: startAt + 1 }] };
+      return { startAt, isLast: startAt === 1, total: startAt + 1, values: [{ id: startAt + 1 }] };
     }
     if (pathname.endsWith('/board/2/sprint')) throw Object.assign(new Error('Forbidden'), { status: 403 });
     if (pathname.endsWith('/board/1/sprint')) {
@@ -432,4 +432,17 @@ test('Jira Scrum import reads owned sprints across Agile pages and reports missi
   assert.deepEqual(transfer.sprints.map(({ name, state }) => [name, state]), [['Unassigned future', 'planned'], ['Closed without issues', 'closed']]);
   assert.deepEqual(losses.map(loss => loss.path), ['jiraProjectSprints', 'sprint/23']);
   assert.equal(jiraScrumPlanning(document, { includeProjectPlanning: false }).transfer, null);
+});
+
+test('Jira Agile project sprint import rejects repeated IDs and still reads legacy pages with totals', async () => {
+  const { readJiraProjectSprints } = await import('../models/lib/apiImport/jira.js');
+  const get = repeat => async value => {
+    const { pathname, searchParams } = new URL(value, 'https://jira.example.test');
+    const startAt = Number(searchParams.get('startAt'));
+    if (pathname.endsWith('/board')) return { startAt, total: 1, values: [{ id: 1 }] };
+    assert.equal(pathname, '/rest/agile/1.0/board/1/sprint');
+    return { startAt, total: 2, values: [{ id: repeat ? 14 : 14 + startAt, originBoardId: 1 }] };
+  };
+  assert.deepEqual((await readJiraProjectSprints(get(false), 'DEMO')).jiraProjectSprints.map(sprint => sprint.id), [14, 15]);
+  await assert.rejects(() => readJiraProjectSprints(get(true), 'DEMO'), /repeated Jira Agile record ID/);
 });

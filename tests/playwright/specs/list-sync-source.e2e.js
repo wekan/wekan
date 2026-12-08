@@ -762,13 +762,14 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/rest/agile/1.0/board/2/sprint') {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        startAt: 0, isLast: true, values: [
-          { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
-          { id: 33, originBoardId: 2, name: 'Closed sprint', state: 'closed' },
-          { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
-        ],
-      }));
+      const startAt = Number(url.searchParams.get('startAt'));
+      const page = startAt === 0 ? { startAt, total: 2, isLast: false, values: [
+        { id: 33, originBoardId: 2, name: 'Closed sprint', state: 'closed' },
+        { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
+      ] } : { startAt, total: 3, isLast: true, values: [
+        { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
+      ] };
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(page));
       return;
     }
     if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
