@@ -25,6 +25,7 @@ import { runStoredListSyncOperation, readPendingListSyncOperation, discardPrepar
   completeDecidedListSyncDiscard } from '/server/lib/listSyncOperations';
 const { randomUUID } = require('node:crypto');
 const { memberCan } = require('/models/lib/boardRoleCapabilities');
+const { listCan } = require('/models/lib/listPermissions');
 const { ruleActionIds } = require('/models/lib/ruleParts');
 const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
 const { durableSyncEligibility, durableRuleActionTypes, followableActionIds, buildListSyncSteps } = require('/server/lib/listSyncSteps');
@@ -80,10 +81,10 @@ export async function durableSyncDecision({ list, board, trigger, actorId }) {
 }
 
 // Only a full-list writer runs Sync; checked again on every guard.
-async function assertListWriter({ board, userId }) {
+async function assertListWriter({ board, list, userId }) {
   const user = await Meteor.users.findOneAsync(userId, { fields: { loginDisabled: 1 } });
   return !!user && !user.loginDisabled && !!board && memberCan(board.members, userId, 'write') &&
-    !isAssignedOnlyMember(board, userId);
+    !isAssignedOnlyMember(board, userId) && listCan(board, list, userId, 'write');
 }
 
 function scopeOf(list) {

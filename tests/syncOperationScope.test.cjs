@@ -28,3 +28,26 @@ test('legacy identities, missing authorization and denied or lost leases never p
  }
  const f=fixture();f.options.assertCurrent=async()=>{throw new Error('lease lost');};await assert.rejects(createSyncOperationScopeGuard(f.options)(),/lease lost/);
 });
+
+test('stored List Sync rechecks the actor against the list write policy', async () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const application = fs.readFileSync(require.resolve('../server/lib/listSyncApplication.js'), 'utf8');
+  const source = application.match(/^async function assertListWriter\([\s\S]*?^\}/m)[0];
+  const assertListWriter = vm.runInNewContext(`${source}\nassertListWriter`, {
+    Meteor: { users: { findOneAsync: async () => ({}) } },
+    memberCan: require('../models/lib/boardRoleCapabilities').memberCan,
+    isAssignedOnlyMember: require('../models/lib/boardCardScope').isAssignedOnlyMember,
+    listCan: require('../models/lib/listPermissions').listCan,
+  });
+  const actorId = 'writer';
+  const f = fixture();
+  f.setBoard({ _id: 'board', members: [{ userId: actorId, isActive: true }] });
+  f.options.assertAccess = current => assertListWriter({ ...current, userId: actorId });
+  const guard = createSyncOperationScopeGuard(f.options);
+  await guard();
+  f.setList({ ...f.list, roleExceptions: { normal: { write: false } } });
+  await assert.rejects(guard(), { code: 'sync-operation-access-denied' });
+  f.setList({ ...f.list, roleExceptions: { normal: { write: true } } });
+  await guard();
+});
