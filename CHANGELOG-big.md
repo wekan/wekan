@@ -171,6 +171,10 @@ visible in the destination metadata but cannot be set.
 When the create screen hides the description or disallows setting it,
 export creates the issue and reports the skipped field.
 
+[Jira Cloud import and List Sync can page through the project version catalog](https://github.com/wekan/wekan/commit/dc8ff6d1fab95d707df59131840599fbb403c757).
+They use the paginated endpoint when the full-list endpoint is missing
+or rejects the request as too large. Repeated version IDs are rejected.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
