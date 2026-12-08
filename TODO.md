@@ -79,21 +79,20 @@ details; WeKan's are below.
 
 ## Need the running app to reproduce/verify
 
-- [#6943](https://github.com/wekan/wekan/issues/6943) (from Chrome Desktop the
-  reporter cannot change settings such as hiding something on the minicard,
-  while Brave on a phone can. Board Settings / Card's checkboxes are drawn and
-  saved the same on both, their sortables start only from a handle, and
-  WeKan's Card Settings specs toggle them in desktop Chromium and pass; it
-  needs the reporter's details to reproduce - which popup, whether as a board
-  admin, and the browser console's error. The comment's spacing is fixed.)
+- [#6943](https://github.com/wekan/wekan/issues/6943#issuecomment-7190880990):
+  investigate the reporter's desktop Chrome settings changes failing while
+  Brave on a phone works. The Board Settings / Card test changes the
+  checkboxes in desktop Chromium. Reproducing the report still needs the
+  affected popup, the reporter's board role, and any console error.
 - Finish the full Chromium, Firefox and WebKit Playwright verification on
-  Meteor 3.6.2. On this macOS runner, the native Firefox renderer crashes
-  during sandbox initialization. Docker Firefox runs with `DOCKER_HOST` set
-  to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
-  complete passing matrix on the current checkout, including the serial
-  site-wide terms and shared SMTP tests in Everything mode.
-  The Jira import, export, and Environment List Sync regression tests passed
-  in Chromium and WebKit on a fresh Meteor 3.6.2 bundle on 2026-12-08.
+  Meteor 3.6.2, including the serial site-wide and shared SMTP tests in
+  Everything mode. On this macOS runner, native Firefox can fail before
+  reaching WeKan, either opening its profile or initializing its sandbox.
+  The Docker fallback needs a running daemon and the macOS account's
+  \`DOCKER_HOST\` socket setting.
+  On 2026-12-08, the Jira import, export, and Environment List Sync tests
+  passed in Chromium and WebKit on a fresh bundle. The site-wide terms
+  acceptance test also passed in the serial Chromium run.
 
 ## Feature requests: Import, Export and Sync with other programs
 
