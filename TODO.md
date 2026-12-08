@@ -130,8 +130,8 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
   to the remaining provider details.
-  Support more custom field types and extend Sync member mapping to the
-  remaining providers that expose usable assignee identities.
+  Support more custom field types. Extend verified member mapping to the
+  remaining task providers that expose usable assignee identities.
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
