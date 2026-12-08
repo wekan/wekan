@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** **OpenProject** API import and List Sync preserve workspace
 and author names when work packages provide only resource links. API
-import also recovers assignee and responsible-party names.
+import also recovers assignee and responsible-party names. **Jira** API
+export skips due dates and labels when the create form disallows them.
 
 This release fixes the following OpenProject integration issue:
 
@@ -154,6 +155,16 @@ Export verifies the counts before using those choices.
 [OpenProject export distinguishes assignees with the same name](https://github.com/wekan/wekan/commit/f7a94afb01f442e79dd609167774fc41e78d71d6).
 When the destination supplies login names, one exact name and login
 match can resolve an otherwise ambiguous assignment.
+
+</details>
+
+This release fixes the following Jira integration issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8507efa5318ba869a187c24523924dbfb545555b">Respect Jira create metadata for due dates and labels</a>. Thanks to xet7.</summary>
+
+API export can still create an issue when its due date or labels are
+visible in the destination metadata but cannot be set.
 
 </details>
 
