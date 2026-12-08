@@ -9,7 +9,7 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
   const page = (offset, hasMore) => ({ page: { pageOffset: offset, hasMore } });
   const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task', description: '<b>body</b>',
-    startDate: '2026-12-01', dueDate: null, status: 'completed' };
+    startDate: '2026-12-01', dueDate: null, status: 'completed', priority: 'high', estimateMinutes: 31 };
   let fail = false;
   const request = async (value, { method, headers }) => {
     const url = new URL(value);
@@ -44,6 +44,12 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   assert.equal(imported.tasks[0].dueDate, '');
   assert.equal(imported.tasks[0].dueComplete, true);
   assert.equal(imported.tasks[0].description, 'body');
+  assert.deepEqual(imported.tasks[0].custom_fields, { Priority: 'High', 'Estimated time (hours)': 31 / 60 });
+  assert.equal(parseTeamworkApi(document, ['dates']).tasks[0].custom_fields, undefined);
+  const zeroEstimate = parseTeamworkApi({ ...document, tasks: [{ ...task, priority: 'none', estimateMinutes: 0 }] });
+  assert.deepEqual(zeroEstimate.tasks[0].custom_fields, { 'Estimated time (hours)': 0 });
+  const invalidEstimate = parseTeamworkApi({ ...document, tasks: [{ ...task, priority: 'unknown', estimateMinutes: -1 }] });
+  assert.equal(invalidEstimate.tasks[0].custom_fields, undefined);
   fail = true;
   await assert.rejects(() => fetch(credentials, '70', request), /repeated Teamwork tasks/);
   await assert.rejects(() => fetch({ ...credentials, url: 'http://example.teamwork.com' }, '70', request), /site URL/);

@@ -1,5 +1,6 @@
 import issueDates from './listSyncIssueDueDates.js';
 import emailToCard from './emailToCard.js';
+import { ESTIMATE_FIELD, TEAMWORK_PRIORITY } from './teamworkFormat.js';
 
 const { isCalendarDate } = issueDates;
 const { htmlToText } = emailToCard;
@@ -22,7 +23,7 @@ function calendarFields(value, importer, sync) {
   return date && isCalendarDate(date) ? { [importer]: date, [sync]: date } : {};
 }
 
-export function parseTeamworkApi(document) {
+export function parseTeamworkApi(document, fields) {
   const projectId = teamworkId(document?.project?.id);
   if (!projectId || typeof document.project.name !== 'string' || !Array.isArray(document.tasks) ||
       !Array.isArray(document.tasklists)) throw new Error('Invalid Teamwork project.');
@@ -37,6 +38,7 @@ export function parseTeamworkApi(document) {
   const names = new Map();
   for (const name of lists.values()) names.set(name, (names.get(name) || 0) + 1);
   const titleOf = id => names.get(lists.get(id)) > 1 ? lists.get(id) + ' (' + id + ')' : lists.get(id);
+  const includeCustomFields = !fields?.length || fields.includes('custom-fields');
   const seen = new Set();
   const tasks = document.tasks.map(task => {
     const id = teamworkId(task?.id);
@@ -51,9 +53,20 @@ export function parseTeamworkApi(document) {
       ? htmlToText(task.description).replace(/[\\\x60*_[\]~<>]/g, '\\$&') : undefined;
     const parent = teamworkId(task.parentTaskId);
     const topLevel = [null, 0, '0'].includes(task.parentTaskId);
+    const customFields = {};
+    if (includeCustomFields) {
+      const priority = typeof task.priority === 'string' && task.priority.toLowerCase();
+      if (TEAMWORK_PRIORITY.includes(priority)) {
+        customFields.Priority = priority.charAt(0).toUpperCase() + priority.slice(1);
+      }
+      if (Number.isSafeInteger(task.estimateMinutes) && task.estimateMinutes >= 0) {
+        customFields[ESTIMATE_FIELD] = task.estimateMinutes / 60;
+      }
+    }
     return {
       externalId: id, ref: id, title: task.name, column_name: titleOf(listId),
       ...(description !== undefined ? { description } : {}),
+      ...(Object.keys(customFields).length ? { custom_fields: customFields } : {}),
       ...calendarFields(task.startDate, 'date_started', 'startDate'),
       ...calendarFields(task.dueDate, 'date_due', 'dueDate'),
       ...(complete !== undefined ? { due_complete: complete, dueComplete: complete } : {}),
