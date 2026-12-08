@@ -305,6 +305,15 @@ value keeps the card's value, and an explicit clear removes it.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/f9c38506f13ad81ae4617b773ccef39634b35d25">Mirror OpenProject author names in List Sync</a>. Thanks to xet7.</summary>
+
+The source author name can be displayed in a text card field and preserved
+in OpenProject JSON transfers. List Sync follows name changes and explicit
+clears while retaining the previous value when the source omits the title.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/6545ed5d9e64b12efbdfb5a3da92641e6dbd3811">Mirror OpenProject backlog position in List Sync</a>. Thanks to xet7.</summary>
 
 Select OpenProject backlog position to display the source rank in a
