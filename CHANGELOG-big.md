@@ -251,6 +251,9 @@ quotes inside panels.
 Jira JSON transfers carry the resolution name separately from status.
 List Sync mirrors the name in a text card field and clears that field
 when Jira reports an unresolved issue.
+[Resolution timestamps](https://github.com/wekan/wekan/commit/a56583bb7088eed245aeffbf6ffefeaa871c9439)
+can be synced into a separate text field. JSON transfers also preserve
+the time, fractional seconds and offset reported by Jira.
 
 </details>
 
