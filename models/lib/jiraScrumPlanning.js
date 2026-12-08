@@ -123,7 +123,7 @@ function jiraVersionDateValue(value) {
 
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
-function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true } = {}) {
+function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true, sourceUrl } = {}) {
   const issues = (Array.isArray(data) ? data : (data && data.issues) || []).filter(issue => issue && issue.key);
   const fields = jiraPlanningFields(data);
   const keys = new Set(issues.map(issue => issue.key));
@@ -145,7 +145,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       state: version.released === true ? 'released' : 'planned',
       ...(start && (!date || start <= date) ? { plannedStart: start } : {}),
       ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
-      provenance: { system: 'jira', recordId: id,
+      provenance: { system: 'jira', recordId: id, ...(sourceUrl ? { projectId: sourceUrl } : {}),
         ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}) } });
   };
   if (includeProjectPlanning && data?.jiraProjectVersionsUnavailable === true) {

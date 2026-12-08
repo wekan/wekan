@@ -484,7 +484,7 @@ export class JiraCreator {
     try {
       this.planning = jiraScrumPlanning(board, { estimate: this.estimateMapping
         ? { sourceId: 'jira-estimate', unit: this.estimateMapping.estimateUnit, mapping: this.estimateMapping } : null,
-      includeProjectPlanning: this.includeProjectPlanning });
+      includeProjectPlanning: this.includeProjectPlanning, sourceUrl: this.importSyncSource?.url });
       if (this.planning.transfer) normalizeScrumTransfer(this.planning.transfer);
     } catch (error) { throw new Meteor.Error('invalid-jira-scrum', error.message); }
     if (Meteor.isServer && this.includeVoters && this.membersMode !== 'me') {

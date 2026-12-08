@@ -108,10 +108,11 @@ test('Jira project release without issue assignments survives board import and J
     issues: [{ key: 'RELEASE-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
   };
   const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
-    { importFields: ['scrum'] }, 'jira'), source);
+    { importFields: ['scrum'], apiImportProject: 'RELEASE',
+      attachmentAuth: { url: 'https://jira.example.test/jira/', token: 'fixture' } }, 'jira'), source);
   try {
     expect(db.findOne('scrumReleases', { boardId })).toMatchObject({
-      name: 'Unassigned release', notes: 'Project release notes', provenance: { system: 'jira', recordId: '42' },
+      name: 'Unassigned release', notes: 'Project release notes', provenance: { system: 'jira', recordId: '42', projectId: 'https://jira.example.test/jira' },
     });
     const url = `/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`;
     const exported = await request.get(url);

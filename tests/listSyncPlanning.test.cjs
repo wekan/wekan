@@ -515,4 +515,14 @@ test('Jira plans archive refresh only for an explicitly linked release and a sup
   assert.deepEqual(plan().create, []);
   delete records[0].jiraArchived;
   assert.deepEqual(plan().releaseArchiveUpdates, []);
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const raw = { jiraProjectVersions: [{ id: '60', name: 'Release', archived: true }], issues: [] };
+  assert.equal(jiraScrumPlanning(raw).transfer.releases[0].provenance.projectId, undefined);
+  const fromApi = jiraScrumPlanning(raw, { sourceUrl: origin }).transfer.releases[0];
+  const apiPlan = P.resolvePlanningRecords({
+    boardId: 'board', system: 'jira', origin,
+    records: [{ kind: 'release', recordId: '60', name: 'Release', jiraArchived: false }],
+    existing: { releases: [{ ...fromApi, boardId: 'board' }] },
+  });
+  assert.equal(apiPlan.releaseArchiveUpdates.length, 1);
 });
