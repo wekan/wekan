@@ -356,12 +356,13 @@ Meteor.methods({
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
     const access = async () => {
-      if (await assertConflictAccess(this.userId, list)) {
-        throw new Meteor.Error('not-authorized', 'Full-list write access is required.');
-      }
-      const current = await Lists.findOneAsync(listId);
+      const current = await Lists.findOneAsync({ _id: listId, boardId: list.boardId });
       if (!current || JSON.stringify(reportScope(current)) !== JSON.stringify(reportScope(list))) {
         throw new Meteor.Error('list-changed', 'The list changed.');
+      }
+      const board = await assertListWriteAccess(this.userId, current);
+      if (assignedOnlyCardScope(board, this.userId)) {
+        throw new Meteor.Error('not-authorized', 'Full-list write access is required.');
       }
     };
     await access();

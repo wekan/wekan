@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { reportScope } = require('../server/lib/syncRunReport');
-function harness({ revoke = false, reincarnate = false, restricted = false } = {}) {
+function harness({ revoke = false, reincarnate = false, restricted = false, listDenied = false } = {}) {
   let methods, reads = 0, accessChecks = 0, listReads = 0;
   let selector, options;
   const list = { _id: 'list', boardId: 'board', syncCredentialIncarnation: 'lifetime' };
@@ -16,6 +16,7 @@ function harness({ revoke = false, reincarnate = false, restricted = false } = {
     allowIsBoardMemberWithWriteAccess: (id, board) => board.allowed,
     ListSyncRunReports: { find: (query, opts) => { reads++; selector=query;options=opts;return {fetchAsync:async()=>[{status:'unfinished'}]}; } },
     require: id => id === '/server/lib/syncRunReport' ? { reportScope } :
+      id === '/models/lib/listPermissions' ? { listCan: () => !listDenied } :
       id === '/models/lib/boardCardScope' ? { assignedOnlyCardScope: () => restricted ? { members: 'user' } : null } : {},
   };
   vm.createContext(context);
@@ -30,9 +31,9 @@ test('run reports require fresh full-list write access and never publish private
   assert.equal(state.selector.incarnation,'lifetime');assert.equal(state.selector.boardId,'board');
   assert.ok(state.selector.startedAt.$gte.getTime() < Date.now());
   assert.equal(state.options.fields.coverage,1);assert.equal(state.options.fields.incarnation,undefined);
-  for(const setup of [{restricted:true},{revoke:true},{reincarnate:true}]){
+  for(const setup of [{restricted:true},{listDenied:true},{revoke:true},{reincarnate:true}]){
     const denied=harness(setup);await assert.rejects(denied.invoke('user'));
-    if(setup.restricted)assert.equal(denied.state().reads,0);
+    if(setup.restricted || setup.listDenied)assert.equal(denied.state().reads,0);
   }
   const anonymous=harness();await assert.rejects(anonymous.invoke(null));assert.equal(anonymous.state().reads,0);
   const source=fs.readFileSync('server/lib/listSyncRunReports.js','utf8');

@@ -123,7 +123,7 @@ test('the source-type picker only offers SYNC_CAPABLE_SOURCES '
 
 test('setListSyncSource is called only after the existing write-access-gated '
   + 'method, not a new bypass (config write access is enforced server-side)', () => {
-  assert.ok(/assertWriteAccess\(this\.userId, list\.boardId\)/.test(methods),
+  assert.ok(/assertListWriteAccess\(this\.userId, list\)/.test(methods),
     'server method must still assert write access - the UI adds no extra client-side authority check to replace it');
 });
 
