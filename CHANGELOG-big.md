@@ -142,6 +142,10 @@ A missing or ambiguous version no longer discards other assignments
 that the destination accepts. Export still reports the skipped field.
 Thanks to xet7.
 
+[Preserve target versions confirmed by the OpenProject create form](https://github.com/wekan/wekan/commit/bfd6ed0ae024be0fa3219c9325482b720b82fdf5).
+When OpenProject accepts only some selected versions, export rechecks
+that set and keeps it if the form confirms it. Thanks to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
