@@ -105,7 +105,7 @@ import also recovers assignee and responsible-party names. Two-way List
 Sync can close and reopen work packages. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
-without issue assignments.
+without issue assignments and matches assignees to verified board members.
 
 This release fixes the following OpenProject integration issue:
 
@@ -348,6 +348,11 @@ and Data Center usernames when the create screen permits the field
 and the destination confirms the user. Skipped people are reported
 separately. Identity anonymization excludes these references.
 [The Jira export dialog passes the People selection through](https://github.com/wekan/wekan/commit/66186d1c8141fed9cb68e0d94789dfee85b89942).
+
+[Sync Jira assignees to verified board members](https://github.com/wekan/wekan/commit/0ef50fa6cfa06f4a7d9a537044775f640594b1a8).
+The Members setting matches an unrestricted issue's visible assignee
+email to an active board member. Locally assigned members remain.
+Chromium and WebKit passed the Data Center API fixture. Thanks to xet7.
 
 [Preserve Jira assignee and reporter references through imports](https://github.com/wekan/wekan/commit/dd60b0056b883988b039d3f19245b2ab117b26ec).
 Jira import can retain the original account IDs or usernames for later
