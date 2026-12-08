@@ -733,7 +733,7 @@ test('OpenProject writes or clears a budget through the current project edit for
   const href = '/api/v3/budgets/12';
   const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
   const form = (path, writable = true) => ({ body: { _embedded: { schema: {
-    budget: { writable, _links: { allowedValues: { href: path } } },
+    budget: { writable, required: false, _links: { allowedValues: { href: path } } },
   } } } });
   const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
     { _type: 'Budget', subject: 'Operations', id: 12, _links: { self: { href } } },
@@ -966,4 +966,25 @@ test('Jira resolution write-back corrects a resolved issue only with one editabl
   const changed = harness([metadata(), { body: { ...issue, fields: { ...issue.fields, resolution: null } } }], inject);
   assert.equal((await changed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, false);
   assert.equal(changed.calls.length, 2);
+});
+
+test('OpenProject preserves required or unconfirmed link fields while writing other edits', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  for (const [field, property] of [
+    ['budget', { writable: true, required: true }],
+    ['category', { writable: true }],
+    ['projectPhase', { writable: false, required: false }],
+  ]) {
+    const { context, calls } = harness([
+      { body: { _embedded: { schema: { [field]: property } } } },
+      { body: { id: 41, subject: 'Updated title' } },
+    ]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+      title: 'Updated title', [field]: null,
+    });
+    assert.match(warning, new RegExp(field + ' as writable and optional'));
+    assert.equal(calls[1].options.method, 'PATCH');
+    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, subject: 'Updated title' });
+  }
 });

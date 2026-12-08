@@ -478,9 +478,9 @@ test.beforeAll(async () => {
             assignee: { writable: true, required: false },
             responsible: { writable: true, required: false },
             dueDate: { type: 'Date' },
-            budget: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
-            category: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
-            projectPhase: { writable: true, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
+            budget: { writable: true, required: writablePackage?.requireBudget === true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
+            category: { writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
+            projectPhase: { writable: true, required: false, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
             type: { writable: true, _links: { allowedValues: [{ href: '/api/v3/types/9', title: 'Bug' }] } },
             status: { writable: true, _links: { allowedValues: [
               { href: '/api/v3/statuses/4', title: 'In progress' }, { href: '/api/v3/statuses/6', title: 'Done' },
@@ -4788,6 +4788,17 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites[4].body).toEqual({ lockVersion: 11, _links: { status: { href: '/api/v3/statuses/6' } } });
     expect(card().syncLastSource).toMatchObject({ status: 'Done', dueComplete: true });
+    edit('Done', 'High', 'Bug', 'Operations', 'Release');
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites).toHaveLength(6);
+    writablePackage.requireBudget = true;
+    edit('Done', 'High', 'Bug');
+    db.updateOne('cards', { _id: card()._id }, { $set: { title: 'Update with a required budget' } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[6].body).toEqual({ lockVersion: 13, subject: 'Update with a required budget',
+      _links: { category: { href: null } } });
+    expect(card().syncLastSource).toMatchObject({ budget: 'Operations', category: null });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('budget as writable and optional');
   } finally {
     db.deleteMany('customFields', { _id: { $in: [fieldId, priorityId, typeId, budgetId, categoryId] } });
     db.deleteMany('listSyncCredentials', { listId });

@@ -890,16 +890,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         warnings.push('OpenProject uses multiple categories on this work package.');
         continue;
       }
-      if (field === 'projectPhase' && property?.writable === true && property.required !== true && fields.projectPhase === null) {
-        (payload._links ||= {}).projectPhase = { href: null };
+      if (['budget', 'category', 'projectPhase'].includes(field) && fields[field] === null) {
+        if (property?.writable === true && property.required === false) {
+          (payload._links ||= {})[field] = { href: null };
+        } else {
+          warnings.push(`OpenProject does not report this ${field} as writable and optional.`);
+        }
         continue;
       }
       let links = property?._links?.allowedValues;
       if (field === 'budget' && property?.writable === true) {
-        if (fields.budget === null) {
-          (payload._links ||= {}).budget = { href: null };
-          continue;
-        }
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
         const budgetsPath = projectId ? `/api/v3/projects/${projectId}/budgets` : undefined;
@@ -910,10 +910,6 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         }
       }
       if (field === 'category' && property?.writable === true) {
-        if (fields.category === null) {
-          (payload._links ||= {}).category = { href: null };
-          continue;
-        }
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
         const categoriesPath = links?.href;
@@ -1070,7 +1066,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         const confirmed = updated._links?.[field];
-        return !((['category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
+        return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {
