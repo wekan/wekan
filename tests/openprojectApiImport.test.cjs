@@ -14,6 +14,24 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
+test('OpenProject import reads workspace pages when the project collection is unavailable', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const paths = [];
+  const raw = await fetch({ url: 'https://example.test/work', token: 'test-key' }, '7', async url => {
+    const { pathname, searchParams } = new URL(url);
+    paths.push(pathname);
+    if (pathname.endsWith('/projects/7')) return { id: 7, name: 'Selected project' };
+    if (pathname.endsWith('/projects/7/work_packages')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+    if (pathname.endsWith('/time_entries')) return { total: 0, _embedded: { elements: [] } };
+    assert.ok(pathname.endsWith('/workspaces/7/work_packages'));
+    const id = Number(searchParams.get('offset'));
+    return { total: 2, _embedded: { elements: [{ id, subject: 'Task ' + id }] } };
+  }, ['dates']);
+  assert.deepEqual(raw._embedded.elements.map(row => row.id), [1, 2]);
+  assert.deepEqual(paths, ['/work/api/v3/projects/7', '/work/api/v3/projects/7/work_packages',
+    '/work/api/v3/workspaces/7/work_packages', '/work/api/v3/workspaces/7/work_packages', '/work/api/v3/time_entries']);
+});
+
 test('OpenProject lists projects and imports all pages of the selected project', async () => {
   const client = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');

@@ -134,14 +134,21 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
   };
 }
 
-async function collection(get, path, filters = [], onPage, sortBy) {
+async function collection(get, path, filters = [], onPage, sortBy, fallbackPath) {
   const elements = [];
   const seen = new Set();
   let total;
   for (let offset = 1; offset <= MAX_PAGES; offset += 1) {
     const query = new URLSearchParams({ offset, pageSize: PAGE_SIZE, filters: JSON.stringify(filters) });
     if (sortBy) query.set('sortBy', JSON.stringify(sortBy));
-    const page = await get(`${path}?${query}`);
+    let page;
+    try {
+      page = await get(`${path}?${query}`);
+    } catch (error) {
+      if (offset !== 1 || !fallbackPath || ![404, 410].includes(error.status)) throw error;
+      path = fallbackPath;
+      page = await get(`${path}?${query}`);
+    }
     const rows = page?._embedded?.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(page.total) || page.total < 0 ||
         page.total > PAGE_SIZE * MAX_PAGES || (total !== undefined && total !== page.total)) {
@@ -344,7 +351,8 @@ export async function fetch(credentials, id, request, fields) {
       if (path) schemas.set(path, schema);
     }
   };
-  const workPackages = await collection(get, `${path}/work_packages`, [], includeCustomFields ? rememberSchemas : undefined);
+  const workPackages = await collection(get, `${path}/work_packages`, [],
+    includeCustomFields ? rememberSchemas : undefined, undefined, `/api/v3/workspaces/${id}/work_packages`);
   const pendingRelations = (!fields?.length || fields.includes('dependencies')) ? workPackages.filter(workPackage => {
     const embedded = workPackage._embedded?.relations;
     return workPackage._links?.relations?.href && !Array.isArray(embedded) &&

@@ -1032,6 +1032,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const projectId = needsProjectId && !/^\d+$/.test(project) ? String((await get(projectPath))?.id || '') : project;
   if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
+  let workPackagePath = `${projectPath}/work_packages`;
   const elements = [];
   let total;
   for (let page = 1; page <= MAX_SYNC_PAGES; page += 1) {
@@ -1044,7 +1045,16 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       if (String(query?.id) !== filterId || owner !== projectId) throw new Error('The OpenProject query must belong to the configured project');
       body = query._embedded?.results;
     } else {
-      body = await get(`${projectPath}/work_packages?${paging}&filters=${encodeURIComponent(JSON.stringify(filters))}`);
+      const params = `${paging}&filters=${encodeURIComponent(JSON.stringify(filters))}`;
+      try {
+        body = await get(`${workPackagePath}?${params}`);
+      } catch (error) {
+        if (page !== 1 || ![404, 410].includes(error.status)) throw error;
+        const workspaceId = /^\d+$/.test(projectId) ? projectId : String((await get(projectPath))?.id || '');
+        if (!/^[1-9]\d{0,15}$/.test(workspaceId) || !Number.isSafeInteger(Number(workspaceId))) throw error;
+        workPackagePath = `/api/v3/workspaces/${workspaceId}/work_packages`;
+        body = await get(`${workPackagePath}?${params}`);
+      }
     }
     const rows = body && body._embedded && body._embedded.elements;
     if (!Array.isArray(rows) || !Number.isSafeInteger(body.total) || body.total < 0 ||
