@@ -424,6 +424,10 @@ to xet7.
 The optional release creation setting copies planned or released
 versions before issue export. Thanks to xet7.
 
+[Archive newly exported Jira versions after confirming issue assignments](https://github.com/wekan/wekan/commit/02b50c5f159a8598bb8b22adaf08dd4ff0e32261).
+Jira API export restores the archive flag after Jira confirms the
+exported issues' fix versions. Thanks to xet7.
+
 [Export Scrum release assignments as Jira fix versions](https://github.com/wekan/wekan/commit/919cbe2f88b295ce78714ab103cb926626b4aaf1).
 Jira API export uses the issue type's allowed versions and preserves
 same-server IDs when names are ambiguous. Thanks to xet7.
