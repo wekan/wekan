@@ -222,6 +222,9 @@ also survive import, description edits and API export.
 retain the source color and icon settings through the same operations.
 [WeKan cards display the panel’s hex color and plain icon text](https://github.com/wekan/wekan/commit/e05332faead1f11a79d6539b65e2c5143fede1bb)
 when supplied by Jira.
+[Panels inside Jira table cells](https://github.com/wekan/wekan/commit/7ce60d1c95adc4c69a4c2fb2b794917f8b82cf90)
+keep their formatting and settings through import, description edits and
+API export, including within expandable sections inside cells.
 
 </details>
 
