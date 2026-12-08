@@ -388,6 +388,11 @@ also supports workspace-scoped forms and work-package creation when the
 older project route returns HTTP 404, 405 or 410. Export stops on a
 transport failure so it cannot create a duplicate by retrying.
 
+[OpenProject project discovery and release catalogs](https://github.com/wekan/wekan/commit/18a0e76a2af96a2f776d8ba42c25e010ff80c011)
+also fall back to workspace endpoints. The project picker excludes
+portfolios and programs, and List Sync can resolve a project identifier
+through the workspace API.
+
 </details>
 
 <details>
