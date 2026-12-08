@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** **Jira Data Center** description edits preserve literal quote
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
-send an edited description back while keeping the original Jira markup.
+send an edited description back while keeping the original Jira markup. Jira
+imports and exports also carry the **Environment** field.
 
 This release fixes the following Jira integration issues:
 
@@ -119,6 +120,15 @@ multiline blocks, including quotes inside a panel.
 
 Compact and multiline Jira quotes can be edited while keeping the literal
 marker inside inline monospace text, including within a panel.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/bfa28c724d796765c7230094a0346f317a78277c">Preserve Jira Environment in imports and exports</a>. Thanks to xet7.</summary>
+
+Jira issues retain Environment as a WeKan card custom field. Jira JSON
+exports carry it back, and API exports send it as Cloud rich text or Data
+Center wiki markup when the destination issue type allows the field.
 
 </details>
 

@@ -9,7 +9,8 @@ make changes there.
 
 **Jira Data Center** description edits preserve literal quote
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
-send an edited description back while keeping the original Jira markup.
+send an edited description back while keeping the original Jira markup. Jira
+imports and exports also carry the **Environment** field.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
