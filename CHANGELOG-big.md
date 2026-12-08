@@ -153,6 +153,11 @@ List Sync skips manual scheduling, non-working days, or duration edits
 when the work package schema marks the field read-only. It reports the
 skipped fields and sends other valid edits. Thanks to xet7.
 
+[Sync undated OpenProject work package durations](https://github.com/wekan/wekan/commit/b5bb767e9877b8b6c29c4acb68ef4a18aec44196).
+List Sync can set a whole-day duration without schedule dates and clear
+an optional duration when the dates do not determine it. Both changes
+passed against OpenProject 17.9.10. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
