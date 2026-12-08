@@ -1484,6 +1484,8 @@ function run_all_tests(){
 		local n
 		case "$1" in
 			e2e) n=$(grep -c 'wekan-e2e\] FAIL' "$2" 2>/dev/null) ;;
+			mocha) n=$(sed -E $'s/\x1b\\[[0-9;]*m//g' "$2" |
+				sed -nE 's/^[[:space:]]*([0-9]+) failing[[:space:]]*$/\1/p' | tail -1) ;;
 			# Two shapes: a suite that keeps going prints "  FAIL - <name>" per failure,
 			# and one that throws ends the whole chain with an AssertionError dump.
 			# Anchored at the start of the line so the dump's own "throw err" and the
