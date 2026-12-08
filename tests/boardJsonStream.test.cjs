@@ -247,6 +247,23 @@ function response() {
         type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
       }],
     });
+    const codeText = { type: 'text', text: '\n  echo "<done>" | cat\n  url(foo)\n' };
+    const paragraph = { type: 'paragraph', content: [{ type: 'text', text: '<b>ordinary</b>' }] };
+    const jira = { issues: [{ fields: { description: { type: 'doc', version: 1, content: [
+      { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [
+        { type: 'codeBlock', content: [codeText] }, paragraph,
+      ] }] }] },
+    ] } } }] };
+    const readCell = board => board.issues[0].fields.description.content[0].content[0].content[0];
+    const imported = secureTransfer(jira, { direction: 'import', source: 'import:jira' });
+    assert.deepEqual(readCell(imported).content[0].content[0], codeText);
+    assert.equal(readCell(imported).content[1].content[0].text, 'ordinary');
+    const otherImport = secureTransfer(jira, { direction: 'import', source: 'import:other' });
+    assert.doesNotMatch(readCell(otherImport).content[0].content[0].text, /<done>|url\(foo\)/);
+    const invalid = structuredClone(jira);
+    readCell(invalid).content[0].type = 'paragraph';
+    const invalidImport = secureTransfer(invalid, { direction: 'import', source: 'import:jira' });
+    assert.doesNotMatch(readCell(invalidImport).content[0].content[0].text, /<done>|url\(foo\)/);
     console.log('ok: server sanitizer removes active markup and preserves plain text');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

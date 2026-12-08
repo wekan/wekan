@@ -6,6 +6,28 @@ import { randomUUID } from 'node:crypto';
 const jiraPanelLine = /^<!-- (?:jira-panel:[a-z0-9%_.!~*'()-]{0,6144}|\/jira-panel) -->$/gmi;
 const jiraCloudTableMarkers = /^<!-- jira-adf-table(?:-body)?:[A-Za-z0-9%_-]{1,512} -->$|<!-- jira-adf-cell:[A-Za-z0-9%_!~*'().-]{1,32768} -->/gm;
 
+const jiraCellCodeTextPath = /^\/issues\/\d+\/fields\/description((?:\/content\/\d+){5,})\/text$/;
+const ownValue = (object, key) => object && Object.getOwnPropertyDescriptor(object, key)?.value;
+
+function isJiraCellCodeText(board, path) {
+  const match = jiraCellCodeTextPath.exec(path);
+  if (!match) return false;
+  const keys = path.slice(1).split('/');
+  let node = board;
+  for (const key of keys.slice(0, 4)) node = ownValue(node, key);
+  if (ownValue(node, 'type') !== 'doc' || ownValue(node, 'version') !== 1) return false;
+  const types = [];
+  for (const index of match[1].split('/').filter(key => key !== 'content' && key !== '')) {
+    const children = ownValue(node, 'content');
+    if (!Array.isArray(children)) return false;
+    node = ownValue(children, index);
+    const type = ownValue(node, 'type');
+    if (typeof type !== 'string' || !/^[a-zA-Z]+$/.test(type)) return false;
+    types.push(type);
+  }
+  return /^(?:expand )?table tableRow table(?:Cell|Header) (?:nestedExpand )?codeBlock text$/.test(types.join(' '));
+}
+
 // Server wrapper around the pure structural boundary. This is deliberately the
 // only place that couples transfer validation to server HTML sanitization and Admin Problems,
 // so every adapter records blocked and sanitized attempts consistently.
@@ -14,6 +36,10 @@ export function secureTransfer(value, context = {}) {
     const result = sanitizeTransferValue(value, {
       direction: context.direction || 'import',
       sanitizeHtml: (input, path) => {
+        // Jira Cloud table code is escaped as literal text by the ADF renderer.
+        if (context.direction === 'import' && context.source === 'import:jira' && isJiraCellCodeText(value, path)) {
+          return input;
+        }
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
           /^\/\d+\/(?:description|environment)$/.test(path);
         // sanitize-html removes comments. Keep the standalone markers the

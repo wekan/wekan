@@ -310,7 +310,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
           { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'After verification' }] },
           { type: 'paragraph', content: [{ type: 'text', text: 'Record results' }] },
           { type: 'codeBlock', attrs: { language: 'sh' }, content: [
-            { type: 'text', text: 'if check; then\n  echo "< done" | cat\nfi' },
+            { type: 'text', text: 'if check; then\n  echo "<done>" | cat\nfi' },
           ] },
         ] }] },
       ] }],
@@ -344,7 +344,7 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         const code = cell.locator('[data-jira-cell-block="code-sh"]');
         await expect(code).toBeVisible();
         await expect(code).toHaveCSS('white-space', 'pre-wrap');
-        expect(await code.innerText()).toBe('if check; then\n  echo "< done" | cat\nfi');
+        expect(await code.innerText()).toBe('if check; then\n  echo "<done>" | cat\nfi');
         const heading = cp.root.locator('h2', { hasText: 'Release notes' });
         await expect(heading.locator('br')).toHaveCount(1);
         await expect(heading).toContainText('Build status');

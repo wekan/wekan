@@ -471,7 +471,8 @@ function adfTableCellMarkdown(cell, readText) {
     if (block.type === 'codeBlock') {
       const language = block.attrs?.language;
       const kind = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? 'code-' + language : 'code';
-      const body = (block.content || []).filter(node => node?.type === 'text').map(node => node.text).join('')
+      const body = (Array.isArray(block.content) ? block.content : []).map(node =>
+        node?.type === 'text' && typeof node.text === 'string' ? node.text : node?.type === 'hardBreak' ? '\n' : '').join('')
         .replace(/[&<>\\\x60*_[\]~!=+():@$"'-]/g, character =>
           ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] || '\\' + character)
         .replace(/\n/g, '<br>');
@@ -487,6 +488,11 @@ function adfTableCellMarkdown(cell, readText) {
       cell.content.every(block => isTextBlock(block) || (block?.type === 'nestedExpand' &&
         Array.isArray(block.content) && block.content.every(isTextBlock)))) {
     return cell.content.map(blockMarkup).join('');
+  }
+  const content = Array.isArray(cell.content) ? cell.content : [];
+  if (content.some(block => block?.type === 'codeBlock')) {
+    return content.map(block => block?.type === 'codeBlock' ? blockMarkup(block)
+      : readText(adfWithMarkdown(block, readText))).join('\n');
   }
   return readText(adfWithMarkdown(cell, readText));
 }
