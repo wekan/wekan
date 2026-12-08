@@ -656,6 +656,10 @@ All three Teamwork API fixture cases passed in Docker Firefox. Thanks to xet7.
 The checks cover the dynamic PDF viewer, scoped Jira sanitization,
 Kanri completion export, and the mobile list header. Thanks to xet7.
 
+[Verify Jira reporter retention in browser imports](https://github.com/wekan/wekan/commit/04e7e5ce5bb0cf28705555d59fff224819303b84).
+The format audit now checks the reporter account ID alongside the
+imported custom fields. Chromium and WebKit passed the updated test.
+
 [Complete serial site-wide and SMTP browser verification](https://github.com/wekan/wekan/commit/31f6abd1a2a313a84316972aecdc33484ad619cd).
 Chromium, WebKit, and Docker Firefox each passed 104 site-wide and
 shared SMTP cases on Meteor 3.6.2. The greeting, idle, and total SMTP
