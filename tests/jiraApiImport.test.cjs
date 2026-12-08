@@ -15,6 +15,7 @@ for (const cloud of [true, false]) {
       const project = { key: 'DEMO', name: 'Demo' };
       if (pathname.endsWith('/project/search')) return { values: [project], isLast: true, startAt: 0 };
       if (pathname.endsWith('/project')) return [project];
+      if (pathname.endsWith('/project/DEMO')) return { ...project, description: 'Project overview' };
       if (pathname.endsWith('/versions')) return [{ id: '32', name: 'Unassigned release' }];
       if (pathname.endsWith('/components')) return [{ id: '41', name: 'Unassigned component' }];
       if (pathname.endsWith('/agile/1.0/board')) {
@@ -43,7 +44,7 @@ for (const cloud of [true, false]) {
     const result = await client.fetch(credentials, 'DEMO', request);
     assert.deepEqual(result.jiraProjectVersions.map(row => row.name), ['Unassigned release']);
     assert.deepEqual(result.jiraProjectSprints.map(row => row.name), ['Future sprint']);
-    assert.deepEqual(result.board.labels, ['Unassigned component']);
+    assert.deepEqual(result.board, { name: 'Demo', description: 'Project overview', labels: ['Unassigned component'] });
     assert.deepEqual(result.issues.map(issue => issue.key), ['DEMO-1', 'DEMO-2']);
     const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
     assert.deepEqual(jiraIssueExtras(result.issues[0]).watchers, ['person1']);
@@ -74,7 +75,7 @@ test('Jira follows truncated comments and worklogs, honoring the comment selecti
       comment: { total: 2, comments: [{ id: '1' }] }, worklog: { total: 2, worklogs: [{ id: '1' }] },
       watches: { watchCount: 1 },
     } }] };
-    if (pathname.endsWith('/versions') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
+    if (pathname.endsWith('/project/DEMO') || pathname.endsWith('/versions') || pathname.endsWith('/components') || pathname.endsWith('/agile/1.0/board')) {
       throw Object.assign(new Error('Forbidden'), { status: 403 });
     }
     if (pathname.endsWith('/watchers') || pathname.endsWith('/remotelink')) {
@@ -302,6 +303,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
           assert.ok(!fields?.length || scrumOnly);
           return [{ statuses: [{ id: '18', name: 'Released', statusCategory: { key: 'done' } }] }];
         }
+        if (pathname.endsWith('/project/DEMO')) return { key: 'DEMO' };
         if (pathname.endsWith('/versions') || pathname.endsWith('/components')) return [];
         if (pathname.endsWith('/agile/1.0/board')) return { startAt: 0, isLast: true, values: [] };
         if (pathname.endsWith('/remotelink')) return [];
@@ -523,4 +525,25 @@ test('Jira Data Center does not trust a history count with missing or repeated r
   assert.deepEqual(completeJiraDataCenterHistories([complete, withHistory([{ id: '1' }, { id: 1 }]),
     withHistory([{}]), { ...complete, changelog: { ...complete.changelog, total: 3 } }]),
   [complete, ...Array.from({ length: 3 }, () => ({ ...issue, jiraHistoryUnavailable: true }))]);
+});
+
+test('Jira imports project descriptions only when selected and from the requested project', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const path = '/rest/api/2/project/DEMO';
+  for (const [fields, mode] of [[['description'], 'match'], [['description'], 'wrong'], [['description'], 'denied'], [['dates'], 'excluded']]) {
+    const calls = [];
+    const result = await fetch(credentials, 'DEMO', async url => {
+      const pathname = new URL(url).pathname;
+      calls.push(pathname);
+      if (pathname.endsWith('/search')) return { total: 0, startAt: 0, issues: [] };
+      assert.equal(pathname, path);
+      if (mode === 'denied') throw Object.assign(new Error('Forbidden'), { status: 403 });
+      return { key: mode === 'wrong' ? 'OTHER' : 'DEMO', name: 'Jira project', description: 'Project notes' };
+    }, fields);
+    assert.deepEqual(result.board, mode === 'match' ? { name: 'Jira project', description: 'Project notes' } : undefined);
+    assert.equal(calls.includes(path), mode !== 'excluded');
+    if (mode === 'match') assert.deepEqual(pruneImportDocument(result, ['dates'], 'jira').board, { name: 'Jira project' });
+  }
 });

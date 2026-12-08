@@ -6,7 +6,7 @@ const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
-const { isImportedPersonField } = require('./importExportSecurity');
+const { isImportedPersonField, rewriteMentionsInText } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -389,6 +389,8 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const scopedLabelIds = format === 'jira' && want('labels') && cardSelector
     ? new Set(items.flatMap(item => item.labelIds)) : null;
   return { board, lists, swimlanes, jiraEstimateMapping: estimateMapping, jiraSprintSnapshots,
+    ...(format === 'jira' && !cardSelector && want('description') && typeof board.description === 'string'
+      ? { jiraBoardDescription: anonymized ? rewriteMentionsInText(board.description, anonymized.byUsername) : board.description } : {}),
     ...(openProjectChoiceCatalogs.length ? { openProjectChoiceCatalogs } : {}),
     ...(format === 'jira' && want('labels') ? {
       ...(!cardSelector ? { jiraBoardLabels: Object.values(labelById).filter(Boolean) } : {}),

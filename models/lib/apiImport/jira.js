@@ -448,7 +448,23 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
         jiraProjectComponents: [...projectComponents].map(([name, metadata]) => ({ name, ...metadata, ...peopleByName.get(name) })) };
     }
   }
-  return { issues: historyIssues, names, schema, ...projectPlanning, ...projectLabels };
+  let projectBoard;
+  if (includeLinks) {
+    const matchesProject = project => typeof project?.key === 'string' &&
+      project.key.toUpperCase() === projectKey.toUpperCase();
+    const embeddedProject = issues.map(issue => issue.fields?.project).find(project =>
+      matchesProject(project) && typeof project.description === 'string');
+    const project = embeddedProject || await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}`);
+    if (matchesProject(project)) {
+      projectBoard = {
+        ...(typeof project.name === 'string' && project.name.trim() ? { name: project.name } : {}),
+        ...(typeof project.description === 'string' ? { description: project.description } : {}),
+      };
+    }
+  }
+  return { issues: historyIssues, names, schema, ...projectPlanning, ...projectLabels,
+    ...(projectBoard && Object.keys(projectBoard).length ? { board: { ...projectLabels.board, ...projectBoard } } : {}),
+  };
 }
 
 async function readOptionalIssueDetail(get, path) {

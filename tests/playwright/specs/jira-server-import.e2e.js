@@ -221,7 +221,8 @@ test('a Jira Server export: wiki markup becomes formatted text and every person 
 
 test('a Jira Server issue brings its affected versions, votes, web links and worklog, and the Jira export round-trips its Markdown', async ({ loggedInPage: page, request, user }) => {
   const name = `Jira Server more ${db.uniqueSuffix()}`;
-  const source = { board: { name }, issues: [{
+  const overview = 'Operations owns the gateway rollout.';
+  const source = { board: { name, description: overview }, issues: [{
     key: 'OPS-9',
     remotelinks: [{ object: { url: 'https://ci.invalid/build/9', title: 'Build 9' } }],
     fields: {
@@ -252,6 +253,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(card.description).toBe('### Why\n\n**Links**\n\n- [Build 9](https://ci.invalid/build/9)');
     expect(card.spentTime).toBe(2);
     const board = db.findOne('boards', { _id: boardId });
+    expect(board.description).toBe(overview);
     const labels = board.labels.filter(l => card.labelIds.includes(l._id)).map(l => l.name);
     expect(labels).toContain('affects:2.0');
     const votes = db.findOne('customFields', { boardIds: boardId, name: 'Jira votes' });
@@ -290,6 +292,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
+    expect(exported.board.description).toBe(overview);
     expect(exported.issues[0].fields.environment).toBe('**Staging**');
     for (const [name, value] of Object.entries(references)) {
       const key = Object.keys(exported.names).find(key => exported.names[key] === name);
@@ -297,7 +300,9 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     }
     const withoutPeople = await request.get(`/api/boards/${boardId}/export/jira?fields=title,custom-fields&authToken=${encodeURIComponent(user.token)}`);
     expect(withoutPeople.status()).toBe(200);
-    expect(Object.values((await withoutPeople.json()).names || {})).not.toContain('Jira assignee');
+    const selectedExport = await withoutPeople.json();
+    expect(Object.values(selectedExport.names || {})).not.toContain('Jira assignee');
+    expect(selectedExport.board.description).toBeUndefined();
     expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });
     db.updateOne('cards', { _id: card._id }, { $set: { 'vote.public': false } });
     const privateExport = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
@@ -305,6 +310,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect((await privateExport.json()).issues[0].fields.votes).toEqual({ votes: 3 });
     const copy = await page.evaluate(input => Meteor.callAsync('importBoard', input, {}, 'jira'), exported);
     boards.push(copy);
+    expect(db.findOne('boards', { _id: copy }).description).toBe(overview);
     const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
     placeholders.push(...(back.vote?.positive || []));
     expect(back.description).toBe('# Heading\n- item');

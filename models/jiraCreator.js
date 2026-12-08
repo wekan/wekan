@@ -69,6 +69,7 @@ export class JiraCreator {
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
     this.includePeopleReferences = this.includeVoters;
+    this.includeBoardDescription = !data?.importFields?.length || data.importFields.includes('description');
     this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
@@ -128,6 +129,8 @@ export class JiraCreator {
 
     const boardToCreate = {
       ...plannedBoardFields(this),
+      ...(this.includeBoardDescription && typeof data.board?.description === 'string' && data.board.description.trim()
+        ? { description: data.board.description } : {}),
       archived: false,
       color: 'belize',
       createdAt: this._now(),
