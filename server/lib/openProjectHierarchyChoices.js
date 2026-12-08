@@ -157,10 +157,11 @@ function customCardFields(current, task, definitions, scalarDefinitions) {
   return [...next.values()];
 }
 
-export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan) {
+export async function previewOpenProjectHierarchySelections(boardId, tasks, cards, plan, { refreshCatalogs = true } = {}) {
   const matches = await matchingOpenProjectHierarchyFields(boardId, tasks);
   let catalogsUpdated = 0;
   const definitions = new Map(matches.map(({ source, destination }) => {
+    if (!refreshCatalogs) return [source.name, destination];
     const dropdownItems = destination.settings.dropdownItems.slice();
     const known = new Set(dropdownItems.map(option => option.openProjectHref));
     const incoming = new Map(source.settings.dropdownItems.map(option => [option.openProjectHref, option]));
@@ -191,14 +192,14 @@ export async function previewOpenProjectHierarchySelections(boardId, tasks, card
   return { updates, creations, catalogsUpdated };
 }
 
-export async function syncOpenProjectHierarchySelections({ list, sourceKey, tasks, definitions, assertCurrent }) {
+export async function syncOpenProjectHierarchySelections({ list, sourceKey, tasks, definitions, assertCurrent, cardScope, markChanged }) {
   const scalarDefinitions = await matchingScalarFields(list.boardId, tasks);
   if (!definitions.size && !scalarDefinitions.size) return 0;
   const byId = new Map(tasks.filter(task => task.openProjectHierarchySelections || task.openProjectScalarSelections)
     .map(task => [String(task.externalId), task]));
   if (!byId.size) return 0;
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-    syncSourceType: 'openproject', archived: { $ne: true }, deletedAt: null };
+    syncSourceType: 'openproject', archived: { $ne: true }, deletedAt: null, ...cardScope };
   const cards = await fieldReadContext.exit(() => Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } },
     { transform: null, fields: { syncExternalId: 1, customFields: 1 } }).fetchAsync());
   let updated = 0;
@@ -213,6 +214,7 @@ export async function syncOpenProjectHierarchySelections({ list, sourceKey, task
     }, { $set: { customFields } }));
     if (!modified) throw new Error('The synced card changed.');
     updated += 1;
+    markChanged?.(card._id);
   }
   return updated;
 }

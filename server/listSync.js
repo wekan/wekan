@@ -182,6 +182,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const parser = EXTERNAL_PARSERS[source.type];
   const fetcher = fetchers[source.type];
   if (!parser || !fetcher) return { skipped: true, reason: 'no parser/fetcher for source type' };
+  const hierarchySelected = source.type === 'openproject' && source.fields?.includes('openProjectHierarchy');
+  const assertHierarchyAccess = async () => {
+    await assertCurrent();
+    const actor = currentSyncActor();
+    const board = await Boards.findOneAsync(list.boardId);
+    if (!actor || !board?.hasAdmin(actor)) throw new Meteor.Error('not-authorized');
+  };
+  if (scopedRun && hierarchySelected) await assertHierarchyAccess();
   let conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
 
   if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
@@ -705,9 +713,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       await syncGoogleTaskOrder({ list, sourceKey, tasks: googleStructureTasks, cardScope: scopedCards,
         since: source.googleTaskOrderWriteBackSince, dryRun: true, markChanged: id => taskOrderUpdates.add(id) });
     }
-    const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
-      (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor())
-      ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan) : undefined;
+    const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
+    const hierarchy = plan && hierarchySelected && hierarchyAllowed
+      ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan,
+        { refreshCatalogs: !scoped }) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
     const mirroredComments = plan && source.fields?.includes('comments') &&
@@ -741,7 +750,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -809,24 +818,21 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
     const steps = [];
-    if (!scopedRun && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy')) {
+    if (hierarchySelected) {
       steps.push(['hierarchyFieldsRefreshed', async () => {
-        const assertHierarchyAccess = async () => {
-          await assertCurrent();
-          const currentBoard = await Boards.findOneAsync(list.boardId);
-          if (!runActor || !currentBoard?.hasAdmin(runActor)) throw new Meteor.Error('not-authorized');
-        };
         await assertHierarchyAccess();
-        const refreshed = new Map();
         const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks);
+        const definitions = new Map();
         for (const { source: field, destination } of matches) {
-          const merged = await mergeOpenProjectHierarchyChoices(list.boardId, field, destination, assertHierarchyAccess);
-          if (openProjectChoiceResource(merged) === openProjectChoiceResource(field)) refreshed.set(field.name, merged);
+          const definition = scopedRun ? destination
+            : await mergeOpenProjectHierarchyChoices(list.boardId, field, destination, assertHierarchyAccess);
+          if (openProjectChoiceResource(definition) === openProjectChoiceResource(field)) definitions.set(field.name, definition);
         }
         result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({
-          list, sourceKey, tasks: parsed.tasks, definitions: refreshed, assertCurrent: assertHierarchyAccess,
+          list, sourceKey, tasks: parsed.tasks, definitions, assertCurrent: assertHierarchyAccess,
+          ...(scopedRun ? { cardScope: scopedCards, markChanged: id => scopedUpdates.add(id) } : {}),
         }) };
-        return refreshed.size;
+        return scopedRun ? 0 : definitions.size;
       }, 'OpenProject custom fields did not finish. Retry Sync.']);
     }
     if (openProjectEntries) {
