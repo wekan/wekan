@@ -392,19 +392,19 @@ async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   return skipped;
 }
 
-async function confirmsMultipleVersions(request, formUrl, headers, body) {
+async function confirmedTargetVersions(request, formUrl, headers, body) {
   try {
     const form = await request(formUrl, { method: 'POST', headers, body });
-    if (form?._type !== 'Form') return false;
+    if (form?._type !== 'Form') return [];
     const { validationErrors, payload } = form._embedded || {};
     const confirmed = payload?._links?.targetVersions;
+    if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed)) return [];
     const submitted = body._links.targetVersions;
-    if (Object.keys(validationErrors || {}).length || !Array.isArray(confirmed) ||
-        confirmed.length !== submitted.length) return false;
     const hrefs = new Set(confirmed.map(link => link?.href));
-    return submitted.every(({ href }) => hrefs.has(href));
+    const accepted = submitted.filter(link => hrefs.has(link.href));
+    return accepted.length === confirmed.length ? accepted : [];
   } catch {
-    return false;
+    return [];
   }
 }
 
@@ -859,12 +859,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           if (!completionStatus) skipped += 1;
         }
       }
-      // Some releases expose the array field but enforce one assignment.
-      if (body._links?.targetVersions?.length > 1 &&
-          !await confirmsMultipleVersions(request, `${target}/form`, headers, body)) {
-        delete body._links.targetVersions;
-        if (!Object.keys(body._links).length) delete body._links;
-        skippedTargetVersions = true;
+      // Some releases expose the array field but accept fewer assignments.
+      const versions = body._links?.targetVersions;
+      if (versions?.length > 1) {
+        const formUrl = `${target}/form`;
+        const accepted = await confirmedTargetVersions(request, formUrl, headers, body);
+        if (accepted.length !== versions.length) {
+          skippedTargetVersions = true;
+          const reduced = { ...body, _links: { ...body._links, targetVersions: accepted } };
+          const confirmed = accepted.length ? await confirmedTargetVersions(request, formUrl, headers, reduced) : [];
+          if (confirmed.length && confirmed.length === accepted.length) body._links.targetVersions = confirmed;
+          else delete body._links.targetVersions;
+          if (!Object.keys(body._links).length) delete body._links;
+        }
       }
       if (skippedTargetVersions) skipped += 1;
     }
