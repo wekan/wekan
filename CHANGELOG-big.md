@@ -135,6 +135,10 @@ package type before applying fields that depend on that type.
 When the form links to the project's allowed types, Sync matches the
 requested type by name and confirms the change before writing it.
 
+[OpenProject export and List Sync read allowed priorities from the form's collection](https://github.com/wekan/wekan/commit/3efaefbabad544e0b5c0ed9b420b84f232165deb).
+Both match the requested name against active priorities when the form
+links to the collection.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
