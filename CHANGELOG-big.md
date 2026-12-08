@@ -575,6 +575,16 @@ the viewer closes or switches to another file type. This fixes
 
 </details>
 
+This release fixes the following build issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/ae6268dc40350eedf3aaae5a698b037f9887e54c">Apply the Bun build patch on Meteor 3.6.2</a>. Thanks to xet7.</summary>
+
+The Bun patch preserves Meteor's own WebSocket dependencies and adds
+`ws` 8.23.0. The patch also applies to Meteor 3.6 and 3.6.1.
+
+</details>
+
 # v13.49 2026-12-08 WeKan ® release
 
 **In short:** The vendored **ExcelJS** package uses a patched unzipper release
