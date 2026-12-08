@@ -6,6 +6,9 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { SWIMLANE_COLORS } from '/models/metadata/colors';
 import { isHexColor, toHex } from '/models/lib/contrastColor';
 import Swimlanes from '/models/swimlanes';
+import Cards from '/models/cards';
+import { ReactiveVar } from 'meteor/reactive-var';
+import { listCan } from '/models/lib/listPermissions';
 import { Utils } from '/client/lib/utils';
 const { calculateIndexData } = Utils;
 
@@ -63,6 +66,7 @@ Template.editSwimlaneTitleForm.helpers({
 });
 
 Template.swimlaneActionPopup.events({
+  'click .js-preview-swimlane-sync': Popup.open('swimlaneSyncPreview', { titleKey: 'sync-preview-heading' }),
   'click .js-swimlane-history'(event) {
     Popup.open('history', { titleKey: 'history' })(event, {
       dataContextIfCurrentDataIsUndefined: { scope: 'swimlane', scopeId: this._id },
@@ -102,7 +106,33 @@ Template.swimlaneActionPopup.events({
   },
 });
 
+Template.swimlaneSyncPreviewPopup.onCreated(function () {
+  const swimlane = Template.currentData();
+  this.result = new ReactiveVar(null);
+  Meteor.callAsync('previewSwimlaneListSync', swimlane._id).then(
+    lists => { if (!this.view.isDestroyed) this.result.set({ lists }); },
+    error => { if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message }); },
+  );
+});
+
+Template.swimlaneSyncPreviewPopup.helpers({
+  result() { return Template.instance().result.get(); },
+  actionLabel() { return `sync-preview-${this.action}`; },
+});
+
 Template.swimlaneActionPopup.helpers({
+  canPreviewSwimlaneSync() {
+    const swimlane = Template.currentData();
+    const board = ReactiveCache.getBoard(swimlane.boardId);
+    const user = ReactiveCache.getCurrentUser();
+    if (swimlane.archived || !user || user.isReadAssignedOnly() || !Utils.currentUserCan('write', board)) return false;
+    return Cards.find({ swimlaneId: swimlane._id, archived: { $ne: true }, deletedAt: null,
+      syncExternalId: { $exists: true } }).fetch().some(card => {
+      const list = ReactiveCache.getList(card.listId);
+      return list && !list.archived && list.syncSource?.type === card.syncSourceType &&
+        listCan(board, list, user._id, 'write');
+    });
+  },
   isCommentOnly() {
     return ReactiveCache.getCurrentUser().isCommentOnly();
   },

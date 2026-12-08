@@ -81,6 +81,10 @@ template(name="swimlaneActionPopup")
         i.fa.fa-history
         span
           | {{_ 'history'}}
+      if canPreviewSwimlaneSync
+        li: a.js-preview-swimlane-sync
+          i.fa.fa-refresh
+          span {{_ 'sync-preview-heading'}}
     hr
     //- #1173: exporting a swimlane is the board export restricted to it, and
       like copying a link it is READING - so it sits above the rows that change
@@ -206,3 +210,34 @@ template(name="swimlaneArchivePopup")
 template(name="swimlaneDeletePopup")
   p {{_ "swimlane-delete-pop"}}
   button.js-confirm.negate.full(type="submit") {{_ 'delete'}}
+
+
+template(name="swimlaneSyncPreviewPopup")
+  with result
+    if error
+      p(role="alert")= error
+    else
+      each lists
+        h4= title
+        if error
+          p(role="alert")= error
+        else
+          if preview.blocked
+            p {{_ 'sync-preview-blocked'}}
+            ul
+              each conflicts
+                li
+                  strong= title
+                  |  ({{field}})
+          else
+            ul
+              each preview.items
+                li
+                  strong= title
+                  |  ({{_ actionLabel}})
+              else
+                li {{_ 'no-results'}}
+      else
+        p {{_ 'no-results'}}
+  else
+    p(role="status") {{_ 'loading'}}

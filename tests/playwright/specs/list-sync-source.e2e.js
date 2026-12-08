@@ -3196,6 +3196,36 @@ test('resolves a field conflict from the card menu without syncing the other car
   }
 });
 
+test('previews linked cards in a swimlane across lists without including other swimlanes', async ({ boardPage: page, board }) => {
+  const [firstList, secondList] = board.listIds;
+  const config = { type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'] };
+  const otherLaneId = db.uid('preview-other-lane');
+  try {
+    for (const listId of [firstList, secondList]) {
+      await call(page, 'setListSyncSource', listId, config);
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    }
+    const selected = db.findOne('cards', { listId: firstList, syncExternalId: 'SAME-1' });
+    db.insertOne('swimlanes', { _id: otherLaneId, boardId: board.boardId, title: 'Other lane', archived: false, sort: 100 });
+    db.updateOne('cards', { listId: firstList, syncExternalId: 'SAME-2' }, { $set: { swimlaneId: otherLaneId } });
+    emptyProjects.add('CARDSCOPE');
+    const before = requests.length;
+    const results = await call(page, 'previewSwimlaneListSync', selected.swimlaneId);
+    expect(requests.slice(before).filter(row => row.project === 'CARDSCOPE')).toHaveLength(2);
+    expect(results.map(row => row.preview.archived).sort()).toEqual([1, 2]);
+    for (const row of results) expect(row.preview.coverage).toBeUndefined();
+    await page.locator('.js-open-swimlane-menu:visible').first().click();
+    await page.locator('.js-preview-swimlane-sync').click();
+    await expect(page.locator('.js-pop-over')).toContainText('Archive cards');
+    for (const listId of [firstList, secondList]) {
+      expect(db.find('cards', { listId }).filter(card => card.archived)).toEqual([]);
+    }
+  } finally {
+    emptyProjects.delete('CARDSCOPE');
+    db.deleteMany('listSyncCredentials', { listId: { $in: [firstList, secondList] } });
+  }
+});
+
 test('List Sync prefills Jira and OpenProject API import sources', async ({ page, user }) => {
   await loginWithToken(page, user.id, user.token);
   const cases = [

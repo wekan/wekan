@@ -10,6 +10,7 @@ import { Meteor } from 'meteor/meteor';
 import { check, Match } from 'meteor/check';
 import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import Lists from '/models/lists';
+import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import CustomFields from '/models/customFields';
@@ -416,6 +417,43 @@ Meteor.methods({
       throw new Meteor.Error('not-authorized');
     }
     return result;
+  },
+
+  async previewSwimlaneListSync(swimlaneId) {
+    check(swimlaneId, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const swimlane = await Swimlanes.findOneAsync({ _id: swimlaneId, archived: { $ne: true } });
+    if (!swimlane) throw new Meteor.Error('not-authorized');
+    const board = await assertWriteAccess(this.userId, swimlane.boardId);
+    if (assignedOnlyCardScope(board, this.userId)) throw new Meteor.Error('not-authorized');
+    const cards = await Cards.find({ swimlaneId, boardId: swimlane.boardId, archived: { $ne: true },
+      deletedAt: null, syncExternalId: { $type: 'string' } },
+    { fields: { listId: 1, syncSourceType: 1, syncSourceKey: 1 } }).fetchAsync();
+    const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
+      boardId: swimlane.boardId, archived: { $ne: true }, 'syncSource.type': { $exists: true } },
+    { sort: { sort: 1, _id: 1 } }).fetchAsync();
+    const results = [];
+    for (const list of lists) {
+      if (!listCan(board, list, this.userId, 'write')) continue;
+      const sourceKey = syncSourceKey(list.syncSource);
+      if (!cards.some(card => card.listId === list._id && card.syncSourceKey === sourceKey &&
+          card.syncSourceType === list.syncSource.type)) continue;
+      const authorize = async () => {
+        if (!await Swimlanes.findOneAsync({ _id: swimlaneId, boardId: list.boardId, archived: { $ne: true } }) ||
+            await assertConflictAccess(this.userId, list)) throw new Meteor.Error('not-authorized');
+      };
+      const result = await syncOneList(list, { dryRun: true, assertConflictAccess: authorize, previewSwimlane: swimlaneId });
+      results.push({ ...result, title: list.title });
+    }
+    for (const list of lists) {
+      if (listCan(board, list, this.userId, 'write') && await assertConflictAccess(this.userId, list)) {
+        throw new Meteor.Error('not-authorized');
+      }
+    }
+    if (!await Swimlanes.findOneAsync({ _id: swimlaneId, boardId: swimlane.boardId, archived: { $ne: true } })) {
+      throw new Meteor.Error('not-authorized');
+    }
+    return results;
   },
 
   async previewListSync(listId) {
