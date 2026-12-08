@@ -1329,6 +1329,11 @@ template(name="cardDetailsActionsPopup")
         a.js-card-history
           i.fa.fa-history
           |  {{_ 'history'}}
+      if canPreviewCardSync
+        li
+          a.js-preview-card-sync
+            i.fa.fa-refresh
+            | {{_ 'sync-preview-heading'}}
     //- #1173: "Export" and "Import", as every other menu has them. Import
       writes, so it is asked for with the same permission question the popup
       itself asks.
@@ -1975,3 +1980,30 @@ template(name="openProjectTimeEntryRows")
           span.time-entry-who {{entry.author}}
         if entry.note
           span.time-entry-note {{entry.note}}
+
+
+template(name="cardSyncPreviewPopup")
+  with result
+    if error
+      p(role="alert")= error
+    else
+      if preview.blocked
+        p {{_ 'sync-preview-blocked'}}
+        ul
+          each conflicts
+            if archive
+              li {{_ 'sync-conflict-archive'}}
+            else
+              li= field
+      else
+        ul
+          each preview.items
+            li
+              strong {{_ actionLabel}}
+              ul
+                each fields
+                  li {{this}}
+          else
+            li {{_ 'no-results'}}
+  else
+    p(role="status") {{_ 'loading'}}

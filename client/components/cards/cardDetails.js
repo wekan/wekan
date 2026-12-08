@@ -2056,7 +2056,33 @@ Template.inlinedCardDescription.events({
   },
 });
 
+Template.cardSyncPreviewPopup.onCreated(function () {
+  const card = Template.currentData();
+  this.result = new ReactiveVar(null);
+  Meteor.callAsync('previewCardListSync', card._id)
+    .then(result => this.result.set(result))
+    .catch(error => this.result.set({ error: error.reason || error.message }));
+});
+
+Template.cardSyncPreviewPopup.helpers({
+  result() { return Template.instance().result.get(); },
+  actionLabel() { return `sync-preview-${this.action}`; },
+});
+
 Template.cardDetailsActionsPopup.helpers({
+  canPreviewCardSync() {
+    const card = this.card || this;
+    const list = card.list?.();
+    const user = ReactiveCache.getCurrentUser();
+    if (!card.syncExternalId || !card.syncSourceKey || card.archived || card.deletedAt ||
+        list?.archived || !list?.syncSource || list.syncSource.type !== card.syncSourceType ||
+        !user || user.isReadAssignedOnly() || !Utils.canModifyCard(card)) return false;
+    try {
+      return syncSourceKey(list.syncSource) === card.syncSourceKey;
+    } catch {
+      return false;
+    }
+  },
   // #6939: "Reset width" is offered when there is a dragged width to forget.
   hasCardDetailsWidth() {
     return hasCardDetailsWidth();
@@ -2183,6 +2209,11 @@ Template.cardDetailsActionsPopup.events({
   // entries for the two halves put the general one above the particular one and
   // made the menu ask which you wanted before you had seen either.
   // client/components/cards/cardCustomFields.jade
+  'click .js-preview-card-sync'(event) {
+    Popup.open('cardSyncPreview', { titleKey: 'sync-preview-heading' })(event, {
+      dataContextIfCurrentDataIsUndefined: this.card || this,
+    });
+  },
   'click .js-export-card': Popup.open('exportCard'),
   'click .js-import-card': Popup.open('importCard'),
   'click .js-members': Popup.open('cardMembers'),

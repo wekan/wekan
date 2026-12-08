@@ -940,6 +940,7 @@ test.beforeAll(async () => {
       issues[0].id = '903';
       issues[0].fields.security = null;
     }
+    if (project === 'CARDSCOPE' && issues.length) issues.push({ key: 'SAME-2', fields: { summary: 'Other issue' } });
     if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
     if (project === 'COMMENTS') {
       issues[0].id = '880';
@@ -3061,6 +3062,37 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     jiraComponentCatalogForbidden = false;
     emptyProjects.delete('LABELS');
     jiraLabels = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('previews a linked card without including changes to another card', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  await loginWithToken(page, user.id, user.token);
+  await openBoard(page, board.boardId, board.slug);
+  await call(page, 'setListSyncSource', listId, {
+    type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'],
+  });
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const second = db.findOne('cards', { listId, syncExternalId: 'SAME-2' });
+    emptyProjects.add('CARDSCOPE');
+    expect((await call(page, 'previewListSync', listId)).preview.archived).toBe(2);
+    const result = await call(page, 'previewCardListSync', first._id);
+    expect(result.preview).toMatchObject({ created: 0, updated: 0, archived: 1, items: [
+      expect.objectContaining({ action: 'archive', externalId: 'SAME-1' }),
+    ] });
+    expect(result.preview.coverage).toBeUndefined();
+    await page.getByText(first.title, { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-preview-card-sync').click();
+    await expect(page.locator('.js-pop-over')).toContainText('Archive cards');
+    for (const card of [first, second]) {
+      expect(db.findOne('cards', { _id: card._id }).archived).toBe(false);
+    }
+  } finally {
+    emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

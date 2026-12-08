@@ -107,7 +107,8 @@ export async function syncOneList(list, options = {}) {
 }
 
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
-  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {} } = {}, { assertCurrent }) {
+  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, previewCard } = {}, { assertCurrent }) {
+  if (previewCard && !dryRun) return { error: 'Card previews are read-only.' };
   if (dryRun && resolution) return { error: 'Preview cannot resolve conflicts.' };
   const source = list.syncSource;
   if (!source || !source.type || (!dryRun && source.enabled === false)) return { skipped: true };
@@ -369,7 +370,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     parsed.tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, estimateMapping), raw, timeMappings);
     validateListSyncTasks(parsed?.tasks);
-    if (dryRun || recordCoverage) {
+    if ((dryRun && !previewCard) || recordCoverage) {
       const openProjectDetails = source.type === 'openproject' ? {
         timeEntries: openProjectEntries,
         hierarchyLinkKeys: parsed.openProjectHierarchyLinkKeys,
@@ -418,6 +419,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     await assertEstimateMapping();
   };
   await assertCurrent();
+  if (previewCard) {
+    parsed.tasks = parsed.tasks.filter(task => String(task.externalId) === previewCard.externalId);
+    const planning = planningByIssue.get(previewCard.externalId);
+    planningByIssue = planning ? new Map([[previewCard.externalId, planning]]) : new Map();
+    projectPlanning = [];
+  }
   const externalTasks = selectSyncTextFields(parsed.tasks, source.fields);
   const selectedSourceLabels = LABEL_SYNC_SOURCES.includes(source.type) && source.fields?.includes('labels');
 
@@ -436,6 +443,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const discussionMissing = discussionId && !externalTasks.some(task => task.externalId === discussionId);
   const existingCards = (
     await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
+      ...(previewCard ? { syncExternalId: previewCard.externalId } : {}),
       ...(conflictScope || {}) }).fetchAsync()
   ).filter(card => (!discussionMissing || card.syncExternalId !== discussionId) &&
     !omittedSubtasks.has(card.syncExternalId)).map(c => ({
@@ -471,6 +479,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     deletedAt: c.deletedAt,
   }));
 
+  if (previewCard && (existingCards.length !== 1 || existingCards[0]._id !== previewCard.cardId ||
+      existingCards[0].archived || existingCards[0].deletedAt)) {
+    return { error: 'This card no longer has a unique active Sync mapping in the list.' };
+  }
+
   if (source.type === 'notionapi' && !dryRun && (!conflictScope || resolution)) {
     // Drop the duplicate legacy baseline before an atomic update has to send
     // both the previous and replacement descriptions to MongoDB.
@@ -501,7 +514,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // Inspect before any writes, including for assigned-only review. Do not
     // reveal subtask identifiers/content: only the visible parent is returned.
     let deferArchives = false;
-    const incomingIds = syncSourceSubtasks ? new Set(parsed.tasks.map(task => String(task.externalId))) : null;
+    const incomingIds = syncSourceSubtasks && !previewCard
+      ? new Set(parsed.tasks.map(task => String(task.externalId))) : null;
     for (const cardId of plan.toArchive) {
       const selector = { parentId: cardId, archived: { $ne: true }, _id: { $nin: plan.toArchive } };
       if (incomingIds && !conflictScope) {
@@ -573,7 +587,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       creationPlanning.set(String(task.externalId), result);
     }
     planningCreate = create.filter(row => named.has(row.document._id));
-    if (!conflictScope && !resolution) releaseMetadataUpdates = metadataUpdates;
+    if (!conflictScope && !resolution && !previewCard) releaseMetadataUpdates = metadataUpdates;
   }
   if (dryRun) {
     const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
@@ -595,7 +609,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
     return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, hierarchy, releaseMetadataUpdates,
-      coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
+      coverage: previewCard ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
   }

@@ -390,6 +390,34 @@ Meteor.methods({
       entries.map(entry => csvLine([entry.id, entry.date, entry.hours, entry.author, entry.note])).join('');
   },
 
+  async previewCardListSync(cardId) {
+    check(cardId, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null },
+      { fields: { boardId: 1, listId: 1, syncExternalId: 1, syncSourceKey: 1, syncSourceType: 1 } });
+    if (!card || typeof card.syncExternalId !== 'string' || !card.syncExternalId || !card.syncSourceKey) {
+      throw new Meteor.Error('not-authorized');
+    }
+    const list = await Lists.findOneAsync({ _id: card.listId, boardId: card.boardId, archived: { $ne: true } });
+    if (!list) throw new Meteor.Error('not-authorized');
+    const authorize = async () => {
+      if (await assertConflictAccess(this.userId, list)) throw new Meteor.Error('not-authorized');
+    };
+    await authorize();
+    if (!list.syncSource || list.syncSource.type !== card.syncSourceType ||
+        syncSourceKey(list.syncSource) !== card.syncSourceKey) {
+      throw new Meteor.Error('invalid-sync-source');
+    }
+    const result = await syncOneList(list, { dryRun: true, assertConflictAccess: authorize,
+      previewCard: { cardId, externalId: card.syncExternalId } });
+    if (!await Cards.findOneAsync({ _id: cardId, boardId: card.boardId, listId: card.listId,
+      archived: { $ne: true }, deletedAt: null, syncExternalId: card.syncExternalId,
+      syncSourceKey: card.syncSourceKey, syncSourceType: card.syncSourceType }, { fields: { _id: 1 } })) {
+      throw new Meteor.Error('not-authorized');
+    }
+    return result;
+  },
+
   async previewListSync(listId) {
     check(listId, String);
     const list = await Lists.findOneAsync(listId);
