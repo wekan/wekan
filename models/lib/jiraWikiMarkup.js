@@ -281,28 +281,31 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   };
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
-  text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body) => {
+  text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body, offset, source) => {
+    const adjacency = wikiProseAdjacency(source, offset, offset + all.length);
+    const literalFence = (content, info, settings) => fence(content,
+      adjacency ? [info, 'jira-adjacency' + adjacency].filter(Boolean).join(' ') : info, settings);
     if (body && !body.includes('\n')) {
       const compactLanguage = jiraCompactLiteralLanguage(options, macro);
       if (compactLanguage) {
         const info = `${compactLanguage} jira-compact:${macro}:${encodeURIComponent(options || '')}`;
-        return `\n${keepBlock(fence(body, info, { preserveBlankLines: true }))}\n`;
+        return `\n${keepBlock(literalFence(body, info, { preserveBlankLines: true }))}\n`;
       }
     }
     const language = jiraCodeMacroLanguage(options, macro);
     if (language) {
       const info = language + ' jira-macro:' + encodeURIComponent(options);
-      return `\n${keepBlock(fence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
+      return `\n${keepBlock(literalFence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
     }
     if (macro === 'noformat') {
       const block = options === undefined
-        ? fence(body.replace(/^\n/, ''), 'noformat', { preserveBlankLines: true })
-        : fence(body, '');
+        ? literalFence(body.replace(/^\n/, ''), 'noformat', { preserveBlankLines: true })
+        : literalFence(body, '');
       return `\n${keepBlock(block)}\n`;
     }
     const lang = (options || '').split('|').map(part => part.trim())
       .find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
-    return `\n${keepBlock(fence(body, lang ? lang.toLowerCase() : ''))}\n`;
+    return `\n${keepBlock(literalFence(body, lang ? lang.toLowerCase() : ''))}\n`;
   });
   text = text.replace(JIRA_WIKI_INLINE_LITERAL, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));

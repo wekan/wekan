@@ -1580,3 +1580,27 @@ require('node:test').test('Jira Data Center preserves prose spacing around multi
     }
   }
 });
+
+require('node:test').test('Jira Data Center preserves prose spacing around literal macros', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const literals = [
+    '{code:js}Original{code}', '{noformat}Original{noformat}',
+    '{code}\nOriginal\n{code}', '{noformat}\nOriginal\n{noformat}',
+    '{code:js|title=Sample}\nOriginal\n{code}',
+  ];
+  for (const literal of literals) {
+    for (const before of ['\n', '\n\n']) for (const after of ['\n', '\n\n']) {
+      const body = 'Before' + before + literal + after + 'After';
+      for (const previous of [body, '{quote}\n' + body + '\n{quote}', '{panel}\n' + body + '\n{panel}']) {
+        const edited = jiraWikiToMarkdown(previous).replace('Original', 'Changed');
+        const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+        assert.equal(written, previous.replace('Original', 'Changed'));
+        assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      }
+    }
+  }
+  const adjacent = 'Before\n{noformat}Original{noformat}\nAfter';
+  assert.throws(() => jiraDataCenterDescription(jiraWikiToMarkdown(adjacent).replace(' jira-adjacency:join:join-after', ''),
+    adjacent, jiraWikiToMarkdown), /formatting/);
+});

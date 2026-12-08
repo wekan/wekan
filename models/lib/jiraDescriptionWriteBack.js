@@ -477,6 +477,8 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   return blocks;
 }
 
+const wikiFenceAdjacency = /(?:^| )jira-adjacency(?::join(?::join-after)?|:join-after)$/;
+
 function wikiMacroFence(info) {
   const match = /^([a-z0-9_+.#-]{1,32}) jira-(?:macro:(\S+)|compact:(code|noformat):(\S*))$/.exec(info || '');
   if (!match) return undefined;
@@ -666,12 +668,19 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (!wiki && token.type === 'html_block' && ['<br>', '<br />'].includes(token.content.trim())) {
         content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
-        const language = token.info?.trim();
+        const info = token.info?.trim();
+        const adjacency = wiki && wikiFenceAdjacency.exec(info || '');
+        const language = adjacency ? info.slice(0, adjacency.index) : info;
         const attrs = wiki && wikiMacroFence(language);
         if (!attrs && language && !safeLanguage.test(language)) unsupported();
+        const joinBefore = adjacency && /:join(?=:|$)/.test(adjacency[0]);
+        const joinAfter = adjacency && adjacency[0].endsWith(':join-after');
         content.push({
           type: 'codeBlock',
-          ...(language ? { attrs: attrs || { language } } : {}),
+          ...(language || adjacency ? { attrs: {
+            ...(attrs || (language ? { language } : {})),
+            ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}),
+          } } : {}),
           ...(token.content ? { content: [{ type: 'text', text: token.content }] } : {}),
         });
       } else if (!wiki && token.type === 'html_block' &&
@@ -981,7 +990,8 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
     const previousMarkdown = readWiki(previous);
     if ((markdownToWiki(previousMarkdown) || '') !== previous.replace(/\r\n?/g, '\n')) unsupported();
     const macroInfos = value => parser.parse(value, {}).flatMap(token => {
-      if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
+      if (token.type === 'fence' && (wikiFenceAdjacency.test(token.info.trim()) ||
+          wikiMacroFence(token.info.trim()))) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
