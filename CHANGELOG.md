@@ -11,7 +11,8 @@ make changes there.
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
-field. **OpenProject** List Sync saves mapped text fields when durable
+field. **Jira Cloud** table cells retain code blocks during import and
+write-back. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.

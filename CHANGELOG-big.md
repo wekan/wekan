@@ -103,7 +103,8 @@ Which databases WeKan supports
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
-field. **OpenProject** List Sync saves mapped text fields when durable
+field. **Jira Cloud** table cells retain code blocks during import and
+write-back. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
@@ -164,6 +165,16 @@ WebKit on Meteor 3.6.2.
 Jira Cloud table cells keep headings, separate paragraphs and hard line
 breaks when imported into a card and when edited text is sent back to
 Jira. Chromium and WebKit verified how the imported cells render.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1a32eba5bb8803b0340e4b47c449d7e7a1d34ac6">Preserve code blocks inside Jira Cloud table cells</a>. Thanks to xet7.</summary>
+
+Jira Cloud table cells retain code blocks, their language, indentation and
+blank lines when imported into WeKan and written back to Jira. Code is
+shown in a monospaced font on imported cards. The Jira JSON file importer
+still strips HTML-like text before it converts the code block.
 
 </details>
 
