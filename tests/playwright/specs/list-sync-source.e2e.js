@@ -709,11 +709,18 @@ test.beforeAll(async () => {
         return;
       }
     }
+    if (url.pathname === '/rest/api/2/project/JIRAWB/versions' && writableJiraIssue?.fixVersionOptions) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(writableJiraIssue.fixVersionOptions));
+      return;
+    }
     if (url.pathname === '/rest/api/2/issue/901/editmeta') {
       if (writableJiraIssue?.denyStartDateEditMetadata) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false },
           ...(writableJiraIssue?.peopleEditMetadata || {}),
+          ...(writableJiraIssue?.fixVersionOptions ? { fixVersions: {
+            operations: ['set'], required: false, allowedValues: writableJiraIssue.fixVersionOptions,
+          } } : {}),
           ...(writableJiraIssue?.resolutionOptions ? { resolution: {
             operations: ['set'], allowedValues: writableJiraIssue.resolutionOptions,
           } } : {}),
@@ -740,6 +747,9 @@ test.beforeAll(async () => {
         req.on('end', () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
           Object.assign(writableJiraIssue.fields, jiraWrites.at(-1).body.fields);
+          const fixVersions = jiraWrites.at(-1).body.fields?.fixVersions;
+          if (fixVersions) writableJiraIssue.fields.fixVersions =
+            fixVersions.map(({ id }) => writableJiraIssue.fixVersionOptions.find(option => option.id === id));
           const resolution = jiraWrites.at(-1).body.fields?.resolution;
           if (resolution) writableJiraIssue.fields.resolution =
             writableJiraIssue.resolutionOptions.find(option => option.id === resolution.id);
@@ -1907,6 +1917,36 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
     expect(plankaCard.listId).toBe('82');
   } finally {
     movePlankaBeforeWrite = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira Sync writes a card fix version and acknowledges it on the next read', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine' }];
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fixVersionOptions: versions,
+    fields: { summary: 'Jira release issue', fixVersions: [versions[0]] } };
+  jiraWrites = [];
+  db.updateOne('boards', { _id: board.boardId }, { $set: { 'scrum.enabled': true } });
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'releases'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+    const release = db.findOne('scrumReleases', { boardId: board.boardId, 'provenance.recordId': '9' });
+    expect(release).toBeTruthy();
+    db.updateOne('cards', { _id: card._id }, {
+      $set: { 'scrum.releaseId': release._id, 'scrum.releaseIds': [release._id] },
+    });
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(jiraWrites.map(write => write.body)).toEqual([{ fields: { fixVersions: [{ id: '9' }] } }]);
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([release._id]);
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(jiraWrites).toHaveLength(1);
+  } finally {
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

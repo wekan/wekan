@@ -345,7 +345,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
+  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -488,15 +488,32 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedEnvironment = false;
   let skippedIssueType = false;
   let skippedResolution = false;
+  let skippedFixVersions = false;
   let skippedPeople = 0;
   const personFields = ['assignee', 'reporter'].filter(field => Object.hasOwn(fields, field));
   const wantsResolution = Object.hasOwn(fields, 'resolution');
-  if (wantsResolution || startDateField || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
+  const wantsFixVersions = Object.hasOwn(fields, 'fixVersions');
+  if (wantsFixVersions || wantsResolution || startDateField || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
     const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' })
       .catch(error => {
         if ([403, 404].includes(error.status)) return {};
         throw error;
       });
+    if (wantsFixVersions) {
+      const field = metadata?.fields?.fixVersions;
+      const versions = fields.fixVersions;
+      const attached = new Set((Array.isArray(issue.fields?.fixVersions) ? issue.fields.fixVersions : [])
+        .map(row => String(row?.id ?? '')));
+      const allowed = new Set((Array.isArray(field?.allowedValues) ? field.allowedValues : [])
+        .filter(row => row?.archived !== true).map(row => String(row?.id ?? '')));
+      if (!Array.isArray(field?.operations) || !field.operations.includes('set') || !Array.isArray(versions) ||
+          (!versions.length && field.required !== false) || versions.some(row =>
+            !/^[1-9]\d{0,15}$/.test(row?.id) || (!attached.has(row.id) && !allowed.has(row.id)))) {
+        fields = { ...fields };
+        delete fields.fixVersions;
+        skippedFixVersions = true;
+      }
+    }
     const date = metadata?.fields?.[startDateField];
     if (startDateField && (date?.schema?.type !== 'date' || !Array.isArray(date.operations) ||
         !date.operations.includes('set') || (fields[startDateField] === null && date.required !== false))) {
@@ -547,7 +564,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   }
   const result = updated => ({ updated, skippedStartDate,
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
-    ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}) });
+    ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}),
+    ...(skippedFixVersions ? { skippedFixVersions } : {}) });
   if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;

@@ -107,29 +107,40 @@ function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['t
   return { operations, skipped };
 }
 
-// A release is writable only when it has an exact OpenProject version
-// identity from this server and the remote assignment agrees with the baseline.
-function planOpenProjectReleaseWriteBack({ card, origin, releases, remote }) {
+// A release can be sent only with exact source provenance and a remote
+// assignment that agrees with the last acknowledged baseline.
+function planReleaseAssignmentWriteBack({ card, origin, releases, system, upstream }) {
   const { cardReleaseIds } = require('./scrum');
-  const { openProjectVersionLinks } = require('./openProjectVersions');
   const baseline = card.syncLastSource?.releases;
-  const links = openProjectVersionLinks(remote);
-  if (!Array.isArray(baseline) || !Array.isArray(links) || card.archived) return;
+  if (!Array.isArray(baseline) || !Array.isArray(upstream) || card.archived) return;
   const byId = new Map(releases.map(row => [row._id, row.provenance]));
-  const hrefs = ids => ids.map(id => {
+  const remoteIds = ids => ids.map(id => {
     const provenance = byId.get(id);
-    return provenance?.system === 'openproject' && provenance.projectId === origin &&
+    return provenance?.system === system && provenance.projectId === origin &&
       /^[1-9]\d{0,15}$/.test(provenance.recordId)
-      ? '/api/v3/versions/' + provenance.recordId : undefined;
+      ? String(provenance.recordId) : undefined;
   });
-  const expected = hrefs(baseline);
-  const desired = hrefs(cardReleaseIds(card.scrum));
-  const upstream = links.map(link => link?.href);
+  const expected = remoteIds(baseline);
+  const desired = remoteIds(cardReleaseIds(card.scrum));
   const same = (left, right) => left.length === right.length && left.every(id => right.includes(id));
-  if ([...expected, ...desired, ...upstream].some(href => !href) ||
+  if ([...expected, ...desired, ...upstream].some(id => !id) ||
       new Set(desired).size !== desired.length || new Set(expected).size !== expected.length ||
       !same(expected, upstream) || same(desired, upstream)) return;
   return desired;
+}
+
+function planOpenProjectReleaseWriteBack({ card, origin, releases, remote }) {
+  const { openProjectVersionLinks } = require('./openProjectVersions');
+  const upstream = openProjectVersionLinks(remote)?.map(link => /^\/api\/v3\/versions\/([1-9]\d{0,15})$/.exec(link?.href)?.[1]);
+  return planReleaseAssignmentWriteBack({ card, origin, releases, system: 'openproject', upstream })
+    ?.map(id => '/api/v3/versions/' + id);
+}
+
+function planJiraReleaseWriteBack({ card, origin, releases, remote }) {
+  const versions = remote?.fields?.fixVersions;
+  const upstream = Array.isArray(versions) ? versions.map(version => String(version?.id ?? '')) : undefined;
+  return planReleaseAssignmentWriteBack({ card, origin, releases, system: 'jira', upstream })
+    ?.map(id => ({ id }));
 }
 
 function planTodoistTextWriteBack(options) {
@@ -187,6 +198,6 @@ function gitlabRequest(operation) {
 }
 
 module.exports = {
-  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack,
+  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack, planJiraReleaseWriteBack,
   gitlabDescriptionFooter, gitlabCardDescription, gitlabIssueDescription, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack,
 };

@@ -42,7 +42,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
-const { planOpenProjectReleaseWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
+const { planOpenProjectReleaseWriteBack, planJiraReleaseWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -744,6 +744,24 @@ async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurre
   }
 }
 
+async function addReleaseAssignmentEdits({ cards, edits, list, source, remoteById, plan, field }) {
+  const { cardReleaseIds } = require('/models/lib/scrum');
+  const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
+  const origin = normalizeSyncSource(source).url;
+  const ids = [...new Set(cards.flatMap(card => [
+    ...(Array.isArray(card.syncLastSource?.releases) ? card.syncLastSource.releases : []), ...cardReleaseIds(card.scrum),
+  ]))];
+  const releases = await ScrumReleases.find({ boardId: list.boardId, _id: { $in: ids } },
+    { fields: { provenance: 1 } }).fetchAsync();
+  for (const card of cards) {
+    const versions = plan({ card, origin, releases, remote: remoteById.get(card.syncExternalId) });
+    if (!versions) continue;
+    const edit = edits.get(card._id);
+    if (edit) edit.body[field] = versions;
+    else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { [field]: versions } });
+  }
+}
+
 export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping, cardScope,
   readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, updateTimeEntry = updateOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
@@ -789,21 +807,8 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const warnings = new Set();
   const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
     .map(row => [row.card._id, row]));
-  if (sendReleases) {
-    const { cardReleaseIds } = require('/models/lib/scrum');
-    const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
-    const origin = normalizeSyncSource(source).url;
-    const ids = [...new Set(cards.flatMap(card => [...(card.syncLastSource?.releases || []), ...cardReleaseIds(card.scrum)]))];
-    const releases = await ScrumReleases.find({ boardId: list.boardId, _id: { $in: ids } },
-      { fields: { provenance: 1 } }).fetchAsync();
-    for (const card of cards) {
-      const versions = planOpenProjectReleaseWriteBack({ card, origin, releases, remote: byId.get(card.syncExternalId) });
-      if (!versions) continue;
-      const edit = edits.get(card._id);
-      if (edit) edit.body.targetVersions = versions;
-      else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { targetVersions: versions } });
-    }
-  }
+  if (sendReleases) await addReleaseAssignmentEdits({ cards, edits, list, source,
+    remoteById: byId, plan: planOpenProjectReleaseWriteBack, field: 'targetVersions' });
   for (const { card, body } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
@@ -854,10 +859,12 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const writableMappings = writableEstimate ? { ...writableCustomFields, estimate: writableEstimate } : writableCustomFields;
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate', 'startDate'].includes(field) || Object.hasOwn(writableMappings, field));
+  const sendReleases = source.fields?.includes('releases') && !source.statusId && !source.filterId &&
+    !await planningUnavailable(await Boards.findOneAsync(list.boardId));
   const sendComments = source.fields?.includes('comments');
   const sendLabels = source.fields?.includes('labels') && source.jiraLabelWriteBackSince instanceof Date && jiraLabelSnapshots;
-  if (!fields.length && !sendComments && !sendLabels) return;
-  const raw = await fetchJiraIssues({ ...source, fields: [...fields, ...(sendComments ? ['comments'] : []), ...(sendLabels ? ['labels'] : [])],
+  if (!fields.length && !sendReleases && !sendComments && !sendLabels) return;
+  const raw = await fetchJiraIssues({ ...source, fields: [...fields, ...(sendReleases ? ['releases'] : []), ...(sendComments ? ['comments'] : []), ...(sendLabels ? ['labels'] : [])],
     estimateFieldId: writableEstimate?.estimateFieldId }, credential);
   const byKey = new Map(raw.issues.map(issue => [issue.key, issue]));
   if (byKey.size !== raw.issues.length) throw new Error('Jira returned a repeated issue key.');
@@ -871,7 +878,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, startAt: 1, syncLastSource: 1, customFields: 1, ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, startAt: 1, syncLastSource: 1, customFields: 1, ...(sendReleases ? { scrum: 1, scrumRevision: 1 } : {}), ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();
   if (sendLabels) {
     const { planJiraLabelWriteBack, planJiraPriorityWriteBack, planJiraOptionWriteBack } = require('/models/lib/jiraLabelWriteBack');
@@ -893,6 +900,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       const priority = planJiraPriorityWriteBack(card, board?.labels || [], issue.fields?.priority);
       const priorityId = priority !== undefined ? await updateJiraIssuePriority(source, credential, issue, priority, assertCard) : undefined;
       const optionChanges = planJiraOptionWriteBack(card, board?.labels || [], issue.fields);
+      if (sendReleases) delete optionChanges.fixVersions;
       const optionIds = Object.keys(optionChanges).length
         ? await updateJiraIssueOptions(source, credential, issue, optionChanges, assertCard) : {};
       jiraLabelSnapshots.set(card._id, { localIds: card.labelIds || [], operations, priorityId, optionIds });
@@ -907,10 +915,16 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
   let skippedResolutions = 0;
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
+  let skippedReleaseEdits = 0;
+  const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
+    .map(row => [row.card._id, row]));
+  if (sendReleases) await addReleaseAssignmentEdits({ cards, edits, list, source,
+    remoteById: byKey, plan: planJiraReleaseWriteBack, field: 'fixVersions' });
+  for (const { card, body } of edits.values()) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
     const remoteFields = {};
+    if (body.fixVersions !== undefined) remoteFields.fixVersions = body.fixVersions;
     if (body.title !== undefined && typeof issue.fields?.summary === 'string') {
       const summary = (body.title === prefix.trim() ? '' : body.title.startsWith(prefix)
         ? body.title.slice(prefix.length) : body.title).trim();
@@ -956,9 +970,10 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const timetracking = Object.keys(edit).length ? edit : undefined;
     if (!Object.keys(remoteFields).length && !timetracking) continue;
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
+        ...(Object.hasOwn(body, 'fixVersions') ? ['scrum', 'scrumRevision'] : [])]) };
     await assertCurrent();
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution, skippedFixVersions } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     }, timetracking, startDateField);
@@ -967,6 +982,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
     if (skippedResolution) skippedResolutions += 1;
+    if (skippedFixVersions) skippedReleaseEdits += 1;
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
@@ -1023,6 +1039,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
   if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
+  if (skippedReleaseEdits) warnings.push('Jira did not allow ' + skippedReleaseEdits + ' fix version edit(s).');
   if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);

@@ -498,6 +498,31 @@ test('release write-back requires a matching OpenProject baseline and exact vers
   assert.equal(planOpenProjectReleaseWriteBack({ ...options, remote: { _links: { targetVersions: [] } } }), undefined);
 });
 
+test('Jira Cloud and Data Center require fix-version edit permission and a current assignment', async () => {
+  const versions = [{ id: '7', name: 'Current' }];
+  const issue = { id: '41', key: 'DEMO-1', fields: { fixVersions: versions } };
+  const fields = { fixVersions: [{ id: '9' }] };
+  const metadata = { fields: { fixVersions: {
+    operations: ['set'], required: false, allowedValues: [{ id: '9', name: 'New' }],
+  } } };
+  const credential = { token: 'fixture' };
+  const extra = { require };
+  for (const [url, version] of [['https://fixture.atlassian.net', '3'], ['https://jira.example.test', '2']]) {
+    const { context, calls } = harness([{ body: metadata }, { body: issue }, { status: 204 }], extra);
+    assert.equal((await context.updateJiraIssue({ url }, credential, issue, fields, async () => true)).updated, true);
+    assert.equal(new URL(calls[2].url).pathname, '/rest/api/' + version + '/issue/41');
+    assert.deepEqual(JSON.parse(calls[2].options.body), { fields });
+  }
+  const stale = harness([{ body: metadata }, { body: { ...issue, fields: { fixVersions: [] } } }], extra);
+  assert.equal((await stale.context.updateJiraIssue(config, credential, issue, fields, async () => true)).updated, false);
+  assert.equal(stale.calls.length, 2);
+  const disallowed = harness([{ body: metadata }], extra);
+  const result = await disallowed.context.updateJiraIssue(config, credential, issue,
+    { fixVersions: [{ id: '10' }] }, async () => true);
+  assert.equal(result.skippedFixVersions, true);
+  assert.equal(disallowed.calls.length, 1);
+});
+
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
   const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },
