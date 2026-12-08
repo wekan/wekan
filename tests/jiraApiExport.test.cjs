@@ -696,8 +696,13 @@ test('Jira export sends story points only to one writable destination story poin
   const credentials = { url: 'https://jira.example.test', token: 'test-token' };
   const schema = { type: 'number', custom: 'com.pyxis.greenhopper.jira:jsw-story-points' };
   const points = { fieldId: 'customfield_100', schema, operations: ['set'] };
+  const legacyPoints = { ...points, name: 'Story Points',
+    schema: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } };
   for (const [metadata, expected] of [
     [[points], 0],
+    [[legacyPoints], 0],
+    [[legacyPoints, { ...points, fieldId: 'customfield_101' }], undefined],
+    [[{ ...legacyPoints, name: 'Business Value' }], undefined],
     [[points, { ...points, fieldId: 'customfield_101' }], undefined],
     [[{ ...points, operations: ['add'] }], undefined],
     [[{ ...points, name: 'Story points', schema: { type: 'number' } }], undefined],

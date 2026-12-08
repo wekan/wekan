@@ -43,8 +43,14 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         metadata.schema?.type === 'date' &&
         canSet) startDates.add(field);
     if (wantsPoints && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
-        metadata?.schema?.type === 'number' && metadata.schema.custom === JIRA_STORY_POINTS_SCHEMA &&
-        canSet) pointFields.add(field);
+        metadata?.schema?.type === 'number' && canSet) {
+      const { name, schema } = metadata;
+      if (schema.custom === JIRA_STORY_POINTS_SCHEMA ||
+          (schema.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:float' &&
+            typeof name === 'string' && name.trim().toLowerCase() === 'story points')) {
+        pointFields.add(field);
+      }
+    }
   }
   function finish() {
     if (startDates.size === 1) available.set('startDate', [...startDates][0]);
