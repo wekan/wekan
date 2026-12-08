@@ -194,6 +194,11 @@ visible in the destination metadata but cannot be set.
 When the create screen hides the description or disallows setting it,
 export creates the issue and reports the skipped field.
 
+[Preserve allowed Jira resolutions in API export](https://github.com/wekan/wekan/commit/c827f57a094ed953e64c285a825fff5931d53a1d).
+With Custom Fields selected, export uses the saved resolution if Jira’s
+create metadata offers one writable match. It reports a skipped field if
+the destination hides the resolution or offers no unique match.
+
 [Jira Cloud import and List Sync can page through the project version catalog](https://github.com/wekan/wekan/commit/dc8ff6d1fab95d707df59131840599fbb403c757).
 They use the paginated endpoint when the full-list endpoint is missing
 or rejects the request as too large. Repeated version IDs are rejected.
