@@ -115,6 +115,11 @@ This release fixes the following OpenProject integration issue:
 Import and List Sync verify the resource ID before using the workspace
 name in the card field. Both project and workspace link formats work.
 
+[Preserve OpenProject workspace descriptions in board transfers](https://github.com/wekan/wekan/commit/53ab185c830f708b5ab39244e4de3714031ebdfd).
+With Description selected, OpenProject API import uses the workspace
+description as the WeKan board description. Full-board OpenProject JSON
+export preserves it for reimport.
+
 [OpenProject also fills in untitled people links](https://github.com/wekan/wekan/commit/18d2935af62c0895317e4704c9252102d5bb472c).
 Import can recover assignee, responsible-party and author names. List Sync
 can recover the author name when that field is selected.
