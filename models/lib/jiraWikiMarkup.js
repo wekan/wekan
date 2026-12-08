@@ -325,6 +325,11 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     if (/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) {
       return `\n${keep(`> <!-- jira-quote:block -->\n>\n${quote}`)}\n`;
     }
+    if (body.trim() && body.includes('\n') && !(body.startsWith('\n') && body.endsWith('\n'))) {
+      const start = body.startsWith('\n') ? 'newline' : 'adjacent';
+      const end = body.endsWith('\n') ? 'newline' : 'adjacent';
+      return `\n${keep(`> <!-- jira-quote:multiline:${start}:${end} -->\n>\n${quote}`)}\n`;
+    }
     return `\n${keep(quote)}\n`;
   });
   // A color section can wrap a quote, a panel, or both. Preserve it after

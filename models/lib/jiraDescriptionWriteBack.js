@@ -630,14 +630,19 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
         const quoteMarker = wiki && tokens[index]?.type === 'html_block' &&
-          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)) -->$/.exec(tokens[index].content.trim());
+          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)) -->$/.exec(tokens[index].content.trim());
         if (quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
-        const attrs = quoteMarker && (quoteMarker[1] === 'block' ? { wikiQuote: 'block' } : {
-          wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]),
-        });
+        let attrs;
+        if (quoteMarker?.[4]) {
+          attrs = { wikiQuote: 'multiline', before: quoteMarker[4] === 'newline' ? '\n' : '', after: quoteMarker[5] === 'newline' ? '\n' : '' };
+        } else if (quoteMarker?.[1] === 'block') {
+          attrs = { wikiQuote: 'block' };
+        } else if (quoteMarker) {
+          attrs = { wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]) };
+        }
         content.push({ type: 'blockquote', ...(attrs ? { attrs } : {}), content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
@@ -829,6 +834,9 @@ function wikiBlock(block) {
     if (quote.replace(JIRA_WIKI_LITERAL_BLOCK, '').replace(JIRA_WIKI_INLINE_LITERAL, '').includes('{quote}')) unsupported();
     if (block.attrs?.wikiQuote === 'inline') {
       if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || quote.includes('\n')) unsupported();
+      return `{quote}${block.attrs.before}${quote}${block.attrs.after}{quote}`;
+    }
+    if (block.attrs?.wikiQuote === 'multiline') {
       return `{quote}${block.attrs.before}${quote}${block.attrs.after}{quote}`;
     }
     if (block.attrs?.wikiQuote === 'block') return `{quote}\n${quote}\n{quote}`;

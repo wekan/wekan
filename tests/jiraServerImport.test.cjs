@@ -1375,3 +1375,21 @@ require('node:test').test('Jira wiki issue anchors use the REST issue instance a
   assert.throws(() => assertEquivalentDescription(changed.replace('jira.example.test', 'elsewhere.test'), readWiki(written)),
     /formatting/);
 });
+
+require('node:test').test('Jira Data Center keeps adjacent delimiters on multiline quote edits', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const body of ['Before\nSecond line', '\nBefore\nSecond line', 'Before\nSecond line\n']) {
+    const quote = '{quote}' + body + '{quote}';
+    for (const previous of [quote, '{panel:title=Plan}\n' + quote + '\n{panel}']) {
+      const markdown = jiraWikiToMarkdown(previous);
+      assert.match(markdown, /jira-quote:multiline:/);
+      const edited = markdown.replace('Before', 'After');
+      const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+      assert.equal(written, previous.replace('Before', 'After'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      assert.throws(() => jiraDataCenterDescription(edited.replace(/jira-quote:multiline:[^ ]+/, 'jira-quote:block'),
+        previous, jiraWikiToMarkdown), /formatting/);
+    }
+  }
+});

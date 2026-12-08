@@ -1740,6 +1740,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{color:teal}Original outer {color:#b0d}*inner*{color} and outer{color}.\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
       '{color:teal}\n{panel:title=Context}\n{quote}\nOriginal color-wrapped quote\n{quote}\n{panel}\n{color}\n\n' +
+      '{panel:title=Follow-up}\n{quote}Original first line\nOriginal second line\n{quote}\n{panel}\n\n' +
       '{quote} Original quote {quote}\n\nSee [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
@@ -1748,6 +1749,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(compactCard.description).toContain('<!-- jira-panel-inline:');
     expect(compactCard.description).toContain('> > Original nested note');
     expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
+    expect(compactCard.description).toContain('> <!-- jira-quote:multiline:adjacent:newline -->');
     expect(compactCard.description).toContain('jira-compact:code:js%7Ctitle%3DSample');
     expect(compactCard.description).toContain('jira-compact:noformat:');
     expect(compactCard.description).toContain('<!-- jira-color-block:teal -->');
