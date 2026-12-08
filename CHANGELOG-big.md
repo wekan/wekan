@@ -117,7 +117,8 @@ name in the card field. Both project and workspace link formats work.
 
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
-the corresponding links lack titles. Thanks to xet7.
+the corresponding links lack titles. Import, JSON export, and List Sync
+passed in Chromium and WebKit. Thanks to xet7.
 
 [Respect read-only OpenProject fields during List Sync write-back](https://github.com/wekan/wekan/commit/ec44fe51fd7fae2309e62eaa66da4514963e47a1).
 Sync still imports values for read-only WeKan fields. Write-back skips

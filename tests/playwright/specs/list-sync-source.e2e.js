@@ -2572,8 +2572,10 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     openProjectBudget = { href: '/api/v3/budgets/1', title: 'Operating budget' };
     openProjectPhaseDefinition = { href: '/api/v3/project_phase_definitions/3', title: 'Discovery' };
     openProjectWorkspace = { href: '/api/v3/projects/12', title: 'Delivery' };
-    openProjectWorkPackageType = { href: '/api/v3/types/5', title: 'Feature' };
-    openProjectWorkPackageStatus = { href: '/api/v3/statuses/4', title: 'In progress' };
+    openProjectScheduleFlags.type = 'Feature';
+    openProjectScheduleFlags.status = 'In progress';
+    openProjectWorkPackageType = { href: '/api/v3/types/5' };
+    openProjectWorkPackageStatus = { href: '/api/v3/statuses/4' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().customFields).toContainEqual({ _id: budget, value: 'Operating budget' });
     expect(card().syncLastSource.budget).toBe('Operating budget');

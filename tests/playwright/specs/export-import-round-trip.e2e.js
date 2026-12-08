@@ -193,8 +193,9 @@ test('OpenProject work package values survive import and export', async ({ reque
       budget: { href: '/api/v3/budgets/7', title: 'Operating budget' },
       project: { href: '/api/v3/projects/12', title: 'Delivery' },
       category: { href: '/api/v3/categories/5', title: 'Operations' },
+      status: { href: '/api/v3/statuses/4' }, type: { href: '/api/v3/types/2' },
     },
-    status: 'In progress', position: 137,
+    status: 'In progress', type: 'Feature', position: 137,
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
@@ -222,6 +223,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       'OpenProject budget name': 'Operating budget',
       'OpenProject workspace name': 'Delivery',
       'OpenProject work package status': 'In progress',
+      'OpenProject work package type': 'Feature',
       'OpenProject manual scheduling': false, 'OpenProject allow non-working days': true,
       'Estimated time (hours)': 3601 / 3600, 'Remaining time (hours)': 0, 'Progress (%)': 25,
       'Total estimated time (hours)': 5.5, 'Total remaining time (hours)': 0, 'Total progress (%)': 100,
@@ -250,6 +252,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(elements[0]._links.budget).toEqual({ title: 'Operating budget' });
     expect(elements[0]._links.project).toEqual({ title: 'Delivery' });
     expect(elements[0]._links.status).toEqual({ title: 'In progress' });
+    expect(elements[0]._links.type).toEqual({ title: 'Feature' });
     expect(elements[0]._links.category).toEqual({ title: 'Operations' });
     expect(elements[0]._links.categories).toEqual([{ title: 'Operations' }]);
     const reimported = await request.post('/api/boards/import/openproject', {
