@@ -448,6 +448,11 @@ A sprint with one usable lifecycle date keeps the snapshot for that date
 through export and reimport. Scrum reports leave missing totals blank
 and Jira’s scheduled end stays separate from its actual close.
 
+[Recover unchanged Jira sprint issues without changelogs](https://github.com/wekan/wekan/commit/06bae700dbdb6bf3186d6ce2d8fd4426ad9f43df).
+Closed-sprint import can use current fields for unrestricted issues
+last updated at or before the sprint start or close. It checks each
+boundary separately and marks the rebuilt snapshots partial. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
