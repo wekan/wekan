@@ -1050,7 +1050,7 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
   const listId = board.listIds[0];
   const sign = { url: base, token: 'teamwork-key' };
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
-    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active' }];
+    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31 }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
   let importedBoardId;
   try {
@@ -1058,7 +1058,14 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     const [result] = await call(page, 'apiImportProjects', 'teamworkapi', sign, ['70'], [], 'me');
     expect(result).toMatchObject({ ok: true, boardId: expect.any(String) });
     importedBoardId = result.boardId;
-    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Teamwork task' })).toMatchObject({ description: 'Original' });
+    const imported = db.findOne('cards', { boardId: importedBoardId, title: 'Teamwork task' });
+    expect(imported.description).toBe('Original');
+    const priority = db.findOne('customFields', { boardIds: importedBoardId, name: 'Priority' });
+    const estimate = db.findOne('customFields', { boardIds: importedBoardId, name: 'Estimated time (hours)' });
+    expect(imported.customFields).toEqual(expect.arrayContaining([
+      { _id: priority._id, value: 'High' },
+      { _id: estimate._id, value: 31 / 60 },
+    ]));
     expect(db.findOne('lists', { boardId: importedBoardId, title: 'Empty list' })).toBeTruthy();
     await openSync(page, listId);
     await page.locator('.js-list-sync-type').selectOption({ label: 'Teamwork' });
