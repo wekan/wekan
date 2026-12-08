@@ -225,6 +225,11 @@ Scoped Sync sends supported edits for selected cards when write-back is
 enabled. Stored Sync operations can apply reminder changes. List Sync
 handles completion and restoration based on WeKan archive state.
 
+[Write Google Tasks and Todoist edits back from a card or swimlane](https://github.com/wekan/wekan/commit/0bfac7ea9fc0a84733ea7fdac6f576aaefd847d0).
+Scoped Sync sends supported task edits and eligible Todoist comments for
+selected cards. Use List Sync for archive-driven completion and
+restoration and for Google Tasks parent and order changes.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
