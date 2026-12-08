@@ -2,7 +2,7 @@ import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 import '/server/notifications/storedRulePlans';
 import '/server/notifications/storedWebhooks';
 import '/server/notifications/storedDelivery';
-import '/server/lib/listSyncOperations';
+import { assertNoPendingListSyncOperation } from '/server/lib/listSyncOperations';
 import { currentSyncActor, durableSyncDecision, runDurableListSync, replayStoredListSync } from '/server/lib/listSyncApplication';
 // List sync (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md, Priority 1 of the
 // import/export/sync audit): periodic job that keeps a WeKan list up to date
@@ -267,6 +267,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // sync goes on; losing the reservation stops the run as everywhere.
     if ((recordCoverage || scopedRun) && !dryRun && !resolution && !conflictScope && source.writeBack === true) {
       try {
+        if (scopedRun) {
+          await assertCurrent();
+          await assertNoPendingListSyncOperation(list._id);
+        }
         const cardScope = scopedRun ? await scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) : undefined;
         if (scopedRun && !cardScope) return { error: 'There are no active linked cards in this Sync scope.' };
         const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo, cardScope };

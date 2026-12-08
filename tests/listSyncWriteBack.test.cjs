@@ -104,6 +104,8 @@ const BEFORE = '2026-10-14T09:00:00Z';
   const sync = read('server/listSync.js');
   assert.match(sync, /if \(\(recordCoverage \|\| scopedRun\) && !dryRun && !resolution && !conflictScope && source\.writeBack === true\) \{/,
     'once a run, never for a preview, a resolution or an assigned-only member');
+  assert.match(sync, /if \(scopedRun\) \{\s*await assertCurrent\(\);\s*await assertNoPendingListSyncOperation\(list\._id\);\s*\}\s*const cardScope/,
+    'check for pending recovery under the list lease before selecting cards for write-back');
   assert.ok(sync.indexOf('await writeBackToGitlab(') < sync.indexOf('const raw = await fetcher('), 'before the run fetches');
   assert.match(sync, /if \(writeError instanceof Meteor\.Error\) throw writeError;/, 'a lost reservation still stops the run');
   assert.match(sync, /const message = String\(\(writeError && writeError\.message\) \|\| writeError\)\.slice\(0, 500\)/);

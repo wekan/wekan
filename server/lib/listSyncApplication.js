@@ -20,7 +20,8 @@ import { runStoredSyncActivityDelivery } from '/server/notifications/storedActiv
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import Lists from '/models/lists';
 import RecoveryEvents from '/models/recoveryEvents';
-import { runStoredListSyncOperation, readPendingListSyncOperation, discardPreparingListSyncOperation,
+import { runStoredListSyncOperation, readPendingListSyncOperation, assertNoPendingListSyncOperation,
+  discardPreparingListSyncOperation,
   listPendingListSyncOperations, readListSyncOperationIntent, markStuckListSyncOperation,
   completeDecidedListSyncDiscard } from '/server/lib/listSyncOperations';
 const { randomUUID } = require('node:crypto');
@@ -186,9 +187,7 @@ export async function inspectListSyncOperation(row) {
 export async function runDurableListSync({ list, trigger, actorId, lease, plan, creations, fetched,
   estimateMapping, timeMappings, now = new Date(), scoped = false }) {
   if (scoped) {
-    if (await readPendingListSyncOperation(list._id)) {
-      throw new Meteor.Error('sync-busy', 'A stored list Sync is pending. Try again after it completes.');
-    }
+    await assertNoPendingListSyncOperation(list._id);
   } else {
     await resumePending({ listId: list._id, lease });
   }

@@ -82,6 +82,13 @@ export async function readPendingListSyncOperation(listId) {
     actorId: intent.actorId, trigger: intent.trigger ?? null };
 }
 
+// The caller holds the list lease. Scoped Sync leaves recovery to a list run.
+export async function assertNoPendingListSyncOperation(listId) {
+  if (await readPendingListSyncOperation(listId)) {
+    throw new Meteor.Error('sync-busy', 'A stored list Sync is pending. Try again after it completes.');
+  }
+}
+
 // An operation still PREPARING has written nothing (syncOperationJournal.js):
 // its plan was never completed, and a replay has no source data to rebuild it
 // from. Discard exactly that operation; its intent stays as evidence. The
