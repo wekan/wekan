@@ -163,6 +163,11 @@ Selecting Due Complete mirrors the OpenProject status’s closed flag.
 Reopening a work package clears the checkmark. An unreadable or unknown
 status leaves the existing checkmark as it is.
 
+[Preserve OpenProject completion through import and JSON export](https://github.com/wekan/wekan/commit/23da61cc6ac8170c0600b9c43228ba8ae2b019ac).
+API imports that include Dates read the closed-status flag. JSON
+transfers keep the checkmark even for work packages without a due date.
+[The API import regression covers the Dates selection](https://github.com/wekan/wekan/commit/cdd554903bae0a1781a1ea516efc110d894e9e92).
+
 </details>
 
 This release fixes the following Jira integration issue:
