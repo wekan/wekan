@@ -309,6 +309,9 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
           ] },
           { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'After verification' }] },
           { type: 'paragraph', content: [{ type: 'text', text: 'Record results' }] },
+          { type: 'codeBlock', attrs: { language: 'sh' }, content: [
+            { type: 'text', text: 'if check; then\n  echo "< done" | cat\nfi' },
+          ] },
         ] }] },
       ] }],
     } } },
@@ -333,11 +336,15 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         await expect(paragraph.locator('br')).toHaveCount(2);
         await expect(paragraph).toContainText('Continued on a new line.');
         const cell = cp.root.locator('td', { hasText: 'Build' });
-        await expect(cell.locator('br')).toHaveCount(1);
+        await expect(cell.locator('[data-jira-cell-block="p"] br')).toHaveCount(1);
         await expect(cell).toContainText('Verify');
         await expect(cell.locator('[data-jira-cell-block="h3"]')).toHaveText('After verification');
         await expect(cell.locator('[data-jira-cell-block="p"]')).toHaveCount(2);
         await expect(cell.locator('[data-jira-cell-block="p"]').last()).toHaveText('Record results');
+        const code = cell.locator('[data-jira-cell-block="code-sh"]');
+        await expect(code).toBeVisible();
+        await expect(code).toHaveCSS('white-space', 'pre-wrap');
+        expect(await code.innerText()).toBe('if check; then\n  echo "< done" | cat\nfi');
         const heading = cp.root.locator('h2', { hasText: 'Release notes' });
         await expect(heading.locator('br')).toHaveCount(1);
         await expect(heading).toContainText('Build status');

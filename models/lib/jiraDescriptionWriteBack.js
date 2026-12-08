@@ -82,6 +82,15 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
   }
 }
 
+function assertEditableCellBlock(block, inlineCards) {
+  if (!['paragraph', 'heading', 'codeBlock'].includes(block?.type)) unsupported();
+  assertEditableBlock(block, inlineCards);
+  if (block.type !== 'codeBlock') return;
+  if ((block.attrs?.language !== undefined &&
+      (typeof block.attrs.language !== 'string' || !safeLanguage.test(block.attrs.language))) ||
+      block.content?.some(node => node.type !== 'text' || node.marks?.length || /[\x00-\x08\x0b-\x1f\x7f]/.test(node.text))) unsupported();
+}
+
 function assertEditableTable(table, inlineCards) {
   if (table.marks || !Array.isArray(table.content) || !table.content.length ||
       !jiraAdfTableAttributes(table.attrs)) unsupported();
@@ -97,13 +106,9 @@ function assertEditableTable(table, inlineCards) {
         if (block?.type === 'nestedExpand') {
           if (!block.attrs || block.marks?.length || Object.keys(block.attrs).some(key => key !== 'title') ||
               (Object.hasOwn(block.attrs, 'title') && jiraAdfExpandTitle(block.attrs) === undefined) ||
-              !Array.isArray(block.content) || !block.content.length ||
-              block.content.some(child => !['paragraph', 'heading'].includes(child?.type))) unsupported();
-          for (const child of block.content) assertEditableBlock(child, inlineCards);
-        } else {
-          if (!['paragraph', 'heading'].includes(block?.type)) unsupported();
-          assertEditableBlock(block, inlineCards);
-        }
+              !Array.isArray(block.content) || !block.content.length) unsupported();
+          for (const child of block.content) assertEditableCellBlock(child, inlineCards);
+        } else assertEditableCellBlock(block, inlineCards);
       }
     }
   });
@@ -317,7 +322,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
       const marks = token.type === 'code_inline' ? [...active, { type: 'code' }] : [...active];
       if (!wiki && token.type === 'code_inline' && active.some(mark => mark.type !== 'link')) unsupported();
       content.push({ type: 'text', text: token.content, ...(marks.length ? { marks } : {}) });
-    } else if (!wiki && token.type === 'html_inline' && token.content === '<br>') {
+    } else if (!wiki && token.type === 'html_inline' && ['<br>', '<br />'].includes(token.content)) {
       if (active.length) unsupported();
       content.push({ type: 'hardBreak' });
     } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
@@ -329,7 +334,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
   return content;
 }
 
-const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6])">$/;
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
 const nestedExpandStart = '<details data-jira-expand="nested">';
 
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
@@ -346,7 +351,18 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
       if (token.type !== 'html_inline') continue;
       if (/^<span(?:\s|>)/i.test(token.content)) depth++;
       if (token.content === '</span>' && --depth === 0) {
-        const content = inlineContent(tokens.slice(start, index - 1), false, inlineCards, restoreInlineMedia);
+        const children = tokens.slice(start, index - 1);
+        if (kind.startsWith('code')) {
+          const language = kind.slice('code-'.length);
+          const code = children.map(child => {
+            if (child.type === 'text') return child.content;
+            if (isHtml(child, '<br>') || isHtml(child, '<br />')) return '\n';
+            unsupported();
+          }).join('');
+          return { type: 'codeBlock', ...(language ? { attrs: { language } } : {}),
+            ...(code ? { content: [{ type: 'text', text: code }] } : {}) };
+        }
+        const content = inlineContent(children, false, inlineCards, restoreInlineMedia);
         return kind === 'p' ? { type: 'paragraph', ...(content.length ? { content } : {}) }
           : { type: 'heading', attrs: { level: Number(kind[1]) }, content };
       }
@@ -553,7 +569,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           ...(type === 'heading' ? { attrs: { level: Number(token.tag.slice(1)) } } : {}),
           content: inlineContent(inline.children, wiki, inlineCards, restoreInlineMedia),
         });
-      } else if (!wiki && token.type === 'html_block' && token.content.trim() === '<br>') {
+      } else if (!wiki && token.type === 'html_block' && ['<br>', '<br />'].includes(token.content.trim())) {
         content.push({ type: 'paragraph', content: [{ type: 'hardBreak' }] });
       } else if (token.type === 'fence' || token.type === 'code_block') {
         const language = token.info?.trim();

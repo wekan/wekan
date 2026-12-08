@@ -907,6 +907,31 @@ require('node:test').test('Jira Cloud table cells retain headings, multiple para
   assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud table cells retain literal code and its language through export sanitization', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const code = '\n  const value = "<script>" | 2;\n\n\tconsole.log(value, "\\|", "&lt;", "javascript:");\n';
+  const block = { type: 'codeBlock', attrs: { language: 'TypeScript' }, content: [{ type: 'text', text: code }] };
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Example' }] }, block, { type: 'codeBlock' },
+    ] }] },
+  ] }] };
+  const imported = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(imported, /data-jira-cell-block="code-TypeScript"/);
+  assert.deepEqual(jiraCloudDescription(imported, null), doc);
+  const edited = imported.replace('console.log', 'console.warn');
+  const sanitized = sanitizeInput(edited, { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const written = jiraCloudDescription(sanitized, doc);
+  assert.deepEqual(written.content[0].content[0].content[0].content[1], {
+    ...block, content: [{ type: 'text', text: code.replace('console.log', 'console.warn') }],
+  });
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace('console.warn', '**formatted**'), doc), /formatting/);
+});
+
 require('node:test').test('Jira Cloud table disclosures retain their title, formatting, and neighboring paragraphs', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

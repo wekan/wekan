@@ -1555,3 +1555,9 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
 .card-details span[data-jira-cell-block] {
   display: block;
 }
+
+.card-details span[data-jira-cell-block="code"],
+.card-details span[data-jira-cell-block^="code-"] {
+  font-family: monospace;
+  white-space: pre-wrap;
+}

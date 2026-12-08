@@ -468,11 +468,20 @@ function adfTableCellMarkdown(cell, readText) {
       const summary = title === undefined ? '' : `<summary>${escapeAdfSpanText(title)}</summary>`;
       return `<details data-jira-expand="nested">${summary}${block.content.map(blockMarkup).join('')}</details>`;
     }
+    if (block.type === 'codeBlock') {
+      const language = block.attrs?.language;
+      const kind = typeof language === 'string' && /^[a-z0-9_+.#-]{1,32}$/i.test(language) ? 'code-' + language : 'code';
+      const body = (block.content || []).filter(node => node?.type === 'text').map(node => node.text).join('')
+        .replace(/[&<>\\\x60*_[\]~!=+():@$"'-]/g, character =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] || '\\' + character)
+        .replace(/\n/g, '<br>');
+      return '<span data-jira-cell-block="' + kind + '">' + body + '</span>';
+    }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
     return `<span data-jira-cell-block="${kind}">${body}</span>`;
   }
-  const isTextBlock = block => block?.type === 'paragraph' ||
+  const isTextBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
     (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level));
   if (cell.content?.length && (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
       cell.content.every(block => isTextBlock(block) || (block?.type === 'nestedExpand' &&
