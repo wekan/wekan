@@ -158,6 +158,11 @@ Export verifies the counts before using those choices.
 When the destination supplies login names, one exact name and login
 match can resolve an otherwise ambiguous assignment.
 
+[Sync OpenProject work package completion from status](https://github.com/wekan/wekan/commit/8c333c3a162d06c24ec15346530075d018489140).
+Selecting Due Complete mirrors the OpenProject status’s closed flag.
+Reopening a work package clears the checkmark. An unreadable or unknown
+status leaves the existing checkmark as it is.
+
 </details>
 
 This release fixes the following Jira integration issue:
