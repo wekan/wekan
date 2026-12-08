@@ -95,6 +95,25 @@ test('Jira people mappings use Cloud account IDs and preserve omitted or hidden 
   assert.equal(jiraPersonUpdate('dev', 'name', { operations: [] }), undefined);
 });
 
+test('OpenProject people mappings retain canonical links and ignore undisclosed or unsafe targets', () => {
+  const { validateStep } = require('../server/lib/syncOperationJournal');
+  const people = ['assignee', 'responsible'];
+  const source = { type: 'openproject', fields: people };
+  const mappings = time.syncTimeMappings(source, people.map(role =>
+    ({ _id: role, type: 'text', name: 'OpenProject ' + role + ' reference' })));
+  const parse = links => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, _links: links }] } }, mappings)[0];
+  const mapped = parse({ assignee: { href: '/api/v3/groups/3' }, responsible: { href: null } });
+  assert.deepEqual(mapped, { externalId: '1', assignee: '/api/v3/groups/3', responsible: null });
+  assert.deepEqual(parse({ assignee: { href: 'urn:openproject-org:api:v3:undisclosed' },
+    responsible: { href: '/api/v3/users/../projects/3' } }), { externalId: '1' });
+  const card = { _id: 'card', boardId: 'board', listId: 'list', syncSourceType: 'openproject',
+    ...time.syncValueChanges({ assignee: mapped.assignee, responsible: mapped.responsible }, null, null, mappings),
+    syncLastSource: time.syncTimeBaseline(mapped, mappings) };
+  assert.deepEqual(time.cardSyncTimes(card, mappings), { assignee: '/api/v3/groups/3', responsible: null });
+  assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: card }));
+});
+
 test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
   const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');

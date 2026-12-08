@@ -5,7 +5,7 @@ import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters'
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
-const { OPENPROJECT_TEXT_FIELDS, openProjectHasClearedPhase } = require('./openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -232,10 +232,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }
   };
 
-  const phaseFields = format === 'openproject' && want('custom-fields')
-    ? definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS.projectPhase.name)
-    : [];
-  const phaseFieldId = phaseFields.length === 1 && !phaseFields[0].adminOnly ? phaseFields[0]._id : undefined;
+  const openProjectClearableFields = format === 'openproject' && want('custom-fields')
+    ? ['projectPhase', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)].flatMap(remote => {
+      const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
+      return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
+    }) : [];
 
   const items = cards.map(c => {
     const people = want('people') ? [...(c.assignees || []), ...(c.members || [])].map(username).filter(Boolean) : [];
@@ -244,7 +245,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       items: checklistItems.filter(it => it.checklistId === cl._id).map(it => ({ title: it.title, done: Boolean(it.isFinished) })),
     }));
     const customFields = Object.create(null);
-    if (openProjectHasClearedPhase(c, phaseFieldId)) customFields[OPENPROJECT_TEXT_FIELDS.projectPhase.name] = null;
+    for (const [remote, fieldId] of openProjectClearableFields) {
+      if (openProjectHasClearedLink(c, remote, fieldId)) customFields[OPENPROJECT_TEXT_FIELDS[remote].name] = null;
+    }
     const customFieldTypes = Object.create(null);
     const openProjectCommentKeys = Object.create(null);
     const openProjectHiddenPrincipalFields = [];

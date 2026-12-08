@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
-import { OPENPROJECT_TIME_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
@@ -933,6 +933,25 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     payload[remote] = seconds === null ? null : `PT${seconds}S`;
     estimates.push([remote, value]);
   }
+  for (const [field, { valid }] of Object.entries(OPENPROJECT_PEOPLE_FIELDS)) {
+    if (!Object.hasOwn(fields, field)) continue;
+    const value = fields[field];
+    if (source.statusId || source.filterId || (value !== null && !valid(value))) {
+      throw new Error('OpenProject people fields require a principal link on an unfiltered list.');
+    }
+    const link = { href: value };
+    const form = await writeSyncJson(base + '/api/v3/work_packages/' + id + '/form', 'POST', auth,
+      { lockVersion, _links: { [field]: link } });
+    if (stillCurrent && !await stillCurrent()) return;
+    const { schema, payload: preview, validationErrors } = form?._embedded || {};
+    const property = schema?.[field];
+    if (form?._type === 'Form' && property?.writable === true && (value !== null || property.required === false) &&
+        preview?._links?.[field]?.href === value && !Object.keys(validationErrors || {}).length) {
+      (payload._links ||= {})[field] = link;
+    } else {
+      warnings.push('OpenProject did not allow this ' + field + ' assignment.');
+    }
+  }
   const type = payload._links?.type;
   if (type) {
     // Changing type can change fields and workflow. Preview the full update,
@@ -959,7 +978,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         const confirmed = updated._links?.[field];
-        return !(['category', 'projectPhase'].includes(field) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
+        return !((['category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {

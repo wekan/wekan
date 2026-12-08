@@ -689,7 +689,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const writableTimeMappings = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field]) => ['originalEstimate', 'remainingEstimate', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'progress'].includes(field)));
   if (!source.statusId && !source.filterId) {
-    for (const field of ['status', 'priority', 'type', 'budget', 'category', 'projectPhase']) {
+    for (const field of ['status', 'priority', 'type', 'budget', 'category', 'projectPhase', 'assignee', 'responsible']) {
       if (timeMappings[field] && !timeMappings[field].openProjectReadOnly) writableTimeMappings[field] = timeMappings[field];
     }
   }

@@ -13,7 +13,7 @@
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -478,7 +478,7 @@ export const formatters = {
     const workPackageTextField = (item, name, value) => {
       const field = textFieldsByName.get(name);
       if (!field || item.customFieldTypes?.[name]) return undefined;
-      return field.valid(value) || (field.remote === 'projectPhase' && value === null) ? field.remote : undefined;
+      return field.valid(value) || ((field.remote === 'projectPhase' || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field.remote)) && value === null) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
     const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;
@@ -579,7 +579,8 @@ export const formatters = {
             const textField = workPackageTextField(i, name, value);
             if (textField) {
               if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
-                customLinks[textField] = value === null ? { href: null } : { title: value };
+                customLinks[textField] = value === null || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, textField)
+                  ? { href: value } : { title: value };
               }
               else workPackageFields[textField] = value;
               continue;
@@ -636,8 +637,8 @@ export const formatters = {
                 .map(release => ({ href: `/api/v3/versions/${release.number}`, title: release.name })) } : {}),
               ...(sprintOf(planning, i) ? { sprint: { href: `/api/v3/sprints/${sprintOf(planning, i).number}`,
                 title: sprintOf(planning, i).name } } : {}),
-              ...(has(i.owner) ? { assignee: { title: i.owner } } : {}),
-              ...(list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
+              ...(!Object.hasOwn(customLinks, 'assignee') && has(i.owner) ? { assignee: { title: i.owner } } : {}),
+              ...(!Object.hasOwn(customLinks, 'responsible') && list(i.assignees).length ? { responsible: { title: i.assignees[0] } } : {}),
               ...(has(i.creator) ? { author: { title: i.creator } } : {}),
               ...(ids.has(i.parentCardId) ? { parent: { href: `/api/v3/work_packages/${ids.get(i.parentCardId)}` } } : {}),
             },

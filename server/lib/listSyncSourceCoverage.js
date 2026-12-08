@@ -62,7 +62,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       derivedPercentageDone: mapped(timeMappings.derivedPercentageDone ? 'derivedPercentageDone' : 'custom_fields'),
       storyPoints: mapped(estimateMapping?.provider === 'openproject' ? 'estimate' : 'custom_fields'),
       _embedded: { relations: mapped('dependencies', true) },
-      _links: { ...customLinks, ...linkedText, assignee: link('owner_username'), responsible: link('assignees'),
+      _links: { ...customLinks, ...linkedText, assignee: linkedText.assignee?.reason === 'unmapped' ? link('owner_username') : linkedText.assignee,
+        responsible: linkedText.responsible?.reason === 'unmapped' ? link('assignees') : linkedText.responsible,
         author: link('requested_by'), priority: timeMappings.priority ? linkedText.priority : planning('labels', link('tags')), category: Object.hasOwn(issue._links || {}, 'categories') ? unusedFallback
           : timeMappings.category ? linkedText.category : planning('labels', link('tags')),
         version: hasTargets ? unusedFallback : versions,

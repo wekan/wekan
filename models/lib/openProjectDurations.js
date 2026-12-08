@@ -61,7 +61,15 @@ function validOpenProjectTimestamp(value) {
 
 const validLinkTitle = value => typeof value === 'string' && value.length <= 256 && !!value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
+const { isOpenProjectPrincipalPath, openProjectChoicePath } = require('./openProjectVersions');
+const validPrincipalLink = value => isOpenProjectPrincipalPath(value) && openProjectChoicePath(value) === value;
+const OPENPROJECT_PEOPLE_FIELDS = {
+  assignee: { name: 'OpenProject assignee reference', linked: true, valid: validPrincipalLink },
+  responsible: { name: 'OpenProject responsible reference', linked: true, valid: validPrincipalLink },
+};
+
 const OPENPROJECT_TEXT_FIELDS = {
+  ...OPENPROJECT_PEOPLE_FIELDS,
   duration: { name: OPENPROJECT_SCHEDULED_DURATION, valid: validOpenProjectScheduledDuration },
   createdAt: { name: 'OpenProject source creation time', valid: validOpenProjectTimestamp },
   updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectTimestamp },
@@ -79,18 +87,23 @@ const OPENPROJECT_TEXT_FIELDS = {
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
 };
 
-function openProjectHasClearedPhase(card, fieldId) {
+function openProjectHasClearedLink(card, field, fieldId) {
   return Boolean(fieldId && card.syncSourceType === 'openproject' &&
-    Object.hasOwn(card.syncLastSource || {}, 'projectPhase') &&
-    card.syncLastSource.projectPhaseMapping === JSON.stringify([fieldId, 'projectPhase', 'text']) &&
+    Object.hasOwn(card.syncLastSource || {}, field) &&
+    card.syncLastSource[field + 'Mapping'] === JSON.stringify([fieldId, field, 'text']) &&
     !(card.customFields || []).some(field => field._id === fieldId));
 }
+
+const openProjectHasClearedPhase = (card, fieldId) => openProjectHasClearedLink(card, 'projectPhase', fieldId);
 
 function openProjectTextValue(workPackage, field) {
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
   const link = workPackage?._links?.[field];
   if (link === null || link?.href === null) return null;
+  if (Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) {
+    return validPrincipalLink(link?.href) ? link.href : undefined;
+  }
   if (typeof link?.title === 'string') return link.title;
   // Older exports store the status directly as text.
   if (field === 'status' && link === undefined && typeof workPackage?.status === 'string') return workPackage.status;
@@ -146,4 +159,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

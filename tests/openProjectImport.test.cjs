@@ -43,6 +43,8 @@ async function main() {
   assert.deepEqual(task.custom_fields, {
     'Audit text field': 'Audit value', 'Audit list field': 'Option B',
     'Estimated time (hours)': 3, 'Progress (%)': 40,
+    'OpenProject assignee reference': '/api/v3/users/5',
+    'OpenProject responsible reference': '/api/v3/users/6',
     'OpenProject source creation time': '2026-08-01T10:00:00Z',
     'OpenProject workspace name': 'Audit project',
     'OpenProject work package type': 'Task',
@@ -85,13 +87,15 @@ async function main() {
     { name: 'Audit text field', type: 'text', settings: { openProjectScalarType: 'String' } },
     { name: 'Audit list field', type: 'dropdown', settings: { dropdownItems: [{ _id: '1', name: 'Option B', openProjectHref: '/api/v3/custom_options/9' }] } },
     { name: 'Estimated time (hours)', type: 'number' }, { name: 'Progress (%)', type: 'number' },
+    { name: 'OpenProject assignee reference', type: 'text' },
+    { name: 'OpenProject responsible reference', type: 'text' },
     { name: 'OpenProject source creation time', type: 'text' },
     { name: 'OpenProject workspace name', type: 'text' },
     { name: 'OpenProject work package type', type: 'text' },
     { name: 'OpenProject work package status', type: 'text' },
     { name: 'OpenProject work package priority', type: 'text' },
   ]);
-  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '2026-08-01T10:00:00Z', 'Audit project', 'Task', 'Audit list', 'High']);
+  assert.deepEqual(importedCustomFieldValues(task, fields).map(v => v.value), ['Audit value', '1', 3, 40, '/api/v3/users/5', '/api/v3/users/6', '2026-08-01T10:00:00Z', 'Audit project', 'Task', 'Audit list', 'High']);
   const mixed = planImportedCustomFields([
     { custom_fields: { Points: 3, Done: true, Mixed: 1, Tags: ['a', 'b'], Empty: '', Obj: { name: 'X' } } },
     { custom_fields: { Points: 5, Done: false, Mixed: 'x' } },
@@ -178,6 +182,17 @@ async function main() {
   assert.equal(structured[1].comment.raw, 'Public note');
   console.log('  ok - OpenProject fields, comments, custom fields, hierarchy and relations import');
 
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const customFields = { 'OpenProject assignee reference': '/api/v3/users/5',
+      'OpenProject responsible reference': null };
+    const document = formatters.openproject({ items: [{ cardId: 'ref', title: 'Assigned work',
+      owner: 'Local owner', assignees: ['Local responsible'], customFields }] });
+    const [row] = document._embedded.elements;
+    assert.deepEqual(row._links.assignee, { href: '/api/v3/users/5' });
+    assert.deepEqual(row._links.responsible, { href: null });
+    assert.equal(parseOpenProject(document).tasks[0].custom_fields['OpenProject assignee reference'], '/api/v3/users/5');
+  }
   // Remaining time in; spent time out and back.
   {
     const { formatters } = await import('../models/lib/externalExportFormatters.js');

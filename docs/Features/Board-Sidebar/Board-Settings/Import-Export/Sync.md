@@ -73,6 +73,13 @@ With write-back enabled, List Sync checks Jira's edit metadata before sending
 an edit. Clearing a field clears the role only when Jira permits it.
 Omitted or hidden Jira identities leave the mapped field alone.
 
+For OpenProject, select **OpenProject assignee reference** and
+**OpenProject responsible reference** to sync those work package roles through
+board-visible text fields of the same names. Use canonical OpenProject
+references such as \`/api/v3/users/42\`. Write-back on an unfiltered list checks
+the work package form before sending the change. Clear the mapped value to
+remove an optional assignment.
+
 For Jira Service Management, select **Comments**, enable write-back, then
 enable **WeKan → Jira Service Management (Comments · Public)**. New
 top-level WeKan comments on eligible customer requests become public replies

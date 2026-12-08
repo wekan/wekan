@@ -412,7 +412,10 @@ test.beforeAll(async () => {
         const payload = JSON.parse(raw);
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
           _type: 'Form',
-          _embedded: { payload, validationErrors: {}, schema: {
+          _embedded: { payload, validationErrors: payload._links?.responsible?.href === '/api/v3/users/99'
+            ? { responsible: { message: 'User is unavailable' } } : {}, schema: {
+            assignee: { writable: true, required: false },
+            responsible: { writable: true, required: false },
             dueDate: { type: 'Date' },
             budget: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/budgets' } } },
             category: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
@@ -445,6 +448,9 @@ test.beforeAll(async () => {
           ? null : { ...body._links.category, title: 'Release' };
         if (body._links?.projectPhase) writablePackage._links.projectPhase = body._links.projectPhase.href === null
           ? { href: null } : { ...body._links.projectPhase, title: 'Delivery' };
+        for (const field of ['assignee', 'responsible']) {
+          if (body._links?.[field]) writablePackage._links[field] = body._links[field];
+        }
         if (body._links?.type) writablePackage._links.type = { ...body._links.type, title: 'Bug' };
         if (body._links?.status) writablePackage._links.status = { ...body._links.status, title: 'Done' };
         if (body._links?.priority) writablePackage._links.priority = { ...body._links.priority, title: 'High' };
@@ -3979,6 +3985,49 @@ test('OpenProject List Sync writes and clears the mapped project phase', async (
   } finally {
     writablePackage = undefined;
     db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync writes mapped assignee and responsible references confirmed by the form', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const assignee = db.uid('op-assignee');
+  const responsible = db.uid('op-responsible');
+  for (const [_id, role] of [[assignee, 'assignee'], [responsible, 'responsible']]) {
+    db.insertOne('customFields', { _id, boardIds: [board.boardId], type: 'text', name: 'OpenProject ' + role + ' reference' });
+  }
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Assigned work',
+    _links: { assignee: { href: '/api/v3/users/1' }, responsible: { href: '/api/v3/users/2' } } };
+  openProjectWrites = [];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
+      fields: ['title', 'assignee', 'responsible'], writeBack: true,
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+    expect(card().syncLastSource).toMatchObject({ assignee: '/api/v3/users/1', responsible: '/api/v3/users/2' });
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: assignee, value: '/api/v3/users/1' }, { _id: responsible, value: '/api/v3/users/2' },
+    ]));
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [
+      { _id: assignee, value: '/api/v3/groups/3' }, { _id: responsible, value: '/api/v3/users/99' },
+    ] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites.map(write => write.body), db.findOne('lists', { _id: listId })?.syncWriteBackError)
+      .toEqual([{ lockVersion: 7, _links: { assignee: { href: '/api/v3/groups/3' } } }]);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow this responsible assignment');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: responsible, value: '/api/v3/users/4' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8,
+      _links: { assignee: { href: null }, responsible: { href: '/api/v3/users/4' } } });
+    expect(card().syncLastSource).toMatchObject({ assignee: null, responsible: '/api/v3/users/4' });
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('customFields', { _id: { $in: [assignee, responsible] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
