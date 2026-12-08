@@ -136,20 +136,22 @@ test('effect planning requires both a builder and validator before storage acces
   }
 });
 
-test('durable OpenProject plans validate points, work estimates and progress mappings', () => {
+test('durable OpenProject plans validate points, work estimates, progress and backlog position', () => {
   const s = step();
   s.after.syncSourceType = 'openproject';
-  s.after.customFields = [{ _id: 'points', value: 3 }, { _id: 'hours', value: 1.5 }, { _id: 'progress', value: 50 }];
+  s.after.customFields = [{ _id: 'points', value: 3 }, { _id: 'hours', value: 1.5 }, { _id: 'progress', value: 50 }, { _id: 'rank', value: 137 }];
   s.after.syncLastSource = {
     estimate: 3, estimateMapping: JSON.stringify(['points', 'openproject:storyPoints', 'points']),
     originalEstimate: 1.5, originalEstimateMapping: JSON.stringify(['hours', 'estimatedTime', 'hours']),
     remainingEstimate: null, remainingEstimateMapping: JSON.stringify(['remaining', 'remainingTime', 'hours']),
     progress: 50, progressMapping: JSON.stringify(['progress', 'percentageDone', 'percent']),
+    position: 137, positionMapping: JSON.stringify(['rank', 'position', 'rank']),
   };
   assert.doesNotThrow(() => validateStep(s));
   for (const mutate of [
     after => { after.syncSourceType = 'jira'; },
     after => { after.syncLastSource.progress = 101; },
+    after => { after.syncLastSource.position = 2.5; },
     after => { after.syncLastSource.estimate = 0.5; },
     after => { after.syncLastSource.progressMapping = JSON.stringify(['progress', 'percentageDone', 'hours']); },
     after => { after.syncLastSource.remainingEstimateMapping = JSON.stringify(['hours', 'remainingTime', 'hours']); },

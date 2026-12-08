@@ -292,6 +292,22 @@ test('OpenProject read-only work totals preserve missing, zero and null and vali
   assert.throws(() => time.syncTimeMappings(source, defs.map(def => ({ ...def, adminOnly: true }))), /board-visible/);
 });
 
+test('OpenProject backlog position requires a whole number and keeps missing separate from null', () => {
+  const source = { type: 'openproject', fields: ['position'] };
+  const definition = { _id: 'rank', name: 'OpenProject backlog position', type: 'number' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  const read = values => time.addSyncTimeEstimates([{ externalId: '1' }],
+    { _embedded: { elements: [{ id: 1, ...values }] } }, mappings)[0];
+  assert.deepEqual(read({}), { externalId: '1' });
+  assert.equal(read({ position: 137 }).position, 137);
+  assert.equal(read({ position: 0 }).position, 0);
+  assert.equal(read({ position: null }).position, null);
+  for (const position of [2.5, -1, '137']) {
+    assert.throws(() => read({ position }), /Invalid OpenProject backlog position/);
+  }
+  assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
+});
+
 test('OpenProject derived dates map to date fields and reject invalid calendar days', () => {
   const source = { type: 'openproject', fields: ['derivedStartDate'] };
   const definitions = [{ _id: 'start', name: 'Derived start date', type: 'date' }];

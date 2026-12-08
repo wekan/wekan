@@ -55,7 +55,7 @@ export function validateListSyncTasks(tasks) {
         : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
         : unit === 'text' ? OPENPROJECT_TEXT_FIELDS[field].valid(value)
         : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
-      if (!valid || (field === 'jiraVotes' && !Number.isSafeInteger(value))) throw new Error(`Invalid sync ${field}`);
+      if (!valid || ((field === 'jiraVotes' || unit === 'rank') && !Number.isSafeInteger(value))) throw new Error(`Invalid sync ${field}`);
     }
     if (task.estimate !== undefined && task.estimate !== null && (typeof task.estimate !== 'number' || !Number.isFinite(task.estimate) || task.estimate < 0 || task.estimate > 1e12)) throw new Error('Invalid sync estimate');
     for (const field of ['title', 'description', 'column_name']) {

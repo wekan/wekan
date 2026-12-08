@@ -1,5 +1,5 @@
 'use strict';
-const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
+const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('./openProjectDurations');
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
@@ -20,6 +20,7 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
     .map(([remote, { name }]) => [remote, { remote, name, unit: 'text',
       ...(remote === 'duration' ? { identityUnit: 'duration' } : {}) }])),
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
+  position: { remote: 'position', name: OPENPROJECT_BACKLOG_POSITION_FIELD, unit: 'rank' },
   ...Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
 const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS)];
@@ -173,6 +174,13 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         if (mapping.unit === 'percent' || field === 'progress') {
           if (value !== null && (!Number.isInteger(value) || value < 0 || value > 100)) {
             invalid(`Invalid OpenProject ${mapping.remote}: expected an integer from 0 to 100 or null.`);
+          }
+          result[field] = value;
+          continue;
+        }
+        if (mapping.unit === 'rank') {
+          if (value !== null && (!Number.isSafeInteger(value) || value < 0 || value > 1e12)) {
+            invalid('Invalid OpenProject backlog position: expected a nonnegative integer or null.');
           }
           result[field] = value;
           continue;

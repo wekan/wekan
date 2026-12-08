@@ -431,6 +431,11 @@ the corresponding name. Each total includes the work package and its
 descendants. Changes flow from OpenProject to WeKan. Null clears the field
 and an omitted total leaves it intact.
 
+Select **OpenProject backlog position** to mirror the rank reported by
+OpenProject Backlogs into a single board-visible numeric field with that name.
+An omitted position keeps the current value and an explicit null clears it.
+The field does not change the WeKan list order.
+
 To mirror the schedule calculated from descendants, select **Derived start
 date** or **Derived due date**. Each requires a board-visible date field with
 the matching name. Sync applies these values to those fields. Null clears the
