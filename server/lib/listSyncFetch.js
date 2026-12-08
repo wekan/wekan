@@ -22,7 +22,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectLabelTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
@@ -1094,15 +1094,18 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
       ]);
       const withComments = fields.includes('comments')
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
-      const withLabels = fields.includes('labels') || fields.includes('category')
-        ? await readOpenProjectLabelTitles(get, withComments) : withComments;
+      const linkFields = fields.includes('labels') ? ['labels', 'categories', 'category', 'priority'] : [];
+      for (const field of ['status', 'type', 'priority', 'category']) {
+        if (fields.includes(field) && !linkFields.includes(field)) linkFields.push(field);
+      }
+      const withLinkTitles = linkFields.length ? await readOpenProjectLinkTitles(get, withComments, linkFields) : withComments;
       if (needsHierarchy && !/^[1-9]\d{0,15}$/.test(projectId)) throw new Error('Invalid OpenProject project ID');
       const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = needsHierarchy
-        ? await readOpenProjectHierarchyMetadata(get, projectId, withLabels) : {};
+        ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings, ...(timeEntries ? { timeEntries } : {}),
         ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}),
         ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {
-        elements: withLabels, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
+        elements: withLinkTitles, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
     }
     if (!rows.length) throw new Error('Incomplete OpenProject pagination');

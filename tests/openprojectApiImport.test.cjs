@@ -14,20 +14,30 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
-test('OpenProject API import fills an untitled category link from its matching resource', async () => {
+test('OpenProject API import fills untitled category, status and type links from their resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const href = '/api/v3/categories/4';
+  const status = '/api/v3/statuses/5';
+  const type = '/api/v3/types/6';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
-      { id: 1, subject: 'Task', _links: { category: { href } } },
+      { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type } } },
     ] } };
-    assert.equal(pathname, href);
-    return { _type: 'Category', id: 4, name: 'Operations', _links: { self: { href } } };
+    const records = {
+      [href]: { _type: 'Category', id: 4, name: 'Operations' },
+      [status]: { _type: 'Status', id: 5, name: 'In progress' },
+      [type]: { _type: 'Type', id: 6, name: 'Task' },
+    };
+    assert.ok(records[pathname]);
+    return { ...records[pathname], _links: { self: { href: pathname } } };
   }, ['labels']);
-  assert.deepEqual(parseOpenProject(raw).tasks[0].openProjectCategoryLabels, ['OpenProject category: Operations']);
+  const [task] = parseOpenProject(raw).tasks;
+  assert.equal(task.column_name, 'In progress');
+  assert.ok(task.tags.includes('Task'));
+  assert.deepEqual(task.openProjectCategoryLabels, ['OpenProject category: Operations']);
 });
 
 test('OpenProject discovers projects and versions when only workspace routes are available', async () => {

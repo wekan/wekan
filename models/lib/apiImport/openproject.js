@@ -243,22 +243,28 @@ export async function readOpenProjectWorkPackageDetails(get, workPackages, field
   return elements;
 }
 
-export async function readOpenProjectLabelTitles(get, workPackages) {
-  const resources = {
-    labels: { path: /^\/api\/v3\/labels\/([1-9]\d{0,15})$/, type: 'Label' },
-    categories: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category' },
-  };
+export async function readOpenProjectLinkTitles(get, workPackages, fields) {
+  const resources = Object.entries({
+    labels: { path: /^\/api\/v3\/labels\/([1-9]\d{0,15})$/, type: 'Label', many: true },
+    categories: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category', many: true },
+    category: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category' },
+    status: { path: /^\/api\/v3\/statuses\/([1-9]\d{0,15})$/, type: 'Status' },
+    type: { path: /^\/api\/v3\/types\/([1-9]\d{0,15})$/, type: 'Type' },
+    priority: { path: /^\/api\/v3\/priorities\/([1-9]\d{0,15})$/, type: 'Priority' },
+  }).filter(([field]) => fields.includes(field));
+  if (!resources.length) return workPackages;
   const pending = new Map();
   const hasTitle = link => typeof link?.title === 'string' && Boolean(link.title.trim());
   const mapLinks = (workPackage, visit) => {
     const links = workPackage._links;
     if (!links) return workPackage;
     const updated = { ...links };
-    for (const [field, resource] of Object.entries(resources)) {
-      if (Array.isArray(links[field])) updated[field] = links[field].map(link => visit(link, resource));
-    }
-    if (!Object.hasOwn(links, 'categories') && links.category) {
-      updated.category = visit(links.category, resources.categories);
+    for (const [field, resource] of resources) {
+      if (resource.many) {
+        if (Array.isArray(links[field])) updated[field] = links[field].map(link => visit(link, resource));
+      } else if (links[field] && (field !== 'category' || !Object.hasOwn(links, 'categories'))) {
+        updated[field] = visit(links[field], resource);
+      }
     }
     return { ...workPackage, _links: updated };
   };
@@ -426,7 +432,8 @@ export async function fetch(credentials, id, request, fields) {
   const withRelations = new Map(fetchedRelations.map(workPackage => [workPackage.id, workPackage]));
   const details = await readOpenProjectWorkPackageDetails(get,
     workPackages.map(workPackage => withRelations.get(workPackage.id) || workPackage), fields);
-  const elements = !fields?.length || fields.includes('labels') ? await readOpenProjectLabelTitles(get, details) : details;
+  const labelFields = !fields?.length || fields.includes('labels') ? ['labels', 'categories', 'category', 'priority'] : [];
+  const elements = await readOpenProjectLinkTitles(get, details, ['status', 'type', ...labelFields]);
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
     ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
   let timeEntries, timeEntriesUnavailable;

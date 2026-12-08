@@ -25,8 +25,8 @@ function harness(responses, extras = {}) {
     ...require('../models/lib/openProjectDurations.js'),
     readOpenProjectProject: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
-    readOpenProjectLabelTitles: async (...args) =>
-      (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLabelTitles(...args),
+    readOpenProjectLinkTitles: async (...args) =>
+      (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
     ...require('../models/lib/openProjectVersions.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
@@ -112,24 +112,26 @@ test('OpenProject List Sync reads workspace pages when the project collection is
   ]);
 });
 
-test('OpenProject List Sync reads missing category and label titles by resource ID', async () => {
+test('OpenProject List Sync reads missing category, label and priority titles by resource ID', async () => {
   const label = '/api/v3/labels/3';
   const category = '/api/v3/categories/4';
-  const task = { ...wp(1, 'One'), _links: { labels: [{ href: label }], categories: [{ href: category }] } };
+  const priority = '/api/v3/priorities/5';
+  const task = { ...wp(1, 'One'), _links: { labels: [{ href: label }], categories: [{ href: category }], priority: { href: priority } } };
   const other = { ...wp(2, 'Two'), _links: { labels: [{ href: label }], categories: [{ href: 'https://other.example/categories/4' }] } };
   const { context, calls } = harness([
     { body: { total: 2, _embedded: { elements: [task, other] } } },
     { body: { _type: 'Label', id: 3, name: 'Urgent', _links: { self: { href: label } } } },
     { status: 403 },
+    { body: { _type: 'Priority', id: 5, name: 'High', _links: { self: { href: priority } } } },
   ]);
   const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['labels'] }, { token: 'KEY' });
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
   const previous = ['OpenProject category: Existing'];
-  for (const parsed of parseOpenProject(raw).tasks) {
-    assert.deepEqual(selectedIssueLabelNames(parsed, 'openproject', previous), ['OpenProject label: Urgent', ...previous]);
-  }
-  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category]);
+  const [first, second] = parseOpenProject(raw).tasks;
+  assert.deepEqual(selectedIssueLabelNames(first, 'openproject', previous), ['priority:High', 'OpenProject label: Urgent', ...previous]);
+  assert.deepEqual(selectedIssueLabelNames(second, 'openproject', previous), ['OpenProject label: Urgent', ...previous]);
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, priority]);
 });
 
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
