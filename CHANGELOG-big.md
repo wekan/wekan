@@ -370,7 +370,8 @@ This release fixes the following browser test:
 <summary><a href="https://github.com/wekan/wekan/commit/49a037a61b28048419dabff0e951dd464ee5c863">Measure the PDF viewer after opening an attachment</a>. Thanks to xet7.</summary>
 
 The desktop viewport regression test opens an uploaded PDF before checking
-the overlay and preview widths.
+the overlay and preview widths. Chromium and WebKit passed the width,
+navigation and reopening checks on Meteor 3.6.2.
 
 </details>
 

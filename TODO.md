@@ -76,8 +76,9 @@ details; WeKan's are below.
 
 - [#6943](https://github.com/wekan/wekan/issues/6943#issuecomment-7190880990):
   investigate the reporter's desktop Chrome settings changes failing while
-  Brave on a phone works. The Board Settings / Card test changes the
-  checkboxes in desktop Chromium. Reproducing the report still needs the
+  Brave on a phone works. On 2026-12-08, the Board Settings / Card test
+  saved both minicard controls and retained the settings after reload in
+  desktop Chromium and WebKit. Reproducing the report still needs the
   affected popup, the reporter's board role, and any console error.
 - Finish the full Chromium, Firefox and WebKit Playwright verification on
   Meteor 3.6.2, including the serial site-wide and shared SMTP tests in
