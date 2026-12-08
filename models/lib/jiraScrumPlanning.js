@@ -146,7 +146,12 @@ function jiraHistoryValueAt(histories, fieldName, at, current, numericNames, sou
       if (item) return { id: item.to, name: item.toString };
     } else {
       for (const item of history.items) {
-        if (matches(item)) value = { id: item.from, name: item.fromString };
+        if (matches(item)) {
+          // A missing previous value is an evidence gap. An explicit null
+          // is a recorded clear and must not fall back to an older value.
+          value = item.from === undefined && item.fromString === undefined
+            ? undefined : { id: item.from, name: item.fromString };
+        }
       }
     }
   }
@@ -510,7 +515,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const field = estimate.mapping.estimateFieldId;
     const current = jiraEstimateValue(issue.fields, estimate.mapping);
     const previous = valueAt(issue, field, at, Object.hasOwn(issue.fields, field) ? { name: current } : undefined, numericNames);
-    const raw = previous === undefined ? current : previous.name ?? previous.id;
+    const raw = historyByIssue.get(issue) === undefined ? current : previous?.name ?? previous?.id;
     const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : raw;
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
   };
@@ -539,8 +544,10 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
           : { id: earliest?.item.from, name: earliest?.item.fromString };
       } else {
         const current = { id: currentSprintsByIssue.get(issue).map(sprint => sprint.id).join(',') };
-        value = valueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
+        value = historyByIssue.get(issue) === undefined ? current
+          : valueAt(issue, 'sprint', at, current, undefined, fields.sprint);
       }
+      if (!value) return false;
       for (const id of membershipIds(issue, value)) {
         if (id === sprint.id) return true;
       }

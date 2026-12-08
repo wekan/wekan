@@ -547,3 +547,32 @@ test('Jira recovers omitted fields from the latest destination before a sprint b
   assert.equal(P.jiraValueAt(issue, 'resolution', new Date('2028-04-03T00:00:00Z')).id, 'Fixed');
   assert.equal(P.jiraValueAt(issue, 'customfield_10', at, { name: null }).name, null);
 });
+
+test('Jira reconstructs a missing previous value without overriding an explicit clear', () => {
+  const at = new Date('2028-04-04T00:00:00Z');
+  const issue = from => ({ changelog: { histories: [
+    { created: '2028-04-06T00:00:00Z', items: [{ fieldId: 'customfield_10', from, to: '8' }] },
+    { created: '2028-04-02T00:00:00Z', items: [{ fieldId: 'customfield_10', to: '3.5' }] },
+  ] } });
+  assert.equal(P.jiraValueAt(issue(undefined), 'customfield_10', at, { name: 8 }).id, '3.5');
+  assert.equal(P.jiraValueAt(issue(null), 'customfield_10', at, { name: 8 }).id, null);
+  const gap = issue(undefined);
+  gap.changelog.histories.pop();
+  assert.equal(P.jiraValueAt(gap, 'customfield_10', at, { name: 8 }), undefined);
+});
+
+test('Jira snapshots do not substitute current estimates or membership across an unresolved change', () => {
+  const sprint = { id: 96, name: 'Sprint with gaps', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, item) => ({ key, fields: {
+    customfield_1: [sprint], customfield_10: 8, status: { name: 'Doing' },
+  }, changelog: { histories: [{ created: '2028-04-06T00:00:00Z', items: [item] }] } });
+  const plan = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('GAP-1', { fieldId: 'customfield_10', to: '8' }),
+    makeIssue('GAP-2', { field: 'Sprint', to: '96' }),
+  ] }, { estimate: { sourceId: 'jira-estimate', unit: 'points', mapping: { estimateFieldId: 'customfield_10' } } });
+  const { startSnapshot, closeSnapshot } = plan.transfer.sprints[0];
+  const rows = snapshot => snapshot.cards.map(({ cardId, estimate }) => [cardId, estimate]);
+  assert.deepEqual(rows(startSnapshot), [['GAP-1', null]]);
+  assert.deepEqual(rows(closeSnapshot), [['GAP-1', 8], ['GAP-2', 8]]);
+});
