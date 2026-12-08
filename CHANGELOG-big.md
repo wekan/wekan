@@ -231,6 +231,10 @@ Sprint fields retain their meaning.
 When Sprint and Jira history are selected, List Sync can retain past
 memberships confirmed by the project catalog and a complete changelog.
 
+[Resolve unique sprint names in Jira List Sync history](https://github.com/wekan/wekan/commit/9ef32d259137a743915284ccb56eb40fc188a668).
+A changelog entry that provides only a name can now link a card to
+its closed sprint when the project catalog identifies it uniquely.
+
 </details>
 
 This release fixes the following browser test:
