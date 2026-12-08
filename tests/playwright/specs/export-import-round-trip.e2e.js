@@ -306,7 +306,8 @@ test('OpenProject selective import respects the Dates, Custom Fields and People 
       if (field === 'people') {
         expect(card.assignees).toEqual([card.userId]);
         expect(card.requestedBy).toBe('Source author');
-        expect(names).toEqual([]);
+        expect(names.sort()).toEqual(['OpenProject assignee reference', 'OpenProject author name',
+          'OpenProject responsible reference']);
         continue;
       }
       expect(card.assignees).toEqual([]);
@@ -876,7 +877,7 @@ westernTimeZoneTest('OpenProject import resolves custom fields with the same dis
     await editor.locator('button[type="submit"]').click();
     await expect.poll(() => db.getCard(dateCard._id).customFields[0].value).toBe('2028-03-01T00:00:00.000Z');
     const updatedDates = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
-    expect(updatedDates.status()).toBe(200);
+    expect(updatedDates.status(), await updatedDates.text()).toBe(200);
     expect((await updatedDates.json())._embedded.elements.find(item => item.subject === 'Date schema')[dayKey])
       .toBe('2028-03-01');
   } finally {
