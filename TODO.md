@@ -157,7 +157,8 @@ not have:
   write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
   content types Teamwork accepts and how it clears dates before enabling
-  write-back for those fields.
+  write-back for those fields. Docker Firefox passed the project import,
+  subtask Sync, and title and completion write-back cases with the API fixture.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
