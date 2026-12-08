@@ -840,6 +840,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     payload[field] = fields[field];
   }
   const warnings = [];
+  let schemaPromise;
+  const readSchema = () => {
+    const path = openProjectSchemaPath(workPackage._links?.schema);
+    return path ? (schemaPromise ||= fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })
+      .then(({ body }) => body).catch(error => {
+        if (![403, 404, 410].includes(error.status)) throw error;
+        return undefined;
+      })) : undefined;
+  };
   if (Object.hasOwn(fields, 'duration')) {
     const days = isoDurationHours(fields.duration, 3600) / 24;
     const duration = `P${days}D`;
@@ -851,6 +860,17 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push('OpenProject scheduled duration requires a dated work package other than a milestone.');
     } else {
       payload.duration = duration;
+    }
+  }
+  const schedulingFields = ['scheduleManually', 'ignoreNonWorkingDays', 'duration']
+    .filter(field => Object.hasOwn(payload, field));
+  if (schedulingFields.length && workPackage._links?.schema) {
+    const schema = await readSchema();
+    if (stillCurrent && !await stillCurrent()) return;
+    for (const field of schedulingFields) {
+      if (schema?.[field]?.writable !== false) continue;
+      delete payload[field];
+      warnings.push(`OpenProject reports ${field} as read-only.`);
     }
   }
   if (Object.hasOwn(fields, 'estimate')) {
@@ -989,8 +1009,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (progress !== null && (!Number.isInteger(progress) || progress < 0 || progress > 100)) {
       warnings.push('OpenProject progress requires a whole percentage from 0 to 100.');
     } else {
-      const path = openProjectSchemaPath(workPackage._links?.schema);
-      const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
+      const schema = await readSchema();
       if (stillCurrent && !await stillCurrent()) return;
       const property = schema?.percentageDone;
       if (property?.writable !== true) warnings.push('OpenProject does not report this progress field as writable.');

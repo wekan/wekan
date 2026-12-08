@@ -446,6 +446,7 @@ test.beforeAll(async () => {
     if (url.pathname === '/api/v3/work_packages/schemas/10-20') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         percentageDone: { writable: progressWritable, required: progressRequired },
+        ...(writablePackage?.schedulingSchema || {}),
       }));
       return;
     }
@@ -2322,6 +2323,35 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     writablePackage = undefined;
     raceOpenProject = false;
     db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync preserves read-only scheduling and sends other edits', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const manual = db.uid('op-writable-scheduling');
+  const duration = db.uid('op-writable-duration');
+  db.insertOne('customFields', { _id: manual, boardIds: [board.boardId], type: 'checkbox', name: 'OpenProject manual scheduling' });
+  db.insertOne('customFields', { _id: duration, boardIds: [board.boardId], type: 'text', name: 'OpenProject scheduled duration' });
+  writablePackage = { id: 41, lockVersion: 7, subject: 'Scheduling issue', dueDate: '2028-03-04',
+    scheduleManually: true, duration: 'P1D', _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } },
+    schedulingSchema: { scheduleManually: { writable: false }, duration: { writable: true } } };
+  openProjectWrites = [];
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'writeback',
+      token: 'fixture', fields: ['title', 'scheduleManually', 'duration'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '41' });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title',
+      customFields: [{ _id: manual, value: false }, { _id: duration, value: 'P2D' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, subject: 'Edited title', duration: 'P2D' }]);
+    expect(writablePackage.scheduleManually).toBe(true);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('scheduleManually as read-only');
+  } finally {
+    db.deleteMany('customFields', { _id: { $in: [manual, duration] } });
+    db.deleteMany('listSyncCredentials', { listId });
+    writablePackage = undefined;
+    openProjectWrites = undefined;
   }
 });
 

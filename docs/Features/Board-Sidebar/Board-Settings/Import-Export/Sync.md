@@ -173,8 +173,9 @@ select labels to export the categories recorded in those labels.
 
 For OpenProject, select **OpenProject manual scheduling** or **OpenProject
 allow non-working days** and enable write-back to send changes to the
-mapped checkboxes. OpenProject applies its scheduling rules and can reject
-changes that the work package does not allow.
+mapped checkboxes. If the work package schema marks a scheduling field
+read-only, Sync reports the skipped field and sends other valid edits.
+OpenProject still applies its scheduling rules to the remaining edits.
 
 With write-back enabled, **OpenProject scheduled duration** sends whole-day
 values such as `P2D` from the mapped text field. Equivalent durations such as

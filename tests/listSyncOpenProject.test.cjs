@@ -1041,3 +1041,24 @@ test('OpenProject writes valid fields alongside unsupported numeric edits', asyn
     lockVersion: 7, subject: 'Updated title', remainingTime: 'PT1800S',
   });
 });
+
+test('OpenProject honors read-only scheduling fields and writes independent edits', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, dueDate: '2028-03-04',
+    _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } } };
+  const { openProjectSchemaPath } = await import('../models/lib/apiImport/openproject.js');
+  const { context, calls } = harness([
+    { body: { scheduleManually: { writable: false }, ignoreNonWorkingDays: { writable: true },
+      duration: { writable: false }, percentageDone: { writable: true } } },
+    { body: { id: 41, subject: 'Updated title', ignoreNonWorkingDays: false, percentageDone: 10 } },
+  ], { openProjectSchemaPath });
+  const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+    title: 'Updated title', scheduleManually: false, ignoreNonWorkingDays: false, duration: 'P2D', progress: 10,
+  });
+  assert.match(warning, /scheduleManually as read-only/);
+  assert.match(warning, /duration as read-only/);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(JSON.parse(calls[1].options.body), {
+    lockVersion: 7, subject: 'Updated title', ignoreNonWorkingDays: false, percentageDone: 10,
+  });
+});
