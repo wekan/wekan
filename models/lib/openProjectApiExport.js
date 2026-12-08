@@ -19,12 +19,14 @@ const linkedFields = {
   status: /^\/api\/v3\/statuses\/[1-9]\d*$/,
   priority: /^\/api\/v3\/priorities\/[1-9]\d*$/,
 };
+const sourceTimestamps = ['createdAt', 'updatedAt'];
 const workFields = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, type: 'number' })),
   { ...OPENPROJECT_PROGRESS_FIELD, type: 'number' },
   { remote: 'storyPoints', name: STORY_POINTS_FIELD, type: 'number' },
   { remote: 'milestone', name: OPENPROJECT_MILESTONE_FIELD, type: 'checkbox' },
   { remote: 'duration', name: OPENPROJECT_TEXT_FIELDS.duration.name, type: 'text' },
+  ...sourceTimestamps.map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'ignoreNonWorkingDays', name: OPENPROJECT_BOOLEAN_FIELDS.ignoreNonWorkingDays, type: 'checkbox' },
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
@@ -240,6 +242,9 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
       else if (OPENPROJECT_TEXT_FIELDS.category.valid(value)) payload.categories = [value];
       else skipped += 1;
     } else if (Object.hasOwn(linkedFields, remote)) {
+      if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
+      else skipped += 1;
+    } else if (sourceTimestamps.includes(remote)) {
       if (OPENPROJECT_TEXT_FIELDS[remote].valid(value)) payload[remote] = value;
       else skipped += 1;
     } else if (remote === 'duration') {
@@ -741,7 +746,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
-          if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
+          if (sourceTimestamps.includes(field)) {
+            const property = schema?.[field];
+            if (property?.type === 'DateTime' && property.location == null &&
+                applyWorkField(body, field, otherWork[field], schema)) appliedScalars.push([field, 'DateTime']);
+            else skipped += 1;
+          } else if (!applyWorkField(body, field, otherWork[field], schema)) skipped += 1;
           continue;
         }
         let property = schema?.[field];
@@ -769,9 +779,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
-      appliedScalars = applyScalarFields(body, scalarFields, schema);
+      const customScalars = applyScalarFields(body, scalarFields, schema);
+      appliedScalars.push(...customScalars);
+      skipped += scalarFields.length - customScalars.length;
       appliedChoices = await applyChoiceFields(body, choiceFields, schema, loadChoices);
       if (appliedScalars.length || appliedChoices.length) {
+        const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, validationErrors } = preview?._embedded || {};
         const confirmed = key => preview?._type === 'Form' && !Object.hasOwn(validationErrors || {}, key);
@@ -780,6 +793,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           delete body[key];
           return false;
         });
+        skipped += submittedScalars - appliedScalars.length;
         appliedChoices = appliedChoices.filter(key => {
           if (confirmed(key) && sameCustomChoice(payload?._links?.[key], body._links[key])) return true;
           delete body._links[key];
@@ -787,7 +801,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         });
         if (body._links && !Object.keys(body._links).length) delete body._links;
       }
-      skipped += scalarFields.length - appliedScalars.length + choiceFields.length - appliedChoices.length;
+      skipped += choiceFields.length - appliedChoices.length;
       if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.

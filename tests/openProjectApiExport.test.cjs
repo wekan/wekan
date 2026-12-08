@@ -1019,3 +1019,38 @@ test('exports an OpenProject URL field as a scalar Link, preserving its query an
   assert.deepEqual(sent, [{ subject: 'Review', customField7: url }, { subject: 'Review' }, { subject: 'Review' }]);
   assert.equal(result.skippedWorkFields, 2);
 });
+
+test('exports source timestamps only when the OpenProject form and created work package confirm them', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } = await import('../models/lib/openProjectApiExport.js');
+  const createdAt = '2028-02-29T04:05:06.789Z';
+  const updatedAt = '2028-03-01T04:05:06.789+01:00';
+  const fields = openProjectExportWorkFields([
+    { _id: 'created', name: 'OpenProject source creation time', type: 'text' },
+    { _id: 'updated', name: 'OpenProject last updated', type: 'text' },
+  ]);
+  const workFields = openProjectExportWorkValues({ customFields: [
+    { _id: 'created', value: createdAt }, { _id: 'updated', value: updatedAt },
+  ] }, fields);
+  for (const mode of ['allowed', 'read-only', 'form-rejected', 'response-different']) {
+    const posted = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'item', title: 'Source times', workFields },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) {
+        const schema = {
+          createdAt: { writable: true, type: 'DateTime' },
+          updatedAt: { writable: mode !== 'read-only', type: 'DateTime' },
+        };
+        return { _type: 'Form', _embedded: { schema, payload: body,
+          validationErrors: mode === 'form-rejected' ? { updatedAt: {} } : {},
+        } };
+      }
+      posted.push(structuredClone(body));
+      return { ...packageResponse(9), createdAt,
+        updatedAt: mode === 'response-different' ? createdAt : '2028-03-01T03:05:06.789Z' };
+    });
+    const attemptedUpdate = mode === 'allowed' || mode === 'response-different';
+    assert.deepEqual(posted, [{ subject: 'Source times', createdAt, ...(attemptedUpdate ? { updatedAt } : {}) }]);
+    assert.equal(result.skippedWorkFields, mode === 'allowed' ? undefined : 1);
+  }
+});
