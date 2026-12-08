@@ -108,8 +108,8 @@ Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase and people assignments are preserved in JSON transfers
 and can be synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
-**Nextcloud Deck** and **Kanboard** boards can be imported and synced
-directly from their APIs. Kanboard Sync also writes back task text.
+**Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
+from their APIs. Kanboard Sync also writes back task text.
 
 This release fixes the following Jira integration issues:
 
@@ -309,6 +309,17 @@ This release adds the following Nextcloud Deck integration:
 WeKan can list Deck boards, import the selected board and its stacks,
 and sync cards into an existing list. Card IDs stay stable across runs,
 and Sync refreshes titles, descriptions, due dates and completion.
+
+</details>
+
+This release adds the following Teamwork integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/8dc6b44cfaa78b221890e0fe1d8fb09ab228f7c7">Import Teamwork projects and sync their tasks by API</a>. Thanks to xet7.</summary>
+
+WeKan can find Teamwork projects by API key and import their task lists
+and tasks. List Sync uses stable Teamwork task IDs to mirror title,
+description, start and due dates, and completion.
 
 </details>
 
