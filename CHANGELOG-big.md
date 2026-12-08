@@ -247,6 +247,7 @@ With People selected, export can preserve saved Jira Cloud account IDs
 and Data Center usernames when the create screen permits the field
 and the destination confirms the user. Skipped people are reported
 separately. Identity anonymization excludes these references.
+[The Jira export dialog passes the People selection through](https://github.com/wekan/wekan/commit/66186d1c8141fed9cb68e0d94789dfee85b89942).
 
 [Sync allowed corrections to existing Jira resolutions](https://github.com/wekan/wekan/commit/3a114b270a694b8ae111f75dc79dcf0bb467653f).
 With Write Back enabled, a mapped resolution can change on an already
