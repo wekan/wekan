@@ -12,7 +12,7 @@ const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate'
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
   'sprint', 'releases', 'jiraHistory', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
-const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
+const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -110,7 +110,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       ...(timeMappings.jiraIssueType ? { issuetype: mapped('jiraIssueType', true) } : {}),
       ...(timeMappings.jiraVotes ? { votes: { votes: mapped('jiraVotes') } } : {}),
       ...(selected.has('releases') ? { fixVersions: mapped('releases', true) } : {}),
-      ...(sprintField && selected.has('sprint') ? { [sprintField]: mapped('sprint', true) } : {}),
+      ...(selected.has('sprint') ? {
+        [jiraIssueSprintField(fields, sprintField)]: mapped('sprint', true),
+        ...(jiraIssueClosedSprints(fields).length ? { closedSprints: mapped('sprint', true) } : {}),
+      } : {}),
     } };
   }
   if (type === 'gitlab') {

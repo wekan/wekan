@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 
@@ -133,19 +133,25 @@ function sourceProjectPlanning(type, raw, fields) {
 function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog) {
   const result = {};
   const f = issue.fields || {};
-  if (fields.includes('sprint') && sprintField && Object.hasOwn(f, sprintField)) {
-    const value = f[sprintField];
-    const listed = value === null ? [] : Array.isArray(value) ? value : [value];
-    const parsed = listed.map(value => jiraIssueSprint(value, sprintCatalog));
-    if (value === null || (Array.isArray(value) && value.length === 0)) result.sprint = null;
-    else if (parsed.every(Boolean)) {
-      const open = parsed.filter(sprint => sprint.state !== 'closed');
-      const chosen = open.find(sprint => sprint.state === 'active') || open[open.length - 1];
-      if (chosen) result.sprint = jiraSprintPlanningRecord(chosen);
-      const past = parsed.filter(sprint => sprint.state === 'closed');
-      if (past.length) result.pastSprints = past.map(jiraSprintPlanningRecord);
+  if (fields.includes('sprint')) {
+    const field = jiraIssueSprintField(f, sprintField);
+    const value = f[field];
+    const past = jiraIssueClosedSprints(f, sprintCatalog);
+    if (Object.hasOwn(f, field)) {
+      const listed = value === null ? [] : Array.isArray(value) ? value : [value];
+      const parsed = listed.map(value => jiraIssueSprint(value, sprintCatalog));
+      if (value === null || (Array.isArray(value) && value.length === 0)) result.sprint = null;
+      else if (parsed.every(Boolean)) {
+        const open = parsed.filter(sprint => sprint.state !== 'closed');
+        const chosen = open.find(sprint => sprint.state === 'active') || open[open.length - 1];
+        if (chosen) result.sprint = jiraSprintPlanningRecord(chosen);
+        past.push(...parsed.filter(sprint => sprint.state === 'closed'));
+      }
+      // A sprint value in an unknown form is never a clear.
     }
-    // A sprint value in an unknown form: unchanged, never a clear.
+    const records = new Map(past.filter(sprint => sprint.id !== result.sprint?.recordId)
+      .map(sprint => [sprint.id, jiraSprintPlanningRecord(sprint)]));
+    if (records.size) result.pastSprints = [...records.values()];
   }
   if (fields.includes('releases') && Object.hasOwn(f, 'fixVersions')) {
     const versions = f.fixVersions;
@@ -290,7 +296,7 @@ function sourcePlanning(type, raw, fields) {
     version: openProjectIdsByTitle(records.version),
   };
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint : null;
-  const sprintCatalog = sprintField && fields.includes('sprint') ? jiraSprintCatalog(raw?.jiraProjectSprints) : null;
+  const sprintCatalog = type === 'jira' && fields.includes('sprint') ? jiraSprintCatalog(raw?.jiraProjectSprints) : null;
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;

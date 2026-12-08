@@ -844,7 +844,7 @@ test.beforeAll(async () => {
       summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
-      ...(project === 'EMPTY' ? { customfield_44: [33] } : {}),
+      ...(project === 'EMPTY' ? { closedSprints: [{ id: 33, name: 'Closed catalog sprint', state: 'closed' }] } : {}),
       ...(project === 'VOTES' && jiraVoteCount !== undefined && url.searchParams.get('fields')?.split(',').includes('votes')
         ? { votes: { votes: jiraVoteCount } } : {}),
       ...(project === 'VOTES' && jiraEnvironment !== undefined && url.searchParams.get('fields')?.split(',').includes('environment')

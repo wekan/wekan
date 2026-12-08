@@ -97,18 +97,29 @@ function jiraSprintCatalog(values) {
 
 function jiraIssueSprint(value, catalog) {
   const id = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
-  return parseJiraSprint(value) || (/^\d+$/.test(id) ? catalog.get(id) : null);
+  return parseJiraSprint(value) || (/^\d+$/.test(id) ? catalog?.get(id) : null);
+}
+
+// Jira Software responses can split the current sprint and closed memberships
+// into named fields. Platform search and exports can use the custom field.
+function jiraIssueSprintField(fields, customField) {
+  return customField && Object.hasOwn(fields, customField) ? customField : 'sprint';
+}
+
+function jiraIssueClosedSprints(fields, catalog) {
+  return (Array.isArray(fields.closedSprints) ? fields.closedSprints : [])
+    .map(value => jiraIssueSprint(value, catalog)).filter(sprint => sprint?.state === 'closed');
+}
+
+function jiraHistoryFieldMatches(item, name, fieldId) {
+  if (fieldId && typeof item?.fieldId === 'string' && item.fieldId) return item.fieldId === fieldId;
+  return typeof item?.field === 'string' && item.field.trim().toLowerCase() === name;
 }
 
 // A Jira field's value at a moment, from the issue's change history
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
-function jiraHistoryFieldMatches(item, name, fieldId) {
-  if (fieldId && typeof item?.fieldId === 'string' && item.fieldId) return item.fieldId === fieldId;
-  return typeof item?.field === 'string' && item.field.trim().toLowerCase() === name;
-}
-
 function jiraHistoryNewestFirst(issue) {
   const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
   if (!histories) return undefined;
@@ -200,13 +211,18 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     const at = `issues[${index}]`;
     const scrum = { ...jiraScrumMetadata(f).card };
     // Sprints.
-    const listed = fields.sprint ? (Array.isArray(f[fields.sprint]) ? f[fields.sprint] : f[fields.sprint] ? [f[fields.sprint]] : []) : [];
+    const field = jiraIssueSprintField(f, fields.sprint);
+    const value = f[field];
+    const listed = Array.isArray(value) ? value : value == null ? [] : [value];
     const currentSprints = [];
+    const sprintIds = new Set();
     currentSprintsByIssue.set(issue, currentSprints);
     let open = null;
-    for (const value of listed) {
-      const sprint = jiraIssueSprint(value, sprintCatalog);
-      if (!sprint) { lost(`${at}/${fields.sprint}`, 'a sprint value Jira gave in an unknown form'); continue; }
+    const parsed = listed.map(value => jiraIssueSprint(value, sprintCatalog));
+    if (parsed.some(sprint => !sprint)) lost(`${at}/${field}`, 'a sprint value Jira gave in an unknown form');
+    for (const sprint of [...parsed.filter(Boolean), ...jiraIssueClosedSprints(f, sprintCatalog)]) {
+      if (sprintIds.has(sprint.id)) continue;
+      sprintIds.add(sprint.id);
       currentSprints.push(sprint);
       if (sprint.state === 'closed') {
         if (!sprints.has(sprint.id)) sprints.set(sprint.id, null);
@@ -507,4 +523,4 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   return records;
 }
 
-module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

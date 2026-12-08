@@ -390,3 +390,20 @@ test('Jira commitment uses activation rather than the scheduled sprint start', (
   assert.equal(synced.startedAt.toISOString(), record.startedAt.toISOString());
   assert.equal(synced.plannedStart.toISOString(), record.plannedStart.toISOString());
 });
+
+test('Jira Software named sprint fields preserve current and past memberships without a custom-field schema', () => {
+  const active = { id: 72, state: 'active', name: 'In progress' };
+  const closed = { id: 71, state: 'closed', name: 'Previous', startDate: '2028-03-01T10:00:00Z',
+    completeDate: '2028-03-10T10:00:00Z' };
+  const raw = { issues: [{ key: 'A-71', fields: { sprint: active, closedSprints: [closed, closed, active] } }] };
+  const { transfer } = P.jiraScrumPlanning(raw);
+  assert.deepEqual(transfer.cards[0].scrum, { sprintId: 'jira-sprint-72', pastSprintIds: ['jira-sprint-71'] });
+  assert.equal(transfer.sprints.find(sprint => sprint.state === 'closed').startSnapshot.cards[0].cardId, 'A-71');
+  const planning = require('../models/lib/listSyncPlanning');
+  const issue = planning.sourcePlanning('jira', raw, ['sprint']).get('A-71');
+  assert.equal(issue.sprint.recordId, '72');
+  assert.deepEqual(issue.pastSprints.map(sprint => sprint.recordId), ['71']);
+  const onlyPast = planning.sourcePlanning('jira',
+    { issues: [{ key: 'A-71', fields: { closedSprints: [closed] } }] }, ['sprint']).get('A-71');
+  assert.equal(onlyPast.sprint, undefined);
+});
