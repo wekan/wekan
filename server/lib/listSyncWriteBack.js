@@ -249,7 +249,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
   }
   const orderSince = source.googleTaskOrderWriteBackSince;
-  const syncOrder = !cardScope && orderSince instanceof Date && source.fields?.includes('taskOrder');
+  const syncOrder = orderSince instanceof Date && source.fields?.includes('taskOrder');
   const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks'), syncOrder });
   const parentSince = source.googleTaskParentWriteBackSince;
   const syncParent = parentSince instanceof Date && source.fields?.includes('subtasks');
@@ -327,8 +327,12 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
   }
   if (syncOrder && writes < MAX_WRITES_PER_RUN) {
-    writes += await writeGoogleTaskOrder({ scope, sourceKey, since: orderSince, cards, tasks, targets, credential,
-      request, assertCurrent, remaining: MAX_WRITES_PER_RUN - writes });
+    const orderCards = cardScope ? await Cards.find({ ...listScope, syncSourceType: source.type,
+      syncExternalId: { $in: tasks.map(task => task.externalId) },
+    }, { transform: null, fields: { syncExternalId: 1, archived: 1, ...orderFields, ...parentFields } }).fetchAsync() : cards;
+    writes += await writeGoogleTaskOrder({ scope: listScope, sourceKey, since: orderSince, cards: orderCards,
+      tasks, targets, credential, request, assertCurrent, remaining: MAX_WRITES_PER_RUN - writes,
+      selected: cardScope ? new Set(cards.map(card => card.syncExternalId)) : undefined, cardScope });
   }
   const stateSince = cardScope ? undefined : source.googleTasksStateSince;
   for (const card of stateSince ? cards : []) {

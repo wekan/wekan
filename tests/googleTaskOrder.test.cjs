@@ -48,6 +48,20 @@ test('Google Tasks order write-back preserves upstream reorderings and changed s
   assert.deepEqual(planGoogleTaskOrderMoves(['a', 'b'], ['a', 'b', 'c'], ['b', 'a']), []);
 });
 
+test('scoped Google Tasks ordering moves only selected siblings around unchanged anchors', () => {
+  const { planGoogleTaskOrderMoves } = require('../models/lib/googleTaskOrder');
+  const current = ['a', 'b', 'c', 'd'];
+  const desired = ['b', 'c', 'a', 'd'];
+  const selected = new Set(['a']);
+  assert.deepEqual(planGoogleTaskOrderMoves(current, current, desired, selected), [{ id: 'a', previous: 'c' }]);
+  assert.deepEqual(planGoogleTaskOrderMoves(current, current, ['c', 'a', 'b', 'd'], selected), []);
+  const cards = current.map((id, index) => card(id, index));
+  const remoteTasks = order => order.map((id, index) => task(id, String(index)));
+  assert.deepEqual(planGoogleTaskOrder(cards, remoteTasks(desired), 'key', selected)
+    .map(({ card, sort }) => [card._id, sort]), [['a', 2.5]]);
+  assert.deepEqual(planGoogleTaskOrder(cards, remoteTasks(['c', 'a', 'b', 'd']), 'key', selected), []);
+});
+
 test('Google Tasks write-back groups only complete sibling sets in a single swimlane', () => {
   const { googleTaskOrderGroups } = require('../models/lib/googleTaskOrder');
   const cards = [card('a', 2), card('b', 1), card('c', 3, { swimlaneId: 'other' }), card('d', 4)];

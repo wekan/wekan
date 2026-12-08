@@ -566,7 +566,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   }
 
   const scopedGoogleParents = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('subtasks'));
-  const googleParentTasks = scopedGoogleParents ? parsed.tasks : undefined;
+  const scopedGoogleOrder = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('taskOrder'));
+  const googleStructureTasks = scopedGoogleParents || scopedGoogleOrder ? parsed.tasks : undefined;
   if (scoped) {
     if (targetSwimlane) {
       const counts = new Map();
@@ -694,10 +695,15 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   } : {};
   if (dryRun) {
     const subtaskUpdates = new Set();
+    const taskOrderUpdates = new Set();
     if (plan && scopedGoogleParents) {
-      await syncSubtasks({ list, sourceKey, tasks: googleParentTasks, cardScope: scopedCards,
+      await syncSubtasks({ list, sourceKey, tasks: googleStructureTasks, cardScope: scopedCards,
         googleTaskParentSince: source.googleTaskParentWriteBackSince, preserveMissing: true, dryRun: true,
         markChanged: id => subtaskUpdates.add(id) });
+    }
+    if (plan && scopedGoogleOrder) {
+      await syncGoogleTaskOrder({ list, sourceKey, tasks: googleStructureTasks, cardScope: scopedCards,
+        since: source.googleTaskOrderWriteBackSince, dryRun: true, markChanged: id => taskOrderUpdates.add(id) });
     }
     const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
       (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor())
@@ -735,7 +741,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -937,12 +943,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       'Dependencies did not finish; the next Sync tries again.']);
     if (subtasks && (!scopedRun || scopedGoogleParents)) steps.push(['subtasksUpdated',
       options => syncSubtasks({ ...options, googleTaskParentSince: source.googleTaskParentWriteBackSince,
-        ...(scopedGoogleParents ? { tasks: googleParentTasks, cardScope: scopedCards,
+        ...(scopedGoogleParents ? { tasks: googleStructureTasks, cardScope: scopedCards,
           markChanged: id => scopedUpdates.add(id) } : {}) }),
       'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
-    if (!scopedRun && source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
+    if (source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
       steps.push(['taskOrderUpdated',
-        options => syncGoogleTaskOrder({ ...options, since: source.googleTaskOrderWriteBackSince }),
+        options => syncGoogleTaskOrder({ ...options, since: source.googleTaskOrderWriteBackSince,
+          ...(scopedGoogleOrder ? { tasks: googleStructureTasks, cardScope: scopedCards,
+            markChanged: id => scopedUpdates.add(id) } : {}) }),
         'Task order did not finish; the next Sync tries again.']);
     }
     for (const [field, run, error] of steps) {

@@ -5,7 +5,7 @@ const { cardParentIds } = require('/models/lib/cardParents');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 const { googleTaskOrderGroups, googleTaskOrderSignature, planGoogleTaskOrderMoves } = require('/models/lib/googleTaskOrder');
 
-export async function writeGoogleTaskOrder({ scope, sourceKey, since, cards, tasks, targets, credential, request, assertCurrent, remaining }) {
+export async function writeGoogleTaskOrder({ scope, sourceKey, since, cards, tasks, targets, credential, request, assertCurrent, remaining, selected, cardScope }) {
   const localByExternalId = new Map(cards.map(card => [card.syncExternalId, card]));
   const taskOrder = new Map(tasks.map(task => [task.externalId, task.googleTaskOrder]));
   const counts = new Map();
@@ -33,7 +33,7 @@ export async function writeGoogleTaskOrder({ scope, sourceKey, since, cards, tas
     })) continue;
 
     const local = siblings.map(card => card.syncExternalId);
-    const moves = planGoogleTaskOrderMoves(remote, remote, local);
+    const moves = planGoogleTaskOrderMoves(remote, remote, local, selected);
     if (!moves.length || moves.length > remaining - sent) continue;
 
     const tracked = ['syncExternalId', 'swimlaneId', 'sort', 'parentId', 'parentIds', 'googleTaskOrderBaseline'];
@@ -44,6 +44,8 @@ export async function writeGoogleTaskOrder({ scope, sourceKey, since, cards, tas
       await assertCurrent();
       const matched = await Cards.find({ ...scope, archived: { $ne: true }, deletedAt: null, $or: checks }).countAsync();
       if (matched !== siblings.length) throw new Error('Card positions changed during Google Tasks write-back.');
+      if (cardScope && !await Cards.findOneAsync({ ...scope, ...cardScope, _id: localByExternalId.get(id)._id,
+        syncExternalId: id }, { fields: { _id: 1 } })) throw new Error('The selected Google Tasks card moved.');
       await assertCurrent();
       const task = await moveTask(credential, listId, targets.get(id).task, request, { parent, previous });
       targets.set(id, { listId, task });

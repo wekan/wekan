@@ -18,8 +18,38 @@ function orderedSlots(cards) {
   return values;
 }
 
+// Keep the relative order of siblings outside the selection.
+function sameUnselectedOrder(before, after, selected) {
+  const anchors = before.filter(id => !selected.has(id));
+  return after.filter(id => !selected.has(id)).every((id, index) => id === anchors[index]);
+}
+
+function planSelectedPositions(group, wanted, selected) {
+  const ids = rows => rows.map(({ card }) => card.syncExternalId);
+  if (!sameUnselectedOrder(ids(group), ids(wanted), selected)) return [];
+  const changes = [];
+  for (let first = 0; first < wanted.length;) {
+    if (!selected.has(wanted[first].card.syncExternalId)) { first += 1; continue; }
+    let end = first + 1;
+    while (end < wanted.length && selected.has(wanted[end].card.syncExternalId)) end += 1;
+    const count = end - first;
+    const lower = wanted[first - 1]?.card.sort ?? (wanted[end].card.sort - count - 1);
+    const upper = wanted[end]?.card.sort ?? (lower + count + 1);
+    let previous = lower;
+    for (let index = first; index < end; index += 1) {
+      const card = wanted[index].card;
+      const sort = lower + (upper - lower) * (index - first + 1) / (count + 1);
+      if (!Number.isFinite(sort) || sort <= previous || sort >= upper) return [];
+      if (card.sort !== sort) changes.push({ card, sort });
+      previous = sort;
+    }
+    first = end;
+  }
+  return changes;
+}
+
 /** Reuse the positions occupied by each set of Google Tasks siblings. */
-function planGoogleTaskOrder(cards, tasks, sourceKey) {
+function planGoogleTaskOrder(cards, tasks, sourceKey, selected) {
   const taskOrder = new Map(tasks.filter(task => task.googleTaskOrder).map(task => [task.externalId, task.googleTaskOrder]));
   const lanes = new Map();
   for (const card of cards) {
@@ -44,6 +74,10 @@ function planGoogleTaskOrder(cards, tasks, sourceKey) {
       const wanted = [...group].sort((a, b) => compare(a.position, b.position));
       if (group.every((row, index) => row === wanted[index] &&
           (index === 0 || row.card.sort > group[index - 1].card.sort))) continue;
+      if (selected && group.some(({ card }) => !selected.has(card.syncExternalId))) {
+        changes.push(...planSelectedPositions(group, wanted, selected));
+        continue;
+      }
       if (group.some((row, index) => index > 0 && row.sort <= group[index - 1].sort)) {
         throw new Error('Google Tasks order needs more space between card positions.');
       }
@@ -59,13 +93,14 @@ function planGoogleTaskOrder(cards, tasks, sourceKey) {
  * Return moves only when both sides still describe the same set of
  * siblings and Google's order equals the last agreed order.
  */
-function planGoogleTaskOrderMoves(baseline, remote, local) {
+function planGoogleTaskOrderMoves(baseline, remote, local, selected) {
   if (baseline.length !== remote.length || local.length !== remote.length ||
       baseline.some((id, index) => id !== remote[index])) return [];
   const ids = new Set(remote);
   if (ids.size !== remote.length || ids.has('') || new Set(local).size !== ids.size ||
       local.some(id => !ids.has(id))) return [];
 
+  if (selected && !sameUnselectedOrder(remote, local, selected)) return [];
   // Track neighbors as each move changes the order. The empty ID is the
   // position before the first task, so first-place moves omit previous.
   const next = new Map([['', remote[0]]]);
@@ -78,7 +113,7 @@ function planGoogleTaskOrderMoves(baseline, remote, local) {
   let predecessor = '';
   for (const id of local) {
     const current = previous.get(id);
-    if (current !== predecessor) {
+    if (current !== predecessor && (!selected || selected.has(id))) {
       const successor = next.get(id);
       next.set(current, successor);
       if (successor) previous.set(successor, current);
