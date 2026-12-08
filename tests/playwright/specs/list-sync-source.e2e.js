@@ -2811,6 +2811,41 @@ test('Jira List Sync writes and clears Environment from the mapped text field', 
   }
 });
 
+test('Jira List Sync mirrors a resolution and clears it when Jira reopens the issue', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('jira-resolution');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira resolution' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  const resolution = () => card().customFields?.find(field => field._id === fieldId)?.value;
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' } } };
+  jiraWrites = [];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraResolution'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(resolution()).toBe('Fixed');
+    delete writableJiraIssue.fields.resolution;
+    await call(page, 'syncListNow', listId);
+    expect(resolution()).toBe('Fixed');
+    writableJiraIssue.fields.resolution = { name: 'Duplicate' };
+    await call(page, 'syncListNow', listId);
+    expect(resolution()).toBe('Duplicate');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Local edit' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites).toEqual([]);
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Duplicate' }] } });
+    writableJiraIssue.fields.resolution = null;
+    await call(page, 'syncListNow', listId);
+    expect(resolution()).toBeUndefined();
+  } finally {
+    writableJiraIssue = undefined;
+    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('Jira List Sync writes only permitted edits to the mapped issue type', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const fieldId = db.uid('jira-write-issue-type');

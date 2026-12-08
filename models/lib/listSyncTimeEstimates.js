@@ -37,7 +37,7 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
     const spec = TIME_FIELDS[field];
     if (!source.fields?.includes(field)) continue;
     if (Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) {
-      const { name, remote } = JIRA_SYNC_TEXT_FIELDS[field];
+      const { name, remote, readOnly } = JIRA_SYNC_TEXT_FIELDS[field];
       const matches = definitions.filter(definition => definition.name === name);
       const localFieldId = matches[0]?._id;
       if (source.type !== 'jira' || matches.length !== 1 || matches[0].type !== 'text' || matches[0].adminOnly ||
@@ -46,7 +46,7 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
       }
       mappings[field] = { localFieldId, unit: 'text', identity: JSON.stringify([localFieldId, field, 'text']),
         ...(remote ? { jiraUserKey: source.url && new URL(source.url).hostname.endsWith('.atlassian.net') ? 'accountId' : 'name' } : {}),
-        ...(matches[0].readOnly ? { jiraReadOnly: true } : {}) };
+        ...(readOnly || matches[0].readOnly ? { jiraReadOnly: true } : {}) };
       continue;
     }
     if (field === 'jiraVotes') {
@@ -119,6 +119,11 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         });
         if (!validJiraEnvironment(markdown)) invalid('Jira Environment exceeds the custom field text limit.');
         result[field] = markdown.trim() ? markdown : null;
+        continue;
+      }
+      if (field === 'jiraResolution') {
+        if (source.resolution === null) result[field] = null;
+        else if (JIRA_SYNC_TEXT_FIELDS[field].valid(source.resolution?.name)) result[field] = source.resolution.name;
         continue;
       }
       if (field === 'jiraIssueType') {

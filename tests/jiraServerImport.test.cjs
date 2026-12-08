@@ -1432,3 +1432,17 @@ require('node:test').test('Jira Data Center keeps adjacent delimiters on multili
     }
   }
 });
+
+require('node:test').test('Jira resolution names survive JSON transfers independently of status', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const input = { issues: [{ key: 'TEST-1', fields: { summary: 'Case', status: { name: 'Closed' },
+    resolution: { id: '1', name: 'Duplicate' } } }] };
+  const imported = jiraIssueExtras(input.issues[0]);
+  assert.equal(imported.custom_fields['Jira resolution'], 'Duplicate');
+  const output = formatters.jira({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Case',
+    listTitle: 'Closed', customFields: imported.custom_fields }] });
+  assert.deepEqual(output.issues[0].fields.resolution, { name: 'Duplicate' });
+  assert.equal(output.issues[0].fields.status.name, 'Closed');
+  assert.equal(jiraIssueExtras(output.issues[0]).custom_fields['Jira resolution'], 'Duplicate');
+});

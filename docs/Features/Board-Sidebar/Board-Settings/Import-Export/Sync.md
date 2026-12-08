@@ -393,6 +393,11 @@ creates missing board labels and only removes labels it applied. A label
 already on the card stays locally owned, even if Jira uses the same name.
 Preview marks cards whose labels would change without showing label names.
 
+Select **Jira resolution** to mirror the resolution name into a single
+board-visible text field of that name. Jira sends a null resolution when
+an issue becomes unresolved, clearing the field. Omission keeps the current
+value. Jira JSON transfers carry the resolution separately from status.
+
 For OpenProject, **WeKan → OpenProject** sends selected title, description,
 start and due date edits back to the work package. OpenProject checks the work package version
 before accepting an edit, and concurrent changes appear as Sync conflicts.

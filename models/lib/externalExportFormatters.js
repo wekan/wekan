@@ -10,6 +10,7 @@
 // startAt, endAt, createdAt, owner, assignees, creator, requestedBy, comments,
 // checklists, parentCardId and customFields. A format drops what it has no
 // field for; that is the honest answer, not a loss this module invents.
+import { JIRA_RESOLUTION_FIELD, validJiraResolution } from './jiraSyncTextFields.js';
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -737,8 +738,10 @@ export const formatters = {
       const value = item.customFields?.[JIRA_ENVIRONMENT_FIELD];
       return typeof value === 'string' && value.trim() ? value : undefined;
     };
+    const resolutionOf = item => item.customFields?.[JIRA_RESOLUTION_FIELD];
     const customFieldsOf = item => Object.entries(item.customFields || {}).filter(([name, value]) =>
-      !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)));
+      !isVoteCount(name, value) && !(name === JIRA_ENVIRONMENT_FIELD && environmentOf(item)) &&
+      !(name === JIRA_RESOLUTION_FIELD && validJiraResolution(value)));
     const fieldNames = [...new Set(all.flatMap(i => customFieldsOf(i).map(([name]) => name)))];
     const versionLabel = label => label.startsWith(JIRA_AFFECTED_VERSION_PREFIX) && label.length > JIRA_AFFECTED_VERSION_PREFIX.length;
     const fieldKey = name => `customfield_${90000 + fieldNames.indexOf(name) + 1}`;
@@ -777,6 +780,7 @@ export const formatters = {
           summary: i.title,
           description: i.description,
           ...(environmentOf(i) ? { environment: environmentOf(i) } : {}),
+          ...(validJiraResolution(resolutionOf(i)) ? { resolution: { name: resolutionOf(i) } } : {}),
           status: { name: i.listTitle, ...(i.jiraScrum?.statusCategory ? { statusCategory: i.jiraScrum.statusCategory } : {}) },
           ...(i.jiraScrum?.issuetype ? { issuetype: i.jiraScrum.issuetype } : {}),
           ...(i.jiraScrum?.fixVersions ? { fixVersions: i.jiraScrum.fixVersions } : {}),
