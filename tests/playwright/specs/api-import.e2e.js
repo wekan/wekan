@@ -978,6 +978,10 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       }
       if (url.pathname === '/rest/api/2/project/PROJ/versions') return json(200, versions);
       if (url.pathname === '/rest/api/2/project/PROJ') return json(200, { key: 'PROJ', id: '7' });
+      if (url.pathname === '/rest/api/2/issue/PROJ-9' && url.searchParams.get('fields') === 'fixVersions') {
+        return json(200, { key: 'PROJ-9', fields: { fixVersions: [{ id: '4' }, { id: '41' }] } });
+      }
+      if (url.pathname === '/rest/api/2/version/41') return json(200, versions.find(version => version.id === '41'));
       if (url.pathname === '/rest/api/2/issue/createmeta/FIRST/issuetypes') {
         return json(200, { start: 0, total: 1, values: [{ id: '90', name: 'First project type', subtask: false }] });
       }
@@ -1025,6 +1029,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         versions.push(version);
         return json(201, version);
       }
+      if (url.pathname === '/rest/api/2/version/41' && request.method === 'PUT') {
+        const version = versions.find(version => version.id === '41');
+        Object.assign(version, JSON.parse(body));
+        return json(200, version);
+      }
       const issue = calls.filter(call => call.path === '/rest/api/2/issue' && call.method === 'POST').length;
       json(201, { id: String(100 + issue), key: `PROJ-${8 + issue}` });
     });
@@ -1040,6 +1049,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     if (includeDescription) db.insertOne('scrumReleases', {
       _id: missingRelease, boardId: board.boardId, name: 'Launch', state: 'released',
       releasedAt: new Date('2028-03-01T00:00:00Z'),
+      provenance: { system: 'jira', jiraArchived: true },
     });
     if (includeDescription) db.insertOne('scrumReleases', {
       _id: scrumRelease, boardId: board.boardId, name: 'Next', state: 'planned',
@@ -1136,6 +1146,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
+      ...(includeDescription ? [
+        { path: '/rest/api/2/issue/PROJ-9?fields=fixVersions', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/version/41', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/version/41', method: 'PUT', auth: 'Bearer test-token', body: { archived: true } },
+      ] : []),
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

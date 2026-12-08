@@ -609,6 +609,7 @@ test('Jira export can create missing destination versions before reading issue t
     { name: 'Existing', released: false },
     { name: 'Launch', released: true, plannedStart: '2028-02-29', releaseDate: '2028-03-03', notes: 'Release notes' },
     { name: 'Archived', archived: true },
+    { name: 'Archived', archived: true, released: true },
   ];
   for (const cloud of [false, true]) {
     const credentials = { url: cloud ? 'https://example.atlassian.net' : 'https://jira.example.test',
@@ -640,5 +641,52 @@ test('Jira export can create missing destination versions before reading issue t
       startDate: '2028-02-29', releaseDate: '2028-03-03', description: 'Release notes' }]);
     assert.equal(result.createdVersions, 1);
     assert.equal(result.skippedVersions, 1);
+  }
+});
+
+test('Jira export archives new versions only after confirming every issue assignment', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const releaseCandidates = [{ name: 'Release', archived: true, released: true }];
+  for (const confirm of [true, false]) {
+    const actions = [];
+    let version;
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', [
+      { cardId: 'one', title: 'First', fixVersions: ['Release'] },
+      { cardId: 'two', title: 'Second', fixVersions: ['Release'] },
+    ], async (url, { method, body }) => {
+      const parsed = new URL(url);
+      const path = parsed.pathname;
+      if (path.endsWith('/project/PROJ/versions')) return [];
+      if (path.endsWith('/project/PROJ')) return { key: 'PROJ', id: '7' };
+      if (path.endsWith('/version')) {
+        actions.push('create version');
+        assert.equal(body.archived, false);
+        version = { ...body, id: '3' };
+        return version;
+      }
+      if (path.includes('/createmeta/')) return { start: 0, last: true, values: [
+        { fieldId: 'fixVersions', allowedValues: [version] },
+      ] };
+      if (path.endsWith('/issue')) {
+        actions.push(body.fields.summary);
+        assert.deepEqual(body.fields.fixVersions, [{ id: '3' }]);
+        return { key: body.fields.summary === 'First' ? 'PROJ-9' : 'PROJ-10' };
+      }
+      if (path.includes('/issue/')) {
+        const key = path.split('/').pop();
+        assert.equal(parsed.searchParams.get('fields'), 'fixVersions');
+        return { key, fields: { fixVersions: confirm || key === 'PROJ-9' ? [{ id: '3' }] : [] } };
+      }
+      assert.equal(path, '/rest/api/2/version/3');
+      if (method === 'GET') return version;
+      assert.equal(method, 'PUT');
+      actions.push('archive version');
+      version = { ...version, ...body };
+      return version;
+    }, undefined, { releaseCandidates });
+    assert.deepEqual(actions, ['create version', 'First', 'Second', ...(confirm ? ['archive version'] : [])]);
+    assert.equal(result.skippedVersionStatuses, confirm ? undefined : 1);
+    assert.equal(version.archived, confirm);
   }
 });

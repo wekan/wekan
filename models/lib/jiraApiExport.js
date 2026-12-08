@@ -244,12 +244,13 @@ async function createMissingJiraVersions(client, base, projectKey, candidates) {
     const key = byName(candidate.name);
     unique.set(key, unique.has(key) ? null : candidate);
   }
+  const pendingArchives = new Map();
   let createdVersions = 0;
   let skippedVersions = 0;
   let uncertain = false;
   for (const [key, version] of unique) {
     if (names.has(key)) continue;
-    if (uncertain || !key || !version || version.archived || version.name.length > 255) {
+    if (uncertain || !key || !version || version.name.length > 255) {
       skippedVersions += 1;
       continue;
     }
@@ -263,6 +264,7 @@ async function createMissingJiraVersions(client, base, projectKey, candidates) {
       if (result?.name === version.name && String(result.projectId) === String(projectId) &&
           typeof result.id === 'string' && /^[1-9]\d{0,15}$/.test(result.id)) {
         createdVersions += 1;
+        if (version.archived) pendingArchives.set(version.name, { id: result.id, projectId });
       } else {
         uncertain = true;
         skippedVersions += 1;
@@ -274,7 +276,36 @@ async function createMissingJiraVersions(client, base, projectKey, candidates) {
     }
   }
   return { ...(createdVersions ? { createdVersions } : {}), ...(skippedVersions ? { skippedVersions } : {}),
-    ...(uncertain ? { versionOutcomeUnknown: true } : {}) };
+    ...(uncertain ? { versionOutcomeUnknown: true } : {}), pendingArchives };
+}
+
+async function archiveCreatedJiraVersions(client, base, pending, unconfirmed) {
+  for (const [name, { id, projectId }] of pending) {
+    if (unconfirmed.has(name)) continue;
+    const path = `${base}/version/${id}`;
+    const matches = version => version?.id === id && version.name === name && String(version.projectId) === String(projectId);
+    let version;
+    try {
+      version = await client.get(path);
+    } catch {
+      continue;
+    }
+    if (!matches(version)) continue;
+    if (version.archived === true) {
+      pending.delete(name);
+      continue;
+    }
+    if (version.archived !== false) continue;
+    try {
+      const updated = await client.put(path, { archived: true });
+      if (!matches(updated) || updated.archived !== true) return true;
+      pending.delete(name);
+    } catch (error) {
+      const status = error?.status;
+      if (!Number.isInteger(status) || status < 400 || status >= 500 || status === 408) return true;
+    }
+  }
+  return false;
 }
 
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
@@ -356,7 +387,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions };
   });
 
-  const versionResult = await createMissingJiraVersions(client, base, projectKey, releaseCandidates);
+  const { pendingArchives = new Map(), ...versionResult } =
+    await createMissingJiraVersions(client, base, projectKey, releaseCandidates);
+  const versionsWithUnconfirmedIssues = new Set();
   const availableByType = new Map();
   for (const [typeId, requested] of requestedByType) {
     availableByType.set(typeId, requested.size
@@ -378,6 +411,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const peopleLookups = new Map();
   const omissions = () => ({
     ...versionResult,
+    ...(pendingArchives.size ? { skippedVersionStatuses: pendingArchives.size } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedParents ? { skippedParents } : {}),
@@ -455,6 +489,15 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
+    const archivesToConfirm = (fixVersions || []).filter(name => pendingArchives.has(name));
+    if (archivesToConfirm.length) {
+      const issue = await client.get(`${base}/issue/${key}?fields=fixVersions`).catch(() => undefined);
+      const confirmed = issue?.key === key && Array.isArray(issue.fields?.fixVersions) ? issue.fields.fixVersions : [];
+      const ids = new Set(confirmed.map(version => version?.id));
+      for (const name of archivesToConfirm) {
+        if (!ids.has(pendingArchives.get(name).id)) versionsWithUnconfirmedIssues.add(name);
+      }
+    }
     for (const [field, value] of Object.entries({ description, environment })) {
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
@@ -467,5 +510,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     skippedTimeEstimates += skippedEstimates + unavailableEstimates;
   }
   const dependencies = await exportIssueLinks(client, base, cards, created);
+  if (await archiveCreatedJiraVersions(client, base, pendingArchives, versionsWithUnconfirmedIssues)) {
+    versionResult.versionOutcomeUnknown = true;
+  }
   return { created, remaining: 0, ...omissions(), ...dependencies };
 }
