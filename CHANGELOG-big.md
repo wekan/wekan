@@ -222,6 +222,11 @@ and Jira’s scheduled end stays separate from its actual close.
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
 
+[Recover Jira sprint membership from changelog destinations](https://github.com/wekan/wekan/commit/9784b4fb17c2e8589c5e24c8029e6e6eee61096e).
+When Jira omits an issue’s current Sprint field, Scrum import uses recorded
+moves to recover its commitment or completion membership. Explicit empty
+Sprint fields retain their meaning.
+
 </details>
 
 This release fixes the following browser test:
