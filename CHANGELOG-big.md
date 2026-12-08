@@ -209,6 +209,10 @@ When Jira supplies an activation date, issues added before it count toward
 the reconstructed commitment. Import, List Sync, and Jira JSON export
 preserve the scheduled start separately.
 
+[Read Jira Software’s named sprint fields](https://github.com/wekan/wekan/commit/12535857c0ef131a478741e9ee51466f6a381500).
+Import and List Sync preserve current and closed memberships from
+responses that supply separate sprint fields without custom-field metadata.
+
 </details>
 
 This release fixes the following browser test:
