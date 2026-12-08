@@ -115,6 +115,10 @@ This release fixes the following OpenProject integration issue:
 Import and List Sync verify the resource ID before using the workspace
 name in the card field. Both project and workspace link formats work.
 
+[Fix OpenProject export with empty custom fields](https://github.com/wekan/wekan/commit/c6796fc23fdf153e69bb2b9347e7b7d0c5c56ec6).
+Empty custom field values no longer cause the OpenProject JSON export
+to fail, including after a custom date edit. Thanks to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
