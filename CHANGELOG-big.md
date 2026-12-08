@@ -298,6 +298,10 @@ With Sprint and write-back enabled for an unfiltered Jira source, Sync
 can move linked issues to a selected sprint or to the backlog while
 preserving closed-sprint history.
 
+[Refresh linked Jira and OpenProject release names from their catalogs](https://github.com/wekan/wekan/commit/66f38f6b27d4ff13df7ae04489acdc53275aebbd).
+List Sync previews and applies a catalog rename when the linked release
+still has its last synced name. Local renames are preserved.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
