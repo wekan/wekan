@@ -1389,7 +1389,7 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
   }
 });
 
-test('OpenProject API export can opt in to creating an assigned release', async ({ boardPage: page, board }) => {
+test('OpenProject API export can opt in to creating an assigned locked release', async ({ boardPage: page, board }) => {
   const versions = [];
   const writes = [];
   const project = { href: '/api/v3/projects/7' };
@@ -1402,10 +1402,19 @@ test('OpenProject API export can opt in to creating an assigned release', async 
     if (request.method === 'GET' && path === '/api/v3/workspaces/7/versions') {
       return json(200, { _type: 'Collection', total: versions.length, _embedded: { elements: versions } });
     }
+    if (request.method === 'GET' && path === '/api/v3/versions/41') return json(200, versions[0]);
     let raw = '';
     request.on('data', chunk => { raw += chunk; });
     request.on('end', () => {
       const body = JSON.parse(raw);
+      if (path === '/api/v3/versions/41/form') return json(200, {
+        _type: 'Form', _embedded: { payload: { ...versions[0], ...body } },
+      });
+      if (request.method === 'PATCH' && path === '/api/v3/versions/41') {
+        writes.push(body);
+        versions[0] = { ...versions[0], ...body };
+        return json(200, versions[0]);
+      }
       if (path === '/api/v3/versions/form') return json(200, { _type: 'Form', _embedded: { payload: body } });
       if (path === '/api/v3/versions') {
         writes.push(body);
@@ -1421,7 +1430,7 @@ test('OpenProject API export can opt in to creating an assigned release', async 
       } } });
       if (path === '/api/v3/projects/7/work_packages') {
         writes.push(body);
-        return json(201, { _type: 'WorkPackage', id: 21 });
+        return json(201, { _type: 'WorkPackage', id: 21, _links: body._links });
       }
       return json(404, { _type: 'Error' });
     });
@@ -1431,7 +1440,8 @@ test('OpenProject API export can opt in to creating an assigned release', async 
   try {
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Launch', state: 'planned',
-      notes: 'Release planning', plannedStart: new Date('2028-02-29T00:00:00Z') });
+      notes: 'Release planning', plannedStart: new Date('2028-02-29T00:00:00Z'),
+      provenance: { system: 'openproject', openProjectVersionLocked: true } });
     db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.releaseId': releaseId } });
     await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -1453,6 +1463,7 @@ test('OpenProject API export can opt in to creating an assigned release', async 
       { name: 'Launch', status: 'open', sharing: 'none', startDate: '2028-02-29',
         description: { raw: 'Release planning' }, _links: { definingProject: project } },
       expect.objectContaining({ subject: 'Alpha Card', _links: { targetVersions: [{ href: '/api/v3/versions/41' }] } }),
+      { status: 'locked' },
     ]);
   } finally {
     db.deleteMany('scrumReleases', { _id: releaseId });

@@ -281,9 +281,9 @@ Meteor.methods({
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
     try {
       const releaseCandidates = createVersions ? releases.filter(release =>
-        release.state === 'planned' && !release.provenance?.openProjectVersionLocked &&
-        typeof releaseVersions.get(release._id) === 'string').map(({ name, notes, plannedStart, plannedEnd }) => ({
-        name, ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
+        typeof releaseVersions.get(release._id) === 'string').map(({ name, state, provenance, notes, plannedStart, plannedEnd }) => ({
+        name, status: state === 'released' ? 'closed' : (provenance?.openProjectVersionLocked ? 'locked' : 'open'),
+        ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
         ...(includeDates ? { plannedStart, plannedEnd } : {}),
       })) : [];
       return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {

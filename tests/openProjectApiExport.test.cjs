@@ -1199,3 +1199,47 @@ test('OpenProject can create a scoped, private version and assign it to exported
   assert.equal(result.versionOutcomeUnknown, true);
   assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
 });
+
+test('OpenProject API export finalizes newly created versions only after confirming every assignment', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const links = { definingProject: { href: '/api/v3/projects/5' } };
+  for (const [status, keepOpen] of [['locked', false], ['closed', false], ['locked', true]]) {
+    let version;
+    const writes = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: ['Release'] } },
+      { cardId: 'two', title: 'Second', workFields: { targetVersions: ['Release'] } },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/workspaces/5/versions')) {
+        return { _type: 'Collection', total: 0, _embedded: { elements: [] } };
+      }
+      if (url.endsWith('/versions/form')) return { _type: 'Form', _embedded: { payload: body } };
+      if (url.endsWith('/versions')) {
+        writes.push('create version');
+        assert.equal(body.status, 'open');
+        version = { ...body, _type: 'Version', id: 8, _links: { ...links, self: { href: '/api/v3/versions/8' } } };
+        return version;
+      }
+      if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {
+        targetVersions: { writable: true, _links: { allowedValues: [{ ...version._links.self, title: version.name }] } },
+      } } };
+      if (url.endsWith('/work_packages')) {
+        writes.push(body.subject);
+        assert.deepEqual(body._links, { targetVersions: [version._links.self] });
+        return { _type: 'WorkPackage', id: writes.length + 10, _links: {
+          targetVersions: keepOpen && body.subject === 'Second' ? [] : [version._links.self],
+        } };
+      }
+      if (url.endsWith('/versions/8/form')) return { _type: 'Form', _embedded: { payload: { ...version, ...body } } };
+      if (method === 'GET') return version;
+      assert.equal(method, 'PATCH');
+      writes.push(body.status);
+      version = { ...version, ...body };
+      return version;
+    }, { releaseCandidates: [{ name: 'Release', status }] });
+    assert.deepEqual(writes, ['create version', 'First', 'Second', ...(keepOpen ? [] : [status])]);
+    assert.equal(result.createdVersions, 1);
+    assert.equal(result.skippedVersionStatuses, keepOpen ? 1 : undefined);
+    assert.equal(version.status, keepOpen ? 'open' : status);
+  }
+});

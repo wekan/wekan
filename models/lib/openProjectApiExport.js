@@ -545,6 +545,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
     unique.set(key, unique.has(key) ? null : candidate);
   }
   const endpoint = credentials.url + '/api/v3/versions';
+  const pendingVersionStatuses = new Map();
   let createdVersions = 0;
   let skippedVersions = 0;
   let uncertain = false;
@@ -583,6 +584,9 @@ async function createMissingVersions(credentials, projectId, candidates, request
           version.id > 0 && version._links?.self?.href === `/api/v3/versions/${version.id}` &&
           [projectPath, workspacePath].includes(version._links?.definingProject?.href)) {
         createdVersions += 1;
+        if (['locked', 'closed'].includes(candidate.status)) {
+          pendingVersionStatuses.set(candidate.name, { version, status: candidate.status });
+        }
       } else {
         uncertain = true;
         skippedVersions += 1;
@@ -593,7 +597,27 @@ async function createMissingVersions(credentials, projectId, candidates, request
     }
   }
   return { ...(createdVersions ? { createdVersions } : {}), ...(skippedVersions ? { skippedVersions } : {}),
-    ...(uncertain ? { versionOutcomeUnknown: true } : {}) };
+    ...(uncertain ? { versionOutcomeUnknown: true } : {}), pendingVersionStatuses };
+}
+
+async function finalizeVersionStatus(credentials, headers, request, version, status) {
+  const endpoint = credentials.url + version._links.self.href;
+  const owner = version._links.definingProject.href;
+  const matchesVersion = candidate => candidate?._type === 'Version' && candidate.id === version.id &&
+    candidate._links?.definingProject?.href === owner && candidate._links?.self?.href === version._links.self.href;
+  const body = { status };
+  try {
+    const current = await request(endpoint, { method: 'GET', headers });
+    if (!matchesVersion(current) || current.status !== 'open') return false;
+    const form = await request(endpoint + '/form', { method: 'POST', headers, body });
+    const { validationErrors, payload } = form?._embedded || {};
+    if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
+        !matchesVersion(payload) || payload.status !== status) return false;
+  } catch {
+    return false;
+  }
+  const updated = await request(endpoint, { method: 'PATCH', headers, body });
+  return matchesVersion(updated) && updated.status === status;
 }
 
 // The selected project comes from the API import client's project listing.
@@ -654,12 +678,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let cursor = index; cursor !== undefined && !order.has(cursor); cursor = parentOf.get(cursor)) chain.push(cursor);
     for (const ancestor of chain.reverse()) order.add(ancestor);
   }
-  const versionResult = await createMissingVersions(credentials, projectId, releaseCandidates, request, headers);
+  const { pendingVersionStatuses = new Map(), ...versionResult } =
+    await createMissingVersions(credentials, projectId, releaseCandidates, request, headers);
+  const versionsWithUnconfirmedCards = new Set();
   let skippedWorkFields = 0;
   let skippedDueComplete = 0;
   let skippedWatchers = 0;
   const omissions = () => ({
     ...versionResult,
+    ...(pendingVersionStatuses.size ? { skippedVersionStatuses: pendingVersionStatuses.size } : {}),
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedDueComplete ? { skippedDueComplete } : {}),
@@ -977,6 +1004,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
+    if (pendingVersionStatuses.size) {
+      const confirmed = result._links?.targetVersions;
+      const hrefs = new Set(Array.isArray(confirmed) ? confirmed.map(link => link?.href) : [result._links?.version?.href]);
+      for (const reference of cards[index].workFields?.targetVersions || []) {
+        const pending = pendingVersionStatuses.get(reference);
+        if (pending && !hrefs.has(pending.version._links.self.href)) versionsWithUnconfirmedCards.add(reference);
+      }
+    }
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
@@ -986,6 +1021,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   for (const [index, id] of createdIds) {
     if (requests[index].work.automatic && await applyAutomaticScheduling(credentials.url, headers, id, request)) {
       skippedWorkFields -= 1;
+    }
+  }
+  for (const [name, { version, status }] of pendingVersionStatuses) {
+    if (versionsWithUnconfirmedCards.has(name)) continue;
+    try {
+      if (await finalizeVersionStatus(credentials, headers, request, version, status)) {
+        pendingVersionStatuses.delete(name);
+      }
+    } catch (error) {
+      if (requestFailure(error).outcome === 'unknown') {
+        versionResult.versionOutcomeUnknown = true;
+        break;
+      }
     }
   }
   return { created, remaining: 0, ...omissions(), ...relations };
