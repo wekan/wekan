@@ -1079,3 +1079,34 @@ test('OpenProject resolves title-only planning links against unique embedded rec
   assert.equal(attached.releases.length, 2);
   assert.equal(attached.cards[0].scrum.releaseId, attached.releases[0]._id);
 });
+
+test('OpenProject Dates import reads work package completion from the status collection', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { planImportedTask } = await import('../models/lib/importedTaskPlan.js');
+  const paths = [];
+  const statusPath = '/api/v3/statuses/6';
+  const request = async address => {
+    const path = new URL(address).pathname;
+    paths.push(path);
+    if (path === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
+    if (path === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
+      { id: 1, subject: 'Closed without a due date', _links: { status: { href: statusPath, title: 'Closed' } } },
+    ] } };
+    if (path === '/api/v3/statuses') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+      { _type: 'Status', id: 6, isClosed: true, _links: { self: { href: statusPath } } },
+    ] } };
+    if (path === '/api/v3/time_entries') return { total: 0, _embedded: { elements: [] } };
+    assert.fail('Unexpected OpenProject read: ' + path);
+  };
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const raw = await fetch(credentials, '7', request, ['dates']);
+  const [task] = parseOpenProject(raw).tasks;
+  assert.equal(planImportedTask(task, { source: 'openproject' }).card.dueComplete, true);
+  assert.equal(task.date_due, undefined);
+  assert.ok(paths.includes('/api/v3/statuses'));
+  paths.length = 0;
+  const filtered = await fetch(credentials, '7', request, ['titles']);
+  assert.equal(parseOpenProject(filtered).tasks[0].due_complete, undefined);
+  assert.equal(paths.includes('/api/v3/statuses'), false);
+});
