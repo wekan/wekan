@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 
@@ -130,7 +130,7 @@ function sourceProjectPlanning(type, raw, fields) {
   return records;
 }
 
-function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog) {
+function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, includeJiraHistory) {
   const result = {};
   const f = issue.fields || {};
   if (fields.includes('sprint')) {
@@ -148,6 +148,12 @@ function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog) {
         past.push(...parsed.filter(sprint => sprint.state === 'closed'));
       }
       // A sprint value in an unknown form is never a clear.
+    }
+    if (includeJiraHistory) {
+      for (const id of jiraSprintHistoryIds(issue, sprintField)) {
+        const sprint = sprintCatalog.get(id);
+        if (sprint?.state === 'closed') past.push(sprint);
+      }
     }
     const records = new Map(past.filter(sprint => sprint.id !== result.sprint?.recordId)
       .map(sprint => [sprint.id, jiraSprintPlanningRecord(sprint)]));
@@ -269,7 +275,7 @@ function openProjectIssuePlanning(issue, fields, records, idsByTitle) {
 // Every issue's planning, by the external id its task carries
 // (models/lib/externalParsers.js): Jira's key, GitLab's iid, the number
 // otherwise. `fields` are the selected planning fields.
-function sourcePlanning(type, raw, fields) {
+function sourcePlanning(type, raw, fields, { includeJiraHistory = false } = {}) {
   const result = new Map();
   if (!fields.length) return result;
   const embedded = raw?._embedded;
@@ -300,7 +306,7 @@ function sourcePlanning(type, raw, fields) {
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;
-    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField, sprintCatalog); }
+    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, includeJiraHistory); }
     else if (type === 'gitlab') { id = issue.iid ?? issue.id; planning = gitlabIssuePlanning(issue, fields); }
     else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records, idsByTitle); }
     else { if (issue.pull_request) continue; id = issue.number ?? issue.id; planning = issuesPlanning(issue, fields); }

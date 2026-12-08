@@ -855,6 +855,14 @@ test.beforeAll(async () => {
         customfield_12345: { value: 'private-custom-value' },
         '<script>extension</script>': 'private-unknown-value' } : {}),
     } }];
+    if (project === 'EMPTY' && issues.length && url.searchParams.get('expand') === 'changelog') {
+      issues[0].fields.security = null;
+      issues[0].changelog = { startAt: 0, total: 0, histories: [] };
+      issues.push({ key: 'SAME-2', fields: { summary: 'Sprint history only', security: null }, changelog: {
+        startAt: 0, total: 1, histories: [{ id: '90', created: '2028-02-05T10:00:00Z',
+          items: [{ field: 'Sprint', fieldId: 'customfield_44', from: '33', to: '32' }] }],
+      } });
+    }
     if (project === 'DESK' && jiraServicePosts) {
       issues[0].id = '903';
       issues[0].fields.security = null;
@@ -4080,7 +4088,7 @@ test('a Sync server on an internal address is refused when saved and when synced
 
 test('Jira project sprints and releases sync without issue assignments on an unfiltered list', async ({ page, user, board }) => {
   const listId = board.listIds[0];
-  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'sprint', 'releases'] };
+  const config = { type: 'jira', url: base, projectKey: 'EMPTY', token: 'fixture', fields: ['title', 'sprint', 'releases', 'jiraHistory'] };
   db.updateOne('boards', { _id: board.boardId }, { $set: { scrum: { enabled: true } } });
   try {
     await loginWithToken(page, user.id, user.token);
@@ -4113,11 +4121,14 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
       .toEqual(sprints.map(row => row._id).sort());
     emptyProjects.delete('EMPTY');
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     const linkedCard = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
     const closedId = sprints.find(row => row.provenance.recordId === '33')._id;
     expect(linkedCard()).toMatchObject({ scrum: { pastSprintIds: [closedId] } });
     expect(linkedCard().scrum.sprintId).toBeFalsy();
+    const historyCard = db.findOne('cards', { listId, syncExternalId: 'SAME-2' });
+    expect(historyCard).toMatchObject({ scrum: { pastSprintIds: [closedId] } });
+    expect(historyCard.scrum.sprintId).toBeFalsy();
     const revision = linkedCard().scrumRevision;
     await call(page, 'syncListNow', listId);
     expect(linkedCard().scrumRevision).toBe(revision);

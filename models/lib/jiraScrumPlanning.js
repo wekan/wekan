@@ -152,6 +152,22 @@ function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId)
 // The sprint ids a changelog value names ("12, 14").
 const sprintIdsOf = value => new Set(String((value && value.id) || '').split(',').map(id => id.trim()).filter(id => /^\d+$/.test(id)));
 
+function jiraSprintHistoryIds(issue, fieldId) {
+  const ids = new Set();
+  const histories = issue.changelog?.histories;
+  if (issue.fields?.security !== null || issue.jiraHistoryUnavailable === true || !Array.isArray(histories)) return ids;
+  for (const history of histories) {
+    if (!Number.isFinite(Date.parse(history?.created)) || !Array.isArray(history.items)) continue;
+    for (const item of history.items) {
+      if (!jiraHistoryFieldMatches(item, 'sprint', fieldId)) continue;
+      for (const value of [item.from, item.to]) {
+        for (const id of sprintIdsOf({ id: value })) ids.add(id);
+      }
+    }
+  }
+  return ids;
+}
+
 const sprintId = id => `jira-sprint-${id}`;
 const releaseId = id => `jira-version-${id}`;
 
@@ -551,4 +567,4 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   return records;
 }
 
-module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintHistoryIds, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

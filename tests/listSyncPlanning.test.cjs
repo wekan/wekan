@@ -576,3 +576,25 @@ test('Jira preserves a closed catalog sprint separately from a local open sprint
   const replay = P.planCardPlanning({ card: { ...applied.changes, syncLastSource: applied.baseline }, incoming, fields: ['sprint'] });
   assert.equal(replay.changes, null);
 });
+
+test('Jira List Sync adds only confirmed closed memberships from selected usable history', () => {
+  const sprint = (id, state) => ({ id, name: String(id), state });
+  const issue = { key: 'PLAN-1', fields: { security: null }, changelog: { histories: [
+    { created: '2028-01-03T10:00:00Z', items: [{ field: 'Sprint', fieldId: 'customfield_1', from: '11, 12', to: '13,999' }] },
+    { created: 'invalid', items: [{ field: 'Sprint', fieldId: 'customfield_1', from: '14' }] },
+    { created: '2028-01-04T10:00:00Z', items: [{ field: 'Sprint', fieldId: 'customfield_9', from: '14' }] },
+  ] } };
+  const raw = { names: { customfield_1: 'Sprint' }, issues: [issue], jiraProjectSprints: [
+    sprint(11, 'closed'), sprint(12, 'active'), sprint(13, 'closed'), sprint(14, 'closed'),
+  ] };
+  const read = () => P.sourcePlanning('jira', raw, ['sprint'], { includeJiraHistory: true });
+  const planning = read().get(issue.key);
+  assert.deepEqual(planning.pastSprints.map(sprint => sprint.recordId), ['11', '13']);
+  assert.equal(planning.sprint, undefined);
+  assert.equal(P.sourcePlanning('jira', raw, ['sprint']).has(issue.key), false);
+  issue.jiraHistoryUnavailable = true;
+  assert.equal(read().has(issue.key), false);
+  issue.jiraHistoryUnavailable = false;
+  issue.fields.security = { id: '8' };
+  assert.equal(read().has(issue.key), false);
+});

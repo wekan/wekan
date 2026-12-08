@@ -239,7 +239,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (planningFields.length) {
       planningSkipped = await planningUnavailable(await Boards.findOneAsync(list.boardId));
       if (!planningSkipped) {
-        planningByIssue = sourcePlanning(source.type, raw, planningFields);
+        planningByIssue = sourcePlanning(source.type, raw, planningFields, { includeJiraHistory: source.fields?.includes('jiraHistory') });
         projectPlanning = sourceProjectPlanning(source.type, raw, planningFields);
       }
     }
