@@ -130,6 +130,16 @@ selection, and an unavailable field value preserves it.
 
 </details>
 
+This release fixes the following OpenProject write-back issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/9bc2155470fa5502ef2b0f4a13968357d4dee706">Skip read-only titles and descriptions during OpenProject Sync</a>. Thanks to xet7.</summary>
+
+When the work package schema marks a text field read-only, Sync reports
+the skipped field and still sends the other eligible edits.
+
+</details>
+
 This release fixes the following OpenProject export issue:
 
 <details>
