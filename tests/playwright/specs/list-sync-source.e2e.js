@@ -528,6 +528,15 @@ test.beforeAll(async () => {
       return;
     }
 
+    if (url.pathname === '/api/v3/statuses') {
+      const elements = [4, 6].map(id => ({
+        _type: 'Status', id, isClosed: id === 6, _links: { self: { href: '/api/v3/statuses/' + id } },
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements },
+      }));
+      return;
+    }
     if (url.pathname === '/api/v3/projects/dates/work_packages') {
       const date = {
         ...(dueDates.has('openproject') ? { dueDate: dueDates.get('openproject') } : {}),
@@ -2388,7 +2397,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: 'dates', token: 'fixture',
-      fields: ['title', 'startDate', 'dueDate', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
+      fields: ['title', 'startDate', 'dueDate', 'dueComplete', 'scheduleManually', 'ignoreNonWorkingDays', 'openProjectMilestone', 'readonly', 'displayId', 'createdAt', 'hasProjectAttributes', 'budget', 'projectPhaseDefinition', 'project', 'type', 'status'] });
     await openSync(page, listId);
     await expect(page.locator('[data-field="scheduleManually"] .materialCheckBox')).toHaveClass(/is-checked/);
     await expect(page.locator('[data-field="displayId"] .materialCheckBox')).toHaveClass(/is-checked/);
@@ -2414,6 +2423,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().syncLastSource.type).toBe('Feature');
     expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'In progress' });
     expect(card().syncLastSource.status).toBe('In progress');
+    expect(card().dueComplete).toBe(false);
     openProjectWorkPackageStatus = { href: '/api/v3/statuses/6', title: 'Done' };
     openProjectWorkPackageType = { href: '/api/v3/types/7', title: 'Bug' };
     openProjectWorkspace = { href: '/api/v3/projects/12' };
@@ -2443,6 +2453,7 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields).toContainEqual({ _id: workPackageType, value: 'Bug' });
     expect(card().customFields).toContainEqual({ _id: workPackageStatus, value: 'Done' });
     expect(card().listId).toBe(listId);
+    expect(card().dueComplete).toBe(true);
     expect(card().startAt).toBe('2028-03-02T00:00:00.000Z');
     delete openProjectScheduleFlags.startDate;
     delete openProjectScheduleFlags.dueDate;
@@ -2464,6 +2475,12 @@ test('OpenProject List Sync mirrors milestone type, scheduling and read-only sta
     expect(card().customFields.some(field => field._id === budget)).toBe(false);
     expect(card().customFields.some(field => field._id === phaseDefinition)).toBe(false);
     expect(card().customFields.some(field => field._id === workspace)).toBe(false);
+    openProjectWorkPackageStatus = { href: '/api/v3/statuses/99', title: 'Unknown' };
+    await call(page, 'syncListNow', listId);
+    expect(card().dueComplete).toBe(true);
+    openProjectWorkPackageStatus = { href: '/api/v3/statuses/4', title: 'Reopened' };
+    await call(page, 'syncListNow', listId);
+    expect(card().dueComplete).toBe(false);
   } finally {
     openProjectWorkPackageStatus = undefined;
     openProjectWorkPackageType = undefined;

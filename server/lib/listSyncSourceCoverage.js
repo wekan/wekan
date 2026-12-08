@@ -11,7 +11,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
-  'sprint', 'releases', 'jiraHistory', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -41,7 +41,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       return [field, { ...link(field), includeEmpty: value === null }];
     }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
-      wekanListName: mapped('column_name'),
+      wekanListName: mapped('column_name'), openProjectStatusClosed: mapped('dueComplete', true),
       status: Object.hasOwn(issue._links || {}, 'status') ? unusedFallback : linkedText.status,
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),

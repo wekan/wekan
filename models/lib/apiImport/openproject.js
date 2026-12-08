@@ -329,6 +329,33 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   }));
 }
 
+export async function readOpenProjectCompletion(get, workPackages) {
+  const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
+  if (!workPackages.some(row => statusPath.test(row?._links?.status?.href))) return workPackages;
+  let page;
+  try {
+    page = await get('/api/v3/statuses');
+  } catch (error) {
+    if ([403, 404, 410].includes(error.status)) return workPackages;
+    throw error;
+  }
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length > 1000 ||
+      page.count !== rows.length || page.total !== rows.length) return workPackages;
+  const closedByPath = new Map();
+  for (const status of rows) {
+    const href = status?._links?.self?.href;
+    if (status?._type !== 'Status' || !Number.isSafeInteger(status.id) ||
+        href !== '/api/v3/statuses/' + status.id || !statusPath.test(href) ||
+        typeof status.isClosed !== 'boolean' || closedByPath.has(href)) return workPackages;
+    closedByPath.set(href, status.isClosed);
+  }
+  return workPackages.map(workPackage => {
+    const closed = closedByPath.get(workPackage?._links?.status?.href);
+    return closed === undefined ? workPackage : { ...workPackage, openProjectStatusClosed: closed };
+  });
+}
+
 export async function readOpenProjectRelations(get, workPackages, { optional = false } = {}) {
   const relationsById = new Map();
   for (const workPackage of workPackages) {

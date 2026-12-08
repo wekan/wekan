@@ -839,6 +839,7 @@ export function parseOpenProject(data) {
         halTitle(links.status) || wp.status || 'Imported',
       swimlane_name: 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
+      ...(typeof wp.openProjectStatusClosed === 'boolean' ? { dueComplete: wp.openProjectStatusClosed } : {}),
       date_started: wp.startDate,
       date_creation: wp.createdAt,
       date_modified: OPENPROJECT_TEXT_FIELDS.updatedAt.valid(wp.updatedAt) ? wp.updatedAt : undefined,

@@ -873,3 +873,22 @@ test('OpenProject phase write-back requires a unique allowed phase on the versio
     }
   }
 });
+
+test('OpenProject completion Sync reads closed status by ID and leaves unknown statuses alone', async () => {
+  const { readOpenProjectCompletion } = await import('../models/lib/apiImport/openproject.js');
+  const statusPath = '/api/v3/statuses/';
+  const elements = [4, 6, 8].map(id => ({ ...wp(id, 'Work package'), _links: { status: { href: statusPath + id } } }));
+  const project = { body: { _type: 'WorkPackageCollection', total: 3, count: 3, offset: 1, _embedded: { elements } } };
+  const statuses = [4, 6].map(id => ({
+    _type: 'Status', id, isClosed: id === 6, _links: { self: { href: statusPath + id } },
+  }));
+  const catalog = { body: { _type: 'Collection', total: 2, count: 2, _embedded: { elements: statuses } } };
+  const fixture = harness([project, catalog], { readOpenProjectCompletion });
+  const result = await fixture.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] }, { token: 'fixture' });
+  assert.equal(new URL(fixture.calls[1].url).pathname, '/api/v3/statuses');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  assert.deepEqual(Array.from(parseOpenProject(result).tasks, task => task.dueComplete), [false, true, undefined]);
+  const denied = harness([project, { status: 403 }], { readOpenProjectCompletion });
+  const unavailable = await denied.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] }, { token: 'fixture' });
+  assert.ok(parseOpenProject(unavailable).tasks.every(task => !Object.hasOwn(task, 'dueComplete')));
+});
