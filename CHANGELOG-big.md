@@ -115,6 +115,15 @@ mirrors subtasks and writes back titles and completion.
 This release fixes the following Jira integration issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/4d5ff1fc824594773232601335562727b4afaf25">Keep incomplete Jira histories out of import and List Sync</a>. Thanks to xet7.</summary>
+
+Jira Cloud uses the dedicated history endpoint and treats denied requests
+as unavailable. Jira Data Center rejects incomplete histories and histories
+with missing or repeated record IDs. List Sync retains its last complete copy.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/cf8540aec87439ee9ebb7869e205da0dd0213415">Keep reading Jira project sprints until the last page</a>. Thanks to xet7.</summary>
 
 Jira import and List Sync follow the Agile page marker when the reported
