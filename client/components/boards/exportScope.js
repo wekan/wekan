@@ -816,8 +816,9 @@ Template.directApiExport.events({
     template.state.set({ projects: [], issueTypes: [], createVersions: false });
     const fields = ['title', ...selectedFields().filter(field => directExport.fields.includes(field))];
     const args = [boardId, scope, credentials, projectId, ...(directExport.issueTypes ? [issueType] : []), fields];
-    if (directExport.issueTypes && subtaskType) args.push(subtaskType);
-    if (directExport.createVersions) args.push(createVersions, preserveVersionSharing);
+    if (directExport.issueTypes && (subtaskType || directExport.createVersions)) args.push(subtaskType || '');
+    if (directExport.createVersions) args.push(createVersions);
+    if (directExport.preserveVersionSharing) args.push(preserveVersionSharing);
     await runDirectExportRequest(template, async () => {
       const result = await Meteor.applyAsync(directExport.writeMethod, args, {
         noRetry: true,

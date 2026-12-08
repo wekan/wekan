@@ -967,6 +967,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
   const dueDateAvailable = exportMode === 'included';
   const includeDescription = exportMode === 'included';
   const calls = [];
+  const versions = [{ id: '4', name: 'Next' }, { id: '40', name: 'Next' }];
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const json = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
@@ -975,6 +976,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/project') {
         return json(200, [{ key: 'FIRST', name: 'First project' }, { key: 'PROJ', name: 'Target project' }]);
       }
+      if (url.pathname === '/rest/api/2/project/PROJ/versions') return json(200, versions);
+      if (url.pathname === '/rest/api/2/project/PROJ') return json(200, { key: 'PROJ', id: '7' });
       if (url.pathname === '/rest/api/2/issue/createmeta/FIRST/issuetypes') {
         return json(200, { start: 0, total: 1, values: [{ id: '90', name: 'First project type', subtask: false }] });
       }
@@ -993,7 +996,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'reporter', operations: ['set'], allowedValues: [{ name: 'jira-reporter', active: true }] },
           ] : []),
           ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
-            { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }, { id: '40', name: 'Next' }] },
+            { fieldId: 'fixVersions', allowedValues: versions },
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] },
@@ -1017,7 +1020,12 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
         response.writeHead(201).end();
         return;
       }
-      const issue = calls.filter(call => call.method === 'POST').length;
+      if (url.pathname === '/rest/api/2/version') {
+        const version = { ...JSON.parse(body), id: '41' };
+        versions.push(version);
+        return json(201, version);
+      }
+      const issue = calls.filter(call => call.path === '/rest/api/2/issue' && call.method === 'POST').length;
       json(201, { id: String(100 + issue), key: `PROJ-${8 + issue}` });
     });
   });
@@ -1028,6 +1036,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }, { _id: 'release', name: 'version:Next', color: 'blue' }, { _id: 'component', name: 'component:Backend', color: 'red' }],
     } });
     const scrumRelease = db.uid('jira-scrum-release');
+    const missingRelease = db.uid('jira-missing-release');
+    if (includeDescription) db.insertOne('scrumReleases', {
+      _id: missingRelease, boardId: board.boardId, name: 'Launch', state: 'released',
+      releasedAt: new Date('2028-03-01T00:00:00Z'),
+    });
     if (includeDescription) db.insertOne('scrumReleases', {
       _id: scrumRelease, boardId: board.boardId, name: 'Next', state: 'planned',
       provenance: { system: 'jira', projectId: url, recordId: '4' },
@@ -1042,7 +1055,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      ...(includeDescription ? { scrum: { releaseId: scrumRelease } } : {}),
+      ...(includeDescription ? { scrum: { releaseId: scrumRelease, releaseIds: [scrumRelease, missingRelease] } } : {}),
       customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
         { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' }],
       description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
@@ -1086,6 +1099,9 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     } else {
       await expect(form.locator('[name="subtaskType"]')).toHaveCount(0);
     }
+    const createVersions = form.locator('[name="createVersions"]');
+    await expect(createVersions).not.toBeChecked();
+    if (includeDescription) await createVersions.check();
     await form.locator('[value="export"]').click();
     await expect(form.locator('[name="token"]')).toHaveValue('');
     await expect(form.getByText(listExport ? 'Completed 2' : 'Completed 1', { exact: true })).toBeVisible();
@@ -1104,15 +1120,22 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     }
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
-        '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100',
-        ...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : []),
+        '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100']
+        .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
+      ...(includeDescription ? [
+        { path: '/rest/api/2/project/PROJ/versions', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/project/PROJ', method: 'GET', auth: 'Bearer test-token' },
+        { path: '/rest/api/2/version', method: 'POST', auth: 'Bearer test-token',
+          body: { name: 'Launch', projectId: 7, archived: false, released: true, releaseDate: '2028-03-01' } },
+      ] : []),
+      ...[...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : []),
         ...(listExport ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100'] : []),
         ...(includeDescription ? ['/rest/api/2/user/assignable/search?username=jira-assignee&project=PROJ'] : [])]
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }], timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
           body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10001' }, summary: 'Beta Card', parent: { key: 'PROJ-9' } } } },

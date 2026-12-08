@@ -71,6 +71,7 @@ const API_IMPORT_SERVICES = [
       listMethod: 'apiExportListOpenProject',
       writeMethod: 'apiExportOpenProject',
       createVersions: true,
+      preserveVersionSharing: true,
       fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
     },
     fields: [
@@ -102,6 +103,7 @@ const API_IMPORT_SERVICES = [
       listMethod: 'apiExportListJira',
       writeMethod: 'apiExportJira',
       issueTypes: true,
+      createVersions: true,
       fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
     },
     fields: [

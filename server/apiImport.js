@@ -298,7 +298,7 @@ Meteor.methods({
     }
   },
 
-  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields, subtaskTypeId) {
+  async apiExportJira(boardId, scope, credentials, projectKey, issueTypeId, fields, subtaskTypeId, createVersions) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
@@ -306,6 +306,7 @@ Meteor.methods({
     check(issueTypeId, String);
     check(fields, Match.Optional([String]));
     check(subtaskTypeId, Match.Optional(String));
+    check(createVersions, Match.Optional(Boolean));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'jira', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = fields?.includes('dates');
@@ -344,9 +345,11 @@ Meteor.methods({
       sort: { sort: 1, _id: 1 },
     });
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
-    const releases = releaseIds.length ? await ScrumReleases.find({
-      boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
-    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
+    const includeReleaseCatalog = includeReleases && createVersions && Object.keys(scope).length === 0;
+    const releases = includeReleaseCatalog || releaseIds.length ? await ScrumReleases.find({
+      boardId, ...(!includeReleaseCatalog ? { _id: { $in: releaseIds } } : {}),
+      state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
+    }, { fields: { name: 1, state: 1, notes: 1, plannedStart: 1, plannedEnd: 1, releasedAt: 1, provenance: 1 } }).fetchAsync() : [];
     const jiraVersions = new Map(releases.map(({ _id, name, provenance }) => {
       const id = provenance?.recordId;
       return [_id, provenance?.system === 'jira' && provenance.projectId === clean.url && /^[1-9]\d{0,15}$/.test(id)
@@ -375,7 +378,15 @@ Meteor.methods({
       direction: 'export', source: 'export:jira-api', jiraCloud: jira.jiraApiClient(clean, apiImportRequest).cloud,
     });
     try {
-      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest, includeSubtasks ? subtaskTypeId : undefined);
+      const candidates = createVersions ? releases.filter(release =>
+        typeof jiraVersions.get(release._id) === 'string').map(({ name, state, provenance, notes, plannedStart, plannedEnd, releasedAt }) => ({
+        name, released: state === 'released', archived: provenance?.system === 'jira' && provenance.jiraArchived === true,
+        ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
+        ...(includeDates ? { plannedStart, releaseDate: releasedAt || plannedEnd } : {}),
+      })) : [];
+      const releaseCandidates = secureTransfer(candidates, { direction: 'export', source: 'export:jira-api' });
+      return await createJiraIssues(clean, projectKey, issueTypeId, safeRecords, apiImportRequest,
+        includeSubtasks ? subtaskTypeId : undefined, { releaseCandidates });
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }

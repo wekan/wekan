@@ -602,3 +602,43 @@ test('Jira export uses Scrum fix versions and preserves other allowed issue fiel
   });
   assert.equal(result.skippedWorkFields, 2);
 });
+
+test('Jira export can create missing destination versions before reading issue type metadata', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const releaseCandidates = [
+    { name: 'Existing', released: false },
+    { name: 'Launch', released: true, plannedStart: '2028-02-29', releaseDate: '2028-03-03', notes: 'Release notes' },
+    { name: 'Archived', archived: true },
+  ];
+  for (const cloud of [false, true]) {
+    const credentials = { url: cloud ? 'https://example.atlassian.net' : 'https://jira.example.test',
+      username: 'test@example.test', token: 'test-token' };
+    const base = `/rest/api/${cloud ? '3' : '2'}`;
+    const versions = [{ name: 'Existing', id: '2' }];
+    const written = [];
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', [
+      { cardId: 'one', title: 'First', fixVersions: ['Launch'] },
+    ], async (url, { method, body }) => {
+      const urlPath = new URL(url).pathname;
+      if (urlPath === `${base}/project/PROJ/versions`) return versions;
+      if (urlPath === `${base}/project/PROJ`) return { key: 'PROJ', id: '7' };
+      if (urlPath === `${base}/version`) {
+        assert.equal(method, 'POST');
+        written.push(body);
+        const row = { ...body, id: '3' };
+        versions.push(row);
+        return row;
+      }
+      if (method === 'GET') {
+        const metadata = [{ fieldId: 'fixVersions', allowedValues: versions }];
+        return cloud ? { startAt: 0, total: 1, fields: metadata } : { start: 0, last: true, values: metadata };
+      }
+      assert.deepEqual(body.fields.fixVersions, [{ id: '3' }]);
+      return { key: 'PROJ-9', id: '10003' };
+    }, undefined, { releaseCandidates });
+    assert.deepEqual(written, [{ name: 'Launch', projectId: 7, archived: false, released: true,
+      startDate: '2028-02-29', releaseDate: '2028-03-03', description: 'Release notes' }]);
+    assert.equal(result.createdVersions, 1);
+    assert.equal(result.skippedVersions, 1);
+  }
+});

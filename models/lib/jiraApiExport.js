@@ -1,5 +1,5 @@
 import { exportDay, planExportDependencies } from './exportFields.js';
-import { jiraApiClient, listCreateIssueTypes, listJiraCloudCreateHierarchy } from './apiImport/jira.js';
+import { jiraApiClient, listCreateIssueTypes, listJiraCloudCreateHierarchy, readJiraProjectVersions } from './apiImport/jira.js';
 import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescriptionWriteBack.js';
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
@@ -221,7 +221,63 @@ function jiraCreatePerson(client, base, projectKey, field, id, metadata, lookups
   return lookups.get(lookupKey);
 }
 
-export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId) {
+async function createMissingJiraVersions(client, base, projectKey, candidates) {
+  if (!candidates.length) return {};
+  const { get, post, cloud } = client;
+  let existing, projectId;
+  try {
+    existing = await readJiraProjectVersions(get, cloud, projectKey);
+    const project = await get(`${base}/project/${projectKey}`);
+    if (project?.key?.toUpperCase() === projectKey.toUpperCase() && /^[1-9]\d{0,15}$/.test(project.id)) {
+      projectId = Number(project.id);
+    }
+  } catch {
+    return { skippedVersions: candidates.length };
+  }
+  if (!Number.isSafeInteger(projectId) || !existing || existing.some(row => typeof row?.name !== 'string' || !row.name.trim())) {
+    return { skippedVersions: candidates.length };
+  }
+  const byName = name => name.trim().toLowerCase();
+  const names = new Set(existing.map(row => byName(row.name)));
+  const unique = new Map();
+  for (const candidate of candidates) {
+    const key = byName(candidate.name);
+    unique.set(key, unique.has(key) ? null : candidate);
+  }
+  let createdVersions = 0;
+  let skippedVersions = 0;
+  let uncertain = false;
+  for (const [key, version] of unique) {
+    if (names.has(key)) continue;
+    if (uncertain || !key || !version || version.archived || version.name.length > 255) {
+      skippedVersions += 1;
+      continue;
+    }
+    const startDate = exportDay(version.plannedStart);
+    const releaseDate = exportDay(version.releaseDate);
+    const body = { name: version.name, projectId, archived: false, released: version.released,
+      ...(version.notes ? { description: version.notes } : {}),
+      ...(startDate ? { startDate } : {}), ...(releaseDate ? { releaseDate } : {}) };
+    try {
+      const result = await post(`${base}/version`, body);
+      if (result?.name === version.name && String(result.projectId) === String(projectId) &&
+          typeof result.id === 'string' && /^[1-9]\d{0,15}$/.test(result.id)) {
+        createdVersions += 1;
+      } else {
+        uncertain = true;
+        skippedVersions += 1;
+      }
+    } catch (error) {
+      const status = error?.status;
+      uncertain = !Number.isInteger(status) || status < 400 || status >= 500 || status === 408;
+      skippedVersions += 1;
+    }
+  }
+  return { ...(createdVersions ? { createdVersions } : {}), ...(skippedVersions ? { skippedVersions } : {}),
+    ...(uncertain ? { versionOutcomeUnknown: true } : {}) };
+}
+
+export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId, { releaseCandidates = [] } = {}) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
   if (subtaskTypeId && (subtaskTypeId === issueTypeId || !/^[1-9]\d{0,15}$/.test(subtaskTypeId))) {
@@ -300,6 +356,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions };
   });
 
+  const versionResult = await createMissingJiraVersions(client, base, projectKey, releaseCandidates);
   const availableByType = new Map();
   for (const [typeId, requested] of requestedByType) {
     availableByType.set(typeId, requested.size
@@ -320,6 +377,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedPeople = 0;
   const peopleLookups = new Map();
   const omissions = () => ({
+    ...versionResult,
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedParents ? { skippedParents } : {}),
