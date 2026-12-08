@@ -103,11 +103,23 @@ Which databases WeKan supports
 and author names when work packages provide only resource links. API
 import also recovers assignee and responsible-party names. List Sync can
 match either person to a verified board member and close or reopen work
-packages. **Jira** API export skips descriptions, due dates and labels when
+packages, and can sync watchers to verified board members. **Jira** API export skips descriptions, due dates and labels when
 the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 The card menu can preview pending Sync changes for one linked card.
+
+This release adds the following OpenProject List Sync improvement:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/be52295428cafcc366284c3150705bdff81f224a">Sync OpenProject work package watchers into WeKan</a>. Thanks to xet7.</summary>
+
+Select Watching in List Sync settings to match OpenProject watchers by
+verified email to active board members with full card visibility. Sync
+keeps local subscriptions and removes a subscription it added only when
+the source confirms the watcher is gone.
+
+</details>
 
 This release fixes the following OpenProject export issue:
 
