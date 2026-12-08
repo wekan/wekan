@@ -19,8 +19,16 @@ const validJiraResolutionTimestamp = value => typeof value === 'string' &&
 const validJiraResolution = value => typeof value === 'string' && value.length > 0 &&
   value.length <= 255 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
+function jiraResolutionOption(name, choices) {
+  if (!validJiraResolution(name) || !Array.isArray(choices)) return undefined;
+  const ids = new Set(choices.filter(option => typeof option?.id === 'string' &&
+    /^[1-9]\d{0,15}$/.test(option.id) && option.archived !== true && typeof option.name === 'string' &&
+    option.name.trim().toLowerCase() === name.toLowerCase()).map(option => option.id));
+  return ids.size === 1 ? { id: ids.values().next().value } : undefined;
+}
+
 const JIRA_SYNC_TEXT_FIELDS = {
-  jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution, readOnly: true },
+  jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution },
   jiraResolutionTimestamp: { name: JIRA_RESOLUTION_TIMESTAMP_FIELD, valid: validJiraResolutionTimestamp, readOnly: true },
   jiraEnvironment: { name: JIRA_ENVIRONMENT_FIELD, valid: validJiraEnvironment },
   jiraIssueType: { name: JIRA_ISSUE_TYPE_FIELD, valid: validJiraIssueType },
@@ -33,4 +41,4 @@ function jiraPersonUpdate(id, key, metadata) {
   return validJiraUserId(id) ? { [key]: id } : undefined;
 }
 
-module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, jiraPersonUpdate };
+module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, jiraPersonUpdate };

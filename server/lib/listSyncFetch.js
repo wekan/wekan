@@ -487,9 +487,11 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   let skippedStartDate = false;
   let skippedEnvironment = false;
   let skippedIssueType = false;
+  let skippedResolution = false;
   let skippedPeople = 0;
   const personFields = ['assignee', 'reporter'].filter(field => Object.hasOwn(fields, field));
-  if (startDateField || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
+  const wantsResolution = Object.hasOwn(fields, 'resolution');
+  if (wantsResolution || startDateField || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype') || personFields.length) {
     const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' })
       .catch(error => {
         if ([403, 404].includes(error.status)) return {};
@@ -519,6 +521,20 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
         skippedIssueType = true;
       }
     }
+    if (wantsResolution) {
+      const { jiraResolutionOption, validJiraResolution } = require('/models/lib/jiraSyncTextFields');
+      const resolution = metadata?.fields?.resolution;
+      // Changing whether an issue is resolved belongs to its Jira workflow.
+      const option = !Object.hasOwn(fields, 'issuetype') && validJiraResolution(issue.fields?.resolution?.name) &&
+        Array.isArray(resolution?.operations) && resolution.operations.includes('set') &&
+        jiraResolutionOption(fields.resolution, resolution.allowedValues);
+      fields = { ...fields };
+      if (option) fields.resolution = option;
+      else {
+        delete fields.resolution;
+        skippedResolution = true;
+      }
+    }
     if (personFields.length) fields = { ...fields };
     for (const field of personFields) {
       const value = jiraPersonUpdate(fields[field], version === 3 ? 'accountId' : 'name', metadata?.fields?.[field]);
@@ -531,7 +547,7 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   }
   const result = updated => ({ updated, skippedStartDate,
     ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}),
-    ...(skippedPeople ? { skippedPeople } : {}) });
+    ...(skippedPeople ? { skippedPeople } : {}), ...(skippedResolution ? { skippedResolution } : {}) });
   if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;

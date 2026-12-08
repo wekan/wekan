@@ -845,6 +845,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedEnvironments = 0;
   let skippedIssueTypes = 0;
   let skippedPeopleEdits = 0;
+  let skippedResolutions = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
@@ -871,6 +872,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         : jiraTextToMarkdown(remoteFields.environment, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) });
       if (text !== null) assertEquivalentDescription(text, canonicalEnvironment || '');
     }
+    if (body.jiraResolution !== undefined) remoteFields.resolution = body.jiraResolution;
     if (body.jiraIssueType !== undefined) remoteFields.issuetype = body.jiraIssueType;
     for (const [field, { remote }] of Object.entries(JIRA_SYNC_PEOPLE_FIELDS)) {
       if (body[field] !== undefined) remoteFields[remote] = body[field];
@@ -895,7 +897,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     await assertCurrent();
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0 } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0, skippedResolution } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     }, timetracking, startDateField);
@@ -903,6 +905,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
     skippedPeopleEdits += skippedPeople;
+    if (skippedResolution) skippedResolutions += 1;
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
@@ -959,6 +962,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
   if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
+  if (skippedResolutions) warnings.push('Jira did not allow ' + skippedResolutions + ' resolution edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);
   if (skippedStartDates) {

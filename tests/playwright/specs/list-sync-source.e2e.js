@@ -639,6 +639,9 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false },
           ...(writableJiraIssue?.peopleEditMetadata || {}),
+          ...(writableJiraIssue?.resolutionOptions ? { resolution: {
+            operations: ['set'], allowedValues: writableJiraIssue.resolutionOptions,
+          } } : {}),
           ...(writableJiraIssue?.issueTypeOptions ? { issuetype: {
             operations: ['set'], required: true, allowedValues: writableJiraIssue.issueTypeOptions,
           } } : {}) },
@@ -662,6 +665,9 @@ test.beforeAll(async () => {
         req.on('end', () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
           Object.assign(writableJiraIssue.fields, jiraWrites.at(-1).body.fields);
+          const resolution = jiraWrites.at(-1).body.fields?.resolution;
+          if (resolution) writableJiraIssue.fields.resolution =
+            writableJiraIssue.resolutionOptions.find(option => option.id === resolution.id);
           const issueType = jiraWrites.at(-1).body.fields?.issuetype;
           if (issueType) writableJiraIssue.fields.issuetype =
             writableJiraIssue.issueTypeOptions.find(option => option.id === issueType.id);
@@ -2889,7 +2895,7 @@ test('Jira List Sync writes and clears Environment from the mapped text field', 
   }
 });
 
-test('Jira List Sync mirrors a resolution and timestamp and clears both when Jira reopens the issue', async ({ page, user, board }) => {
+test('Jira List Sync writes allowed resolution corrections and mirrors timestamps and clears when Jira reopens the issue', async ({ page, user, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('jira-resolution');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira resolution' });
@@ -2899,7 +2905,8 @@ test('Jira List Sync mirrors a resolution and timestamp and clears both when Jir
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   const resolution = () => card().customFields?.find(field => field._id === fieldId)?.value;
   const resolvedAt = () => card().customFields?.find(field => field._id === timestampFieldId)?.value;
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' }, resolutiondate: timestamp } };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' }, resolutiondate: timestamp },
+    resolutionOptions: [{ id: '18', name: 'Fixed' }, { id: '19', name: 'Duplicate' }] };
   jiraWrites = [];
   try {
     await loginWithToken(page, user.id, user.token);
@@ -2923,7 +2930,14 @@ test('Jira List Sync mirrors a resolution and timestamp and clears both when Jir
     db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Local edit' }, { _id: timestampFieldId, value: timestamp }] } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toEqual([]);
-    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Duplicate' }, { _id: timestampFieldId, value: later }] } });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('resolution edit');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [
+      { _id: fieldId, value: 'Fixed' }, { _id: timestampFieldId, value: later },
+    ] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.map(write => write.body)).toEqual([{ fields: { resolution: { id: '18' } } }]);
+    expect(card().syncLastSource.jiraResolution).toBe('Fixed');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Fixed' }, { _id: timestampFieldId, value: later }] } });
     writableJiraIssue.fields.resolution = null;
     writableJiraIssue.fields.resolutiondate = null;
     await call(page, 'syncListNow', listId);

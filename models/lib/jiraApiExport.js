@@ -4,7 +4,7 @@ import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescripti
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
-import { validJiraResolution } from './jiraSyncTextFields.js';
+import { jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
 
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
 const optionFields = new Set(['priority', 'resolution', ...Object.keys(optionLabels)]);
@@ -307,10 +307,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
     const wantsResolution = validJiraResolution(resolution);
-    if (wantsResolution) {
-      const matches = matchingOptionIds(available.get('resolution'), resolution.toLowerCase());
-      if (matches.length === 1) fields.resolution = { id: matches[0] };
-    }
+    const resolutionOption = jiraResolutionOption(resolution, available.get('resolution'));
+    if (resolutionOption) fields.resolution = resolutionOption;
     const mappedLabels = new Set();
     for (const [field, entries] of Object.entries(selectedOptions)) {
       const ids = new Set();

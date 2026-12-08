@@ -938,3 +938,32 @@ test('OpenProject completion writes a unique confirmed workflow status in either
     credential, item, { dueComplete: false }), /unfiltered list/);
   assert.equal(filtered.calls.length, 0);
 });
+
+test('Jira resolution write-back corrects a resolved issue only with one editable match', async () => {
+  const credential = { token: 'fixture' };
+  const source = { url: 'https://jira.example.test', projectKey: 'DEMO' };
+  const issue = { id: '10', key: 'DEMO-1', fields: { summary: 'Old', resolution: { id: '2', name: 'Duplicate' } } };
+  const fixed = { id: '1', name: 'Fixed' };
+  const metadata = (options = [fixed], operations = ['set']) => ({ body: {
+    fields: { resolution: { operations, allowedValues: options } },
+  } });
+  const inject = { require: name => name === '/models/lib/jiraSyncTextFields' ? require('../models/lib/jiraSyncTextFields') : require(name) };
+  const accepted = harness([metadata(), { body: issue }, { status: 204 }], inject);
+  assert.equal((await accepted.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, true);
+  assert.deepEqual(JSON.parse(accepted.calls[2].options.body), { fields: { resolution: { id: '1' } } });
+  for (const [original, resolution, meta] of [
+    [issue, null, metadata()],
+    [issue, 'Fixed', metadata([fixed, { ...fixed, id: '3' }])],
+    [issue, 'Fixed', metadata([fixed], [])],
+    [{ ...issue, fields: { summary: 'Old', resolution: null } }, 'Fixed', metadata()],
+  ]) {
+    const skipped = harness([meta, { body: original }, { status: 204 }], inject);
+    const result = await skipped.context.updateJiraIssue(source, credential, original,
+      { summary: 'Edited', resolution }, async () => true);
+    assert.equal(result.skippedResolution, true);
+    assert.deepEqual(JSON.parse(skipped.calls[2].options.body), { fields: { summary: 'Edited' } });
+  }
+  const changed = harness([metadata(), { body: { ...issue, fields: { ...issue.fields, resolution: null } } }], inject);
+  assert.equal((await changed.context.updateJiraIssue(source, credential, issue, { resolution: 'Fixed' }, async () => true)).updated, false);
+  assert.equal(changed.calls.length, 2);
+});
