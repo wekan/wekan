@@ -378,6 +378,10 @@ its closed sprint when the project catalog identifies it uniquely.
 Edits preserve consecutive quote macros and their original line
 spacing, including inside panels. Thanks to xet7.
 
+[Respect read-only Jira story point mappings](https://github.com/wekan/wekan/commit/c287e70bfdc1059383204e7c030af98509c060e8).
+Jira List Sync imports story points into read-only WeKan fields and
+continues to send other selected edits. Thanks to xet7.
+
 [Preserve prose spacing around Jira Data Center quote macros](https://github.com/wekan/wekan/commit/3934199f6de7f00a5b38feeb419faf3671422572).
 Edits to compact and multiline quotes retain the line breaks between
 the quote and neighboring prose. The [List Sync regression test](https://github.com/wekan/wekan/commit/d37d253ef0bcbe64efa547b09078bb088d3e9d63)
