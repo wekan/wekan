@@ -21,6 +21,7 @@ let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
 let jiraLabelWriteFixture;
 let jiraServicePosts, jiraServiceEdits;
+let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
@@ -409,7 +410,7 @@ test.beforeAll(async () => {
       openProjectCatalogRequests++;
       const versions = url.pathname.endsWith('/versions');
       const elements = versions ? [
-        { id: 81, name: 'Unassigned OpenProject version' },
+        { id: 81, name: 'Unassigned OpenProject version', ...openProjectVersionMetadata },
         ...(openProjectCatalogWorkPackage ? [{ id: 84, name: openProjectCatalogWorkPackage._embedded?.version?.name || 'Unrelated version' }] : []),
       ] : [
         { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
@@ -4326,6 +4327,7 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
     expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
+    openProjectVersionMetadata = { status: 'locked', sharing: 'tree' };
     await call(page, 'setListSyncSource', listId, config);
     expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
@@ -4335,7 +4337,21 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     const sprints = db.find('scrumSprints', { boardId: board.boardId });
     expect(sprints).toMatchObject([{ name: 'Unassigned OpenProject sprint',
       state: 'planned', provenance: { system: 'openproject', recordId: '82' } }]);
-    expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version', provenance: { system: 'openproject', recordId: '81' } }]);
+    expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version',
+      provenance: { system: 'openproject', recordId: '81', openProjectVersionLocked: true, openProjectVersionSharing: 'tree' } }]);
+    const readRelease = () => db.findOne('scrumReleases', { _id: releases[0]._id });
+    openProjectVersionMetadata = { status: 'open', sharing: 'none' };
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    const update = page.locator('.sync-preview-release-metadata');
+    await expect(update).toContainText('Unassigned OpenProject version');
+    await expect(update).toContainText(/locked:\s*No/);
+    await expect(update).toContainText('Visibility: none');
+    expect(readRelease().provenance.openProjectVersionLocked).toBe(true);
+    await call(page, 'syncListNow', listId);
+    expect(readRelease()).toMatchObject({ revision: releases[0].revision + 1,
+      provenance: { openProjectVersionLocked: false, openProjectVersionSharing: 'none' } });
+    openProjectVersionMetadata = undefined;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
@@ -4359,6 +4375,7 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(assignments()).toMatchObject(expected);
     expect(db.find('scrumSprints', { boardId: board.boardId })).toHaveLength(1);
   } finally {
+    openProjectVersionMetadata = undefined;
     openProjectCatalogWorkPackage = undefined;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });

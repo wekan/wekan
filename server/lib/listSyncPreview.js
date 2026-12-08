@@ -152,7 +152,12 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     if (typeof metadata.jiraArchived === 'boolean') {
       append({ action: 'update', releaseArchive: true, jiraArchived: metadata.jiraArchived, title, fields: [] });
     } else {
-      append({ action: 'update', releaseMetadata: true, title, fields: [] });
+      const { openProjectVersionLocked, openProjectVersionSharing } = metadata;
+      append({ action: 'update', releaseMetadata: true, title, fields: [],
+        ...(typeof openProjectVersionLocked === 'boolean'
+          ? { versionLockChanged: true, versionLocked: openProjectVersionLocked } : {}),
+        ...(openProjectVersionSharing ? { versionSharing: openProjectVersionSharing } : {}),
+      });
     }
   }
   summary.truncated = summary.total > summary.items.length;

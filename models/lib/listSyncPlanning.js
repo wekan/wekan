@@ -372,9 +372,12 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
         .filter(field => record[field] !== undefined)
         .map(field => [field, record[field]]));
     if (found) {
-      if (byId && origin && byId.provenance.projectId === origin &&
-          Object.keys(metadata).some(field => metadata[field] !== byId.provenance[field])) {
-        releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata });
+      if (byId && origin && byId.provenance.projectId === origin) {
+        const changes = Object.fromEntries(Object.entries(metadata)
+          .filter(([field, value]) => value !== byId.provenance[field]));
+        if (Object.keys(changes).length) {
+          releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata: changes });
+        }
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;

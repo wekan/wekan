@@ -63,3 +63,15 @@ test('preview includes pending release archive changes within the shared row lim
   assert.doesNotMatch(JSON.stringify(preview), /private/);
   assert.deepEqual(describeSyncPreview({ plan, cards: [], releaseMetadataUpdates, blocked: true }).items, []);
 });
+
+test('OpenProject release previews show only supplied version metadata changes', () => {
+  const plan = { toCreate: [], toUpdate: [], toArchive: [] };
+  const releaseMetadataUpdates = [{
+    name: 'Release', metadata: { openProjectVersionLocked: false },
+    provenance: { recordId: 'private', openProjectVersionSharing: 'tree' },
+  }];
+  const { items } = describeSyncPreview({ plan, cards: [], releaseMetadataUpdates });
+  assert.deepEqual(items, [{
+    action: 'update', releaseMetadata: true, title: 'Release', fields: [], versionLockChanged: true, versionLocked: false,
+  }]);
+});

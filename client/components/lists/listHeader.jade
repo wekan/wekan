@@ -633,8 +633,16 @@ template(name="listSyncPopup")
                   else
                     |  {{_ 'no'}}
               else if releaseMetadata
-                p
+                p.sync-preview-release-metadata
                   strong {{_ actionLabel}} — {{_ 'scrum-release'}}: {{title}}
+                  if versionLockChanged
+                    |  · locked:
+                    if versionLocked
+                      |  {{_ 'yes'}}
+                    else
+                      |  {{_ 'no'}}
+                  if versionSharing
+                    |  · {{_ 'visibility'}}: {{versionSharing}}
               else
                 p
                   strong {{_ actionLabel}}: {{externalId}} — {{title}}
