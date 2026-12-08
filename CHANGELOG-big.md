@@ -215,6 +215,9 @@ expandable section while preserving its type, contents and placement.
 survive description edits and API export, including for sections inside
 table cells.
 
+[Jira tip panels and panel IDs](https://github.com/wekan/wekan/commit/d2dd5f892ec462ff04bad6f0f4cabf39999b689d)
+also survive import, description edits and API export.
+
 </details>
 
 <details>
