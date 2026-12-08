@@ -93,6 +93,14 @@ export function jiraWikiIssueAnchorTarget(href, title) {
   }
 }
 
+function wikiProseAdjacency(source, start, end) {
+  const previousLineStart = start >= 2 ? source.lastIndexOf('\n', start - 2) + 1 : 0;
+  const startsProse = index => /[^\s{\u0000]/.test(source.charAt(index));
+  const joinBefore = source[start - 1] === '\n' && startsProse(previousLineStart);
+  const joinAfter = source[end] === '\n' && startsProse(end + 1);
+  return (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
+}
+
 function preserveColorSections(text, keep, restore, renderBlocks) {
   const boundaries = [];
   for (const [opening, closing] of matchedWikiColors(text)) {
@@ -121,7 +129,8 @@ function preserveColorSections(text, keep, restore, renderBlocks) {
     const color = section.opening[1];
     const content = /\{(?:panel|quote)(?=[:}])/.test(body) ? '' : restore(renderBlocks(body)).trim();
     if (content) {
-      chunks.push(`\n${keep(`<!-- jira-color-block:${color} -->\n\n${content}\n\n<!-- /jira-color-block -->`)}\n`);
+      const adjacency = wikiProseAdjacency(text, section.opening.index, offset);
+      chunks.push(`\n${keep(`<!-- jira-color-block:${color}${adjacency} -->\n\n${content}\n\n<!-- /jira-color-block -->`)}\n`);
     } else {
       chunks.push(section.opening[0] + body + marker[0]);
     }
@@ -311,12 +320,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     const marker = oneLine
       ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
       : `jira-panel:${encodedOptions}`;
-    const previousLineStart = offset >= 2 ? source.lastIndexOf('\n', offset - 2) + 1 : 0;
-    const end = offset + all.length;
-    const startsProse = index => /[^\s{\u0000]/.test(source.charAt(index));
-    const joinBefore = source[offset - 1] === '\n' && startsProse(previousLineStart);
-    const joinAfter = source[end] === '\n' && startsProse(end + 1);
-    const adjacency = (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
+    const adjacency = wikiProseAdjacency(source, offset, offset + all.length);
     return `\n${keepBlock(`<!-- ${marker}${adjacency} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   // Protect panels inside quotes first. Panels containing quotes can be

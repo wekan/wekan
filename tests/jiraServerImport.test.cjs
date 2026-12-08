@@ -1562,3 +1562,21 @@ require('node:test').test('Jira Data Center preserves prose spacing around panel
     }
   }
 });
+
+require('node:test').test('Jira Data Center preserves prose spacing around multiline color blocks', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const before of ['\n', '\n\n']) for (const after of ['\n', '\n\n']) {
+    const body = 'Before' + before + '{color:teal}\nOriginal text\n{color}' + after + 'After';
+    for (const previous of [body, '{quote}\n' + body + '\n{quote}',
+      '{panel:title=Plan}\n' + body + '\n{panel}', '{color:red}\n' + body + '\n{color}']) {
+      const editable = jiraWikiToMarkdown(previous);
+      const edited = editable.replace('Original text', 'Changed text');
+      const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+      assert.equal(written, previous.replace('Original text', 'Changed text'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      assert.throws(() => jiraDataCenterDescription(edited.replace('jira-color-block:teal', 'jira-color-block:green'),
+        previous, jiraWikiToMarkdown), /formatting/);
+    }
+  }
+});

@@ -354,10 +354,12 @@ string `noformat` writes back as a literal `{noformat}` block. Explicit Markdown
 line breaks write back as Jira wiki forced line breaks. On Data Center,
 quotes can also contain headings, horizontal rules and basic tables. The Data
 Center wiki renderer also accepts inline Markdown images with HTTP(S) URLs
-or an existing Jira attachment filename, and preserves plain alternative text. Compact Data Center panels
-with one paragraph keep their options and spacing when the text is edited. Panels inside quotes
-and quotes inside panels keep their formatting during write-back. Prose immediately before or after a panel
-keeps its original line breaks, including inside a multiline quote.
+or an existing Jira attachment filename, and preserves plain alternative
+text. Compact Data Center panels with one paragraph keep their options and
+spacing when the text is edited. Panels inside quotes and quotes inside
+panels keep their formatting during write-back. Prose immediately before or
+after a panel or color block keeps its original line breaks, including inside
+a multiline quote.
 Both formats support basic tables with a header row and one paragraph per
 cell. Cloud preserves the start number of ordered lists, including zero.
 Inline Jira Cloud dates are displayed in UTC and retain their original
