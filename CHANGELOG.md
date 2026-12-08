@@ -8,11 +8,11 @@ make changes there.
 # Upcoming WeKan ® release
 
 **Jira Data Center** description edits preserve literal quote
-markers inside inline code, code blocks and noformat blocks. This lets WeKan
-send an edited description back while keeping the original Jira markup. Jira
+markers inside inline code, code blocks and noformat blocks. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **Jira Cloud** table cells retain code blocks during import and
-write-back. **OpenProject** List Sync saves mapped text fields when durable
+write-back, including literal HTML-like text from Jira JSON board imports.
+**OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
