@@ -121,8 +121,7 @@ Completed import, export and sync changes are recorded in the
   each with Sync Settings and History in its own menu. Support additional
   custom fields and people mappings.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
-  (`models/lib/listSyncWriteBack.js`), including write-back of Jira
-  Environment edits from WeKan.
+  (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
   Each remaining record is imported, shown on the card or board, exported

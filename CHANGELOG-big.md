@@ -102,7 +102,7 @@ Which databases WeKan supports
 **In short:** **Jira Data Center** description edits preserve literal quote
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
-imports, exports and incoming **List Sync** also carry the **Environment**
+imports, exports and two-way **List Sync** also carry the **Environment**
 field.
 
 This release fixes the following Jira integration issues:
@@ -139,6 +139,15 @@ Center wiki markup when the destination issue type allows the field.
 Selecting Jira environment in List Sync maps Cloud rich text and Data
 Center wiki markup to the board's Jira environment text field. An
 explicit clear removes the card value, and an omitted field preserves it.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/dceebda7943ab4843e4151ca121fc0654e75cc8b">Write Jira Environment edits back from WeKan List Sync</a>. Thanks to xet7.</summary>
+
+With write-back enabled, changes and explicit clears to the mapped text
+field can be sent to Jira Cloud and Data Center. Sync checks Jira's edit
+permissions and re-reads the issue and the local card before writing.
 
 </details>
 
