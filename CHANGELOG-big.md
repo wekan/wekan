@@ -186,6 +186,12 @@ numbers, checkboxes and dates when the destination confirms a unique
 writable field with the same name and a compatible type. It reports
 skipped fields and continues with the remaining values.
 
+[Export OpenProject dropdown and linked custom choices](https://github.com/wekan/wekan/commit/e353d2c7661d316f6e1051e78b89d4ce0c7dd0f6).
+Custom Fields export also matches list, version and hierarchy selections
+against the destination’s allowed choices. It preserves single and
+multiple selections when the create form confirms every choice, using
+the destination’s IDs.
+
 </details>
 
 This release fixes the following Jira integration issue:
