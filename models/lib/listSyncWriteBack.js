@@ -143,6 +143,28 @@ function planJiraReleaseWriteBack({ card, origin, releases, remote }) {
     ?.map(id => ({ id }));
 }
 
+function planOpenProjectSprintWriteBack({ card, origin, sprints, remote }) {
+  const baseline = card.syncLastSource?.sprint;
+  if (typeof baseline !== 'string' || card.archived) return;
+  const local = card.scrum?.sprintId || '';
+  if (local === baseline) return;
+  const hrefFor = id => {
+    if (!id) return null;
+    const sprint = sprints.get(id);
+    const provenance = sprint?.provenance;
+    if (provenance?.system !== 'openproject' || provenance.projectId !== origin ||
+        !/^[1-9]\d{0,15}$/.test(provenance.recordId)) return;
+    return '/api/v3/sprints/' + provenance.recordId;
+  };
+  if (local && !['planned', 'active'].includes(sprints.get(local)?.state)) return;
+  const link = remote?._links?.sprint;
+  const before = hrefFor(baseline);
+  const desired = hrefFor(local);
+  if (before === undefined || desired === undefined || before === desired ||
+      (link === null ? null : link?.href) !== before) return;
+  return desired;
+}
+
 function planTodoistTextWriteBack(options) {
   return planTaskTextWriteBack(options)
     .map(({ card, body }) => ({ card, body: {
@@ -198,6 +220,6 @@ function gitlabRequest(operation) {
 }
 
 module.exports = {
-  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack, planJiraReleaseWriteBack,
+  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack,
   gitlabDescriptionFooter, gitlabCardDescription, gitlabIssueDescription, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack,
 };

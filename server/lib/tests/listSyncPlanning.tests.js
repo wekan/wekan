@@ -117,21 +117,22 @@ describe('List Sync Scrum planning', function () {
       }
     });
   }
-  it('writes a selected OpenProject card release and advances its inbound baseline', async function () {
+  it('writes selected OpenProject sprint and release changes and advances their baselines', async function () {
     if (!Meteor.isAppTest) this.skip();
     const actor = Random.id(), boardId = Random.id(), listId = Random.id(), laneId = Random.id();
     const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const url = 'https://openproject.example.org';
     const version = id => ({ href: '/api/v3/versions/' + id, title: 'Release ' + id });
-    const issue = { id: 41, lockVersion: 1, subject: 'Pump', _links: { targetVersions: [version(7)] } };
+    const issue = { id: 41, lockVersion: 1, subject: 'Pump', _links: { targetVersions: [version(7)], sprint: { href: null } } };
     const read = async () => ({ _embedded: { elements: [issue] } });
     const writes = [];
     const write = async (source, credential, item, body, stillCurrent) => {
       assert.equal(item.id, issue.id);
       assert.equal(await stillCurrent(), true);
       writes.push(body);
-      issue._links.targetVersions = body.targetVersions.map(href => ({ href, title: 'Release 9' }));
+      if (body.targetVersions) issue._links.targetVersions = body.targetVersions.map(href => ({ href, title: 'Release 9' }));
+      if (Object.hasOwn(body, 'sprint')) issue._links.sprint = { href: body.sprint, title: 'Sprint Eleven' };
     };
     const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
       fetchers: { openproject: read }, writeBackIo: { readOpenProject: read, writeOpenProject: write }, ...options,
@@ -143,7 +144,7 @@ describe('List Sync Scrum planning', function () {
       await Swimlanes.rawCollection().insertOne({ _id: laneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: laneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'openproject', url, projectKey: '12', token: 'fixture', fields: ['title', 'releases'], writeBack: true,
+        type: 'openproject', url, projectKey: '12', token: 'fixture', fields: ['title', 'releases', 'sprint'], writeBack: true,
       }]));
       assert.equal((await run()).created, 1);
       const card = await Cards.rawCollection().findOne({ boardId });
@@ -151,16 +152,26 @@ describe('List Sync Scrum planning', function () {
       const releaseId = Random.id();
       await ScrumReleases.rawCollection().insertOne({ _id: releaseId, boardId, name: 'Release 9', state: 'planned',
         provenance: { system: 'openproject', projectId: url, recordId: '9' } });
+      const sprintId = Random.id();
+      await ScrumSprints.rawCollection().insertOne({ _id: sprintId, boardId, name: 'Sprint Eleven', state: 'planned',
+        provenance: { system: 'openproject', projectId: url, recordId: '11' } });
       await Cards.rawCollection().updateOne({ _id: card._id }, {
-        $set: { 'scrum.releaseIds': [releaseId], 'scrum.releaseId': releaseId },
+        $set: { 'scrum.releaseIds': [releaseId], 'scrum.releaseId': releaseId, 'scrum.sprintId': sprintId },
       });
-      const result = await run({
+      const scope = {
         targetCard: { cardId: card._id, externalId: card.syncExternalId, sourceKey: card.syncSourceKey },
         assertConflictAccess: async () => null,
-      });
+      };
+      const result = await run(scope);
       assert.equal(result.error, undefined, JSON.stringify(result));
-      assert.deepEqual(writes, [{ targetVersions: ['/api/v3/versions/9'] }]);
-      assert.deepEqual((await Cards.rawCollection().findOne({ _id: card._id })).syncLastSource.releases, [releaseId]);
+      assert.deepEqual(writes, [{ targetVersions: ['/api/v3/versions/9'], sprint: '/api/v3/sprints/11' }]);
+      const acknowledged = await Cards.rawCollection().findOne({ _id: card._id });
+      assert.deepEqual(acknowledged.syncLastSource.releases, [releaseId]);
+      assert.equal(acknowledged.syncLastSource.sprint, sprintId);
+      await Cards.rawCollection().updateOne({ _id: card._id }, { $set: { 'scrum.sprintId': null } });
+      assert.equal((await run(scope)).error, undefined);
+      assert.deepEqual(writes[1], { sprint: null });
+      assert.equal((await Cards.rawCollection().findOne({ _id: card._id })).syncLastSource.sprint, '');
     } finally {
       for (const model of [Cards, Activities, ChangeHistory, Swimlanes, ScrumSprints, ScrumReleases, Lists, Boards]) {
         await model.rawCollection().deleteMany(model === Boards ? { _id: boardId } : { boardId });

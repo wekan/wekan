@@ -523,6 +523,41 @@ test('Jira Cloud and Data Center require fix-version edit permission and a curre
   assert.equal(disallowed.calls.length, 1);
 });
 
+test('OpenProject sprint planning skips completed targets and unconfirmed remote assignments', () => {
+  const { planOpenProjectSprintWriteBack } = require('../models/lib/listSyncWriteBack');
+  const origin = 'https://openproject.example';
+  const next = { state: 'planned', provenance: { system: 'openproject', projectId: origin, recordId: '9' } };
+  const sprints = new Map([['next', next]]);
+  const card = { scrum: { sprintId: 'next' }, syncLastSource: { sprint: '' } };
+  const remote = { _links: { sprint: { href: null } } };
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints, remote }), '/api/v3/sprints/9');
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints, remote: { _links: {} } }), undefined);
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints,
+    remote: { _links: { sprint: { href: '/api/v3/sprints/7' } } } }), undefined);
+  next.state = 'completed';
+  assert.equal(planOpenProjectSprintWriteBack({ card, origin, sprints, remote }), undefined);
+});
+
+test('OpenProject sprint writes require form confirmation and a current card', async () => {
+  const credential = { token: 'fixture' };
+  const item = { id: 41, lockVersion: 5, _links: { sprint: { href: '/api/v3/sprints/7' } } };
+  for (const sprint of ['/api/v3/sprints/9', null]) {
+    const next = { _links: { sprint: { href: sprint } } };
+    const form = { body: { _type: 'Form', _embedded: { payload: next } } };
+    const { context, calls } = harness([form, { body: { id: 41, ...next } }]);
+    assert.equal(await context.updateOpenProjectWorkPackage(config, credential, item, { sprint }), undefined);
+    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 5, ...next });
+    const moved = harness([form]);
+    await moved.context.updateOpenProjectWorkPackage(config, credential, item, { sprint }, async () => moved.calls.length === 0);
+    assert.deepEqual(moved.calls.map(call => call.options.method), ['POST']);
+  }
+  const rejected = harness([{ status: 422 }, { body: { id: 41, subject: 'Independent title' } }]);
+  assert.match(await rejected.context.updateOpenProjectWorkPackage(config, credential, item,
+    { sprint: '/api/v3/sprints/9', title: 'Independent title' }), /did not confirm the requested sprint/);
+  assert.deepEqual(JSON.parse(rejected.calls[1].options.body), { lockVersion: 5, subject: 'Independent title' });
+});
+
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
   const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },

@@ -1122,6 +1122,35 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push('OpenProject did not confirm a compatible work package type.');
     }
   }
+  const confirmPlanningLink = async (field, link, matches) => {
+    const proposed = { ...payload, _links: { ...payload._links, [field]: link } };
+    if (stillCurrent && !await stillCurrent()) return;
+    let form;
+    try {
+      form = await writeSyncJson(base + '/api/v3/work_packages/' + id + '/form', 'POST', auth, proposed);
+    } catch (error) {
+      if (![403, 404, 405, 422].includes(error.status)) throw error;
+    }
+    if (stillCurrent && !await stillCurrent()) return;
+    const { payload: preview, validationErrors } = form?._embedded || {};
+    const confirmed = form?._type === 'Form' && !Object.keys(validationErrors || {}).length && matches(preview);
+    if (confirmed) payload._links = proposed._links;
+    return confirmed;
+  };
+  const sameSprint = item => {
+    const link = item?._links?.sprint;
+    return (link === null ? null : link?.href) === fields.sprint;
+  };
+  if (Object.hasOwn(fields, 'sprint')) {
+    if (!Object.hasOwn(workPackage._links || {}, 'sprint') ||
+        (fields.sprint !== null && !/^\/api\/v3\/sprints\/[1-9]\d{0,15}$/.test(fields.sprint))) {
+      warnings.push('OpenProject could not represent the requested sprint.');
+    } else {
+      const confirmed = await confirmPlanningLink('sprint', { href: fields.sprint }, sameSprint);
+      if (confirmed === undefined) return;
+      if (!confirmed) warnings.push('OpenProject did not confirm the requested sprint.');
+    }
+  }
   const sameVersions = item => {
     const links = openProjectVersionLinks(item);
     const expected = fields.targetVersions;
@@ -1138,21 +1167,9 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     } else {
       const field = multi ? 'targetVersions' : 'version';
       const link = multi ? versions.map(href => ({ href })) : { href: versions[0] || null };
-      const withVersions = { ...payload, _links: { ...payload._links, [field]: link } };
-      if (stillCurrent && !await stillCurrent()) return;
-      let form;
-      try {
-        form = await writeSyncJson(base + '/api/v3/work_packages/' + id + '/form', 'POST', auth, withVersions);
-      } catch (error) {
-        if (![403, 404, 405, 422].includes(error.status)) throw error;
-      }
-      if (stillCurrent && !await stillCurrent()) return;
-      const { payload: preview, validationErrors } = form?._embedded || {};
-      if (form?._type === 'Form' && !Object.keys(validationErrors || {}).length && sameVersions(preview)) {
-        payload._links = withVersions._links;
-      } else {
-        warnings.push('OpenProject did not confirm the requested target versions.');
-      }
+      const confirmed = await confirmPlanningLink(field, link, sameVersions);
+      if (confirmed === undefined) return;
+      if (!confirmed) warnings.push('OpenProject did not confirm the requested target versions.');
     }
   }
   const warning = warnings.join(' ') || undefined;
@@ -1165,6 +1182,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
+        if (field === 'sprint') return !sameSprint(updated);
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
