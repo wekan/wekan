@@ -25,6 +25,7 @@ const SYNC_PROVIDERS = {
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
+  basecamp: { url: null, sign: 'accounttoken' },
   kanbanflow: { url: 'https://kanbanflow.com', sign: 'token' },
   linearapi: { url: 'https://api.linear.app', sign: 'token' },
   clickupapi: { url: 'https://api.clickup.com', sign: 'token' },
@@ -54,8 +55,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 }));
 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
-const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'googletasks', 'wrikeapi', 'mondayapi'];
-const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi'];
+const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi'];
+const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp'];
 const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
 const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
 
@@ -70,12 +71,19 @@ function apiSyncFixedUrl(type) {
   return isApiSyncSource(type) ? API_SYNC_SOURCES[type].url : null;
 }
 
+function basecampSyncAccount(url) {
+  const match = /^https:\/\/3\.basecampapi\.com\/([1-9]\d{0,19})\/?$/.exec(url || '');
+  if (!match) throw new Error('Use https://3.basecampapi.com/ followed by the Basecamp account ID.');
+  return match[1];
+}
+
 // What the service's client signs in with, from the list's Sync settings and
 // its stored credential: { token } or Planka's { url, username, password }.
 function apiSyncCredentials(type, syncSource, credential) {
   if (!isApiSyncSource(type)) throw new Error('Not a service Sync source.');
   const token = String((credential && credential.token) || '');
   if (!token) throw new Error('Save Sync settings with the service\'s sign-in before syncing.');
+  if (API_SYNC_SOURCES[type].sign === 'accounttoken') return { token, account: basecampSyncAccount(syncSource?.url) };
   if (API_SYNC_SOURCES[type].sign === 'token') return { token };
   if (API_SYNC_SOURCES[type].sign === 'urltoken') return { url: syncSource?.url || '', token };
   const username = String((credential && credential.username) || '').trim();
@@ -93,6 +101,11 @@ function apiSyncItemCount(type, raw) {
   if (type === 'mstodo' || type === 'googletasks') {
     return (Array.isArray(raw.lists) ? raw.lists : [])
       .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);
+  }
+  if (type === 'basecamp') {
+    return (raw.cardTables || []).reduce((count, table) =>
+      count + (table.lists || []).reduce((total, list) => total + (list.cards || []).length, 0), 0) +
+      (raw.todolists || []).reduce((count, list) => count + (list.todos || []).length, 0);
   }
   if (type === 'kanbanflow' || type === 'todoistapi') {
     return (Array.isArray(raw.tasks) ? raw.tasks.length : 0);
@@ -165,4 +178,4 @@ const LIST_SYNC_FIELDS = [...new Set(SYNC_CAPABLE_SOURCES.flatMap(listSyncFields
 
 const todoistDiscussionId = projectId => `todoist-project:${projectId}`;
 
-module.exports = { listSyncProvider, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, SOURCE_PLANNING, LIST_SYNC_FIELDS, listSyncFields, LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, apiSyncItemCount };
+module.exports = { listSyncProvider, SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, SOURCE_PLANNING, LIST_SYNC_FIELDS, listSyncFields, LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES, todoistDiscussionId, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, API_SYNC_SOURCES, API_SYNC_TYPES, isApiSyncSource, apiSyncFixedUrl, apiSyncCredentials, basecampSyncAccount, apiSyncItemCount };

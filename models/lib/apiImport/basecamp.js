@@ -75,13 +75,25 @@ export async function list(credentials, request) {
     .map(project => ({ id: idOf(project.id), name: typeof project.name === 'string' && project.name.trim() ? project.name.trim() : idOf(project.id) }));
 }
 
-export async function fetch(credentials, id, request) {
+async function fetchProject(credentials, id, request, forSync) {
   const root = base(credentials);
   const projectId = idOf(id);
   if (!projectId) throw new Error('Choose a Basecamp project to import');
   const project = await get(`${root}/projects/${projectId}.json`, credentials, request);
   if (!project || typeof project !== 'object' || Array.isArray(project)) throw new Error('Basecamp returned an unexpected project');
-  const dock = (Array.isArray(project.dock) ? project.dock : []).filter(tool => tool && tool.enabled !== false && idOf(tool.id));
+  if (forSync && (idOf(project.id) !== projectId || !Array.isArray(project.dock))) {
+    throw new Error('Basecamp did not confirm the project and its tools.');
+  }
+  const enabled = (Array.isArray(project.dock) ? project.dock : []).filter(tool => tool && tool.enabled !== false);
+  if (forSync && enabled.some(tool => ['kanban_board', 'todoset'].includes(tool.name) && !idOf(tool.id))) {
+    throw new Error('Basecamp returned a project tool without an ID.');
+  }
+  const dock = enabled.filter(tool => idOf(tool.id));
+  const tools = name => {
+    const matches = dock.filter(tool => tool.name === name);
+    if (forSync && matches.length > MAX_CARD_TABLES) throw new Error('Basecamp project has too many tools to Sync.');
+    return matches.slice(0, MAX_CARD_TABLES);
+  };
   const budget = { items: 0, comments: 0 };
 
   // Comments of a recording, only when it says it has some.
@@ -93,21 +105,31 @@ export async function fetch(credentials, id, request) {
     budget.comments += comments.length;
     return comments;
   };
+  const seen = new Set();
   const withComments = async (items) => {
     budget.items += items.length;
     if (budget.items > MAX_ITEMS) throw new Error(`Basecamp has more than ${MAX_ITEMS} cards and to-dos to import`);
     const out = [];
     for (const item of items) {
+      if (forSync) {
+        const itemId = idOf(item?.id);
+        if (!itemId || seen.has(itemId)) throw new Error('Basecamp returned a missing or repeated card or to-do ID.');
+        seen.add(itemId);
+      }
       if (!item || typeof item !== 'object') continue;
-      out.push({ ...item, comments: await commentsOf(item) });
+      out.push({ ...item, comments: forSync ? [] : await commentsOf(item) });
     }
     return out;
   };
 
   const cardTables = [];
-  for (const tool of dock.filter(tool => tool.name === 'kanban_board').slice(0, MAX_CARD_TABLES)) {
+  for (const tool of tools('kanban_board')) {
     const table = await get(`${root}/card_tables/${idOf(tool.id)}.json`, credentials, request);
     const lists = [];
+    if (forSync && (idOf(table?.id) !== idOf(tool.id) || !Array.isArray(table.lists) || table.lists.length > MAX_LISTS ||
+        table.lists.some(column => !idOf(column?.id)))) {
+      throw new Error('Basecamp did not return a complete card table.');
+    }
     for (const column of (table && Array.isArray(table.lists) ? table.lists : []).slice(0, MAX_LISTS)) {
       const listId = column && idOf(column.id);
       if (!listId) continue;
@@ -118,10 +140,11 @@ export async function fetch(credentials, id, request) {
   }
 
   const todolists = [];
-  for (const tool of dock.filter(tool => tool.name === 'todoset').slice(0, MAX_CARD_TABLES)) {
+  for (const tool of tools('todoset')) {
     const lists = await paged(`${root}/todosets/${idOf(tool.id)}/todolists.json`, credentials, request, MAX_LISTS, 'to-do lists');
     for (const todolist of lists) {
       const listId = todolist && idOf(todolist.id);
+      if (forSync && !listId) throw new Error('Basecamp returned a to-do list without an ID.');
       if (!listId) continue;
       const pending = await paged(`${root}/todolists/${listId}/todos.json`, credentials, request, MAX_ITEMS - budget.items, 'to-dos');
       const done = await paged(`${root}/todolists/${listId}/todos.json?completed=true`, credentials, request, MAX_ITEMS - budget.items - pending.length, 'to-dos');
@@ -136,4 +159,12 @@ export async function fetch(credentials, id, request) {
     cardTables,
     todolists,
   };
+}
+
+export function fetch(credentials, id, request) {
+  return fetchProject(credentials, id, request, false);
+}
+
+export function fetchForSync(credentials, id, request) {
+  return fetchProject(credentials, id, request, true);
 }

@@ -99,6 +99,9 @@ export function parseBasecampApi(input) {
   const baseTask = (item, at, column, lane, description) => {
     const task = { title: text(item.title).trim() || 'Untitled', description, column_name: column, swimlane_name: lane, tags: [] };
     if (text(item.id)) task.ref = text(item.id);
+    if ((typeof item.id !== 'number' || Number.isSafeInteger(item.id)) && /^[1-9]\d{0,19}$/.test(task.ref || '')) {
+      task.externalId = task.ref;
+    }
     const people = (Array.isArray(item.assignees) ? item.assignees : []).map(personName).filter(Boolean);
     if (people.length) {
       task.owner_name = people[0];
@@ -107,7 +110,9 @@ export function parseBasecampApi(input) {
     for (const [field, target] of [['due_on', 'date_due'], ['starts_on', 'date_started'], ['created_at', 'date_creation']]) {
       const date = isoDate(item[field]);
       if (date) task[target] = date;
-      else if (date === undefined) unsupported.push({ path: `${at}/${field}`, reason: `Basecamp ${field} "${text(item[field])}" is not a date` });
+      const syncField = field === 'due_on' ? 'dueDate' : field === 'starts_on' ? 'startDate' : undefined;
+      if (syncField && (date || item[field] === null)) task[syncField] = date ? date.slice(0, 10) : '';
+      if (date === undefined) unsupported.push({ path: `${at}/${field}`, reason: `Basecamp ${field} "${text(item[field])}" is not a date` });
     }
     const comments = (Array.isArray(item.comments) ? item.comments : [])
       .filter(isObject)

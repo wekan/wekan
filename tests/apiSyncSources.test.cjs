@@ -17,6 +17,9 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 const apiSync = require('../models/lib/apiSyncSources.js');
 
 const documents = {
+  basecamp: { basecamp: true, project: { id: '77', name: 'Errands' }, cardTables: [
+    { id: '1', lists: [{ id: '2', cards: [{ id: '101', title: 'Buy milk' }] }] },
+  ], todolists: [{ id: '3', todos: [{ id: '102', title: 'Post a letter' }] }] },
   mstodo: { mstodo: true, lists: [{ id: 'L1', displayName: 'Errands', tasks: [{ id: 'T1', title: 'Buy milk' }, { id: 'T2', title: 'Post a letter' }] }] },
   googletasks: { googletasks: true, lists: [{ id: 'L1', title: 'Errands', tasks: [{ id: 'G1', title: 'Buy milk' }, { id: 'G2', title: 'Post a letter' }] }] },
   linearapi: { team: { name: 'Errands' }, issues: [{ id: '21', title: 'Buy milk' }, { id: '22', title: 'Post a letter' }] },
@@ -65,8 +68,8 @@ test('each service is a Sync source, and its parser gives every task its id as e
   assert.deepEqual(apiSync.listSyncFields('taiga'), ['title', 'description', 'subtasks', 'comments', 'attachments']);
   assert.deepEqual(apiSync.apiSyncCredentials('taiga', { url: 'https://taiga.example' }, { token: 'fixture' }),
     { url: 'https://taiga.example', token: 'fixture' });
-  // Negative: Teams, OneNote, Keep and Basecamp are imported, not synced.
-  for (const type of ['teams', 'onenote', 'googlekeep', 'basecamp']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
+  // Negative: Teams, OneNote and Keep are imported only.
+  for (const type of ['teams', 'onenote', 'googlekeep']) assert.ok(!SYNC_CAPABLE_SOURCES.includes(type), type);
 });
 
 test('Trello: a list\'s cards, the key and token only in the Authorization header', async () => {
@@ -118,6 +121,19 @@ test('a hosted service\'s address is its own, whatever is typed', () => {
   assert.equal(normalizeSyncSource({ type: 'planka', url: 'https://planka.example/', projectKey: 'B1' }).url, 'https://planka.example');
   assert.throws(() => normalizeSyncSource({ type: 'planka', projectKey: 'B1' }), /URL/, 'negative: Planka needs its address');
   assert.notEqual(syncSourceKey({ type: 'mstodo', projectKey: 'L1' }), syncSourceKey({ type: 'mstodo', projectKey: 'L2' }));
+});
+
+test('Basecamp Sync binds the token and project to a validated account address', () => {
+  const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const source = normalizeSyncSource({ type: 'basecamp', url: 'https://3.basecampapi.com/123/', projectKey: '77' });
+  assert.deepEqual(apiSync.apiSyncCredentials('basecamp', source, { token: 'fixture' }), { account: '123', token: 'fixture' });
+  assert.deepEqual(apiSync.listSyncFields('basecamp'), ['title', 'description', 'dueDate', 'startDate']);
+  assert.notEqual(syncSourceKey(source), syncSourceKey({ ...source, url: 'https://3.basecampapi.com/124' }));
+  for (const url of ['https://3.basecampapi.com.evil.test/123', 'https://3.basecampapi.com/123?account=2',
+    'https://someone@3.basecampapi.com/123', 'http://3.basecampapi.com/123', 'https://3.basecampapi.com/123/projects/77']) {
+    assert.throws(() => normalizeSyncSource({ ...source, url }), /Basecamp account ID/);
+  }
+  assert.throws(() => normalizeSyncSource({ ...source, projectKey: '../77' }), /Basecamp project ID/);
 });
 
 test('the fetcher signs in with the stored credential and fetches the chosen item through the given request', async () => {

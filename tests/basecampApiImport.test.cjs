@@ -75,6 +75,31 @@ async function main() {
   const { parseBasecampApi, basecampText, MAX_BASECAMP_TASKS } = await import('../models/lib/basecampApiFormat.js');
   const credentials = { account: '999999999', token: 'secret-token' };
 
+  {
+    const { request, calls } = fakeRequest();
+    const document = await client.fetchForSync(credentials, '77', request);
+    const { tasks } = parseBasecampApi(document);
+    assert.deepEqual(tasks.map(task => task.externalId), ['501', '502', '601', '602']);
+    assert.equal(tasks[0].dueDate, '2026-11-01');
+    assert.equal(tasks[2].startDate, '2026-10-10');
+    assert.ok(!calls.some(call => call.url.includes('/comments.json')));
+    const { planListSyncReconcile } = await import('../models/lib/listSyncReconcile.js');
+    const card = { _id: 'existing', syncExternalId: '501', title: 'Old title' };
+    const plan = planListSyncReconcile({ externalTasks: tasks, existingCards: [card] });
+    assert.equal(plan.toUpdate[0].cardId, card._id);
+    assert.ok(plan.toCreate.every(task => task.externalId !== card.syncExternalId));
+    for (const [path, replacement, expected] of [
+      ['/projects/77.json', { id: 99, dock: [] }, /confirm the project/],
+      ['/projects/77.json', { id: 77 }, /confirm the project/],
+      ['/card_tables/300.json', { id: 300, lists: [{}] }, /complete card table/],
+      ['/card_tables/lists/31/cards.json?page=1', [{ title: 'Missing ID' }], /missing or repeated/],
+      ['/card_tables/lists/31/cards.json?page=1', [{ id: 501 }, { id: 501 }], /missing or repeated/],
+    ]) {
+      const fixture = fakeRequest({ ...routes(), [ROOT + path]: replacement });
+      await assert.rejects(client.fetchForSync(credentials, '77', fixture.request), expected);
+    }
+  }
+
   // list: pages until an empty one, headers on every call.
   {
     const { request, calls } = fakeRequest();
@@ -141,7 +166,7 @@ async function main() {
   assert.deepEqual(landing, {
     title: 'New landing page',
     description: 'First draft & images\nLine two\none\ntwo',
-    column_name: 'Triage', swimlane_name: 'Design', tags: [], ref: '501',
+    column_name: 'Triage', swimlane_name: 'Design', tags: [], ref: '501', externalId: '501', dueDate: '2026-11-01',
     owner_name: 'Ana Smith', assignees: ['Ben Jones'],
     date_due: '2026-11-01T00:00:00.000Z', date_creation: '2026-10-01T09:00:00.000Z',
     comments: [
@@ -156,7 +181,7 @@ async function main() {
   assert.equal(logo.owner_name, undefined);
   assert.deepEqual(press, {
     title: 'Write press release', description: 'For <all> media', column_name: 'Launch', swimlane_name: 'To-dos', tags: [],
-    ref: '601', owner_name: 'Ben Jones', date_due: '2026-10-20T00:00:00.000Z', date_started: '2026-10-10T00:00:00.000Z',
+    ref: '601', externalId: '601', dueDate: '2026-10-20', startDate: '2026-10-10', owner_name: 'Ben Jones', date_due: '2026-10-20T00:00:00.000Z', date_started: '2026-10-10T00:00:00.000Z',
     date_creation: '2026-10-05T08:00:00.000Z',
   });
   assert.equal(venue.archived, true, 'a completed to-do is archived');

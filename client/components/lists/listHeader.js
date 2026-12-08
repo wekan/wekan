@@ -45,7 +45,7 @@ import {
 // methods validate `type` against, reused here so the picker can never offer
 // a source the backend would reject.
 // The services WeKan imports from through their API, as Sync sources.
-import { SYNC_CAPABLE_SOURCES, listSyncProvider, listSyncFields, API_SYNC_SOURCES, apiSyncFixedUrl } from '/models/lib/apiSyncSources';
+import { SYNC_CAPABLE_SOURCES, listSyncProvider, listSyncFields, API_SYNC_SOURCES, apiSyncFixedUrl, basecampSyncAccount } from '/models/lib/apiSyncSources';
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 import { fromNow } from '/imports/lib/dateUtils';
 
@@ -1145,6 +1145,10 @@ Template.listSyncPopup.helpers({
   isApiSyncType() {
     return supportsProjectLookup(Template.instance().selectedSyncType.get());
   },
+  syncUrlPlaceholder() {
+    return Template.instance().selectedSyncType.get() === 'basecamp'
+      ? 'https://3.basecampapi.com/123456' : TAPi18n.__('list-sync-url-placeholder');
+  },
   syncFixedUrl() {
     return !!apiSyncFixedUrl(Template.instance().selectedSyncType.get());
   },
@@ -1240,7 +1244,12 @@ Template.listSyncPopup.events({
     const username = (tpl.$('.js-list-sync-username').val() || '').trim();
     const url = (tpl.$('.js-list-sync-url').val() || '').trim();
     const sign = API_SYNC_SOURCES[type]?.sign;
-    const credentials = sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token }
+    let account;
+    if (sign === 'accounttoken') {
+      try { account = basecampSyncAccount(url); }
+      catch (error) { tpl.syncFindMessage.set(error.message); return; }
+    }
+    const credentials = account ? { account, token } : sign === 'token' ? { token } : sign === 'keytoken' ? { key: username, token }
       : sign === 'password' ? { url, username, password: token }
         : { url, token, ...(type === 'jira' && username ? { username } : {}) };
     const request = {};

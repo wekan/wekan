@@ -466,7 +466,7 @@ template(name="listSyncPopup")
       unless syncFixedUrl
         label {{_ 'list-sync-url'}}
         p
-          input.list-sync-url.js-list-sync-url(type="text" value="{{currentSyncUrl}}" placeholder="{{_ 'list-sync-url-placeholder'}}")
+          input.list-sync-url.js-list-sync-url(type="text" value="{{currentSyncUrl}}" placeholder="{{syncUrlPlaceholder}}")
       label {{_ 'list-sync-project-key'}}
       p
         input.list-sync-project-key.js-list-sync-project-key(type="text" value="{{currentSyncProjectKey}}" placeholder="{{_ 'list-sync-project-key-placeholder'}}")

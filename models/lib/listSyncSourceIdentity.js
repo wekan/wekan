@@ -11,6 +11,10 @@ function normalizeSyncSource(source) {
   // A hosted service of models/lib/apiSyncSources.js: its own address only.
   const fixed = require('./apiSyncSources').apiSyncFixedUrl(source.type);
   if (fixed) url = fixed;
+  if (source.type === 'basecamp') {
+    require('./apiSyncSources').basecampSyncAccount(url);
+    if (!/^[1-9]\d{0,19}$/.test(projectKey)) throw new Error('Choose a Basecamp project ID.');
+  }
   let parsed;
   try { parsed = new URL(url); } catch (error) { throw new Error('A valid Sync server URL is required.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {

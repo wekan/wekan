@@ -793,6 +793,19 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
 
+test('Basecamp List Sync offers project lookup and validates the account address', async ({ boardPage: page, board }) => {
+  await openSync(page, board.listIds[0]);
+  await page.locator('.js-list-sync-type').selectOption({ label: 'Basecamp' });
+  const url = page.locator('.js-list-sync-url');
+  await expect(url).toHaveAttribute('placeholder', 'https://3.basecampapi.com/123456');
+  for (const field of ['title', 'description', 'startDate', 'dueDate']) {
+    await expect(page.locator('[data-field="' + field + '"]')).toBeVisible();
+  }
+  await url.fill('https://3.basecampapi.com.invalid/123456');
+  await page.locator('.js-list-sync-find').click();
+  await expect(page.locator('.js-list-sync-find-message')).toContainText('Basecamp account ID');
+});
+
 test('concurrent Sync runs create one card, and a moved card blocks replacement in the popup', async ({ page, browser, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const config = { type: 'jira', url: base, projectKey: 'CONCURRENT', token: 'concurrency-test-token' };

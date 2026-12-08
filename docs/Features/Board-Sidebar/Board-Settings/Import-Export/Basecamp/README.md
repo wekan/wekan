@@ -263,3 +263,15 @@ The fetched JSON, which is also what the REST API takes:
  - [Live tests: no log line carries anything from a login (CodeQL #586)](https://github.com/wekan/wekan/commit/de95789e4568ea2424a471f2e5ceac3001f2d3f9)
  - [Fix three guards the last commits tripped](https://github.com/wekan/wekan/commit/a6a1d3c1a61537d203813d71a22c8b94c01e41f8)
  - [Import: Planka, Microsoft To Do, KanbanFlow, Basecamp, Google Tasks and Google Keep from their APIs](https://github.com/wekan/wekan/commit/46e30f01e48f2676a47c0052007f5c4ea951a923)
+
+## List Sync
+
+Open the destination list's Sync settings and select **Basecamp**. Enter the
+account API URL, for example `https://3.basecampapi.com/123456`, and a
+Basecamp OAuth access token. Use **List** to find a project, choose it, and
+save the settings.
+
+List Sync pulls card-table cards and the to-dos in the project's to-do
+lists by their Basecamp IDs. You can sync titles, descriptions, start
+dates, and due dates. The access token stays in WeKan's private Sync
+credential store. Basecamp receives read requests only.
