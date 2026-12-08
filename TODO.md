@@ -129,7 +129,7 @@ Completed import, export and sync changes are recorded in the
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
-  to the remaining provider details, including Google Tasks order changes.
+  to the remaining provider details.
   Add independent provider connections to scoped settings. Support additional
   custom fields and extend Sync member mapping to other providers.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
