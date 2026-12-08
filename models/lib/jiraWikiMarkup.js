@@ -469,13 +469,14 @@ function adfTableCellMarkdown(cell, readText) {
       return `<details data-jira-expand="nested">${summary}${block.content.map(blockMarkup).join('')}</details>`;
     }
     const kind = block.type === 'heading' ? `h${block.attrs.level}` : 'p';
-    const body = adfMarkdownContent(block.content || [], readText).map(readText).join('');
+    const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
     return `<span data-jira-cell-block="${kind}">${body}</span>`;
   }
-  if (cell.content?.some(block => block?.type === 'nestedExpand') &&
-      cell.content.every(block => block?.type === 'paragraph' || (block?.type === 'nestedExpand' &&
-        Array.isArray(block.content) && block.content.every(child => child?.type === 'paragraph' ||
-          (child?.type === 'heading' && /^[1-6]$/.test(child.attrs?.level)))))) {
+  const isTextBlock = block => block?.type === 'paragraph' ||
+    (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level));
+  if (cell.content?.length && (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
+      cell.content.every(block => isTextBlock(block) || (block?.type === 'nestedExpand' &&
+        Array.isArray(block.content) && block.content.every(isTextBlock)))) {
     return cell.content.map(blockMarkup).join('');
   }
   return readText(adfWithMarkdown(cell, readText));

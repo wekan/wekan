@@ -307,6 +307,8 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
             { type: 'hardBreak' },
             { type: 'text', text: 'Verify' },
           ] },
+          { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'After verification' }] },
+          { type: 'paragraph', content: [{ type: 'text', text: 'Record results' }] },
         ] }] },
       ] }],
     } } },
@@ -333,6 +335,9 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
         const cell = cp.root.locator('td', { hasText: 'Build' });
         await expect(cell.locator('br')).toHaveCount(1);
         await expect(cell).toContainText('Verify');
+        await expect(cell.locator('[data-jira-cell-block="h3"]')).toHaveText('After verification');
+        await expect(cell.locator('[data-jira-cell-block="p"]')).toHaveCount(2);
+        await expect(cell.locator('[data-jira-cell-block="p"]').last()).toHaveText('Record results');
         const heading = cp.root.locator('h2', { hasText: 'Release notes' });
         await expect(heading.locator('br')).toHaveCount(1);
         await expect(heading).toContainText('Build status');

@@ -93,8 +93,6 @@ function assertEditableTable(table, inlineCards) {
       if (cell?.type !== (header && index === 0 ? 'tableHeader' : 'tableCell') || cell.marks ||
           (cell.attrs !== undefined && Object.keys(cell.attrs || {}).length && !jiraAdfCellMarker(cell.attrs)) ||
           !Array.isArray(cell.content) || !cell.content.length) unsupported();
-      const hasExpand = cell.content.some(block => block?.type === 'nestedExpand');
-      if (!hasExpand && (cell.content.length !== 1 || cell.content[0]?.type !== 'paragraph')) unsupported();
       for (const block of cell.content) {
         if (block?.type === 'nestedExpand') {
           if (!block.attrs || block.marks?.length || Object.keys(block.attrs).some(key => key !== 'title') ||
@@ -103,7 +101,7 @@ function assertEditableTable(table, inlineCards) {
               block.content.some(child => !['paragraph', 'heading'].includes(child?.type))) unsupported();
           for (const child of block.content) assertEditableBlock(child, inlineCards);
         } else {
-          if (block?.type !== 'paragraph') unsupported();
+          if (!['paragraph', 'heading'].includes(block?.type)) unsupported();
           assertEditableBlock(block, inlineCards);
         }
       }
@@ -331,6 +329,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
   return content;
 }
 
+const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6])">$/;
 const nestedExpandStart = '<details data-jira-expand="nested">';
 
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
@@ -338,7 +337,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   const isHtml = (token, source) => token?.type === 'html_inline' && token.content === source;
   function readCellBlock() {
     const opener = tokens[index++];
-    const kind = opener?.type === 'html_inline' && /^<span data-jira-cell-block="(p|h[1-6])">$/.exec(opener.content)?.[1];
+    const kind = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content)?.[1];
     if (!kind) unsupported();
     const start = index;
     let depth = 1;
@@ -445,7 +444,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
               children = children.slice(current ? 2 : 1);
             }
           }
-          if (!wiki && children.some(child => child.type === 'html_inline' && child.content === nestedExpandStart)) {
+          if (!wiki && children.some(child => child.type === 'html_inline' &&
+              (child.content === nestedExpandStart || jiraCellBlockStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
             const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);

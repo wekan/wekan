@@ -879,6 +879,34 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud table cells retain headings, multiple paragraphs and hard breaks', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const text = value => ({ type: 'text', text: value });
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content: [
+      { type: 'heading', attrs: { level: 2 }, content: [text('Notes')] },
+    ] }] },
+    { type: 'tableRow', content: [{ type: 'tableCell', content: [
+      { type: 'paragraph', content: [text('First | record'), { type: 'hardBreak' }, text('Continuation')] },
+      { type: 'heading', attrs: { level: 3 }, content: [text('Next')] },
+      { type: 'paragraph', content: [{ ...text('Before'), marks: [{ type: 'strong' }] }] },
+      { type: 'paragraph' },
+    ] }] },
+  ] }] };
+  const imported = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(imported, /data-jira-cell-block="h2"/);
+  assert.match(imported, /data-jira-cell-block="h3"/);
+  assert.deepEqual(jiraCloudDescription(imported, doc), doc);
+  assert.deepEqual(jiraCloudDescription(imported, null), doc);
+  const edited = imported.replace('Before', 'After');
+  const written = jiraCloudDescription(edited, doc);
+  assert.equal(written.content[0].content[1].content[0].content[2].content[0].text, 'After');
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  assert.throws(() => jiraCloudDescription(edited.replace('data-jira-cell-block="h3"', 'data-jira-cell-block="h9"'), doc), /formatting/);
+});
+
 require('node:test').test('Jira Cloud table disclosures retain their title, formatting, and neighboring paragraphs', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');
