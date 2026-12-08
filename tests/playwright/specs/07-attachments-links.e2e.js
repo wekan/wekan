@@ -102,6 +102,7 @@ test.describe('Attachments & links', () => {
     boardPage,
     board,
   }) => {
+    await boardPage.setViewportSize({ width: 1600, height: 900 });
     const bp = new BoardPage(boardPage);
     const cp = new CardPage(boardPage);
     await bp.clickCard(board.listIds[0], 'Alpha Card');
@@ -133,6 +134,10 @@ test.describe('Attachments & links', () => {
     await boardPage.locator(`.open-preview[data-attachment-id="${first}"]`).click();
     await expect(pdf).toBeVisible();
     await expect(pdf).toHaveAttribute('type', 'application/pdf');
+    // #6612: the open preview should use most of a desktop viewport.
+    const overlay = boardPage.locator('#viewer-overlay');
+    expect((await overlay.boundingBox()).width).toBeGreaterThanOrEqual(1500);
+    expect((await pdf.boundingBox()).width).toBeGreaterThanOrEqual(1200);
     await expect(pdf).toHaveAttribute('data', `/cdn/storage/attachments/${first}`);
     await expect(pdf.locator('.pdf-preview-error')).toHaveText(/\S/);
     const firstObject = await pdf.elementHandle();
