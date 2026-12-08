@@ -146,6 +146,11 @@ List Sync reports work estimates that require fractional seconds,
 fractional story points, and progress outside the supported range.
 It sends other valid edits to the work package. Thanks to xet7.
 
+[Honor read-only OpenProject scheduling fields](https://github.com/wekan/wekan/commit/2ac19c661d3e961af9b29046b22dd8ed761a8728).
+List Sync skips manual scheduling, non-working days, or duration edits
+when the work package schema marks the field read-only. It reports the
+skipped fields and sends other valid edits. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
