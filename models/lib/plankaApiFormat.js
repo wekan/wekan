@@ -17,6 +17,8 @@
 // Cards of the v2 archive list are imported archived, in the list they came
 // from (prevListId) or the first list; cards in the trash are not imported.
 
+import { assigneeEmailSnapshots } from './notionSyncMembers.js';
+
 export const MAX_PLANKA_CARDS = 20000;
 const DEFAULT_SWIMLANE = 'Default';
 const SHOWN_LIST_TYPES = ['active', 'closed'];
@@ -144,6 +146,28 @@ function readInput(input) {
 // A Planka label color as a WeKan label color, or undefined.
 export function plankaLabelColor(value) {
   return PLANKA_LABEL_COLORS[text(value).trim().toLowerCase()];
+}
+
+export function plankaMemberSnapshots(raw, boardId) {
+  const { item, included } = raw?.planka || {};
+  if (id(item?.id) !== boardId || !Array.isArray(included?.cards) ||
+      !Array.isArray(included.cardMemberships)) return undefined;
+  const users = new Map();
+  for (const user of array(included.users)) {
+    const userId = id(user?.id);
+    if (userId) users.set(userId, users.has(userId) ? undefined : user);
+  }
+  const membersByCard = new Map();
+  for (const membership of included.cardMemberships) {
+    const cardId = id(membership?.cardId);
+    // Without a card ID the omitted association could belong to any card.
+    if (!cardId) return undefined;
+    if (!membersByCard.has(cardId)) membersByCard.set(cardId, []);
+    membersByCard.get(cardId).push(users.get(id(membership.userId)));
+  }
+  const cards = included.cards.map(card => ({ id: id(card?.id) }));
+  if (cards.some(card => !card.id) || new Set(cards.map(card => card.id)).size !== cards.length) return undefined;
+  return assigneeEmailSnapshots(cards, 'id', card => membersByCard.get(card.id) || []);
 }
 
 export function parsePlankaApi(input) {

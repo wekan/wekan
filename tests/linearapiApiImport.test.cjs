@@ -193,3 +193,25 @@ test('Linear API maps cycle and milestone IDs to native planning and reports una
   assert.equal(excluded.scrumTransfer, undefined);
   assert.equal(excluded.scrumLosses, undefined);
 });
+
+test('Linear requests assignee email only for member Sync and retains dependency options', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/linearapi.js');
+  const id = '12ab0000-1234-1234-1234-123456789abc';
+  const queries = [];
+  const pageInfo = { hasNextPage: false };
+  const request = async (_url, { body }) => {
+    queries.push(body.query);
+    if (body.query.includes('TeamIssues')) return { data: { team: { id, name: 'Pumps',
+      issues: { nodes: [{ id: 'pump', title: 'Pump', assignee: { email: 'member@example.test' } }], pageInfo },
+    } } };
+    return { data: { issue: { id: 'pump',
+      relations: { nodes: [], pageInfo }, inverseRelations: { nodes: [], pageInfo },
+    } } };
+  };
+  await fetchForSync({ token: 'test' }, id, request, ['title']);
+  const result = await fetchForSync({ token: 'test' }, id, request, ['title', 'linearPeople', 'dependencies']);
+  assert.match(queries[0], /assignee \{ name \}/);
+  assert.match(queries[1], /assignee \{ name email \}/);
+  assert.equal(queries.length, 4);
+  assert.equal(result.issues[0].assignee.email, 'member@example.test');
+});

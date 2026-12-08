@@ -22,7 +22,7 @@ import { Meteor } from 'meteor/meteor';
 import { DDP } from 'meteor/ddp';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 const { assignedOnlyCardScope, isAssignedOnlyMember } = require('/models/lib/boardCardScope');
-const { verifiedMemberIds, assigneeEmailSnapshots, planSyncMembers } = require('/models/lib/notionSyncMembers');
+const { verifiedMemberIds, assigneeEmailSnapshots, singleAssignee, planSyncMembers } = require('/models/lib/notionSyncMembers');
 const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
 const { listCan } = require('/models/lib/listPermissions');
 import Lists from '/models/lists';
@@ -38,6 +38,7 @@ import { EXTERNAL_PARSERS, openProjectTimeEntriesByPackage, SYNC_CAPABLE_SOURCES
 import { planListSyncReconcile, validateListSyncTasks } from '/models/lib/listSyncReconcile';
 import { readNotionBodyCheckpoint, writeNotionBodyCheckpoint, readNotionRollupCheckpoint, writeNotionRollupCheckpoint } from '/server/lib/notionBodyCheckpoints';
 import { validateImportSourceShape } from '/models/lib/importSourceShape';
+import { plankaMemberSnapshots } from '/models/lib/plankaApiFormat';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
@@ -131,6 +132,8 @@ const MEMBER_SYNC_DETAILS = {
   teamworkapi: ['Teamwork', 'teamworkPeopleUpdated', 'teamworkSyncedMemberIds'],
   asana: ['Asana', 'asanaPeopleUpdated', 'asanaSyncedMemberIds'],
   clickupapi: ['ClickUp', 'clickupPeopleUpdated', 'clickupSyncedMemberIds'],
+  linearapi: ['Linear', 'linearPeopleUpdated', 'linearSyncedMemberIds'],
+  planka: ['Planka', 'plankaPeopleUpdated', 'plankaSyncedMemberIds'],
   jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
   openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
 };
@@ -364,11 +367,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     if (source.type === 'openproject' && source.fields?.includes('openProjectWatchers')) watcherSnapshots = raw.watcherSnapshots;
     if (source.type === 'asana' && source.fields?.includes('asanaPeople')) {
-      peopleSnapshots = assigneeEmailSnapshots(raw.data, 'gid',
-        task => task.assignee === null ? [] : task.assignee === undefined ? undefined : [task.assignee]);
+      peopleSnapshots = assigneeEmailSnapshots(raw.data, 'gid', singleAssignee);
     }
     if (source.type === 'clickupapi' && source.fields?.includes('clickupPeople')) {
       peopleSnapshots = assigneeEmailSnapshots(raw.tasks, 'id', task => task.assignees);
+    }
+    if (source.type === 'linearapi' && source.fields?.includes('linearPeople')) {
+      peopleSnapshots = assigneeEmailSnapshots(raw.issues, 'id', singleAssignee);
+    }
+    if (source.type === 'planka' && source.fields?.includes('plankaPeople')) {
+      peopleSnapshots = plankaMemberSnapshots(raw, source.projectKey);
     }
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
       peopleSnapshots = new Map();

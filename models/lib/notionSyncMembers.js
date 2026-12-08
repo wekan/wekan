@@ -12,6 +12,11 @@ function verifiedMemberIds(users) {
   return membersByEmail;
 }
 
+function singleAssignee(task) {
+  if (task.assignee === null) return [];
+  if (task.assignee !== undefined) return [task.assignee];
+}
+
 function assigneeEmailSnapshots(tasks, idField, readAssignees) {
   const snapshots = new Map();
   for (const task of tasks) {
@@ -55,4 +60,4 @@ function planNotionSyncMembers(card, snapshot, membersByEmail) {
   return planSyncMembers(card, snapshot, membersByEmail, 'notionSyncedMemberIds');
 }
 
-module.exports = { verifiedMemberIds, assigneeEmailSnapshots, planNotionSyncMembers, planSyncMembers };
+module.exports = { verifiedMemberIds, singleAssignee, assigneeEmailSnapshots, planNotionSyncMembers, planSyncMembers };

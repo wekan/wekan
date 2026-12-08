@@ -623,3 +623,26 @@ require('node:test').test('Planka acknowledges a local addition already present 
   card.plankaLabelBaseline.localIds.push('local');
   assert.deepEqual(planPlankaLabelChanges(card, labels, catalog, catalog), []);
 });
+
+require('node:test').test('Planka member snapshots retain uncertainty for hidden or ambiguous users', async () => {
+  const { plankaMemberSnapshots } = await import('../models/lib/plankaApiFormat.js');
+  const included = {
+    cards: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }],
+    users: [{ id: 'u1', email: 'Known@Example.test' }, { id: 'u2', email: 'one@example.test' },
+      { id: 'u2', email: 'two@example.test' }],
+    cardMemberships: [
+      { cardId: 'c1', userId: 'u1' }, { cardId: 'c1', userId: 'u2' }, { cardId: 'c2', userId: 'u3' },
+    ],
+  };
+  const raw = { planka: { item: { id: 'b1' }, included } };
+  assert.deepEqual(plankaMemberSnapshots(raw, 'b1'), new Map([
+    ['c1', { emails: ['known@example.test'], complete: false }],
+    ['c2', { emails: [], complete: false }],
+    ['c3', { emails: [], complete: true }],
+  ]));
+  assert.equal(plankaMemberSnapshots(raw, 'other'), undefined);
+  included.cardMemberships.push({ userId: 'u1' });
+  assert.equal(plankaMemberSnapshots(raw, 'b1'), undefined);
+  delete included.cardMemberships;
+  assert.equal(plankaMemberSnapshots(raw, 'b1'), undefined);
+});

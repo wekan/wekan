@@ -183,8 +183,9 @@ function listSyncFields(type) {
     ...(type === 'notionapi' ? ['notionPeople'] : []),
     ...(type === 'asana' ? ['asanaPeople'] : []),
     ...(type === 'clickupapi' ? ['clickupPeople'] : []),
+    ...(type === 'linearapi' ? ['linearPeople'] : []),
     ...(['planka', 'notionapi'].includes(type) ? ['spentTime'] : []),
-    ...(type === 'planka' ? ['checklists'] : []),
+    ...(type === 'planka' ? ['checklists', 'plankaPeople'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),
     ...(type === 'googletasks' ? ['taskOrder'] : []),
   ];

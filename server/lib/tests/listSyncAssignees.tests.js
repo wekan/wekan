@@ -11,12 +11,13 @@ import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
 
-describe('List Sync ClickUp and Asana assignees', function () {
+describe('List Sync provider assignees', function () {
   this.timeout(60000);
 
   for (const [type, field, ownership, result] of [
     ['asana', 'asanaPeople', 'asanaSyncedMemberIds', 'asanaPeopleUpdated'],
     ['clickupapi', 'clickupPeople', 'clickupSyncedMemberIds', 'clickupPeopleUpdated'],
+    ['linearapi', 'linearPeople', 'linearSyncedMemberIds', 'linearPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -24,12 +25,23 @@ describe('List Sync ClickUp and Asana assignees', function () {
       const email = `${actor.toLowerCase()}@example.test`;
       const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
       const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
-      const asana = type === 'asana';
-      const task = asana ? { gid: '21', name: 'Pump', assignee: { email } }
-        : { id: '21', name: 'Pump', assignees: [{ email }] };
-      const fetchers = { [type]: async () => asana
-        ? { project: { name: 'Pumps' }, data: [task] }
-        : { list: { name: 'Pumps' }, tasks: [task] } };
+      const projectKey = type === 'linearapi' ? '12ab0000-1234-1234-1234-123456789abc' : '20';
+      const task = {
+        asana: { gid: '21', name: 'Pump' },
+        clickupapi: { id: '21', name: 'Pump' },
+        linearapi: { id: '21', title: 'Pump' },
+      }[type];
+      const setAssignee = assignee => {
+        if (type === 'clickupapi') task.assignees = assignee ? [assignee] : [];
+        else task.assignee = assignee;
+      };
+      setAssignee({ email });
+      const response = {
+        asana: { project: { name: 'Pumps' }, data: [task] },
+        clickupapi: { list: { name: 'Pumps' }, tasks: [task] },
+        linearapi: { team: { name: 'Pumps' }, issues: [task] },
+      }[type];
+      const fetchers = { [type]: async () => response };
       const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, ...options }));
       const readCard = () => Cards.rawCollection().findOne({ listId, syncExternalId: '21' });
       try {
@@ -42,7 +54,7 @@ describe('List Sync ClickUp and Asana assignees', function () {
         await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
         await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Tasks', archived: false, sort: 0 });
         await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-          type, projectKey: '20', token: 'fixture', fields: ['title', field],
+          type, projectKey, token: 'fixture', fields: ['title', field],
         }]));
         const first = await run();
         assert.equal(first.error, undefined, JSON.stringify(first));
@@ -52,14 +64,12 @@ describe('List Sync ClickUp and Asana assignees', function () {
         assert.deepEqual(card[ownership], [actor]);
         await Cards.rawCollection().updateOne({ _id: card._id }, { $push: { members: manual } });
 
-        if (asana) task.assignee = { name: 'Hidden email' };
-        else task.assignees = [{ username: 'Hidden email' }];
+        setAssignee({ name: 'Hidden email' });
         assert.equal((await run())[result], 0);
         const read = await readCard();
         assert.deepEqual(read.members, [actor, manual]);
 
-        if (asana) task.assignee = null;
-        else task.assignees = [];
+        setAssignee(null);
         const options = { targetCard: { cardId: card._id, externalId: '21', sourceKey: card.syncSourceKey },
           assertConflictAccess: async () => null };
         const preview = await run({ ...options, dryRun: true });

@@ -4,7 +4,7 @@ const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
 const TEAMS = `query Teams($after: String) {
   teams(first: 50, after: $after) { nodes { id name key } ${PAGE_INFO} }
 }`;
-const ISSUES = `query TeamIssues($teamId: String!, $after: String) {
+const issuesQuery = includeEmail => `query TeamIssues($teamId: String!, $after: String) {
   team(id: $teamId) {
     id name
     issues(first: 50, after: $after) {
@@ -13,7 +13,7 @@ const ISSUES = `query TeamIssues($teamId: String!, $after: String) {
         estimate priorityLabel project { name }
         cycle { id name number description startsAt endsAt completedAt isActive isPast }
         projectMilestone { id name description status targetDate }
-        state { name } assignee { name } creator { name } parent { id }
+        state { name } assignee { name${includeEmail ? ' email' : ''} } creator { name } parent { id }
         labels(first: 50) { nodes { name } ${PAGE_INFO} }
       }
       ${PAGE_INFO}
@@ -107,7 +107,7 @@ export async function fetch(credentials, id, request, fields) {
     throw new Error('Invalid Linear team ID');
   }
   let team;
-  const issues = await requestPages(credentials, request, ISSUES, { teamId: id }, data => {
+  const issues = await requestPages(credentials, request, issuesQuery(fields?.includes('linearPeople')), { teamId: id }, data => {
     if (data.team?.id !== id || typeof data.team.name !== 'string') throw new Error('Linear did not return the selected team');
     team = { id, name: data.team.name };
     return data.team.issues;
@@ -119,6 +119,8 @@ export async function fetch(credentials, id, request, fields) {
 }
 
 export function fetchForSync(credentials, id, request, fields) {
-  return fetch(credentials, id, request, fields?.includes('dependencies')
-    ? ['title', 'description', 'dependencies'] : ['title', 'description']);
+  const selected = ['title', 'description'];
+  if (fields?.includes('dependencies')) selected.push('dependencies');
+  if (fields?.includes('linearPeople')) selected.push('linearPeople');
+  return fetch(credentials, id, request, selected);
 }

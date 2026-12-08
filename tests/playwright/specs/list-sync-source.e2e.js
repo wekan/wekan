@@ -33,7 +33,7 @@ let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentT
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
 let plankaCard, plankaWrites, movePlankaBeforeWrite;
-let plankaLabelFixture;
+let plankaLabelFixture, plankaMemberFixture;
 let plankaChecklistFixture;
 let plankaComments;
 let plankaCommentWrites;
@@ -192,7 +192,7 @@ test.beforeAll(async () => {
     if (url.pathname === '/planka/api/boards/77') {
       const lists = [{ id: '81', name: 'Planka list', type: 'active' }, { id: '82', type: 'archive' }];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included, ...plankaChecklistFixture },
+        item: { id: '77', name: 'Planka fixture' }, included: { cards: [plankaCard], lists, ...plankaLabelFixture?.included, ...plankaChecklistFixture, ...plankaMemberFixture },
       }));
       return;
     }
@@ -1550,6 +1550,42 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
     db.deleteMany('listSyncCredentials', { listId });
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     await new Promise(resolve => fixture.close(resolve));
+  }
+});
+
+test('Planka Sync mirrors visible memberships and distinguishes missing and empty links', async ({ boardPage: page, user, board }) => {
+  const listId = board.listIds[0];
+  const email = 'planka-member@example.test';
+  plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
+  const membership = { cardId: '90', userId: '20' };
+  const read = () => db.findOne('cards', { listId, syncExternalId: '90' });
+  try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
+    plankaMemberFixture = { users: [{ id: '20', email }], cardMemberships: [membership] };
+    await call(page, 'setListSyncSource', listId, { type: 'planka', url: `${base}/planka`, projectKey: '77',
+      username: 'test', token: 'fixture', fields: ['title', 'plankaPeople'] });
+    await openSync(page, listId);
+    await expect(page.locator('.js-toggle-sync-field[data-field="plankaPeople"]')).toContainText('Members');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, plankaPeopleUpdated: 1 });
+    const card = read();
+    expect(card).toMatchObject({ members: [user.id], plankaSyncedMemberIds: [user.id] });
+
+    plankaMemberFixture.users = [{ id: '20', name: 'Private email' }];
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 0 });
+    delete plankaMemberFixture.cardMemberships;
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 0 });
+    expect(read().members).toEqual([user.id]);
+
+    plankaMemberFixture.cardMemberships = [];
+    const preview = await call(page, 'previewCardListSync', card._id);
+    expect(preview.preview.items).toMatchObject([{ fields: ['members'] }]);
+    expect(read().members).toEqual([user.id]);
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ plankaPeopleUpdated: 1 });
+    expect(read()).toMatchObject({ members: [], plankaSyncedMemberIds: [] });
+  } finally {
+    plankaMemberFixture = undefined;
+    plankaCard = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });
 
