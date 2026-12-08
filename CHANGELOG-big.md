@@ -560,6 +560,11 @@ sprint commitments and project descriptions. Thanks to xet7.
 Description write-back keeps the original line breaks between a panel
 and surrounding prose, including inside multiline quotes. Thanks to xet7.
 
+[Preserve prose spacing around Jira Data Center color blocks](https://github.com/wekan/wekan/commit/4593542df2335e93bace707f401c86c4f018fbfb).
+Description write-back keeps the original line breaks between a color
+block and surrounding prose, including inside quotes, panels, and other
+color blocks. Thanks to xet7.
+
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
 and longer quotes. Description write-back preserves the original line breaks.

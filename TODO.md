@@ -117,10 +117,9 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
-    descriptions that already contain inline media. Data Center write-back
-    still needs to preserve prose spacing around color blocks inside quotes
-    and panels. Verify whether Jira supports multiline quote macros nested
-    inside other quote macros before adding that combination.
+    descriptions that already contain inline media. On Data Center, verify
+    whether Jira supports multiline quote macros nested inside other quote
+    macros before adding that combination.
 - **More Jira project records**: recover historical commitments and
   completion for sprints where the source lacks the issue history needed
   to reconstruct them, and preserve other project-wide records.
