@@ -185,6 +185,7 @@ export function anonymizeBoardTextInPlace(board, byUsername) {
     if (!card) return;
     card.title = rewriteMentionsInText(card.title, byUsername);
     card.description = rewriteMentionsInText(card.description, byUsername);
+    if (typeof card.environment === 'string') card.environment = rewriteMentionsInText(card.environment, byUsername);
     card.requestedBy = anonymizeIdentityValue(card.requestedBy, byUsername);
     card.assignedBy = anonymizeIdentityValue(card.assignedBy, byUsername);
   });

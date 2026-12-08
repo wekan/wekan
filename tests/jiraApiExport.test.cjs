@@ -23,6 +23,44 @@ test('exports to Cloud and Data Center with their respective authentication and 
   }
 });
 
+test('round-trips Jira Environment and reports when the destination does not allow it', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const { jiraIssueExtras, JIRA_ENVIRONMENT_FIELD } = await import('../models/lib/jiraIssueExtras.js');
+  const adf = { version: 1, type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Staging', marks: [{ type: 'strong' }] }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Linux' }] },
+  ] };
+  for (const [credentials, version, original] of [
+    [{ url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' }, '3', adf],
+    [{ url: 'https://jira.example.test/jira', token: 'test-token' }, '2', '*Staging*\n\nLinux'],
+  ]) {
+    const environment = jiraIssueExtras({ fields: { environment: original } }).custom_fields[JIRA_ENVIRONMENT_FIELD];
+    assert.match(environment, /\*\*Staging\*\*\s+Linux/);
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const { pruneImportDocument } = await import('../models/lib/importParts.js');
+    const file = formatters.jira({ board: { title: 'Test' }, items: [
+      { cardId: 'one', title: 'Issue', customFields: { [JIRA_ENVIRONMENT_FIELD]: environment } },
+    ] });
+    assert.equal(file.issues[0].fields.environment, environment);
+    assert.equal(jiraIssueExtras(file.issues[0], { markdown: true }).custom_fields[JIRA_ENVIRONMENT_FIELD], environment);
+    assert.equal(pruneImportDocument(file, ['dates'], 'jira').issues[0].fields.environment, undefined);
+    const cards = [{ cardId: 'one', title: 'Issue', environment }];
+    for (const writable of [true, false]) {
+      const row = { fieldId: 'environment', operations: writable ? ['set'] : [] };
+      const result = await createJiraIssues(credentials, 'PROJ', '10000', cards, async (url, options) => {
+        if (options.method === 'GET') {
+          assert.match(url, /createmeta\/PROJ\/issuetypes\/10000/);
+          return { startAt: 0, total: 1, [version === '3' ? 'fields' : 'values']: [row] };
+        }
+        assert.equal(url, credentials.url + '/rest/api/' + version + '/issue');
+        assert.deepEqual(options.body.fields.environment, writable ? original : undefined);
+        return { key: 'PROJ-9', id: '10003' };
+      });
+      assert.equal(result.skippedWorkFields, writable ? undefined : 1);
+    }
+  }
+});
+
 test('exports Jira Cloud highlights and inline dates as ADF', async () => {
   const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
   const credentials = { url: 'https://example.atlassian.net', username: 'name@example.com', token: 'test-token' };

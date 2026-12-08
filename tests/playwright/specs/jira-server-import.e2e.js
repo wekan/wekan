@@ -203,6 +203,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     fields: {
       summary: 'Patch the gateway', status: { name: 'Open' },
       description: 'h3. Why',
+      environment: '*Staging*',
       versions: [{ name: '2.0' }],
       votes: { votes: 3, hasVoted: false, voters: [person('voter')] },
       worklog: { startAt: 0, maxResults: 20, total: 2, worklogs: [
@@ -229,6 +230,8 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(labels).toContain('affects:2.0');
     const votes = db.findOne('customFields', { boardIds: boardId, name: 'Jira votes' });
     expect(card.customFields).toContainEqual({ _id: votes._id, value: 3 });
+    const environment = db.findOne('customFields', { boardIds: boardId, name: 'Jira environment' });
+    expect(card.customFields).toContainEqual({ _id: environment._id, value: '**Staging**' });
     placeholders.push(...(card.vote?.positive || []));
     expect(card.vote).toMatchObject({ question: 'Jira votes', public: true, positive: [expect.any(String)] });
     expect(new Date(card.vote.end).getTime()).toBeLessThan(Date.now());
@@ -253,6 +256,7 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(response.status(), response.ok() ? undefined : await response.text()).toBe(200);
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
+    expect(exported.issues[0].fields.environment).toBe('**Staging**');
     expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });
     db.updateOne('cards', { _id: card._id }, { $set: { 'vote.public': false } });
     const privateExport = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
@@ -263,6 +267,8 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     const back = db.find('cards', { boardId: copy }).find(c => c.title.includes('Patch the gateway'));
     placeholders.push(...(back.vote?.positive || []));
     expect(back.description).toBe('# Heading\n- item');
+    const copiedEnvironment = db.findOne('customFields', { boardIds: copy, name: 'Jira environment' });
+    expect(back.customFields).toContainEqual({ _id: copiedEnvironment._id, value: '**Staging**' });
   } finally {
     if (placeholders.length) db.deleteMany('users', { _id: { $in: placeholders }, authenticationMethod: 'imported' });
     for (const id of boards) {

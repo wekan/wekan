@@ -27,7 +27,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
     if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
-    } else if (!optionFields.has(field) && field !== 'startDate' && requested.has(field) && (!['timetracking', 'parent'].includes(field) || canSet)) {
+    } else if (!optionFields.has(field) && field !== 'startDate' && requested.has(field) && (!['timetracking', 'parent', 'environment'].includes(field) || canSet)) {
       available.set(field, field);
     }
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
@@ -226,7 +226,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -237,6 +237,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       fields.description = cloud ? jiraCloudDescription(description, null, { mediaReferencesAsText: true })
         : jiraDataCenterDescription(description, null, jiraWikiToMarkdown);
     }
+    if (typeof environment === 'string' && environment.trim()) requested.add('environment');
     const dueDate = exportDay(dueAt);
     if (dueDate) {
       fields.duedate = dueDate;
@@ -267,7 +268,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, environment };
   });
 
   const availableByType = new Map();
@@ -275,11 +276,19 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     availableByType.set(typeId, requested.size
       ? await availableCreateFields(client, projectKey, typeId, requested) : new Map());
   }
+  for (const { fields, typeId, environment } of requests) {
+    if (typeof environment !== 'string' || !environment.trim() ||
+        !availableByType.get(typeId).has('environment')) continue;
+    fields.environment = cloud ? jiraCloudDescription(environment, null, { mediaReferencesAsText: true })
+      : jiraDataCenterDescription(environment, null, jiraWikiToMarkdown);
+  }
   let skippedDueDates = 0;
   let skippedStartDates = 0;
   let skippedLabels = 0;
   let skippedTimeEstimates = 0;
+  let skippedWorkFields = 0;
   const omissions = () => ({
+    ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedStartDates ? { skippedStartDates } : {}),
@@ -289,10 +298,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, environment } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
+    const hasEnvironment = typeof environment === 'string' && !!environment.trim();
     const startField = available.get('startDate');
     if (startDate && startField) fields[startField] = startDate;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
@@ -332,6 +342,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     created.push({ cardId, id: key });
     keysByIndex.set(index, key);
+    if (hasEnvironment && !available.has('environment')) skippedWorkFields += 1;
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;
     skippedLabels += remainingLabels.length - (fields.labels?.length || 0);

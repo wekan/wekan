@@ -15,7 +15,7 @@ export function secureTransfer(value, context = {}) {
       direction: context.direction || 'import',
       sanitizeHtml: (input, path) => {
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&
-          /^\/\d+\/description$/.test(path);
+          /^\/\d+\/(?:description|environment)$/.test(path);
         // sanitize-html removes comments. Keep the standalone markers the
         // Jira converters need while sanitizing the surrounding markup.
         const jiraMarkers = new Map();

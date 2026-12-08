@@ -100,6 +100,7 @@ function pruneImportDocument(doc, fields, source) {
       if (values.status && typeof values.status === 'object') delete values.status.statusCategory;
     }
     if (!wanted.has('custom-fields')) {
+      delete values.environment;
       delete values.timeoriginalestimate;
       delete values.timeestimate;
       if (tracking && typeof tracking === 'object') {

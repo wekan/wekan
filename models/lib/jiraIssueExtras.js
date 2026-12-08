@@ -45,6 +45,7 @@ function jiraName(value) {
 
 import { JIRA_VOTES_FIELD } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
+export const JIRA_ENVIRONMENT_FIELD = 'Jira environment';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
 export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {
@@ -125,11 +126,15 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const skip = new Set(skipFields);
+  const environment = text(fields.environment);
   Object.keys(fields).filter(key => /^customfield_\d+$/.test(key) && !skip.has(key)).forEach(key => {
     const value = jiraName(fields[key]);
     if (value === undefined || value === '') return;
-    custom[typeof names[key] === 'string' && names[key] ? names[key] : key] = value;
+    const name = typeof names[key] === 'string' && names[key] ? names[key] : key;
+    custom[environment.trim() && name === JIRA_ENVIRONMENT_FIELD ? key : name] = value;
   });
+
+  if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;
 
   // Each attachment's `content` is Jira's documented download address
   // (/rest/api/3/attachment/content/<id>); JiraCreator downloads it with the
