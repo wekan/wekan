@@ -445,7 +445,8 @@ Chromium and WebKit. Thanks to xet7.
 
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
-documentation describes its List Sync support. Thanks to xet7.
+documentation explains project import, List Sync, and write-back.
+Thanks to xet7.
 
 [Update Node regression checks for current import and viewer paths](https://github.com/wekan/wekan/commit/f5a32c64439a30a29bea6b36d31876bdc0478d6c).
 The checks cover the dynamic PDF viewer, scoped Jira sanitization,
