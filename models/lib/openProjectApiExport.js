@@ -211,14 +211,14 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
   return undefined;
 }
 
-function workspaceVersionChoices(page) {
+function workspaceResourceChoices(page, type, resource) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
       rows.length !== page.count || rows.length > 10000) return undefined;
   const ids = new Set();
   for (const row of rows) {
-    if (row?._type !== 'Version' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== `/api/v3/versions/${row.id}`) return undefined;
+    if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
+        row._links?.self?.href !== `/api/v3/${resource}/${row.id}`) return undefined;
     ids.add(row.id);
   }
   return rows;
@@ -468,7 +468,18 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const budgetPath = `/api/v3/projects/${projectId}/budgets`;
   let budgetChoices;
   const categoryChoices = new Map();
-  const versionChoices = new Map();
+  const workspaceChoices = new Map();
+  const addWorkspaceChoices = async (property, resource, type) => {
+    const path = property?._links?.allowedValues?.href;
+    if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/${resource}` &&
+        path !== `/api/v3/workspaces/${projectId}/${resource}`)) return property;
+    if (!workspaceChoices.has(path)) {
+      workspaceChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
+        .then(page => workspaceResourceChoices(page, type, resource)).catch(() => undefined));
+    }
+    const allowedValues = await workspaceChoices.get(path);
+    return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;
+  };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, people, watcherPeople, principalFields } = requests[index];
@@ -489,7 +500,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       try {
         form = await postToCollection('/form', formBody());
         if (type !== undefined) {
-          const typeProperty = form?._type === 'Form' ? form._embedded?.schema?.type : null;
+          const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
           else if (milestone || workKeys.length || principalFields.length) {
             form = await postToCollection('/form', formBody());
@@ -540,16 +551,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       for (const field of ['targetVersions', 'observedInVersions']) {
         if (!otherWork[field]?.length) continue;
         const key = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
-        const property = schema?.[key];
-        const path = property?._links?.allowedValues?.href;
-        if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/versions` &&
-            path !== `/api/v3/workspaces/${projectId}/versions`)) continue;
-        if (!versionChoices.has(path)) {
-          versionChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
-            .then(workspaceVersionChoices).catch(() => undefined));
-        }
-        const allowedValues = await versionChoices.get(path);
-        if (allowedValues) schema = { ...schema, [key]: { ...property, _embedded: { ...property._embedded, allowedValues } } };
+        const property = await addWorkspaceChoices(schema?.[key], 'versions', 'Version');
+        if (property !== schema?.[key]) schema = { ...schema, [key]: property };
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
