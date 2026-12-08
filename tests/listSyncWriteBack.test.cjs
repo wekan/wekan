@@ -91,7 +91,7 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.deepEqual(gitlabRequest({ kind: 'reopen', iid: 7 }), ['PUT', 'issues/7', { state_event: 'reopen' }]);
   assert.deepEqual(gitlabRequest({ kind: 'comment', iid: 7, body: 'b' }), ['POST', 'issues/7/notes', { body: 'b' }]);
   assert.throws(() => gitlabRequest({ kind: 'delete', iid: 7 }));
-  assert.deepEqual([...WRITE_BACK_SOURCES].sort(), ['gitlab', 'googletasks', 'jira', 'kanboard', 'mstodo', 'openproject', 'planka', 'todoistapi', 'trellolist']);
+  assert.deepEqual([...WRITE_BACK_SOURCES].sort(), ['gitlab', 'googletasks', 'jira', 'kanboard', 'mstodo', 'openproject', 'planka', 'teamworkapi', 'todoistapi', 'trellolist']);
   console.log('  ok - bounded runs, and only these four requests');
 
   // The wiring.

@@ -8,7 +8,7 @@ const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
 let progressWritable;
-let teamworkTasks;
+let teamworkTasks, teamworkWrites;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
@@ -72,9 +72,30 @@ test.beforeAll(async () => {
       });
       return;
     }
-    if (url.pathname.startsWith('/projects/api/v3/') && teamworkTasks) {
+    if (teamworkTasks && (url.pathname.startsWith('/projects/api/v3/') ||
+        /^\/tasks\/72\/(?:complete|uncomplete)\.json$/.test(url.pathname))) {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('teamwork-key:').toString('base64')) {
         return res.writeHead(401).end();
+      }
+      const [task] = teamworkTasks;
+      if (url.pathname === '/projects/api/v3/tasks/72.json') {
+        if (req.method === 'GET') return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ task }));
+        if (req.method === 'PATCH') {
+          let raw = '';
+          req.on('data', chunk => { raw += chunk; });
+          req.on('end', () => {
+            const body = JSON.parse(raw);
+            teamworkWrites.push({ method: req.method, path: url.pathname, body });
+            task.name = body.task.name;
+            res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ task }));
+          });
+          return;
+        }
+      }
+      if (req.method === 'PUT' && url.pathname.startsWith('/tasks/72/')) {
+        teamworkWrites.push({ method: req.method, path: url.pathname });
+        task.status = url.pathname.endsWith('/complete.json') ? 'completed' : 'active';
+        return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ STATUS: 'OK' }));
       }
       const project = { id: 70, name: 'Teamwork fixture' };
       const meta = { page: { pageOffset: 0, hasMore: false } };
@@ -981,6 +1002,38 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
   } finally {
     teamworkTasks = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Teamwork List Sync writes back a task title and completes or reopens the same task', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base, token: 'teamwork-key' };
+  teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
+    description: 'Original', status: 'active' }];
+  teamworkWrites = [];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
+      fields: ['title', 'dueComplete'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const first = card();
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Edited title', dueComplete: true } });
+    await call(page, 'syncListNow', listId);
+    expect(teamworkWrites, db.findOne('lists', { _id: listId })?.syncWriteBackError).toEqual([
+      { method: 'PATCH', path: '/projects/api/v3/tasks/72.json', body: { task: { name: 'Edited title' } } },
+      { method: 'PUT', path: '/tasks/72/complete.json' },
+    ]);
+    expect(card().syncLastSource).toMatchObject({ title: 'Edited title', dueComplete: true });
+    db.updateOne('cards', { _id: first._id }, { $set: { dueComplete: false } });
+    await call(page, 'syncListNow', listId);
+    expect(teamworkWrites.at(-1)).toEqual({ method: 'PUT', path: '/tasks/72/uncomplete.json' });
+    expect(card().syncLastSource.dueComplete).toBe(false);
+    await call(page, 'syncListNow', listId);
+    expect(teamworkWrites).toHaveLength(3);
+  } finally {
+    teamworkTasks = undefined;
+    teamworkWrites = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

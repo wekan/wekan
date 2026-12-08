@@ -9,6 +9,13 @@ export function teamworkId(value) {
   return typeof id === 'string' && /^[1-9]\d{0,15}$/.test(id) ? id : undefined;
 }
 
+export function teamworkTaskComplete(task) {
+  if (typeof task?.completed === 'boolean') return task.completed;
+  if (task?.status === 'completed' || task?.status === 'complete') return true;
+  if (task?.status === 'active') return false;
+  return undefined;
+}
+
 function calendarFields(value, importer, sync) {
   if (value === null || value === '') return { [sync]: '' };
   const date = typeof value === 'string' && value.slice(0, 10);
@@ -39,7 +46,7 @@ export function parseTeamworkApi(document) {
       throw new Error('Invalid or repeated Teamwork task.');
     }
     seen.add(id);
-    const complete = task.status === 'completed' ? true : task.status === 'active' ? false : undefined;
+    const complete = teamworkTaskComplete(task);
     const description = typeof task.description === 'string'
       ? htmlToText(task.description).replace(/[\\\x60*_[\]~<>]/g, '\\$&') : undefined;
     const parent = teamworkId(task.parentTaskId);

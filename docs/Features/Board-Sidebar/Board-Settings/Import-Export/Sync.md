@@ -58,7 +58,8 @@ JSON export include source history with **Comments** selected.
 For Teamwork, enter the site URL and API key, then choose a project.
 Board import brings in its task lists and tasks. List Sync uses the Teamwork
 task ID to update the same card when its title, description, dates or
-completion change.
+completion change. Enable write-back to rename, complete, or reopen a
+Teamwork task from its WeKan card.
 
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual

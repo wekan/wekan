@@ -1,4 +1,4 @@
-import { teamworkId } from '../teamworkApiFormat.js';
+import { teamworkId, teamworkTaskComplete } from '../teamworkApiFormat.js';
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
@@ -12,7 +12,12 @@ function client({ url, token }, request) {
     throw new Error('Provide the Teamwork site URL and API key.');
   }
   const headers = { Authorization: 'Basic ' + Buffer.from(token + ':').toString('base64') };
-  return path => request(base.origin + '/projects/api/v3/' + path, { method: 'GET', headers });
+  return (path, method = 'GET', body) => request(base.origin + path, { method, headers, body });
+}
+
+function readV3(credentials, request) {
+  const send = client(credentials, request);
+  return path => send('/projects/api/v3/' + path);
 }
 
 async function pages(get, path, key, query = {}) {
@@ -39,14 +44,14 @@ async function pages(get, path, key, query = {}) {
 }
 
 export async function list(credentials, request) {
-  const projects = await pages(client(credentials, request), 'projects.json', 'projects');
+  const projects = await pages(readV3(credentials, request), 'projects.json', 'projects');
   return projects.map(project => ({ id: teamworkId(project.id), name: project.name }));
 }
 
 export async function fetch(credentials, id, request) {
   const projectId = teamworkId(id);
   if (!projectId) throw new Error('Choose a Teamwork project.');
-  const get = client(credentials, request);
+  const get = readV3(credentials, request);
   const prefix = 'projects/' + projectId;
   const { project } = await get(prefix + '.json');
   if (teamworkId(project?.id) !== projectId || typeof project.name !== 'string') {
@@ -63,4 +68,47 @@ export async function fetch(credentials, id, request) {
     getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id',
   });
   return { project, tasks, tasklists };
+}
+
+export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
+  const id = teamworkId(previous?.id);
+  const project = teamworkId(projectId);
+  const listId = teamworkId(previous?.tasklistId);
+  if (!id || !project || !listId ||
+      (previous.projectId !== undefined && teamworkId(previous.projectId) !== project)) {
+    throw new Error('Invalid Teamwork task identity.');
+  }
+  const { title, dueComplete } = changes;
+  if ((title === undefined && dueComplete === undefined) ||
+      (title !== undefined && (typeof title !== 'string' || !title.trim())) ||
+      (dueComplete !== undefined && typeof dueComplete !== 'boolean') ||
+      Object.keys(changes).some(field => !['title', 'dueComplete'].includes(field))) {
+    throw new Error('Invalid Teamwork task update.');
+  }
+  const send = client(credentials, request);
+  const path = '/projects/api/v3/tasks/' + id + '.json';
+  const matches = task => teamworkId(task?.id) === id && teamworkId(task.tasklistId) === listId &&
+    (task.projectId === undefined || teamworkId(task.projectId) === project);
+  const readTask = async () => (await send(path))?.task;
+  let current = await readTask();
+  if (!matches(current) || (title !== undefined && current.name !== previous.name) ||
+      (dueComplete !== undefined && (teamworkTaskComplete(current) === undefined ||
+        teamworkTaskComplete(current) !== teamworkTaskComplete(previous)))) return false;
+  if (title !== undefined) {
+    if (!await assertCurrent()) return false;
+    await send(path, 'PATCH', { task: { name: title } });
+    current = await readTask();
+    if (!matches(current) || current.name !== title) throw new Error('Teamwork did not confirm the task title.');
+  }
+  if (dueComplete !== undefined) {
+    if (teamworkTaskComplete(current) !== teamworkTaskComplete(previous) || !await assertCurrent()) return false;
+    const action = dueComplete ? 'complete' : 'uncomplete';
+    const result = await send('/tasks/' + id + '/' + action + '.json', 'PUT');
+    if (result?.STATUS !== 'OK') throw new Error('Teamwork refused the task completion change.');
+    current = await readTask();
+    if (!matches(current) || teamworkTaskComplete(current) !== dueComplete) {
+      throw new Error('Teamwork did not confirm the task completion change.');
+    }
+  }
+  return true;
 }

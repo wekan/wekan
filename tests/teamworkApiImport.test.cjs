@@ -42,3 +42,26 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   await assert.rejects(() => fetch(credentials, '70', request), /repeated Teamwork tasks/);
   await assert.rejects(() => fetch({ ...credentials, url: 'http://example.teamwork.com' }, '70', request), /site URL/);
 });
+
+test('Teamwork write-back rechecks task identity and skips a stale or revoked edit', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Original', status: 'active' };
+  let remote = { ...task };
+  const methods = [];
+  const request = async (value, { method, body }) => {
+    methods.push(method);
+    if (method === 'PATCH') remote.name = body.task.name;
+    return { task: remote };
+  };
+  remote.tasklistId = 99;
+  assert.equal(await updateTask(credentials, 70, task, request, { title: 'Edited' }, async () => true), false);
+  remote = { ...task, name: 'Remote edit' };
+  assert.equal(await updateTask(credentials, 70, task, request, { title: 'Edited' }, async () => true), false);
+  remote = { ...task };
+  assert.equal(await updateTask(credentials, 70, task, request, { title: 'Edited' }, async () => false), false);
+  assert.deepEqual(methods, ['GET', 'GET', 'GET']);
+  assert.equal(await updateTask(credentials, 70, task, request, { title: 'Edited' }, async () => true), true);
+  assert.deepEqual(methods.slice(3), ['GET', 'PATCH', 'GET']);
+  assert.equal(remote.name, 'Edited');
+});
