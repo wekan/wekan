@@ -408,6 +408,10 @@ the resolved names for selected mappings.
 also resolve by resource ID when the source omits their titles. Import
 and List Sync can then preserve the names in their selected fields.
 
+[OpenProject phase definitions and observed versions](https://github.com/wekan/wekan/commit/e0d5166bdf2cc754e7de1fcd9c774994c170253e)
+also resolve by resource ID. API import and List Sync can preserve phase
+definition names and observed-version labels from untitled links.
+
 </details>
 
 <details>
