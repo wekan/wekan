@@ -39,6 +39,7 @@ function provenance(value) {
   const result = normalize(value, {
     system: v => text(v, 100), projectId: v => text(v, 500), recordId: v => text(v, 500),
     sourceTimestamp: date, unit: v => text(v, 80),
+    jiraArchived: v => choice(v, [true, false]),
   });
   return result;
 }

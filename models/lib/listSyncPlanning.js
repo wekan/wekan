@@ -84,6 +84,7 @@ function releaseRecord(recordId, name, released, fields) {
 function jiraVersionRelease(version) {
   return version && typeof version === 'object' ? releaseRecord(idOf(version.id),
     nameOf(version.name), version.released === true, { notes: text(version.description),
+      ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}),
       ...releaseDates(jiraVersionDateValue(version.startDate), jiraVersionDateValue(version.releaseDate), version.released === true) }) : null;
 }
 
@@ -346,7 +347,9 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
       continue;
     }
     const _id = syncRecordId({ boardId, kind: record.kind, system, origin, recordId: record.recordId });
-    const provenance = { system, projectId: origin, recordId: record.recordId };
+    const provenance = { system, projectId: origin, recordId: record.recordId,
+      ...(system === 'jira' && record.kind === 'release' && typeof record.jiraArchived === 'boolean'
+        ? { jiraArchived: record.jiraArchived } : {}) };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: 'planned', provenance,
         ...(record.plannedStart ? { plannedStart: record.plannedStart } : {}),

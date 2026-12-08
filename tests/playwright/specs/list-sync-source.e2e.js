@@ -774,7 +774,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
-        { id: '701', name: 'Unassigned Jira release', description: 'Project notes', startDate: Date.UTC(2028, 1, 29), releaseDate: Date.UTC(2028, 2, 1) },
+        { id: '701', name: 'Unassigned Jira release', description: 'Project notes', archived: true, startDate: Date.UTC(2028, 1, 29), releaseDate: Date.UTC(2028, 2, 1) },
       ]));
       return;
     }
@@ -4052,10 +4052,13 @@ test('Jira project sprints and releases sync without issue assignments on an unf
       state: 'planned', provenance: { system: 'jira', recordId: '32' } }]);
     expect(releases).toMatchObject([{ name: 'Unassigned Jira release', notes: 'Project notes',
       plannedStart: '2028-02-29T00:00:00.000Z', plannedEnd: '2028-03-01T00:00:00.000Z',
-      provenance: { system: 'jira', recordId: '701' } }]);
+      provenance: { system: 'jira', recordId: '701', jiraArchived: true } }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+    await page.locator('.js-toggle-board-view').first().click();
+    await page.locator('.pop-over .js-open-sprints-view').click();
+    await expect(page.locator('.scrum-view h4', { hasText: 'Unassigned Jira release' })).toContainText('Archived');
   } finally {
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });

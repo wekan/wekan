@@ -145,7 +145,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       state: version.released === true ? 'released' : 'planned',
       ...(start && (!date || start <= date) ? { plannedStart: start } : {}),
       ...(date ? { plannedEnd: date } : {}), ...(date && version.released === true ? { releasedAt: date } : {}),
-      provenance: { system: 'jira', recordId: id } });
+      provenance: { system: 'jira', recordId: id,
+        ...(typeof version.archived === 'boolean' ? { jiraArchived: version.archived } : {}) } });
   };
   if (includeProjectPlanning && data?.jiraProjectVersionsUnavailable === true) {
     lost('jiraProjectVersions', 'Jira did not allow reading project versions. Versions attached to imported issues are still included.');

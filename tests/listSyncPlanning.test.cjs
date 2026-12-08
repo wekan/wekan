@@ -472,3 +472,27 @@ test('Jira numeric version dates survive import and Sync without guessing invali
     assert.equal(invalid.plannedEnd, undefined);
   }
 });
+
+test('Jira release archive flags remain separate from release state through import, Sync creation and JSON export', () => {
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const { jiraFixVersion } = require('../models/lib/jiraScrumMetadata');
+  const { normalizeScrumRecord } = require('../models/lib/scrum');
+  const raw = { jiraProjectVersions: [
+    { id: '60', name: 'Archived after release', released: true, archived: true },
+    { id: '61', name: 'Still planned', released: false, archived: false },
+    { id: '62', name: 'Archive unspecified', released: false },
+  ], issues: [] };
+  const imported = jiraScrumPlanning(raw).transfer.releases;
+  const { create } = P.resolvePlanningRecords({
+    boardId: 'board', system: 'jira', origin: 'https://jira.example.test', existing: {},
+    records: P.sourceProjectPlanning('jira', raw, ['releases']),
+  });
+  const clean = create.map(({ document }) => {
+    const { _id, boardId, ...content } = document;
+    return { _id, ...normalizeScrumRecord('release', content) };
+  });
+  for (const releases of [imported, clean]) {
+    assert.deepEqual(releases.map(release => release.state), ['released', 'planned', 'planned']);
+    assert.deepEqual(releases.map(release => jiraFixVersion(release).archived), [true, false, undefined]);
+  }
+});

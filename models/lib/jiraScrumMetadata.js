@@ -39,6 +39,7 @@ function jiraFixVersion(release) {
   const end = release.plannedEnd || release.releasedAt;
   const date = end && Number.isFinite(new Date(end).getTime()) ? new Date(end).toISOString().slice(0, 10) : null;
   return { id: String(jiraId || release._id), name: release.name, released: release.state === 'released',
+    ...(jiraId && typeof release.provenance.jiraArchived === 'boolean' ? { archived: release.provenance.jiraArchived } : {}),
     ...(start && Number.isFinite(start.getTime()) ? { startDate: start.toISOString().slice(0, 10) } : {}),
     ...(date ? { releaseDate: date } : {}), ...(release.notes ? { description: release.notes } : {}) };
 }

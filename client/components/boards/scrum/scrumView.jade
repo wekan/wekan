@@ -176,7 +176,10 @@ template(name="scrumView")
                 h3 {{_ 'scrum-releases'}}
                 each releases
                   article
-                    h4 {{name}} — {{stateLabel}}
+                    h4
+                      | {{name}} — {{stateLabel}}
+                      if provenance.jiraArchived
+                        |  ({{_ 'archived'}})
                     p.scrum-release-scope(data-release-id=_id) {{_ 'scrum-release-scope'}}: {{scopeLabel}}
                     p.scrum-release-done(data-release-id=_id) {{_ 'scrum-completed'}}: {{doneLabel}}
                     p {{goal}}
