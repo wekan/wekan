@@ -1994,7 +1994,15 @@ template(name="cardSyncPreviewPopup")
             if archive
               li {{_ 'sync-conflict-archive'}}
             else
-              li= field
+              li
+                strong= field
+                if fingerprint
+                  p {{_ 'sync-conflict-local'}}
+                  pre= local
+                  p {{_ 'event-source'}}
+                  pre= incoming
+                  button.js-resolve-card-sync-conflict(type="button" data-choice="local" disabled=busy) {{_ 'sync-conflict-keep-local'}}
+                  button.js-resolve-card-sync-conflict(type="button" data-choice="source" disabled=busy) {{_ 'sync-conflict-use-source'}}
       else
         ul
           each preview.items

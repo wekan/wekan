@@ -16,6 +16,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
 let jiraEnvironment;
+let cardScopeTitles;
 let jiraVoters;
 let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
@@ -923,7 +924,7 @@ test.beforeAll(async () => {
     requests.push({ project, auth: req.headers.authorization });
     // Deliberately overlapping external IDs exercise project-scoped matching.
     const issues = (emptyProjects.has(project) || project?.startsWith('"EMPTY" AND ')) ? [] : [{ key: ['COMMENTS', 'DESK', 'VOTERS'].includes(project) ? `${project}-1` : 'SAME-1', fields: {
-      summary: project === 'PREVIEW' ? '<script>source title</script>' : `${project} issue`,
+      summary: project === 'PREVIEW' ? '<script>source title</script>' : (project === 'CARDSCOPE' && cardScopeTitles?.[0]) || `${project} issue`,
       description: '', status: { name: 'Open' },
       ...(project === 'LABELS' && jiraLabels !== undefined ? { labels: jiraLabels } : {}),
       ...(project === 'EMPTY' ? { closedSprints: [{ id: 33, name: 'Closed catalog sprint', state: 'closed' }] } : {}),
@@ -949,7 +950,7 @@ test.beforeAll(async () => {
       issues[0].id = '903';
       issues[0].fields.security = null;
     }
-    if (project === 'CARDSCOPE' && issues.length) issues.push({ key: 'SAME-2', fields: { summary: 'Other issue' } });
+    if (project === 'CARDSCOPE' && issues.length) issues.push({ key: 'SAME-2', fields: { summary: cardScopeTitles?.[1] || 'Other issue' } });
     if (project === 'DESK') issues.push({ key: 'DESK-2', fields: { summary: 'Second service issue' } });
     if (project === 'COMMENTS') {
       issues[0].id = '880';
@@ -3162,6 +3163,35 @@ test('previews a linked card without including changes to another card', async (
     }
   } finally {
     emptyProjects.delete('CARDSCOPE');
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('resolves a field conflict from the card menu without syncing the other card', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  await call(page, 'setListSyncSource', listId, {
+    type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'],
+  });
+  try {
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const second = db.findOne('cards', { listId, syncExternalId: 'SAME-2' });
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Local first title' } });
+    db.updateOne('cards', { _id: second._id }, { $set: { title: 'Local second title' } });
+    cardScopeTitles = ['Remote first title', 'Remote second title'];
+    await page.getByText('Local first title', { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-preview-card-sync').click();
+    const popup = page.locator('.js-pop-over');
+    await expect(popup).toContainText('Remote first title');
+    await expect(popup).toContainText('Local first title');
+    await expect(popup).not.toContainText('Remote second title');
+    await popup.getByRole('button', { name: 'Use source value' }).click();
+    await expect(popup).toContainText('No results');
+    expect(db.findOne('cards', { _id: first._id }).title).toContain('Remote first title');
+    expect(db.findOne('cards', { _id: second._id }).title).toBe('Local second title');
+  } finally {
+    cardScopeTitles = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

@@ -2059,14 +2059,42 @@ Template.inlinedCardDescription.events({
 Template.cardSyncPreviewPopup.onCreated(function () {
   const card = Template.currentData();
   this.result = new ReactiveVar(null);
-  Meteor.callAsync('previewCardListSync', card._id)
-    .then(result => this.result.set(result))
-    .catch(error => this.result.set({ error: error.reason || error.message }));
+  this.busy = new ReactiveVar(false);
+  this.loadPreview = async () => {
+    this.result.set(null);
+    try {
+      const result = await Meteor.callAsync('previewCardListSync', card._id);
+      if (!this.view.isDestroyed) this.result.set(result);
+    } catch (error) {
+      if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message });
+    }
+  };
+  void this.loadPreview();
 });
 
 Template.cardSyncPreviewPopup.helpers({
   result() { return Template.instance().result.get(); },
+  busy() { return Template.instance().busy.get(); },
   actionLabel() { return `sync-preview-${this.action}`; },
+});
+
+Template.cardSyncPreviewPopup.events({
+  async 'click .js-resolve-card-sync-conflict'(event, tpl) {
+    if (tpl.busy.get() || this.cardId !== tpl.data._id) return;
+    const resolution = { cardId: this.cardId, field: this.field, fingerprint: this.fingerprint,
+      choice: event.currentTarget.dataset.choice };
+    tpl.busy.set(true);
+    try {
+      const result = await Meteor.callAsync('resolveListSyncConflict', tpl.data.listId, resolution);
+      if (tpl.view.isDestroyed) return;
+      if (result?.resolved) await tpl.loadPreview();
+      else tpl.result.set({ error: result?.error || TAPi18n.__('sync-conflict-refresh') });
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.result.set({ error: error.reason || error.message });
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.busy.set(false);
+    }
+  },
 });
 
 Template.cardDetailsActionsPopup.helpers({
