@@ -461,11 +461,12 @@ test('Jira imports historical sprint status IDs into matching existing lists', a
 test('Jira active sprint commitment survives board JSON export and import', async ({ loggedInPage: page, request, user }) => {
   const sprint = { id: 97, name: 'Active Jira sprint', state: 'active',
     startDate: '2028-04-04T00:00:00Z', activatedDate: '2028-04-05T00:00:00Z' };
-  const makeIssue = (key, joined) => ({ key, fields: {
-    summary: key, security: null, customfield_1: [sprint], status: { name: 'Doing' },
+  const makeIssue = (key, joined, sprintReference) => ({ key, fields: {
+    summary: key, security: null, customfield_1: [sprintReference], status: { name: 'Doing' },
   }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
   const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
-    issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z'), makeIssue('ACT-2', '2028-04-06T00:00:00Z')] };
+    issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z', { id: 97, name: sprint.name, state: 'active' }),
+      makeIssue('ACT-2', '2028-04-06T00:00:00Z', sprint)] };
   const importBoard = input => page.evaluate(document => Meteor.callAsync('importBoard', document,
     { importFields: ['scrum'] }, 'jira'), input);
   const boardId = await importBoard(source);

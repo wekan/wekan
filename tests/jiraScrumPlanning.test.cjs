@@ -595,3 +595,20 @@ test('Jira imports active sprints with evidenced partial commitments', () => {
   assert.ok(transfer.cards.every(card => card.scrum.sprintId === imported._id && !card.scrum.pastSprintIds));
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
+
+test('Jira combines sprint references and converts stale open references to past membership', () => {
+  const active = { id: 98, name: 'Repeated sprint', state: 'active', startDate: '2028-04-04T00:00:00Z' };
+  const closed = { id: 98, name: 'Repeated sprint', state: 'closed', completeDate: '2028-04-12T00:00:00Z' };
+  for (const refs of [[active, closed], [closed, active]]) {
+    const { transfer } = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: refs.map((sprint, i) => ({
+      key: 'REP-' + i, fields: { customfield_1: [sprint], status: { name: 'Doing' } },
+    })) });
+    assert.equal(transfer.sprints.length, 1);
+    const sprint = transfer.sprints[0];
+    assert.equal(sprint.state, 'closed');
+    assert.equal(sprint.startedAt.toISOString(), '2028-04-04T00:00:00.000Z');
+    assert.equal(sprint.completedAt.toISOString(), '2028-04-12T00:00:00.000Z');
+    for (const card of transfer.cards) assert.deepEqual(card.scrum, { pastSprintIds: [sprint._id] });
+    assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+  }
+});

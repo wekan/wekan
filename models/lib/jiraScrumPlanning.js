@@ -219,6 +219,22 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const sprints = new Map(), releases = new Map(), losses = [], cards = [], epicParents = {};
   // Closed sprints, rebuilt from the issues (closedSprintRecords below).
   const closed = new Map();
+  const mergeSprintRecords = (preferred, fallback, clearGoal = false) => ({
+    ...preferred,
+    goal: clearGoal ? '' : preferred.goal || fallback?.goal || '',
+    startDate: preferred.startDate || fallback?.startDate,
+    endDate: preferred.endDate || fallback?.endDate,
+    activatedDate: preferred.activatedDate || fallback?.activatedDate,
+    completeDate: preferred.completeDate || fallback?.completeDate,
+  });
+  const rememberSprint = sprint => {
+    const previous = closed.get(sprint.id) || sprints.get(sprint.id);
+    const preferNew = !previous || (previous.state !== 'closed' &&
+      (sprint.state === 'closed' || (sprint.state === 'active' && previous.state === 'future')));
+    const record = preferNew ? mergeSprintRecords(sprint, previous) : mergeSprintRecords(previous, sprint);
+    if (record.state === 'closed') closed.set(record.id, record);
+    sprints.set(record.id, record.state === 'closed' ? null : record);
+  };
   const lost = (path, reason) => losses.push({ path, reason });
   const unavailableHistory = issues.filter(issue => issue.jiraHistoryUnavailable === true).length;
   if (unavailableHistory) {
@@ -267,18 +283,14 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     const parsed = listed.map(value => jiraIssueSprint(value, sprintCatalog));
     if (parsed.some(sprint => !sprint)) lost(`${at}/${field}`, 'a sprint value Jira gave in an unknown form');
     for (const sprint of [...parsed.filter(Boolean), ...jiraIssueClosedSprints(f, sprintCatalog)]) {
+      rememberSprint(sprint);
       if (sprintIds.has(sprint.id)) continue;
       sprintIds.add(sprint.id);
       currentSprints.push(sprint);
       if (sprint.state === 'closed') {
-        if (!sprints.has(sprint.id)) sprints.set(sprint.id, null);
-        if (!closed.has(sprint.id)) closed.set(sprint.id, sprint);
         if (!scrum.pastSprintIds) scrum.pastSprintIds = [];
         scrum.pastSprintIds.push(sprintId(sprint.id));
         continue;
-      }
-      if (!sprints.get(sprint.id)) {
-        sprints.set(sprint.id, sprint);
       }
       open = sprint;
     }
@@ -288,8 +300,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     for (const value of Array.isArray(issue.wekanPastSprints) ? issue.wekanPastSprints : []) {
       const sprint = parseJiraSprint(value);
       if (sprint?.state !== 'closed') continue;
-      if (!sprints.has(sprint.id)) sprints.set(sprint.id, null);
-      if (!closed.has(sprint.id)) closed.set(sprint.id, sprint);
+      rememberSprint(sprint);
       if (!scrum.pastSprintIds) scrum.pastSprintIds = [];
       scrum.pastSprintIds.push(sprintId(sprint.id));
     }
@@ -327,13 +338,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       const sprint = parseJiraSprint(value);
       if (!sprint) continue;
       const previous = closed.get(sprint.id) || sprints.get(sprint.id);
-      const record = { ...sprint,
-        goal: value?.goal === '' ? '' : sprint.goal || previous?.goal || '',
-        startDate: sprint.startDate || previous?.startDate,
-        endDate: sprint.endDate || previous?.endDate,
-        activatedDate: sprint.activatedDate || previous?.activatedDate,
-        completeDate: sprint.completeDate || previous?.completeDate,
-      };
+      const record = mergeSprintRecords(sprint, previous, value?.goal === '');
       if (sprint.state === 'closed') {
         closed.set(sprint.id, record);
         sprints.set(sprint.id, null);
@@ -406,6 +411,10 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   }
   for (const card of cards) {
     const past = (card.scrum.pastSprintIds || []).filter(id => importedClosed.has(id));
+    if (importedClosed.has(card.scrum.sprintId)) {
+      past.push(card.scrum.sprintId);
+      delete card.scrum.sprintId;
+    }
     const historical = historicalSprintsByCard.get(card._id) || [];
     const ids = [...new Set([...past, ...historical])];
     if (ids.length) card.scrum.pastSprintIds = ids;
