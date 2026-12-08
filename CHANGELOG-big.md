@@ -164,6 +164,12 @@ The preview uses the list's saved source and leaves card content unchanged.
 Review the current WeKan and source values, choose which to keep, and
 refresh the preview for that card. Other cards keep their pending changes.
 
+[Apply eligible Sync changes to a linked card](https://github.com/wekan/wekan/commit/a62ac3f4d157dd152071f0b3048726374172bcb9).
+The card preview can apply inbound card-field changes and source
+archival using the list's saved source. It leaves the list-wide Sync
+timestamp untouched. Provider write-back and list-wide details still
+run through the list.
+
 [Preview Sync from a swimlane menu](https://github.com/wekan/wekan/commit/baa186e19db2baa1f4ed00c8976a82ef0ea348d3).
 The preview reads each applicable list once and groups the pending
 changes and conflicts for linked cards in that swimlane by list.
