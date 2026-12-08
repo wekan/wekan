@@ -121,6 +121,10 @@ Jira import and List Sync follow the Agile page marker when the reported
 total changes. They reject repeated records so an incomplete fetch cannot
 silently omit project sprints.
 
+[The Jira Cloud project picker](https://github.com/wekan/wekan/commit/430bbb49a2f1a17d75e7c87bb358112f0f2b8383)
+also follows the final-page marker and rejects repeated or out-of-order
+results before showing the project list.
+
 [Jira version dates supplied as epoch milliseconds](https://github.com/wekan/wekan/commit/da316ed256e49d99522d5e465be42493394c30be)
 are kept on WeKan releases during import and List Sync.
 
