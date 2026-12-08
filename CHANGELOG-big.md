@@ -443,6 +443,14 @@ Data Center write-back keeps spaces and tabs between a quote and a
 neighboring macro on the same line. List Sync write-back passed in
 Chromium and WebKit. Thanks to xet7.
 
+[Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
+Teamwork API appears with the other Kanban tools, and the import
+documentation describes its List Sync support. Thanks to xet7.
+
+[Update Node regression checks for current import and viewer paths](https://github.com/wekan/wekan/commit/f5a32c64439a30a29bea6b36d31876bdc0478d6c).
+The checks cover the dynamic PDF viewer, scoped Jira sanitization,
+Kanri completion export, and the mobile list header. Thanks to xet7.
+
 [Report Mocha failures in Everything mode](https://github.com/wekan/wekan/commit/2b15611468a86736f865598dd33335b4ff702365).
 The test summary now reports Mocha’s failure count. The Jira Scrum
 regression checks the current missing-date warning. Thanks to xet7.
