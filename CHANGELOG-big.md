@@ -278,6 +278,11 @@ Preview and apply supported sprint and release assignments on selected
 cards. Scoped Sync can create planning records referenced by those
 assignments. List Sync handles project-wide planning catalogs.
 
+[Write OpenProject target version assignments back from Sync](https://github.com/wekan/wekan/commit/b16590564912aacc570f27aaae4df8b33be9a8ac).
+List, card and swimlane Sync can send release changes for versions that
+are linked to the saved OpenProject server. Write-back checks the last
+synced assignment and confirms the change through the work package form.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
