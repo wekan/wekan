@@ -143,6 +143,10 @@ links to the collection.
 When the create form links to the status collection, export matches the
 requested status by name and submits it only if the form confirms it.
 
+[OpenProject List Sync confirms statuses from linked collections](https://github.com/wekan/wekan/commit/f473b91fb821bdd3d3e88156cba12deaac5ddbfb).
+Sync checks that the versioned edit form accepts the requested
+transition. If it declines the status, independent edits can still sync.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
