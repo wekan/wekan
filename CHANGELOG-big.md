@@ -115,6 +115,10 @@ name in the card field. Both project and workspace link formats work.
 Import can recover assignee, responsible-party and author names. List Sync
 can recover the author name when that field is selected.
 
+[OpenProject can preserve target-version labels from ID-only links](https://github.com/wekan/wekan/commit/86eb2dea02441793c23ac57bf244f3da4ea4a42d).
+Selecting Labels without Scrum looks up the missing version names
+without reading the full project version catalog.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
