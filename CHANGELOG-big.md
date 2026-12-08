@@ -124,7 +124,9 @@ An explicit clear removes only the assignment added by Sync. Thanks to xet7.
 [Sync OpenProject responsible people to verified board members](https://github.com/wekan/wekan/commit/1f17beda59f1566bc973ea276486726c01f9db2e).
 Select the responsible person separately or alongside the assignee.
 When both roles are selected, Sync preserves existing assignments
-until both roles are resolved. Thanks to xet7.
+until both roles are resolved. Both roles passed live checks on
+OpenProject 17.9.10 with visible and withheld email addresses.
+Clearing each role preserved manually assigned members. Thanks to xet7.
 
 [Preserve required OpenProject links during write-back](https://github.com/wekan/wekan/commit/00993860132512a38481415a8ab24960fa4f88d4).
 List Sync clears a budget, single category, or project phase when

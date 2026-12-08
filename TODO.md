@@ -158,16 +158,13 @@ not have:
   subtask Sync, and title and completion write-back cases with the API fixture.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
-- Verify OpenProject assignee and responsible-person List Sync against a
-  live instance with visible and withheld user email addresses.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
   import was compared on 2026-11-28 with OpenProject's Jira Migrator
   (opf/openproject `app/workers/import/jira_*`, which reads
-  `/rest/api/2/search?fields=*all&expand=changelog`) without one, and
-  OpenProject's Sync against its documented API v3 without a running copy;
-  what is not imported yet is in the feature requests above.
+  `/rest/api/2/search?fields=*all&expand=changelog`) without one; what is
+  not imported yet is in the feature requests above.
 - Each tool's newest release, checked with a real export file of it: Planner,
   Wrike, Teamwork, Businessmap, MeisterTask, Quire and Jira - the
   proprietary ones, whose current export is only seen with an account
