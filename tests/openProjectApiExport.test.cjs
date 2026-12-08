@@ -901,3 +901,43 @@ test('exports completed cards only to a unique closed status confirmed by the cr
     assert.equal(result.skippedDueComplete, allowed && !ignored ? undefined : 1);
   }
 });
+
+test('exports compatible scalar custom fields using the destination schema and form confirmation', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportScalarFields } = await import('../models/lib/openProjectApiExport.js');
+  const definitions = [
+    { _id: 'count', name: 'Count', type: 'number' },
+    { _id: 'flag', name: 'Approved', type: 'checkbox' },
+    { _id: 'date', name: 'Review day', type: 'date', settings: { openProjectDateOnly: true } },
+    { _id: 'notes', name: 'Notes', type: 'text', settings: { openProjectFormattable: true } },
+    { _id: 'ambiguous', name: 'Ambiguous', type: 'text' },
+    { _id: 'blocked', name: 'Rejected', type: 'text' },
+    { _id: 'secret', name: 'Secret', type: 'text', adminOnly: true },
+  ];
+  const scalarFields = openProjectExportScalarFields({ customFields: [
+    { _id: 'count', value: 0 }, { _id: 'flag', value: false }, { _id: 'date', value: new Date('2028-02-29T00:00:00Z') },
+    { _id: 'notes', value: '**Reviewed**' }, { _id: 'ambiguous', value: 'Two matches' },
+    { _id: 'blocked', value: 'Rejected by form' }, { _id: 'secret', value: 'Board admin only' },
+  ] }, definitions);
+  const schema = Object.fromEntries([
+    ['Count', 'Integer'], ['Approved', 'Boolean'], ['Review day', 'Date'], ['Notes', 'Formattable'],
+    ['Ambiguous', 'String'], ['Ambiguous', 'String'], ['Rejected', 'String'], ['Secret', 'String'],
+  ].map(([name, type], index) => ['customField' + (index + 7), { name, type, writable: true }]));
+  const sent = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'item', title: 'Review', scalarFields },
+  ], async (url, { body }) => {
+    sent.push(structuredClone(body));
+    if (url.endsWith('/form')) return body.customField7 === undefined
+      ? { _type: 'Form', _embedded: { schema } }
+      : { _type: 'Form', _embedded: { payload: body, validationErrors: { customField13: {} } } };
+    return { ...packageResponse(9), ...body };
+  });
+  assert.deepEqual(sent, [
+    { subject: 'Review' },
+    { subject: 'Review', customField7: 0, customField8: false, customField9: '2028-02-29',
+      customField10: { raw: '**Reviewed**' }, customField13: 'Rejected by form' },
+    { subject: 'Review', customField7: 0, customField8: false, customField9: '2028-02-29',
+      customField10: { raw: '**Reviewed**' } },
+  ]);
+  assert.equal(result.skippedWorkFields, 2);
+});

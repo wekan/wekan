@@ -16,7 +16,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD } from '/models/lib/jiraSyncTextFields';
@@ -197,7 +197,7 @@ Meteor.methods({
     const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
     const includePrincipalFields = includeWorkFields && includePeople;
-    const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox'] : ['text'];
+    const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
     if (includePrincipalFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
     const definitions = includeWorkFields || includePeople
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
@@ -217,7 +217,7 @@ Meteor.methods({
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1, dueComplete: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
-        ...(workMappings.size || responsibleMappings.size || includePrincipalFields ? { customFields: 1 } : {}),
+        ...(includeWorkFields || responsibleMappings.size ? { customFields: 1 } : {}),
         ...(workMappings.has('projectPhase') ? { syncSourceType: 1, 'syncLastSource.projectPhase': 1,
           'syncLastSource.projectPhaseMapping': 1 } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}) },
@@ -226,6 +226,7 @@ Meteor.methods({
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
+      ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions) } : {}),
       ...(workMappings.size || includeLabels ? { workFields: {
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
         ...openProjectExportWorkValues(card, workMappings),

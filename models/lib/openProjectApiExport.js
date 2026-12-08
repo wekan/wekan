@@ -51,6 +51,68 @@ export function openProjectExportWorkValues(card, mappings) {
   return values;
 }
 
+const reservedScalarNames = new Set([
+  ...workFields.map(field => field.name),
+  ...Object.values(openProjectDurations.OPENPROJECT_TEXT_FIELDS).map(field => field.name),
+  ...Object.values(openProjectDurations.OPENPROJECT_DERIVED_DATES),
+  ...openProjectDurations.OPENPROJECT_READ_ONLY_WORK_FIELDS.map(field => field.name),
+  openProjectDurations.OPENPROJECT_BACKLOG_POSITION_FIELD,
+  OPENPROJECT_RESPONSIBLE_FIELD,
+]);
+
+export function openProjectExportScalarFields(card, definitions) {
+  const byId = new Map(definitions.map(field => [field._id, field]));
+  return (card.customFields || []).flatMap(({ _id, value }) => {
+    const field = byId.get(_id);
+    if (!field || field.adminOnly || reservedScalarNames.has(field.name) || field.settings?.openProjectLink) return [];
+    let type = field.type;
+    if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
+    if (type === 'date') {
+      if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
+      type = field.settings?.openProjectDateOnly ? 'dateOnly' : 'date';
+      value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
+    }
+    if (!['text', 'formattable', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
+    return [{ name: field.name, type, value }];
+  });
+}
+
+function scalarWorkValue(type, value, targetType) {
+  if (type === 'text' && targetType === 'String' && typeof value === 'string') return value;
+  if (type === 'formattable' && targetType === 'Formattable' && typeof value === 'string') return { raw: value };
+  if (type === 'checkbox' && targetType === 'Boolean' && typeof value === 'boolean') return value;
+  if (type === 'number' && (targetType === 'Integer' ? Number.isSafeInteger(value)
+    : targetType === 'Float' && Number.isFinite(value))) return value;
+  if (type === 'dateOnly' && targetType === 'Date' && exportDay(value) === value) return value;
+  if (type === 'date' && targetType === 'DateTime' && typeof value === 'string' && Number.isFinite(Date.parse(value))) return value;
+  return undefined;
+}
+
+function applyScalarFields(body, fields, schema) {
+  const applied = [];
+  const counts = new Map();
+  for (const { name } of fields) counts.set(name, (counts.get(name) || 0) + 1);
+  for (const { name, type, value } of fields) {
+    if (counts.get(name) !== 1) continue;
+    const matches = Object.entries(schema || {}).filter(([key, field]) =>
+      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+    if (matches.length !== 1) continue;
+    const [[key, property]] = matches;
+    if (property.writable !== true || property.location != null) continue;
+    const converted = scalarWorkValue(type, value, property.type);
+    if (converted === undefined) continue;
+    body[key] = converted;
+    applied.push([key, property.type]);
+  }
+  return applied;
+}
+
+function sameScalarWorkValue(actual, expected, type) {
+  if (type === 'Formattable') return actual?.raw === expected.raw;
+  if (type === 'DateTime') return typeof actual === 'string' && Date.parse(actual) === Date.parse(expected);
+  return actual === expected;
+}
+
 export function openProjectExportPrincipalFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   return (card.customFields || []).flatMap(({ _id, value }) => {
@@ -403,6 +465,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       assigneeLogin: card.assigneeLogin,
       watcherPeople: card.watcherPeople,
       principalFields: card.principalFields || [],
+      scalarFields: card.scalarFields || [],
       complete: card.dueComplete === true,
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
@@ -481,10 +544,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields } = requests[index];
+    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields, scalarFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
+    let appliedScalars = [];
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
     const completionStatus = complete && !workKeys.includes('status');
@@ -493,7 +557,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (OPENPROJECT_TEXT_FIELDS.priority.valid(name)) workKeys.push(field);
       else skipped += 1;
     }
-    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length) {
+    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length) {
       let form;
       const { startDate, dueDate, ...undated } = body;
       const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
@@ -502,7 +566,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
-          else if (milestone || completionStatus || workKeys.length || principalFields.length) {
+          else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length) {
             form = await postToCollection('/form', formBody());
           }
         }
@@ -604,6 +668,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      if (scalarFields.length) {
+        appliedScalars = applyScalarFields(body, scalarFields, schema);
+        if (appliedScalars.length) {
+          const preview = await postToCollection('/form', body).catch(() => undefined);
+          const { payload, validationErrors } = preview?._embedded || {};
+          appliedScalars = appliedScalars.filter(([key, type]) => {
+            if (preview?._type === 'Form' && !Object.hasOwn(validationErrors || {}, key) &&
+                sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+            delete body[key];
+            return false;
+          });
+        }
+        skipped += scalarFields.length - appliedScalars.length;
+      }
       if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.
@@ -641,7 +719,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
       skippedDueComplete += 1;
     }
-    skippedWorkFields += skipped + Number(work.automatic);
+    skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
+      !sameScalarWorkValue(result[key], body[key], type)).length;
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
