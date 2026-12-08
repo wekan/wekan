@@ -388,9 +388,15 @@ export class KanboardCreator {
           reason: `"${name}" is not a numeric field on this board, so it is not the Scrum estimate` });
       }
     }
+    const source = this.importSyncSource;
+    const releases = source?.type === 'openproject' && source.url.length <= 500
+      ? transfer.releases?.map(release => ({
+        ...release, provenance: { ...release.provenance, projectId: source.url },
+      }))
+      : transfer.releases;
     const { importScrumTransfer } = require('/server/lib/scrumTransferImport');
     await importScrumTransfer({ cards, lists: {}, swimlanes: {}, members: {}, customFields },
-      { scrumTransfer: { ...transfer, settings } }, boardId);
+      { scrumTransfer: { ...transfer, settings, ...(releases ? { releases } : {}) } }, boardId);
   }
 
   async create(board, currentBoardId) {

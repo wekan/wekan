@@ -2857,7 +2857,10 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
   await loginWithToken(page, user.id, user.token);
   const cases = [
     ['jira', 'DEMO', { issues: [{ key: 'DEMO-1', fields: { summary: 'First issue' } }] }],
-    ['openproject', '10', { _embedded: { elements: [{ id: 1, subject: 'First work package' }] } }],
+    ['openproject', '10', { _embedded: {
+      elements: [{ id: 1, subject: 'First work package' }],
+      versions: [{ id: 71, name: 'Locked version', status: 'locked', sharing: 'tree' }],
+    } }],
   ];
   const boardIds = [];
   try {
@@ -2869,6 +2872,12 @@ test('List Sync prefills Jira and OpenProject API import sources', async ({ page
       const board = db.findOne('boards', { _id: boardId });
       const list = db.findOne('lists', { boardId });
       expect(board.importSyncSource).toEqual({ type, url: base, projectKey });
+      if (type === 'openproject') {
+        expect(db.findOne('scrumReleases', { boardId, name: 'Locked version' })).toMatchObject({
+          provenance: { system: 'openproject', projectId: base, recordId: '71',
+            openProjectVersionLocked: true, openProjectVersionSharing: 'tree' },
+        });
+      }
       expect(list.syncSource).toBeUndefined();
       expect(await call(page, 'hasListSyncCredential', list._id)).toBe(false);
       await openBoard(page, boardId, board.slug);
