@@ -7,7 +7,7 @@ const { loginWithToken, openBoard, navigateInApp } = require('../helpers/auth');
 const { syncSourceKey } = require('../../../models/lib/listSyncSourceIdentity');
 const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../server/lib/listSyncConfiguration');
 
-let progressWritable;
+let progressWritable, progressRequired;
 let teamworkTasks, teamworkWrites;
 let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
@@ -445,7 +445,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/api/v3/work_packages/schemas/10-20') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        percentageDone: { writable: progressWritable },
+        percentageDone: { writable: progressWritable, required: progressRequired },
       }));
       return;
     }
@@ -2227,8 +2227,22 @@ test('OpenProject List Sync writes progress only when the work package schema pe
     await call(page, 'syncListNow', listId);
     expect(db.findOne('cards', { _id: card._id }).customFields).toContainEqual({ _id: fieldId, value: 80 });
     expect(openProjectWrites).toHaveLength(3);
+
+    db.updateOne('customFields', { _id: fieldId }, { $set: { readOnly: false } });
+    await call(page, 'syncListNow', listId);
+    progressRequired = true;
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Title after clearing progress', customFields: [] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[3].body).toEqual({ lockVersion: 10, subject: 'Title after clearing progress' });
+    expect(writablePackage.percentageDone).toBe(80);
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('progress field as optional');
+    progressRequired = false;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[4].body).toEqual({ lockVersion: 11, percentageDone: null });
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.progress).toBeNull();
   } finally {
     progressWritable = undefined;
+    progressRequired = undefined;
     db.deleteOne('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }

@@ -988,3 +988,22 @@ test('OpenProject preserves required or unconfirmed link fields while writing ot
     assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, subject: 'Updated title' });
   }
 });
+
+test('OpenProject clears optional progress and sends other edits when progress is required', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } } };
+  const { openProjectSchemaPath } = await import('../models/lib/apiImport/openproject.js');
+  for (const required of [true, false, undefined]) {
+    const expected = required === false ? { percentageDone: null } : {};
+    const { context, calls } = harness([
+      { body: { percentageDone: { writable: true, required } } },
+      { body: { id: 41, subject: 'Updated title', ...expected } },
+    ], { openProjectSchemaPath });
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+      title: 'Updated title', progress: null,
+    });
+    if (required === false) assert.equal(warning, undefined);
+    else assert.match(warning, /progress field as optional/);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, subject: 'Updated title', ...expected });
+  }
+});

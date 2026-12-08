@@ -982,14 +982,17 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
   }
   if (Object.hasOwn(fields, 'progress')) {
-    if (!Number.isInteger(fields.progress) || fields.progress < 0 || fields.progress > 100) {
+    const progress = fields.progress;
+    if (progress !== null && (!Number.isInteger(progress) || progress < 0 || progress > 100)) {
       throw new Error('OpenProject progress requires a whole percentage from 0 to 100.');
     }
     const path = openProjectSchemaPath(workPackage._links?.schema);
     const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
     if (stillCurrent && !await stillCurrent()) return;
-    if (schema?.percentageDone?.writable === true) payload.percentageDone = fields.progress;
-    else warnings.push('OpenProject does not report this progress field as writable.');
+    const property = schema?.percentageDone;
+    if (property?.writable !== true) warnings.push('OpenProject does not report this progress field as writable.');
+    else if (progress === null && property.required !== false) warnings.push('OpenProject does not report this progress field as optional.');
+    else payload.percentageDone = progress;
   }
   const estimates = [];
   for (const field of ['originalEstimate', 'remainingEstimate']) {
