@@ -5,7 +5,7 @@ import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { jiraPersonUpdate, jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
-import { JIRA_STORY_POINTS_SCHEMA } from './jiraEstimateMapping.js';
+import { isJiraStoryPointsField } from './jiraEstimateMapping.js';
 
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
 const peopleFields = ['assignee', 'reporter'];
@@ -43,14 +43,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
         metadata.schema?.type === 'date' &&
         canSet) startDates.add(field);
     if (wantsPoints && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
-        metadata?.schema?.type === 'number' && canSet) {
-      const { name, schema } = metadata;
-      if (schema.custom === JIRA_STORY_POINTS_SCHEMA ||
-          (schema.custom === 'com.atlassian.jira.plugin.system.customfieldtypes:float' &&
-            typeof name === 'string' && name.trim().toLowerCase() === 'story points')) {
-        pointFields.add(field);
-      }
-    }
+        canSet && isJiraStoryPointsField(metadata?.schema, metadata?.name)) pointFields.add(field);
   }
   function finish() {
     if (startDates.size === 1) available.set('startDate', [...startDates][0]);

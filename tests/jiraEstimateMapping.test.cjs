@@ -32,8 +32,7 @@ test('export uses markers, requires both sections and omits ambiguous mapping', 
 });
 
 // Discovery (2026-10-02): the numeric fields the export declares are offered
-// on the import page, and the one field of Jira Software's story points TYPE
-// is used without an explicit mapping. Names are never guessed from.
+// on the import page. A unique story-points field can be mapped automatically.
 {
   const { jiraEstimateCandidates, discoveredJiraEstimateMapping, validateJiraEstimateMapping } =
     require('../models/lib/jiraEstimateMapping');
@@ -62,7 +61,7 @@ test('export uses markers, requires both sections and omits ambiguous mapping', 
   const fs = require('node:fs'), path = require('node:path');
   const jade = fs.readFileSync(path.join(__dirname, '../client/components/import/import.jade'), 'utf8');
   assert.match(jade, /list='jira-estimate-fields'\)\n\s*datalist#jira-estimate-fields\n\s*each jiraEstimateCandidates/);
-  console.log('  ok - estimate fields are discovered from the schema, never from names');
+  console.log('  ok - estimate discovery requires numeric schema evidence');
 }
 
 test('legacy Jira estimate history requires a unique numeric field name', () => {
@@ -74,4 +73,14 @@ test('legacy Jira estimate history requires a unique numeric field name', () => 
   const ambiguous = jiraNumericHistoryNames({ names: { ...names, customfield_13: 'STORY POINTS' }, schema });
   assert.equal(jiraNumericHistoryId(item, ambiguous), null);
   assert.equal(jiraNumericHistoryId({ ...item, fieldId: 'customfield_12' }, ambiguous), 'customfield_12');
+});
+
+test('Jira import discovers the standard numeric Story Points field only when unambiguous', () => {
+  const { jiraEstimateCandidates, discoveredJiraEstimateMapping } = require('../models/lib/jiraEstimateMapping');
+  const standardNumber = { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' };
+  const names = { customfield_12: 'Story Points', customfield_13: 'Business Value' };
+  const schema = { customfield_12: standardNumber, customfield_13: standardNumber };
+  assert.equal(jiraEstimateCandidates({ names, schema }).find(field => field.fieldId === 'customfield_12').storyPoints, true);
+  assert.deepEqual(discoveredJiraEstimateMapping({ names, schema }), { estimateFieldId: 'customfield_12', estimateUnit: 'points' });
+  assert.equal(discoveredJiraEstimateMapping({ names: { ...names, customfield_13: 'Story Points' }, schema }), null);
 });

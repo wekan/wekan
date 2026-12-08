@@ -19,9 +19,13 @@ function jiraEstimateValue(fields, mapping) {
   }
   return value;
 }
-// Jira Software's own story points type: a schema type, not a field name, so
-// finding it is reading the export, not guessing.
 const STORY_POINTS = 'com.pyxis.greenhopper.jira:jsw-story-points';
+const NUMERIC_CUSTOM_FIELD = 'com.atlassian.jira.plugin.system.customfieldtypes:float';
+function isJiraStoryPointsField(schema, name) {
+  return schema?.type === 'number' && (schema.custom === STORY_POINTS ||
+    (schema.custom === NUMERIC_CUSTOM_FIELD && typeof name === 'string' &&
+      name.trim().toLowerCase() === 'story points'));
+}
 // The numeric custom fields the export declares (search with
 // expand=names,schema), for the import page to offer: story points first,
 // then by name. Nothing is offered without a schema.
@@ -31,11 +35,9 @@ function jiraEstimateCandidates(data) {
   return Object.keys(schema)
     .filter(id => /^customfield_\d{1,20}$/.test(id) && schema[id] && schema[id].type === 'number')
     .map(id => ({ fieldId: id, name: typeof names[id] === 'string' ? names[id] : id,
-      storyPoints: schema[id].custom === STORY_POINTS }))
+      storyPoints: isJiraStoryPointsField(schema[id], names[id]) }))
     .sort((a, b) => (b.storyPoints - a.storyPoints) || a.name.localeCompare(b.name) || a.fieldId.localeCompare(b.fieldId));
 }
-// Without an explicit mapping: the one field of the story points type, in
-// points. Two or none - nothing is chosen for the user.
 // Older Jira changelogs identify custom fields by display name. A duplicate
 // name anywhere in the export makes that name insufficient for matching.
 function jiraNumericHistoryNames(data) {
@@ -92,5 +94,5 @@ function jiraEstimateExportValue(card, mapping) {
   } catch (_) { return {}; }
 }
 module.exports = { normalizeJiraEstimateMapping, validateJiraEstimateMapping, jiraEstimateValue,
-  jiraEstimateCandidates, jiraNumericHistoryNames, jiraNumericHistoryId, discoveredJiraEstimateMapping, JIRA_STORY_POINTS_SCHEMA: STORY_POINTS,
+  jiraEstimateCandidates, jiraNumericHistoryNames, jiraNumericHistoryId, discoveredJiraEstimateMapping, isJiraStoryPointsField,
   jiraEstimateExportMapping, jiraEstimateExportValue };
