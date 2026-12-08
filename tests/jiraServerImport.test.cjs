@@ -1038,6 +1038,8 @@ require('node:test').test('Jira Data Center preserves compact literal blocks ins
     '{code:js|title=Run}a ` b{code}',
     '{noformat}  [keep]  {noformat}',
     '{noformat:title=Run}  [keep]  {noformat}',
+    '{code:js|title=Run}console.log("{quote}");{code}',
+    '{noformat:title=Run}{quote}{noformat}',
   ]) {
     for (const previous of [
       `Before\n\n${literal}`,
@@ -1052,6 +1054,12 @@ require('node:test').test('Jira Data Center preserves compact literal blocks ins
         jiraWikiToMarkdown), /formatting/);
     }
   }
+  const quotedLog = '{quote}\nBefore\n\n{noformat:title=Run}\n{quote}\n{noformat}\n{quote}';
+  const importedLog = jiraWikiToMarkdown(quotedLog);
+  assert.equal(jiraDataCenterDescription(importedLog.replace('Before', 'After'), quotedLog,
+    jiraWikiToMarkdown), quotedLog.replace('Before', 'After'));
+  assert.throws(() => jiraDataCenterDescription('> Literal {quote} outside a code block', null,
+    jiraWikiToMarkdown), /formatting/);
   const existing = '{code:js}before();{code}';
   const markdown = jiraWikiToMarkdown(existing);
   assert.equal(jiraDataCenterDescription(markdown.replace('before();', 'after();'), existing, jiraWikiToMarkdown),

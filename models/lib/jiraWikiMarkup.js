@@ -17,6 +17,7 @@
 // Pure, no Meteor: tests/jiraServerImport.test.cjs.
 
 // Kept text stands in as \u0000<index>\u0000 until the lines are converted.
+export const JIRA_WIKI_LITERAL_BLOCK = /\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g;
 const PLACEHOLDER = '\u0000';
 const anchorName = /^[\p{L}\p{M}\p{N}_.-]+$/u;
 const anchorLink = /\[#([\p{L}\p{M}\p{N}_.-]+)\]/gu;
@@ -264,7 +265,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   };
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
-  text = text.replace(/\{(code|noformat)(?::([^}]*))?\}([\s\S]*?)\{\1\}/g, (all, macro, options, body) => {
+  text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body) => {
     if (body && !body.includes('\n')) {
       const compactLanguage = jiraCompactLiteralLanguage(options, macro);
       if (compactLanguage) {

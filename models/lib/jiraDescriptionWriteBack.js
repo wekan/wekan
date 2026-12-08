@@ -4,7 +4,7 @@ const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
   jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
-  jiraCompactLiteralLanguage, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
+  jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
@@ -789,7 +789,8 @@ function wikiBlock(block) {
   if (block.type === 'table') return wikiTable(block);
   if (block.type === 'blockquote') {
     const quote = block.content.map(wikiBlock).join('\n\n');
-    if (quote.includes('{quote}')) unsupported();
+    // Jira's literal blocks are consumed before quote delimiters are read.
+    if (quote.replace(JIRA_WIKI_LITERAL_BLOCK, '').includes('{quote}')) unsupported();
     if (block.attrs?.wikiQuote === 'inline') {
       if (block.content.length !== 1 || block.content[0].type !== 'paragraph' || quote.includes('\n')) unsupported();
       return `{quote}${block.attrs.before}${quote}${block.attrs.after}{quote}`;
