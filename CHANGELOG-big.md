@@ -200,6 +200,10 @@ Newly synced closed sprints keep their name, goal and available dates,
 including in native board transfers. Their commitment and completion
 snapshots remain unavailable when Sync has only the project catalog.
 
+[Keep Jira issues’ closed sprint memberships during List Sync](https://github.com/wekan/wekan/commit/27e5f7157b49af558ab2c96391c4c07f9dae7c14).
+Synced cards keep their past sprint references alongside their current
+sprint. Repeat Sync preserves the existing history without duplicates.
+
 </details>
 
 This release fixes the following browser test:
