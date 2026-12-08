@@ -158,6 +158,15 @@ WebKit on Meteor 3.6.2.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/1a7e6aba20b68ac50cf1f4d398a96510916587e5">Preserve rich text blocks inside Jira Cloud table cells</a>. Thanks to xet7.</summary>
+
+Jira Cloud table cells keep headings, separate paragraphs and hard line
+breaks when imported into a card and when edited text is sent back to
+Jira. Chromium and WebKit verified how the imported cells render.
+
+</details>
+
 This release fixes the following OpenProject integration issues:
 
 <details>
