@@ -604,6 +604,8 @@ export async function fetch(credentials, id, request, fields) {
   const allVersions = mergeCatalog(versions, catalog.versions);
   const allSprints = mergeCatalog(sprints, catalog.sprints);
   return { _links: { self: { title: project.name } },
+    ...((!fields?.length || fields.includes('description')) && typeof project.description?.raw === 'string'
+      ? { description: { raw: project.description.raw } } : {}),
     ...(timeEntriesUnavailable ? { timeEntriesUnavailable } : {}),
     ...hierarchyWarnings,
     ...(catalog.unavailable?.length ? { planningCatalogUnavailable: catalog.unavailable } : {}), _embedded: {

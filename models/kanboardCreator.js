@@ -132,6 +132,8 @@ export class KanboardCreator {
       `Imported Kanboard Board ${this._now()}`;
     const boardToCreate = {
       ...plannedBoardFields(this),
+      ...(this.source === 'openproject' && typeof data.board?.description === 'string' && data.board.description.trim()
+        ? { description: data.board.description } : {}),
       archived: false,
       color: 'belize',
       createdAt: this._now(),

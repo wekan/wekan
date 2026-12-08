@@ -1203,3 +1203,26 @@ test('OpenProject preserves the reporter name independently of the author and re
   const [excluded] = parseOpenProject(pruneImportDocument(structuredClone(exported), ['custom-fields'], 'openproject')).tasks;
   assert.equal(excluded.custom_fields['OpenProject reporter name'], undefined);
 });
+
+test('OpenProject workspace descriptions honor the Description selection', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { pruneImportDocument } = await import('../models/lib/importParts.js');
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const credentials = { url: 'https://example.test', token: 'fixture' };
+  const raw = '**Workspace overview**\n\nPlan the release.';
+  for (const fields of [['description'], ['title']]) {
+    const doc = await fetch(credentials, '7', async url => {
+      const { pathname } = new URL(url);
+      if (pathname === '/api/v3/projects/7') throw Object.assign(new Error('Retired'), { status: 410 });
+      if (pathname === '/api/v3/workspaces/7') return { _type: 'Project', id: 7, name: 'Workspace', description: { raw } };
+      if (pathname === '/api/v3/projects/7/work_packages') return { total: 0, _embedded: { elements: [] } };
+      assert.fail('Unexpected request: ' + pathname);
+    }, fields);
+    const parsed = parseOpenProject(doc);
+    assert.deepEqual(parsed.board, { name: 'Workspace', ...(fields.includes('description') ? { description: raw } : {}) });
+    const exported = formatters.openproject({ board: { title: 'Workspace' }, projectDescription: parsed.board.description, items: [] });
+    assert.equal(parseOpenProject(exported).board.description, parsed.board.description);
+    assert.equal(parseOpenProject(pruneImportDocument(exported, ['title'], 'openproject')).board.description, undefined);
+  }
+});

@@ -925,7 +925,8 @@ export function parseOpenProject(data) {
   const scrumLosses = [...scrum.losses, ...['sprints', 'versions'].filter(kind => unavailable.includes(kind))
     .map(kind => ({ path: `/_embedded/${kind}`, reason: `OpenProject did not allow reading the project's ${kind} catalog.` }))];
   return {
-    board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject' },
+    board: { name: (data._links && data._links.self && data._links.self.title) || project || 'Imported OpenProject',
+      ...(typeof data.description?.raw === 'string' ? { description: data.description.raw } : {}) },
     columns: uniq(tasks.map(t => t.column_name)).map(title => ({ title })),
     swimlanes: [{ name: 'Default' }],
     tasks,

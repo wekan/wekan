@@ -35,6 +35,7 @@ const PART_ARRAYS = {
 };
 
 function pruneOpenProject(doc, wanted) {
+  if (!wanted.has('description')) delete doc.description;
   const embedded = doc._embedded;
   const rows = Array.isArray(doc) ? doc : embedded?.elements || doc.elements;
   if (!Array.isArray(rows)) return;

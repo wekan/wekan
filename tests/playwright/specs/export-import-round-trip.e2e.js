@@ -186,6 +186,7 @@ test('every tool WeKan exports to and imports from: the card comes back, and wha
 });
 
 test('OpenProject work package values survive import and export', async ({ request, user }) => {
+  const overview = '**Workspace notes**\n\nKeep the rollout schedule current.';
   const source = {
     id: 24, subject: 'OpenProject totals', updatedAt: '2028-02-29T13:14:15.123456+02:00', duration: 'P2D', estimatedTime: 'PT1H1S', remainingTime: 'PT0S', percentageDone: 25,
     _links: {
@@ -201,11 +202,12 @@ test('OpenProject work package values survive import and export', async ({ reque
   };
   const imported = await request.post('/api/boards/import/openproject', {
     headers: headers(user.token),
-    data: { board: { _links: { self: { title: 'Combined work' } }, _embedded: { elements: [source] } }, membersMode: 'me' },
+    data: { board: { _links: { self: { title: 'Combined work' } }, description: { raw: overview }, _embedded: { elements: [source] } }, membersMode: 'me' },
   });
   expect(imported.status()).toBe(200);
   const { _id: boardId } = await imported.json();
   expect(boardId).toBeTruthy();
+  expect(db.findOne('boards', { _id: boardId }).description).toBe(overview);
   let reimportedBoardId;
   try {
     const card = db.findOne('cards', { boardId, title: source.subject });
@@ -234,6 +236,7 @@ test('OpenProject work package values survive import and export', async ({ reque
     const exported = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`);
     expect(exported.status()).toBe(200);
     const document = await exported.json();
+    expect(document.description).toEqual({ raw: overview });
     const { _links, _embedded: { elements } } = document;
     expect(_links.self.title).toBe('Combined work');
     expect(elements).toHaveLength(1);
@@ -261,12 +264,15 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(db.findOne('lists', { _id: restored.listId }).title).toBe('This week');
     expect(restored.customFields).toContainEqual({ _id: status._id, value: 'In progress' });
     const restoredBoard = db.findOne('boards', { _id: reimportedBoardId });
+    expect(restoredBoard.description).toBe(overview);
     const categoryLabels = restoredBoard.labels.filter(label => restored.labelIds.includes(label._id) &&
       label.name?.includes('Operations'));
     expect(categoryLabels.map(label => label.name)).toEqual(['OpenProject category: Operations']);
     const datesOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=dates`);
     expect(datesOnly.status()).toBe(200);
-    const dates = (await datesOnly.json())._embedded.elements[0];
+    const datesDocument = await datesOnly.json();
+    expect(datesDocument.description).toBeUndefined();
+    const dates = datesDocument._embedded.elements[0];
     expect(dates.updatedAt).toBe(source.updatedAt);
     expect(dates._links).not.toHaveProperty('budget');
     const customOnly = await request.get(`/api/boards/${boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}&fields=custom-fields`);
