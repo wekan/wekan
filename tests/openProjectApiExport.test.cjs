@@ -25,6 +25,31 @@ test('creates work packages in the chosen project in card order', async () => {
   assert.deepEqual(sent[1].body, { subject: 'Second' });
 });
 
+test('uses the workspace creation route after the old OpenProject route is retired', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  for (const suffix of ['', '/form']) {
+    const sent = [];
+    const input = suffix ? [{ ...cards[0], workFields: { storyPoints: 0 } }, cards[1]] : cards.slice(0, 2);
+    const result = await createOpenProjectWorkPackages(credentials, '5', input, async (url, options) => {
+      const path = url.slice(credentials.url.length);
+      sent.push({ path, body: structuredClone(options.body) });
+      if (path === '/api/v3/projects/5/work_packages' + suffix) {
+        throw Object.assign(new Error('Retired'), { status: 410 });
+      }
+      if (path.endsWith('/form')) return { _type: 'Form', _embedded: { schema: { storyPoints: { writable: true, type: 'Integer' } } } };
+      return packageResponse(sent.length);
+    });
+    const workspacePath = '/api/v3/workspaces/5/work_packages';
+    assert.deepEqual(sent.map(row => row.path), [
+      '/api/v3/projects/5/work_packages' + suffix, workspacePath + suffix,
+      ...(suffix ? [workspacePath] : []), workspacePath,
+    ]);
+    assert.deepEqual(sent[0].body, sent[1].body);
+    if (suffix) assert.equal(sent[2].body.storyPoints, 0);
+    assert.equal(result.created.length, 2);
+  }
+});
+
 test('exports uniquely matched card watchers after creation and reports unconfirmed additions', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const workPackagePath = '/api/v3/work_packages/9';

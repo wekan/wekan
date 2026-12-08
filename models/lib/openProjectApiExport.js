@@ -375,7 +375,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     throw new Error('Invalid OpenProject project ID');
   }
   const headers = openProjectApiHeaders(credentials.token);
-  const target = `${credentials.url}/api/v3/projects/${projectId}/work_packages`;
+  let target = `${credentials.url}/api/v3/projects/${projectId}/work_packages`;
+  const workspaceTarget = `${credentials.url}/api/v3/workspaces/${projectId}/work_packages`;
+  const postToCollection = async (suffix, body) => {
+    const options = { method: 'POST', headers, body };
+    try {
+      return await request(target + suffix, options);
+    } catch (error) {
+      if (target === workspaceTarget || ![404, 405, 410].includes(error.status)) throw error;
+      const result = await request(workspaceTarget + suffix, options);
+      target = workspaceTarget;
+      return result;
+    }
+  };
   const requests = cards.map(card => {
     const subject = typeof card.title === 'string' ? card.title.trim() : '';
     if (!subject) throw new Error('Each exported card needs a title');
@@ -462,12 +474,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       const { startDate, dueDate, ...undated } = body;
       const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
       try {
-        form = await request(`${target}/form`, { method: 'POST', headers, body: formBody() });
+        form = await postToCollection('/form', formBody());
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? form._embedded?.schema?.type : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
           else if (milestone || workKeys.length || principalFields.length) {
-            form = await request(`${target}/form`, { method: 'POST', headers, body: formBody() });
+            form = await postToCollection('/form', formBody());
           }
         }
       } catch (error) {
@@ -543,10 +555,10 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     }
     let result;
     try {
-      result = await request(target, { method: 'POST', headers, body });
+      result = await postToCollection('', body);
     } catch (error) {
       // A transport failure can happen after the work package was created.
-      // Return the confirmed progress and never retry a creation automatically.
+      // Return the confirmed progress for failures with an uncertain outcome.
       return { created, stoppedAt: cardId, ...requestFailure(error), remaining: requests.length - position - 1, ...omissions() };
     }
     const projectPath = result?._links?.project?.href;
