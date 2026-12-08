@@ -259,6 +259,11 @@ Preview and apply incoming dependency and parent changes for selected
 cards. Linked cards elsewhere in the list can serve as targets, and
 Sync preserves locally owned links.
 
+[Use provider subtask mappings in card and swimlane Sync](https://github.com/wekan/wekan/commit/d88f362f3aa3052222f87b121f331d997ac07bc4).
+Preview and apply parent changes for selected cards when the saved
+provider supports subtask Sync. Parent cards can already be linked
+elsewhere in the same list.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
