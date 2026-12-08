@@ -25,13 +25,16 @@ test('OpenProject API import fills untitled links from their matching resources'
   const definition = '/api/v3/project_phase_definitions/11';
   const version = '/api/v3/versions/12';
   const project = '/api/v3/projects/13';
+  const author = '/api/v3/users/14';
+  const assignee = '/api/v3/groups/15';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
         projectPhase: { href: phase }, budget: { href: budget }, projectPhaseDefinition: { href: definition },
-        observedInVersions: [{ href: version }], project: { href: project } } },
+        observedInVersions: [{ href: version }], project: { href: project },
+        author: { href: author }, assignee: { href: assignee } } },
     ] } };
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
@@ -42,10 +45,12 @@ test('OpenProject API import fills untitled links from their matching resources'
       [definition]: { _type: 'ProjectPhaseDefinition', id: 11, name: 'Standard delivery' },
       [version]: { _type: 'Version', id: 12, name: 'Previous release' },
       [project]: { _type: 'Project', id: 13, name: 'Operations workspace' },
+      [author]: { _type: 'User', id: 14, name: 'Casey' },
+      [assignee]: { _type: 'Group', id: 15, name: 'Operations' },
     };
     assert.ok(records[pathname]);
     return { ...records[pathname], _links: { self: { href: pathname === project ? '/api/v3/workspaces/13' : pathname } } };
-  }, ['labels', 'custom-fields']);
+  }, ['labels', 'custom-fields', 'people']);
   const [task] = parseOpenProject(raw).tasks;
   assert.equal(task.column_name, 'In progress');
   assert.ok(task.tags.includes('Task'));
@@ -54,6 +59,9 @@ test('OpenProject API import fills untitled links from their matching resources'
   assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
   assert.equal(task.custom_fields['OpenProject phase definition name'], 'Standard delivery');
   assert.equal(task.custom_fields['OpenProject workspace name'], 'Operations workspace');
+  assert.equal(task.custom_fields['OpenProject author name'], 'Casey');
+  assert.equal(task.requested_by, 'Casey');
+  assert.equal(task.owner_username, 'Operations');
   assert.deepEqual(task.observedVersionLabels, ['observed-in:Previous release']);
 });
 

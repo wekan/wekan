@@ -244,6 +244,11 @@ export async function readOpenProjectWorkPackageDetails(get, workPackages, field
 }
 
 export async function readOpenProjectLinkTitles(get, workPackages, fields) {
+  const principal = {
+    path: /^\/api\/v3\/(?:users|groups|placeholder_users)\/([1-9]\d{0,15})$/,
+    types: ['User', 'Group', 'PlaceholderUser'],
+    exactSelf: true,
+  };
   const resources = Object.entries({
     labels: { path: /^\/api\/v3\/labels\/([1-9]\d{0,15})$/, type: 'Label', many: true },
     categories: { path: /^\/api\/v3\/categories\/([1-9]\d{0,15})$/, type: 'Category', many: true },
@@ -256,6 +261,9 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     projectPhase: { path: /^\/api\/v3\/project_phases\/([1-9]\d{0,15})$/, type: 'ProjectPhase' },
     projectPhaseDefinition: { path: /^\/api\/v3\/project_phase_definitions\/([1-9]\d{0,15})$/, type: 'ProjectPhaseDefinition' },
     project: { path: /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/, types: ['Project', 'Program', 'Portfolio'] },
+    assignee: principal,
+    responsible: principal,
+    author: { path: /^\/api\/v3\/users\/([1-9]\d{0,15})$/, type: 'User' },
   }).filter(([field]) => fields.includes(field));
   if (!resources.length) return workPackages;
   const pending = new Map();
@@ -284,13 +292,13 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   const names = new Map();
   const lookups = [...pending];
   for (let at = 0; at < lookups.length; at += 4) {
-    await Promise.all(lookups.slice(at, at + 4).map(async ([href, { id, path, type, types = [type], nameField = 'name' }]) => {
+    await Promise.all(lookups.slice(at, at + 4).map(async ([href, { id, path, type, types = [type], nameField = 'name', exactSelf }]) => {
       try {
         const row = await get(href);
         const name = row?.[nameField];
         const self = row?._links?.self?.href;
         if (types.includes(row?._type) && String(row?.id) === id &&
-            typeof self === 'string' && path.exec(self)?.[1] === id &&
+            typeof self === 'string' && (exactSelf ? self === href : path.exec(self)?.[1] === id) &&
             typeof name === 'string' && name.trim()) names.set(href, name);
       } catch (error) {
         if (![403, 404, 410].includes(error.status)) throw error;
@@ -444,6 +452,8 @@ export async function fetch(credentials, id, request, fields) {
   const includeLabels = !fields?.length || fields.includes('labels');
   if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');
   if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition', 'project');
+  if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author');
+  else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const elements = await readOpenProjectLinkTitles(get, details, linkFields);
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
