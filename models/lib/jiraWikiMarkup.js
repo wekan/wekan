@@ -316,9 +316,17 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   // Markdown needs separated quote blocks even when Jira used one newline.
   let previousQuoteEnd = -1;
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body, offset, source) => {
-    const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n';
+    const previousLineStart = source.lastIndexOf('\n', offset - 2) + 1;
+    const previousLine = offset >= 2 && source[offset - 1] === '\n'
+      ? source.slice(previousLineStart, offset - 1).trim() : '';
+    const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n' ||
+      Boolean(previousLine && !previousLine.startsWith('{') && !previousLine.includes('\u0000'));
     previousQuoteEnd = offset + all.length;
-    const adjacency = joinBefore ? ':join' : '';
+    const nextLineEnd = source.indexOf('\n', previousQuoteEnd + 1);
+    const nextLine = source[previousQuoteEnd] === '\n'
+      ? source.slice(previousQuoteEnd + 1, nextLineEnd < 0 ? undefined : nextLineEnd).trim() : '';
+    const joinAfter = Boolean(nextLine && !nextLine.startsWith('{') && !nextLine.includes('\u0000'));
+    const adjacency = (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
@@ -328,7 +336,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       return `\n${keep(`> <!-- jira-quote:inline:${before}:${after}${adjacency} -->\n>\n${quote}`)}\n`;
     }
     if ((/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) ||
-        (joinBefore && body.startsWith('\n') && body.endsWith('\n'))) {
+        ((joinBefore || joinAfter) && body.startsWith('\n') && body.endsWith('\n'))) {
       return `\n${keep(`> <!-- jira-quote:block${adjacency} -->\n>\n${quote}`)}\n`;
     }
     if (body.trim() && body.includes('\n') && !(body.startsWith('\n') && body.endsWith('\n'))) {

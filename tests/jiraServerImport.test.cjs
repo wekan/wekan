@@ -1513,3 +1513,22 @@ require('node:test').test('Jira Data Center preserves adjacent quote macros in w
     assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
   }
 });
+
+require('node:test').test('Jira Data Center preserves prose adjacent to quote macros', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const quote of [
+    '{quote} Original {quote}',
+    '{quote}\nOriginal\n{quote}',
+    '{quote}\nOriginal\n\nSecond paragraph\n{quote}',
+    '{quote}Original\nSecond line\n{quote}',
+  ]) {
+    for (const [before, after] of [['\n', '\n'], ['\n', '\n\n'], ['\n\n', '\n']]) {
+      const wiki = 'Before' + before + quote + after + 'After';
+      const edited = jiraWikiToMarkdown(wiki).replace('Original', 'Revised');
+      const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+      assert.equal(written, wiki.replace('Original', 'Revised'));
+      assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    }
+  }
+});
