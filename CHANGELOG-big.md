@@ -374,6 +374,10 @@ its closed sprint when the project catalog identifies it uniquely.
 Edits preserve consecutive quote macros and their original line
 spacing, including inside panels. Thanks to xet7.
 
+[Preserve prose spacing around Jira Data Center quote macros](https://github.com/wekan/wekan/commit/3934199f6de7f00a5b38feeb419faf3671422572).
+Edits to compact and multiline quotes retain the line breaks between
+the quote and neighboring prose. Thanks to xet7.
+
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
 and longer quotes. Description write-back preserves the original line breaks.
