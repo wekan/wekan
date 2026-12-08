@@ -137,6 +137,11 @@ to xet7.
 Same-server export uses the original version IDs when the destination
 form allows them, so equally named versions stay distinct. Thanks to xet7.
 
+[Keep allowed target versions in partial OpenProject exports](https://github.com/wekan/wekan/commit/56f3c7fda065e9f573ff3b5625c9f1602bcb546c).
+A missing or ambiguous version no longer discards other assignments
+that the destination accepts. Export still reports the skipped field.
+Thanks to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
