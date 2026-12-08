@@ -149,8 +149,8 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
-- Verify Teamwork project import, subtask Sync, and title and completion
-  write-back against a live account. The v3 update schema lists
+- Verify Teamwork project import, assignee and subtask Sync, and title and
+  completion write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
   content types Teamwork accepts and how it clears dates before enabling
   write-back for those fields. Docker Firefox passed the project import,

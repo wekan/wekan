@@ -472,6 +472,12 @@ With People selected, Teamwork API import keeps individual assignees
 by user ID and uses the available display names in the import flow.
 Chromium and WebKit passed the fixture tests. Thanks to xet7.
 
+[Sync Teamwork assignees to verified board members](https://github.com/wekan/wekan/commit/19b0eed460a1dd6e80d4ea99ce9d7d1a00b4dbbd).
+Select Members to match Teamwork assignees by verified email. Sync
+preserves local assignments and keeps previous assignments when
+Teamwork returns incomplete assignee data. Chromium and WebKit passed
+the fixture tests. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.
