@@ -443,6 +443,10 @@ Data Center write-back keeps spaces and tabs between a quote and a
 neighboring macro on the same line. List Sync write-back passed in
 Chromium and WebKit. Thanks to xet7.
 
+[Report Mocha failures in Everything mode](https://github.com/wekan/wekan/commit/2b15611468a86736f865598dd33335b4ff702365).
+The test summary now reports Mocha’s failure count. The Jira Scrum
+regression checks the current missing-date warning. Thanks to xet7.
+
 [Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
 The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
