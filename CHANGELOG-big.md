@@ -420,6 +420,10 @@ The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
 to xet7.
 
+[Create missing Jira versions during API export](https://github.com/wekan/wekan/commit/473045123f07fca76fa4442461f500f6f00c6422).
+The optional release creation setting copies planned or released
+versions before issue export. Thanks to xet7.
+
 [Export Scrum release assignments as Jira fix versions](https://github.com/wekan/wekan/commit/919cbe2f88b295ce78714ab103cb926626b4aaf1).
 Jira API export uses the issue type's allowed versions and preserves
 same-server IDs when names are ambiguous. Thanks to xet7.
