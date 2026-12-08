@@ -129,6 +129,10 @@ are retained on imported releases and releases created by List Sync.
 Scrum shows the flag separately from release status, and Jira JSON exports
 carry it back.
 
+[Repeat List Sync](https://github.com/wekan/wekan/commit/7b0954cb6328fa1dc95232ce16970036b4ae4671)
+refreshes the archive flag on releases linked to the same Jira instance.
+An omitted flag keeps the previous value.
+
 </details>
 
 <details>
