@@ -326,6 +326,15 @@ function syncRecordId({ boardId, kind, system, origin, recordId }) {
   return `sync-${kind}-${createHash('sha256').update(JSON.stringify([boardId, kind, system, origin, recordId])).digest('hex').slice(0, 24)}`;
 }
 const catalogNameHash = name => createHash('sha256').update(name, 'utf16le').digest('hex');
+function planCatalogReleaseRename(release, remote, system, origin) {
+  const provenance = release?.provenance;
+  const before = nameOf(remote?.name);
+  if (!before || provenance?.system !== system || provenance.projectId !== origin ||
+      provenance.recordId !== String(remote.id) || provenance.syncCatalogNameHash !== catalogNameHash(before) ||
+      !release.name || release.name !== nameOf(release.name) || release.name === before) return;
+  return { before, name: release.name };
+}
+
 const fold = name => (typeof name === 'string' ? name.trim().toLowerCase() : '');
 const sameOrigin = (provenance, system, origin) => !!provenance && provenance.system === system &&
   (provenance.projectId === origin || provenance.projectId === undefined || provenance.projectId === null);
@@ -567,6 +576,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planCatalogReleaseRename, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

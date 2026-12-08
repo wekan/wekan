@@ -583,6 +583,27 @@ test('Jira sprint write-back fences issue identity and verifies the confirmed as
   assert.equal(jiraOpenSprintId({ [fieldId]: [open, { ...open, id: 8 }] }, fieldId, catalog), undefined);
 });
 
+test('catalog release renames use the exact provider version and leave competing names alone', async () => {
+  const credential = { token: 'fixture' };
+  const change = { before: 'Old name', name: 'New name' };
+  const row = { id: 21, name: change.before, _links: { definingProject: { href: '/api/v3/workspaces/7' } } };
+  const approved = { body: { _type: 'Form', _embedded: { payload: { name: change.name } } } };
+  const openProject = harness([approved, { body: row }, { body: { ...row, name: change.name } }]);
+  assert.equal(await openProject.context.renameSyncCatalogVersion({ ...config, type: 'openproject' },
+    credential, row, change, '7', async () => true), true);
+  assert.deepEqual(openProject.calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
+  assert.deepEqual(JSON.parse(openProject.calls[2].options.body), { name: change.name });
+  const unrelated = harness([]);
+  assert.equal(await unrelated.context.renameSyncCatalogVersion({ ...config, type: 'openproject' },
+    credential, row, change, '8', async () => true), false);
+  assert.equal(unrelated.calls.length, 0);
+  const jiraRow = { id: '21', name: change.before, projectId: 7 };
+  const stale = harness([{ body: { ...jiraRow, name: 'Concurrent rename' } }]);
+  assert.equal(await stale.context.renameSyncCatalogVersion({ url: 'https://jira.example.test', type: 'jira' },
+    credential, jiraRow, change, undefined, async () => true), false);
+  assert.equal(stale.calls.length, 1);
+});
+
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
   const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },

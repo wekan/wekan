@@ -299,7 +299,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         }
         const cardScope = scopedRun ? await scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) : undefined;
         if (scopedRun && !cardScope) return { error: 'There are no active linked cards in this Sync scope.' };
-        const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo, cardScope };
+        const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo, cardScope,
+          catalogActor: !scopedRun && !scheduled && source.fields?.includes('releases') ? currentSyncActor() : undefined };
         if (source.type === 'todoistapi') await writeBackToTodoist(options);
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo({ ...options, msTodoLabelSnapshots });

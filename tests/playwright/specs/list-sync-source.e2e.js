@@ -422,11 +422,30 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
+    if (openProjectVersionMetadata && ['/api/v3/versions/81', '/api/v3/versions/81/form'].includes(url.pathname)) {
+      const row = () => ({ id: 81, name: 'Unassigned OpenProject version', ...openProjectVersionMetadata,
+        _links: { definingProject: { href: '/api/v3/projects/811' } } });
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row()));
+        return;
+      }
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { name } = JSON.parse(raw);
+        if (req.method === 'PATCH') openProjectVersionMetadata.name = name;
+        const response = req.method === 'POST'
+          ? { _type: 'Form', _embedded: { payload: { ...row(), name } } } : row();
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(response));
+      });
+      return;
+    }
     if (url.pathname === '/api/v3/projects/811/versions' || url.pathname === '/api/v3/sprints') {
       openProjectCatalogRequests++;
       const versions = url.pathname.endsWith('/versions');
       const elements = versions ? [
-        { id: 81, name: 'Unassigned OpenProject version', ...openProjectVersionMetadata },
+        { id: 81, name: 'Unassigned OpenProject version', ...openProjectVersionMetadata,
+          _links: { definingProject: { href: '/api/v3/projects/811' } } },
         ...(openProjectCatalogWorkPackage ? [{ id: 84, name: openProjectCatalogWorkPackage._embedded?.version?.name || 'Unrelated version' }] : []),
       ] : [
         { id: 82, name: 'Unassigned OpenProject sprint', _links: { definingWorkspace: { href: '/api/v3/projects/811' } } },
@@ -901,6 +920,22 @@ test.beforeAll(async () => {
         { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
       ] };
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(page));
+      return;
+    }
+    if (writableJiraIssue?.fixVersionOptions && url.pathname === '/rest/api/2/version/9') {
+      const row = writableJiraIssue.fixVersionOptions.find(version => version.id === '9');
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+        return;
+      }
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        jiraWrites.push({ path: url.pathname, body });
+        Object.assign(row, body);
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(row));
+      });
       return;
     }
     if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
@@ -2000,6 +2035,13 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([release._id]);
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(1);
+    db.updateOne('scrumReleases', { _id: release._id }, { $set: { name: 'Local Jira rename' } });
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(jiraWrites).toHaveLength(1);
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename' } });
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(jiraWrites).toHaveLength(2);
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
@@ -5083,7 +5125,13 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     openProjectVersionMetadata = { name: 'Conflicting remote rename' };
     await call(page, 'syncListNow', listId);
     expect(readRelease().name).toBe('Local release name');
+    await call(page, 'setListSyncSource', listId, { ...config, writeBack: true });
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata.name).toBe('Conflicting remote rename');
     openProjectVersionMetadata = { name: 'Renamed in OpenProject' };
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata.name).toBe('Local release name');
+    openProjectCatalogWorkPackage._links.version.title = 'Local release name';
 
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
     const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;

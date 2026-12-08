@@ -612,6 +612,34 @@ export async function moveJiraIssueSprint(source, credential, issue, fieldId, { 
   return true;
 }
 
+export async function renameSyncCatalogVersion(source, credential, row, { before, name }, projectId, stillCurrent) {
+  if (inGrain()) throw new Error('Catalog write-back is not available in Sandstorm.');
+  const id = String(row.id);
+  if (!/^[1-9]\d{0,15}$/.test(id)) return false;
+  const jira = source.type === 'jira';
+  const base = source.url.replace(/\/+$/, '');
+  const owner = item => jira ? item.projectId ?? item.project
+    : /^\/api\/v3\/(?:workspaces|projects)\/([1-9]\d*)$/.exec(item._links?.definingProject?.href)?.[1];
+  const expectedOwner = String(owner(row) ?? '');
+  if (!jira && (!expectedOwner || expectedOwner !== String(projectId))) return false;
+  const auth = { Authorization: jira ? jiraAuthorization(base, credential)
+    : 'Basic ' + Buffer.from('apikey:' + credential.token).toString('base64'), Accept: 'application/json' };
+  const path = jira ? '/rest/api/' + (isJiraCloud(base) ? 3 : 2) + '/version/' + id : '/api/v3/versions/' + id;
+  const url = base + path;
+  const matches = (item, expected) => String(item?.id) === id && item.name?.trim() === expected &&
+    (!expectedOwner || String(owner(item) ?? '') === expectedOwner);
+  if (!jira) {
+    const form = await writeSyncJson(url + '/form', 'POST', auth, { name });
+    if (form?._type !== 'Form' || Object.keys(form._embedded?.validationErrors || {}).length ||
+        form._embedded?.payload?.name !== name) return false;
+  }
+  const { body: current } = await fetchJson(url, auth);
+  if (!matches(current, before) || !await stillCurrent()) return false;
+  const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, { name });
+  if (!matches(saved, name)) throw new Error('The provider did not confirm the release rename.');
+  return true;
+}
+
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {
   if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   if (!/^[1-9]\d{0,19}$/.test(String(issue.id))) throw new Error('Invalid Jira issue ID.');
@@ -1339,7 +1367,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectWatcherSnapshots(get, withCompletion) : undefined;
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings,
         ...(watcherSnapshots ? { watcherSnapshots } : {}), ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
-        ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}),
+        ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog: { ...openProjectPlanningCatalog, projectId } } : {}),
         ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {
         elements: withCompletion, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),
       } };
