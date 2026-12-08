@@ -123,6 +123,11 @@ the source confirms the watcher is gone.
 The preview identifies cards whose subscriptions would change without
 displaying watcher identities.
 
+[Sync OpenProject people custom fields by resource ID](https://github.com/wekan/wekan/commit/62e3545c98b6b8b9930b24c34dbc242ff4db888e).
+With custom-field Sync enabled, existing imported dropdowns follow user,
+group and placeholder selections by ID. An explicit clear removes the
+selection, and an unavailable field value preserves it.
+
 </details>
 
 This release fixes the following OpenProject export issue:
