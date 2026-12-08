@@ -312,10 +312,13 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     provenance: { system: 'jira', recordId: sprint.id } }));
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
-  const done = closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
-    numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
-  if (includeProjectPlanning && Array.isArray(data?.wekanSprintSnapshots)) {
-    const snapshots = new Map(data.wekanSprintSnapshots.map(row => [String(row?.id), row]));
+  const snapshots = new Map((includeProjectPlanning && Array.isArray(data?.wekanSprintSnapshots) ? data.wekanSprintSnapshots : [])
+    .map(row => [String(row?.id), row]));
+  const metadataOnly = new Set([...snapshots].filter(([, row]) => row?.metadataOnly === true &&
+    !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
+  const done = closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
+    projectStatuses: data?.jiraProjectStatuses, numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
+  if (snapshots.size) {
     const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
     for (const sprint of done) {
       const row = snapshots.get(sprint.provenance.recordId);
@@ -375,7 +378,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set() }) {
   if (!closed.size) return [];
   const sprintByName = new Map();
   const indexSprint = sprint => {
@@ -503,15 +506,19 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     };
     const candidates = candidatesBySprint.get(sprint.id);
     const takeSnapshot = at => at ? snapshot(at, candidates.filter(issue => inSprintAt(issue, at))) : undefined;
-    const startSnapshot = takeSnapshot(startedAt);
-    const closeSnapshot = takeSnapshot(completedAt);
+    const omitSnapshots = metadataOnly.has(sprint.id);
+    const startSnapshot = omitSnapshots ? undefined : takeSnapshot(startedAt);
+    const closeSnapshot = omitSnapshots ? undefined : takeSnapshot(completedAt);
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
       ...planned,
-      ...(startedAt ? { startedAt, startSnapshot } : {}),
-      ...(completedAt ? { completedAt, closeSnapshot } : {}),
+      ...(startedAt ? { startedAt } : {}),
+      ...(startSnapshot ? { startSnapshot } : {}),
+      ...(completedAt ? { completedAt } : {}),
+      ...(closeSnapshot ? { closeSnapshot } : {}),
       provenance: { system: 'jira', recordId: sprint.id } });
     let history;
-    if (!startSnapshot && !closeSnapshot) history = 'is imported without snapshots: Jira gives no usable start or completion date';
+    if (omitSnapshots) history = 'is imported without snapshots because the WeKan export has only its metadata';
+    else if (!startSnapshot && !closeSnapshot) history = 'is imported without snapshots: Jira gives no usable start or completion date';
     else if (!closeSnapshot) history = 'is imported with a partial commitment snapshot: Jira gives no usable completion date';
     else if (!startSnapshot) history = 'is imported with a partial close snapshot: Jira gives no usable start date';
     else history = startSnapshot.cards.length || closeSnapshot.cards.length

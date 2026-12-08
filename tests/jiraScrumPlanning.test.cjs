@@ -435,3 +435,22 @@ test('Jira reconstructs each usable sprint boundary without inventing the other'
   delete invalid.sprints[0].startedAt;
   assert.throws(() => normalizeScrumTransfer(invalid), /snapshot timestamp/);
 });
+
+test('Jira JSON metadata-only sprint records retain dates without gaining synthetic history', async () => {
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const sprint = { id: '90', name: 'Catalog only', state: 'closed',
+    startDate: '2028-03-01T10:00:00Z', completeDate: '2028-03-10T10:00:00Z' };
+  const doc = formatters.jira({ board: { title: 'Board' }, jiraProjectSprints: [sprint],
+    jiraSprintSnapshots: [{ id: '90', metadataOnly: true }],
+    items: [{ cardId: 'legacy', title: 'Issue', jiraPastSprints: [sprint] }],
+  });
+  assert.deepEqual(doc.wekanSprintSnapshots, [{ id: '90', metadataOnly: true }]);
+  const { transfer, losses } = P.jiraScrumPlanning(doc);
+  const closed = normalizeScrumTransfer(transfer).sprints[0];
+  assert.equal(closed.startedAt.toISOString(), '2028-03-01T10:00:00.000Z');
+  assert.equal(closed.completedAt.toISOString(), '2028-03-10T10:00:00.000Z');
+  assert.equal(Object.hasOwn(closed, 'startSnapshot'), false);
+  assert.equal(Object.hasOwn(closed, 'closeSnapshot'), false);
+  assert.deepEqual(transfer.cards[0].scrum.pastSprintIds, [closed._id]);
+  assert.ok(losses.some(loss => loss.reason.includes('has only its metadata')));
+});

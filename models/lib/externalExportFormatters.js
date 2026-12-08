@@ -732,6 +732,7 @@ export const formatters = {
     for (const item of all) for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
     const snapshots = (jiraSprintSnapshots || []).filter(sprint => referenced.has(sprint.id)).map(sprint => ({
       id: sprint.id,
+      ...(sprint.metadataOnly === true ? { metadataOnly: true } : {}),
       ...(sprint.startSnapshot ? { startSnapshot: exportSnapshot(sprint.startSnapshot) } : {}),
       ...(sprint.closeSnapshot ? { closeSnapshot: exportSnapshot(sprint.closeSnapshot) } : {}),
     }));
