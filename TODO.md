@@ -145,8 +145,8 @@ color, Blocked), and a WeKan board's every field by
 not have:
 
 - Kanboard API import and List Sync against a live Kanboard project.
-  Chromium and WebKit passed the import and repeat-Sync test against a
-  local JSON-RPC fixture.
+  Chromium and WebKit passed import, repeat Sync, and task text write-back
+  against a local JSON-RPC fixture.
 - Nextcloud Deck API import and List Sync against a live Nextcloud
   instance. The complete import and Sync flow passed in Chromium and WebKit
   against a local Deck API fixture.
