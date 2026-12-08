@@ -19,7 +19,7 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
     assert.equal(url.searchParams.has('token'), false);
     if (url.pathname.endsWith('/projects.json')) return { projects: [{ id: 70, name: 'Project' }], meta: page(0, false) };
     if (url.pathname.endsWith('/70.json')) return { project: { id: 70, name: 'Project' } };
-    if (url.pathname.endsWith('/tasklists')) {
+    if (url.pathname === '/projects/api/v3/tasklists.json') {
       assert.equal(url.searchParams.get('projectIds'), '70');
       return { tasklists: [{ id: 71, projectId: 70, name: 'Milestones' }, { id: 74, projectId: 70, name: 'Empty' }],
         meta: page(0, false) };

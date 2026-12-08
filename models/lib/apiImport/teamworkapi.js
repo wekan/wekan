@@ -57,7 +57,7 @@ export async function fetch(credentials, id, request) {
   if (teamworkId(project?.id) !== projectId || typeof project.name !== 'string') {
     throw new Error('Teamwork did not return the selected project.');
   }
-  const tasklists = await pages(get, 'tasklists', 'tasklists', {
+  const tasklists = await pages(get, 'tasklists.json', 'tasklists', {
     projectIds: projectId, getEmptyLists: 'true', showCompleted: 'true',
   });
   if (tasklists.some(list => teamworkId(list.projectId ?? list.project?.id) !== projectId)) {

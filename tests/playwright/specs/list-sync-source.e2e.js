@@ -102,7 +102,7 @@ test.beforeAll(async () => {
       const payload = {
         '/projects/api/v3/projects.json': { projects: [project], meta },
         '/projects/api/v3/projects/70.json': { project },
-        '/projects/api/v3/tasklists': { tasklists: [
+        '/projects/api/v3/tasklists.json': { tasklists: [
           { id: 71, projectId: 70, name: 'Milestones' }, { id: 73, projectId: 70, name: 'Empty list' },
         ], meta },
         '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta },
