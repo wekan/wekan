@@ -99,18 +99,16 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira Data Center** description edits preserve quote markers
-in code, nested single-line quotes, and color blocks around panels and
-quotes. **Jira Cloud** table cells retain lists and literal code. Two-way
-**Jira List Sync** covers Environment, issue type, assignee and reporter.
-**OpenProject** List Sync saves mapped text fields when durable
-Sync is enabled and preserves confirmed resource allocation in transfers.
-OpenProject phase and people assignments are preserved in JSON transfers
-and can be synced both ways.
-**Basecamp** projects can now supply cards and to-dos to a WeKan list.
+**In short:** **Jira Data Center** preserves description quote markers, and
+**Jira Cloud** retains lists and code in table cells. **Jira List Sync** covers
+Environment, issue type, assignee and reporter. **OpenProject** preserves
+mapped text in durable List Sync, confirmed resource allocation in transfers,
+and phase and people assignments in JSON transfers and two-way Sync.
+**Basecamp** projects can supply cards and to-dos to a WeKan list.
 **Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
-from their APIs. Kanboard Sync writes back task text, and Teamwork Sync
-mirrors subtasks and writes back titles and completion.
+from their APIs. Kanboard Sync writes back task text, and Teamwork Sync mirrors
+subtasks and writes back titles and completion. **PDF previews** in Chrome
+show the selected attachment when navigating or reopening the viewer.
 
 This release fixes the following Jira integration issues:
 
@@ -559,6 +557,17 @@ With write-back enabled, List Sync sends title and description changes
 after checking the task's project and re-reading both the task and card.
 The generated source link stays in WeKan and is kept out of the Kanboard
 description.
+
+</details>
+
+This release fixes the following attachment viewer issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/178c9fd86fdd75cec13ed8075506d84a29903325">Open the selected PDF in Chrome’s attachment viewer</a>. Thanks to SylcoDev and xet7.</summary>
+
+The viewer creates a new PDF element for each selection and removes it when
+the viewer closes or switches to another file type. This fixes
+[#7017](https://github.com/wekan/wekan/issues/7017).
 
 </details>
 

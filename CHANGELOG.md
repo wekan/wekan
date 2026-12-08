@@ -7,18 +7,16 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**Jira Data Center** description edits preserve quote markers
-in code, nested single-line quotes, and color blocks around panels and
-quotes. **Jira Cloud** table cells retain lists and literal code. Two-way
-**Jira List Sync** covers Environment, issue type, assignee and reporter.
-**OpenProject** List Sync saves mapped text fields when durable
-Sync is enabled and preserves confirmed resource allocation in transfers.
-OpenProject phase and people assignments are preserved in JSON transfers
-and can be synced both ways.
-**Basecamp** projects can now supply cards and to-dos to a WeKan list.
+**Jira Data Center** preserves description quote markers, and
+**Jira Cloud** retains lists and code in table cells. **Jira List Sync** covers
+Environment, issue type, assignee and reporter. **OpenProject** preserves
+mapped text in durable List Sync, confirmed resource allocation in transfers,
+and phase and people assignments in JSON transfers and two-way Sync.
+**Basecamp** projects can supply cards and to-dos to a WeKan list.
 **Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
-from their APIs. Kanboard Sync writes back task text, and Teamwork Sync
-mirrors subtasks and writes back titles and completion.
+from their APIs. Kanboard Sync writes back task text, and Teamwork Sync mirrors
+subtasks and writes back titles and completion. **PDF previews** in Chrome
+show the selected attachment when navigating or reopening the viewer.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
