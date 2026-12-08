@@ -14,6 +14,7 @@ imports, exports and two-way **List Sync** also carry the **Environment**
 field. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
+**Basecamp** projects can now supply cards and to-dos to a WeKan list.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

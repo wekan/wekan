@@ -144,6 +144,8 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
+- Basecamp List Sync against an account with card tables and to-do lists.
+  The API fixture and Chromium and WebKit settings tests pass locally.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
   import was compared on 2026-11-28 with OpenProject's Jira Migrator
   (opf/openproject `app/workers/import/jira_*`, which reads

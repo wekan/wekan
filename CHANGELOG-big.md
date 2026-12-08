@@ -106,6 +106,7 @@ imports, exports and two-way **List Sync** also carry the **Environment**
 field. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
+**Basecamp** projects can now supply cards and to-dos to a WeKan list.
 
 This release fixes the following Jira integration issues:
 
@@ -192,6 +193,17 @@ Chromium and WebKit verified setting and clearing the mapped field.
 OpenProject JSON and API export preserve a cleared mapped phase even
 when a card still carries an older phase label. Boards that only use
 phase labels continue to export them.
+
+</details>
+
+This release adds the following Basecamp integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/d416a70aa46e2de5610a8e2c9a45bc8177246163">Add Basecamp project List Sync</a>. Thanks to xet7.</summary>
+
+List Sync can find Basecamp projects and pull card-table cards and listed
+to-dos by their stable IDs. It syncs titles, descriptions, start dates and
+due dates through the same account-scoped API client as import.
 
 </details>
 
