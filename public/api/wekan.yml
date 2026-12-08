@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.49
+  version: v13.50
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -7668,6 +7668,30 @@ definitions:
         type: string
       jiraVotes:
         $ref: "#/definitions/CardsSynclastsourceJiravotes"
+      jiraEnvironment:
+        type: string
+      jiraEnvironmentMapping:
+        type: string
+      jiraIssueType:
+        type: string
+      jiraIssueTypeMapping:
+        type: string
+      jiraResolution:
+        type: string
+      jiraResolutionMapping:
+        type: string
+      jiraResolutionTimestamp:
+        type: string
+      jiraResolutionTimestampMapping:
+        type: string
+      jiraAssignee:
+        type: string
+      jiraAssigneeMapping:
+        type: string
+      jiraReporter:
+        type: string
+      jiraReporterMapping:
+        type: string
       jiraVotesMapping:
         type: string
       progress:
@@ -7701,6 +7725,22 @@ definitions:
       budget:
         type: string
       budgetMapping:
+        type: string
+      projectPhase:
+        type: string
+      assignee:
+        type: string
+      assigneeMapping:
+        type: string
+      author:
+        type: string
+      authorMapping:
+        type: string
+      responsible:
+        type: string
+      responsibleMapping:
+        type: string
+      projectPhaseMapping:
         type: string
       projectPhaseDefinition:
         type: string
@@ -7743,6 +7783,14 @@ definitions:
       hasProjectAttributesMapping:
         type: string
       ignoreNonWorkingDaysMapping:
+        type: string
+      allocatedTime:
+        type: number
+      allocatedTimeMapping:
+        type: string
+      position:
+        type: number
+      positionMapping:
         type: string
       derivedEstimatedTime:
         type: number
