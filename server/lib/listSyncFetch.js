@@ -345,7 +345,7 @@ export async function fetchJiraIssues(syncSource, credential) {
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
+  const extraFields = [...(planning.sprintField ? [planning.sprintField] : []), ...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || planning.people || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'versions'] : []), ...(labels || planning.releases ? ['fixVersions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.resolution ? ['resolution'] : []), ...(planning.resolutionTimestamp ? ['resolutiondate'] : []), ...(planning.issueType ? ['issuetype'] : []), ...(planning.assignee || planning.people ? ['assignee'] : []), ...(planning.reporter ? ['reporter'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -587,6 +587,29 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
   return result(true);
+}
+
+export async function moveJiraIssueSprint(source, credential, issue, fieldId, { expected, desired }, catalog, stillCurrent) {
+  if (inGrain()) throw new Error('Writing back to Jira is not available in Sandstorm.');
+  if (!/^[1-9]\d{0,19}$/.test(String(issue.id)) || !/^customfield_\d{1,20}$/.test(fieldId) ||
+      [expected, desired].some(id => id !== '' && !/^[1-9]\d{0,15}$/.test(id))) {
+    throw new Error('Invalid Jira sprint or issue identity.');
+  }
+  const { jiraOpenSprintId } = require('/models/lib/listSyncWriteBack');
+  const base = source.url.replace(/\/+$/, '');
+  const version = isJiraCloud(base) ? 3 : 2;
+  const readUrl = base + '/rest/api/' + version + '/issue/' + issue.id + '?fields=' + fieldId;
+  const auth = { Authorization: jiraAuthorization(base, credential), Accept: 'application/json' };
+  const matches = async sprintId => {
+    const { body } = await fetchJson(readUrl, auth);
+    return String(body?.id) === String(issue.id) && body.key === issue.key &&
+      jiraOpenSprintId(body.fields, fieldId, catalog) === sprintId;
+  };
+  if (!await matches(expected) || !await stillCurrent()) return false;
+  const path = desired ? '/rest/agile/1.0/sprint/' + desired + '/issue' : '/rest/agile/1.0/backlog/issue';
+  await writeSyncJson(base + path, 'POST', auth, { issues: [String(issue.id)] }, true);
+  if (!await matches(desired)) throw new Error('Jira did not confirm the requested sprint assignment.');
+  return true;
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {

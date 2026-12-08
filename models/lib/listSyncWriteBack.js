@@ -165,6 +165,39 @@ function planOpenProjectSprintWriteBack({ card, origin, sprints, remote }) {
   return desired;
 }
 
+// A closed sprint is history. Unknown or multiple open assignments are
+// ambiguous and cannot be used as evidence for a write.
+function jiraOpenSprintId(fields, fieldId, catalog) {
+  const { jiraIssueSprint } = require('./jiraScrumPlanning');
+  const value = fields?.[fieldId];
+  if (value === null) return '';
+  if (!Array.isArray(value)) return undefined;
+  const parsed = value.map(row => jiraIssueSprint(row, catalog));
+  if (parsed.some(row => !row)) return undefined;
+  const ids = [...new Set(parsed.filter(row => row.state !== 'closed').map(row => row.id))];
+  return ids.length <= 1 ? ids[0] || '' : undefined;
+}
+
+function planJiraSprintWriteBack({ card, origin, sprints, remote, fieldId, catalog }) {
+  const baseline = card.syncLastSource?.sprint;
+  if (typeof baseline !== 'string' || card.archived) return;
+  const local = card.scrum?.sprintId || '';
+  if (local === baseline) return;
+  const idFor = id => {
+    if (!id) return '';
+    const provenance = sprints.get(id)?.provenance;
+    return provenance?.system === 'jira' && provenance.projectId === origin &&
+      /^[1-9]\d{0,15}$/.test(provenance.recordId) ? String(provenance.recordId) : undefined;
+  };
+  const expected = idFor(baseline);
+  const desired = idFor(local);
+  if (expected === undefined || desired === undefined || expected === desired ||
+      jiraOpenSprintId(remote.fields, fieldId, catalog) !== expected) return;
+  if (local && (!['planned', 'active'].includes(sprints.get(local)?.state) ||
+      !['future', 'active'].includes(catalog.get(desired)?.state))) return;
+  return { expected, desired, local };
+}
+
 function planTodoistTextWriteBack(options) {
   return planTaskTextWriteBack(options)
     .map(({ card, body }) => ({ card, body: {
@@ -220,6 +253,6 @@ function gitlabRequest(operation) {
 }
 
 module.exports = {
-  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack,
+  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack, planOpenProjectSprintWriteBack, planJiraReleaseWriteBack, planJiraSprintWriteBack, jiraOpenSprintId,
   gitlabDescriptionFooter, gitlabCardDescription, gitlabIssueDescription, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack,
 };

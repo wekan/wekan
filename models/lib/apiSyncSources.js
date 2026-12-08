@@ -15,7 +15,7 @@
 const { apiImportService } = require('./apiImportServices');
 
 const SYNC_PROVIDERS = {
-  jira: { writeBack: ['title', 'description', 'card-start', 'due-date', 'scrum-estimate', 'scrum-releases'] },
+  jira: { writeBack: ['title', 'description', 'card-start', 'due-date', 'scrum-estimate', 'scrum-releases', 'scrum-sprint'] },
   github: { name: 'GitHub' },
   gitlab: { name: 'GitLab', writeBack: [] },
   gitea: { name: 'Gitea' },

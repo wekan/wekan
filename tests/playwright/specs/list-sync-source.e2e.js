@@ -864,6 +864,28 @@ test.beforeAll(async () => {
       ]));
       return;
     }
+    if (writableJiraIssue?.sprintOptions && url.pathname === '/rest/agile/1.0/board' && url.searchParams.get('projectKeyOrId') === 'JIRAWB') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt: 0, isLast: true, values: [{ id: 8 }] }));
+      return;
+    }
+    if (writableJiraIssue?.sprintOptions && url.pathname === '/rest/agile/1.0/board/8/sprint') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        startAt: 0, isLast: true, values: writableJiraIssue.sprintOptions,
+      }));
+      return;
+    }
+    if (writableJiraIssue?.sprintOptions && req.method === 'POST' &&
+        ['/rest/agile/1.0/sprint/31/issue', '/rest/agile/1.0/backlog/issue'].includes(url.pathname)) {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        jiraWrites.push({ path: url.pathname, body: JSON.parse(raw) });
+        const [future, closed] = writableJiraIssue.sprintOptions;
+        writableJiraIssue.fields.customfield_44 = url.pathname.includes('/backlog/') ? [closed] : [closed, future];
+        res.writeHead(204).end();
+      });
+      return;
+    }
     if (url.pathname === '/rest/agile/1.0/board' && url.searchParams.get('projectKeyOrId') === 'EMPTY') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ startAt: 0, isLast: true, values: [{ id: 2 }] }));
       return;
@@ -1917,6 +1939,41 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
     expect(plankaCard.listId).toBe('82');
   } finally {
     movePlankaBeforeWrite = false;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira Sync moves a card to a linked sprint and back to the backlog', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const options = [{ id: 31, state: 'future', name: 'Sprint Thirty-One', originBoardId: 8 },
+    { id: 30, state: 'closed', name: 'Finished sprint', originBoardId: 8 }];
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', sprintOptions: options,
+    fields: { summary: 'Jira sprint issue', customfield_44: [] } };
+  jiraWrites = [];
+  db.updateOne('boards', { _id: board.boardId }, { $set: { 'scrum.enabled': true } });
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'sprint'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+    expect(card.syncLastSource.sprint).toBe('');
+    const sprint = db.findOne('scrumSprints', { boardId: board.boardId, 'provenance.recordId': '31' });
+    db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.sprintId': sprint._id } });
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.sprint).toBe(sprint._id);
+    db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.sprintId': null } });
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
+    expect(jiraWrites).toEqual([
+      { path: '/rest/agile/1.0/sprint/31/issue', body: { issues: ['901'] } },
+      { path: '/rest/agile/1.0/backlog/issue', body: { issues: ['901'] } },
+    ]);
+    expect(writableJiraIssue.fields.customfield_44).toEqual([options[1]]);
+    expect(db.findOne('cards', { _id: card._id }).syncLastSource.sprint).toBe('');
+  } finally {
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
+    db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

@@ -558,6 +558,31 @@ test('OpenProject sprint writes require form confirmation and a current card', a
   assert.deepEqual(JSON.parse(rejected.calls[1].options.body), { lockVersion: 5, subject: 'Independent title' });
 });
 
+test('Jira sprint write-back fences issue identity and verifies the confirmed assignment', async () => {
+  const { jiraOpenSprintId } = require('../models/lib/listSyncWriteBack');
+  const fieldId = 'customfield_44';
+  const open = { id: 7, name: 'Sprint', state: 'future' };
+  const closed = { id: 6, name: 'Finished', state: 'closed' };
+  const issue = { id: '41', key: 'DEMO-1', fields: { [fieldId]: [open, closed] } };
+  const assigned = { ...issue, fields: { [fieldId]: [closed] } };
+  const credential = { token: 'fixture' };
+  const catalog = new Map();
+  const extra = { require: () => ({ jiraOpenSprintId }) };
+  const stale = harness([{ body: assigned }], extra);
+  assert.equal(await stale.context.moveJiraIssueSprint(config, credential, issue, fieldId,
+    { expected: '7', desired: '' }, catalog, async () => true), false);
+  assert.equal(stale.calls.length, 1);
+  const mismatch = harness([{ body: issue }, { status: 204 }, { body: issue }], extra);
+  await assert.rejects(mismatch.context.moveJiraIssueSprint(config, credential, issue, fieldId,
+    { expected: '7', desired: '' }, catalog, async () => true), /did not confirm/);
+  const clear = harness([{ body: issue }, { status: 204 }, { body: assigned }], extra);
+  assert.equal(await clear.context.moveJiraIssueSprint(config, credential, issue, fieldId,
+    { expected: '7', desired: '' }, catalog, async () => true), true);
+  assert.equal(new URL(clear.calls[1].url).pathname, '/rest/agile/1.0/backlog/issue');
+  assert.deepEqual(JSON.parse(clear.calls[1].options.body), { issues: ['41'] });
+  assert.equal(jiraOpenSprintId({ [fieldId]: [open, { ...open, id: 8 }] }, fieldId, catalog), undefined);
+});
+
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
   const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },
