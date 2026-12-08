@@ -1116,3 +1116,27 @@ test('OpenProject API export uses an exact version reference only when the form 
     assert.equal(result.skippedWorkFields, expected ? undefined : 1);
   }
 });
+
+test('OpenProject API export keeps allowed versions when other assignments cannot be resolved', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const first = { href: '/api/v3/versions/4' };
+  const second = { href: '/api/v3/versions/8' };
+  const allowedValues = [{ ...first, title: 'Next' }, { ...second, title: 'Later' }];
+  for (const [field, values, expected] of [
+    ['targetVersions', ['Next', 'Missing', second], [first, second]],
+    ['version', ['Next', 'Missing'], first],
+    ['version', ['Next', 'Later', 'Missing'], undefined],
+  ]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: values } },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: {
+        schema: { [field]: { writable: true, _links: { allowedValues } } },
+        payload: { _links: body._links },
+      } };
+      assert.deepEqual(body._links?.[field], expected);
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.equal(result.skippedWorkFields, 1);
+  }
+});

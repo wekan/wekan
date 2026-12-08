@@ -859,7 +859,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
     const nextRelease = db.uid('next-release');
     const laterRelease = db.uid('later-release');
+    const missingRelease = db.uid('missing-release');
     if (scope === 'card') {
+      db.insertOne('scrumReleases', { _id: missingRelease, boardId: board.boardId,
+        name: 'Unavailable destination version', state: 'planned' });
       for (const [index, releaseId] of [nextRelease, laterRelease].entries()) {
         db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Same version', state: 'planned',
           provenance: { system: 'openproject', projectId: url, recordId: versions[index].href.split('/').pop() } });
@@ -867,7 +870,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     }
     db.updateOne('cards', { _id: card._id }, { $set: {
       assignees: [assignee._id],
-      ...(scope === 'card' ? { scrum: { releaseId: nextRelease, releaseIds: [nextRelease, laterRelease] } } : {}),
+      ...(scope === 'card' ? { scrum: { releaseId: nextRelease, releaseIds: [nextRelease, laterRelease, missingRelease] } } : {}),
       dueComplete: scope === 'card',
       watchers: [assignee._id, db.uid('missing-watcher')],
       labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },

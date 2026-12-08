@@ -292,6 +292,16 @@ function allowedWorkLink(value, property, path, titleField = 'name') {
   return matched.size === 1 ? { href: matched.values().next().value } : undefined;
 }
 
+function applyTargetVersions(body, references, schema) {
+  const target = schema?.targetVersions?.writable === true ? 'targetVersions' : 'version';
+  const single = target === 'version';
+  const links = references.map(value => allowedWorkLink(value, schema?.[target], labelCollections.targetVersions.path));
+  const distinct = [...new Map(links.filter(Boolean).map(link => [link.href, link])).values()];
+  if (!distinct.length || (single && distinct.length !== 1)) return false;
+  (body._links ||= {})[target] = single ? distinct[0] : distinct;
+  return links.every(Boolean);
+}
+
 function applyWorkField(body, field, value, schema) {
   const collection = labelCollections[field];
   if (collection) {
@@ -760,9 +770,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         const property = await addWorkspaceChoices(schema?.[key], 'versions', 'Version');
         if (property !== schema?.[key]) schema = { ...schema, [key]: property };
       }
+      let skippedTargetVersions = false;
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
-          if (sourceTimestamps.includes(field)) {
+          if (field === 'targetVersions') {
+            skippedTargetVersions = !applyTargetVersions(body, otherWork[field], schema);
+          } else if (sourceTimestamps.includes(field)) {
             const property = schema?.[field];
             if (property?.type === 'DateTime' && property.location == null &&
                 applyWorkField(body, field, otherWork[field], schema)) appliedScalars.push([field, 'DateTime']);
@@ -851,8 +864,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           !await confirmsMultipleVersions(request, `${target}/form`, headers, body)) {
         delete body._links.targetVersions;
         if (!Object.keys(body._links).length) delete body._links;
-        skipped += 1;
+        skippedTargetVersions = true;
       }
+      if (skippedTargetVersions) skipped += 1;
     }
     let result;
     try {
