@@ -132,6 +132,12 @@ function response() {
     assert.equal(sanitizeInput('<svg onload=alert(1)><script>alert(1)</script></svg>Safe'), 'Safe');
     assert.equal(sanitizeInput('Plain 日本語'), 'Plain 日本語');
     const colored = '<span style="color:red">Warning</span>';
+    for (const [source, xml] of [['wordpress', '<rss><channel/></rss>'], ['blogger', '<feed><entry/></feed>']]) {
+      const context = { direction: 'import', source: `import:${source}` };
+      assert.equal(secureTransfer(xml, context), xml);
+      assert.throws(() => secureTransfer(xml, { ...context, maxString: xml.length - 1 }), /string limit exceeded/);
+      assert.deepEqual(secureTransfer({ tasks: [{ title: colored }] }, context), { tasks: [{ title: 'Warning' }] });
+    }
     assert.deepEqual(secureTransfer([{ description: colored, title: colored }], {
       direction: 'export', source: 'export:jira-api',
     }), [{ description: colored, title: 'Warning' }]);
