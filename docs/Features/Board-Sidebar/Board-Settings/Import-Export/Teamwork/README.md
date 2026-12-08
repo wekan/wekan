@@ -45,8 +45,10 @@ same from a script through the REST API.
    estimated time, select **Estimate** and a numeric field on the board.
    WeKan stores the estimate in hours.
 3. Select **Subtasks** to import parent links where both tasks are in the sync.
-   Enable write-back to send title and completion changes from WeKan to
-   the same Teamwork tasks. The key must also have permission to edit them.
+   Enable write-back to send title, completion, and selected estimate changes
+   from WeKan to the same Teamwork tasks. Enter estimates that correspond to
+   whole minutes. Clearing the numeric field in WeKan has no write-back
+   operation. The API key must have permission to edit the tasks.
 
 ### How to import
 

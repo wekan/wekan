@@ -453,6 +453,11 @@ Teamwork List Sync converts estimated minutes to hours in the selected
 numeric field. Zero, explicit clears, and omitted estimates are handled
 separately. The tests passed in Chromium and WebKit. Thanks to xet7.
 
+[Write Teamwork estimates back as whole minutes](https://github.com/wekan/wekan/commit/ac19546c91cb9ad65f1fcc67a66e4686838f5376).
+When write-back and Estimate are enabled, List Sync confirms the task
+and sends whole-minute edits to Teamwork. Chromium and WebKit passed
+the API fixture tests. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.
