@@ -800,6 +800,12 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ start, values, isLastPage }));
       return;
     }
+    if (url.pathname === '/rest/api/2/project/LABELS/components') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
+        { id: '23', name: 'Unassigned component', description: 'Project catalog only' },
+      ]));
+      return;
+    }
     const project = url.searchParams.get('jql')?.replace('project=', '');
     if (project === 'HISTORY' && jiraHistoryFixture) {
       const expand = url.searchParams.get('expand');
@@ -2632,6 +2638,7 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
   await openSync(page, listId);
   await expect(page.locator('[data-field="labels"] .materialCheckBox')).toHaveClass(/is-checked/);
   const card = () => db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+  const components = () => db.findOne('boards', { _id: board.boardId }).labels.filter(label => label.name === 'Unassigned component');
   try {
     jiraLabels = ['only-in-preview'];
     const creation = await call(page, 'previewListSync', listId);
@@ -2641,7 +2648,14 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     expect(JSON.stringify(creation)).not.toContain('only-in-preview');
     expect(creation.preview.coverage.source.rows.map(row => row.path)).not.toContain('/issues/*/fields/labels');
     expect(card()).toBeFalsy();
+    expect(components()).toEqual([]);
     expect(db.findOne('boards', { _id: board.boardId }).labels.some(label => label.name === 'only-in-preview')).toBe(false);
+    emptyProjects.add('LABELS');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
+    expect(card()).toBeFalsy();
+    expect(components()).toEqual([expect.objectContaining({ jiraComponent: { id: '23', description: 'Project catalog only' } })]);
+    const [component] = components();
+    emptyProjects.delete('LABELS');
     jiraLabels = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { labels: 0 } });
     db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [local._id] } });
@@ -2665,7 +2679,9 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     expect(card().labelIds).toEqual([local._id, remote._id]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
+    expect(components()).toEqual([component]);
   } finally {
+    emptyProjects.delete('LABELS');
     jiraLabels = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }

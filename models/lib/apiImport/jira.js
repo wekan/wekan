@@ -335,6 +335,10 @@ export async function readJiraProjectVersions(get, cloud, projectKey, limit = MA
   return readJiraProjectCatalog(get, cloud, projectKey, 'version', limit);
 }
 
+export async function readJiraProjectComponents(get, cloud, projectKey) {
+  return readJiraProjectCatalog(get, cloud, projectKey, 'component', MAX_ISSUES);
+}
+
 function includeScrumHistory(fields) {
   return !fields?.length || fields.includes('scrum');
 }
@@ -426,7 +430,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   }
   let projectLabels = {};
   if (!fields?.length || fields.includes('labels')) {
-    const components = await readJiraProjectCatalog(get, cloud, projectKey, 'component', MAX_ISSUES);
+    const components = await readJiraProjectComponents(get, cloud, projectKey);
     if (components === undefined) projectLabels = { jiraProjectComponentsUnavailable: true };
     else {
       const projectComponents = jiraProjectComponents(components);

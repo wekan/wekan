@@ -24,14 +24,14 @@ const {
 
 // The board's label ids by name, making the labels the issues use and the
 // board lacks.
-async function ensureLabels(boardId, names) {
+async function ensureLabels(boardId, names, components) {
   let board = await Boards.findOneAsync(boardId);
   const byName = boardLabelIdsByName(board?.labels);
   const missing = [...new Set(names)].filter(name => !byName.has(name));
   if (missing.length && board) {
     for (const name of missing) {
       // eslint-disable-next-line no-await-in-loop
-      await board.addLabel(name, labelColor(name));
+      await board.addLabel(name, labelColor(name), undefined, { jiraComponent: components.get(name) });
     }
     board = await Boards.findOneAsync(boardId);
     for (const l of (board.labels || [])) if (l && l.name && !byName.has(l.name)) byName.set(l.name, l._id);
@@ -46,7 +46,7 @@ async function ensureLabels(boardId, names) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -60,7 +60,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
     syncExternalId: { $in: [...byExternalId.keys()] },
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
-  if (!cards.length) return counts;
+  const components = source.type === 'jira' && selectedLabels ? sourceComponents || new Map() : new Map();
+  if (!cards.length && !components.size) return counts;
   if (plankaChecklists) {
     const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
     for (const card of cards) {
@@ -74,7 +75,8 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     return selectedLabels ? selectedIssueLabelNames(task, source.type) : issueLabelNames(task);
   };
   const labelIdByName = fullDetails || selectedLabels
-    ? await ensureLabels(list.boardId, cards.flatMap(card => namesForCard(card) || [])) : new Map();
+    ? await ensureLabels(list.boardId, [...components.keys(), ...cards.flatMap(card => namesForCard(card) || [])], components) : new Map();
+  if (!cards.length) return counts;
   const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
   const cardIds = cards.map(c => c._id);
   const comments = fullDetails || commentsOnly ? await CardComments.find({ boardId: list.boardId, cardId: { $in: cardIds },

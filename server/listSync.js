@@ -157,6 +157,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   let notionPeopleSnapshots;
   let openProjectEntries;
   let jiraVoterSnapshots;
+  let jiraProjectComponents;
   let todoistOccurrenceTasks;
   const omittedSubtasks = new Set();
   const jiraLabelSnapshots = new Map();
@@ -216,6 +217,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const raw = await fetcher(estimateMapping ? { ...source, estimateFieldId: estimateMapping.estimateFieldId } : source,
       credential, { notionBodyResume, notionRollupResume });
     validateImportSourceShape(source.type, raw);
+    if (source.type === 'jira') jiraProjectComponents = raw.jiraProjectComponents;
     if (resumeNotionBody && raw.bodyCheckpoint !== notionBodyResume) {
       await assertCurrent();
       await writeNotionBodyCheckpoint(list, credential, raw.bodyCheckpoint);
@@ -783,7 +785,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots });
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents });
       return { ...result, details };
     } catch (e) {
       if (selectedComments || selectedLabels || selectedChecklists) {

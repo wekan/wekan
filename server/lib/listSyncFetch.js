@@ -25,7 +25,8 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
+import { jiraProjectComponents } from '/models/lib/jiraProjectComponents';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
@@ -317,10 +318,13 @@ export async function fetchJiraIssues(syncSource, credential) {
     const catalogEligible = !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey);
     const projectVersions = fields.includes('releases') && catalogEligible
       ? await readJiraProjectVersions(get, cloud, syncSource.projectKey, MAX_SYNC_ITEMS) : undefined;
+    const projectComponents = labels && catalogEligible
+      ? jiraProjectComponents(await readJiraProjectComponents(get, cloud, syncSource.projectKey)) : undefined;
     return {
       ...withHistory,
       ...(startDateField ? { jiraStartDateFieldId: startDateField } : {}),
       ...(projectVersions ? { jiraProjectVersions: projectVersions } : {}),
+      ...(projectComponents?.size ? { jiraProjectComponents: projectComponents } : {}),
       ...(fields.includes('sprint') && catalogEligible ? await readJiraProjectSprints(get, syncSource.projectKey) : {}),
       ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
     };

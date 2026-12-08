@@ -399,6 +399,27 @@ test('selected relations are paginated and invalid relation endpoints abort the 
     { ...config, fields: ['dependencies'] }, { token: 'fixture' }), /Invalid OpenProject work package relation/);
 });
 
+test('Jira List Sync reads unassigned components only when syncing project-wide labels', async () => {
+  const { jiraProjectComponents } = require('../models/lib/jiraProjectComponents');
+  const readJiraProjectComponents = async (...args) =>
+    (await import('../models/lib/apiImport/jira.js')).readJiraProjectComponents(...args);
+  for (const [cloud, url] of [[true, 'https://fixture.atlassian.net'], [false, 'https://jira.example.test']]) {
+    const source = { url, projectKey: 'DEMO', fields: ['labels'] };
+    const empty = { body: { issues: [], isLast: true, startAt: 0, total: 0 } };
+    const component = { id: '23', name: 'Unassigned', lead: { accountId: 'private-id', displayName: 'Lead' } };
+    const { context, calls } = harness([empty, { body: [component] }], { jiraProjectComponents, readJiraProjectComponents });
+    const result = await context.fetchJiraIssues(source, { token: 'fixture' });
+    assert.equal(new URL(calls[1].url).pathname, `/rest/api/${cloud ? 3 : 2}/project/DEMO/components`);
+    assert.deepEqual([...result.jiraProjectComponents], [['Unassigned', { id: '23', leadDisplayName: 'Lead' }]]);
+    for (const scoped of [{ ...source, statusId: '12' }, { ...source, filterId: '8' }, { ...source, fields: ['title'] }]) {
+      const fixture = harness([empty], { jiraProjectComponents, readJiraProjectComponents });
+      const result = await fixture.context.fetchJiraIssues(scoped, { token: 'fixture' });
+      assert.equal(result.jiraProjectComponents, undefined);
+      assert.equal(fixture.calls.length, 1);
+    }
+  }
+});
+
 test('Jira Cloud and Data Center request issue links when dependencies are selected', async () => {
   for (const url of ['https://fixture.atlassian.net', 'https://jira.example.test']) {
     const { context, calls } = harness([{ body: { issues: [], isLast: true, startAt: 0, total: 0 } }]);
