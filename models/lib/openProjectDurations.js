@@ -106,9 +106,9 @@ function openProjectTextValue(workPackage, field) {
   if (Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) {
     return validPrincipalLink(link?.href) ? link.href : undefined;
   }
-  if (typeof link?.title === 'string') return link.title;
-  // Older exports store the status directly as text.
-  if (field === 'status' && link === undefined && typeof workPackage?.status === 'string') return workPackage.status;
+  if (OPENPROJECT_TEXT_FIELDS[field].valid(link?.title)) return link.title;
+  // The API also supplies these display names as regular properties.
+  if (['status', 'type'].includes(field) && OPENPROJECT_TEXT_FIELDS[field].valid(workPackage?.[field])) return workPackage[field];
   return undefined;
 }
 

@@ -42,7 +42,12 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     }));
     return { ...customProperties, id: mapped('externalId'), subject: mapped('title'),
       wekanListName: mapped('column_name'), openProjectStatusClosed: mapped('dueComplete', true),
-      status: Object.hasOwn(issue._links || {}, 'status') ? unusedFallback : linkedText.status,
+      ...Object.fromEntries(['status', 'type'].map(field => {
+        const { valid } = OPENPROJECT_TEXT_FIELDS[field];
+        const link = issue._links?.[field];
+        const usesLocalName = link !== null && link?.href !== null && !valid(link?.title) && valid(issue[field]);
+        return [field, usesLocalName ? linkedText[field] : unusedFallback];
+      })),
       description: { raw: mapped('description'), html: issue.description && issue.description.raw ? unusedFallback : mapped('description', true) },
       dueDate: Object.hasOwn(issue, 'date') ? unusedFallback : mapped('dueDate', true),
       date: mapped('dueDate', true), startDate: mapped('startDate', true), createdAt: mapped(timeMappings.createdAt ? 'createdAt' : 'date_creation'),

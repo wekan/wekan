@@ -186,15 +186,18 @@ test('OpenProject linked text coverage distinguishes titled links, unavailable t
   assert.equal(row(excluded, path + 'project', 'excluded').count, 2);
 });
 
-test('OpenProject source coverage uses legacy status text only when the status link is absent', () => {
+test('OpenProject source coverage uses local status and type names when their links lack titles', () => {
   const raw = { _embedded: { elements: [
     { id: 1, status: 'Private legacy status' },
     { id: 2, status: 'Private duplicate', _links: { status: { title: 'Private linked status' } } },
+    { id: 3, status: 'Private local status', type: 'Private local type',
+      _links: { status: { href: '/api/v3/statuses/1' }, type: { href: '/api/v3/types/1' } } },
   ] } };
-  const result = report('openproject', raw, ['status'], null, { status: {} });
-  assert.equal(row(result, '/_embedded/elements/*/status', 'converted').count, 1);
+  const result = report('openproject', raw, ['status', 'type'], null, { status: {}, type: {} });
+  assert.equal(row(result, '/_embedded/elements/*/status', 'converted').count, 2);
+  assert.equal(row(result, '/_embedded/elements/*/type', 'converted').count, 1);
   assert.equal(row(result, '/_embedded/elements/*/status', 'fallback').count, 1);
-  assert.equal(row(result, '/_embedded/elements/*/_links/status', 'converted').count, 1);
+  assert.equal(row(result, '/_embedded/elements/*/_links/status', 'converted').count, 2);
   assert.doesNotMatch(JSON.stringify(result), /Private/);
 });
 

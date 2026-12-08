@@ -878,7 +878,7 @@ export function parseOpenProject(data) {
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
     }
-    const tags = [halTitle(links.type), ...sourceLabels].filter(Boolean);
+    const tags = [openProjectTextValue(wp, 'type'), ...sourceLabels].filter(Boolean);
     const journal = openProjectJournal(wp);
     const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
@@ -891,7 +891,7 @@ export function parseOpenProject(data) {
       title: wp.subject || wp.name || 'Imported work package',
       description: wp.description?.raw ?? wp.description?.html ?? '',
       column_name: (typeof wp.wekanListName === 'string' && wp.wekanListName.trim() && wp.wekanListName) ||
-        halTitle(links.status) || wp.status || 'Imported',
+        openProjectTextValue(wp, 'status') || 'Imported',
       swimlane_name: 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
       ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
