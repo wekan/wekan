@@ -632,6 +632,9 @@ template(name="listSyncPopup")
                     |  {{_ 'yes'}}
                   else
                     |  {{_ 'no'}}
+              else if releaseMetadata
+                p
+                  strong {{_ actionLabel}} — {{_ 'scrum-release'}}: {{title}}
               else
                 p
                   strong {{_ actionLabel}}: {{externalId}} — {{title}}

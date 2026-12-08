@@ -24,7 +24,7 @@
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
-const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
+const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId, openProjectVersionMetadata } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
 // Which planning a source can carry. A field a source cannot carry is refused
@@ -227,6 +227,7 @@ function openProjectReleaseRecord(id, record, title) {
   return releaseRecord(id, nameOf(record?.name || title), record?.status === 'closed', {
     notes: text(record?.description?.raw ?? record?.description),
     ...plannedDates(record?.startDate, record?.endDate),
+    ...openProjectVersionMetadata(record),
   });
 }
 
@@ -339,7 +340,7 @@ const OPEN_SPRINT = new Set(['planned', 'active']);
 function resolvePlanningRecords({ boardId, system, origin, records, existing }) {
   if (typeof boardId !== 'string' || !boardId) invalid('A board is required.');
   const resolved = new Map(), create = [];
-  const releaseArchiveUpdates = [];
+  const releaseMetadataUpdates = [];
   const pools = {
     sprint: (existing?.sprints || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
     release: (existing?.releases || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
@@ -365,18 +366,21 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
         (record.kind !== 'sprint' || (record.open && OPEN_SPRINT.has(row.state || 'planned'))))
       : [];
     const found = byId || (matches.length === 1 ? matches[0] : null);
+    const metadata = record.kind !== 'release' ? {} : Object.fromEntries(
+      (system === 'openproject' ? ['openProjectVersionLocked', 'openProjectVersionSharing']
+        : system === 'jira' ? ['jiraArchived'] : [])
+        .filter(field => record[field] !== undefined)
+        .map(field => [field, record[field]]));
     if (found) {
-      if (system === 'jira' && record.kind === 'release' && byId && origin && byId.provenance.projectId === origin &&
-          typeof record.jiraArchived === 'boolean' && record.jiraArchived !== byId.provenance.jiraArchived) {
-        releaseArchiveUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, jiraArchived: record.jiraArchived });
+      if (byId && origin && byId.provenance.projectId === origin &&
+          Object.keys(metadata).some(field => metadata[field] !== byId.provenance[field])) {
+        releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata });
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;
     }
     const _id = syncRecordId({ boardId, kind: record.kind, system, origin, recordId: record.recordId });
-    const provenance = { system, projectId: origin, recordId: record.recordId,
-      ...(system === 'jira' && record.kind === 'release' && typeof record.jiraArchived === 'boolean'
-        ? { jiraArchived: record.jiraArchived } : {}) };
+    const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: record.open === false ? 'closed' : 'planned', provenance,
         ...(record.startedAt ? { startedAt: record.startedAt } : {}),
@@ -391,7 +395,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     // A new historical sprint or release keeps its source state.
     resolved.set(key, { _id, kind: record.kind, state: document.state, created: true });
   }
-  return { resolved, create, releaseArchiveUpdates };
+  return { resolved, create, releaseMetadataUpdates };
 }
 // The source records an issue planning names, for resolvePlanningRecords.
 function planningRecords(planningByIssue) {

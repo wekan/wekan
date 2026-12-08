@@ -532,10 +532,10 @@ test('Jira plans archive refresh only for an explicitly linked release and a sup
     { kind: 'release', recordId: '62', name: 'Local', jiraArchived: false },
   ];
   const plan = () => P.resolvePlanningRecords({ boardId: 'board', system: 'jira', origin, records, existing });
-  assert.deepEqual(plan().releaseArchiveUpdates, [{ _id: 'linked', name: 'Release', provenance, jiraArchived: false }]);
+  assert.deepEqual(plan().releaseMetadataUpdates, [{ _id: 'linked', name: 'Release', provenance, metadata: { jiraArchived: false } }]);
   assert.deepEqual(plan().create, []);
   delete records[0].jiraArchived;
-  assert.deepEqual(plan().releaseArchiveUpdates, []);
+  assert.deepEqual(plan().releaseMetadataUpdates, []);
   const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
   const raw = { jiraProjectVersions: [{ id: '60', name: 'Release', archived: true }], issues: [] };
   assert.equal(jiraScrumPlanning(raw).transfer.releases[0].provenance.projectId, undefined);
@@ -545,7 +545,7 @@ test('Jira plans archive refresh only for an explicitly linked release and a sup
     records: [{ kind: 'release', recordId: '60', name: 'Release', jiraArchived: false }],
     existing: { releases: [{ ...fromApi, boardId: 'board' }] },
   });
-  assert.equal(apiPlan.releaseArchiveUpdates.length, 1);
+  assert.equal(apiPlan.releaseMetadataUpdates.length, 1);
 });
 
 test('Jira preserves a closed catalog sprint separately from a local open sprint of the same name', () => {
@@ -615,4 +615,33 @@ test('Jira List Sync resolves name-only closed sprint history only when the name
   const planning = P.sourcePlanning('jira', raw, ['sprint'], { includeJiraHistory: true }).get('PLAN-1');
   assert.deepEqual(planning.pastSprints.map(sprint => sprint.recordId), ['21']);
   assert.equal(planning.sprint, undefined);
+});
+
+test('OpenProject List Sync creates and refreshes linked version metadata independently of release state', () => {
+  const origin = 'https://openproject.example.test';
+  const version = { id: 8, name: 'Release', status: 'locked', sharing: 'tree' };
+  const plan = (source, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin, existing: { releases },
+    records: P.sourceProjectPlanning('openproject', {
+      openProjectPlanningCatalog: { versions: [source] },
+    }, ['releases']),
+  });
+  const [{ document }] = plan(version).create;
+  assert.equal(document.state, 'planned');
+  assert.equal(document.provenance.openProjectVersionLocked, true);
+  assert.equal(document.provenance.openProjectVersionSharing, 'tree');
+
+  const existing = { ...document, state: 'released' };
+  const openVersion = { ...version, status: 'open', sharing: 'none' };
+  const refresh = plan(openVersion, [existing]);
+  const metadata = { openProjectVersionLocked: false, openProjectVersionSharing: 'none' };
+  assert.deepEqual(refresh.releaseMetadataUpdates, [{
+    _id: document._id, name: document.name, provenance: document.provenance, metadata,
+  }]);
+  assert.equal(refresh.resolved.get('release:8').state, 'released');
+  assert.deepEqual(plan({ id: 8, name: 'Release' }, [existing]).releaseMetadataUpdates, []);
+  assert.deepEqual(plan(openVersion, [{ ...existing, provenance: { ...existing.provenance, projectId: 'other' } }])
+    .releaseMetadataUpdates, []);
+  assert.deepEqual(plan(openVersion, [{ ...existing, provenance: { ...existing.provenance, ...metadata } }])
+    .releaseMetadataUpdates, []);
 });

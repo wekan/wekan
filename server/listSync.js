@@ -511,9 +511,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // card's planning merged against its baseline. An explicitly selected project
   // catalog can also supply records independently of card assignments.
   const creationPlanning = new Map();
-  let planningCreate = [], releaseArchiveUpdates = [];
+  let planningCreate = [], releaseMetadataUpdates = [];
   if (plan && !conflicts.length && planningFields.length) {
-    const { resolved, create, releaseArchiveUpdates: archiveUpdates } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
+    const { resolved, create, releaseMetadataUpdates: metadataUpdates } = resolvePlanningRecords({ boardId: list.boardId, system: source.type,
       origin: normalizeSyncSource(source).url, records: [...projectPlanning, ...planningRecords(planningByIssue)],
       existing: await readBoardPlanningRecords(list.boardId) });
     const named = new Set(projectPlanning.map(record => resolved.get(`${record.kind}:${record.recordId}`)._id));
@@ -544,7 +544,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       creationPlanning.set(String(task.externalId), result);
     }
     planningCreate = create.filter(row => named.has(row.document._id));
-    if (!conflictScope && !resolution) releaseArchiveUpdates = archiveUpdates;
+    if (!conflictScope && !resolution) releaseMetadataUpdates = metadataUpdates;
   }
   if (dryRun) {
     const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
@@ -565,7 +565,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, hierarchy, releaseArchiveUpdates,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, hierarchy, releaseMetadataUpdates,
       coverage: { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -806,7 +806,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       return result;
     }
   };
-  if (planningCreate.length || releaseArchiveUpdates.length) {
+  if (planningCreate.length || releaseMetadataUpdates.length) {
     // The board must still take planning when its records are made; the card
     // writes below compare each card's planning themselves.
     if (await planningUnavailable(board)) {
@@ -816,7 +816,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       return { error };
     }
     await assertCurrent();
-    await createPlanningRecords({ boardId: list.boardId, create: planningCreate, releaseArchiveUpdates, actorId: runActor, now, assertCurrent });
+    await createPlanningRecords({ boardId: list.boardId, create: planningCreate, releaseMetadataUpdates, actorId: runActor, now, assertCurrent });
   }
   // Only when something is created: finding the default swimlane may create one.
   const swimlaneId = plan.toCreate.length ? list.swimlaneId || (board && (await board.getDefaultSwimlineAsync())._id) || '' : '';

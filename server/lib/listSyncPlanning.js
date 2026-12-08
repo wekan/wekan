@@ -44,10 +44,10 @@ export async function readBoardPlanningRecords(boardId) {
 // resolvePlanningRecords derived from its source, so a retried or replayed run
 // finds the record it made instead of making another; an upsert that inserts
 // nothing made nothing, and records no History. Each creation is a Scrum
-// History row of the actor's, like a sprint or release made by hand. Linked Jira release
-// archive changes use the same lock and history as new records.
-export async function createPlanningRecords({ boardId, create, releaseArchiveUpdates = [], actorId, now = new Date(), assertCurrent }) {
-  if (!create.length && !releaseArchiveUpdates.length) return 0;
+// History row of the actor's, like a sprint or release made by hand. Linked source release
+// metadata changes use the same lock and history as new records.
+export async function createPlanningRecords({ boardId, create, releaseMetadataUpdates = [], actorId, now = new Date(), assertCurrent }) {
+  if (!create.length && !releaseMetadataUpdates.length) return 0;
   return withScrumBoardLock(boardId, async () => {
     let made = 0;
     for (const { kind, document } of create) {
@@ -69,11 +69,11 @@ export async function createPlanningRecords({ boardId, create, releaseArchiveUpd
         await recordScrumChange(boardId, `scrum-${kind}`, null, record, actorId);
       }
     }
-    for (const { _id, provenance, jiraArchived } of releaseArchiveUpdates) {
+    for (const { _id, provenance, metadata } of releaseMetadataUpdates) {
       const selector = { _id, boardId, provenance: { $eq: provenance } };
       const before = await ScrumReleases.findOneAsync(selector);
       if (!before) continue;
-      const changes = { provenance: { ...provenance, jiraArchived }, updatedAt: now, updatedBy: actorId };
+      const changes = { provenance: { ...provenance, ...metadata }, updatedAt: now, updatedBy: actorId };
       await assertCurrent();
       const updated = await ScrumReleases.updateAsync({ ...selector, revision: before.revision }, {
         $set: changes, $inc: { revision: 1 },

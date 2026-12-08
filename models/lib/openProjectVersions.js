@@ -92,4 +92,12 @@ function isOpenProjectCategoryCollection(path, projectId) {
     path === `/api/v3/workspaces/${projectId}/categories`));
 }
 
-module.exports = { openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+function openProjectVersionMetadata(version) {
+  const { status, sharing } = version || {};
+  return {
+    ...(['open', 'locked', 'closed'].includes(status) ? { openProjectVersionLocked: status === 'locked' } : {}),
+    ...(['none', 'descendants', 'hierarchy', 'tree', 'system'].includes(sharing) ? { openProjectVersionSharing: sharing } : {}),
+  };
+}
+
+module.exports = { openProjectVersionMetadata, openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
