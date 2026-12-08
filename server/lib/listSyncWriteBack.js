@@ -479,24 +479,31 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   }
 }
 
-export async function writeBackToTeamwork({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToTeamwork({ list, source, sourceKey, credential, assertCurrent, estimateMapping, request = apiImportRequest }) {
   if (source.type !== 'teamworkapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Teamwork List Sync is not available in Sandstorm.');
-  const fields = (source.fields || ['title']).filter(field => ['title', 'dueComplete'].includes(field));
+  const writableEstimate = estimateMapping && !estimateMapping.readOnly && source.fields?.includes('estimate');
+  const writableFields = ['title', 'dueComplete', ...(writableEstimate ? ['estimate'] : [])];
+  const fields = (source.fields || ['title']).filter(field => writableFields.includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
   const raw = await fetchTeamworkProject(sign, source.projectKey, request);
-  const tasks = parseTeamworkApi(raw).tasks;
+  const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
+  const tasks = addSyncEstimates(parseTeamworkApi(raw).tasks, raw, writableEstimate ? estimateMapping : null);
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
   const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null };
-  const tracked = ['syncExternalId', 'title', 'dueComplete', 'archived', 'syncLastSource'];
+  const tracked = ['syncExternalId', 'title', 'dueComplete', 'archived', 'syncLastSource', ...(writableEstimate ? ['customFields'] : [])];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields })) {
+  const mappedCards = writableEstimate ? cards.map(card => ({
+    ...card, estimate: cardSyncEstimate(card, estimateMapping) ?? undefined,
+  })) : cards;
+  const timeMappings = writableEstimate ? { estimate: estimateMapping } : {};
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: mappedCards, fields, timeMappings })) {
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
     await updateTeamworkTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
       await assertCurrent();
-      return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+      return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     });
   }
 }

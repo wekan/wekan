@@ -191,7 +191,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo({ ...options, msTodoLabelSnapshots });
         else if (source.type === 'trellolist') await writeBackToTrello(options);
-        else if (source.type === 'teamworkapi') await writeBackToTeamwork(options);
+        else if (source.type === 'teamworkapi') await writeBackToTeamwork({
+          ...options, estimateMapping,
+          assertCurrent: async () => { await options.assertCurrent(); await assertEstimateMapping(); },
+        });
         else if (source.type === 'kanboard') await writeBackToKanboard(options);
         else if (source.type === 'openproject') await writeBackToOpenProject({
           ...options, estimateMapping, timeMappings,

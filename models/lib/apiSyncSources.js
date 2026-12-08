@@ -25,7 +25,7 @@ const SYNC_PROVIDERS = {
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },
-  teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete'] },
+  teamworkapi: { url: null, sign: 'urltoken', writeBack: ['title', 'due-complete', 'estimate'] },
   basecamp: { url: null, sign: 'accounttoken' },
   kanbanflow: { url: 'https://kanbanflow.com', sign: 'token' },
   linearapi: { url: 'https://api.linear.app', sign: 'token' },

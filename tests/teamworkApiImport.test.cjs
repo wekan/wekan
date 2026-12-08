@@ -77,3 +77,28 @@ test('Teamwork write-back rechecks task identity and skips a stale or revoked ed
   assert.deepEqual(methods.slice(3), ['GET', 'PATCH', 'GET']);
   assert.equal(remote.name, 'Edited');
 });
+
+test('Teamwork estimate write-back sends whole minutes after checking the remote value', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const task = { id: 72, projectId: 70, tasklistId: 71, estimateMinutes: 30 };
+  let remote = { ...task, estimateMinutes: 45 };
+  let writes = 0;
+  const request = async (value, { method, body }) => {
+    if (method === 'GET') return { task: remote };
+    assert.equal(method, 'PUT');
+    assert.equal(new URL(value).pathname, '/tasks/72/estimatedtime.json');
+    assert.deepEqual(body, { taskId: 72, taskEstimatedMinutes: 31 });
+    writes += 1;
+    remote.estimateMinutes = body.taskEstimatedMinutes;
+    return { STATUS: 'OK' };
+  };
+  const update = (estimate, current = true) => updateTask(credentials, 70, task, request, { estimate }, async () => current);
+  assert.equal(await update(31 / 60), false);
+  remote = { ...task };
+  assert.equal(await update(31 / 60, false), false);
+  await assert.rejects(() => update(0.01), /Invalid Teamwork task update/);
+  assert.equal(writes, 0);
+  assert.equal(await update(31 / 60), true);
+  assert.equal(writes, 1);
+});

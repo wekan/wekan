@@ -76,7 +76,7 @@ test.beforeAll(async () => {
       return;
     }
     if (teamworkTasks && (url.pathname.startsWith('/projects/api/v3/') ||
-        /^\/tasks\/72\/(?:complete|uncomplete)\.json$/.test(url.pathname))) {
+        /^\/tasks\/72\/(?:complete|uncomplete|estimatedtime)\.json$/.test(url.pathname))) {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('teamwork-key:').toString('base64')) {
         return res.writeHead(401).end();
       }
@@ -94,6 +94,17 @@ test.beforeAll(async () => {
           });
           return;
         }
+      }
+      if (req.method === 'PUT' && url.pathname === '/tasks/72/estimatedtime.json') {
+        let raw = '';
+        req.on('data', chunk => { raw += chunk; });
+        req.on('end', () => {
+          const body = JSON.parse(raw);
+          teamworkWrites.push({ method: req.method, path: url.pathname, body });
+          task.estimateMinutes = body.taskEstimatedMinutes;
+          res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ STATUS: 'OK' }));
+        });
+        return;
       }
       if (req.method === 'PUT' && url.pathname.startsWith('/tasks/72/')) {
         teamworkWrites.push({ method: req.method, path: url.pathname });
@@ -1097,31 +1108,34 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
   }
 });
 
-test('Teamwork List Sync writes back a task title and completes or reopens the same task', async ({ boardPage: page, board }) => {
+test('Teamwork List Sync writes back a task title and estimate and completes or reopens the same task', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const sign = { url: base, token: 'teamwork-key' };
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
-    description: 'Original', status: 'active' }];
+    description: 'Original', status: 'active', estimateMinutes: 30 }];
   teamworkWrites = [];
+  const estimateFieldId = db.uid('teamworkEstimate');
+  db.insertOne('customFields', { _id: estimateFieldId, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
   const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
   try {
     await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
-      fields: ['title', 'dueComplete'], writeBack: true });
+      fields: ['title', 'dueComplete', 'estimate'], estimateCustomFieldId: estimateFieldId, writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const first = card();
-    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Edited title', dueComplete: true } });
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Edited title', dueComplete: true, customFields: [{ _id: estimateFieldId, value: 31 / 60 }] } });
     await call(page, 'syncListNow', listId);
     expect(teamworkWrites, db.findOne('lists', { _id: listId })?.syncWriteBackError).toEqual([
       { method: 'PATCH', path: '/projects/api/v3/tasks/72.json', body: { task: { name: 'Edited title' } } },
       { method: 'PUT', path: '/tasks/72/complete.json' },
+      { method: 'PUT', path: '/tasks/72/estimatedtime.json', body: { taskId: 72, taskEstimatedMinutes: 31 } },
     ]);
-    expect(card().syncLastSource).toMatchObject({ title: 'Edited title', dueComplete: true });
+    expect(card().syncLastSource).toMatchObject({ title: 'Edited title', dueComplete: true, estimate: 31 / 60 });
     db.updateOne('cards', { _id: first._id }, { $set: { dueComplete: false } });
     await call(page, 'syncListNow', listId);
     expect(teamworkWrites.at(-1)).toEqual({ method: 'PUT', path: '/tasks/72/uncomplete.json' });
     expect(card().syncLastSource.dueComplete).toBe(false);
     await call(page, 'syncListNow', listId);
-    expect(teamworkWrites).toHaveLength(3);
+    expect(teamworkWrites).toHaveLength(4);
   } finally {
     teamworkTasks = undefined;
     teamworkWrites = undefined;

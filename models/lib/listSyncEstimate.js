@@ -27,7 +27,8 @@ function syncEstimateMapping(source, definition) {
       invalid('Select a board-visible numeric field for Teamwork estimates.');
     }
     return { estimateFieldId: 'estimateMinutes', estimateUnit: 'hours', localFieldId: definition._id,
-      provider: 'teamworkapi', identity: JSON.stringify([definition._id, 'teamworkapi:estimateMinutes', 'hours']) };
+      provider: 'teamworkapi', identity: JSON.stringify([definition._id, 'teamworkapi:estimateMinutes', 'hours']),
+      ...(definition.readOnly ? { readOnly: true } : {}) };
   }
   if (source.type === 'notionapi') {
     if (!definition || definition.type !== 'number' || definition.adminOnly || definition._id !== source.estimateCustomFieldId) {
