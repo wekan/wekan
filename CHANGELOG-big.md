@@ -458,6 +458,11 @@ When write-back and Estimate are enabled, List Sync confirms the task
 and sends whole-minute edits to Teamwork. Chromium and WebKit passed
 the API fixture tests. Thanks to xet7.
 
+[Import and sync Teamwork task tags as card labels](https://github.com/wekan/wekan/commit/d91e03645a84b9d146bac70f6159ec023e5fcc27).
+When Labels is selected, Teamwork API import and List Sync use task
+tags as card labels. Unavailable tag names leave existing synced labels
+in place. Chromium and WebKit passed the fixture tests. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.

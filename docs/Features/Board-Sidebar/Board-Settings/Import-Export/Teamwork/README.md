@@ -35,7 +35,7 @@ same from a script through the REST API.
 3. List the available projects, select the projects to import, and run the
    import. WeKan creates a board for each selected project with its Teamwork
    task lists and cards. Select **Custom Fields** to keep task priority
-   and estimated time.
+   and estimated time. Select **Labels** to import task tags.
 
 ### Sync a project with an existing list
 
@@ -43,7 +43,8 @@ same from a script through the REST API.
 2. Enter your Teamwork site address and API key, find the project, and select
    it. Choose the fields to sync, save, and run **Sync now**. To sync
    estimated time, select **Estimate** and a numeric field on the board.
-   WeKan stores the estimate in hours.
+   WeKan stores the estimate in hours. Select **Labels** to mirror the
+   task’s tags while retaining labels added in WeKan.
 3. Select **Subtasks** to import parent links where both tasks are in the sync.
    Enable write-back to send title, completion, and selected estimate changes
    from WeKan to the same Teamwork tasks. Enter estimates that correspond to
