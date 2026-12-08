@@ -377,6 +377,15 @@ original color and panel options.
 This release fixes the following OpenProject integration issues:
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/899a5214e1d07fbf7c7a78a6844e5c109f53cd19">Read OpenProject work packages through the workspace API</a>. Thanks to xet7.</summary>
+
+API import and List Sync use the workspace collection when the first
+request to the older project collection returns HTTP 404 or 410. The
+remaining pages come from the same collection.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/0f3727b9f15c28766c2c133df76dd885ba800139">Preserve and sync OpenProject assignee and responsible references</a>. Thanks to xet7.</summary>
 
 OpenProject JSON transfers retain the original assignee and responsible
