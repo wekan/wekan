@@ -15,8 +15,8 @@ export respects the create form’s field restrictions. Jira Sync preserves
 unassigned project components and matches assignees to verified members.
 Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
-sync in both directions. **ClickUp, Asana, Linear and Planka** can sync
-assignees or card members to verified members.
+sync in both directions. **ClickUp, Asana, Linear, Planka, Wrike and
+monday.com** can match assignees or card members by verified email.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
