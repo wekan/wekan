@@ -314,18 +314,28 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   // Convert the quote's blocks before adding Markdown quote prefixes. Code
   // placeholders must be expanded inside the quote so each line is prefixed.
   // Markdown needs separated quote blocks even when Jira used one newline.
+  // Protected block macros add a synthetic newline on each side.
+  const protectedBlockLine = /^\u0000\d+\u0000$/;
   let previousQuoteEnd = -1;
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body, offset, source) => {
     const previousLineStart = source.lastIndexOf('\n', offset - 2) + 1;
     const previousLine = offset >= 2 && source[offset - 1] === '\n'
       ? source.slice(previousLineStart, offset - 1).trim() : '';
+    const previousBlockStart = source.lastIndexOf('\n', previousLineStart - 2) + 1;
+    const joinsPreviousBlock = previousLineStart > 0 && !previousLine &&
+      protectedBlockLine.test(source.slice(previousBlockStart, previousLineStart - 1));
     const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n' ||
-      Boolean(previousLine && !previousLine.startsWith('{') && !previousLine.includes('\u0000'));
+      Boolean(previousLine && !previousLine.startsWith('{') && !previousLine.includes('\u0000')) ||
+      joinsPreviousBlock;
     previousQuoteEnd = offset + all.length;
     const nextLineEnd = source.indexOf('\n', previousQuoteEnd + 1);
     const nextLine = source[previousQuoteEnd] === '\n'
       ? source.slice(previousQuoteEnd + 1, nextLineEnd < 0 ? undefined : nextLineEnd).trim() : '';
-    const joinAfter = Boolean(nextLine && !nextLine.startsWith('{') && !nextLine.includes('\u0000'));
+    const nextBlockEnd = nextLineEnd >= 0 ? source.indexOf('\n', nextLineEnd + 1) : -1;
+    const joinsNextBlock = source[previousQuoteEnd] === '\n' && !nextLine && nextBlockEnd >= 0 &&
+      protectedBlockLine.test(source.slice(nextLineEnd + 1, nextBlockEnd));
+    const joinAfter = Boolean(nextLine && !nextLine.startsWith('{') && !nextLine.includes('\u0000')) ||
+      joinsNextBlock;
     const adjacency = (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
