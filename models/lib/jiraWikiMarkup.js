@@ -310,6 +310,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   // Protect panels inside quotes first. Panels containing quotes can be
   // converted after the quote's body has been replaced by a placeholder.
   text = preservePanels(text);
+  text = preserveColorSections(text, keep, restore, renderBlocks);
   // Convert the quote's blocks before adding Markdown quote prefixes. Code
   // placeholders must be expanded inside the quote so each line is prefixed.
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
@@ -326,7 +327,11 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     }
     return `\n${keep(quote)}\n`;
   });
+  // A color section can wrap a quote, a panel, or both. Preserve it after
+  // its nested macros have their own placeholders.
+  text = preserveColorSections(text, keep, restore, renderBlocks);
   text = preservePanels(text);
+  text = preserveColorSections(text, keep, restore, renderBlocks);
   return restore(renderBlocks(text)).replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
 

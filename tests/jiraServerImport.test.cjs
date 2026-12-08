@@ -1070,6 +1070,28 @@ require('node:test').test('Jira Cloud write-back keeps top-level media separate 
   assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
 });
 
+require('node:test').test('Jira Data Center color blocks retain nested panels and quotes during write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const panel = '{panel:title=Context}\nOriginal panel\n{panel}';
+  const quote = '{quote}\nOriginal quote\n\n{code}\n{color:red}{quote}{panel}\n{code}\n{quote}';
+  const color = content => '{color:teal}\n' + content + '\n{color}';
+  for (const wiki of [
+    color(panel + '\n\n' + quote),
+    color('{panel:title=Context}\n' + quote + '\n{panel}'),
+    '{panel:title=Context}\n' + color(quote) + '\n{panel}',
+    '{quote}\nContext\n\n' + color(panel) + '\n{quote}',
+  ]) {
+    const imported = jiraWikiToMarkdown(wiki);
+    assert.match(imported, /<!-- jira-color-block:teal -->/);
+    assert.match(imported, /<!-- jira-panel:title%3DContext -->/);
+    const edited = imported.replaceAll('Original', 'Revised');
+    const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+    assert.equal(written, wiki.replaceAll('Original', 'Revised'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+});
+
 require('node:test').test('Jira Data Center write-back preserves single-line quotes inside a quote macro', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');

@@ -12,8 +12,7 @@ const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const expandBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
-const wikiQuoteBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
-const wikiColorBlocks = [...quoteBlocks, 'heading', 'rule', 'table', 'wikiColorBlock'];
+const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
 const safeLanguage = /^[a-z0-9_+.#-]{1,32}$/i;
@@ -513,7 +512,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const token = tokens[index++];
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
-      const panel = wiki && (!endType || endType === 'blockquote_close') && token.type === 'html_block' &&
+      const panel = wiki && (!endType || endType === 'blockquote_close' || endType === 'jira_color_block_close') && token.type === 'html_block' &&
         /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
       const colorBlock = wiki && token.type === 'html_block' &&
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
@@ -534,7 +533,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         colorDepth++;
         const body = readBlocks('jira_color_block_close');
         colorDepth--;
-        if (!body.length || body.some(child => !wikiColorBlocks.includes(child.type))) unsupported();
+        if (!body.length || body.some(child => !wikiContainerBlocks.includes(child.type))) unsupported();
         content.push({ type: 'wikiColorBlock', attrs: { color }, content: body });
       } else if (endType === 'jira_color_block_close' && token.type === 'html_block' &&
           token.content.trim() === '<!-- /jira-color-block -->') {
@@ -634,7 +633,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)) -->$/.exec(tokens[index].content.trim());
         if (quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
-        const allowed = wiki ? wikiQuoteBlocks : quoteBlocks;
+        const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
         const attrs = quoteMarker && (quoteMarker[1] === 'block' ? { wikiQuote: 'block' } : {
           wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]),
