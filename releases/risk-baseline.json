@@ -31,6 +31,9 @@
     "4221c252d2f11ad658d60d2a0ab6147feb3d984e62e204a64c9ce8562e2410b0"
   ],
   "allowUrlPatternsByFile": {
+    "client/components/lists/listHeader.js": [
+      "https://3\\.basecampapi\\.com/123456"
+    ],
     "models/lib/windowsTimeZones.js": [
       "https://raw\\.githubusercontent\\.com/unicode-org/cldr/release-48/common/supplemental/windowsZones\\.xml"
     ],
@@ -229,6 +232,7 @@
       "https://api\\.monday\\.com/v2"
     ],
     "models/lib/apiSyncSources.js": [
+      "https://3\\.basecampapi\\.com/",
       "https://api\\.monday\\.com",
       "https://api\\.linear\\.app",
       "https://api\\.clickup\\.com",
