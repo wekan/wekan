@@ -252,6 +252,17 @@ the overlay and preview widths.
 
 </details>
 
+This release verifies the following Kanboard integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/20324ab74c954a44d937a344df89d22d042e37b1">Verify import and List Sync against Kanboard 1.2.58</a>. Thanks to xet7.</summary>
+
+Chromium and WebKit passed API import, due dates, repeat List Sync, and
+title and description write-back against a running Kanboard instance
+with SQLite. Closing the task in Kanboard updated the same WeKan card.
+
+</details>
+
 # v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and
