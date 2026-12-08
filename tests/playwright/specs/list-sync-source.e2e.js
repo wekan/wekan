@@ -1399,11 +1399,16 @@ test('Jira List Sync mirrors dependencies and subtasks', async ({ page, user, bo
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('did not return issue links') });
     expect(findCard('SAME-1').cardDependencies).toEqual(original);
     jiraRelations.set('SAME-1', []);
-    jiraParent = undefined;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 0 });
-    expect(findCard('SAME-2').parentIds).toEqual([findCard('SAME-1')._id]);
     jiraParent = null;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 0, subtasksUpdated: 1 });
+    const sourceId = findCard('SAME-1')._id;
+    const targetId = findCard('SAME-2')._id;
+    expect(await call(page, 'previewCardListSync', sourceId)).toMatchObject({ canApply: true, preview: {
+      updated: 1, items: [{ externalId: 'SAME-1', fields: ['dependencies'] }],
+    } });
+    expect(findCard('SAME-1').cardDependencies).toEqual(original);
+    expect(await call(page, 'syncCardNow', sourceId)).toMatchObject({ updated: 1, dependenciesUpdated: 1, subtasksUpdated: 0 });
+    expect(findCard('SAME-2').parentIds).toEqual([sourceId]);
+    expect(await call(page, 'syncCardNow', targetId)).toMatchObject({ updated: 1, dependenciesUpdated: 0, subtasksUpdated: 1 });
     expect(findCard('SAME-2').parentIds).toEqual([]);
     expect(findCard('SAME-1').cardDependencies).toEqual([]);
   } finally {
@@ -4111,7 +4116,12 @@ test('OpenProject List Sync mirrors dependencies and subtasks and preserves loca
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 1, subtasksUpdated: 0 });
     expect(findCard('2').parentIds).toEqual([source._id]);
     openProjectParent = null;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ dependenciesUpdated: 0, subtasksUpdated: 1 });
+    expect(await call(page, 'previewSwimlaneListSync', target.swimlaneId)).toMatchObject([
+      { canApply: true, preview: { updated: 1, items: [{ externalId: '2', fields: ['subtasks'] }] } },
+    ]);
+    expect(await call(page, 'syncSwimlaneNow', target.swimlaneId)).toMatchObject([
+      { updated: 1, dependenciesUpdated: 0, subtasksUpdated: 1 },
+    ]);
     expect(findCard('2').parentIds).toEqual([]);
     expect(findCard('1').cardDependencies).toEqual([localEdge]);
   } finally {

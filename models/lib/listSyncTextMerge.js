@@ -99,6 +99,7 @@ function canApplyScopedSync(source) {
     (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field) ||
       (source.type === 'googletasks' && ['subtasks', 'taskOrder'].includes(field)) ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
+      (['jira', 'openproject'].includes(source.type) && ['subtasks', 'dependencies'].includes(field)) ||
       (source.type === 'jira' && field === 'jiraVoterIdentities')));
 }
 

@@ -590,9 +590,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
-  const scopedGoogleParents = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('subtasks'));
+  const scopedSubtasks = Boolean(scoped && ['googletasks', 'jira', 'openproject'].includes(source.type) && source.fields?.includes('subtasks'));
+  const scopedDependencies = Boolean(scoped && ['jira', 'openproject'].includes(source.type) && source.fields?.includes('dependencies'));
   const scopedGoogleOrder = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('taskOrder'));
-  const googleStructureTasks = scopedGoogleParents || scopedGoogleOrder ? parsed.tasks : undefined;
+  const structureTasks = scopedSubtasks || scopedDependencies || scopedGoogleOrder ? parsed.tasks : undefined;
   if (scoped) {
     if (targetSwimlane) {
       const counts = new Map();
@@ -719,15 +720,20 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}),
   } : {};
   if (dryRun) {
+    const dependencyUpdates = new Set();
+    if (plan && scopedDependencies) {
+      await syncDependencies({ list, sourceKey, tasks: structureTasks, requireComplete: true, cardScope: scopedCards,
+        dryRun: true, markChanged: id => dependencyUpdates.add(id) });
+    }
     const subtaskUpdates = new Set();
     const taskOrderUpdates = new Set();
-    if (plan && scopedGoogleParents) {
-      await syncSubtasks({ list, sourceKey, tasks: googleStructureTasks, cardScope: scopedCards,
+    if (plan && scopedSubtasks) {
+      await syncSubtasks({ list, sourceKey, tasks: structureTasks, cardScope: scopedCards,
         googleTaskParentSince: source.googleTaskParentWriteBackSince, preserveMissing: true, dryRun: true,
         markChanged: id => subtaskUpdates.add(id) });
     }
     if (plan && scopedGoogleOrder) {
-      await syncGoogleTaskOrder({ list, sourceKey, tasks: googleStructureTasks, cardScope: scopedCards,
+      await syncGoogleTaskOrder({ list, sourceKey, tasks: structureTasks, cardScope: scopedCards,
         since: source.googleTaskOrderWriteBackSince, dryRun: true, markChanged: id => taskOrderUpdates.add(id) });
     }
     const hierarchyAllowed = !hierarchySelected || (await Boards.findOneAsync(list.boardId))?.hasAdmin(currentSyncActor());
@@ -777,7 +783,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, voterUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, dependencyUpdates, taskOrderUpdates, voterUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -972,18 +978,21 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ({ list, sourceKey, assertCurrent }) => syncTodoistOccurrences({
         list, sourceKey, source, sourceTasks: todoistOccurrenceTasks, assertCurrent,
       }), 'Todoist occurrences did not finish; the next Sync tries again.']);
-    if (!scopedRun && dependencies) steps.push(['dependenciesUpdated',
-      options => syncDependencies({ ...options, requireComplete: source.type === 'notionapi', notionCrossSources: source.type === 'notionapi' }),
+    if (dependencies && (!scopedRun || scopedDependencies)) steps.push(['dependenciesUpdated',
+      options => syncDependencies({ ...options, requireComplete: scopedDependencies || source.type === 'notionapi',
+        notionCrossSources: source.type === 'notionapi',
+        ...(scopedDependencies ? { tasks: structureTasks, cardScope: scopedCards,
+          markChanged: id => scopedUpdates.add(id) } : {}) }),
       'Dependencies did not finish; the next Sync tries again.']);
-    if (subtasks && (!scopedRun || scopedGoogleParents)) steps.push(['subtasksUpdated',
+    if (subtasks && (!scopedRun || scopedSubtasks)) steps.push(['subtasksUpdated',
       options => syncSubtasks({ ...options, googleTaskParentSince: source.googleTaskParentWriteBackSince,
-        ...(scopedGoogleParents ? { tasks: googleStructureTasks, cardScope: scopedCards,
+        ...(scopedSubtasks ? { tasks: structureTasks, cardScope: scopedCards,
           markChanged: id => scopedUpdates.add(id) } : {}) }),
       'Subtasks did not finish; review the card hierarchy before retrying Sync.']);
     if (source.type === 'googletasks' && source.fields?.includes('taskOrder')) {
       steps.push(['taskOrderUpdated',
         options => syncGoogleTaskOrder({ ...options, since: source.googleTaskOrderWriteBackSince,
-          ...(scopedGoogleOrder ? { tasks: googleStructureTasks, cardScope: scopedCards,
+          ...(scopedGoogleOrder ? { tasks: structureTasks, cardScope: scopedCards,
             markChanged: id => scopedUpdates.add(id) } : {}) }),
         'Task order did not finish; the next Sync tries again.']);
     }

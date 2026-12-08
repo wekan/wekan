@@ -12,7 +12,7 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     transform: null, fields: { ...fields, syncExternalId: 1, syncParentId: 1,
       ...(googleTaskParentSince ? { googleTaskParentBaseline: 1 } : {}) },
   }).fetchAsync();
-  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: 'googletasks',
+  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
     syncExternalId: { $in: [...taskById.keys()] },
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
   const ids = new Map();
@@ -26,7 +26,7 @@ export async function syncSubtasks({ list, sourceKey, tasks, assertCurrent, pres
     if (!dryRun) {
       await assertCurrent();
       if (cardScope && owned && !await Cards.findOneAsync({ ...listScope, _id: owned, deletedAt: null,
-        syncSourceType: 'googletasks', syncExternalId: taskById.get(card.syncExternalId).parent_ref },
+        syncSourceType: list.syncSource.type, syncExternalId: taskById.get(card.syncExternalId).parent_ref },
       { fields: { _id: 1 } })) throw new Error('The synced parent card moved.');
     }
     const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,

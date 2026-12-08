@@ -2,14 +2,22 @@ import Cards from '/models/cards';
 import { planSyncedDependencies } from '/models/lib/listSyncDependencies';
 import { syncSourceKey } from '/models/lib/listSyncSourceIdentity';
 
-export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, requireComplete = false, notionCrossSources = false }) {
+export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, requireComplete = false, notionCrossSources = false, cardScope, dryRun = false, markChanged }) {
   const taskById = new Map(tasks.map(task => [String(task.externalId), task]));
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
+  const listScope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, archived: { $ne: true } };
+  const scope = { ...listScope, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...taskById.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, cardDependencies: 1, syncDependencyKeys: 1 },
   }).fetchAsync();
-  const cardIdByExternalId = new Map(cards.map(card => [card.syncExternalId, card._id]));
+  const references = cardScope ? await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
+    syncExternalId: { $in: [...taskById.keys()] },
+  }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
+  const cardIdByExternalId = new Map();
   const ambiguous = new Set();
+  for (const card of references) {
+    if (cardScope && cardIdByExternalId.has(card.syncExternalId)) ambiguous.add(card.syncExternalId);
+    cardIdByExternalId.set(card.syncExternalId, card._id);
+  }
   if (notionCrossSources) {
     const wanted = new Map();
     for (const task of tasks) {
@@ -62,7 +70,21 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
     }
     const changes = planSyncedDependencies(card, task.dependencies, cardIdByExternalId, preserveTargets);
     if (!changes) continue;
+    if (dryRun) {
+      markChanged?.(card._id);
+      updated += 1;
+      continue;
+    }
     await assertCurrent();
+    if (cardScope) {
+      const currentTargets = (task.dependencies || []).filter(edge => cardIdByExternalId.has(edge.ref));
+      const pairs = [...new Map(currentTargets.map(({ ref }) => [ref, cardIdByExternalId.get(ref)]))]
+        .map(([syncExternalId, _id]) => ({ _id, syncExternalId }));
+      if (pairs.length && await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
+        $or: pairs }, { fields: { _id: 1 } }).countAsync() !== pairs.length) {
+        throw new Error('A synced dependency target moved.');
+      }
+    }
     const selector = { ...scope, _id: card._id, syncExternalId: card.syncExternalId,
       cardDependencies: card.cardDependencies ?? { $exists: false },
       syncDependencyKeys: card.syncDependencyKeys ?? { $exists: false } };
@@ -70,6 +92,7 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
       throw new Error('Sync dependency state changed');
     }
     updated += 1;
+    markChanged?.(card._id);
   }
   return updated;
 }
