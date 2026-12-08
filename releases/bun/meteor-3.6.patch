@@ -28,14 +28,13 @@ diff --git a/packages/ddp-server/package.js b/packages/ddp-server/package.js
 index 6ff8db7..b457ddb 100644
 --- a/packages/ddp-server/package.js
 +++ b/packages/ddp-server/package.js
-@@ -9,6 +9,7 @@ Npm.depends({
-   "permessage-deflate2": "0.1.8",
-   sockjs: "0.3.24",
+@@ -11,5 +11,6 @@ Npm.depends({
    "lodash.once": "4.1.1",
-+  ws: "8.18.0",
++  ws: "8.23.0",
    "lodash.isempty": "4.4.0",
    "lodash.isstring": "4.0.1",
    "lodash.isobject": "3.0.2"
+ });
 @@ -57,6 +58,7 @@ Package.onUse(function (api) {
    api.addFiles("transports/raw_connection.js", "server");
    api.addFiles("transports/sockjs.js", "server");
