@@ -263,6 +263,17 @@ with SQLite. Closing the task in Kanboard updated the same WeKan card.
 
 </details>
 
+This release verifies the following Nextcloud Deck integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/97136afeec1fff191756ecbb92bd0c96cc27ba02">Verify import and List Sync against Nextcloud Deck 1.19.3</a>. Thanks to xet7.</summary>
+
+Chromium and WebKit passed board discovery, API import and repeat Sync
+against Nextcloud 35.0.3 using an app password. Due-date clears, completion
+and reopening all updated the same WeKan card.
+
+</details>
+
 # v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and
