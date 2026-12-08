@@ -18,6 +18,7 @@ import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasks
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
+import { fetch as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
 import { writePlankaChecklistEdits } from '/server/lib/plankaSyncChecklists';
 import { PlankaCommentDeletes, plankaCommentTextHash } from '/server/lib/plankaCommentDeletes';
@@ -37,7 +38,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
 const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
-const { parseGitlab, parseOpenProject, parseJira } = require('/models/lib/externalParsers');
+const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 const { planPlankaLabelChanges } = require('/models/lib/plankaLabelWriteBack');
@@ -472,6 +473,45 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
     }
     await assertCurrent();
     if (restore) await Cards.updateAsync(selector, { $unset: { syncMsTodoPreviousStatus: '' } });
+  }
+}
+
+export async function writeBackToKanboard({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+  if (source.type !== 'kanboard' || !source.writeBack || !source.writeBackSince) return;
+  if (isSandstormServer()) throw new Error('Kanboard List Sync is not available in Sandstorm.');
+  const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description'].includes(field));
+  if (!fields.length) return;
+  const sign = apiSyncCredentials(source.type, source, credential);
+  const raw = await fetchKanboardProject(sign, source.projectKey, request);
+  const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
+  const tasks = parseKanboard(raw).tasks;
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null };
+  const tracked = ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource'];
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
+    { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
+  for (const { card, body } of planTaskTextWriteBack({ tasks, cards, fields })) {
+    const task = remote.get(card.syncExternalId);
+    const changes = {};
+    if (body.title !== undefined) changes.title = body.title.trim();
+    const footer = kanboardTaskLinkFooter(task);
+    if (body.description !== undefined) {
+      const suffix = '\n\n' + footer;
+      changes.description = footer && body.description === footer ? ''
+        : footer && body.description.endsWith(suffix) ? body.description.slice(0, -suffix.length) : body.description;
+    }
+    const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
+    const accepted = await updateKanboardTask(sign, source.projectKey, task, request, changes, async () => {
+      await assertCurrent();
+      return !!await Cards.findOneAsync(selector, { fields: { _id: 1 } });
+    });
+    if (!accepted) continue;
+    const canonical = {};
+    if (changes.title !== undefined) canonical.title = changes.title;
+    if (changes.description !== undefined) canonical.description = [changes.description, footer].filter(Boolean).join('\n\n');
+    if (Object.entries(canonical).some(([field, value]) => card[field] !== value)) {
+      await assertCurrent();
+      await Cards.updateAsync(selector, { $set: canonical }, { trimStrings: false, removeEmptyStrings: false });
+    }
   }
 }
 

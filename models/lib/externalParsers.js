@@ -253,6 +253,13 @@ function kanboardSyncDate(value) {
   return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
 }
 
+export function kanboardTaskLinkFooter(task) {
+  const links = (Array.isArray(task.external_links) ? task.external_links : [])
+    .filter(link => link && typeof link.url === 'string' && link.url.trim())
+    .map(link => (link.title && link.title !== link.url ? link.title + ': ' + link.url : link.url));
+  return [...links, task.url ? 'Source: ' + task.url : ''].filter(Boolean).join('\n');
+}
+
 export function parseKanboard(data) {
   const columnNames = byId(data.columns, ['title', 'name']);
   const swimlaneNames = byId(data.swimlanes, ['name', 'title']);
@@ -282,11 +289,7 @@ export function parseKanboard(data) {
     if (Array.isArray(task.files) && task.files.length) {
       unsupported.push({ path: `${at}/files`, reason: `${task.files.length} file(s): the API export carries metadata, not file contents` });
     }
-    // External links: a line each at the end of the description.
-    const linkLines = (Array.isArray(task.external_links) ? task.external_links : [])
-      .filter(link => link && typeof link.url === 'string' && link.url.trim())
-      .map(link => (link.title && link.title !== link.url ? `${link.title}: ${link.url}` : link.url));
-    const footer = [...linkLines, task.url ? `Source: ${task.url}` : ''].filter(Boolean).join('\n');
+    const footer = kanboardTaskLinkFooter(task);
     const parentRef = links.parentRefs.get(index);
     const dependencies = links.dependencies.get(index);
     return {

@@ -314,3 +314,29 @@ test('Kanboard API imports active and closed tasks and checks JSON-RPC responses
   response.getColumns = [];
   await assert.rejects(fetch(sign, '7', request), /complete project/);
 });
+
+test('Kanboard write-back checks the remote snapshot and local fence before updating', async () => {
+  const { updateTask } = await import('../models/lib/apiImport/kanboard.js');
+  const sign = { url: 'https://kanboard.example', username: 'jsonrpc', token: 'fixture' };
+  const task = { id: '42', project_id: '7', title: 'Old', description: 'Old body', is_active: '1' };
+  const changes = { title: 'New', description: '' };
+  for (const [current, localCurrent, accepted] of [
+    [task, true, true], [task, false, false], [{ ...task, project_id: '8' }, true, false],
+    [{ ...task, title: 'Remote edit' }, true, false], [{ ...task, is_active: '0' }, true, false],
+  ]) {
+    const methods = [];
+    let fence = 0;
+    const result = await updateTask(sign, '7', task, async (_target, { body }) => {
+      methods.push(body.method);
+      const value = body.method === 'updateTask' ? true : methods.length > 1 ? { ...task, ...changes } : current;
+      if (body.method === 'updateTask') assert.deepEqual(body.params, { id: 42, ...changes });
+      return { jsonrpc: '2.0', id: body.id, result: value };
+    }, changes, async () => { fence += 1; return localCurrent; });
+    assert.equal(result, accepted);
+    assert.deepEqual(methods, accepted ? ['getTask', 'updateTask', 'getTask'] : ['getTask']);
+    assert.equal(fence, current === task ? 1 : 0);
+  }
+  await assert.rejects(updateTask(sign, '7', task, async (_target, { body }) =>
+    ({ jsonrpc: '2.0', id: body.id, result: body.method === 'updateTask' ? true : task }), changes, async () => true),
+  /did not confirm/);
+});

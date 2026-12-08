@@ -48,7 +48,8 @@ projects and choose one to import.
 For incoming List Sync, choose **Kanboard** in the WeKan list's Sync
 settings and select the project. Sync matches active and closed tasks
 by ID and can update titles, descriptions, start dates, due dates, and
-completion. The JSON file import below also accepts per-task details
+completion. Enable write-back to send title and description edits to
+Kanboard. The JSON file import below also accepts per-task details
 such as comments, subtasks, links, and tags.
 
 ### How to import

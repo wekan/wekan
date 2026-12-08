@@ -63,3 +63,26 @@ export async function fetch(credentials, id, request) {
   }
   return { board: { id: project_id, name: board.name }, columns, swimlanes, tasks };
 }
+
+export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
+  const id = idOf(previous?.id);
+  const project = idOf(projectId);
+  if (!id || !project || idOf(previous.project_id) !== project) throw new Error('Invalid Kanboard task identity.');
+  const fields = Object.keys(changes);
+  if (!fields.length || fields.some(field => !['title', 'description'].includes(field) ||
+      typeof changes[field] !== 'string' || (field === 'title' && !changes[field].trim()))) {
+    throw new Error('Invalid Kanboard task update.');
+  }
+  const rpc = client(credentials, request);
+  const matches = task => idOf(task?.id) === id && idOf(task.project_id) === project;
+  const current = await rpc('getTask', { task_id: id });
+  if (!matches(current) || fields.some(field => current[field] !== previous[field]) ||
+      current.is_active !== previous.is_active) return false;
+  if (!await assertCurrent()) return false;
+  if (await rpc('updateTask', { id, ...changes }) !== true) throw new Error('Kanboard refused the task update.');
+  const confirmed = await rpc('getTask', { task_id: id });
+  if (!matches(confirmed) || fields.some(field => confirmed[field] !== changes[field])) {
+    throw new Error('Kanboard did not confirm the task update.');
+  }
+  return true;
+}

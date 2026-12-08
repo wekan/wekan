@@ -34,6 +34,7 @@ let plankaCommentWrites;
 let failPlankaComment;
 let deckCard;
 let kanboardTask;
+let kanboardTaskWrites;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -53,9 +54,15 @@ test.beforeAll(async () => {
       req.on('end', () => {
         const { method, id, params } = JSON.parse(raw);
         const project = { id: '7', name: 'Kanboard fixture' };
+        if (method === 'updateTask') {
+          kanboardTaskWrites.push(params);
+          if (Object.hasOwn(params, 'title')) kanboardTask.title = params.title;
+          if (Object.hasOwn(params, 'description')) kanboardTask.description = params.description;
+        }
         const results = {
           getAllProjects: [project], getProjectById: project,
           getColumns: [{ id: '1', title: 'Doing' }], getAllSwimlanes: [],
+          getTask: kanboardTask, updateTask: true,
           getAllTasks: Number(kanboardTask.is_active) === params?.status_id ? [kanboardTask] : [],
         };
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
@@ -827,18 +834,19 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
 
-test('Kanboard API import and List Sync preserve task IDs when a task closes', async ({ boardPage: page, board }) => {
+test('Kanboard API import and List Sync write task text and preserve IDs when a task closes', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const sign = { url: base + '/kanboard/jsonrpc.php', username: 'jsonrpc', token: 'kanboard-fixture' };
   const date = '2026-12-01T10:00:00.000Z';
   kanboardTask = { id: '42', project_id: '7', column_id: '1', title: 'Kanboard task', description: 'Original',
-    date_due: String(Date.parse(date) / 1000), is_active: '1' };
+    date_due: String(Date.parse(date) / 1000), is_active: '1', url: base + '/kanboard/task/42' };
+  kanboardTaskWrites = [];
   const card = () => db.findOne('cards', { listId, syncExternalId: '42' });
   let importedBoardId;
   try {
     const document = await call(page, 'apiImportFetch', 'kanboard', sign, '7', []);
     importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'kanboard');
-    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Kanboard task' })).toMatchObject({ description: 'Original' });
+    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Kanboard task' })).toMatchObject({ description: 'Original\n\nSource: ' + kanboardTask.url });
     await openSync(page, listId);
     await page.locator('.js-list-sync-type').selectOption({ label: 'Kanboard' });
     await page.locator('.js-list-sync-url').fill(sign.url);
@@ -847,17 +855,24 @@ test('Kanboard API import and List Sync preserve task IDs when a task closes', a
     await page.locator('.js-list-sync-find').click();
     await expect(page.locator('.js-list-sync-found option')).toHaveText('Kanboard fixture');
     await call(page, 'setListSyncSource', listId, {
-      type: 'kanboard', projectKey: '7', ...sign, fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'],
+      type: 'kanboard', projectKey: '7', ...sign, fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'], writeBack: true,
     });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const first = card();
     expect(first).toMatchObject({ title: 'Kanboard task', dueAt: date, dueComplete: false });
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Locally edited', description: 'New description' } });
+    await call(page, 'syncListNow', listId);
+    expect(kanboardTaskWrites).toEqual([{ id: 42, title: 'Locally edited', description: 'New description' }]);
+    expect(card().description).toBe('New description\n\nSource: ' + kanboardTask.url);
+    await call(page, 'syncListNow', listId);
+    expect(kanboardTaskWrites).toHaveLength(1);
     Object.assign(kanboardTask, { title: 'Closed task', date_due: '0', is_active: '0' });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(card()).toMatchObject({ _id: first._id, title: 'Closed task', dueComplete: true });
     expect(card().dueAt ?? null).toBeNull();
   } finally {
     kanboardTask = undefined;
+    kanboardTaskWrites = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
     db.deleteMany('listSyncCredentials', { listId });
   }
