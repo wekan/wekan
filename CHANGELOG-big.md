@@ -425,6 +425,11 @@ When Scrum and custom fields are selected, Jira API export sends mapped
 story points to the destination issue type’s writable story-points field
 when Jira identifies it unambiguously. Thanks to xet7.
 
+[Export Jira story points to standard numeric fields](https://github.com/wekan/wekan/commit/6190a0165d8c17a8eca7413fd0938a63f029a788).
+Jira API export also supports the standard numeric Story Points field
+when it is the only writable match in the destination issue type.
+Thanks to xet7.
+
 [Create missing Jira versions during API export](https://github.com/wekan/wekan/commit/473045123f07fca76fa4442461f500f6f00c6422).
 The optional release creation setting copies planned or released
 versions before issue export. Thanks to xet7.
