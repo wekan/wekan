@@ -121,6 +121,10 @@ Jira Cloud uses the dedicated history endpoint and treats denied requests
 as unavailable. Jira Data Center rejects incomplete histories and histories
 with missing or repeated record IDs. List Sync retains its last complete copy.
 
+[Import reports unavailable changelogs](https://github.com/wekan/wekan/commit/56a5bba64cd5f53ef31430aac60eb137961e319f)
+and omits the affected issues from reconstructed sprint snapshots.
+List Sync coverage also reports unavailable changelogs.
+
 </details>
 
 <details>
