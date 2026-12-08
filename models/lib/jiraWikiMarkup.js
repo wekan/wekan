@@ -483,7 +483,7 @@ function adfTableCellMarkdown(cell, readText) {
     if (block.type === 'nestedExpand') {
       const title = jiraAdfExpandTitle(block.attrs);
       const summary = title === undefined ? '' : `<summary>${escapeAdfSpanText(title)}</summary>`;
-      return `<details data-jira-expand="nested">${summary}${block.content.map(blockMarkup).join('')}</details>`;
+      return `${jiraAdfExpandOpenTag('nested', block.attrs)}${summary}${block.content.map(blockMarkup).join('')}</details>`;
     }
     if (block.type === 'codeBlock') {
       const language = block.attrs?.language;
@@ -546,8 +546,7 @@ export function jiraAdfCellAttributes(attributes) {
       value.every(width => Number.isSafeInteger(width) && width >= 0) && value.some(width => width > 0),
     background: value => typeof value === 'string' && value.length <= 96 &&
       /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?)\([0-9.,% /\t+-]+\))$/i.test(value),
-    localId: value => typeof value === 'string' && value.length > 0 && value.length <= 128 &&
-      value.isWellFormed() && !/[\x00-\x1f\x7f]/.test(value),
+    localId: validJiraAdfLocalId,
   };
   if (Object.entries(attributes).some(([key, value]) => !Object.hasOwn(validators, key) || !validators[key](value))) {
     return undefined;
@@ -726,6 +725,16 @@ function escapeAdfSpanText(text) {
   return text.replace(/[&<>@\\`*_[\]~|]/g, character => html[character] || '\\' + character);
 }
 
+export function validJiraAdfLocalId(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= 128 &&
+    value.isWellFormed() && !/[\x00-\x1f\x7f]/.test(value);
+}
+
+function jiraAdfExpandOpenTag(kind, attrs) {
+  const localId = validJiraAdfLocalId(attrs?.localId) ? ` data-jira-expand-id="${encodeURIComponent(attrs.localId)}"` : '';
+  return `<details data-jira-expand="${kind}"${localId}>`;
+}
+
 export function jiraAdfExpandTitle(attrs) {
   return typeof attrs?.title === 'string' && !/[\x00-\x1f\x7f]/.test(attrs.title) ? attrs.title : undefined;
 }
@@ -828,7 +837,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
     const html = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
     const summary = title === undefined ? '' : `<summary>${title.replace(/[&<>]/g, character => html[character])}</summary>`;
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
-    return { type: 'text', text: `\n<details data-jira-expand="true">${summary}\n\n${body}\n\n</details>\n\n` };
+    return { type: 'text', text: `\n${jiraAdfExpandOpenTag('true', node.attrs)}${summary}\n\n${body}\n\n</details>\n\n` };
   }
   if (node.type === 'blockquote') {
     const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');

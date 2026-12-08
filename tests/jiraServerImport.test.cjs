@@ -869,12 +869,15 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
       ] },
       { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
     ] },
-    { type: 'expand', attrs: {}, content: [{ type: 'paragraph' }] },
+    { type: 'expand', attrs: { localId: '部署-24' }, content: [{ type: 'paragraph' }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
   ] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.match(markdown, /<summary>Notes &lt;&amp;&gt;/);
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.match(markdown, /data-jira-expand-id="%E9%83%A8%E7%BD%B2-24"/);
+  assert.throws(() => jiraCloudDescription(markdown.replace(' data-jira-expand-id="%E9%83%A8%E7%BD%B2-24"', ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('%E9%83%A8%E7%BD%B2-24', '%zz'), doc), /formatting/);
   const edited = markdown.replace('Verify it', 'Checked').replaceAll('Review', 'Edited');
   const updated = jiraCloudDescription(edited, doc);
   const expected = structuredClone(doc);
@@ -988,7 +991,7 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
     { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph('Notes')] }] },
     { type: 'tableRow', content: [{ type: 'tableCell', content: [
       paragraph('Before | after'),
-      { type: 'nestedExpand', attrs: { title: 'See *checks* & <logs>' }, content: [
+      { type: 'nestedExpand', attrs: { title: 'See *checks* & <logs>', localId: 'table | "checks"' }, content: [
         { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Gate' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'Review', marks: [{ type: 'strong' }] }] },
       ] },
@@ -996,8 +999,11 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
     ] }] },
   ] }] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
-  assert.match(markdown, /<details data-jira-expand="nested">/);
+  assert.match(markdown, /<details data-jira-expand="nested" data-jira-expand-id="table%20%7C%20%22checks%22">/);
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  const expected = structuredClone(doc);
+  expected.content[0].content[1].content[0].content[1].content[1].content[0].text = 'Reviewed';
+  assert.deepEqual(jiraCloudDescription(markdown.replace('Review', 'Reviewed'), doc), expected);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
 

@@ -44,7 +44,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text: 'const ready = true;' }] },
     ] }] }, { type: 'panel', attrs: { panelType: 'warning' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
-    ] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
+    ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
       { type: 'panel', attrs: { panelType: 'info' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Deploy in stages' }] },
@@ -55,7 +55,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
       ] }] },
       { type: 'tableRow', content: [{ type: 'tableCell', content: [
-        { type: 'nestedExpand', attrs: { title: 'Checks inside the table' }, content: [
+        { type: 'nestedExpand', attrs: { title: 'Checks inside the table', localId: 'table-details' }, content: [
           { type: 'paragraph', content: [{ type: 'text', text: 'Review the gate', marks: [{ type: 'strong' }] }] },
         ] },
       ] }] },
@@ -82,6 +82,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
     expect(card.description).toContain('<div data-jira-panel="warning">');
+    expect(card.description).toContain('<details data-jira-expand="true" data-jira-expand-id="deploy-details">');
+    expect(card.description).toContain('<details data-jira-expand="nested" data-jira-expand-id="table-details">');
     expect(card.description).toContain('<div data-jira-adf-table=');
     expect(card.description).toContain('<div data-jira-adf-table-body=');
     expect(card.description).toContain('<span data-jira-adf-cell=');

@@ -226,24 +226,24 @@ function response() {
     assert.deepEqual(jiraCloudDescription(exportedEmoji.description, null).content[0].content[0], {
       type: 'emoji', attrs: { shortName: ':wave:', text: '👋' },
     });
-    const expand = '<details data-jira-expand="true" ontoggle="alert(1)"><summary>Notes &amp; checks</summary>\n\n**Ready**\n\n</details>';
+    const expand = '<details data-jira-expand="true" data-jira-expand-id="main-details" ontoggle="alert(1)"><summary>Notes &amp; checks</summary>\n\n**Ready**\n\n</details>';
     const [exportedExpand] = secureTransfer([{ description: expand }], {
       direction: 'export', source: 'export:jira-api', jiraCloud: true,
     });
     assert.doesNotMatch(exportedExpand.description, /ontoggle/);
     assert.deepEqual(jiraCloudDescription(exportedExpand.description, null).content[0], {
-      type: 'expand', attrs: { title: 'Notes & checks' }, content: [{
+      type: 'expand', attrs: { title: 'Notes & checks', localId: 'main-details' }, content: [{
         type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
       }],
     });
-    const nested = '| Notes |\n| --- |\n| <details data-jira-expand="nested" ontoggle="alert(1)"><summary>Checks</summary><span data-jira-cell-block="p">**Ready**</span></details> |';
+    const nested = '| Notes |\n| --- |\n| <details data-jira-expand="nested" data-jira-expand-id="table-details" ontoggle="alert(1)"><summary>Checks</summary><span data-jira-cell-block="p">**Ready**</span></details> |';
     const [exportedNested] = secureTransfer([{ description: nested }], {
       direction: 'export', source: 'export:jira-api', jiraCloud: true,
     });
     assert.doesNotMatch(exportedNested.description, /ontoggle/);
     const table = jiraCloudDescription(exportedNested.description, null).content[0];
     assert.deepEqual(table.content[1].content[0].content[0], {
-      type: 'nestedExpand', attrs: { title: 'Checks' }, content: [{
+      type: 'nestedExpand', attrs: { title: 'Checks', localId: 'table-details' }, content: [{
         type: 'paragraph', content: [{ type: 'text', text: 'Ready', marks: [{ type: 'strong' }] }],
       }],
     });

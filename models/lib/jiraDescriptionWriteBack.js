@@ -2,7 +2,7 @@
 
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
-  jiraAdfEmojiAttributes, jiraAdfExpandTitle, jiraAdfMediaBlock, jiraAdfPanelTypes,
+  jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes,
   jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
@@ -46,6 +46,23 @@ function supportedLinkTitle(title) {
   return typeof title === 'string' && !/[\x00-\x1f\x7f]/.test(title);
 }
 
+function validExpandAttributes(attrs) {
+  return Object.keys(attrs).every(key => key === 'title' ? jiraAdfExpandTitle(attrs) !== undefined
+    : key === 'localId' && validJiraAdfLocalId(attrs.localId));
+}
+
+function readExpandAttributes(encodedId) {
+  if (encodedId === undefined) return {};
+  let localId;
+  try {
+    localId = decodeURIComponent(encodedId);
+  } catch {
+    unsupported();
+  }
+  if (!validJiraAdfLocalId(localId) || encodeURIComponent(localId) !== encodedId) unsupported();
+  return { localId };
+}
+
 // Replacing a structured description with only its readable text would lose
 // information from Jira, even when the readable text matches the baseline.
 function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
@@ -61,8 +78,7 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
       continue;
     }
     const attrs = block.attrs;
-    if (!attrs || block.marks?.length || Object.keys(attrs).some(key => key !== 'title') ||
-        (Object.hasOwn(attrs, 'title') && jiraAdfExpandTitle(attrs) === undefined) ||
+    if (!attrs || block.marks?.length || !validExpandAttributes(attrs) ||
         !Array.isArray(block.content) || !block.content.length ||
         block.content.some(child => !expandBlocks.includes(child?.type) && !jiraAdfMediaBlock(child))) unsupported();
     const media = [];
@@ -96,8 +112,7 @@ function assertEditableTable(table, inlineCards) {
           !Array.isArray(cell.content) || !cell.content.length) unsupported();
       for (const block of cell.content) {
         if (block?.type === 'nestedExpand') {
-          if (!block.attrs || block.marks?.length || Object.keys(block.attrs).some(key => key !== 'title') ||
-              (Object.hasOwn(block.attrs, 'title') && jiraAdfExpandTitle(block.attrs) === undefined) ||
+          if (!block.attrs || block.marks?.length || !validExpandAttributes(block.attrs) ||
               !Array.isArray(block.content) || !block.content.length) unsupported();
           for (const child of block.content) assertEditableCellBlock(child, inlineCards);
         } else assertEditableCellBlock(block, inlineCards);
@@ -336,7 +351,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
-const nestedExpandStart = '<details data-jira-expand="nested">';
+const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
 
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   let index = 0;
@@ -389,12 +404,14 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   }
   const blocks = [];
   while (index < tokens.length) {
-    if (!isHtml(tokens[index], nestedExpandStart)) {
+    const token = tokens[index];
+    const nestedExpand = token?.type === 'html_inline' && nestedExpandStart.exec(token.content);
+    if (!nestedExpand) {
       blocks.push(readCellBlock());
       continue;
     }
     index++;
-    const attrs = {};
+    const attrs = readExpandAttributes(nestedExpand[1]);
     if (isHtml(tokens[index], '<summary>')) {
       index++;
       attrs.title = tokens[index]?.type === 'text' ? tokens[index++].content : '';
@@ -479,7 +496,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             }
           }
           if (!wiki && children.some(child => child.type === 'html_inline' &&
-              (child.content === nestedExpandStart || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
+              (nestedExpandStart.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
             const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);
@@ -509,7 +526,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
     while (index < tokens.length && tokens[index].type !== endType) {
       const token = tokens[index++];
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
-        /^<details data-jira-expand="true">(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
+        /^<details data-jira-expand="true"(?: data-jira-expand-id="([^"<>\s]+)")?>(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
       const panel = wiki && (!endType || endType === 'blockquote_close' || endType === 'jira_color_block_close') && token.type === 'html_block' &&
         /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
       const colorBlock = wiki && token.type === 'html_block' &&
@@ -559,9 +576,9 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           token.content.trim() === '<!-- /jira-panel -->') {
         return content;
       } else if (expand) {
-        const attrs = {};
-        if (expand[1] !== undefined) {
-          attrs.title = expand[1].replace(/&(?:amp|lt|gt);/g, entity => parser.utils.unescapeAll(entity));
+        const attrs = readExpandAttributes(expand[1]);
+        if (expand[2] !== undefined) {
+          attrs.title = expand[2].replace(/&(?:amp|lt|gt);/g, entity => parser.utils.unescapeAll(entity));
           if (jiraAdfExpandTitle(attrs) === undefined) unsupported();
         }
         const body = readBlocks(undefined, true, mediaByExpand[expandIndex++] || []);
@@ -688,6 +705,11 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child)),
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
+    const expandIds = node => (node?.content || []).flatMap(child =>
+      ['expand', 'nestedExpand'].includes(child.type) && child.attrs?.localId !== undefined
+        ? [[child.type, child.attrs.localId], ...expandIds(child)] : expandIds(child));
+    const previousExpandIds = expandIds(previous);
+    if (JSON.stringify(previousExpandIds) !== JSON.stringify(expandIds(doc))) unsupported();
     const previousMarkers = tableMarkers(previous);
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
