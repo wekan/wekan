@@ -397,6 +397,11 @@ through the workspace API.
 can read allowed categories from the workspace collection advertised by
 the form for the destination project.
 
+[OpenProject API import and List Sync](https://github.com/wekan/wekan/commit/d2915a683f3cea4d886b5c2ca80f8a156e8ac982)
+look up labels and categories when a work package provides only the
+resource link. List Sync keeps existing labels in a collection when
+some of its names cannot be resolved.
+
 </details>
 
 <details>
