@@ -184,7 +184,7 @@ const FIDELITY = {
     card: card => {
       const fields = Object.fromEntries(db.find('customFields', { boardIds: card.boardId }).map(f => [f._id, f.name]));
       expect(Object.fromEntries(card.customFields.map(v => [fields[v._id], v.value])))
-        .toEqual({ 'Audit points': 5, 'Audit team': 'Blue' });
+        .toEqual({ 'Audit points': 5, 'Audit team': 'Blue', 'Jira reporter': 'dummy' });
       expect(card.sort).toBe(0);
     },
     labels: [expected.label, 'priority:High', 'Audit component', 'version:1.0'],
