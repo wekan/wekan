@@ -2271,7 +2271,7 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
   try {
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     const card = db.findOne('cards', { listId, syncExternalId: '41' });
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z'), customFields: [{ _id: fields[0]._id, value: 1.5 }, { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }, { _id: fields[5]._id, value: 'P2D' }] }, $unset: { startAt: '' } });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', description: '', dueAt: new Date('2028-03-04T19:00:00Z'), customFields: [{ _id: fields[0]._id, value: 1.5 }, { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }, { _id: fields[5]._id, value: 'PT48H' }] }, $unset: { startAt: '' } });
     const result = await call(page, 'syncListNow', listId);
     const writeError = db.findOne('lists', { _id: listId }).syncWriteBackError;
     expect(writeError).toBeFalsy();
@@ -2306,6 +2306,14 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     expect(openProjectWrites).toHaveLength(2);
     expect(writablePackage.estimatedTime).toBe('PT3H');
     expect(writablePackage.storyPoints).toBe(8);
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Update without duration',
+      customFields: [{ _id: fields[0]._id, value: 3 }, { _id: fields[2]._id, value: 8 },
+        { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }] } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[2].body).toMatchObject({ subject: 'Update without duration' });
+    expect(openProjectWrites[2].body).not.toHaveProperty('duration');
+    expect(writablePackage.duration).toBe('PT48H');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('requires whole days');
   } finally {
     db.deleteMany('customFields', { _id: { $in: fields.map(field => field._id) } });
     writablePackage = undefined;

@@ -177,8 +177,10 @@ mapped checkboxes. OpenProject applies its scheduling rules and can reject
 changes that the work package does not allow.
 
 With write-back enabled, **OpenProject scheduled duration** sends whole-day
-values such as `P2D` from the mapped text field. The work package needs a
-start or due date and must allow editing its duration.
+values such as `P2D` from the mapped text field. Equivalent durations such as
+`PT48H` are sent as days. The work package needs a start or due date and must
+allow editing its duration. Sync reports a skipped duration edit and sends
+other valid updates.
 
 For OpenProject, select **Time by day** and enable write-back, then enter the
 numeric OpenProject time-entry activity ID. New manual WeKan entries are

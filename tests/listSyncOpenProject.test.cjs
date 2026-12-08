@@ -1007,3 +1007,22 @@ test('OpenProject clears optional progress and sends other edits when progress i
     assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, subject: 'Updated title', ...expected });
   }
 });
+
+test('OpenProject writes whole-day duration equivalents and reports unsupported edits independently', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, dueDate: '2028-03-04' };
+  for (const [item, duration, expected, message] of [
+    [workPackage, 'PT48H', { duration: 'P2D' }],
+    [workPackage, 'P1DT24H', { duration: 'P2D' }],
+    [workPackage, 'PT25H', {}, /requires whole days/],
+    [workPackage, null, {}, /requires whole days/],
+    [{ ...workPackage, dueDate: null }, 'P2D', {}, /requires a dated work package/],
+    [{ ...workPackage, date: '2028-03-04' }, 'P2D', {}, /requires a dated work package/],
+  ]) {
+    const { context, calls } = harness([{ body: { id: 41, subject: 'Updated title', duration: 'PT48H' } }]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, item, { title: 'Updated title', duration });
+    if (message) assert.match(warning, message);
+    else assert.equal(warning, undefined);
+    assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 7, subject: 'Updated title', ...expected });
+  }
+});

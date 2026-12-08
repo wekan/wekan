@@ -839,16 +839,19 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     if (typeof fields[field] !== 'boolean') throw new Error(`OpenProject ${field} requires a boolean.`);
     payload[field] = fields[field];
   }
+  const warnings = [];
   if (Object.hasOwn(fields, 'duration')) {
-    if (typeof fields.duration !== 'string' || !/^P[1-9]\d{0,8}D$/.test(fields.duration)) {
-      throw new Error('OpenProject scheduled duration requires whole days, for example P2D.');
-    }
+    const days = isoDurationHours(fields.duration, 3600) / 24;
+    const duration = `P${days}D`;
     const start = Object.hasOwn(payload, 'startDate') ? payload.startDate : workPackage.startDate;
     const due = Object.hasOwn(payload, 'dueDate') ? payload.dueDate : workPackage.dueDate;
-    if (dueField === 'date' || (!start && !due)) {
-      throw new Error('OpenProject scheduled duration requires a dated work package other than a milestone.');
+    if (!/^P[1-9]\d{0,8}D$/.test(duration) || !sameOpenProjectDuration(fields.duration, duration)) {
+      warnings.push('OpenProject scheduled duration requires whole days, for example P2D.');
+    } else if (dueField === 'date' || (!start && !due)) {
+      warnings.push('OpenProject scheduled duration requires a dated work package other than a milestone.');
+    } else {
+      payload.duration = duration;
     }
-    payload.duration = fields.duration;
   }
   if (Object.hasOwn(fields, 'estimate')) {
     const points = fields.estimate;
@@ -857,7 +860,6 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     }
     payload.storyPoints = points;
   }
-  const warnings = [];
   if (dueField === 'date' && fields.startDate) {
     warnings.push('OpenProject milestones do not have a start date.');
   }
