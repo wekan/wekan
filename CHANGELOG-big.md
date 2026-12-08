@@ -302,6 +302,11 @@ preserving closed-sprint history.
 List Sync previews and applies a catalog rename when the linked release
 still has its last synced name. Local renames are preserved.
 
+[Write Jira and OpenProject release catalog names back from List Sync](https://github.com/wekan/wekan/commit/8511549bea68bbb325469a86393e6434c0f5d686).
+When a board admin runs an unfiltered list with Releases and write-back
+enabled, Sync can send a linked release's local rename if the remote
+name still matches its baseline.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
