@@ -463,6 +463,11 @@ When a changelog gives only the old status ID, Jira import uses the
 project status catalog to resolve the snapshot row to a matching WeKan
 list when the catalog gives a unique match. Thanks to xet7.
 
+[Recover omitted Jira sprint fields from earlier changelog changes](https://github.com/wekan/wekan/commit/61a60433f6a090c68400c05634785c024abbe798).
+When the current issue omits a status or estimate, sprint reconstruction
+can use the most recent field change at or before the snapshot. It also
+uses recorded resolutions and preserves explicit clears. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
