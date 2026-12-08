@@ -203,6 +203,11 @@ Custom Fields also mirrors text, long text, numbers, checkboxes and
 dates into existing fields with matching names and types. An explicit
 null clears the value. Missing and malformed values leave it in place.
 
+[Preserve OpenProject custom URLs in API export and List Sync](https://github.com/wekan/wekan/commit/cd592de8cd70fa2dfb7eee3cd0911b1f4a61ba1d).
+Custom Link fields preserve HTTP and HTTPS URLs with their query strings
+and fragments. List Sync handles explicit clears and retains the current
+value if the incoming URL is invalid.
+
 </details>
 
 This release fixes the following Jira integration issue:
