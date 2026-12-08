@@ -227,6 +227,9 @@ keep their formatting and settings through import, description edits and
 API export, including within expandable sections inside cells.
 [Blockquotes and horizontal rules](https://github.com/wekan/wekan/commit/fb76f6b31985c4433bc4b018a4e7224f0a833c69)
 also survive edits and export when they appear inside Jira table cells.
+[Blockquote identifiers](https://github.com/wekan/wekan/commit/4bffdfddce14b63afb7bda79099ea42bc717061c)
+survive description edits and API export, including in tables and
+expandable sections.
 
 </details>
 
