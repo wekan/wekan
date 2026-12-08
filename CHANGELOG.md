@@ -15,7 +15,7 @@ packages, and can sync watchers to verified board members. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
-The card menu can preview pending Sync changes for one linked card.
+Card and swimlane menus can preview pending Sync changes.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

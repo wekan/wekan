@@ -107,7 +107,7 @@ packages, and can sync watchers to verified board members. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
-The card menu can preview pending Sync changes for one linked card.
+Card and swimlane menus can preview pending Sync changes.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -163,6 +163,10 @@ The preview uses the list's saved source and leaves card content unchanged.
 [Resolve a field conflict from the card preview](https://github.com/wekan/wekan/commit/2cbb0fc60abee5b3e09db13143b0cbdb76e15197).
 Review the current WeKan and source values, choose which to keep, and
 refresh the preview for that card. Other cards keep their pending changes.
+
+[Preview Sync from a swimlane menu](https://github.com/wekan/wekan/commit/baa186e19db2baa1f4ed00c8976a82ef0ea348d3).
+The preview reads each applicable list once and groups the pending
+changes and conflicts for linked cards in that swimlane by list.
 
 </details>
 
