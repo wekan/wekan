@@ -420,6 +420,10 @@ Data Center write-back preserves line breaks between quote macros and
 adjacent panels, color sections, or code blocks. List Sync write-back
 passed in Chromium and WebKit. Thanks to xet7.
 
+[Preserve Jira quote macros that touch adjacent macros](https://github.com/wekan/wekan/commit/d48aae67f10053848974e5271ab96d5b2b29ebd1).
+Data Center write-back also keeps adjacent macros together when their
+delimiters share a line with no intervening space. Thanks to xet7.
+
 [Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
 The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
