@@ -62,6 +62,7 @@ import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
 import { syncIssueDetails } from '/server/lib/listSyncIssueDetails';
+import { syncPlankaChecklists } from '/server/lib/plankaSyncChecklists';
 import { syncGoogleTaskOrder } from '/server/lib/listSyncGoogleTaskOrder';
 import { syncTodoistOccurrences } from '/server/lib/listSyncTodoistOccurrences';
 import { writeBackToGitlab, writeBackToTodoist, writeBackToGoogleTasks, writeBackToMicrosoftToDo, writeBackToTrello, writeBackToTeamwork, writeBackToKanboard, writeBackToOpenProject, writeBackToJira, writeBackToPlanka } from '/server/lib/listSyncWriteBack';
@@ -700,6 +701,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }, { fields: { cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, jiraCommentDeliveryId: 1,
         openProjectSentCommentId: 1, plankaSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync(), source.type)
       : undefined;
+    const checklistUpdates = [];
+    if (scoped && plan && source.type === 'planka' && source.fields?.includes('checklists')) {
+      const tasks = new Map(parsed.tasks.map(task => [String(task.externalId), task]));
+      const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+      for (const card of existingCards) {
+        if (await syncPlankaChecklists({ card, scope, task: tasks.get(card.syncExternalId), dryRun: true })) {
+          checklistUpdates.push(card._id);
+        }
+      }
+    }
     const mirroredMembers = await previewSyncPeople(list, plan, existingCards, peopleSnapshots, memberOwnershipField, 'members');
     const mirroredWatchers = await previewSyncPeople(list, plan, existingCards, watcherSnapshots, 'openProjectSyncedWatcherIds', 'watchers');
     await assertCurrent();
@@ -712,7 +723,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }

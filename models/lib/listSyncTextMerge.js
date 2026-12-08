@@ -89,7 +89,7 @@ const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MA
   'dueDate', 'startDate', 'reminderDate', 'dueComplete'];
 
 const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'jiraPeople', 'openProjectPeople',
-  'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels'];
+  'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels', 'checklists'];
 
 const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'kanboard', 'planka', 'trellolist', 'gitlab', 'mstodo', 'googletasks', 'todoistapi']);
 

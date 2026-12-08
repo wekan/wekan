@@ -70,9 +70,10 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   const components = source.type === 'jira' && selectedLabels ? sourceComponents || new Map() : new Map();
   if (!cards.length && !components.size) return counts;
   if (plankaChecklists) {
-    const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
     for (const card of cards) {
-      await syncPlankaChecklists({ card, scope, task: byExternalId.get(card.syncExternalId), assertCurrent });
+      if (await syncPlankaChecklists({ card, scope, task: byExternalId.get(card.syncExternalId), assertCurrent })) {
+        markChanged?.(card._id);
+      }
     }
   }
 

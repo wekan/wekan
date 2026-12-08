@@ -97,7 +97,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, hierarchy, releaseMetadataUpdates = [] }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates = [], hierarchy, releaseMetadataUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -127,6 +127,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   }
   for (const cardId of mirroredWatchers?.edited || []) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'openProjectWatchers']);
+  }
+  for (const cardId of checklistUpdates) {
+    updates.set(cardId, [...(updates.get(cardId) || []), 'checklists']);
   }
   for (const cardId of hierarchy?.updates || []) {
     updates.set(cardId, [...(updates.get(cardId) || []), 'openProjectHierarchy']);

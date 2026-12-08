@@ -1681,7 +1681,11 @@ test('Planka List Sync mirrors checklist items by source identity and keeps loca
     db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Local note' } });
     plankaChecklistFixture.taskLists[0].name = 'Review renamed';
     plankaChecklistFixture.tasks[0] = { ...plankaChecklistFixture.tasks[0], name: 'Remote note', isCompleted: true };
-    await call(page, 'syncListNow', listId);
+    const preview = await call(page, 'previewCardListSync', card._id);
+    expect(preview).toMatchObject({ canApply: true, preview: { updated: 1,
+      items: [{ externalId: '90', fields: ['checklists'] }] } });
+    expect(db.findOne('checklists', { _id: checklist._id }).title).toBe('Review');
+    expect(await call(page, 'syncSwimlaneNow', card.swimlaneId)).toMatchObject([{ updated: 1 }]);
     expect(db.findOne('checklists', { _id: checklist._id }).title).toBe('Review renamed');
     expect(db.findOne('checklistItems', { _id: item._id })).toMatchObject({ title: 'Local note', isFinished: true });
     plankaChecklistFixture.taskLists = [];
@@ -1715,7 +1719,9 @@ test('Planka List Sync writes checklist edits and preserves remote conflicts', a
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   plankaCard = { id: '90', boardId: '77', listId: '81', name: 'Planka card', commentsTotal: 0 };
   plankaChecklistFixture = {
-    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 }],
+    cards: [plankaCard, { ...plankaCard, id: '91', name: 'Other card' }],
+    taskLists: [{ id: 'list-11', cardId: '90', name: 'Review', position: 1 },
+      { id: 'list-12', cardId: '91', name: 'Other checklist', position: 1 }],
     tasks: [{ id: 'task-22', taskListId: 'list-11', name: 'Inspect', isCompleted: false, position: 1 }],
   };
   await loginWithToken(page, user.id, user.token);
@@ -1731,7 +1737,14 @@ test('Planka List Sync writes checklist edits and preserves remote conflicts', a
     const [item] = db.find('checklistItems', { checklistId: checklist._id });
     db.updateOne('checklists', { _id: checklist._id }, { $set: { title: 'Reviewed' } });
     db.updateOne('checklistItems', { _id: item._id }, { $set: { title: 'Inspected', isFinished: true } });
-    await call(page, 'syncListNow', listId);
+    const other = db.findOne('cards', { listId, syncExternalId: '91' });
+    const [otherChecklist] = db.find('checklists', { cardId: other._id });
+    db.updateOne('checklists', { _id: otherChecklist._id }, { $set: { title: 'Unselected edit' } });
+    const scoped = await call(page, 'syncCardNow', card._id);
+    expect(scoped.error).toBeUndefined();
+    expect(plankaChecklistFixture.taskLists[1].name).toBe('Other checklist');
+    expect(db.findOne('checklists', { _id: otherChecklist._id }).title).toBe('Unselected edit');
+    db.updateOne('checklists', { _id: otherChecklist._id }, { $set: { title: 'Other checklist' } });
     expect(plankaChecklistFixture.taskLists[0].name).toBe('Reviewed');
     expect(plankaChecklistFixture.tasks[0]).toMatchObject({ name: 'Inspected', isCompleted: true });
     expect(db.findOne('checklistItems', { _id: item._id })).toMatchObject({ plankaSyncTitle: 'Inspected', plankaSyncFinished: true });
