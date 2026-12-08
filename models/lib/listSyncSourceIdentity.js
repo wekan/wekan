@@ -47,11 +47,15 @@ function syncSourceKey(source) {
   return JSON.stringify([normalized.type, normalized.url, normalized.projectKey]);
 }
 
+function configuredSyncSourceKey(source) {
+  return source?.type ? syncSourceKey(source) : null;
+}
+
 function linkedSyncSource(sourceKey, type) {
   try {
     const [provider, url, projectKey] = JSON.parse(sourceKey);
-    if (provider !== type || typeof url !== 'string' || typeof projectKey !== 'string') return undefined;
-    const source = normalizeSyncSource({ type, url, projectKey });
+    if (typeof provider !== 'string' || (type !== undefined && provider !== type) || typeof url !== 'string' || typeof projectKey !== 'string') return undefined;
+    const source = normalizeSyncSource({ type: provider, url, projectKey });
     if (syncSourceKey(source) === sourceKey) return source;
   } catch {
     return undefined;
@@ -66,4 +70,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { normalizeSyncSource, syncSourceKey, linkedSyncSource, plannedApiImportSource };
+module.exports = { normalizeSyncSource, syncSourceKey, configuredSyncSourceKey, linkedSyncSource, plannedApiImportSource };

@@ -964,18 +964,34 @@ Template.scopedSyncSettingsPopup.onCreated(function () {
   );
 });
 
+function scopedDraftChoice(tpl, row) {
+  const key = tpl.draftSources.get()[row.listId] ?? row.sourceKey;
+  return row.sourceChoices?.find(choice => choice.key === key);
+}
+
 Template.scopedSyncSettingsPopup.helpers({
   settings() { return Template.instance().settings.get(); },
   settingsLoaded() { return Template.instance().settings.get() !== null; },
   message() { return Template.instance().message.get(); },
   busy() { return Template.instance().busy.get(); },
   hasSourceChoices() { return this.sourceChoices?.length > 0; },
-  listSourceSelected() { return !this.sourceKey; },
+  scopeCanArchive() { return scopedDraftChoice(Template.instance(), this)?.canArchive ?? this.canArchive; },
+  scopeCanWriteBack() { return scopedDraftChoice(Template.instance(), this)?.canWriteBack ?? this.canWriteBack; },
+  scopeArchiveSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.archiveCards;
+  },
+  scopeWriteBackSelected() {
+    const choice = scopedDraftChoice(Template.instance(), this);
+    return (!choice || choice.key === this.sourceKey || choice.usesListPolicy) && this.writeBack;
+  },
   fieldChoices() {
-    const sourceKey = Template.instance().draftSources.get()[this.listId] ?? this.sourceKey;
-    const available = sourceKey && this.independentFields ? this.independentFields : this.availableFields;
+    const choice = scopedDraftChoice(Template.instance(), this);
+    const available = choice?.fields || this.availableFields;
+    const selected = choice && choice.key !== this.sourceKey && !choice.usesListPolicy
+      ? ['title', 'description'] : this.fields;
     return available.map(field => ({
-      field, name: syncFieldText(field), selected: this.fields.includes(field),
+      field, name: syncFieldText(field), selected: selected.includes(field),
     }));
   },
 });
@@ -998,7 +1014,7 @@ Template.scopedSyncSettingsPopup.events({
     tpl.busy.set(true);
     tpl.message.set(null);
     try {
-      const version = await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
+      await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
         key: this.key, version: this.version, fields, archiveCards, writeBack,
         ...(sourceKey === null ? {} : { sourceKey }),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
@@ -1010,12 +1026,10 @@ Template.scopedSyncSettingsPopup.events({
       }
       const remove = form.elements.namedItem('removeCredential');
       if (remove) remove.checked = false;
-      tpl.settings.set(tpl.settings.get().map(row => row.listId === this.listId
-        ? { ...row, fields, archiveCards, writeBack, version,
-          ...(sourceKey === null ? {} : { sourceKey,
-            sourceChoices: row.sourceChoices.map(choice => ({ ...choice, selected: choice.key === sourceKey })) }),
-          ...(token !== undefined || (sourceKey !== null && sourceKey !== row.sourceKey)
-            ? { hasScopedCredential: Boolean(token) } : {}) } : row));
+      const rows = await Meteor.callAsync('getScopedSyncSettings', tpl.data.type, tpl.data.id);
+      if (tpl.view.isDestroyed) return;
+      tpl.draftSources.set({});
+      tpl.settings.set(rows);
       tpl.message.set({ saved: true });
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.message.set({ error: error.reason || error.message });

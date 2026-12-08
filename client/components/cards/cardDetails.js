@@ -2114,7 +2114,7 @@ Template.cardDetailsActionsPopup.helpers({
     const list = card.list?.();
     const user = ReactiveCache.getCurrentUser();
     if (!card.syncExternalId || !card.syncSourceKey || card.archived || card.deletedAt ||
-        list?.archived || !list?.syncSource || list.syncSource.type !== card.syncSourceType ||
+        !list || list.archived ||
         !user || user.isReadAssignedOnly() || !Utils.canModifyCard(card)) return false;
     return Boolean(linkedSyncSource(card.syncSourceKey, card.syncSourceType));
   },

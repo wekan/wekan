@@ -14,7 +14,7 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import CustomFields from '/models/customFields';
-const { canApplyScopedSync, SCOPED_WRITE_BACK_SOURCES } = require('/models/lib/listSyncTextMerge');
+const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
@@ -29,8 +29,8 @@ import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { effectiveScopedSyncSource, inheritedScopedFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { normalizeSyncSource, syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
+import { effectiveScopedSyncSource, linkedScopedSource, scopedSourcePolicy, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
+const { normalizeSyncSource, syncSourceKey, configuredSyncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -113,12 +113,12 @@ async function readCardSyncTarget(userId, cardId, forSettings = false) {
     if (await assertConflictAccess(userId, list)) throw new Meteor.Error('not-authorized');
   };
   await authorize();
-  if (!list.syncSource || list.syncSource.type !== card.syncSourceType ||
-      !linkedSyncSource(card.syncSourceKey, card.syncSourceType) ||
-      (!forSettings && syncSourceKey(await effectiveScopedSyncSource(list, 'card', cardId)) !== card.syncSourceKey)) {
+  const source = linkedScopedSource(card.syncSourceKey, card.syncSourceType);
+  if (!source || (!forSettings &&
+      configuredSyncSourceKey(await effectiveScopedSyncSource(list, 'card', cardId)) !== card.syncSourceKey)) {
     throw new Meteor.Error('invalid-sync-source');
   }
-  return { list, card, authorize };
+  return { list, card, source, authorize };
 }
 
 async function runCardListSync(userId, cardId, dryRun) {
@@ -144,24 +144,23 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
     deletedAt: null, syncExternalId: { $type: 'string' } },
   { fields: { listId: 1, syncSourceType: 1, syncSourceKey: 1 } }).fetchAsync();
   const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
-    boardId: swimlane.boardId, archived: { $ne: true }, 'syncSource.type': { $exists: true } },
+    boardId: swimlane.boardId, archived: { $ne: true } },
   { sort: { sort: 1, _id: 1 } }).fetchAsync();
   const keysByList = new Map();
   for (const card of cards) {
-    const source = linkedSyncSource(card.syncSourceKey, card.syncSourceType);
+    const source = linkedScopedSource(card.syncSourceKey, card.syncSourceType);
     if (!source) continue;
     if (!keysByList.has(card.listId)) keysByList.set(card.listId, new Map());
     keysByList.get(card.listId).set(card.syncSourceKey, source);
   }
   const settings = lists.flatMap(list => {
     if (!listCan(board, list, userId, 'write')) return [];
-    const sources = [...(keysByList.get(list._id) || [])]
-      .filter(([, source]) => source.type === list.syncSource.type);
+    const sources = [...(keysByList.get(list._id) || [])];
     return sources.length ? [{ list, sources }] : [];
   });
   const targets = (await Promise.all(settings.map(async ({ list, sources }) => {
     const source = await effectiveScopedSyncSource(list, 'swimlane', swimlaneId);
-    const sourceKey = syncSourceKey(source);
+    const sourceKey = configuredSyncSourceKey(source);
     if (sources.some(([key]) => key === sourceKey)) return { list, sourceKey };
     return null;
   }))).filter(Boolean);
@@ -196,8 +195,8 @@ async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
 
 async function scopedSettingsLists(userId, type, id) {
   if (type === 'card') {
-    const { list, card } = await readCardSyncTarget(userId, id, true);
-    return [{ list, sources: [[card.syncSourceKey, linkedSyncSource(card.syncSourceKey, card.syncSourceType)]] }];
+    const { list, card, source } = await readCardSyncTarget(userId, id, true);
+    return [{ list, sources: [[card.syncSourceKey, source]] }];
   }
   const { settings } = await readSwimlaneSyncTargets(userId, id);
   return settings;
@@ -489,25 +488,33 @@ Meteor.methods({
     const lists = await scopedSettingsLists(this.userId, type, id);
     return Promise.all(lists.map(async ({ list, sources }) => {
       const current = await readScopedSyncSettings(list, type, id);
-      const inherited = inheritedScopedFields(list.syncSource);
       const board = await assertListWriteAccess(this.userId, list);
       const canSetCredential = board.hasAdmin(this.userId) && !Meteor.settings?.public?.sandstorm;
-      const listKey = syncSourceKey(list.syncSource);
-      const sourceChoices = sources.filter(([key]) => key !== listKey).map(([key, source]) => ({
-        key, label: `${source.url} · ${source.projectKey}`, selected: current?.sourceKey === key,
-      }));
-      const availableFields = !canSetCredential && current?.sourceKey ? inheritedScopedFields(list.syncSource, true) : inherited;
-      return { canSetCredential, ...(canSetCredential ? { hasScopedCredential: !!current?.credential,
-        sourceChoices, sourceKey: current?.sourceKey || '', independentFields: inheritedScopedFields(list.syncSource, true),
-        listSourceLabel: `${list.syncSource.url} · ${list.syncSource.projectKey}` } : {}),
+      const listKey = configuredSyncSourceKey(list.syncSource);
+      const choices = [
+        { key: '', label: listKey ? `${list.syncSource.url} · ${list.syncSource.projectKey}` : null,
+          ...scopedSourcePolicy(list.syncSource) },
+        ...sources.filter(([key]) => key !== listKey).map(([key, source]) => ({
+          key, label: `${listSyncProvider(source.type)?.name || source.type} · ${source.url} · ${source.projectKey}`,
+          ...scopedSourcePolicy(list.syncSource, source),
+        })),
+      ];
+      const sourceKey = current?.sourceKey || '';
+      const policy = choices.find(choice => choice.key === sourceKey) ||
+        { ...scopedSourcePolicy(), key: sourceKey };
+      return { canSetCredential, ...(canSetCredential ? {
+        hasScopedCredential: !!current?.credential && current.credential.sourceKey === (sourceKey || listKey),
+        sourceChoices: choices.length > 1 ? choices.map(choice => ({ ...choice, selected: choice.key === sourceKey })) : [],
+        sourceKey,
+      } : {}),
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
-        version: current?.version || null, availableFields,
-        fields: current ? availableFields.filter(field => current.fields.includes(field)) : availableFields,
-        canWriteBack: list.syncSource.writeBack === true && SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type),
-        writeBackProvider: listSyncProvider(list.syncSource.type)?.name,
-        writeBack: list.syncSource.writeBack === true && (current?.sourceKey ? current.writeBack === true : current?.writeBack !== false),
-        canArchive: list.syncSource.archiveCards !== false,
-        archiveCards: list.syncSource.archiveCards !== false && current?.archiveCards !== false };
+        version: current?.version || null, availableFields: policy.fields,
+        fields: current ? policy.fields.filter(field => current.fields.includes(field)) : policy.fields,
+        canWriteBack: policy.canWriteBack && (canSetCredential || policy.usesListPolicy || current?.writeBack === true),
+        writeBack: policy.canWriteBack && (sourceKey ? current?.writeBack === true : current?.writeBack !== false),
+        canArchive: policy.canArchive && (canSetCredential || policy.usesListPolicy || current?.archiveCards === true),
+        archiveCards: policy.canArchive && (current?.archiveCards ?? !sourceKey),
+      };
     }));
   },
 
@@ -529,18 +536,24 @@ Meteor.methods({
       const nextSourceKey = settings.sourceKey === undefined ? current?.sourceKey : settings.sourceKey || undefined;
       const changingSource = nextSourceKey !== current?.sourceKey;
       const alternate = nextSourceKey && sources.find(([key]) => key === nextSourceKey)?.[1];
-      if (nextSourceKey && (!alternate || nextSourceKey === syncSourceKey(list.syncSource))) {
+      const listKey = configuredSyncSourceKey(list.syncSource);
+      if (nextSourceKey && (!alternate || nextSourceKey === listKey)) {
         throw new Meteor.Error('invalid-sync-source', 'Choose the server and project of a linked card.');
       }
-      const inherited = inheritedScopedFields(list.syncSource, Boolean(alternate));
+      const policy = scopedSourcePolicy(list.syncSource, alternate || undefined);
+      const { fields } = policy;
       if (settings.key !== key || settings.version !== (current?.version || null) ||
-          settings.fields.length > inherited.length || settings.fields.some(field => !inherited.includes(field)) ||
-          (settings.archiveCards && list.syncSource.archiveCards === false) ||
-          (settings.writeBack && list.syncSource.writeBack !== true)) {
+          settings.fields.length > fields.length || settings.fields.some(field => !fields.includes(field)) ||
+          (settings.archiveCards && !policy.canArchive) || (settings.writeBack && !policy.canWriteBack)) {
         throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Reopen this menu and try again.');
       }
+      if (!alternate && !listKey && settings.token) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose the server and project of a linked card.');
+      }
       let credential;
-      if (settings.token !== undefined || changingSource) {
+      const changingIndependentWrites = alternate && !policy.usesListPolicy &&
+        ((settings.writeBack && !current?.writeBack) || (settings.archiveCards && !current?.archiveCards));
+      if (settings.token !== undefined || changingSource || changingIndependentWrites) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
         if (changingSource && alternate) {
@@ -551,23 +564,23 @@ Meteor.methods({
         }
         if (settings.token === null || (changingSource && settings.token === undefined)) {
           credential = null;
-        } else {
+        } else if (settings.token !== undefined) {
           if (!settings.token.trim() || settings.token.length > 16384 || (settings.username?.length || 0) > 1024) {
             throw new Meteor.Error('invalid-sync-source', 'Enter a valid Sync credential.');
           }
           const inheritedCredential = !alternate && await readSyncCredential(ListSyncCredentials, list);
           credential = { token: settings.token, username: settings.username ||
             (!changingSource && current?.credential?.username) || inheritedCredential?.username || '',
-            sourceKey: nextSourceKey || syncSourceKey(list.syncSource) };
+            sourceKey: nextSourceKey || listKey };
         }
       }
-      const writeBack = SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type)
+      const writeBack = policy.canWriteBack
         ? settings.writeBack ?? (changingSource && alternate ? false : undefined) : undefined;
       const writeBackSince = alternate && (writeBack ?? current?.writeBack)
         ? (!changingSource && current?.writeBackSince) || new Date() : null;
       await assertCurrent();
       return writeScopedSyncSettings(key, {
-        fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
+        fields: fields.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
         writeBack, writeBackSince, credential,
         sourceKey: changingSource ? nextSourceKey || null : undefined,
       });

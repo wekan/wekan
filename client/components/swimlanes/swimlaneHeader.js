@@ -9,6 +9,7 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { listCan } from '/models/lib/listPermissions';
+const { linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
 import { Utils } from '/client/lib/utils';
 const { calculateIndexData } = Utils;
 
@@ -167,7 +168,7 @@ Template.swimlaneActionPopup.helpers({
     return Cards.find({ swimlaneId: swimlane._id, archived: { $ne: true }, deletedAt: null,
       syncExternalId: { $exists: true } }).fetch().some(card => {
       const list = ReactiveCache.getList(card.listId);
-      return list && !list.archived && list.syncSource?.type === card.syncSourceType &&
+      return list && !list.archived && linkedSyncSource(card.syncSourceKey, card.syncSourceType) &&
         listCan(board, list, user._id, 'write');
     });
   },

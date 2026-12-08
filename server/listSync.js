@@ -248,7 +248,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }
     }
   };
-  const listSelector = { _id: list._id, boardId: list.boardId, syncSource: list.syncSource,
+  const listSelector = { _id: list._id, boardId: list.boardId, syncSource: list.syncSource ?? null,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   if (scopedRun) {

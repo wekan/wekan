@@ -801,20 +801,23 @@ template(name="scopedSyncSettingsPopup")
         if hasSourceChoices
           label {{_ 'list-sync-source-type'}}
             select(name="sourceKey" disabled=busy)
-              option(value="" selected=listSourceSelected)= listSourceLabel
               each sourceChoices
-                option(value=key selected=selected)= label
+                option(value=key selected=selected)
+                  if label
+                    = label
+                  else
+                    | {{_ 'list-sync-source-none'}}
         each fieldChoices
           label
             input(type="checkbox" name="fields" value=field checked=selected disabled=busy)
             |  {{name}}
-        if canArchive
+        if scopeCanArchive
           label
-            input(type="checkbox" name="archiveCards" checked=archiveCards disabled=busy)
+            input(type="checkbox" name="archiveCards" checked=scopeArchiveSelected disabled=busy)
             |  {{_ 'archive-card'}}
-        if canWriteBack
+        if scopeCanWriteBack
           label
-            input(type="checkbox" name="writeBack" checked=writeBack disabled=busy)
+            input(type="checkbox" name="writeBack" checked=scopeWriteBackSelected disabled=busy)
             |  {{_ 'sync-write-back'}}
         if canSetCredential
           fieldset
