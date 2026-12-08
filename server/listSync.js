@@ -241,6 +241,19 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople')) {
       peopleSnapshots = raw.memberSnapshots;
     }
+    if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
+      peopleSnapshots = new Map();
+      for (const issue of raw.issues) {
+        const { security, assignee } = issue.fields || {};
+        if (typeof issue.key !== 'string' || security === undefined) continue;
+        if (security !== null || assignee === null) {
+          peopleSnapshots.set(issue.key, { emails: [], complete: true });
+        } else if (assignee?.active !== false && typeof assignee?.emailAddress === 'string') {
+          const address = assignee.emailAddress.trim().toLowerCase();
+          if (address) peopleSnapshots.set(issue.key, { emails: [address], complete: true });
+        }
+      }
+    }
     if (source.type === 'jira' && source.fields?.includes('jiraVoterIdentities')) {
       jiraVoterSnapshots = raw.jiraVoterSnapshots;
     }
@@ -705,9 +718,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }, 'Jira history did not finish; the next Sync tries again.']);
     }
     if (peopleSnapshots?.size) {
-      const isNotion = source.type === 'notionapi';
-      const ownershipField = isNotion ? 'notionSyncedMemberIds' : 'teamworkSyncedMemberIds';
-      steps.push([isNotion ? 'notionPeopleUpdated' : 'teamworkPeopleUpdated', async () => {
+      const [provider, resultField, ownershipField] = {
+        notionapi: ['Notion', 'notionPeopleUpdated', 'notionSyncedMemberIds'],
+        teamworkapi: ['Teamwork', 'teamworkPeopleUpdated', 'teamworkSyncedMemberIds'],
+        jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
+      }[source.type];
+      steps.push([resultField, async () => {
         const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const board = await Boards.findOneAsync(list.boardId);
@@ -734,7 +750,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           updated += 1;
         }
         return updated;
-      }, (isNotion ? 'Notion' : 'Teamwork') + ' members did not finish; the next Sync tries again.']);
+      }, provider + ' members did not finish; the next Sync tries again.']);
     }
     if (jiraVoterSnapshots?.size) {
       steps.push(['jiraVotersUpdated', async () => {

@@ -67,6 +67,12 @@ members by verified email address. An incomplete assignee response preserves
 current assignments. When Teamwork explicitly clears the assignees, Sync
 removes the members it added and preserves members assigned in WeKan.
 
+For Jira, select **Members** to match an unrestricted issue's assignee
+to an active board member by verified email. If Jira hides the email or
+omits the assignment, the current assignment stays in place. Clearing the
+assignee or adding an issue security level removes the assignment made by
+Sync. Locally assigned members remain.
+
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual
 changes and preserves other labels already in Jira. Disabling and

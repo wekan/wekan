@@ -3256,6 +3256,41 @@ test('Jira List Sync writes mapped assignees and reporters and honors clear perm
   }
 });
 
+test('Jira List Sync maps visible assignee emails to verified board members', async ({ boardPage: page, user, board }) => {
+  const listId = board.listIds[0];
+  const address = 'jira-assignee@example.test';
+  const assignee = { name: 'dev', emailAddress: address };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Assigned issue', assignee, security: null } };
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: false }] } });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-type').selectOption({ label: 'Jira' });
+    await expect(page.locator('.js-toggle-sync-field[data-field="jiraPeople"]')).toBeVisible();
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraPeople'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraPeopleUpdated: 0 });
+    expect(card().members || []).toEqual([]);
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [user.id], jiraSyncedMemberIds: [user.id] });
+    writableJiraIssue.fields.assignee = { name: 'dev' };
+    await call(page, 'syncListNow', listId);
+    expect(card().members).toEqual([user.id]);
+    writableJiraIssue.fields.assignee = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [], jiraSyncedMemberIds: [] });
+    writableJiraIssue.fields.assignee = assignee;
+    await call(page, 'syncListNow', listId);
+    writableJiraIssue.fields.security = { id: '42' };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraPeopleUpdated: 1 });
+    expect(card().members).toEqual([]);
+  } finally {
+    writableJiraIssue = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('Jira List Sync shows mapped voter identities and preserves local votes', async ({ page, user, board }) => {
   const listId = db.find('lists', { boardId: board.boardId })[0]._id;
   const username = db.findOne('users', { _id: user.id }).username;
