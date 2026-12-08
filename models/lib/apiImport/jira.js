@@ -296,6 +296,35 @@ export async function readJiraProjectSprints(get, projectKey) {
   return { jiraProjectSprints: [...sprints.values()], ...(unavailable ? { jiraProjectSprintsUnavailable: true } : {}) };
 }
 
+export async function readJiraProjectVersions(get, cloud, projectKey, limit = MAX_ISSUES) {
+  const project = `/rest/api/${cloud ? 3 : 2}/project/${encodeURIComponent(projectKey)}`;
+  try {
+    const versions = await get(`${project}/versions`);
+    if (!Array.isArray(versions) || versions.length > limit) throw new Error('Invalid Jira project versions');
+    return versions;
+  } catch (error) {
+    if (error.status === 403 || (!cloud && error.status === 404)) return undefined;
+    if (!cloud || ![404, 413].includes(error.status)) throw error;
+  }
+  const rows = [];
+  const ids = new Set();
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const result = await readOptionalIssueDetail(get, `${project}/version?startAt=${rows.length}&maxResults=100`);
+    if (result === undefined) return undefined;
+    if (!Array.isArray(result?.values) || result.startAt !== rows.length || typeof result.isLast !== 'boolean' ||
+        rows.length + result.values.length > limit) throw new Error('Invalid Jira project version page');
+    for (const version of result.values) {
+      const id = String(version?.id ?? '');
+      if (!/^[1-9]\d{0,15}$/.test(id) || ids.has(id)) throw new Error('Invalid or repeated Jira project version ID');
+      ids.add(id);
+      rows.push(version);
+    }
+    if (result.isLast) return rows;
+    if (!result.values.length) break;
+  }
+  throw new Error('Incomplete Jira project version pagination');
+}
+
 function includeScrumHistory(fields) {
   return !fields?.length || fields.includes('scrum');
 }
@@ -365,12 +394,9 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   }
   let projectPlanning = {};
   if (!fields?.length || fields.includes('scrum')) {
-    const versions = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/versions`);
+    const versions = await readJiraProjectVersions(get, cloud, projectKey);
     if (versions === undefined) projectPlanning = { jiraProjectVersionsUnavailable: true };
-    else {
-      if (!Array.isArray(versions) || versions.length > MAX_ISSUES) throw new Error('Invalid Jira project versions');
-      projectPlanning = { jiraProjectVersions: versions };
-    }
+    else projectPlanning = { jiraProjectVersions: versions };
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
     if (historyIssues.some(issue => Array.isArray(issue.changelog?.histories) && issue.changelog.histories.some(event =>
       Array.isArray(event?.items) && event.items.some(item => jiraHistoryFieldMatches(item, 'status', 'status'))))) {

@@ -330,6 +330,26 @@ test('Jira API import includes complete history in all-fields and Comments impor
   }
 });
 
+test('Jira Cloud project versions fall back to the paginated catalog', async () => {
+  const { readJiraProjectVersions } = await import('../models/lib/apiImport/jira.js');
+  for (const repeated of [false, true]) {
+    const calls = [];
+    const read = readJiraProjectVersions(async path => {
+      calls.push(path);
+      if (path.endsWith('/versions')) throw Object.assign(new Error('Unavailable'), { status: 404 });
+      const startAt = Number(new URL(path, 'https://jira.example.test').searchParams.get('startAt'));
+      return { startAt, isLast: startAt === 1, values: [{ id: repeated ? '1' : String(startAt + 1), name: 'Release' }] };
+    }, true, 'DEMO');
+    if (repeated) await assert.rejects(read, /repeated Jira project version ID/);
+    else assert.deepEqual((await read).map(row => row.id), ['1', '2']);
+    assert.deepEqual(calls, [
+      '/rest/api/3/project/DEMO/versions',
+      '/rest/api/3/project/DEMO/version?startAt=0&maxResults=100',
+      '/rest/api/3/project/DEMO/version?startAt=1&maxResults=100',
+    ]);
+  }
+});
+
 test('Jira project versions include releases with no issue assignments when Scrum is selected', async () => {
   const client = await import('../models/lib/apiImport/jira.js');
   const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');

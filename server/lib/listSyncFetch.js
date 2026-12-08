@@ -25,7 +25,7 @@ import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
-import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
+import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
 import { readJiraSyncVoters } from '/models/lib/jiraIssueVoters';
 import * as mstodoClient from '/models/lib/apiImport/mstodo';
@@ -315,15 +315,8 @@ export async function fetchJiraIssues(syncSource, credential) {
       ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
     const catalogEligible = !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey);
-    let projectVersions;
-    if (fields.includes('releases') && catalogEligible) {
-      try {
-        projectVersions = await get(`/rest/api/${apiVersion}/project/${encodeURIComponent(syncSource.projectKey)}/versions`);
-        if (!Array.isArray(projectVersions) || projectVersions.length > MAX_SYNC_ITEMS) throw new Error('Invalid Jira project versions');
-      } catch (error) {
-        if (![403, 404].includes(error.status)) throw error;
-      }
-    }
+    const projectVersions = fields.includes('releases') && catalogEligible
+      ? await readJiraProjectVersions(get, cloud, syncSource.projectKey, MAX_SYNC_ITEMS) : undefined;
     return {
       ...withHistory,
       ...(startDateField ? { jiraStartDateFieldId: startDateField } : {}),
