@@ -213,6 +213,11 @@ preserve the scheduled start separately.
 Import and List Sync preserve current and closed memberships from
 responses that supply separate sprint fields without custom-field metadata.
 
+[Recover Jira sprint commitments and completions independently](https://github.com/wekan/wekan/commit/883b05803ea1c9deca4e8494c30d8aca5372bb67).
+A sprint with one usable lifecycle date keeps the snapshot for that date
+through export and reimport. Scrum reports leave missing totals blank
+and Jira’s scheduled end stays separate from its actual close.
+
 </details>
 
 This release fixes the following browser test:
