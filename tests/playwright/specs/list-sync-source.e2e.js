@@ -119,8 +119,10 @@ test.beforeAll(async () => {
         '/projects/api/v3/tasklists.json': { tasklists: [
           { id: 71, projectId: 70, name: 'Milestones' }, { id: 73, projectId: 70, name: 'Empty list' },
         ], meta },
-        '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta,
-          ...(url.searchParams.get('include') === 'tags' ? { included: { tags: { 6: { id: 6, name: 'Urgent' } } } } : {}) },
+        '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta, included: {
+          ...(url.searchParams.get('include')?.split(',').includes('tags') ? { tags: { 6: { id: 6, name: 'Urgent' } } } : {}),
+          ...(url.searchParams.get('include')?.split(',').includes('users') ? { users: { 21: { id: 21, firstName: 'Jo', lastName: 'Lee' } } } : {}),
+        } },
       }[url.pathname];
       if (!payload) return res.writeHead(404).end();
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
@@ -1058,11 +1060,11 @@ test('Nextcloud Deck API import and List Sync use the selected board and stable 
   }
 });
 
-test('Teamwork API imports a project and List Sync updates its stable task ID', async ({ boardPage: page, board }) => {
+test('Teamwork API imports a project and List Sync updates its stable task ID', async ({ boardPage: page, board, user }) => {
   const listId = board.listIds[0];
   const sign = { url: base, token: 'teamwork-key' };
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
-    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31, tagIds: [6] }];
+    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31, tagIds: [6], assigneeUserIds: [21] }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
   const syncEstimateId = db.uid('teamworkEstimate');
   db.insertOne('customFields', { _id: syncEstimateId, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
@@ -1074,6 +1076,7 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     importedBoardId = result.boardId;
     const imported = db.findOne('cards', { boardId: importedBoardId, title: 'Teamwork task' });
     expect(imported.description).toBe('Original');
+    expect(imported.members).toContain(user.id);
     const importedLabel = db.findOne('boards', { _id: importedBoardId }).labels.find(label => label.name === 'Urgent');
     expect(imported.labelIds).toContain(importedLabel._id);
     const priority = db.findOne('customFields', { boardIds: importedBoardId, name: 'Priority' });

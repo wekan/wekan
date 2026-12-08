@@ -9,7 +9,7 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
   const page = (offset, hasMore) => ({ page: { pageOffset: offset, hasMore } });
   const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task', description: '<b>body</b>',
-    startDate: '2026-12-01', dueDate: null, status: 'completed', priority: 'high', estimateMinutes: 31, tagIds: [6, 8] };
+    startDate: '2026-12-01', dueDate: null, status: 'completed', priority: 'high', estimateMinutes: 31, tagIds: [6, 8], assigneeUserIds: [21, 22] };
   let fail = false;
   const request = async (value, { method, headers }) => {
     const url = new URL(value);
@@ -26,9 +26,9 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
     }
     assert.equal(url.pathname, '/projects/api/v3/projects/70/tasks.json');
     assert.equal(url.searchParams.get('includeCompletedTasks'), 'true');
-    assert.equal(url.searchParams.get('include'), 'tags');
+    assert.equal(url.searchParams.get('include'), 'tags,users');
     if (url.searchParams.get('page') === '1') return { tasks: [task], meta: page(0, true),
-      included: { tags: { 6: { id: 6, name: 'Urgent' } } } };
+      included: { tags: { 6: { id: 6, name: 'Urgent' } }, users: { 21: { id: 21, firstName: 'Jo', lastName: 'Lee' } } } };
     return { tasks: [{ ...task, id: fail ? 72 : 73, parentTaskId: 72, tagIds: [] }], meta: page(1, false),
       included: { tags: { 8: { id: 8, name: 'Planning' } } } };
   };
@@ -48,6 +48,13 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   assert.equal(imported.tasks[0].dueComplete, true);
   assert.equal(imported.tasks[0].description, 'body');
   assert.deepEqual(imported.tasks[0].tags, ['Urgent', 'Planning']);
+  assert.deepEqual(imported.tasks[0].assignees, ['teamwork-user:21', 'teamwork-user:22']);
+  assert.deepEqual(imported.tasks[0].assigneeNames, { 'teamwork-user:21': 'Jo Lee' });
+  assert.equal(parseTeamworkApi(document, ['labels']).tasks[0].assignees, undefined);
+  const { importedPeople } = await import('../models/lib/importMembersMode.js');
+  assert.deepEqual(importedPeople(imported.tasks), [
+    { key: 'teamwork-user:21', name: 'Jo Lee' }, { key: 'teamwork-user:22', name: 'teamwork-user:22' },
+  ]);
   assert.deepEqual(imported.tasks[1].teamworkLabels, []);
   assert.equal(parseTeamworkApi(document, ['dates']).tasks[0].tags, undefined);
   const partial = parseTeamworkApi({ ...document, tags: { 6: 'Urgent' } });

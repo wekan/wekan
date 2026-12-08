@@ -63,7 +63,7 @@ export function importedPeople(tasks, { includeWorklogs = false } = {}) {
   for (const task of Array.isArray(tasks) ? tasks : []) {
     if (!task || typeof task !== 'object') continue;
     add(task.owner_id || task.owner_username || task.owner_name, task.owner_name || task.owner_username);
-    (Array.isArray(task.assignees) ? task.assignees : []).forEach(key => add(key));
+    (Array.isArray(task.assignees) ? task.assignees : []).forEach(key => add(key, task.assigneeNames?.[key]));
     (Array.isArray(task.watchers) ? task.watchers : []).forEach(key => add(key));
     (Array.isArray(task.comments) ? task.comments : []).forEach(comment => comment && add(comment.author, comment.authorName));
     if (includeWorklogs && Array.isArray(task.worklogs)) {

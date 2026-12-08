@@ -40,6 +40,7 @@ export function parseTeamworkApi(document, fields) {
   const titleOf = id => names.get(lists.get(id)) > 1 ? lists.get(id) + ' (' + id + ')' : lists.get(id);
   const includeCustomFields = !fields?.length || fields.includes('custom-fields');
   const includeLabels = !fields?.length || fields.includes('labels');
+  const includePeople = !fields?.length || fields.includes('people');
   const unsupported = [];
   const seen = new Set();
   const tasks = document.tasks.map(task => {
@@ -76,9 +77,17 @@ export function parseTeamworkApi(document, fields) {
     if (names?.some(name => !name)) {
       unsupported.push({ path: '/tasks/' + id + '/tags', reason: 'One or more Teamwork tag names are unavailable.' });
     }
+    const userIds = includePeople && (Array.isArray(task.assigneeUserIds) ? task.assigneeUserIds
+      : Array.isArray(task.assigneeUsers) ? task.assigneeUsers.map(person => person?.id) : []);
+    const assignees = [...new Set((userIds || []).map(teamworkId).filter(Boolean))];
+    const assigneeNames = Object.fromEntries(assignees.flatMap(userId => {
+      const name = document.people?.[userId];
+      return typeof name === 'string' && name.trim() ? [['teamwork-user:' + userId, name]] : [];
+    }));
     return {
       externalId: id, ref: id, title: task.name, column_name: titleOf(listId),
       ...(description !== undefined ? { description } : {}),
+      ...(assignees.length ? { assignees: assignees.map(userId => 'teamwork-user:' + userId), assigneeNames } : {}),
       ...(Object.keys(customFields).length ? { custom_fields: customFields } : {}),
       ...(tags?.length ? { tags } : {}),
       ...(names && names.every(Boolean) ? { teamworkLabels: tags } : {}),

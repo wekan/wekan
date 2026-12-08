@@ -65,18 +65,28 @@ export async function fetch(credentials, id, request, fields) {
     throw new Error('Teamwork returned a task list outside the selected project.');
   }
   const includeLabels = !fields?.length || fields.includes('labels');
+  const includePeople = !fields?.length || fields.includes('people');
+  const include = [includeLabels && 'tags', includePeople && 'users'].filter(Boolean).join(',');
   const tags = {};
+  const people = {};
   const tasks = await pages(get, prefix + '/tasks.json', 'tasks', {
     includeCompletedTasks: 'true', showCompletedLists: 'true', includeTasksWithoutDueDates: 'true',
-    getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id', ...(includeLabels ? { include: 'tags' } : {}),
-  }, includeLabels ? included => {
+    getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id', ...(include ? { include } : {}),
+    ...(includePeople ? { 'fields[users]': 'id,firstName,lastName' } : {}),
+  }, include ? included => {
     for (const [id, tag] of Object.entries(included?.tags || {})) {
       if (teamworkId(tag?.id) !== id || typeof tag.name !== 'string' || !tag.name.trim()) continue;
       const name = tag.name.trim();
       tags[id] = Object.hasOwn(tags, id) && tags[id] !== name ? null : name;
     }
+    for (const [id, person] of Object.entries(included?.users || {})) {
+      if (teamworkId(person?.id) !== id) continue;
+      const name = [person.firstName, person.lastName].filter(value => typeof value === 'string' && value.trim())
+        .map(value => value.trim()).join(' ');
+      if (name) people[id] = Object.hasOwn(people, id) && people[id] !== name ? null : name;
+    }
   } : undefined);
-  return { project, tasks, tasklists, ...(includeLabels ? { tags } : {}) };
+  return { project, tasks, tasklists, ...(includeLabels ? { tags } : {}), ...(includePeople ? { people } : {}) };
 }
 
 export function teamworkWriteEstimateMinutes(hours) {
