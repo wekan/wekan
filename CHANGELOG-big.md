@@ -174,6 +174,10 @@ run through the list.
 The preview reads each applicable list once and groups the pending
 changes and conflicts for linked cards in that swimlane by list.
 
+[Apply eligible Sync changes from the swimlane preview](https://github.com/wekan/wekan/commit/e85e236d3df9cafbe0383cfb85a616985816f954).
+Sync now applies inbound card changes and archival for linked cards in
+the selected swimlane with eligible saved list settings.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
