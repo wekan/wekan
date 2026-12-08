@@ -250,6 +250,10 @@ Board admins can preview and apply supported values to selected cards
 using existing field definitions. List Sync refreshes shared dropdown
 catalogs.
 
+[Sync Jira voter identities within a card or swimlane](https://github.com/wekan/wekan/commit/8c930a92bcd86993fba5a389d2f11851882f48ba).
+Preview shows which cards have voter changes. Sync updates the mapped
+Jira voters for selected cards and preserves WeKan votes.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
