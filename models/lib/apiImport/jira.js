@@ -296,12 +296,17 @@ export async function readJiraProjectSprints(get, projectKey) {
   return { jiraProjectSprints: [...sprints.values()], ...(unavailable ? { jiraProjectSprintsUnavailable: true } : {}) };
 }
 
-export async function readJiraProjectVersions(get, cloud, projectKey, limit = MAX_ISSUES) {
+async function readJiraProjectCatalog(get, cloud, projectKey, resource, limit) {
   const project = `/rest/api/${cloud ? 3 : 2}/project/${encodeURIComponent(projectKey)}`;
+  let firstPage;
   try {
-    const versions = await get(`${project}/versions`);
-    if (!Array.isArray(versions) || versions.length > limit) throw new Error('Invalid Jira project versions');
-    return versions;
+    const result = await get(`${project}/${resource}s`);
+    if (Array.isArray(result) && result.length <= limit) return result;
+    // Compass-backed projects can return a page even from /components.
+    if (!cloud || resource !== 'component' || !Array.isArray(result?.values)) {
+      throw new Error(`Invalid Jira project ${resource}s`);
+    }
+    firstPage = result;
   } catch (error) {
     if (error.status === 403 || (!cloud && error.status === 404)) return undefined;
     if (!cloud || ![404, 413].includes(error.status)) throw error;
@@ -309,20 +314,25 @@ export async function readJiraProjectVersions(get, cloud, projectKey, limit = MA
   const rows = [];
   const ids = new Set();
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await readOptionalIssueDetail(get, `${project}/version?startAt=${rows.length}&maxResults=100`);
+    const result = page === 0 && firstPage
+      ? firstPage : await readOptionalIssueDetail(get, `${project}/${resource}?startAt=${rows.length}&maxResults=100`);
     if (result === undefined) return undefined;
     if (!Array.isArray(result?.values) || result.startAt !== rows.length || typeof result.isLast !== 'boolean' ||
-        rows.length + result.values.length > limit) throw new Error('Invalid Jira project version page');
-    for (const version of result.values) {
-      const id = String(version?.id ?? '');
-      if (!/^[1-9]\d{0,15}$/.test(id) || ids.has(id)) throw new Error('Invalid or repeated Jira project version ID');
+        rows.length + result.values.length > limit) throw new Error(`Invalid Jira project ${resource} page`);
+    for (const record of result.values) {
+      const id = String(record?.id ?? '');
+      if (!/^[1-9]\d{0,15}$/.test(id) || ids.has(id)) throw new Error(`Invalid or repeated Jira project ${resource} ID`);
       ids.add(id);
-      rows.push(version);
+      rows.push(record);
     }
     if (result.isLast) return rows;
     if (!result.values.length) break;
   }
-  throw new Error('Incomplete Jira project version pagination');
+  throw new Error(`Incomplete Jira project ${resource} pagination`);
+}
+
+export async function readJiraProjectVersions(get, cloud, projectKey, limit = MAX_ISSUES) {
+  return readJiraProjectCatalog(get, cloud, projectKey, 'version', limit);
 }
 
 function includeScrumHistory(fields) {
@@ -416,10 +426,9 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
   }
   let projectLabels = {};
   if (!fields?.length || fields.includes('labels')) {
-    const components = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/components`);
+    const components = await readJiraProjectCatalog(get, cloud, projectKey, 'component', MAX_ISSUES);
     if (components === undefined) projectLabels = { jiraProjectComponentsUnavailable: true };
     else {
-      if (!Array.isArray(components) || components.length > MAX_ISSUES) throw new Error('Invalid Jira project components');
       const projectComponents = jiraProjectComponents(components);
       const peopleByName = new Map();
       if (!fields?.length || fields.includes('people')) {

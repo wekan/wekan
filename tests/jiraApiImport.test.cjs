@@ -330,6 +330,28 @@ test('Jira API import includes complete history in all-fields and Comments impor
   }
 });
 
+test('Jira Cloud component import follows a paginated Compass catalog', async () => {
+  const { fetch } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://jira.atlassian.net', username: 'name@example.com', token: 'test' };
+  const calls = [];
+  const result = await fetch(credentials, 'DEMO', async url => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname.endsWith('/search/jql')) return { issues: [], isLast: true };
+    calls.push(pathname);
+    if (pathname.endsWith('/components')) return { startAt: 0, isLast: false,
+      values: [{ id: '18', name: 'Platform', description: 'Shared services' }] };
+    assert.ok(pathname.endsWith('/component'));
+    assert.equal(searchParams.get('startAt'), '1');
+    return { startAt: 1, isLast: true, values: [{ id: '19', name: 'Operations' }] };
+  }, ['labels']);
+  assert.deepEqual(calls, ['/rest/api/3/project/DEMO/components', '/rest/api/3/project/DEMO/component']);
+  assert.deepEqual(result.board.labels, ['Platform', 'Operations']);
+  assert.deepEqual(result.jiraProjectComponents, [
+    { id: '18', name: 'Platform', description: 'Shared services' },
+    { id: '19', name: 'Operations' },
+  ]);
+});
+
 test('Jira Cloud project versions fall back to the paginated catalog', async () => {
   const { readJiraProjectVersions } = await import('../models/lib/apiImport/jira.js');
   for (const repeated of [false, true]) {
