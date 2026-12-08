@@ -1122,7 +1122,7 @@ require('node:test').test('Jira Data Center color blocks retain nested panels an
     '{quote}\nContext\n\n' + color(panel) + '\n{quote}',
   ]) {
     const imported = jiraWikiToMarkdown(wiki);
-    assert.match(imported, /<!-- jira-color-block:teal -->/);
+    assert.match(imported, /<!-- jira-color-block:teal(?::join-after)? -->/);
     assert.match(imported, /<!-- jira-panel:title%3DContext -->/);
     const edited = imported.replaceAll('Original', 'Revised');
     const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
@@ -1603,4 +1603,26 @@ require('node:test').test('Jira Data Center preserves prose spacing around liter
   const adjacent = 'Before\n{noformat}Original{noformat}\nAfter';
   assert.throws(() => jiraDataCenterDescription(jiraWikiToMarkdown(adjacent).replace(' jira-adjacency:join:join-after', ''),
     adjacent, jiraWikiToMarkdown), /formatting/);
+});
+
+require('node:test').test('Jira Data Center preserves line breaks between adjacent block macros', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const macros = [
+    '{panel:title=Plan}\nOriginal\n{panel}',
+    '{color:teal}\nOriginal\n{color}',
+    '{code:js}\nOriginal\n{code}',
+    '{noformat}\nOriginal\n{noformat}',
+  ];
+  for (const first of macros) for (const second of macros) {
+    for (const separator of ['\n', '\n\n']) {
+      const blocks = first + separator + second;
+      for (const previous of [blocks, '{quote}\n' + blocks + '\n{quote}']) {
+        const edited = jiraWikiToMarkdown(previous).replaceAll('Original', 'Changed');
+        const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+        assert.equal(written, previous.replaceAll('Original', 'Changed'));
+        assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      }
+    }
+  }
 });

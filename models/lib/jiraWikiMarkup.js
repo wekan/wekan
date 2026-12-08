@@ -93,11 +93,17 @@ export function jiraWikiIssueAnchorTarget(href, title) {
   }
 }
 
-function wikiProseAdjacency(source, start, end) {
-  const previousLineStart = start >= 2 ? source.lastIndexOf('\n', start - 2) + 1 : 0;
-  const startsProse = index => /[^\s{\u0000]/.test(source.charAt(index));
-  const joinBefore = source[start - 1] === '\n' && startsProse(previousLineStart);
-  const joinAfter = source[end] === '\n' && startsProse(end + 1);
+function wikiBlockAdjacency(source, start, end) {
+  // The first pass to see a boundary between protected blocks records it
+  // while both sides still have their original spacing.
+  const previousLineStart = start > 1 && source[start - 1] === '\n'
+    ? source.lastIndexOf('\n', start - 2) + 1 : start;
+  const previousLine = source.slice(previousLineStart, start - 1);
+  const nextLineEnd = source[end] === '\n' ? source.indexOf('\n', end + 1) : end;
+  const nextLine = source.slice(end + 1, nextLineEnd === -1 ? undefined : nextLineEnd);
+  const startsProse = /^[^\s{\u0000]/;
+  const joinBefore = startsProse.test(previousLine) || /\{(?:panel|color|code|noformat)\}$/.test(previousLine);
+  const joinAfter = startsProse.test(nextLine) || /^\{(?:(?:panel|code|noformat)(?=[:}])|color:)/.test(nextLine);
   return (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
 }
 
@@ -129,7 +135,7 @@ function preserveColorSections(text, keep, restore, renderBlocks) {
     const color = section.opening[1];
     const content = /\{(?:panel|quote)(?=[:}])/.test(body) ? '' : restore(renderBlocks(body)).trim();
     if (content) {
-      const adjacency = wikiProseAdjacency(text, section.opening.index, offset);
+      const adjacency = wikiBlockAdjacency(text, section.opening.index, offset);
       chunks.push(`\n${keep(`<!-- jira-color-block:${color}${adjacency} -->\n\n${content}\n\n<!-- /jira-color-block -->`)}\n`);
     } else {
       chunks.push(section.opening[0] + body + marker[0]);
@@ -282,7 +288,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
   text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body, offset, source) => {
-    const adjacency = wikiProseAdjacency(source, offset, offset + all.length);
+    const adjacency = wikiBlockAdjacency(source, offset, offset + all.length);
     const literalFence = (content, info, settings) => fence(content,
       adjacency ? [info, 'jira-adjacency' + adjacency].filter(Boolean).join(' ') : info, settings);
     if (body && !body.includes('\n')) {
@@ -323,7 +329,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     const marker = oneLine
       ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
       : `jira-panel:${encodedOptions}`;
-    const adjacency = wikiProseAdjacency(source, offset, offset + all.length);
+    const adjacency = wikiBlockAdjacency(source, offset, offset + all.length);
     return `\n${keepBlock(`<!-- ${marker}${adjacency} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   // Protect panels inside quotes first. Panels containing quotes can be

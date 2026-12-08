@@ -1889,6 +1889,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{quote}\nBefore panel\n{panel:title=Plan}\nOriginal panel text\n{panel}\nAfter panel\n{quote}\n\n' +
       '{quote}\nBefore color\n{color:teal}\nOriginal color text\n{color}\nAfter color\n{quote}\n\n' +
       '{quote}\nBefore literal\n{noformat}Original literal text{noformat}\nAfter literal\n{quote}\n\n' +
+      '{quote}\n{panel:title=Paired}\nOriginal panel\n{panel}\n{noformat}Original adjacent literal{noformat}\n{quote}\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
