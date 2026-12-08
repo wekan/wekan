@@ -175,6 +175,11 @@ export creates the issue and reports the skipped field.
 They use the paginated endpoint when the full-list endpoint is missing
 or rejects the request as too large. Repeated version IDs are rejected.
 
+[Jira Cloud import follows paginated component catalogs](https://github.com/wekan/wekan/commit/d116afa21e7cab3989c3512fd41be5fa5607de0a).
+Compass-backed projects can return a page from the full-list endpoint.
+Import follows the remaining pages and preserves the component labels
+and descriptions.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
