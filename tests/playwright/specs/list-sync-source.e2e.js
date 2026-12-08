@@ -1146,6 +1146,15 @@ test('Teamwork List Sync writes back a task title and estimate and completes or 
     expect(card().syncLastSource.dueComplete).toBe(false);
     await call(page, 'syncListNow', listId);
     expect(teamworkWrites).toHaveLength(4);
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Title with a partial-minute estimate',
+      customFields: [{ _id: estimateFieldId, value: 0.01 }] } });
+    await call(page, 'syncListNow', listId);
+    expect(teamworkWrites.at(-1)).toEqual({ method: 'PATCH', path: '/projects/api/v3/tasks/72.json',
+      body: { task: { name: 'Title with a partial-minute estimate' } } });
+    expect(teamworkWrites).toHaveLength(5);
+    expect(teamworkTasks[0].estimateMinutes).toBe(31);
+    expect(card().customFields).toContainEqual({ _id: estimateFieldId, value: 0.01 });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('not whole minutes');
   } finally {
     teamworkTasks = undefined;
     teamworkWrites = undefined;

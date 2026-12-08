@@ -19,7 +19,7 @@ import { parseGoogleTasksApi, linkLines, dueDate } from '/models/lib/googletasks
 import { fetch as fetchMicrosoftToDo, patchTask as patchMicrosoftTask, fetchCategoryNames } from '/models/lib/apiImport/mstodo';
 import { parseMicrosoftTodoApi, mstodoLinkedResources, mstodoDate, mstodoReminderDate, microsoftTodoSyncDates, addMicrosoftTodoSyncDates } from '/models/lib/mstodoApiFormat';
 import { planMicrosoftTodoLabelPatch } from '/models/lib/mstodoLabelWriteBack';
-import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask } from '/models/lib/apiImport/teamworkapi';
+import { fetch as fetchTeamworkProject, updateTask as updateTeamworkTask, teamworkWriteEstimateMinutes } from '/models/lib/apiImport/teamworkapi';
 import { parseTeamworkApi } from '/models/lib/teamworkApiFormat';
 import { fetch as fetchKanboardProject, updateTask as updateKanboardTask } from '/models/lib/apiImport/kanboard';
 import { fetch as fetchTrelloList, updateCard as updateTrelloCard } from '/models/lib/apiImport/trellolist';
@@ -499,13 +499,20 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
     ...card, estimate: cardSyncEstimate(card, estimateMapping) ?? undefined,
   })) : cards;
   const timeMappings = writableEstimate ? { estimate: estimateMapping } : {};
+  let skippedEstimates = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: mappedCards, fields, timeMappings })) {
+    if (body.estimate !== undefined && teamworkWriteEstimateMinutes(body.estimate) === undefined) {
+      skippedEstimates += 1;
+      delete body.estimate;
+    }
+    if (!Object.keys(body).length) continue;
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card, tracked) };
     await updateTeamworkTask(sign, source.projectKey, remote.get(card.syncExternalId), request, body, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     });
   }
+  if (skippedEstimates) throw new Error('Teamwork skipped ' + skippedEstimates + ' estimate update(s) that were not whole minutes.');
 }
 
 export async function writeBackToKanboard({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {

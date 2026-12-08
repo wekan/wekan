@@ -79,6 +79,12 @@ export async function fetch(credentials, id, request, fields) {
   return { project, tasks, tasklists, ...(includeLabels ? { tags } : {}) };
 }
 
+export function teamworkWriteEstimateMinutes(hours) {
+  if (typeof hours !== 'number' || hours < 0) return undefined;
+  const minutes = Math.round(hours * 60);
+  return Number.isSafeInteger(minutes) && minutes / 60 === hours ? minutes : undefined;
+}
+
 export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
   const id = teamworkId(previous?.id);
   const project = teamworkId(projectId);
@@ -88,12 +94,11 @@ export async function updateTask(credentials, projectId, previous, request, chan
     throw new Error('Invalid Teamwork task identity.');
   }
   const { title, dueComplete, estimate } = changes;
-  const estimateMinutes = Math.round(estimate * 60);
+  const estimateMinutes = teamworkWriteEstimateMinutes(estimate);
   if ((title === undefined && dueComplete === undefined && estimate === undefined) ||
       (title !== undefined && (typeof title !== 'string' || !title.trim())) ||
       (dueComplete !== undefined && typeof dueComplete !== 'boolean') ||
-      (estimate !== undefined && (typeof estimate !== 'number' || estimate < 0 ||
-        !Number.isSafeInteger(estimateMinutes) || estimateMinutes / 60 !== estimate)) ||
+      (estimate !== undefined && estimateMinutes === undefined) ||
       Object.keys(changes).some(field => !['title', 'dueComplete', 'estimate'].includes(field))) {
     throw new Error('Invalid Teamwork task update.');
   }
