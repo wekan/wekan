@@ -198,6 +198,11 @@ Scoped runs preserve local comments and labels and update the
 source-owned copies on the selected cards. They add board labels
 needed by those cards without importing unassigned project components.
 
+[Write Jira and OpenProject edits back from a card or swimlane](https://github.com/wekan/wekan/commit/1e6929ec3b18f45e5dfd74685a8054f5a029c61b).
+Manual scoped Sync can send edits for the selected cards when the list
+enables write-back. Card and swimlane settings can turn it off for that
+scope.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
