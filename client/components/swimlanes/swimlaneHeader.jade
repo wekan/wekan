@@ -85,6 +85,9 @@ template(name="swimlaneActionPopup")
         li: a.js-preview-swimlane-sync
           i.fa.fa-refresh
           span {{_ 'sync-preview-heading'}}
+        li: a.js-swimlane-sync-settings
+          i.fa.fa-cog
+          span {{_ 'list-sync-menu'}} · {{_ 'settings'}}
       if canShowSwimlaneSyncHistory
         li: a.js-swimlane-sync-history
           i.fa.fa-history

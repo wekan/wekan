@@ -66,6 +66,11 @@ Template.editSwimlaneTitleForm.helpers({
 });
 
 Template.swimlaneActionPopup.events({
+  'click .js-swimlane-sync-settings'(event) {
+    Popup.open('scopedSyncSettings', { titleKey: 'settings' })(event, {
+      dataContextIfCurrentDataIsUndefined: { type: 'swimlane', id: this._id },
+    });
+  },
   'click .js-swimlane-sync-history'(event) {
     Popup.open('scopedSyncHistory', { titleKey: 'sync-report-button' })(event, {
       dataContextIfCurrentDataIsUndefined: { type: 'swimlane', id: this._id },

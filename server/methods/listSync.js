@@ -29,6 +29,7 @@ import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
+import { effectiveScopedSyncSource, inheritedScopedFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
 const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
@@ -98,7 +99,7 @@ async function readOpenProjectCardEntries(userId, cardId) {
     .get(String(card.syncExternalId)).entries;
 }
 
-async function runCardListSync(userId, cardId, dryRun) {
+async function readCardSyncTarget(userId, cardId) {
   check(cardId, String);
   if (!userId) throw new Meteor.Error('not-authorized');
   const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null },
@@ -116,6 +117,11 @@ async function runCardListSync(userId, cardId, dryRun) {
       syncSourceKey(list.syncSource) !== card.syncSourceKey) {
     throw new Meteor.Error('invalid-sync-source');
   }
+  return { list, card, authorize };
+}
+
+async function runCardListSync(userId, cardId, dryRun) {
+  const { list, card, authorize } = await readCardSyncTarget(userId, cardId);
   const result = await syncOneList(list, { dryRun, assertConflictAccess: authorize,
     targetCard: { cardId, externalId: card.syncExternalId, sourceKey: card.syncSourceKey } });
   if (dryRun && !await Cards.findOneAsync({ _id: cardId, boardId: card.boardId, listId: card.listId,
@@ -126,7 +132,7 @@ async function runCardListSync(userId, cardId, dryRun) {
   return result;
 }
 
-async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
+async function readSwimlaneSyncTargets(userId, swimlaneId) {
   check(swimlaneId, String);
   if (!userId) throw new Meteor.Error('not-authorized');
   const swimlane = await Swimlanes.findOneAsync({ _id: swimlaneId, archived: { $ne: true } });
@@ -145,13 +151,22 @@ async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
     return cards.some(card => card.listId === list._id && card.syncSourceKey === sourceKey &&
       card.syncSourceType === list.syncSource.type) ? [{ list, sourceKey }] : [];
   });
-  if (!dryRun && targets.some(({ list }) => !canApplyScopedSync(list.syncSource))) {
-    throw new Meteor.Error('invalid-sync-source', 'Run List Sync to use these settings.');
-  }
   const authorize = async list => {
     if (!await Swimlanes.findOneAsync({ _id: swimlaneId, boardId: list.boardId, archived: { $ne: true } }) ||
         await assertConflictAccess(userId, list)) throw new Meteor.Error('not-authorized');
   };
+  return { swimlane, targets, authorize };
+}
+
+async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
+  const { swimlane, targets, authorize } = await readSwimlaneSyncTargets(userId, swimlaneId);
+  if (!dryRun) {
+    for (const { list } of targets) {
+      if (!canApplyScopedSync(await effectiveScopedSyncSource(list, 'swimlane', swimlaneId))) {
+        throw new Meteor.Error('invalid-sync-source', 'Run List Sync to use these settings.');
+      }
+    }
+  }
   const results = [];
   for (const { list, sourceKey } of targets) {
     const result = await syncOneList(list, { dryRun, assertConflictAccess: () => authorize(list),
@@ -163,6 +178,15 @@ async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
     throw new Meteor.Error('not-authorized');
   }
   return results;
+}
+
+async function scopedSettingsLists(userId, type, id) {
+  if (type === 'card') {
+    const { list } = await readCardSyncTarget(userId, id);
+    return [list];
+  }
+  const { targets } = await readSwimlaneSyncTargets(userId, id);
+  return targets.map(({ list }) => list);
 }
 
 Meteor.methods({
@@ -443,6 +467,46 @@ Meteor.methods({
     }).fetchAsync();
     await access();
     return reports;
+  },
+
+  async getScopedSyncSettings(type, id) {
+    check(type, Match.OneOf('card', 'swimlane'));
+    check(id, String);
+    const lists = await scopedSettingsLists(this.userId, type, id);
+    return Promise.all(lists.map(async list => {
+      const current = await readScopedSyncSettings(list, type, id);
+      const inherited = inheritedScopedFields(list.syncSource);
+      return { listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
+        version: current?.version || null, availableFields: inherited,
+        fields: current ? inherited.filter(field => current.fields.includes(field)) : inherited,
+        canArchive: list.syncSource.archiveCards !== false,
+        archiveCards: list.syncSource.archiveCards !== false && current?.archiveCards !== false };
+    }));
+  },
+
+  async setScopedSyncSettings(type, id, listId, settings) {
+    check(type, Match.OneOf('card', 'swimlane'));
+    check(id, String);
+    check(listId, String);
+    check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean });
+    const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(list => list._id === listId);
+    if (!await readList()) throw new Meteor.Error('not-authorized');
+    return withListSyncLease(listId, async ({ assertCurrent }) => {
+      const list = await readList();
+      if (!list) throw new Meteor.Error('not-authorized');
+      const key = scopedSyncSettingsKey(list, type, id);
+      const current = await readScopedSyncSettings(list, type, id);
+      const inherited = inheritedScopedFields(list.syncSource);
+      if (settings.key !== key || settings.version !== (current?.version || null) ||
+          settings.fields.length > inherited.length || settings.fields.some(field => !inherited.includes(field)) ||
+          (settings.archiveCards && list.syncSource.archiveCards === false)) {
+        throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Reopen this menu and try again.');
+      }
+      await assertCurrent();
+      return writeScopedSyncSettings(key, {
+        fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
+      });
+    });
   },
 
   async scopedSyncRunReports(type, id) {

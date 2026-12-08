@@ -3277,6 +3277,46 @@ test('runs durable Sync for one linked card and leaves list-wide status alone', 
   }
 });
 
+test('saves independent card and swimlane Sync settings without editing the saved list source', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const config = { type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title', 'description'] };
+  try {
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    await page.getByText(first.title, { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-card-sync-settings').click();
+    const cardSettings = page.locator('.js-scoped-sync-settings');
+    await cardSettings.locator('input[value="title"]').uncheck();
+    await cardSettings.locator('input[name="archiveCards"]').uncheck();
+    await cardSettings.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+    expect(await call(page, 'getScopedSyncSettings', 'card', first._id)).toMatchObject([
+      { fields: ['description'], archiveCards: false },
+    ]);
+    cardScopeTitles = ['Remote first title', 'Remote second title'];
+    expect((await call(page, 'previewCardListSync', first._id)).preview.items).toEqual([]);
+
+    await openBoard(page, board.boardId, board.slug);
+    await page.locator('.js-open-swimlane-menu:visible').first().click();
+    await page.locator('.js-swimlane-sync-settings').click();
+    const laneSettings = page.locator('.js-scoped-sync-settings');
+    await expect(laneSettings.locator('input[value="title"]')).toBeChecked();
+    await laneSettings.locator('input[name="archiveCards"]').uncheck();
+    await laneSettings.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+    emptyProjects.add('CARDSCOPE');
+    expect((await call(page, 'previewSwimlaneListSync', first.swimlaneId))[0].preview.archived).toBe(0);
+    expect((await call(page, 'previewListSync', listId)).preview.archived).toBe(2);
+    expect(db.findOne('lists', { _id: listId }).syncSource.fields).toEqual(['title', 'description']);
+  } finally {
+    cardScopeTitles = undefined;
+    emptyProjects.delete('CARDSCOPE');
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('List Sync prefills Jira and OpenProject API import sources', async ({ page, user }) => {
   await loginWithToken(page, user.id, user.token);
   const cases = [

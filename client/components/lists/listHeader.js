@@ -952,6 +952,54 @@ function syncFieldText(field) {
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
   return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
 }
+Template.scopedSyncSettingsPopup.onCreated(function () {
+  const { type, id } = Template.currentData();
+  this.settings = new ReactiveVar(null);
+  this.message = new ReactiveVar(null);
+  this.busy = new ReactiveVar(false);
+  void Meteor.callAsync('getScopedSyncSettings', type, id).then(
+    rows => { if (!this.view.isDestroyed) this.settings.set(rows); },
+    error => { if (!this.view.isDestroyed) this.message.set({ error: error.reason || error.message }); },
+  );
+});
+
+Template.scopedSyncSettingsPopup.helpers({
+  settings() { return Template.instance().settings.get(); },
+  settingsLoaded() { return Template.instance().settings.get() !== null; },
+  message() { return Template.instance().message.get(); },
+  busy() { return Template.instance().busy.get(); },
+  fieldChoices() {
+    return this.availableFields.map(field => ({
+      field, name: syncFieldText(field), selected: this.fields.includes(field),
+    }));
+  },
+});
+
+Template.scopedSyncSettingsPopup.events({
+  async 'submit .js-scoped-sync-settings'(event, tpl) {
+    event.preventDefault();
+    if (tpl.busy.get()) return;
+    const entries = new FormData(event.currentTarget);
+    const fields = entries.getAll('fields');
+    const archiveCards = entries.has('archiveCards');
+    tpl.busy.set(true);
+    tpl.message.set(null);
+    try {
+      const version = await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
+        key: this.key, version: this.version, fields, archiveCards,
+      });
+      if (tpl.view.isDestroyed) return;
+      tpl.settings.set(tpl.settings.get().map(row => row.listId === this.listId
+        ? { ...row, fields, archiveCards, version } : row));
+      tpl.message.set({ saved: true });
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.message.set({ error: error.reason || error.message });
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.busy.set(false);
+    }
+  },
+});
+
 Template.scopedSyncHistoryPopup.onCreated(function () {
   const { type, id } = Template.currentData();
   this.result = new ReactiveVar(null);

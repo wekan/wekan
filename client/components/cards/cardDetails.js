@@ -2247,6 +2247,11 @@ Template.cardDetailsActionsPopup.events({
   // entries for the two halves put the general one above the particular one and
   // made the menu ask which you wanted before you had seen either.
   // client/components/cards/cardCustomFields.jade
+  'click .js-card-sync-settings'(event) {
+    Popup.open('scopedSyncSettings', { titleKey: 'settings' })(event, {
+      dataContextIfCurrentDataIsUndefined: { type: 'card', id: (this.card || this)._id },
+    });
+  },
   'click .js-card-sync-history'(event) {
     Popup.open('scopedSyncHistory', { titleKey: 'sync-report-button' })(event, {
       dataContextIfCurrentDataIsUndefined: { type: 'card', id: (this.card || this)._id },

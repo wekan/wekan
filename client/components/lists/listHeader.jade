@@ -776,3 +776,29 @@ template(name="scopedSyncHistoryPopup")
           p {{_ 'sync-report-empty'}}
   else
     p(role="status") {{_ 'loading'}}
+
+
+template(name="scopedSyncSettingsPopup")
+  with message
+    if error
+      p(role="alert")= error
+    if saved
+      p(role="status") {{_ 'feature-saved'}}
+  if settingsLoaded
+    each settings
+      form.js-scoped-sync-settings
+        h4= title
+        each fieldChoices
+          label
+            input(type="checkbox" name="fields" value=field checked=selected disabled=busy)
+            |  {{name}}
+        if canArchive
+          label
+            input(type="checkbox" name="archiveCards" checked=archiveCards disabled=busy)
+            |  {{_ 'archive-card'}}
+        button.primary(type="submit" disabled=busy) {{_ 'save'}}
+    else
+      p {{_ 'no-results'}}
+  else
+    unless message
+      p(role="status") {{_ 'loading'}}
