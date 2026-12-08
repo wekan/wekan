@@ -1165,8 +1165,8 @@ catalog names, descriptions, planned dates and release status separately. A
 remote edit applies when the WeKan field still matches its last synced value. A board
 admin can run Sync with write-back enabled to send a local edit when the
 remote field still matches its last synced value. Date changes must leave
-the start on or before the end. An explicit date clear can come from either
-provider, and WeKan can send date clears to OpenProject. Planned and Released
+the start on or before the end. Date clears can flow in either direction
+when the provider confirms the date is unset. Planned and Released
 map to Jira's unreleased and released states and OpenProject's Open and Closed
 states. Sync preserves WeKan's Cancelled and OpenProject's Finished states.
 WeKan keeps its separate Released at timestamp when Sync changes a status.

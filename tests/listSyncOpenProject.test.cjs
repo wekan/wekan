@@ -1248,3 +1248,30 @@ test('catalog date write-back confirms clears and rechecks the full range agains
     undefined, async () => true), true);
   assert.deepEqual(JSON.parse(jira.calls[1].options.body), { releaseDate: moved });
 });
+
+test('Jira catalog write-back sends null dates and requires an explicit confirmation', async () => {
+  const credential = { username: 'fixture', token: 'fixture' };
+  const row = { id: '21', projectId: 7, startDate: '2028-02-01', releaseDate: '2028-03-01' };
+  const change = {
+    before: { plannedStart: row.startDate, plannedEnd: row.releaseDate },
+    fields: { plannedStart: null, plannedEnd: null },
+  };
+  for (const [url, version, response] of [
+    ['https://demo.atlassian.net', 3, { startDateSet: false, releaseDateSet: false }],
+    ['https://jira.example.test', 2, { startDate: null, releaseDate: null }],
+  ]) {
+    const source = { type: 'jira', url };
+    const accepted = harness([{ body: row }, { body: { id: row.id, projectId: row.projectId, ...response } }]);
+    assert.equal(await accepted.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
+      async () => true), true);
+    assert.deepEqual(JSON.parse(accepted.calls[1].options.body), { startDate: null, releaseDate: null });
+    assert.equal(new URL(accepted.calls[1].url).pathname, '/rest/api/' + version + '/version/21');
+    const changed = harness([{ body: { ...row, releaseDate: '2028-03-02' } }]);
+    assert.equal(await changed.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
+      async () => true), false);
+    assert.equal(changed.calls.length, 1);
+    const unconfirmed = harness([{ body: row }, { body: { id: row.id, projectId: row.projectId } }]);
+    await assert.rejects(unconfirmed.context.updateSyncCatalogVersion(source, credential, row, change, undefined,
+      async () => true), /did not confirm/);
+  }
+});

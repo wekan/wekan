@@ -412,7 +412,7 @@ function planCatalogReleaseEdit(release, remote, system, origin) {
     const local = localCatalogField(release, field);
     const value = incoming[field];
     const valid = CATALOG_DATE_FIELDS.includes(field)
-      ? local !== undefined && (system !== 'jira' || local !== null)
+      ? local !== undefined
       : typeof local === 'string' && (field === 'name' ? !!local && local === nameOf(local) : local.length <= 10000);
     if (!valid || value === undefined || local === value || provenance[baseline] !== catalogHash(value)) continue;
     before[field] = value;

@@ -724,6 +724,11 @@ test('Jira release dates accept epoch values and explicit unset flags', () => {
   assert.equal(document.plannedEnd.toISOString(), '2028-03-01T00:00:00.000Z');
   assert.deepEqual(P.planCatalogReleaseEdit({ ...document, plannedStart: new Date('2028-02-20') },
     version, 'jira', origin), { before: { plannedStart: null }, fields: { plannedStart: '2028-02-20' } });
+  assert.deepEqual(P.planCatalogReleaseEdit({ ...document, plannedEnd: null }, version, 'jira', origin), {
+    before: { plannedEnd: '2028-03-01' }, fields: { plannedEnd: null },
+  });
+  assert.equal(P.planCatalogReleaseEdit({ ...document, plannedEnd: null },
+    { ...version, releaseDate: '2028-03-02' }, 'jira', origin), undefined);
   const [clear] = plan({ ...version, releaseDate: undefined, releaseDateSet: false }, [document]).releaseMetadataUpdates;
   assert.deepEqual(clear.dates, { plannedEnd: null });
 });

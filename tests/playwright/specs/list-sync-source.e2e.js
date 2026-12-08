@@ -2049,6 +2049,13 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(db.findOne('scrumReleases', { _id: release._id }).provenance).toMatchObject({
       jiraArchived: true, syncCatalogEdits: {},
     });
+    const archived = db.findOne('scrumReleases', { _id: release._id });
+    await call(page, 'scrum.saveRelease', board.boardId, release._id,
+      { plannedStart: null, plannedEnd: null }, archived.revision);
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(jiraWrites[3]).toEqual({ path: '/rest/api/2/version/9', body: { startDate: null, releaseDate: null } });
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(jiraWrites).toHaveLength(4);
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
