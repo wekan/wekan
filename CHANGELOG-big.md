@@ -583,6 +583,10 @@ This release fixes the following build issue:
 The Bun patch preserves Meteor's own WebSocket dependencies and adds
 `ws` 8.23.0. The patch also applies to Meteor 3.6 and 3.6.1.
 
+[Allow the Basecamp List Sync addresses in the release audit](https://github.com/wekan/wekan/commit/8cf4d013771b0b5d4806c25f4cbf82d9ace11123).
+The audit accepts the documented API address and account URL example
+in the two files that display them.
+
 </details>
 
 # v13.49 2026-12-08 WeKan ® release
