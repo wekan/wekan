@@ -35,7 +35,9 @@ same from a script through the REST API.
 3. List the available projects, select the projects to import, and run the
    import. WeKan creates a board for each selected project with its Teamwork
    task lists and cards. Select **Custom Fields** to keep task priority
-   and estimated time. Select **Labels** to import task tags.
+   and estimated time. Select **Labels** to import task tags. Select
+   **People** to import individual task assignees as card members using
+   the selected import people mode.
 
 ### Sync a project with an existing list
 

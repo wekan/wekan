@@ -467,6 +467,11 @@ When Labels is selected, Teamwork API import and List Sync use task
 tags as card labels. Unavailable tag names leave existing synced labels
 in place. Chromium and WebKit passed the fixture tests. Thanks to xet7.
 
+[Import Teamwork task assignees through People mapping](https://github.com/wekan/wekan/commit/a55fbf0a1a625415bfa54c6eea6bd43c849fbd4c).
+With People selected, Teamwork API import keeps individual assignees
+by user ID and uses the available display names in the import flow.
+Chromium and WebKit passed the fixture tests. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.
