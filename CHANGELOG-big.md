@@ -125,6 +125,10 @@ List Sync copies these settings when it creates a release and refreshes
 them on releases already linked to the same source. Preview lists pending
 release changes. Thanks to xet7.
 
+[Link OpenProject API imported versions to List Sync](https://github.com/wekan/wekan/commit/10cc4e0b97930f208b73e3a975a586917edab4e4).
+List Sync can refresh lock and sharing settings on releases imported
+from the same OpenProject server. Thanks to xet7.
+
 [Preserve OpenProject workspace descriptions in board transfers](https://github.com/wekan/wekan/commit/53ab185c830f708b5ab39244e4de3714031ebdfd).
 With Description selected, OpenProject API import uses the workspace
 description as the WeKan board description. Full-board OpenProject JSON
