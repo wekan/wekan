@@ -8,6 +8,39 @@ const definitions = ['original', 'remaining'].map(key => ({ _id: key, type: 'num
 const source = { type: 'jira', fields: ['originalEstimate', 'remainingEstimate'] };
 const mappings = time.syncTimeMappings(source, definitions);
 const parse = fields => time.addSyncTimeEstimates([{ externalId: 'A' }], { issues: [{ key: 'A', fields }] }, mappings)[0];
+test('Jira Environment maps rich text, explicit clears and missing values through the Sync journal', () => {
+  const { validateStep } = require('../server/lib/syncOperationJournal');
+  const source = { type: 'jira', fields: ['jiraEnvironment'] };
+  const definition = { _id: 'env', type: 'text', name: 'Jira environment' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
+  assert.throws(() => time.syncTimeMappings(source, [definition, { ...definition, _id: 'clone' }]), /exactly one/);
+  const parse = fields => time.addSyncTimeEstimates([{ externalId: 'DEMO-1' }],
+    { issues: [{ key: 'DEMO-1', fields }] }, mappings)[0];
+  const adf = { type: 'doc', version: 1, content: [{ type: 'paragraph',
+    content: [{ type: 'text', text: 'Staging', marks: [{ type: 'strong' }] }] }] };
+  const task = parse({ environment: adf });
+  assert.equal(task.jiraEnvironment, '**Staging**');
+  assert.equal(parse({ environment: '*Staging*' }).jiraEnvironment, '**Staging**');
+  assert.equal(parse({ environment: null }).jiraEnvironment, null);
+  assert.equal(parse({}).jiraEnvironment, undefined);
+  assert.throws(() => parse({ environment: 42 }), /Invalid Jira Environment/);
+  assert.throws(() => parse({ environment: 'x'.repeat(10001) }), /text limit/);
+
+  const base = { _id: 'card', boardId: 'board', listId: 'list', syncSourceType: 'jira' };
+  const before = { ...base, ...time.syncValueChanges({ jiraEnvironment: task.jiraEnvironment }, null, null, mappings),
+    syncLastSource: time.syncTimeBaseline(task, mappings) };
+  assert.deepEqual(time.cardSyncTimes(before, mappings), { jiraEnvironment: '**Staging**' });
+  assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: before }));
+  const clear = parse({ environment: null });
+  const after = { ...before, ...time.syncValueChanges({ jiraEnvironment: null }, before, null, mappings),
+    syncLastSource: time.syncTimeBaseline(clear, mappings) };
+  assert.deepEqual(after.customFields, []);
+  assert.doesNotThrow(() => validateStep({ kind: 'update', cardId: 'card', before, after }));
+  assert.throws(() => validateStep({ kind: 'update', cardId: 'card', before,
+    after: { ...after, customFields: [{ _id: 'unmapped', value: 'extra' }] } }), /unmapped-field-change/);
+});
+
 test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
   const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');

@@ -3,6 +3,7 @@ const { randomUUID, createHash } = require('node:crypto');
 const { EJSON, calculateObjectSize } = require('bson');
 const { normalizeJiraEstimateMapping } = require('../../models/lib/jiraEstimateMapping');
 const { OPENPROJECT_TIME_FIELDS } = require('../../models/lib/openProjectDurations');
+const { validJiraEnvironment } = require('../../models/lib/jiraEnvironment');
 const { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { isCalendarDate } = require('../../models/lib/listSyncIssueDueDates');
 const { GITLAB_ESTIMATES } = require('../../models/lib/listSyncEstimate');
@@ -44,6 +45,10 @@ function estimateIdentity(value, field = 'estimate', sourceType) {
       if (JSON.stringify([parts[0], ...openProject]) !== value) throw new Error();
       return parts[0];
     }
+    if (field === 'jiraEnvironment') {
+      if (sourceType !== 'jira' || JSON.stringify([parts[0], field, 'text']) !== value) throw new Error();
+      return parts[0];
+    }
     if (field === 'jiraVotes') {
       if (sourceType !== 'jira' || JSON.stringify([parts[0], 'jiraVotes', 'count']) !== value) throw new Error();
       return parts[0];
@@ -79,7 +84,7 @@ function validateEstimateChange(step) {
   if (![step.before, step.after].some(snapshot => snapshot && Object.hasOwn(snapshot, 'customFields'))) return;
   const mappings = estimateFields.filter(field => Object.hasOwn(step.after.syncLastSource || {}, `${field}Mapping`))
     .map(field => [estimateIdentity(step.after.syncLastSource[`${field}Mapping`], field, step.after.syncSourceType),
-      OPENPROJECT_READ_ONLY_FIELDS[field]?.unit]);
+      field === 'jiraEnvironment' ? field : OPENPROJECT_READ_ONLY_FIELDS[field]?.unit]);
   const ids = mappings.map(([id]) => id);
   if (!ids.length) fail('invalid-sync-operation-estimate-mapping');
   const unrelated = snapshot => (snapshot?.customFields || []).filter(field => !ids.includes(field._id));
@@ -87,7 +92,7 @@ function validateEstimateChange(step) {
   for (const snapshot of [step.before, step.after]) for (const [fieldId, unit] of mappings) {
     const value = snapshot?.customFields?.find(field => field._id === fieldId)?.value;
     if (value === undefined || value === null) continue;
-    const valid = unit === 'boolean' ? typeof value === 'boolean'
+    const valid = unit === 'jiraEnvironment' ? validJiraEnvironment(value) : unit === 'boolean' ? typeof value === 'boolean'
       : unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
       : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
     if (!valid) fail('invalid-sync-operation-estimate');
@@ -139,7 +144,7 @@ function validateStep(step) {
         ids.add(id);
       } else if (estimateFields.includes(key)) {
         const unit = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit;
-        const valid = unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
+        const valid = key === 'jiraEnvironment' ? validJiraEnvironment(value) : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
         if (value !== null && !valid) fail('invalid-sync-operation-estimate');
         if (value !== null && ((OPENPROJECT_READ_ONLY_FIELDS[key]?.unit === 'percent' && (!Number.isInteger(value) || value > 100)) ||

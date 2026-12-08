@@ -3,6 +3,7 @@ const { isoDurationHours, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, O
 const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
+const { JIRA_ENVIRONMENT_FIELD, validJiraEnvironment } = require('./jiraEnvironment');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
@@ -18,10 +19,10 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
-const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes'];
+const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes', 'jiraEnvironment'];
 function syncTimeFieldSelector(type) {
   return type === 'openproject' ? { name: { $in: [...Object.values(OPENPROJECT_TIME_FIELDS), ...Object.values(OPENPROJECT_READ_ONLY_FIELDS)].map(spec => spec.name) } }
-    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: JIRA_VOTES_FIELD }] };
+    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: { $in: [JIRA_VOTES_FIELD, JIRA_ENVIRONMENT_FIELD] } }] };
 }
 function invalid(message) {
   const error = new Error(message); error.code = 'sync-time-estimate-invalid'; throw error;
@@ -31,6 +32,16 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
   for (const field of MAPPED_FIELDS) {
     const spec = TIME_FIELDS[field];
     if (!source.fields?.includes(field)) continue;
+    if (field === 'jiraEnvironment') {
+      const matches = definitions.filter(definition => definition.name === JIRA_ENVIRONMENT_FIELD);
+      const localFieldId = matches[0]?._id;
+      if (source.type !== 'jira' || matches.length !== 1 || matches[0].type !== 'text' || matches[0].adminOnly ||
+          typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) {
+        invalid('Sync Jira Environment requires exactly one board-visible text field named "Jira environment".');
+      }
+      mappings[field] = { localFieldId, unit: 'text', identity: JSON.stringify([localFieldId, field, 'text']) };
+      continue;
+    }
     if (field === 'jiraVotes') {
       const matches = definitions.filter(definition => definition.name === JIRA_VOTES_FIELD && definition.type === 'number');
       const localFieldId = matches[0]?._id;
@@ -78,10 +89,31 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
   const openProject = Object.values(mappings).some(mapping => mapping.remote);
   const packages = new Map(openProject
     ? (raw._embedded?.elements || []).map(item => [String(item.id), item]) : []);
-  const issues = new Map((Array.isArray(raw) ? raw : raw.issues || []).map(issue => [String(issue.key), issue.fields || {}]));
+  const issues = new Map((Array.isArray(raw) ? raw : raw.issues || []).map(issue => [String(issue.key), issue]));
   return tasks.map(task => {
-    const result = { ...task }, source = issues.get(String(task.externalId)) || {};
+    const result = { ...task };
+    const issue = issues.get(String(task.externalId));
+    const source = issue?.fields || {};
     for (const [field, mapping] of Object.entries(mappings)) {
+      if (field === 'jiraEnvironment') {
+        const value = source.environment;
+        if (value === undefined) continue;
+        if (value === null) {
+          result[field] = null;
+          continue;
+        }
+        if (typeof value !== 'string' && (value?.type !== 'doc' || !Array.isArray(value.content))) {
+          invalid('Invalid Jira Environment text.');
+        }
+        const { jiraTextToMarkdown, jiraWikiBaseUrl, jiraTextIsMarkdown } = require('./jiraWikiMarkup');
+        const { adfPlainText } = require('./externalParsers');
+        const markdown = jiraTextToMarkdown(value, adfPlainText, {
+          markdown: jiraTextIsMarkdown(raw), baseUrl: jiraWikiBaseUrl(issue),
+        });
+        if (!validJiraEnvironment(markdown)) invalid('Jira Environment exceeds the custom field text limit.');
+        result[field] = markdown.trim() ? markdown : null;
+        continue;
+      }
       if (field === 'jiraVotes') {
         const value = source.votes?.votes;
         if (value === undefined) continue;
@@ -147,6 +179,10 @@ function cardSyncTimes(card, mappings) {
     if (!['date', 'boolean', 'text'].includes(mapping.unit)) return [field, cardSyncEstimate(card, mapping)];
     const values = (card.customFields || []).filter(entry => entry._id === mapping.localFieldId);
     const value = values[0]?.value === '' ? null : values[0]?.value ?? null;
+    if (field === 'jiraEnvironment') {
+      if (values.length > 1 || (value !== null && !validJiraEnvironment(value))) invalid('Invalid local Jira Environment.');
+      return [field, value];
+    }
     if (mapping.unit === 'text') {
       if (values.length > 1 || (value !== null && !OPENPROJECT_TEXT_FIELDS[mapping.remote].valid(value))) invalid(`Invalid local ${mapping.name}.`);
       return [field, value];

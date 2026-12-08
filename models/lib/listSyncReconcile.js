@@ -1,4 +1,5 @@
 import { isCalendarDate } from './listSyncIssueDueDates.js';
+import { validJiraEnvironment } from './jiraEnvironment.js';
 import { OPENPROJECT_TEXT_FIELDS } from './openProjectDurations.js';
 import { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } from './listSyncTimeEstimates.js';
 // List sync reconcile (docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md, #Priority-1 of the
@@ -50,7 +51,7 @@ export function validateListSyncTasks(tasks) {
       const value = task[field];
       if (value == null) continue;
       const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
-      const valid = unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
+      const valid = field === 'jiraEnvironment' ? validJiraEnvironment(value) : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
         : unit === 'text' ? OPENPROJECT_TEXT_FIELDS[field].valid(value)
         : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;
       if (!valid || (field === 'jiraVotes' && !Number.isSafeInteger(value))) throw new Error(`Invalid sync ${field}`);

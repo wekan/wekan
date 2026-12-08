@@ -487,6 +487,8 @@ Cards.attachSchema(
     'syncLastSource.remainingEstimate': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.originalEstimateMapping': { type: String, optional: true },
     'syncLastSource.jiraVotes': { type: SimpleSchema.Integer, optional: true, min: 0, max: 1e12 },
+    'syncLastSource.jiraEnvironment': { type: String, optional: true, max: 10000 },
+    'syncLastSource.jiraEnvironmentMapping': { type: String, optional: true },
     'syncLastSource.jiraVotesMapping': { type: String, optional: true },
     'syncLastSource.progress': { type: Number, optional: true, min: 0, max: 100 },
     'syncLastSource.derivedStartDate': { type: String, optional: true },
