@@ -127,6 +127,12 @@ to fail, including after a custom date edit. Thanks to xet7.
 The browser audit checks the author name and assignee and responsible
 references from the source work package. Thanks to xet7.
 
+[Export Scrum release assignments to OpenProject target versions](https://github.com/wekan/wekan/commit/d0486977a57d7289477e3f6cb71fe69bde8e9534).
+With Scrum settings selected, OpenProject API export matches a card's
+assigned releases against the destination's allowed versions. Cards
+without Scrum release assignments can still use version labels. Thanks
+to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
