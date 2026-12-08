@@ -157,7 +157,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   let notionBodyAfter;
-  let notionPeopleSnapshots;
+  let peopleSnapshots;
   let openProjectEntries;
   let jiraVoterSnapshots;
   let jiraProjectComponents;
@@ -235,8 +235,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (source.type === 'notionapi') {
       notionBodyAfter = raw.nextBodyAfter;
       if (source.fields?.includes('notionPeople')) {
-        notionPeopleSnapshots = new Map(raw.pages.filter(page => page.people).map(page => [page.id, page.people]));
+        peopleSnapshots = new Map(raw.pages.filter(page => page.people).map(page => [page.id, page.people]));
       }
+    }
+    if (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople')) {
+      peopleSnapshots = raw.memberSnapshots;
     }
     if (source.type === 'jira' && source.fields?.includes('jiraVoterIdentities')) {
       jiraVoterSnapshots = raw.jiraVoterSnapshots;
@@ -701,9 +704,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'Jira history did not finish; the next Sync tries again.']);
     }
-    if (notionPeopleSnapshots?.size) {
-      steps.push(['notionPeopleUpdated', async () => {
-        const { verifiedMemberIds, planNotionSyncMembers } = require('/models/lib/notionSyncMembers');
+    if (peopleSnapshots?.size) {
+      const isNotion = source.type === 'notionapi';
+      const ownershipField = isNotion ? 'notionSyncedMemberIds' : 'teamworkSyncedMemberIds';
+      steps.push([isNotion ? 'notionPeopleUpdated' : 'teamworkPeopleUpdated', async () => {
+        const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const board = await Boards.findOneAsync(list.boardId);
         const members = board?.members || [];
@@ -711,25 +716,25 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const users = await Meteor.users.find({ _id: { $in: memberIds } }, { fields: { emails: 1 } }).fetchAsync();
         const membersByEmail = verifiedMemberIds(users);
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-          syncSourceType: 'notionapi', archived: false, deletedAt: null };
-        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...notionPeopleSnapshots.keys()] } }, {
-          transform: null, fields: { syncExternalId: 1, members: 1, notionSyncedMemberIds: 1 },
+          syncSourceType: source.type, archived: false, deletedAt: null };
+        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...peopleSnapshots.keys()] } }, {
+          transform: null, fields: { syncExternalId: 1, members: 1, [ownershipField]: 1 },
         }).fetchAsync();
         let updated = 0;
         for (const card of cards) {
-          const changes = planNotionSyncMembers(card, notionPeopleSnapshots.get(card.syncExternalId), membersByEmail);
+          const changes = planSyncMembers(card, peopleSnapshots.get(card.syncExternalId), membersByEmail, ownershipField);
           if (!changes) continue;
           await assertCurrent();
           if (!await Boards.findOneAsync({ _id: list.boardId, members }, { fields: { _id: 1 } })) {
             throw new Error('The board membership changed.');
           }
           const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
-            ...exactFieldSelector(card, ['members', 'notionSyncedMemberIds']) }, { $set: changes });
+            ...exactFieldSelector(card, ['members', ownershipField]) }, { $set: changes });
           if (!modified) throw new Error('The synced card membership changed.');
           updated += 1;
         }
         return updated;
-      }, 'Notion members did not finish; the next Sync tries again.']);
+      }, (isNotion ? 'Notion' : 'Teamwork') + ' members did not finish; the next Sync tries again.']);
     }
     if (jiraVoterSnapshots?.size) {
       steps.push(['jiraVotersUpdated', async () => {

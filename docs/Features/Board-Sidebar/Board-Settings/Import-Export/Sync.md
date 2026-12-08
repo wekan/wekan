@@ -62,6 +62,10 @@ completion change. Enable write-back to rename, complete, or reopen a
 Teamwork task from its WeKan card. Select **Subtasks** to mirror parent
 changes for cards in the same Sync list. An omitted parent leaves the current
 link alone. An explicit top-level task removes the link created by Sync.
+Select **Members** to match Teamwork task assignees to active WeKan board
+members by verified email address. An incomplete assignee response preserves
+current assignments. When Teamwork explicitly clears the assignees, Sync
+removes the members it added and preserves members assigned in WeKan.
 
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual

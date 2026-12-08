@@ -72,6 +72,50 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   await assert.rejects(() => fetch({ ...credentials, url: 'http://example.teamwork.com' }, '70', request), /site URL/);
 });
 
+test('Teamwork Sync reads assignee emails only for Members and preserves incomplete snapshots', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/teamworkapi.js');
+  const { planSyncMembers, verifiedMemberIds } = require('../models/lib/notionSyncMembers.js');
+  const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
+  const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task' };
+  const meta = { page: { pageOffset: 0, hasMore: false } };
+  let fields;
+  const request = async value => {
+    const url = new URL(value);
+    if (url.pathname.endsWith('/70.json')) return { project: { id: 70, name: 'Project' } };
+    if (url.pathname.endsWith('/tasklists.json')) {
+      return { meta, tasklists: [{ id: 71, projectId: 70, name: 'List' }] };
+    }
+    fields = url.searchParams.get('fields[users]');
+    return { meta, tasks: [
+      { ...task, assigneeUserIds: [21, 22] },
+      { ...task, id: 73, assigneeUsers: [{ id: 21 }] },
+      { ...task, id: 74, assigneeUserIds: [] },
+      { ...task, id: 75 },
+    ], included: { users: { 21: { id: 21, email: ' Jo@Example.test ' } } } };
+  };
+  const titleOnly = await fetchForSync(credentials, '70', request, ['title']);
+  assert.equal(fields, null);
+  assert.equal(titleOnly.memberSnapshots, undefined);
+  const { memberSnapshots } = await fetchForSync(credentials, '70', request, ['title', 'teamworkPeople']);
+  assert.equal(fields, 'id,email');
+  assert.deepEqual(memberSnapshots, new Map([
+    ['72', { emails: ['jo@example.test'], complete: false }],
+    ['73', { emails: ['jo@example.test'], complete: true }],
+    ['74', { emails: [], complete: true }],
+  ]));
+  const membersByEmail = verifiedMemberIds([
+    { _id: 'jo', emails: [{ address: 'jo@example.test', verified: true }] },
+    { _id: 'other', emails: [{ address: 'jo@example.test', verified: false }] },
+  ]);
+  const card = { members: ['local', 'previous'], teamworkSyncedMemberIds: ['previous'] };
+  assert.deepEqual(planSyncMembers(card, memberSnapshots.get('72'), membersByEmail, 'teamworkSyncedMemberIds'), {
+    members: ['local', 'previous', 'jo'], teamworkSyncedMemberIds: ['previous', 'jo'],
+  });
+  assert.deepEqual(planSyncMembers(card, memberSnapshots.get('74'), membersByEmail, 'teamworkSyncedMemberIds'), {
+    members: ['local'], teamworkSyncedMemberIds: [],
+  });
+});
+
 test('Teamwork write-back rechecks task identity and skips a stale or revoked edit', async () => {
   const { updateTask } = await import('../models/lib/apiImport/teamworkapi.js');
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
