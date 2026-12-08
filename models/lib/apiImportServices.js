@@ -70,7 +70,7 @@ const API_IMPORT_SERVICES = [
     directExport: {
       listMethod: 'apiExportListOpenProject',
       writeMethod: 'apiExportOpenProject',
-      fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies'],
+      fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
     },
     fields: [
     { name: 'url', label: 'api-import-url', required: true },

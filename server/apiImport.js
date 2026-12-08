@@ -14,6 +14,8 @@ import { pruneImportDocument } from '/models/lib/importParts';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
+import ScrumReleases from '/models/scrumReleases';
+import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
@@ -197,6 +199,7 @@ Meteor.methods({
     const includeWorkFields = fields?.includes('custom-fields');
     const includePeople = fields?.includes('people');
     const includePrincipalFields = includeWorkFields && includePeople;
+    const includeReleases = fields?.includes('scrum');
     const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
     if (includeWorkFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
     const definitions = includeWorkFields || includePeople
@@ -221,17 +224,26 @@ Meteor.methods({
         ...(includeWorkFields || peopleMappings.size ? { customFields: 1 } : {}),
         ...(workMappings.has('projectPhase') ? { syncSourceType: 1, 'syncLastSource.projectPhase': 1,
           'syncLastSource.projectPhaseMapping': 1 } : {}),
-        ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}) },
+        ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}),
+        ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
+    const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
+    const releases = releaseIds.length ? await ScrumReleases.find({
+      boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
+    }, { fields: { name: 1 } }).fetchAsync() : [];
+    const releaseNames = new Map(releases.map(release => [release._id, release.name]));
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
-      ...(workMappings.size || includeLabels ? { workFields: {
+      ...(workMappings.size || includeLabels || releaseNames.size ? { workFields: {
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
         ...openProjectExportWorkValues(card, workMappings),
+        ...(includeReleases && cardReleaseIds(card.scrum).length ? {
+          targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseNames.get(id)).filter(Boolean))],
+        } : {}),
       } } : {}),
     }));
     const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

@@ -856,11 +856,18 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     db.insertOne('customFields', { _id: nonWorkingDays, boardIds: [board.boardId], name: 'OpenProject allow non-working days', type: 'checkbox' });
     db.insertOne('customFields', { _id: estimated, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
     db.insertOne('customFields', { _id: progress, boardIds: [board.boardId], name: 'Progress (%)', type: 'number' });
+    const nextRelease = db.uid('next-release');
+    const laterRelease = db.uid('later-release');
+    if (scope === 'card') {
+      db.insertOne('scrumReleases', { _id: nextRelease, boardId: board.boardId, name: 'Next', state: 'planned' });
+      db.insertOne('scrumReleases', { _id: laterRelease, boardId: board.boardId, name: 'Later', state: 'planned' });
+    }
     db.updateOne('cards', { _id: card._id }, { $set: {
       assignees: [assignee._id],
+      ...(scope === 'card' ? { scrum: { releaseId: nextRelease, releaseIds: [nextRelease, laterRelease] } } : {}),
       dueComplete: scope === 'card',
       watchers: [assignee._id, db.uid('missing-watcher')],
-      labelIds: ['work-package-label', 'version-label', 'category-label', 'phase-label', ...(scope === 'card' ? ['later-version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
+      labelIds: ['work-package-label', 'category-label', 'phase-label', ...(scope === 'list' ? ['version-label'] : [])], customFields: [{ _id: responsible, value: 'Project Lead' }, { _id: budget, value: 'Operations' }, { _id: type, value: typeName }, { _id: milestone, value: isMilestone }, { _id: priority, value: 'High' }, { _id: estimated, value: 1.5 }, { _id: points, value: 0 }, { _id: progress, value: 40 }, { _id: nonWorkingDays, value: false },
         ...(scope === 'card' ? [{ _id: score, value: 1.25 }, { _id: choice, value: '1' }, { _id: reviewLink, value: reviewUrl },
           { _id: created, value: sourceTimes.createdAt }, { _id: updated, value: sourceTimes.updatedAt },
           { _id: author, value: assigneeName }] : []), { _id: reviewer, value: '1' }, { _id: category, value: 'Review' }, ...(scope === 'list' ? [{ _id: manualScheduling, value: false }] : [])], description: 'Details to omit', startAt: isMilestone ? null : new Date('2026-12-03T13:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z') } });
@@ -884,6 +891,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     if (await labels.getAttribute('aria-checked') !== 'true') await labels.click();
     const people = page.locator('.js-export-field-toggle[data-field="people"]');
     if ((await people.getAttribute('aria-checked') === 'true') !== (scope === 'card')) await people.click();
+    if (scope === 'card') {
+      const scrum = page.locator('.js-export-field-toggle[data-field="scrum"]');
+      if (await scrum.getAttribute('aria-checked') !== 'true') await scrum.click();
+    }
     await page.getByText('OpenProject API', { exact: true }).click();
     const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
     await form.locator('[name="url"]').fill(url);
@@ -939,6 +950,7 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
       { path: '/api/v3/work_packages/21', method: 'PATCH', body: { lockVersion: 4, scheduleManually: false } }] : []),
     ]);
   } finally {
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
     await new Promise(resolve => server.close(resolve));
   }
 });
