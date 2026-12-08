@@ -102,7 +102,7 @@ const API_IMPORT_SERVICES = [
       listMethod: 'apiExportListJira',
       writeMethod: 'apiExportJira',
       issueTypes: true,
-      fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies'],
+      fields: ['description', 'dates', 'labels', 'people', 'custom-fields', 'subtasks', 'dependencies', 'scrum'],
     },
     fields: [
     { name: 'url', label: 'api-import-url', required: true },

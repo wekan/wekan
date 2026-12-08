@@ -332,6 +332,7 @@ Meteor.methods({
     const estimateSelection = new Set(['custom-fields']);
     const includeDependencies = fields?.includes('dependencies');
     const includeSubtasks = fields?.includes('subtasks');
+    const includeReleases = fields?.includes('scrum');
     const board = includeLabels ? await ReactiveCache.getBoard(boardId) : null;
     const labelsById = new Map((board?.labels || []).map(({ _id, name }) => [_id, name]));
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
@@ -339,14 +340,25 @@ Meteor.methods({
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
         ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
-        ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}) },
+        ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}), ...(includeReleases ? { scrum: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });
-    const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, customFields, cardDependencies, parentId, parentIds }) => ({
+    const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
+    const releases = releaseIds.length ? await ScrumReleases.find({
+      boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
+    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
+    const jiraVersions = new Map(releases.map(({ _id, name, provenance }) => {
+      const id = provenance?.recordId;
+      return [_id, provenance?.system === 'jira' && provenance.projectId === clean.url && /^[1-9]\d{0,15}$/.test(id)
+        ? { id } : name];
+    }));
+    const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, customFields, cardDependencies, parentId, parentIds, scrum }) => ({
       cardId: _id, title, description, startAt, dueAt, cardDependencies, parentId, parentIds,
       ...(includeCustomFields ? { timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection) } : {}),
       ...(environmentId ? { environment: customFields?.find(field => field._id === environmentId)?.value } : {}),
       ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
+      ...(includeReleases && cardReleaseIds(scrum).length
+        ? { fixVersions: cardReleaseIds(scrum).map(id => jiraVersions.get(id) ?? null) } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
     const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

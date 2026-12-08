@@ -253,7 +253,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter, fixVersions }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -284,7 +284,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       fields.timetracking = estimates;
       requested.add('timetracking');
     }
-    const names = [...new Set(labelNames || [])];
+    const names = [...new Set(labelNames || [])].filter(label => !fixVersions?.length ||
+      typeof label !== 'string' || !label.toLowerCase().startsWith(optionLabels.fixVersions));
+    if (fixVersions?.length) requested.add('fixVersions');
     const selectedOptions = {};
     for (const [field, prefix] of Object.entries({ priority: 'priority:', ...optionLabels })) {
       const entries = names.filter(label => typeof label === 'string' && label.toLowerCase().startsWith(prefix))
@@ -295,7 +297,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions };
   });
 
   const availableByType = new Map();
@@ -329,7 +331,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -353,6 +355,19 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
         const values = [...ids].map(id => ({ id }));
         fields[field] = field === 'priority' ? values[0] : values;
       }
+    }
+    let skippedVersions = 0;
+    if (fixVersions?.length) {
+      const allowed = available.get('fixVersions') || [];
+      const ids = new Set();
+      for (const reference of fixVersions) {
+        const matches = typeof reference === 'string' ? matchingOptionIds(allowed, reference.trim().toLowerCase())
+          : allowed.filter(option => option?.archived !== true && option?.id === reference?.id &&
+            typeof option?.id === 'string' && /^[1-9]\d{0,15}$/.test(option.id)).map(option => option.id);
+        if (matches.length === 1) ids.add(matches[0]);
+        else skippedVersions += 1;
+      }
+      if (ids.size) fields.fixVersions = [...ids].map(id => ({ id }));
     }
     const remainingLabels = names.filter(label => !mappedLabels.has(label));
     const validLabels = remainingLabels.filter(validLabel);
@@ -386,6 +401,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
     if (wantsResolution && !fields.resolution) skippedWorkFields += 1;
+    skippedWorkFields += skippedVersions;
     skippedPeople += omittedPeople;
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;

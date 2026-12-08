@@ -993,7 +993,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'reporter', operations: ['set'], allowedValues: [{ name: 'jira-reporter', active: true }] },
           ] : []),
           ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
-            { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }] },
+            { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }, { id: '40', name: 'Next' }] },
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] },
@@ -1027,6 +1027,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.updateOne('boards', { _id: board.boardId }, { $set: {
       labels: [{ _id: 'labelone', name: 'priority:High', color: 'green' }, { _id: 'release', name: 'version:Next', color: 'blue' }, { _id: 'component', name: 'component:Backend', color: 'red' }],
     } });
+    const scrumRelease = db.uid('jira-scrum-release');
+    if (includeDescription) db.insertOne('scrumReleases', {
+      _id: scrumRelease, boardId: board.boardId, name: 'Next', state: 'planned',
+      provenance: { system: 'jira', projectId: url, recordId: '4' },
+    });
     const estimateId = db.uid('estimate');
     const resolutionId = db.uid('resolution');
     const jiraAssignee = db.uid('jira-assignee');
@@ -1037,6 +1042,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
+      ...(includeDescription ? { scrum: { releaseId: scrumRelease } } : {}),
       customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
         { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' }],
       description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
@@ -1116,6 +1122,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       ] : []),
     ]);
   } finally {
+    db.deleteMany('scrumReleases', { boardId: board.boardId });
     await new Promise(resolve => server.close(resolve));
   }
 });

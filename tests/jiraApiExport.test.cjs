@@ -581,3 +581,24 @@ test('exports Jira people only when permitted by the create form and confirmed o
     assert.equal(result.skippedPeople, 1);
   }
 });
+
+test('Jira export uses Scrum fix versions and preserves other allowed issue fields', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const result = await createJiraIssues(credentials, 'PROJ', '10000', [{
+    cardId: 'one', title: 'First', fixVersions: [{ id: '4' }, 'Another', { id: '7' }, 'Missing'],
+    labelNames: ['version:Stale', 'affects:Old', 'Support'],
+  }], async (url, request) => {
+    if (request.method === 'GET') return { start: 0, last: true, values: [
+      { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Duplicate' }, { id: '5', name: 'Duplicate' },
+        { id: '6', name: 'Another' }, { id: '7', name: 'Archived', archived: true }] },
+      { fieldId: 'versions', allowedValues: [{ id: '3', name: 'Old' }] },
+      { fieldId: 'labels' },
+    ] };
+    assert.deepEqual(request.body.fields.fixVersions, [{ id: '4' }, { id: '6' }]);
+    assert.deepEqual(request.body.fields.versions, [{ id: '3' }]);
+    assert.deepEqual(request.body.fields.labels, ['Support']);
+    return { key: 'PROJ-9', id: '10003' };
+  });
+  assert.equal(result.skippedWorkFields, 2);
+});
