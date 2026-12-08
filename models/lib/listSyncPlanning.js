@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraPlanningFields } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 
@@ -84,7 +84,7 @@ function releaseRecord(recordId, name, released, fields) {
 function jiraVersionRelease(version) {
   return version && typeof version === 'object' ? releaseRecord(idOf(version.id),
     nameOf(version.name), version.released === true, { notes: text(version.description),
-      ...releaseDates(version.startDate, version.releaseDate, version.released === true) }) : null;
+      ...releaseDates(jiraVersionDateValue(version.startDate), jiraVersionDateValue(version.releaseDate), version.released === true) }) : null;
 }
 
 function sourceProjectPlanning(type, raw, fields) {

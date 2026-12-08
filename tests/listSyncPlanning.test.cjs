@@ -452,3 +452,23 @@ test('planning records reuse a name only when both sides have one eligible match
   const identified = { ...local, provenance: { system: 'openproject', projectId: ORIGIN, recordId: '4' } };
   assert.equal(resolve([record, duplicate], [identified]).resolved.get('release:4')._id, local._id);
 });
+
+test('Jira numeric version dates survive import and Sync without guessing invalid values', () => {
+  const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
+  const start = Date.UTC(2028, 1, 29);
+  const end = Date.UTC(2028, 2, 1);
+  const versions = [
+    { id: '60', name: 'Released on March 1', released: true, startDate: start, releaseDate: end },
+    { id: '61', name: 'Invalid dates', startDate: 1.5, releaseDate: 8640000000000000 },
+  ];
+  const raw = { jiraProjectVersions: versions, issues: [{ key: 'PLAN-1', fields: { fixVersions: versions } }] };
+  const imported = jiraScrumPlanning(raw).transfer.releases;
+  const synced = P.sourcePlanning('jira', raw, ['releases']).get('PLAN-1').releases;
+  for (const [valid, invalid] of [imported, synced]) {
+    assert.equal(valid.plannedStart.getTime(), start);
+    assert.equal(valid.plannedEnd.getTime(), end);
+    assert.equal(valid.releasedAt.getTime(), end);
+    assert.equal(invalid.plannedStart, undefined);
+    assert.equal(invalid.plannedEnd, undefined);
+  }
+});

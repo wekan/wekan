@@ -113,6 +113,14 @@ const sprintIdsOf = value => new Set(String((value && value.id) || '').split(','
 const sprintId = id => `jira-sprint-${id}`;
 const releaseId = id => `jira-version-${id}`;
 
+// Jira project versions can contain epoch milliseconds instead of ISO dates.
+function jiraVersionDateValue(value) {
+  if (typeof value !== 'number') return value;
+  if (!Number.isSafeInteger(value) || value < 0) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.getUTCFullYear() <= 9999 ? date.toISOString() : null;
+}
+
 // `estimate` is { sourceId, unit } when the import maps an estimate field
 // (models/lib/jiraEstimateMapping.js), so the board's Scrum settings keep it.
 function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true } = {}) {
@@ -126,10 +134,12 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const addRelease = version => {
     const id = String(version.id);
     if (releases.has(id)) return;
-    const date = typeof version.releaseDate === 'string' && Number.isFinite(new Date(version.releaseDate).getTime())
-      ? new Date(version.releaseDate) : null;
-    const start = typeof version.startDate === 'string' && Number.isFinite(new Date(version.startDate).getTime())
-      ? new Date(version.startDate) : null;
+    const releaseDate = jiraVersionDateValue(version.releaseDate);
+    const startDate = jiraVersionDateValue(version.startDate);
+    const date = typeof releaseDate === 'string' && Number.isFinite(new Date(releaseDate).getTime())
+      ? new Date(releaseDate) : null;
+    const start = typeof startDate === 'string' && Number.isFinite(new Date(startDate).getTime())
+      ? new Date(startDate) : null;
     releases.set(id, { _id: releaseId(id), name: version.name.trim().slice(0, 200),
       notes: typeof version.description === 'string' ? version.description : '',
       state: version.released === true ? 'released' : 'planned',
@@ -383,4 +393,4 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
   return records;
 }
 
-module.exports = { jiraPlanningFields, parseJiraSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
