@@ -293,3 +293,23 @@ test('Jira reconstructs a name-only sprint change only for an unambiguous single
   assert.deepEqual(snapshot().startSnapshot.cards, []);
   assert.match(unresolved(), /affected issues: 2/);
 });
+
+test('Jira snapshots resolve historical list placement by a stable status ID after a rename', () => {
+  const sprint = { id: 32, name: 'Sprint', state: 'closed',
+    startDate: '2028-03-01T10:00:00Z', completeDate: '2028-03-10T10:00:00Z' };
+  const raw = { names: { customfield_1: 'Sprint' }, issues: [
+    { key: 'TEST-1', fields: { status: { id: '12', name: 'Done', statusCategory: { key: 'done' } },
+      customfield_1: [sprint] }, changelog: { histories: [
+      { created: '2028-03-05T10:00:00Z', items: [{ field: 'status', from: '11', fromString: 'Review' }] },
+    ] } },
+    { key: 'TEST-2', fields: { status: { id: '11', name: 'In Review', statusCategory: { key: 'indeterminate' } } } },
+    { key: 'TEST-3', fields: { status: { id: '14', name: 'Review', statusCategory: { key: 'new' } } } },
+  ] };
+  const snapshot = () => P.jiraScrumPlanning(raw).transfer.sprints[0];
+  assert.equal(snapshot().startSnapshot.cards[0].listId, 'In Review');
+  assert.equal(snapshot().startSnapshot.cards[0].done, false);
+  assert.equal(snapshot().closeSnapshot.cards[0].listId, 'Done');
+  // Inconsistent current names for one ID leave the historical name usable.
+  raw.issues.push({ key: 'TEST-4', fields: { status: { id: '11', name: 'Reviewing' } } });
+  assert.equal(snapshot().startSnapshot.cards[0].listId, 'Review');
+});

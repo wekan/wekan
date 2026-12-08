@@ -376,9 +376,14 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
     collectStatus(String(status?.id ?? ''), status?.category);
   }
+  const statusListById = new Map();
   for (const issue of issues) {
     const status = issue.fields?.status;
-    collectStatus(String(status?.id ?? ''), status?.statusCategory?.key);
+    const id = String(status?.id ?? '');
+    collectStatus(id, status?.statusCategory?.key);
+    if (!/^\d{1,16}$/.test(id) || typeof status?.name !== 'string' || !status.name) continue;
+    if (!statusListById.has(id)) statusListById.set(id, status.name);
+    else if (statusListById.get(id) !== status.name) statusListById.set(id, null);
   }
   const estimateOf = (issue, at) => {
     if (!estimate?.mapping) return null;
@@ -415,9 +420,10 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
       const then = jiraValueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current }, undefined, 'status');
-      const status = then && statusLists.has(then.name) ? then.name : current;
+      const historicalId = String(then?.id ?? '');
+      const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
-      const historicalDone = doneById.get(String(then?.id ?? ''));
+      const historicalDone = doneById.get(historicalId);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else if (then && then.name && doneStatuses.has(then.name)) isDone = true;
       else if (then) isDone = false;
