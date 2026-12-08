@@ -523,6 +523,28 @@ test('OpenProject writes a work package type only after the versioned form confi
   assert.equal(filtered.calls.length, 0);
 });
 
+test('OpenProject writes a category from the current workspace edit form', async () => {
+  const { openProjectCategoryLinks } = await import('../models/lib/apiImport/openproject.js');
+  const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
+  const href = '/api/v3/categories/12';
+  const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+    { _type: 'Category', id: 12, name: 'Operations', _links: { self: { href } } },
+  ] } } };
+  const form = path => ({ body: { _type: 'Form', _embedded: { schema: {
+    category: { writable: true, _links: { allowedValues: { href: path } } },
+  } } } });
+  const path = '/api/v3/workspaces/10/categories';
+  const allowed = harness([form(path), catalog, { body: { id: 41, _links: { category: { href } } } }],
+    { openProjectCategoryLinks });
+  await allowed.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { category: 'Operations' });
+  assert.equal(new URL(allowed.calls[1].url).pathname, path);
+  assert.deepEqual(JSON.parse(allowed.calls[2].options.body), { lockVersion: 7, _links: { category: { href } } });
+  const foreign = harness([form('/api/v3/workspaces/11/categories')]);
+  assert.match(await foreign.context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+    { category: 'Operations' }), /not report this category/);
+  assert.equal(foreign.calls.length, 1);
+});
+
 test('OpenProject writes or clears a budget through the current project edit form', async () => {
   const { openProjectBudgetLinks } = await import('../models/lib/apiImport/openproject.js');
   const budgetPath = '/api/v3/projects/10/budgets';

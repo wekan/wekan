@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
+import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
 import { jiraPersonUpdate } from '/models/lib/jiraSyncTextFields';
@@ -891,8 +891,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         }
         const project = workPackage._links?.project?.href;
         const projectId = typeof project === 'string' && /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d*)$/.exec(project)?.[1];
-        const categoriesPath = projectId ? '/api/v3/projects/' + projectId + '/categories' : undefined;
-        if (categoriesPath && links?.href === categoriesPath) {
+        const categoriesPath = links?.href;
+        if (isOpenProjectCategoryCollection(categoriesPath, projectId)) {
           links = await fetchJson(base + categoriesPath, { ...auth, Accept: 'application/hal+json' })
             .then(({ body }) => openProjectCategoryLinks(body)).catch(() => undefined);
           if (stillCurrent && !await stillCurrent()) return;

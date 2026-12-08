@@ -86,4 +86,9 @@ function openProjectPlanningAssignmentId(workPackage, link, kind, idsByTitle) {
   return matchingIds.size === 0 ? idsByTitle?.get(title) : undefined;
 }
 
-module.exports = { openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };
+function isOpenProjectCategoryCollection(path, projectId) {
+  return Boolean(projectId && (path === `/api/v3/projects/${projectId}/categories` ||
+    path === `/api/v3/workspaces/${projectId}/categories`));
+}
+
+module.exports = { openProjectPlanningAssignmentId, openProjectPlanningLinkId, openProjectIdsByTitle, openProjectTitleKey, OPENPROJECT_LABEL_COLLECTIONS, OPENPROJECT_LABEL_PREFIX, OPENPROJECT_OBSERVED_VERSION_PREFIX, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection, OPENPROJECT_WEIGHT_PATTERN, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText };

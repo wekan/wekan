@@ -498,9 +498,9 @@ test('exports the edited OpenProject category field ahead of an older category l
   const definition = { _id: 'category-field', type: 'text', name: 'OpenProject work package category' };
   const mappings = openProjectExportWorkFields([definition]);
   assert.deepEqual([...mappings], [['category', 'category-field']]);
-  const path = '/api/v3/projects/5/categories';
   const allowed = { _type: 'Category', id: 8, name: 'Edited category', _links: { self: { href: '/api/v3/categories/8' } } };
   for (const field of ['category', 'categories']) {
+    const path = field === 'category' ? '/api/v3/projects/5/categories' : '/api/v3/workspaces/5/categories';
     for (const value of ['Edited category', null]) {
       const card = { customFields: [{ _id: 'category-field', value }] };
       const workFields = { ...openProjectExportWorkValues(card, mappings), categories: ['Old label'] };

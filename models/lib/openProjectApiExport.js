@@ -10,7 +10,7 @@ import openProjectVersions from './openProjectVersions.js';
 export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
-const { openProjectChoicePath, isOpenProjectPrincipalPath } = openProjectVersions;
+const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection } = openProjectVersions;
 const principalPath = /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d{0,15}$/;
 
 const linkedFields = {
@@ -454,8 +454,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   const budgetPath = `/api/v3/projects/${projectId}/budgets`;
   let budgetChoices;
-  const categoriesPath = '/api/v3/projects/' + projectId + '/categories';
-  let categoryChoices;
+  const categoryChoices = new Map();
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, people, watcherPeople, principalFields } = requests[index];
@@ -516,10 +515,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (otherWork.categories?.length) {
         const field = schema?.categories?.writable === true ? 'categories' : 'category';
         const property = schema?.[field];
-        if (property?.writable === true && property._links?.allowedValues?.href === categoriesPath) {
-          categoryChoices ??= request(credentials.url + categoriesPath, { method: 'GET', headers })
-            .then(openProjectCategoryLinks).catch(() => undefined);
-          const allowedValues = await categoryChoices;
+        const path = property?._links?.allowedValues?.href;
+        if (property?.writable === true && isOpenProjectCategoryCollection(path, projectId)) {
+          if (!categoryChoices.has(path)) categoryChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
+            .then(openProjectCategoryLinks).catch(() => undefined));
+          const allowedValues = await categoryChoices.get(path);
           if (allowedValues) schema = { ...schema, [field]: { ...property, _links: { allowedValues } } };
         }
       }
