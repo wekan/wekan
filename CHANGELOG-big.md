@@ -199,6 +199,13 @@ With Custom Fields selected, export uses the saved resolution if Jira’s
 create metadata offers one writable match. It reports a skipped field if
 the destination hides the resolution or offers no unique match.
 
+[Sync allowed corrections to existing Jira resolutions](https://github.com/wekan/wekan/commit/3a114b270a694b8ae111f75dc79dcf0bb467653f).
+With Write Back enabled, a mapped resolution can change on an already
+resolved issue when Jira’s edit screen offers one matching option and
+the issue still has its previous resolution. Jira’s workflow still
+controls resolving and reopening, and the resolution timestamp syncs
+from Jira.
+
 [Jira Cloud import and List Sync can page through the project version catalog](https://github.com/wekan/wekan/commit/dc8ff6d1fab95d707df59131840599fbb403c757).
 They use the paginated endpoint when the full-list endpoint is missing
 or rejects the request as too large. Repeated version IDs are rejected.
