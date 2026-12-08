@@ -32,12 +32,17 @@ function isJiraCellCodeText(board, path) {
 // only place that couples transfer validation to server HTML sanitization and Admin Problems,
 // so every adapter records blocked and sanitized attempts consistently.
 export function secureTransfer(value, context = {}) {
+  const jiraImportPath = context.direction === 'import'
+    ? (context.source === 'import:jira' ? '' : context.jiraImportPath)
+    : undefined;
+  const jiraImportBoard = jiraImportPath === '/scopedApiDocument' ? ownValue(value, 'scopedApiDocument') : value;
   try {
     const result = sanitizeTransferValue(value, {
       direction: context.direction || 'import',
       sanitizeHtml: (input, path) => {
         // Jira Cloud table code is escaped as literal text by the ADF renderer.
-        if (context.direction === 'import' && context.source === 'import:jira' && isJiraCellCodeText(value, path)) {
+        if (jiraImportPath !== undefined && path.startsWith(jiraImportPath) &&
+            isJiraCellCodeText(jiraImportBoard, path.slice(jiraImportPath.length))) {
           return input;
         }
         const jiraDescription = context.direction === 'export' && context.source === 'export:jira-api' &&

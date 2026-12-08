@@ -127,6 +127,25 @@ const scopedParsers = { deck: deckTasks, github: githubTasks, gitlab: gitlabTask
   asana: parseAsana, zenkit: parseZenkit, taskwarrior: document => parseTaskwarrior(document.scopedJsonRows),
   googletasks: document => EXTERNAL_PARSERS.googletasks(document, { syncSubtasks: true }) };
 
+function scopedTextSource(document) {
+  const format = document.scopedTextFormat;
+  if (typeof document.text !== 'string' || typeof format !== 'string') return undefined;
+  if (format === 'markdown' && isObsidianKanban(document.text)) return 'obsidian';
+  return Object.hasOwn(scopedTextParsers, format) ? format : undefined;
+}
+
+function scopedJsonSource(document) {
+  return SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document))?.key;
+}
+
+export function scopedJiraImportPath(document) {
+  if (document.scopedApiSource !== undefined) {
+    return document.scopedApiSource === 'jira' ? '/scopedApiDocument' : undefined;
+  }
+  if (document._format || Array.isArray(document.cards) || scopedTextSource(document)) return undefined;
+  return scopedJsonSource(document) === 'jira' ? '' : undefined;
+}
+
 // The scoped importer creates new IDs and applies the selected fields. These
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
@@ -141,12 +160,9 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
     }
     validateImportSourceShape(apiSource, document);
   } else if (document._format || Array.isArray(document.cards)) return document;
-  const textFormat = document.scopedTextFormat === 'markdown' && typeof document.text === 'string' && isObsidianKanban(document.text)
-    ? 'obsidian' : document.scopedTextFormat;
-  const parseText = !apiSource && typeof document.text === 'string' && typeof textFormat === 'string' && Object.hasOwn(scopedTextParsers, textFormat)
-    ? scopedTextParsers[textFormat] : null;
-  const sourceKey = apiSource || parsedFileFormat || (parseText && textFormat) ||
-    SCOPED_EXTERNAL_JSON_FORMATS.find(format => format.matches(document))?.key;
+  const textFormat = !apiSource && scopedTextSource(document);
+  const parseText = textFormat && scopedTextParsers[textFormat];
+  const sourceKey = apiSource || parsedFileFormat || textFormat || scopedJsonSource(document);
   if (!sourceKey) throw new Error('Unknown scoped import document');
   const jira = sourceKey === 'jira';
   const estimateMapping = jira && includeScrum && includeCustomFields && Array.isArray(document.issues)

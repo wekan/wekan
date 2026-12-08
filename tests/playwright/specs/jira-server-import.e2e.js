@@ -367,6 +367,23 @@ test('Jira Cloud and Data Center underline renders on imported cards', async ({ 
           .toHaveAttribute('href', 'https://jira.example.test/company/jira/browse/DC-2#r%C3%A9sum%C3%A9');
       }
     }
+    const listId = cards[0].listId;
+    for (const viaApi of [false, true]) {
+      const key = viaApi ? 'CLOUD-API' : 'CLOUD-JSON';
+      const jira = { issues: [{ ...source.issues.find(issue => typeof issue.fields.description === 'object'), key }] };
+      const document = viaApi ? { scopedApiSource: 'jira', scopedApiDocument: jira } : jira;
+      const result = await page.evaluate(({ target, input }) =>
+        Meteor.callAsync('importScoped', target, input, ['description']), { target: { boardId, listId }, input: document });
+      expect(result).toMatchObject({ cards: 1 });
+      const card = db.findOne('cards', { boardId, title: { $regex: key } });
+      await navigateInApp(page, '/b/' + boardId + '/' + board.slug + '/' + card._id);
+      const cp = new CardPage(page);
+      await cp.waitForOpen();
+      const code = page.getByRole('region', { name: 'Card: ' + card.title, exact: true })
+        .locator('[data-jira-cell-block="code-sh"]');
+      await expect(code).toBeVisible();
+      expect(await code.innerText()).toBe('if check; then\n  echo "<done>" | cat\nfi');
+    }
   } finally {
     db.cleanup({ boardIds: [boardId] });
   }

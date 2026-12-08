@@ -258,6 +258,13 @@ function response() {
     const imported = secureTransfer(jira, { direction: 'import', source: 'import:jira' });
     assert.deepEqual(readCell(imported).content[0].content[0], codeText);
     assert.equal(readCell(imported).content[1].content[0].text, 'ordinary');
+    const scopedPayload = { scopedApiDocument: jira };
+    const scopedImport = secureTransfer(scopedPayload, {
+      direction: 'import', source: 'import:scoped', jiraImportPath: '/scopedApiDocument',
+    });
+    assert.deepEqual(readCell(scopedImport.scopedApiDocument).content[0].content[0], codeText);
+    const unrelatedScoped = secureTransfer(scopedPayload, { direction: 'import', source: 'import:scoped' });
+    assert.doesNotMatch(readCell(unrelatedScoped.scopedApiDocument).content[0].content[0].text, /<done>/);
     const otherImport = secureTransfer(jira, { direction: 'import', source: 'import:other' });
     assert.doesNotMatch(readCell(otherImport).content[0].content[0].text, /<done>|url\(foo\)/);
     const invalid = structuredClone(jira);

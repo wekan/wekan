@@ -39,11 +39,12 @@ function recordAnonymousImportAttempt(method, connection) {
   });
 }
 
-function sanitizeImported(value, source, invocation) {
+function sanitizeImported(value, source, invocation, jiraImportPath) {
   if (!Meteor.isServer) return value;
   try {
     return require('/server/lib/secureTransfer').secureTransfer(value, {
       direction: 'import', source: `import:${source}`,
+      jiraImportPath,
       userId: invocation && invocation.userId,
       ip: invocation && invocation.connection && invocation.connection.clientAddress,
     });
@@ -872,8 +873,9 @@ Meteor.methods({
     } catch (error) {
       throw new Meteor.Error('invalid-import-format', error.message);
     }
-    const safeDoc = sanitizeImported(parsedFile?.document ?? doc, 'scoped', this);
-    const { scopedExternalDocument } = require('./lib/scopedExternalImport');
+    const { scopedExternalDocument, scopedJiraImportPath } = require('./lib/scopedExternalImport');
+    const safeDoc = sanitizeImported(parsedFile?.document ?? doc, 'scoped', this,
+      parsedFile ? undefined : scopedJiraImportPath(doc));
     const mappedUserId = peopleOptions === true && board.isActiveMember(userId) ? userId : undefined;
     const peopleMapping = peopleOptions?.mapping?.filter(row => board.isActiveMember(row.userId));
     let scopedDoc;
