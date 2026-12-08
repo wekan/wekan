@@ -273,6 +273,15 @@ value keeps the card's value, and an explicit clear removes it.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/6545ed5d9e64b12efbdfb5a3da92641e6dbd3811">Mirror OpenProject backlog position in List Sync</a>. Thanks to xet7.</summary>
+
+Select OpenProject backlog position to display the source rank in a
+numeric card field. An omitted value leaves the field intact, and an
+explicit null clears it. WeKan keeps its own list order.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/96227d442d62ccc3fa17d865142f4d435fcf9d17">Sync OpenProject project phase assignments</a>. Thanks to xet7.</summary>
 
 WeKan imports the assigned phase into a text field and carries it through
