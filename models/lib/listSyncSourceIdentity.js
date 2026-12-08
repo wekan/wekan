@@ -47,6 +47,17 @@ function syncSourceKey(source) {
   return JSON.stringify([normalized.type, normalized.url, normalized.projectKey]);
 }
 
+function linkedSyncSource(sourceKey, type) {
+  try {
+    const [provider, url, projectKey] = JSON.parse(sourceKey);
+    if (provider !== type || typeof url !== 'string' || typeof projectKey !== 'string') return undefined;
+    const source = normalizeSyncSource({ type, url, projectKey });
+    if (syncSourceKey(source) === sourceKey) return source;
+  } catch {
+    return undefined;
+  }
+}
+
 function plannedApiImportSource(type, url, projectKey) {
   if (!['jira', 'openproject'].includes(type)) return undefined;
   const validProject = type === 'jira' ? /^[A-Z][A-Z0-9_]{0,99}$/i : /^[1-9]\d{0,15}$/;
@@ -55,4 +66,4 @@ function plannedApiImportSource(type, url, projectKey) {
   catch (_) { return undefined; }
 }
 
-module.exports = { normalizeSyncSource, syncSourceKey, plannedApiImportSource };
+module.exports = { normalizeSyncSource, syncSourceKey, linkedSyncSource, plannedApiImportSource };

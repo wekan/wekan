@@ -218,7 +218,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         assertConflictAccess, recordCoverage, scheduled, writeBackIo }, { assertCurrent }));
   }
 
-  const credential = scopedSettings?.credential || await readSyncCredential(ListSyncCredentials, list);
+  const credential = scopedSettings?.sourceKey ? scopedSettings.credential
+    : scopedSettings?.credential || await readSyncCredential(ListSyncCredentials, list);
 
   let parsed, sourceKey, sourceCoverage, estimateMapping;
   // Planning (models/lib/listSyncPlanning.js): the selected fields, and the

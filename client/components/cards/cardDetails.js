@@ -11,7 +11,7 @@ import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { resolveShowCardLabelText } from '/client/lib/minicardLabelText';
 const { isCardFieldHiddenOnBoard } = require('/models/lib/cardFieldVisibility');
-const { syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
 import { cardBoardView } from '/client/components/cards/cardAddFields';
 import { hasUnreadComments } from '/models/lib/unreadComments';
 import {
@@ -2116,11 +2116,7 @@ Template.cardDetailsActionsPopup.helpers({
     if (!card.syncExternalId || !card.syncSourceKey || card.archived || card.deletedAt ||
         list?.archived || !list?.syncSource || list.syncSource.type !== card.syncSourceType ||
         !user || user.isReadAssignedOnly() || !Utils.canModifyCard(card)) return false;
-    try {
-      return syncSourceKey(list.syncSource) === card.syncSourceKey;
-    } catch {
-      return false;
-    }
+    return Boolean(linkedSyncSource(card.syncSourceKey, card.syncSourceType));
   },
   // #6939: "Reset width" is offered when there is a dragged width to forget.
   hasCardDetailsWidth() {

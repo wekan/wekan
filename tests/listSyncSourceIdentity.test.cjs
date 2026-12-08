@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeSyncSource, syncSourceKey } = require('../models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, linkedSyncSource } = require('../models/lib/listSyncSourceIdentity');
 
 const source = { type: 'jira', url: 'https://tracker.example/jira', projectKey: 'ONE' };
 test('provider, server path and project each separate otherwise identical issue IDs', () => {
@@ -30,4 +30,12 @@ test('invalid server URLs and empty projects fail without exposing their content
     });
   }
   assert.throws(() => syncSourceKey({ ...source, projectKey: ' ' }), /project is required/);
+});
+
+test('scoped settings recognize a canonical linked source of the matching provider', () => {
+  assert.deepEqual(linkedSyncSource(syncSourceKey(source), 'jira'), source);
+  assert.equal(linkedSyncSource(syncSourceKey(source), 'openproject'), undefined);
+  assert.equal(linkedSyncSource(JSON.stringify(['jira', source.url + '/', 'ONE']), 'jira'), undefined);
+  assert.equal(linkedSyncSource(JSON.stringify(['jira', source.url, 'ONE', 'extra']), 'jira'), undefined);
+  assert.equal(linkedSyncSource('broken', 'jira'), undefined);
 });

@@ -957,6 +957,7 @@ Template.scopedSyncSettingsPopup.onCreated(function () {
   this.settings = new ReactiveVar(null);
   this.message = new ReactiveVar(null);
   this.busy = new ReactiveVar(false);
+  this.draftSources = new ReactiveVar({});
   void Meteor.callAsync('getScopedSyncSettings', type, id).then(
     rows => { if (!this.view.isDestroyed) this.settings.set(rows); },
     error => { if (!this.view.isDestroyed) this.message.set({ error: error.reason || error.message }); },
@@ -968,20 +969,28 @@ Template.scopedSyncSettingsPopup.helpers({
   settingsLoaded() { return Template.instance().settings.get() !== null; },
   message() { return Template.instance().message.get(); },
   busy() { return Template.instance().busy.get(); },
+  hasSourceChoices() { return this.sourceChoices?.length > 0; },
+  listSourceSelected() { return !this.sourceKey; },
   fieldChoices() {
-    return this.availableFields.map(field => ({
+    const sourceKey = Template.instance().draftSources.get()[this.listId] ?? this.sourceKey;
+    const available = sourceKey && this.independentFields ? this.independentFields : this.availableFields;
+    return available.map(field => ({
       field, name: syncFieldText(field), selected: this.fields.includes(field),
     }));
   },
 });
 
 Template.scopedSyncSettingsPopup.events({
+  'change [name="sourceKey"]'(event, tpl) {
+    tpl.draftSources.set({ ...tpl.draftSources.get(), [this.listId]: event.currentTarget.value });
+  },
   async 'submit .js-scoped-sync-settings'(event, tpl) {
     event.preventDefault();
     if (tpl.busy.get()) return;
     const form = event.currentTarget;
     const entries = new FormData(form);
     const fields = entries.getAll('fields');
+    const sourceKey = entries.get('sourceKey');
     const archiveCards = entries.has('archiveCards');
     const writeBack = entries.has('writeBack');
     const token = entries.has('removeCredential') ? null : entries.get('token') || undefined;
@@ -991,6 +1000,7 @@ Template.scopedSyncSettingsPopup.events({
     try {
       const version = await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
         key: this.key, version: this.version, fields, archiveCards, writeBack,
+        ...(sourceKey === null ? {} : { sourceKey }),
         ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
       });
       if (tpl.view.isDestroyed) return;
@@ -1002,7 +1012,10 @@ Template.scopedSyncSettingsPopup.events({
       if (remove) remove.checked = false;
       tpl.settings.set(tpl.settings.get().map(row => row.listId === this.listId
         ? { ...row, fields, archiveCards, writeBack, version,
-          ...(token === undefined ? {} : { hasScopedCredential: token !== null }) } : row));
+          ...(sourceKey === null ? {} : { sourceKey,
+            sourceChoices: row.sourceChoices.map(choice => ({ ...choice, selected: choice.key === sourceKey })) }),
+          ...(token !== undefined || (sourceKey !== null && sourceKey !== row.sourceKey)
+            ? { hasScopedCredential: Boolean(token) } : {}) } : row));
       tpl.message.set({ saved: true });
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.message.set({ error: error.reason || error.message });

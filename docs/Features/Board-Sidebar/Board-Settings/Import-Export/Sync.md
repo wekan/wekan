@@ -785,6 +785,17 @@ for a frozen plan. The source inventory follows the current parsers; it is not
 a complete provider schema or a mapping editor. Binary and history transport
 and complete source schema coverage remain unfinished.
 
+#### Card and swimlane sources
+
+Card and swimlane Sync normally use the containing list’s server and
+project. A board admin can select another server or project from the
+links on cards in that scope when it uses the same provider as the
+list. Save a separate credential for that connection. Each run updates
+only cards already linked to the selected server and project, and the
+list’s own Sync settings stay in effect for list runs. An independent
+source has its own write-back start time and skips the list’s saved
+search filters and custom-field mappings.
+
 #### Recent Sync runs
 
 **Recent Sync runs** reads the latest 20 full-list run reports from the last 30

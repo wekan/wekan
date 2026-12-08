@@ -798,6 +798,12 @@ template(name="scopedSyncSettingsPopup")
     each settings
       form.js-scoped-sync-settings
         h4= title
+        if hasSourceChoices
+          label {{_ 'list-sync-source-type'}}
+            select(name="sourceKey" disabled=busy)
+              option(value="" selected=listSourceSelected)= listSourceLabel
+              each sourceChoices
+                option(value=key selected=selected)= label
         each fieldChoices
           label
             input(type="checkbox" name="fields" value=field checked=selected disabled=busy)

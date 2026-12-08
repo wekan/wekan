@@ -30,7 +30,7 @@ import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
 import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, inheritedScopedFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
-const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
+const { normalizeSyncSource, syncSourceKey, linkedSyncSource } = require('/models/lib/listSyncSourceIdentity');
 const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
@@ -99,7 +99,7 @@ async function readOpenProjectCardEntries(userId, cardId) {
     .get(String(card.syncExternalId)).entries;
 }
 
-async function readCardSyncTarget(userId, cardId) {
+async function readCardSyncTarget(userId, cardId, forSettings = false) {
   check(cardId, String);
   if (!userId) throw new Meteor.Error('not-authorized');
   const card = await Cards.findOneAsync({ _id: cardId, archived: { $ne: true }, deletedAt: null },
@@ -114,7 +114,8 @@ async function readCardSyncTarget(userId, cardId) {
   };
   await authorize();
   if (!list.syncSource || list.syncSource.type !== card.syncSourceType ||
-      syncSourceKey(list.syncSource) !== card.syncSourceKey) {
+      !linkedSyncSource(card.syncSourceKey, card.syncSourceType) ||
+      (!forSettings && syncSourceKey(await effectiveScopedSyncSource(list, 'card', cardId)) !== card.syncSourceKey)) {
     throw new Meteor.Error('invalid-sync-source');
   }
   return { list, card, authorize };
@@ -145,17 +146,30 @@ async function readSwimlaneSyncTargets(userId, swimlaneId) {
   const lists = await Lists.find({ _id: { $in: [...new Set(cards.map(card => card.listId))] },
     boardId: swimlane.boardId, archived: { $ne: true }, 'syncSource.type': { $exists: true } },
   { sort: { sort: 1, _id: 1 } }).fetchAsync();
-  const targets = lists.flatMap(list => {
+  const keysByList = new Map();
+  for (const card of cards) {
+    const source = linkedSyncSource(card.syncSourceKey, card.syncSourceType);
+    if (!source) continue;
+    if (!keysByList.has(card.listId)) keysByList.set(card.listId, new Map());
+    keysByList.get(card.listId).set(card.syncSourceKey, source);
+  }
+  const settings = lists.flatMap(list => {
     if (!listCan(board, list, userId, 'write')) return [];
-    const sourceKey = syncSourceKey(list.syncSource);
-    return cards.some(card => card.listId === list._id && card.syncSourceKey === sourceKey &&
-      card.syncSourceType === list.syncSource.type) ? [{ list, sourceKey }] : [];
+    const sources = [...(keysByList.get(list._id) || [])]
+      .filter(([, source]) => source.type === list.syncSource.type);
+    return sources.length ? [{ list, sources }] : [];
   });
+  const targets = (await Promise.all(settings.map(async ({ list, sources }) => {
+    const source = await effectiveScopedSyncSource(list, 'swimlane', swimlaneId);
+    const sourceKey = syncSourceKey(source);
+    if (sources.some(([key]) => key === sourceKey)) return { list, sourceKey };
+    return null;
+  }))).filter(Boolean);
   const authorize = async list => {
     if (!await Swimlanes.findOneAsync({ _id: swimlaneId, boardId: list.boardId, archived: { $ne: true } }) ||
         await assertConflictAccess(userId, list)) throw new Meteor.Error('not-authorized');
   };
-  return { swimlane, targets, authorize };
+  return { swimlane, targets, settings, authorize };
 }
 
 async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
@@ -182,11 +196,11 @@ async function runSwimlaneListSync(userId, swimlaneId, dryRun) {
 
 async function scopedSettingsLists(userId, type, id) {
   if (type === 'card') {
-    const { list } = await readCardSyncTarget(userId, id);
-    return [list];
+    const { list, card } = await readCardSyncTarget(userId, id, true);
+    return [{ list, sources: [[card.syncSourceKey, linkedSyncSource(card.syncSourceKey, card.syncSourceType)]] }];
   }
-  const { targets } = await readSwimlaneSyncTargets(userId, id);
-  return targets.map(({ list }) => list);
+  const { settings } = await readSwimlaneSyncTargets(userId, id);
+  return settings;
 }
 
 Meteor.methods({
@@ -473,18 +487,25 @@ Meteor.methods({
     check(type, Match.OneOf('card', 'swimlane'));
     check(id, String);
     const lists = await scopedSettingsLists(this.userId, type, id);
-    return Promise.all(lists.map(async list => {
+    return Promise.all(lists.map(async ({ list, sources }) => {
       const current = await readScopedSyncSettings(list, type, id);
       const inherited = inheritedScopedFields(list.syncSource);
       const board = await assertListWriteAccess(this.userId, list);
       const canSetCredential = board.hasAdmin(this.userId) && !Meteor.settings?.public?.sandstorm;
-      return { canSetCredential, ...(canSetCredential ? { hasScopedCredential: !!current?.credential } : {}),
+      const listKey = syncSourceKey(list.syncSource);
+      const sourceChoices = sources.filter(([key]) => key !== listKey).map(([key, source]) => ({
+        key, label: `${source.url} · ${source.projectKey}`, selected: current?.sourceKey === key,
+      }));
+      const availableFields = !canSetCredential && current?.sourceKey ? inheritedScopedFields(list.syncSource, true) : inherited;
+      return { canSetCredential, ...(canSetCredential ? { hasScopedCredential: !!current?.credential,
+        sourceChoices, sourceKey: current?.sourceKey || '', independentFields: inheritedScopedFields(list.syncSource, true),
+        listSourceLabel: `${list.syncSource.url} · ${list.syncSource.projectKey}` } : {}),
         listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
-        version: current?.version || null, availableFields: inherited,
-        fields: current ? inherited.filter(field => current.fields.includes(field)) : inherited,
+        version: current?.version || null, availableFields,
+        fields: current ? availableFields.filter(field => current.fields.includes(field)) : availableFields,
         canWriteBack: list.syncSource.writeBack === true && SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type),
         writeBackProvider: listSyncProvider(list.syncSource.type)?.name,
-        writeBack: list.syncSource.writeBack === true && current?.writeBack !== false,
+        writeBack: list.syncSource.writeBack === true && (current?.sourceKey ? current.writeBack === true : current?.writeBack !== false),
         canArchive: list.syncSource.archiveCards !== false,
         archiveCards: list.syncSource.archiveCards !== false && current?.archiveCards !== false };
     }));
@@ -496,15 +517,22 @@ Meteor.methods({
     check(listId, String);
     check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean,
       writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
-      username: Match.Optional(String) });
-    const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(list => list._id === listId);
+      username: Match.Optional(String), sourceKey: Match.Optional(String) });
+    const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(({ list }) => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
     return withListSyncLease(listId, async ({ assertCurrent }) => {
-      const list = await readList();
-      if (!list) throw new Meteor.Error('not-authorized');
+      const target = await readList();
+      if (!target) throw new Meteor.Error('not-authorized');
+      const { list, sources } = target;
       const key = scopedSyncSettingsKey(list, type, id);
       const current = await readScopedSyncSettings(list, type, id);
-      const inherited = inheritedScopedFields(list.syncSource);
+      const nextSourceKey = settings.sourceKey === undefined ? current?.sourceKey : settings.sourceKey || undefined;
+      const changingSource = nextSourceKey !== current?.sourceKey;
+      const alternate = nextSourceKey && sources.find(([key]) => key === nextSourceKey)?.[1];
+      if (nextSourceKey && (!alternate || nextSourceKey === syncSourceKey(list.syncSource))) {
+        throw new Meteor.Error('invalid-sync-source', 'Choose the server and project of a linked card.');
+      }
+      const inherited = inheritedScopedFields(list.syncSource, Boolean(alternate));
       if (settings.key !== key || settings.version !== (current?.version || null) ||
           settings.fields.length > inherited.length || settings.fields.some(field => !inherited.includes(field)) ||
           (settings.archiveCards && list.syncSource.archiveCards === false) ||
@@ -512,24 +540,36 @@ Meteor.methods({
         throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Reopen this menu and try again.');
       }
       let credential;
-      if (settings.token !== undefined) {
+      if (settings.token !== undefined || changingSource) {
         const board = await assertListWriteAccess(this.userId, list);
         if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
-        if (settings.token === null) {
+        if (changingSource && alternate) {
+          if (!settings.token) throw new Meteor.Error('invalid-sync-source', 'Enter a credential for this server and project.');
+          try { await assertSyncUrlAllowed(alternate.url, { userId: this.userId }); } catch (error) {
+            throw new Meteor.Error('invalid-sync-source', error.message);
+          }
+        }
+        if (settings.token === null || (changingSource && settings.token === undefined)) {
           credential = null;
         } else {
           if (!settings.token.trim() || settings.token.length > 16384 || (settings.username?.length || 0) > 1024) {
             throw new Meteor.Error('invalid-sync-source', 'Enter a valid Sync credential.');
           }
-          const inheritedCredential = await readSyncCredential(ListSyncCredentials, list);
-          credential = { token: settings.token, username: settings.username || current?.credential?.username ||
-            inheritedCredential?.username || '', sourceKey: syncSourceKey(list.syncSource) };
+          const inheritedCredential = !alternate && await readSyncCredential(ListSyncCredentials, list);
+          credential = { token: settings.token, username: settings.username ||
+            (!changingSource && current?.credential?.username) || inheritedCredential?.username || '',
+            sourceKey: nextSourceKey || syncSourceKey(list.syncSource) };
         }
       }
+      const writeBack = SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type)
+        ? settings.writeBack ?? (changingSource && alternate ? false : undefined) : undefined;
+      const writeBackSince = alternate && (writeBack ?? current?.writeBack)
+        ? (!changingSource && current?.writeBackSince) || new Date() : null;
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
-        writeBack: SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type) ? settings.writeBack : undefined, credential,
+        writeBack, writeBackSince, credential,
+        sourceKey: changingSource ? nextSourceKey || null : undefined,
       });
     });
   },

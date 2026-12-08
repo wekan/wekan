@@ -3562,6 +3562,85 @@ test('saves independent card and swimlane Sync settings without editing the save
   }
 });
 
+test('card and swimlane Sync can select an independent linked Jira server and project', async ({ boardPage: page, board }) => {
+  const [listId, otherListId] = board.listIds;
+  let summary = 'Alternate issue';
+  const calls = [];
+  const alternate = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    calls.push({ project: url.searchParams.get('jql'), auth: req.headers.authorization });
+    if (url.pathname !== '/rest/api/2/search' || url.searchParams.get('jql') !== 'project=ALTERNATE' ||
+        !['Bearer setup-alternate', 'Bearer card-alternate', 'Bearer lane-alternate'].includes(req.headers.authorization)) {
+      res.writeHead(401).end();
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+      startAt: 0, total: 1, issues: [{ key: 'SAME-1', fields: { summary, description: '' } }],
+    }));
+  });
+  const alternateUrl = await listenReachable(alternate);
+  const remote = { type: 'jira', url: alternateUrl, projectKey: 'ALTERNATE' };
+  const remoteKey = syncSourceKey(remote);
+  try {
+    await call(page, 'setListSyncSource', listId, {
+      type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'],
+    });
+    await call(page, 'setListSyncSource', otherListId, { ...remote, token: 'setup-alternate', fields: ['title'] });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    expect(await call(page, 'syncListNow', otherListId)).toMatchObject({ created: 1 });
+    const main = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const linked = db.findOne('cards', { listId: otherListId, syncExternalId: 'SAME-1' });
+    db.updateOne('cards', { _id: linked._id }, { $set: { listId, swimlaneId: main.swimlaneId } });
+    const [scope] = await call(page, 'getScopedSyncSettings', 'card', linked._id);
+    expect(scope.sourceChoices).toMatchObject([{ key: remoteKey }]);
+    const refused = await page.evaluate(async ({ cardId, listId, settings }) => {
+      try {
+        await Meteor.callAsync('setScopedSyncSettings', 'card', cardId, listId, settings);
+      } catch (error) {
+        return { code: error.error, reason: error.reason };
+      }
+    }, { cardId: linked._id, listId, settings: {
+      key: scope.key, version: scope.version, fields: ['title'], archiveCards: false, sourceKey: remoteKey,
+    } });
+    expect(refused).toMatchObject({ code: 'invalid-sync-source', reason: expect.stringMatching(/credential/) });
+
+    await page.getByText(linked.title, { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-card-sync-settings').click();
+    const cardForm = page.locator('.js-scoped-sync-settings');
+    await cardForm.locator('[name="sourceKey"]').selectOption(remoteKey);
+    await cardForm.locator('[name="token"]').fill('card-alternate');
+    await cardForm.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.js-pop-over')).toContainText('Saved.');
+    summary = 'Updated by independent Card Sync';
+    expect(await call(page, 'syncCardNow', linked._id)).toMatchObject({ updated: 1 });
+    expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer card-alternate' });
+
+    const [lane] = await call(page, 'getScopedSyncSettings', 'swimlane', main.swimlaneId);
+    await call(page, 'setScopedSyncSettings', 'swimlane', main.swimlaneId, listId, {
+      key: lane.key, version: lane.version, fields: ['title'], archiveCards: false,
+      sourceKey: remoteKey, token: 'lane-alternate',
+    });
+    summary = 'Updated by independent Swimlane Sync';
+    expect(await call(page, 'syncSwimlaneNow', main.swimlaneId)).toMatchObject([{ updated: 1 }]);
+    expect(calls.at(-1)).toEqual({ project: 'project=ALTERNATE', auth: 'Bearer lane-alternate' });
+    expect(db.findOne('cards', { _id: linked._id }).title).toContain(summary);
+    expect(db.findOne('cards', { _id: main._id }).title).toBe(main.title);
+    expect(db.findOne('lists', { _id: listId }).syncSource.projectKey).toBe('CARDSCOPE');
+
+    const [savedCard] = await call(page, 'getScopedSyncSettings', 'card', linked._id);
+    await call(page, 'setScopedSyncSettings', 'card', linked._id, listId, {
+      key: savedCard.key, version: savedCard.version, fields: ['title'], archiveCards: false, token: null,
+    });
+    const before = calls.length;
+    expect((await call(page, 'previewCardListSync', linked._id)).error).toMatch(/credential/i);
+    expect(calls).toHaveLength(before);
+  } finally {
+    await new Promise(resolve => alternate.close(resolve));
+    db.deleteMany('listSyncCredentials', { listId: { $in: [listId, otherListId] } });
+  }
+});
+
 test('List Sync prefills Jira and OpenProject API import sources', async ({ page, user }) => {
   await loginWithToken(page, user.id, user.token);
   const cases = [
