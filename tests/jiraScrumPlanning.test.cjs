@@ -268,3 +268,23 @@ test('Jira Cloud undoes same-timestamp sprint additions and estimate changes in 
   assert.equal(P.jiraValueAt(issue, 'customfield_10', at, { name: 8 }).name, '3');
   assert.equal(P.jiraValueAt(issue, 'sprint', new Date(created), { id: '12' }).id, '12');
 });
+
+test('Jira reconstructs a name-only sprint change only for an unambiguous single sprint', () => {
+  const started = '2028-03-01T10:00:00Z';
+  const closed = { id: 32, name: 'Release train', state: 'closed', startDate: started, completeDate: '2028-03-10T10:00:00Z' };
+  const makeIssue = (key, from, fromString) => ({
+    key, fields: { status: { name: 'Todo' }, customfield_1: [] },
+    changelog: { histories: [{ created: '2028-03-03T10:00:00Z',
+      items: [{ field: 'Sprint', from, fromString }] }] },
+  });
+  const raw = { names: { customfield_1: 'Sprint' }, jiraProjectSprints: [closed], issues: [
+    makeIssue('TEST-1', null, 'Release train'),
+    makeIssue('TEST-2', '999', 'Release train'),
+    makeIssue('TEST-3', null, 'Release train, Other sprint'),
+  ] };
+  const snapshot = () => P.jiraScrumPlanning(raw).transfer.sprints.find(sprint => sprint._id === 'jira-sprint-32');
+  assert.deepEqual(snapshot().startSnapshot.cards.map(card => card.cardId), ['TEST-1']);
+  assert.deepEqual(snapshot().closeSnapshot.cards, []);
+  raw.jiraProjectSprints.push({ id: 33, name: closed.name, state: 'future' });
+  assert.deepEqual(snapshot().startSnapshot.cards, []);
+});

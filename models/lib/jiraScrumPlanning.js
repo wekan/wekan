@@ -265,7 +265,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     provenance: { system: 'jira', recordId: sprint.id } }));
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
-  const done = closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
+  const done = closedSprintRecords({ closed, sprints, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   if (includeProjectPlanning && Array.isArray(data?.wekanSprintSnapshots)) {
     const snapshots = new Map(data.wekanSprintSnapshots.map(row => [String(row?.id), row]));
@@ -324,7 +324,21 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, issues, fields, settings, estimate, lost, projectStatuses, numericNames }) {
+function closedSprintRecords({ closed, sprints, issues, fields, settings, estimate, lost, projectStatuses, numericNames }) {
+  if (!closed.size) return [];
+  const sprintByName = new Map();
+  const indexSprint = sprint => {
+    if (!sprint || sprint.name.includes(',')) return;
+    if (!sprintByName.has(sprint.name)) sprintByName.set(sprint.name, sprint.id);
+    else if (sprintByName.get(sprint.name) !== sprint.id) sprintByName.set(sprint.name, null);
+  };
+  for (const sprint of closed.values()) indexSprint(sprint);
+  for (const sprint of sprints.values()) indexSprint(sprint);
+  if (fields.sprint) {
+    for (const issue of issues) {
+      for (const value of [].concat(issue.fields?.[fields.sprint] || [])) indexSprint(parseJiraSprint(value));
+    }
+  }
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
     && issue.fields.status.statusCategory && issue.fields.status.statusCategory.key === 'done').map(issue => issue.fields.status.name));
@@ -367,7 +381,9 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
       if (typeof created === 'string' && new Date(created) > at) return false;
       const now = (fields.sprint ? [].concat(issue.fields[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean);
       const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') }, undefined, fields.sprint);
-      return value === undefined ? now.some(s => s.id === sprint.id) : sprintIdsOf(value).has(sprint.id);
+      if (value === undefined) return now.some(s => s.id === sprint.id);
+      if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value).has(sprint.id);
+      return typeof value.name === 'string' && sprintByName.get(value.name.trim()) === sprint.id;
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
