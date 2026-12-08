@@ -218,6 +218,10 @@ table cells.
 [Jira tip panels and panel IDs](https://github.com/wekan/wekan/commit/d2dd5f892ec462ff04bad6f0f4cabf39999b689d)
 also survive import, description edits and API export.
 
+[Jira custom panels](https://github.com/wekan/wekan/commit/d7ee13d0519935280f184a3383361a27dbf8badf)
+retain the source color and icon settings through the same operations.
+WeKan displays their text in its standard panel style.
+
 </details>
 
 <details>
