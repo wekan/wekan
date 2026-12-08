@@ -22,7 +22,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -909,13 +909,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       }
       let embedded = property?._embedded?.allowedValues;
       if (field === 'status' && completion) {
-        const globalChoices = links?.href === '/api/v3/statuses';
-        const advertised = [
-          ...(Array.isArray(links) ? links.map(link => link?.href) : []),
-          ...(Array.isArray(embedded) ? embedded.map(value => value?._links?.self?.href) : []),
-        ];
-        if (form?._type === 'Form' && property?.writable === true &&
-            (globalChoices || advertised.length) && advertised.every(href => typeof href === 'string' && path.test(href))) {
+        if (form?._type === 'Form' && property?.writable === true) {
           const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
             .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses'))
             .catch(error => {
@@ -923,16 +917,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
               return undefined;
             });
           if (stillCurrent && !await stillCurrent()) return;
-          const byHref = new Map(catalog?.map(status => [status._links.self.href, status]));
-          const allowed = globalChoices && !advertised.length ? catalog : [...new Set(advertised)].map(href => byHref.get(href));
-          if (allowed?.every(status => typeof status?.isClosed === 'boolean')) {
-            const matches = allowed.filter(status => status.isClosed === fields.dueComplete &&
-              (!Object.hasOwn(fields, 'status') || status.name === fields.status));
-            if (matches.length === 1) {
-              (payload._links ||= {}).status = { href: matches[0]._links.self.href };
-              previewStatus = true;
-              continue;
-            }
+          const link = openProjectCompletionStatus(property, catalog, fields.dueComplete, fields.status);
+          if (link) {
+            (payload._links ||= {}).status = link;
+            previewStatus = true;
+            continue;
           }
         }
         warnings.push('OpenProject does not report a unique allowed status for the requested completion.');

@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -403,6 +403,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       assigneeLogin: card.assigneeLogin,
       watcherPeople: card.watcherPeople,
       principalFields: card.principalFields || [],
+      complete: card.dueComplete === true,
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
         subject,
@@ -428,10 +429,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (const ancestor of chain.reverse()) order.add(ancestor);
   }
   let skippedWorkFields = 0;
+  let skippedDueComplete = 0;
   let skippedWatchers = 0;
   const omissions = () => ({
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
+    ...(skippedDueComplete ? { skippedDueComplete } : {}),
     ...(skippedWatchers ? { skippedWatchers } : {}),
   });
   const created = [];
@@ -478,18 +481,19 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, people, assigneeLogin, watcherPeople, principalFields } = requests[index];
+    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
+    const completionStatus = complete && !workKeys.includes('status');
     for (const [field, name] of Object.entries(people)) {
       if (name === undefined) continue;
       if (OPENPROJECT_TEXT_FIELDS.priority.valid(name)) workKeys.push(field);
       else skipped += 1;
     }
-    if (type !== undefined || milestone || workKeys.length || principalFields.length) {
+    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length) {
       let form;
       const { startDate, dueDate, ...undated } = body;
       const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
@@ -498,7 +502,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
-          else if (milestone || workKeys.length || principalFields.length) {
+          else if (milestone || completionStatus || workKeys.length || principalFields.length) {
             form = await postToCollection('/form', formBody());
           }
         }
@@ -512,11 +516,16 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
       const statusCollection = workKeys.includes('status') && schema?.status?.writable === true &&
         schema.status._links?.allowedValues?.href === statusesPath;
-      if (statusCollection) {
+      if (statusCollection || (completionStatus && schema?.status?.writable === true)) {
         statusChoices ??= request(credentials.url + statusesPath, { method: 'GET', headers })
           .then(page => openProjectWorkspaceResourceChoices(page, 'Status', 'statuses')).catch(() => undefined);
         const allowedValues = await statusChoices;
-        if (allowedValues) schema = { ...schema, status: { ...schema.status, _embedded: { allowedValues } } };
+        if (completionStatus) {
+          const link = openProjectCompletionStatus(schema.status, allowedValues, true);
+          if (link) (body._links ||= {}).status = link;
+        } else if (allowedValues) {
+          schema = { ...schema, status: { ...schema.status, _embedded: { allowedValues } } };
+        }
       }
       if (workKeys.includes('priority') && schema?.priority?.writable === true &&
           schema.priority._links?.allowedValues?.href === prioritiesPath) {
@@ -595,7 +604,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
-      if (statusCollection && body._links?.status) {
+      if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.
         const preview = await postToCollection('/form', body).catch(() => undefined);
@@ -604,7 +613,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
             payload?._links?.status?.href !== body._links.status.href) {
           delete body._links.status;
           if (!Object.keys(body._links).length) delete body._links;
-          skipped += 1;
+          if (!completionStatus) skipped += 1;
         }
       }
       // Some releases expose the array field but enforce one assignment.
@@ -628,6 +637,9 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         (projectPath !== undefined && projectPath !== `/api/v3/projects/${projectId}` &&
           projectPath !== `/api/v3/workspaces/${projectId}`)) {
       return { created, stoppedAt: cardId, outcome: 'unknown', status: 0, remaining: requests.length - position - 1, ...omissions() };
+    }
+    if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
+      skippedDueComplete += 1;
     }
     skippedWorkFields += skipped + Number(work.automatic);
     created.push({ cardId, id: result.id });

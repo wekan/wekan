@@ -185,6 +185,8 @@ template(name="directApiExport")
           p(role="status") {{_ 'workload-estimated-hours'}} — {{_ 'sync-report-skipped'}} {{skippedTimeEstimates}}
         if skippedStartDates
           p(role="status") {{_ 'cloud-start-date'}} — {{_ 'sync-report-skipped'}} {{skippedStartDates}}
+        if skippedDueComplete
+          p(role="status") {{_ 'due-complete'}} — {{_ 'sync-report-skipped'}} {{skippedDueComplete}}
         if skippedDueDates
           p(role="status") {{_ 'due-date'}} — {{_ 'sync-report-skipped'}} {{skippedDueDates}}
         if skippedLabels

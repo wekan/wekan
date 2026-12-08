@@ -859,3 +859,45 @@ test('resolves budgets only from a complete collection for the selected project'
     assert.equal(result.skippedWorkFields, expected ? undefined : 2);
   }
 });
+
+test('exports completed cards only to a unique closed status confirmed by the create form', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const status = (id, isClosed) => ({
+    _type: 'Status', id, isClosed, _links: { self: { href: '/api/v3/statuses/' + id } },
+  });
+  const ready = status(4, false);
+  const done = status(6, true);
+  const accepted = status(7, true);
+  for (const [options, denied, ignored] of [
+    [[ready, done], false, false], [[ready, done], true, false],
+    [[ready, done, accepted], false, false], [[ready, done], false, true],
+  ]) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'complete', title: 'Completed without a date', dueComplete: true },
+      { cardId: 'open', title: 'Open', dueComplete: false },
+    ], async (url, { method, body }) => {
+      if (method === 'GET') return {
+        _type: 'Collection', total: options.length, count: options.length, _embedded: { elements: options },
+      };
+      if (url.endsWith('/form')) {
+        if (body._links?.status) return { _type: 'Form', _embedded: {
+          payload: body, validationErrors: denied ? { status: {} } : {},
+        } };
+        return { _type: 'Form', _embedded: { schema: {
+          status: { writable: true, _links: { allowedValues: { href: '/api/v3/statuses' } } },
+        } } };
+      }
+      calls.push(body);
+      const created = packageResponse(calls.length);
+      if (!ignored && body._links?.status) created._links.status = body._links.status;
+      return created;
+    });
+    const allowed = options.length === 2 && !denied;
+    assert.deepEqual(calls, [
+      { subject: 'Completed without a date', ...(allowed ? { _links: { status: done._links.self } } : {}) },
+      { subject: 'Open' },
+    ]);
+    assert.equal(result.skippedDueComplete, allowed && !ignored ? undefined : 1);
+  }
+});

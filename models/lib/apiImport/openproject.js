@@ -17,6 +17,22 @@ export function openProjectWorkspaceResourceChoices(page, type, resource) {
   return rows;
 }
 
+export function openProjectCompletionStatus(property, catalog, complete, name) {
+  if (property?.writable !== true || !catalog) return undefined;
+  const links = property._links?.allowedValues;
+  const embedded = property._embedded?.allowedValues;
+  const advertised = [
+    ...(Array.isArray(links) ? links.map(link => link?.href) : []),
+    ...(Array.isArray(embedded) ? embedded.map(value => value?._links?.self?.href) : []),
+  ];
+  const byHref = new Map(catalog.map(status => [status._links.self.href, status]));
+  const allowed = links?.href === '/api/v3/statuses' && !advertised.length
+    ? catalog : [...new Set(advertised)].map(href => byHref.get(href));
+  if (!allowed.every(status => typeof status?.isClosed === 'boolean')) return undefined;
+  const matches = allowed.filter(status => status.isClosed === complete && (name === undefined || status.name === name));
+  return matches.length === 1 ? { href: matches[0]._links.self.href } : undefined;
+}
+
 export function openProjectPriorityChoices(page) {
   return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities')
     ?.filter(row => row.isActive === true);

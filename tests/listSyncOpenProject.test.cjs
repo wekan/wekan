@@ -894,7 +894,7 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
 });
 
 test('OpenProject completion writes a unique confirmed workflow status in either direction', async () => {
-  const { openProjectWorkspaceResourceChoices } = await import('../models/lib/apiImport/openproject.js');
+  const { openProjectWorkspaceResourceChoices, openProjectCompletionStatus } = await import('../models/lib/apiImport/openproject.js');
   const status = (id, name, isClosed) => ({
     _type: 'Status', id, name, isClosed, _links: { self: { href: '/api/v3/statuses/' + id } },
   });
@@ -915,7 +915,7 @@ test('OpenProject completion writes a unique confirmed workflow status in either
     const result = { _links: { status: statusLink } };
     const { context, calls } = harness([form([ready, done]), collection,
       { body: { _type: 'Form', _embedded: { payload: result } } }, { body: { id: 41, ...result } },
-    ], { openProjectWorkspaceResourceChoices });
+    ], { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
     assert.equal(await context.updateOpenProjectWorkPackage(config, credential, item, { dueComplete }), undefined);
     assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'PATCH']);
     assert.deepEqual(JSON.parse(calls[3].options.body), { lockVersion: 7, ...result });
@@ -928,7 +928,7 @@ test('OpenProject completion writes a unique confirmed workflow status in either
   ]) {
     const { context, calls } = harness([form(options), collection, ...rejected,
       { body: { id: 41, subject: 'Independent edit' } },
-    ], { openProjectWorkspaceResourceChoices });
+    ], { openProjectWorkspaceResourceChoices, openProjectCompletionStatus });
     assert.match(await context.updateOpenProjectWorkPackage(config, credential, item,
       { title: 'Independent edit', dueComplete: true, ...fields }), /requested (completion|status transition)/);
     assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent edit' });
