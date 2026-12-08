@@ -198,6 +198,11 @@ board dropdowns with OpenProject list and version selections. It keeps
 local option labels, applies explicit clears and preserves the card’s
 value when the field is omitted or a choice cannot be matched.
 
+[Mirror OpenProject scalar custom fields in List Sync](https://github.com/wekan/wekan/commit/3184fdf2fcbf96954820ce7afc1a9e225f9fb88d).
+Custom Fields also mirrors text, long text, numbers, checkboxes and
+dates into existing fields with matching names and types. An explicit
+null clears the value. Missing and malformed values leave it in place.
+
 </details>
 
 This release fixes the following Jira integration issue:
