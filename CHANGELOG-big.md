@@ -192,6 +192,12 @@ against the destination’s allowed choices. It preserves single and
 multiple selections when the create form confirms every choice, using
 the destination’s IDs.
 
+[Mirror OpenProject custom dropdown and version selections in List Sync](https://github.com/wekan/wekan/commit/a0a5857e6d59195d407e8e50a41143f22ae2e5d8).
+When a board administrator selects Custom Fields, Sync updates matching
+board dropdowns with OpenProject list and version selections. It keeps
+local option labels, applies explicit clears and preserves the card’s
+value when the field is omitted or a choice cannot be matched.
+
 </details>
 
 This release fixes the following Jira integration issue:
