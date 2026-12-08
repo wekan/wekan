@@ -175,6 +175,11 @@ API imports that include Dates read the closed-status flag. JSON
 transfers keep the checkmark even for work packages without a due date.
 [The API import regression covers the Dates selection](https://github.com/wekan/wekan/commit/cdd554903bae0a1781a1ea516efc110d894e9e92).
 
+[Preserve completed cards in OpenProject API export](https://github.com/wekan/wekan/commit/9ba569a32a4d461c8a4f1be009e46c4516d72570).
+When Dates are selected and no named status is being exported, a
+completed card uses a unique closed status confirmed by the destination
+form. The export reports completion separately if it cannot be preserved.
+
 </details>
 
 This release fixes the following Jira integration issue:
