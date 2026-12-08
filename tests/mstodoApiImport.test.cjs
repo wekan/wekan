@@ -317,7 +317,7 @@ async function main() {
     const { planTaskTextWriteBack } = require('../models/lib/listSyncWriteBack');
     const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
     const code = read('server/lib/listSyncWriteBack.js').split('export async function writeBackToMicrosoftToDo')[1]
-      .split('export async function writeBackToTrello')[0];
+      .split(/\nexport /, 1)[0];
     const old = '2026-10-15T00:00:00.000Z';
     const newDate = '2026-10-16T19:30:00.000Z';
     const raw = { mstodo: true, lists: [{ id: 'list-1', tasks: [
@@ -356,7 +356,7 @@ async function main() {
     const { planTaskTextWriteBack } = require('../models/lib/listSyncWriteBack');
     const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
     const code = read('server/lib/listSyncWriteBack.js').split('export async function writeBackToMicrosoftToDo')[1]
-      .split('export async function writeBackToTrello')[0];
+      .split(/\nexport /, 1)[0];
     const old = '2026-10-15T00:00:00.000Z';
     const newDate = '2026-10-16T19:30:00.000Z';
     const raw = { mstodo: true, lists: [{ id: 'list-1', tasks: [

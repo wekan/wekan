@@ -41,7 +41,7 @@ test('List Sync writes category and importance together with the task ETag', asy
   const { exactFieldSelector } = require('../models/lib/exactFieldSelector');
   const sourceCode = require('node:fs').readFileSync(require.resolve('../server/lib/listSyncWriteBack.js'), 'utf8');
   const code = sourceCode.split('export async function writeBackToMicrosoftToDo')[1]
-    .split('export async function writeBackToTrello')[0];
+    .split(/\nexport /, 1)[0];
   const since = new Date();
   const task = { id: 'task', title: 'Send report', status: 'notStarted', categories: ['Work'],
     importance: 'normal', '@odata.etag': 'W/"v1"' };
