@@ -120,6 +120,11 @@ OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
 back. Thanks to xet7.
 
+[Keep OpenProject version lock and sharing in List Sync](https://github.com/wekan/wekan/commit/b70223896897990ba719d18f662940c9e608cab7).
+List Sync copies these settings when it creates a release and refreshes
+them on releases already linked to the same source. Preview lists pending
+release changes. Thanks to xet7.
+
 [Preserve OpenProject workspace descriptions in board transfers](https://github.com/wekan/wekan/commit/53ab185c830f708b5ab39244e4de3714031ebdfd).
 With Description selected, OpenProject API import uses the workspace
 description as the WeKan board description. Full-board OpenProject JSON
