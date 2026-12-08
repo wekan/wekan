@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { withScheduledSyncActor } = require('../server/lib/scheduledSyncActor');
 function fixture() {
-  const state = { user: { _id: 'author' }, board: { _id: 'board' }, write: true, assigned: null, runs: 0, leases: 0 };
+  const state = { user: { _id: 'author' }, board: { _id: 'board' }, list: { boardId: 'board', writable: true }, write: true, assigned: null, runs: 0, leases: 0 };
   const context = new AsyncLocalStorage();
   const args = { credential: { runAsUserId: 'author' }, list: { boardId: 'board' },
     findUser: async id => { assert.equal(id, 'author'); return state.user; },
     findBoard: async id => { assert.equal(id, 'board'); return state.board; },
-    canWrite: () => state.write, assignedScope: () => state.assigned,
+    findList: async () => state.list,
+    canWrite: (_id, _board, list) => state.write && list.writable, assignedScope: () => state.assigned,
     assertCurrent: async () => { state.leases++; },
     withActor: (id, fn) => context.run(id, fn),
     run: async guard => { state.runs++; assert.equal(context.getStore(), 'author'); await guard(); return 'done'; },
@@ -24,7 +25,7 @@ test('scheduled work retains the author across awaits and repeats lease/access c
 test('missing, disabled, revoked and assigned-only authorizations stop before running', async () => {
   for (const change of [f => f.args.credential = null, f => f.args.credential.runAsUserId = '',
     f => f.state.user = null, f => f.state.user.loginDisabled = true,
-    f => f.state.board = null, f => f.state.write = false, f => f.state.assigned = { assignees: 'author' }]) {
+    f => f.state.board = null, f => f.state.list = null, f => f.state.list.writable = false, f => f.state.write = false, f => f.state.assigned = { assignees: 'author' }]) {
     const f = fixture(); change(f);
     await assert.rejects(withScheduledSyncActor(f.args), error => /^sync-actor-/.test(error.code));
     assert.equal(f.state.runs, 0);
@@ -32,7 +33,7 @@ test('missing, disabled, revoked and assigned-only authorizations stop before ru
 });
 test('revocation during fetch stops subsequent writes and never changes another async context', async () => {
   const { args, state, context } = fixture();
-  args.run = async guard => { await Promise.resolve(); state.write = false; await guard(); assert.fail('revoked write ran'); };
+  args.run = async guard => { await Promise.resolve(); state.list.writable = false; await guard(); assert.fail('revoked write ran'); };
   await context.run('other-request', async () => {
     await assert.rejects(withScheduledSyncActor(args), /no longer has full-list/);
     assert.equal(context.getStore(), 'other-request');
@@ -57,4 +58,28 @@ test('the recurring scanner always selects the scheduled authorization path', as
     .replace('export async', 'async'), context);
   await context.scanListSync();
   assert.deepEqual(calls, [['one', true], ['two', true]]);
+});
+
+test('manual Sync authorizes the current list and evaluates the existing card scope', async () => {
+  const fs = require('node:fs'), vm = require('node:vm');
+  const { listCan } = require('../models/lib/listPermissions');
+  const source = fs.readFileSync(require.resolve('../server/methods/listSync.js'), 'utf8');
+  const board = { _id: 'board', members: [{ userId: 'editor', isActive: true }] };
+  const expectedScope = { members: 'editor' };
+  const list = { _id: 'list', boardId: 'board', roleExceptions: {} };
+  const context = {
+    ReactiveCache: { getBoard: async () => board },
+    Lists: { findOneAsync: async selector => selector._id === list._id && selector.boardId === board._id ? list : null },
+    allowIsBoardMemberWithWriteAccess: () => true,
+    listCan,
+    assignedOnlyCardScope: () => expectedScope,
+    Meteor: { Error: class extends Error {
+      constructor(code) { super(code); this.error = code; }
+    } },
+  };
+  vm.runInNewContext(source.slice(source.indexOf('async function assertWriteAccess('),
+    source.indexOf('async function readOpenProjectCardEntries(')), context);
+  assert.equal(await context.assertConflictAccess('editor', list), expectedScope);
+  list.roleExceptions.normal = { write: false };
+  await assert.rejects(context.assertConflictAccess('editor', list), error => error.error === 'not-authorized');
 });

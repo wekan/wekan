@@ -49,8 +49,16 @@ async function assertWriteAccess(userId, boardId) {
   return board;
 }
 
-async function assertConflictAccess(userId, boardId) {
-  const board = await assertWriteAccess(userId, boardId);
+async function assertListWriteAccess(userId, list) {
+  const board = await assertWriteAccess(userId, list.boardId);
+  if (!listCan(board, list, userId, 'write')) throw new Meteor.Error('not-authorized');
+  return board;
+}
+
+async function assertConflictAccess(userId, list) {
+  const current = await Lists.findOneAsync({ _id: list._id, boardId: list.boardId });
+  if (!current) throw new Meteor.Error('list-not-found', 'List not found.');
+  const board = await assertListWriteAccess(userId, current);
   return assignedOnlyCardScope(board, userId);
 }
 
@@ -120,12 +128,12 @@ Meteor.methods({
 
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertWriteAccess(this.userId, list.boardId);
+    await assertListWriteAccess(this.userId, list);
 
     return withListSyncLease(listId, async ({ assertCurrent }) => {
       const list = await Lists.findOneAsync(listId);
       if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-      const board = await assertWriteAccess(this.userId, list.boardId);
+      const board = await assertListWriteAccess(this.userId, list);
       if (config?.type === 'openproject' && config.fields?.includes('openProjectHierarchy') && !board.hasAdmin(this.userId)) {
         throw new Meteor.Error('not-authorized');
       }
@@ -168,6 +176,7 @@ Meteor.methods({
       }
       if (oldKey) {
         await assertCurrent();
+        await assertConflictAccess(this.userId, list);
         await Cards.updateAsync({ ...legacyCards, syncSourceType: list.syncSource.type },
           { $set: { syncSourceKey: oldKey } }, { multi: true });
       }
@@ -180,8 +189,7 @@ Meteor.methods({
         (!previousCredential.sourceKey || previousCredential.sourceKey === sourceKey)) {
         credential = { ...previousCredential, sourceKey };
       } else if (source && config.reuseImportCredential) {
-        const board = await assertWriteAccess(this.userId, list.boardId);
-        if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+        await assertConflictAccess(this.userId, list);
         const saved = await readImportSyncCredential(list.boardId, this.userId, source);
         if (!saved) throw new Meteor.Error('invalid-sync-source', 'Enter the Sync credential again.');
         credential = { token: saved.token, username: saved.username, sourceKey };
@@ -268,7 +276,10 @@ Meteor.methods({
         return await commitSyncConfiguration({ lists: Lists, credentials: ListSyncCredentials,
           list, source: publicSource,
           credential: credential && { ...credential, runAsUserId: this.userId },
-          previousCredential, assertCurrent });
+          previousCredential, assertCurrent: async () => {
+            await assertCurrent();
+            await assertConflictAccess(this.userId, list);
+          } });
       } catch (error) {
         if (error.code === 'sync-config-changed') {
           throw new Meteor.Error(error.code, error.message);
@@ -282,7 +293,7 @@ Meteor.methods({
     check(listId, String);
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertWriteAccess(this.userId, list.boardId);
+    await assertListWriteAccess(this.userId, list);
     const credential = await readSyncCredential(ListSyncCredentials, list);
     if (!credential || !list.syncSource) return false;
     try { return credential.sourceKey === syncSourceKey(list.syncSource); } catch (error) { return false; }
@@ -293,8 +304,7 @@ Meteor.methods({
     if (!this.userId) throw new Meteor.Error('not-authorized');
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found');
-    const board = await assertWriteAccess(this.userId, list.boardId);
-    if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+    const board = await assertListWriteAccess(this.userId, list);
     if (list.syncSource?.type || !board.importSyncSource) return null;
     const { type, url, projectKey } = board.importSyncSource;
     const hasCredential = !!await readImportSyncCredential(board._id, this.userId, { type, url });
@@ -308,8 +318,7 @@ Meteor.methods({
     if (!this.userId) throw new Meteor.Error('not-authorized');
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found');
-    const board = await assertWriteAccess(this.userId, list.boardId);
-    if (!listCan(board, list, this.userId, 'write')) throw new Meteor.Error('not-authorized');
+    await assertListWriteAccess(this.userId, list);
     let source;
     try { source = normalizeSyncSource({ type, url, projectKey: 'unused' }); }
     catch (_) { throw new Meteor.Error('invalid-sync-source'); }
@@ -325,9 +334,9 @@ Meteor.methods({
     check(listId, String);
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertWriteAccess(this.userId, list.boardId);
+    await assertListWriteAccess(this.userId, list);
     return syncOneList(list, { previewConflicts: true,
-      assertConflictAccess: () => assertConflictAccess(this.userId, list.boardId) });
+      assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
 
   async syncRecoveryReport(query) {
@@ -347,7 +356,7 @@ Meteor.methods({
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
     const access = async () => {
-      if (await assertConflictAccess(this.userId, list.boardId)) {
+      if (await assertConflictAccess(this.userId, list)) {
         throw new Meteor.Error('not-authorized', 'Full-list write access is required.');
       }
       const current = await Lists.findOneAsync(listId);
@@ -384,9 +393,9 @@ Meteor.methods({
     check(listId, String);
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertWriteAccess(this.userId, list.boardId);
+    await assertListWriteAccess(this.userId, list);
     return syncOneList(list, { dryRun: true,
-      assertConflictAccess: () => assertConflictAccess(this.userId, list.boardId) });
+      assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
 
   async resolveListSyncConflict(listId, resolution) {
@@ -396,8 +405,8 @@ Meteor.methods({
     if (!/^[a-f0-9]{64}$/.test(resolution.fingerprint)) throw new Meteor.Error('invalid-sync-conflict');
     const list = await Lists.findOneAsync(listId);
     if (!list) throw new Meteor.Error('list-not-found', 'List not found.');
-    await assertConflictAccess(this.userId, list.boardId);
-    return syncOneList(list, { resolution, assertConflictAccess: () => assertConflictAccess(this.userId, list.boardId) });
+    await assertConflictAccess(this.userId, list);
+    return syncOneList(list, { resolution, assertConflictAccess: () => assertConflictAccess(this.userId, list) });
   },
 });
 

@@ -23,6 +23,7 @@ import { DDP } from 'meteor/ddp';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
 const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
+const { listCan } = require('/models/lib/listPermissions');
 import Lists from '/models/lists';
 import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
@@ -78,7 +79,10 @@ export async function syncOneList(list, options = {}) {
           credential: await readSyncCredential(ListSyncCredentials, current),
           findUser: id => Meteor.users.findOneAsync(id, { fields: { loginDisabled: 1 } }),
           findBoard: id => Boards.findOneAsync(id),
-          canWrite: allowIsBoardMemberWithWriteAccess, assignedScope: assignedOnlyCardScope,
+          findList: ({ _id, boardId }) => Lists.findOneAsync({ _id, boardId }),
+          canWrite: (userId, board, currentList) => allowIsBoardMemberWithWriteAccess(userId, board) &&
+            listCan(board, currentList, userId, 'write'),
+          assignedScope: assignedOnlyCardScope,
           withActor: (userId, fn) => DDP._CurrentMethodInvocation.withValue({ userId, isSimulation: false }, fn),
           run: assertCurrent => reconcileList(current, { ...options, scheduled: true }, { assertCurrent }),
           assertCurrent: lease.assertCurrent,
