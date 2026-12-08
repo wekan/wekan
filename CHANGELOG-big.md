@@ -180,6 +180,11 @@ When Dates are selected and no named status is being exported, a
 completed card uses a unique closed status confirmed by the destination
 form. The export reports completion separately if it cannot be preserved.
 
+[Preserve allowed source timestamps in OpenProject API export](https://github.com/wekan/wekan/commit/27da2cbc4bdd47cf34eb58b6191f6dca7d489e33).
+With Custom Fields selected, export can carry source creation and update
+times through when the destination exposes them as writable and confirms
+the saved values. Otherwise it reports the affected timestamps as skipped.
+
 [Export scalar custom fields through the OpenProject create form](https://github.com/wekan/wekan/commit/5820966bfbf663a9e2af392c2cd08e05bf94939d).
 With Custom Fields selected, export can preserve text, long text,
 numbers, checkboxes and dates when the destination confirms a unique
