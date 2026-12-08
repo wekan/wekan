@@ -8,7 +8,7 @@ make changes there.
 # Upcoming WeKan ® release
 
 **Jira Data Center** description edits preserve literal quote
-markers inside inline code, code blocks and noformat blocks. Jira
+markers in code and preserve single-line quotes inside quote macros. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **Jira Cloud** table cells retain lists and literal code during
 import and write-back.

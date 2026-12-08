@@ -100,7 +100,7 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Jira Data Center** description edits preserve literal quote
-markers inside inline code, code blocks and noformat blocks. Jira
+markers in code and preserve single-line quotes inside quote macros. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **Jira Cloud** table cells retain lists and literal code during
 import and write-back.
@@ -201,6 +201,14 @@ and line breaks.
 Bulleted and numbered lists in Jira Cloud table cells retain their nesting,
 starting numbers and formatted item text through import and description
 write-back. Items can contain multiple paragraphs or code blocks.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c5d3367f11b8018f9c48c959c5e4426ce89fa990">Preserve single-line quotes nested in Jira Data Center quotes</a>. Thanks to xet7.</summary>
+
+Description write-back can edit a single-line wiki quote inside a Jira
+quote macro, retaining both levels of quoting and the surrounding content.
 
 </details>
 
