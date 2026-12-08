@@ -5,6 +5,14 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**Jira Data Center** description edits preserve literal quote
+markers inside code and noformat blocks. This lets WeKan send an edited
+description back while keeping the original Jira markup.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.49 2026-12-08 WeKan ® release
 
 The vendored **ExcelJS** package uses a patched unzipper release

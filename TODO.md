@@ -110,8 +110,9 @@ Completed import, export and sync changes are recorded in the
     [the API package review](docs/Features/Board-Sidebar/Board-Settings/Import-Export/Sync.md#api-packages-on-npm-checked-2026-11-28).
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
-    descriptions that already contain inline media. More Data Center macro
-    combinations and writable List Sync fields remain open.
+    descriptions that already contain inline media. Data Center write-back
+    still needs more macro combinations, such as nested quotes, and more
+    writable List Sync fields.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export

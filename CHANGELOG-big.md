@@ -97,6 +97,23 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **Jira Data Center** description edits preserve literal quote
+markers inside code and noformat blocks. This lets WeKan send an edited
+description back while keeping the original Jira markup.
+
+This release fixes the following Jira integration issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/2a74236f3d590db5a5e5cd830cd133f35cf58b8c">Preserve literal quote markers in Jira Data Center descriptions</a>. Thanks to xet7.</summary>
+
+Description write-back distinguishes the surrounding quote delimiters from
+literal text in a code or noformat block. Round-trip tests cover compact and
+multiline blocks, including quotes inside a panel.
+
+</details>
+
 # v13.49 2026-12-08 WeKan ® release
 
 **In short:** The vendored **ExcelJS** package uses a patched unzipper release
