@@ -279,6 +279,10 @@ Select OpenProject backlog position to display the source rank in a
 numeric card field. An omitted value leaves the field intact, and an
 explicit null clears it. WeKan keeps its own list order.
 
+[OpenProject JSON transfers](https://github.com/wekan/wekan/commit/d93bcbe9b5a3323f2b23d4b7758e53cf25731a3a)
+preserve the reported position even when WeKan exports a different Scrum
+rank. Import makes the source position available as a numeric card field.
+
 </details>
 
 <details>
