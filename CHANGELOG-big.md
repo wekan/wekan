@@ -153,6 +153,10 @@ can use issue resolution history to recover completion when the historical
 workflow status category is unavailable. This includes issues reopened
 after the sprint closed.
 
+[Reconstructing sprint snapshots](https://github.com/wekan/wekan/commit/dc024166b6e72069c037a18e0d7d286cd60914e2)
+orders each issue's changelog once and reuses that order across sprint
+boundaries and fields.
+
 </details>
 
 <details>
