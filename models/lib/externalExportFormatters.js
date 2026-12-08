@@ -13,7 +13,7 @@
 import { JIRA_VOTES_FIELD, JIRA_AFFECTED_VERSION_PREFIX, JIRA_ENVIRONMENT_FIELD } from './jiraIssueExtras.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, matchesOpenProjectJournalText, validOpenProjectWorkValue } from './openProjectDurations.js';
 import { pagingOf, blockersOf } from './exportPaging.js';
 import { kanboardRecurrenceOf, KANBOARD_ESTIMATE_FIELD, kanboardColorId } from './kanboardFields.js';
 import { formatMarkdownKanban } from './markdownKanbanFormat.js';
@@ -488,9 +488,11 @@ export const formatters = {
       if (!remote || item.customFieldTypes?.[name] !== 'date' || !Number.isFinite(new Date(value).getTime())) return null;
       return remote;
     };
+    const isSourcePosition = (name, value) =>
+      name === OPENPROJECT_BACKLOG_POSITION_FIELD && validOpenProjectBacklogPosition(value);
     const isMilestoneMarker = (name, value) => name === OPENPROJECT_MILESTONE_FIELD && value === true;
     const fieldNames = [...new Set(all.flatMap(item => Object.entries(item.customFields || {})
-      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value))
+      .filter(([name, value]) => !workFieldOf(item, name, value) && !workPackageTextField(item, name, value) && !derivedDateOf(item, name, value) && !flagOf(name, value) && !isMilestoneMarker(name, value) && !isSourcePosition(name, value))
       .map(([name]) => name)))];
     const choiceCatalogs = collected.openProjectChoiceCatalogs || [];
     for (const { name } of choiceCatalogs) if (!fieldNames.includes(name)) fieldNames.push(name);
@@ -575,7 +577,7 @@ export const formatters = {
           const customLinks = {};
           const workPackageFields = {};
           for (const [name, value] of Object.entries(i.customFields || {})) {
-            if (isMilestoneMarker(name, value)) continue;
+            if (isMilestoneMarker(name, value) || isSourcePosition(name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
               if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
@@ -610,6 +612,9 @@ export const formatters = {
             else customValues[key] = value;
           }
           const sourceStatus = customLinks.status?.title;
+          const sourcePosition = i.customFields?.[OPENPROJECT_BACKLOG_POSITION_FIELD];
+          const rank = ranks.get(i.cardId);
+          const position = rank ?? (validOpenProjectBacklogPosition(sourcePosition) ? sourcePosition : undefined);
           return {
             id: ids.get(i.cardId),
             subject: i.title,
@@ -619,7 +624,10 @@ export const formatters = {
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
             ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),
-            ...(ranks.has(i.cardId) ? { position: ranks.get(i.cardId) } : {}),
+            ...(position !== undefined ? { position } : {}),
+            // Keep the source position when the exported Scrum order differs.
+            ...(validOpenProjectBacklogPosition(sourcePosition) && sourcePosition !== position
+              ? { wekanSourceBacklogPosition: sourcePosition } : {}),
             // Hours spent as OpenProject's ISO 8601 duration, which parseOpenProject reads back.
             ...(Number(i.spentTime) > 0 ? { spentTime: `PT${Math.round(Number(i.spentTime) * 10000) / 10000}H` } : {}),
             ...workPackageFields,

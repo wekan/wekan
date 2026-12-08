@@ -190,7 +190,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       project: { href: '/api/v3/projects/12', title: 'Delivery' },
       category: { href: '/api/v3/categories/5', title: 'Operations' },
     },
-    status: 'In progress',
+    status: 'In progress', position: 137,
     scheduleManually: false, ignoreNonWorkingDays: true,
     startDate: '2028-02-20', dueDate: '2028-03-04',
     derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
@@ -211,6 +211,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       fields.find(field => field._id === _id).name, value,
     ]));
     expect(values).toMatchObject({
+      'OpenProject backlog position': 137,
       'OpenProject scheduled duration': 'P2D',
       'OpenProject last updated': source.updatedAt,
       'OpenProject budget name': 'Operating budget',
@@ -239,6 +240,7 @@ test('OpenProject work package values survive import and export', async ({ reque
       derivedEstimatedTime: 'PT19800S', derivedRemainingTime: 'PT0S', derivedPercentageDone: 100,
       derivedStartDate: '2028-02-29', derivedDueDate: '2028-03-02',
     });
+    expect(elements[0].wekanSourceBacklogPosition ?? elements[0].position).toBe(137);
     expect(elements[0]._links.budget).toEqual({ title: 'Operating budget' });
     expect(elements[0]._links.project).toEqual({ title: 'Delivery' });
     expect(elements[0]._links.status).toEqual({ title: 'In progress' });
@@ -250,6 +252,8 @@ test('OpenProject work package values survive import and export', async ({ reque
     expect(reimported.status()).toBe(200);
     reimportedBoardId = (await reimported.json())._id;
     const restored = db.findOne('cards', { boardId: reimportedBoardId, title: source.subject });
+    const position = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject backlog position' });
+    expect(restored.customFields).toContainEqual({ _id: position._id, value: 137 });
     const status = db.findOne('customFields', { boardIds: reimportedBoardId, name: 'OpenProject work package status' });
     expect(db.findOne('lists', { _id: restored.listId }).title).toBe('This week');
     expect(restored.customFields).toContainEqual({ _id: status._id, value: 'In progress' });

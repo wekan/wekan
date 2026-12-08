@@ -239,6 +239,26 @@ async function main() {
       derivedRemainingTime: null, derivedPercentageDone: 101, derivedStartDate: '2028-02-30', derivedDueDate: null, scheduleManually: 'false', ignoreNonWorkingDays: null, readonly: null }]).tasks[0].custom_fields, {});
     console.log('  ok - OpenProject descendant totals round-trip separately from own work');
   }
+  {
+    const { formatters } = await import('../models/lib/externalExportFormatters.js');
+    const name = 'OpenProject backlog position';
+    const original = parseOpenProject([{ id: 21, subject: 'Backlog item', position: 137 }]);
+    const customFields = original.tasks[0].custom_fields;
+    assert.equal(customFields[name], 137);
+    const item = { cardId: 'item', title: 'Backlog item', customFields };
+    const exportPlain = formatters.openproject({ items: [item] });
+    assert.equal(exportPlain._embedded.elements[0].position, 137);
+    assert.equal(parseOpenProject(exportPlain).tasks[0].custom_fields[name], 137);
+    const exportRanked = formatters.openproject({ items: [{ ...item, scrum: { backlogRank: 10 } }] });
+    const [ranked] = exportRanked._embedded.elements;
+    assert.equal(ranked.position, 1);
+    assert.equal(ranked.wekanSourceBacklogPosition, 137);
+    assert.equal(parseOpenProject(exportRanked).tasks[0].custom_fields[name], 137);
+    const invalid = parseOpenProject([{ id: 21, subject: 'Backlog item', position: 1.5 }]);
+    assert.equal(invalid.tasks[0].custom_fields[name], undefined);
+    console.log('  ok - OpenProject source backlog position survives JSON transfer and independent Scrum ordering');
+  }
+
 
 }
 

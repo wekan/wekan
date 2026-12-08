@@ -5,7 +5,7 @@ import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
 import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
-import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
+import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
 import { jiraWikiBaseUrl, jiraTextToMarkdown, jiraTextIsMarkdown } from './jiraWikiMarkup.js';
@@ -619,7 +619,7 @@ export function parseOpenProject(data) {
   const reservedNames = new Set([
     ...OPENPROJECT_WORK_FIELDS.map(field => field.name), ...Object.values(OPENPROJECT_DERIVED_DATES),
     ...Object.values(OPENPROJECT_BOOLEAN_FIELDS), ...Object.values(OPENPROJECT_TEXT_FIELDS).map(field => field.name),
-    OPENPROJECT_MILESTONE_FIELD, STORY_POINTS_FIELD,
+    OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_BACKLOG_POSITION_FIELD, STORY_POINTS_FIELD,
   ]);
   const usedNames = new Set([...definitions.keys(), ...reservedNames]);
   const distinctNames = new Map();
@@ -752,6 +752,12 @@ export function parseOpenProject(data) {
     if (milestone) {
       custom[OPENPROJECT_MILESTONE_FIELD] = true;
       delete customTypes[OPENPROJECT_MILESTONE_FIELD];
+    }
+    const sourcePosition = validOpenProjectBacklogPosition(wp.wekanSourceBacklogPosition)
+      ? wp.wekanSourceBacklogPosition : wp.position;
+    if (validOpenProjectBacklogPosition(sourcePosition)) {
+      custom[OPENPROJECT_BACKLOG_POSITION_FIELD] = sourcePosition;
+      delete customTypes[OPENPROJECT_BACKLOG_POSITION_FIELD];
     }
     // Backlogs story points: the board's Scrum estimate (externalScrumPlanning.js).
     if (typeof wp.storyPoints === 'number' && Number.isFinite(wp.storyPoints) && wp.storyPoints >= 0) {
