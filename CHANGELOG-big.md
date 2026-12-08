@@ -245,6 +245,11 @@ Preview shows which selected cards can move while preserving the order of
 unselected siblings. Write-back uses the last agreed sibling order and
 sends moves for selected tasks.
 
+[Sync OpenProject custom field values within a card or swimlane](https://github.com/wekan/wekan/commit/f0de5f6fea4f8cba7e57bd7c77b1161e6f313a6e).
+Board admins can preview and apply supported values to selected cards
+using existing field definitions. List Sync refreshes shared dropdown
+catalogs.
+
 </details>
 
 This release fixes the following List Sync permissions issue:

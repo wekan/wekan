@@ -130,8 +130,8 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
   to the remaining provider details.
-  Add independent provider connections to scoped settings. Support additional
-  custom fields and extend Sync member mapping to other providers.
+  Add independent provider connections to scoped settings. Support more custom
+  field types and extend Sync member mapping to other providers.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
