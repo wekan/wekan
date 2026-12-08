@@ -425,6 +425,10 @@ Data Center write-back also keeps adjacent macros together when their
 delimiters share a line with no intervening space. List Sync write-back
 passed in Chromium and WebKit. Thanks to xet7.
 
+[Preserve horizontal spacing between Jira quote macros](https://github.com/wekan/wekan/commit/69e17a7ddb43f7545bcf13b31919e8ce781b7e95).
+Data Center write-back keeps spaces and tabs between a quote and a
+neighboring macro on the same line. Thanks to xet7.
+
 [Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
 The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
