@@ -2811,37 +2811,49 @@ test('Jira List Sync writes and clears Environment from the mapped text field', 
   }
 });
 
-test('Jira List Sync mirrors a resolution and clears it when Jira reopens the issue', async ({ page, user, board }) => {
+test('Jira List Sync mirrors a resolution and timestamp and clears both when Jira reopens the issue', async ({ page, user, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('jira-resolution');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira resolution' });
+  const timestampFieldId = db.uid('jira-resolution-timestamp');
+  db.insertOne('customFields', { _id: timestampFieldId, boardIds: [board.boardId], type: 'text', name: 'Jira resolution timestamp' });
+  const timestamp = '2028-02-29T13:14:15.123+0530';
   const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
   const resolution = () => card().customFields?.find(field => field._id === fieldId)?.value;
-  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' } } };
+  const resolvedAt = () => card().customFields?.find(field => field._id === timestampFieldId)?.value;
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Resolved issue', resolution: { name: 'Fixed' }, resolutiondate: timestamp } };
   jiraWrites = [];
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
-      token: 'fixture', fields: ['title', 'jiraResolution'], writeBack: true });
+      token: 'fixture', fields: ['title', 'jiraResolution', 'jiraResolutionTimestamp'], writeBack: true });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(resolution()).toBe('Fixed');
+    expect(resolvedAt()).toBe(timestamp);
     delete writableJiraIssue.fields.resolution;
+    delete writableJiraIssue.fields.resolutiondate;
     await call(page, 'syncListNow', listId);
     expect(resolution()).toBe('Fixed');
+    expect(resolvedAt()).toBe(timestamp);
     writableJiraIssue.fields.resolution = { name: 'Duplicate' };
+    const later = '2028-03-01T04:05:06.789Z';
+    writableJiraIssue.fields.resolutiondate = later;
     await call(page, 'syncListNow', listId);
     expect(resolution()).toBe('Duplicate');
-    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Local edit' }] } });
+    expect(resolvedAt()).toBe(later);
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Local edit' }, { _id: timestampFieldId, value: timestamp }] } });
     await call(page, 'syncListNow', listId);
     expect(jiraWrites).toEqual([]);
-    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Duplicate' }] } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: 'Duplicate' }, { _id: timestampFieldId, value: later }] } });
     writableJiraIssue.fields.resolution = null;
+    writableJiraIssue.fields.resolutiondate = null;
     await call(page, 'syncListNow', listId);
     expect(resolution()).toBeUndefined();
+    expect(resolvedAt()).toBeUndefined();
   } finally {
     writableJiraIssue = undefined;
-    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, timestampFieldId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

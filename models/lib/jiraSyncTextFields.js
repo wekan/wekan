@@ -11,11 +11,17 @@ const JIRA_SYNC_PEOPLE_FIELDS = {
   jiraReporter: { name: 'Jira reporter', remote: 'reporter', valid: validJiraUserId },
 };
 const JIRA_RESOLUTION_FIELD = 'Jira resolution';
+const JIRA_RESOLUTION_TIMESTAMP_FIELD = 'Jira resolution timestamp';
+const { isCalendarDate } = require('./listSyncIssueDueDates');
+const validJiraResolutionTimestamp = value => typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})$/.test(value) &&
+  isCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
 const validJiraResolution = value => typeof value === 'string' && value.length > 0 &&
   value.length <= 255 && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
 
 const JIRA_SYNC_TEXT_FIELDS = {
   jiraResolution: { name: JIRA_RESOLUTION_FIELD, valid: validJiraResolution, readOnly: true },
+  jiraResolutionTimestamp: { name: JIRA_RESOLUTION_TIMESTAMP_FIELD, valid: validJiraResolutionTimestamp, readOnly: true },
   jiraEnvironment: { name: JIRA_ENVIRONMENT_FIELD, valid: validJiraEnvironment },
   jiraIssueType: { name: JIRA_ISSUE_TYPE_FIELD, valid: validJiraIssueType },
   ...JIRA_SYNC_PEOPLE_FIELDS,
@@ -27,4 +33,4 @@ function jiraPersonUpdate(id, key, metadata) {
   return validJiraUserId(id) ? { [key]: id } : undefined;
 }
 
-module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, jiraPersonUpdate };
+module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, jiraPersonUpdate };

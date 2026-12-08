@@ -1433,16 +1433,21 @@ require('node:test').test('Jira Data Center keeps adjacent delimiters on multili
   }
 });
 
-require('node:test').test('Jira resolution names survive JSON transfers independently of status', async () => {
+require('node:test').test('Jira resolution names and timestamps survive JSON transfers independently of status', async () => {
   const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
   const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const timestamp = '2028-02-29T13:14:15.123456+0530';
   const input = { issues: [{ key: 'TEST-1', fields: { summary: 'Case', status: { name: 'Closed' },
-    resolution: { id: '1', name: 'Duplicate' } } }] };
+    resolution: { id: '1', name: 'Duplicate' }, resolutiondate: timestamp } }] };
   const imported = jiraIssueExtras(input.issues[0]);
   assert.equal(imported.custom_fields['Jira resolution'], 'Duplicate');
+  assert.equal(imported.custom_fields['Jira resolution timestamp'], timestamp);
   const output = formatters.jira({ board: { title: 'Board' }, items: [{ cardId: '1', title: 'Case',
     listTitle: 'Closed', customFields: imported.custom_fields }] });
   assert.deepEqual(output.issues[0].fields.resolution, { name: 'Duplicate' });
   assert.equal(output.issues[0].fields.status.name, 'Closed');
-  assert.equal(jiraIssueExtras(output.issues[0]).custom_fields['Jira resolution'], 'Duplicate');
+  assert.equal(output.issues[0].fields.resolutiondate, timestamp);
+  assert.deepEqual(jiraIssueExtras(output.issues[0]).custom_fields, imported.custom_fields);
+  input.issues[0].fields.resolutiondate = '2028-02-30T13:14:15Z';
+  assert.equal(jiraIssueExtras(input.issues[0]).custom_fields['Jira resolution timestamp'], undefined);
 });

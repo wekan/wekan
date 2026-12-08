@@ -96,6 +96,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
       ...(timeMappings.jiraEnvironment ? { environment: { ...mapped('jiraEnvironment', true), includeEmpty: true } } : {}),
+      ...(timeMappings.jiraResolutionTimestamp ? { resolutiondate: { ...mapped('jiraResolutionTimestamp', true), includeEmpty: fields.resolutiondate === null } } : {}),
       ...(timeMappings.jiraResolution ? { resolution: { ...mapped('jiraResolution', true), includeEmpty: fields.resolution === null } } : {}),
       ...(timeMappings.jiraIssueType ? { issuetype: mapped('jiraIssueType', true) } : {}),
       ...(timeMappings.jiraVotes ? { votes: { votes: mapped('jiraVotes') } } : {}),

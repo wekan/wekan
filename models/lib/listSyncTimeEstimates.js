@@ -121,6 +121,12 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         result[field] = markdown.trim() ? markdown : null;
         continue;
       }
+      if (field === 'jiraResolutionTimestamp') {
+        if (source.resolutiondate === null || JIRA_SYNC_TEXT_FIELDS[field].valid(source.resolutiondate)) {
+          result[field] = source.resolutiondate;
+        }
+        continue;
+      }
       if (field === 'jiraResolution') {
         if (source.resolution === null) result[field] = null;
         else if (JIRA_SYNC_TEXT_FIELDS[field].valid(source.resolution?.name)) result[field] = source.resolution.name;
