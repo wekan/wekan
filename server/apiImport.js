@@ -16,7 +16,7 @@ import { ReactiveCache } from '/imports/reactiveCache';
 import { Exporter } from '/models/exporter';
 import { externalExportScope } from '/models/lib/exportFields';
 import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
-import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
+import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
 import { JIRA_RESOLUTION_FIELD } from '/models/lib/jiraSyncTextFields';
@@ -198,7 +198,7 @@ Meteor.methods({
     const includePeople = fields?.includes('people');
     const includePrincipalFields = includeWorkFields && includePeople;
     const definitionTypes = includeWorkFields ? ['number', 'text', 'checkbox', 'date'] : ['text'];
-    if (includePrincipalFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
+    if (includeWorkFields) definitionTypes.push('dropdown', 'dropdownMultiSelect');
     const definitions = includeWorkFields || includePeople
       ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: { $in: definitionTypes } })
       : [];
@@ -226,7 +226,8 @@ Meteor.methods({
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
-      ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions) } : {}),
+      ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
+        choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
       ...(workMappings.size || includeLabels ? { workFields: {
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
         ...openProjectExportWorkValues(card, workMappings),

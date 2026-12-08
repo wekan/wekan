@@ -941,3 +941,61 @@ test('exports compatible scalar custom fields using the destination schema and f
   ]);
   assert.equal(result.skippedWorkFields, 2);
 });
+
+test('exports uniquely matched OpenProject custom choices and skips incomplete selections', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportChoiceFields } = await import('../models/lib/openProjectApiExport.js');
+  const definition = (_id, name, type, dropdownItems) => ({ _id, name, type, settings: { dropdownItems } });
+  const choice = (_id, name, openProjectHref) => ({ _id, name, openProjectHref });
+  const definitions = [
+    definition('list', 'Phase', 'dropdown', [choice('1', 'Review', '/api/v3/custom_options/900')]),
+    definition('versions', 'Releases', 'dropdownMultiSelect', [choice('1', 'First'), choice('2', 'Second')]),
+    definition('hierarchy', 'Area', 'dropdown', [choice('1', 'Cooling', '/api/v3/custom_field_items/90')]),
+    definition('incomplete', 'Flags', 'dropdownMultiSelect', [choice('1', 'Ready')]),
+    definition('people', 'Reviewer', 'dropdown', [choice('1', 'Pat', '/api/v3/users/900')]),
+  ];
+  const choiceFields = openProjectExportChoiceFields({ customFields: [
+    { _id: 'list', value: '1' }, { _id: 'versions', value: ['1', '2'] }, { _id: 'hierarchy', value: '1' },
+    { _id: 'incomplete', value: ['1', '2'] }, { _id: 'people', value: '1' },
+  ] }, definitions);
+  const versionsPath = '/api/v3/workspaces/5/versions';
+  const itemsPath = '/api/v3/custom_fields/9/items?project=5';
+  const link = (href, title) => ({ href, title });
+  const schema = {
+    customField7: { name: 'Phase', type: 'CustomOption', writable: true, location: '_links',
+      _links: { allowedValues: [link('/api/v3/custom_options/1', 'Review'), link('/api/v3/custom_options/2', 'Done')] } },
+    customField8: { name: 'Releases', type: '[]Version', writable: true, _links: { allowedValues: link(versionsPath) } },
+    customField9: { name: 'Area', type: 'CustomField::Hierarchy::Item', writable: true,
+      _links: { allowedValues: link(itemsPath) } },
+    customField10: { name: 'Flags', type: '[]CustomOption', writable: true,
+      _links: { allowedValues: [link('/api/v3/custom_options/10', 'Ready')] } },
+  };
+  const expected = {
+    customField7: { href: '/api/v3/custom_options/1' },
+    customField8: [{ href: '/api/v3/versions/5' }, { href: '/api/v3/versions/6' }],
+    customField9: { href: '/api/v3/custom_field_items/7' },
+  };
+  const rows = elements => ({ _type: 'Collection', total: elements.length, _embedded: { elements } });
+  const saved = [];
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'item', title: 'Review', choiceFields },
+  ], async (url, { method, body }) => {
+    if (method === 'GET') {
+      if (url.endsWith(versionsPath)) return rows(['First', 'Second'].map((name, index) => ({
+        name, _links: { self: link('/api/v3/versions/' + (index + 5)) },
+      })));
+      assert.ok(url.endsWith(itemsPath));
+      return rows([{ label: 'Cooling', _links: { self: link('/api/v3/custom_field_items/7') } }]);
+    }
+    if (url.endsWith('/form')) {
+      if (!body._links) return { _type: 'Form', _embedded: { schema } };
+      assert.deepEqual(body._links, expected);
+      return { _type: 'Form', _embedded: { payload: { _links: { ...expected,
+        customField8: [...expected.customField8].reverse(),
+      } }, validationErrors: { customField9: {} } } };
+    }
+    saved.push(structuredClone(body));
+    return { ...packageResponse(9), _links: { ...packageResponse(9)._links, ...body._links } };
+  });
+  assert.deepEqual(saved, [{ subject: 'Review', _links: { customField7: expected.customField7, customField8: expected.customField8 } }]);
+  assert.equal(result.skippedWorkFields, 2);
+});

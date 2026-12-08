@@ -132,6 +132,66 @@ export function openProjectExportPrincipalFields(card, definitions) {
   });
 }
 
+const customChoicePaths = {
+  CustomOption: /^\/api\/v3\/custom_options\/[1-9]\d{0,15}$/,
+  Version: /^\/api\/v3\/versions\/[1-9]\d{0,15}$/,
+  'CustomField::Hierarchy::Item': /^\/api\/v3\/custom_field_items\/[1-9]\d{0,15}$/,
+};
+
+export function openProjectExportChoiceFields(card, definitions) {
+  const byId = new Map(definitions.map(field => [field._id, field]));
+  return (card.customFields || []).flatMap(({ _id, value }) => {
+    const field = byId.get(_id);
+    if (!field || field.adminOnly || reservedScalarNames.has(field.name) ||
+        !['dropdown', 'dropdownMultiSelect'].includes(field.type)) return [];
+    const multi = field.type === 'dropdownMultiSelect';
+    const selected = multi ? value : [value];
+    if (!Array.isArray(selected) || !selected.length) return [];
+    const options = new Map((field.settings?.dropdownItems || []).map(item => [item._id, item]));
+    const items = selected.map(id => options.get(id));
+    if (items.some(item => isOpenProjectPrincipalPath(openProjectChoicePath(item?.openProjectHref)))) return [];
+    return [{ name: field.name, multi, choices: items.map(item => ({
+      title: item?.name, path: openProjectChoicePath(item?.openProjectHref),
+    })) }];
+  });
+}
+
+async function applyChoiceFields(body, fields, schema, loadChoices) {
+  const applied = [];
+  for (const { name, multi, choices } of fields) {
+    if (fields.filter(field => field.name === name).length !== 1) continue;
+    const matches = Object.entries(schema || {}).filter(([key, field]) =>
+      /^customField[1-9]\d{0,15}$/.test(key) && field?.name === name);
+    if (matches.length !== 1) continue;
+    const [[key, property]] = matches;
+    if (typeof property.type !== 'string') continue;
+    const type = multi ? property.type.replace(/^\[\]/, '') : property.type;
+    const path = Object.hasOwn(customChoicePaths, type) ? customChoicePaths[type] : undefined;
+    if (!path || property.type !== (multi ? '[]' + type : type) || property.writable !== true ||
+        (property.location != null && property.location !== '_links') ||
+        !choices.length || (!multi && choices.length !== 1) ||
+        choices.some(choice => typeof choice.title !== 'string' || !choice.title.trim() ||
+          (choice.path !== undefined && !path.test(choice.path)))) continue;
+    const allowed = await loadChoices(key, type, property, path);
+    if (!allowed) continue;
+    const links = choices.map(({ title }) => {
+      const hrefs = new Set(allowed.filter(choice => choice.titles.includes(title)).map(choice => choice.href));
+      return hrefs.size === 1 ? { href: hrefs.values().next().value } : undefined;
+    });
+    if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) continue;
+    (body._links ||= {})[key] = multi ? links : links[0];
+    applied.push(key);
+  }
+  return applied;
+}
+
+function sameCustomChoice(actual, expected) {
+  if (!Array.isArray(expected)) return actual?.href === expected.href;
+  if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+  const hrefs = new Set(actual.map(link => link?.href));
+  return expected.every(link => hrefs.has(link.href));
+}
+
 const labelCollections = {
   targetVersions: { prefix: 'version:', legacy: 'version', path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
   observedInVersions: { prefix: openProjectVersions.OPENPROJECT_OBSERVED_VERSION_PREFIX, path: /^\/api\/v3\/versions\/[1-9]\d*$/ },
@@ -466,6 +526,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       watcherPeople: card.watcherPeople,
       principalFields: card.principalFields || [],
       scalarFields: card.scalarFields || [],
+      choiceFields: card.choiceFields || [],
       complete: card.dueComplete === true,
       work: exportWorkPayload(card.workFields, { startDate, dueDate }),
       body: {
@@ -542,13 +603,48 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     const allowedValues = await workspaceChoices.get(path);
     return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;
   };
+  const customChoiceCollections = new Map();
+  const loadChoices = async (key, type, property, path) => {
+    const allowed = property._links?.allowedValues;
+    let embedded = property._embedded?.allowedValues;
+    if (allowed?.href) {
+      let collection;
+      if (type === 'Version' && [`/api/v3/projects/${projectId}/versions`, `/api/v3/workspaces/${projectId}/versions`].includes(allowed.href)) {
+        collection = allowed.href;
+      }
+      const items = `/api/v3/custom_fields/${key.slice(11)}/items`;
+      if (type === 'CustomField::Hierarchy::Item' && [items, `${items}?project=${projectId}`].includes(allowed.href)) {
+        collection = `${items}?project=${projectId}`;
+      }
+      if (!collection) return undefined;
+      if (!customChoiceCollections.has(collection)) {
+        customChoiceCollections.set(collection, request(credentials.url + collection, { method: 'GET', headers })
+          .then(page => {
+            const rows = page?._embedded?.elements;
+            if (page?._type === 'Collection' && Array.isArray(rows) && page.total === rows.length &&
+                rows.length <= 10000 && rows.every(row => path.test(row?._links?.self?.href || ''))) return rows;
+            return undefined;
+          }).catch(() => undefined));
+      }
+      embedded = await customChoiceCollections.get(collection);
+      if (!embedded) return undefined;
+    }
+    const candidates = [
+      ...(Array.isArray(allowed) ? allowed.map(link => ({ href: link?.href, titles: [link?.title] })) : []),
+      ...(Array.isArray(embedded) ? embedded.map(item => ({
+        href: item?._links?.self?.href, titles: [item?._links?.self?.title, item?.name, item?.value, item?.label],
+      })) : []),
+    ];
+    return candidates.filter(candidate => typeof candidate.href === 'string' && path.test(candidate.href));
+  };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields, scalarFields } = requests[index];
+    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
     let appliedScalars = [];
+    let appliedChoices = [];
     const { type, milestone, ...otherWork } = work.payload;
     const workKeys = Object.keys(otherWork);
     const completionStatus = complete && !workKeys.includes('status');
@@ -557,7 +653,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (OPENPROJECT_TEXT_FIELDS.priority.valid(name)) workKeys.push(field);
       else skipped += 1;
     }
-    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length) {
+    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length) {
       let form;
       const { startDate, dueDate, ...undated } = body;
       const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
@@ -566,7 +662,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
-          else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length) {
+          else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length) {
             form = await postToCollection('/form', formBody());
           }
         }
@@ -668,20 +764,25 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
-      if (scalarFields.length) {
-        appliedScalars = applyScalarFields(body, scalarFields, schema);
-        if (appliedScalars.length) {
-          const preview = await postToCollection('/form', body).catch(() => undefined);
-          const { payload, validationErrors } = preview?._embedded || {};
-          appliedScalars = appliedScalars.filter(([key, type]) => {
-            if (preview?._type === 'Form' && !Object.hasOwn(validationErrors || {}, key) &&
-                sameScalarWorkValue(payload?.[key], body[key], type)) return true;
-            delete body[key];
-            return false;
-          });
-        }
-        skipped += scalarFields.length - appliedScalars.length;
+      appliedScalars = applyScalarFields(body, scalarFields, schema);
+      appliedChoices = await applyChoiceFields(body, choiceFields, schema, loadChoices);
+      if (appliedScalars.length || appliedChoices.length) {
+        const preview = await postToCollection('/form', body).catch(() => undefined);
+        const { payload, validationErrors } = preview?._embedded || {};
+        const confirmed = key => preview?._type === 'Form' && !Object.hasOwn(validationErrors || {}, key);
+        appliedScalars = appliedScalars.filter(([key, type]) => {
+          if (confirmed(key) && sameScalarWorkValue(payload?.[key], body[key], type)) return true;
+          delete body[key];
+          return false;
+        });
+        appliedChoices = appliedChoices.filter(key => {
+          if (confirmed(key) && sameCustomChoice(payload?._links?.[key], body._links[key])) return true;
+          delete body._links[key];
+          return false;
+        });
+        if (body._links && !Object.keys(body._links).length) delete body._links;
       }
+      skipped += scalarFields.length - appliedScalars.length + choiceFields.length - appliedChoices.length;
       if ((statusCollection || completionStatus) && body._links?.status) {
         // The global collection names the statuses, but the create form
         // determines which one the selected type and workflow can use.
@@ -720,7 +821,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       skippedDueComplete += 1;
     }
     skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
-      !sameScalarWorkValue(result[key], body[key], type)).length;
+      !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
+      !sameCustomChoice(result._links?.[key], body._links[key])).length;
     created.push({ cardId, id: result.id });
     createdIds.set(index, result.id);
     skippedWatchers += await addWorkPackageWatchers(credentials.url, headers, result, watcherPeople, request);
