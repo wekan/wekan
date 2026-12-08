@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { catalogReleaseNotes } from '/models/lib/listSyncPlanning';
+import { catalogReleaseNotes, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -627,13 +627,18 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
     : 'Basic ' + Buffer.from('apikey:' + credential.token).toString('base64'), Accept: 'application/json' };
   const path = jira ? '/rest/api/' + (isJiraCloud(base) ? 3 : 2) + '/version/' + id : '/api/v3/versions/' + id;
   const url = base + path;
+  const dateKeys = Object.entries(CATALOG_DATE_KEYS[source.type]);
   const payload = {
+    ...Object.fromEntries(dateKeys.filter(([field]) => Object.hasOwn(fields, field))
+      .map(([field, key]) => [key, fields[field]])),
     ...(fields.name === undefined ? {} : { name: fields.name }),
     ...(fields.notes === undefined ? {} : { description: jira ? fields.notes : { raw: fields.notes } }),
   };
   const matchesFields = (item, expected) =>
     (expected.name === undefined || item?.name?.trim() === expected.name) &&
-    (expected.notes === undefined || catalogReleaseNotes(source.type, item) === expected.notes);
+    (expected.notes === undefined || catalogReleaseNotes(source.type, item) === expected.notes) &&
+    dateKeys.every(([field]) => !Object.hasOwn(expected, field) ||
+      catalogReleaseDates(source.type, item)[field] === expected[field]);
   const matches = (item, expected) => String(item?.id) === id && matchesFields(item, expected) &&
     (!expectedOwner || String(owner(item) ?? '') === expectedOwner);
   if (!jira) {
@@ -642,7 +647,8 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
         !matchesFields(form._embedded?.payload, fields)) return false;
   }
   const { body: current } = await fetchJson(url, auth);
-  if (!matches(current, before) || !await stillCurrent()) return false;
+  if (!matches(current, before) || !catalogDateRangeValid(catalogReleaseDates(source.type, current), fields) ||
+      !await stillCurrent()) return false;
   const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, payload);
   if (!matches(saved, fields)) throw new Error('The provider did not confirm the release catalog update.');
   return true;

@@ -758,7 +758,7 @@ async function writeCatalogReleaseFields({ list, source, credential, raw, catalo
   const releases = await ScrumReleases.find({ boardId: list.boardId,
     'provenance.system': source.type, 'provenance.projectId': origin,
     'provenance.recordId': { $in: [...byId.keys()] },
-  }, { fields: { name: 1, notes: 1, revision: 1, provenance: 1 } }).fetchAsync();
+  }, { fields: { name: 1, notes: 1, plannedStart: 1, plannedEnd: 1, revision: 1, provenance: 1 } }).fetchAsync();
   const counts = new Map();
   for (const release of releases) {
     const id = release.provenance.recordId;
@@ -777,7 +777,7 @@ async function writeCatalogReleaseFields({ list, source, credential, raw, catalo
       const board = await Boards.findOneAsync(list.boardId);
       if (!board?.hasAdmin(catalogActor) || await planningUnavailable(board)) return false;
       return Boolean(await ScrumReleases.findOneAsync({ _id: release._id, boardId: list.boardId,
-        ...exactFieldSelector(release, ['name', 'notes', 'revision', 'provenance']),
+        ...exactFieldSelector(release, ['name', 'notes', 'plannedStart', 'plannedEnd', 'revision', 'provenance']),
       }, { fields: { _id: 1 } }));
     };
     if (!await stillCurrent()) continue;

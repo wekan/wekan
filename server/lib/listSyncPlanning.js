@@ -16,7 +16,7 @@ const { normalizeScrumRecord } = require('/models/lib/scrum');
 
 const LIMIT = 10000;
 const collections = { sprint: ScrumSprints, release: ScrumReleases };
-const projection = { _id: 1, boardId: 1, name: 1, notes: 1, state: 1, provenance: 1 };
+const projection = { _id: 1, boardId: 1, name: 1, notes: 1, plannedStart: 1, plannedEnd: 1, state: 1, provenance: 1 };
 
 // Whether a run may write planning to this board now: Scrum is enabled, and
 // no Scrum import, History restore or sprint rollover is unfinished - the
@@ -69,14 +69,16 @@ export async function createPlanningRecords({ boardId, create, releaseMetadataUp
         await recordScrumChange(boardId, `scrum-${kind}`, null, record, actorId);
       }
     }
-    for (const { _id, name, provenance, metadata, rename, notes, previousNotes } of releaseMetadataUpdates) {
+    for (const { _id, name, provenance, metadata, rename, notes, previousNotes, dates, previousDates } of releaseMetadataUpdates) {
       const selector = { _id, boardId, provenance: { $eq: provenance }, ...(rename ? { name } : {}),
-        ...(notes === undefined ? {} : { notes: previousNotes === undefined ? { $exists: false } : previousNotes }) };
+        ...(notes === undefined ? {} : { notes: previousNotes === undefined ? { $exists: false } : previousNotes }),
+        ...Object.fromEntries(Object.entries(previousDates || {}).map(([field, value]) =>
+          [field, value === undefined ? { $exists: false } : { $eq: value }])) };
       const before = await ScrumReleases.findOneAsync(selector);
       if (!before) continue;
       const changes = { provenance: { ...provenance, ...metadata }, updatedAt: now, updatedBy: actorId,
         ...normalizeScrumRecord('release', { ...(rename ? { name: rename } : {}),
-          ...(notes === undefined ? {} : { notes }) }) };
+          ...(notes === undefined ? {} : { notes }), ...dates }) };
       await assertCurrent();
       const updated = await ScrumReleases.updateAsync({ ...selector, revision: before.revision }, {
         $set: changes, $inc: { revision: 1 },

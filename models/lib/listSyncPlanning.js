@@ -105,6 +105,30 @@ function catalogReleaseNotes(system, remote) {
   return typeof value === 'string' && value.length <= 10000 ? value : undefined;
 }
 
+const CATALOG_DATE_FIELDS = ['plannedStart', 'plannedEnd'];
+const CATALOG_DATE_KEYS = {
+  jira: { plannedStart: 'startDate', plannedEnd: 'releaseDate' },
+  openproject: { plannedStart: 'startDate', plannedEnd: 'endDate' },
+};
+
+function catalogReleaseDates(system, remote) {
+  return Object.fromEntries(Object.entries(CATALOG_DATE_KEYS[system]).map(([field, key]) => {
+    const value = remote?.[key];
+    if (value === null || (system === 'jira' && value === undefined && remote?.[key + 'Set'] === false)) {
+      return [field, null];
+    }
+    const date = sourceDate(system === 'jira' ? jiraVersionDateValue(value) : value);
+    return [field, date?.toISOString().slice(0, 10)];
+  }));
+}
+
+function catalogReleaseRecord(system, record, version) {
+  const dates = catalogReleaseDates(system, version);
+  const planned = plannedDates(dates.plannedStart, dates.plannedEnd);
+  return { ...record, plannedStart: planned.plannedStart, plannedEnd: planned.plannedEnd,
+    fromCatalog: true, catalogNotes: catalogReleaseNotes(system, version), catalogDates: dates };
+}
+
 function sourceProjectPlanning(type, raw, fields) {
   if (type === 'openproject') {
     const { sprints = [], versions = [] } = raw?.openProjectPlanningCatalog || {};
@@ -118,7 +142,7 @@ function sourceProjectPlanning(type, raw, fields) {
     if (fields.includes('releases')) {
       for (const version of versions) {
         const record = openProjectReleaseRecord(String(version.id), version);
-        if (record) records.push({ ...record, fromCatalog: true, catalogNotes: catalogReleaseNotes(type, version) });
+        if (record) records.push(catalogReleaseRecord(type, record, version));
       }
     }
     return records;
@@ -128,7 +152,7 @@ function sourceProjectPlanning(type, raw, fields) {
   if (fields.includes('releases') && Array.isArray(raw?.jiraProjectVersions)) {
     for (const version of raw.jiraProjectVersions) {
       const record = jiraVersionRelease(version);
-      if (record) records.push({ ...record, fromCatalog: true, catalogNotes: catalogReleaseNotes(type, version) });
+      if (record) records.push(catalogReleaseRecord(type, record, version));
     }
   }
   if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
@@ -335,8 +359,26 @@ const recordKey = (kind, recordId) => `${kind}:${recordId}`;
 function syncRecordId({ boardId, kind, system, origin, recordId }) {
   return `sync-${kind}-${createHash('sha256').update(JSON.stringify([boardId, kind, system, origin, recordId])).digest('hex').slice(0, 24)}`;
 }
-const catalogHash = value => createHash('sha256').update(value, 'utf16le').digest('hex');
-const RELEASE_CATALOG_BASELINES = { name: 'syncCatalogNameHash', notes: 'syncCatalogNotesHash' };
+const catalogHash = value => createHash('sha256').update(value ?? '', 'utf16le').digest('hex');
+const RELEASE_CATALOG_BASELINES = { name: 'syncCatalogNameHash', notes: 'syncCatalogNotesHash',
+  plannedStart: 'syncCatalogStartHash', plannedEnd: 'syncCatalogEndHash' };
+const RELEASE_CATALOG_HASH_FIELDS = Object.values(RELEASE_CATALOG_BASELINES);
+
+function localCatalogField(release, field) {
+  const value = release[field];
+  if (!CATALOG_DATE_FIELDS.includes(field)) return value ?? (field === 'notes' ? '' : undefined);
+  if (value == null) return null;
+  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return undefined;
+  const iso = value.toISOString();
+  return /^\d{4}-\d\d-\d\dT00:00:00\.000Z$/.test(iso) ? iso.slice(0, 10) : undefined;
+}
+
+function catalogDateRangeValid(destination, changes) {
+  if (CATALOG_DATE_FIELDS.every(field => !Object.hasOwn(changes, field))) return true;
+  const { plannedStart, plannedEnd } = { ...destination, ...changes };
+  if (plannedStart === null || plannedEnd === null) return true;
+  return typeof plannedStart === 'string' && typeof plannedEnd === 'string' && plannedStart <= plannedEnd;
+}
 
 function planCatalogReleaseEdit(release, remote, system, origin) {
   const provenance = release?.provenance;
@@ -344,14 +386,22 @@ function planCatalogReleaseEdit(release, remote, system, origin) {
       provenance.recordId !== String(remote.id)) return;
   const before = {};
   const fields = {};
-  const incoming = { name: nameOf(remote.name) || undefined, notes: catalogReleaseNotes(system, remote) };
+  const incoming = { name: nameOf(remote.name) || undefined, notes: catalogReleaseNotes(system, remote), ...catalogReleaseDates(system, remote) };
   for (const [field, baseline] of Object.entries(RELEASE_CATALOG_BASELINES)) {
-    const local = release[field] ?? (field === 'notes' ? '' : undefined);
+    const local = localCatalogField(release, field);
     const value = incoming[field];
-    const valid = typeof local === 'string' && (field === 'name' ? !!local && local === nameOf(local) : local.length <= 10000);
+    const valid = CATALOG_DATE_FIELDS.includes(field)
+      ? local !== undefined && (system !== 'jira' || local !== null)
+      : typeof local === 'string' && (field === 'name' ? !!local && local === nameOf(local) : local.length <= 10000);
     if (!valid || value === undefined || local === value || provenance[baseline] !== catalogHash(value)) continue;
     before[field] = value;
     fields[field] = local;
+  }
+  if (!catalogDateRangeValid(incoming, fields)) {
+    for (const field of CATALOG_DATE_FIELDS) {
+      delete before[field];
+      delete fields[field];
+    }
   }
   if (Object.keys(fields).length) return { before, fields };
 }
@@ -359,16 +409,23 @@ function planCatalogReleaseEdit(release, remote, system, origin) {
 function reconcileCatalogRelease(record, existing, metadata) {
   const changes = {};
   if (!record.fromCatalog) return changes;
-  const incoming = { name: record.name, notes: record.catalogNotes };
+  const incoming = { name: record.name, notes: record.catalogNotes, ...record.catalogDates };
   for (const [field, baseline] of Object.entries(RELEASE_CATALOG_BASELINES)) {
     const value = incoming[field];
-    const local = existing[field] ?? (field === 'notes' ? '' : undefined);
-    if (value === undefined || typeof local !== 'string') continue;
+    const local = localCatalogField(existing, field);
+    if (value === undefined || local === undefined) continue;
     const hash = catalogHash(value);
     const previous = existing.provenance[baseline];
     if (hash === previous || (local !== value && previous !== catalogHash(local))) continue;
     metadata[baseline] = hash;
     if (local !== value) changes[field] = value;
+  }
+  const localDates = Object.fromEntries(CATALOG_DATE_FIELDS.map(field => [field, localCatalogField(existing, field)]));
+  if (!catalogDateRangeValid(localDates, changes)) {
+    for (const field of CATALOG_DATE_FIELDS) {
+      delete changes[field];
+      delete metadata[RELEASE_CATALOG_BASELINES[field]];
+    }
   }
   return changes;
 }
@@ -424,10 +481,15 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
         const changes = Object.fromEntries(Object.entries(metadata)
           .filter(([field, value]) => value !== byId.provenance[field]));
         const catalogFields = reconcileCatalogRelease(record, byId, changes);
+        const dateFields = CATALOG_DATE_FIELDS.filter(field => Object.hasOwn(catalogFields, field));
         if (Object.keys(changes).length) {
           releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata: changes,
             ...(catalogFields.name ? { rename: catalogFields.name } : {}),
-            ...(Object.hasOwn(catalogFields, 'notes') ? { notes: catalogFields.notes, previousNotes: byId.notes } : {}) });
+            ...(Object.hasOwn(catalogFields, 'notes') ? { notes: catalogFields.notes, previousNotes: byId.notes } : {}),
+            ...(dateFields.length ? {
+              dates: Object.fromEntries(dateFields.map(field => [field, catalogFields[field]])),
+              previousDates: Object.fromEntries(CATALOG_DATE_FIELDS.map(field => [field, byId[field]])),
+            } : {}) });
         }
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
@@ -436,7 +498,10 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     const _id = syncRecordId({ boardId, kind: record.kind, system, origin, recordId: record.recordId });
     const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata,
       ...(record.fromCatalog ? { syncCatalogNameHash: catalogHash(record.name),
-        ...(record.catalogNotes === undefined ? {} : { syncCatalogNotesHash: catalogHash(record.catalogNotes) }) } : {}) };
+        ...(record.catalogNotes === undefined ? {} : { syncCatalogNotesHash: catalogHash(record.catalogNotes) }),
+        ...Object.fromEntries(CATALOG_DATE_FIELDS.filter(field => record.catalogDates?.[field] !== undefined &&
+          localCatalogField(record, field) === record.catalogDates[field])
+          .map(field => [RELEASE_CATALOG_BASELINES[field], catalogHash(record.catalogDates[field])])) } : {}) };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: record.open === false ? 'closed' : 'planned', provenance,
         ...(record.startedAt ? { startedAt: record.startedAt } : {}),
@@ -610,6 +675,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, RELEASE_CATALOG_HASH_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

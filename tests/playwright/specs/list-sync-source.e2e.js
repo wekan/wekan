@@ -2015,7 +2015,7 @@ test('Jira Sync moves a card to a linked sprint and back to the backlog', async 
 
 test('Jira Sync writes a card fix version and acknowledges it on the next read', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
-  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes' }];
+  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes', startDate: '2028-02-01', releaseDate: '2028-03-01' }];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', fixVersionOptions: versions,
     fields: { summary: 'Jira release issue', fixVersions: [versions[0]] } };
   jiraWrites = [];
@@ -2035,11 +2035,11 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([release._id]);
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(1);
-    db.updateOne('scrumReleases', { _id: release._id }, { $set: { name: 'Local Jira rename', notes: '' } });
+    db.updateOne('scrumReleases', { _id: release._id }, { $set: { name: 'Local Jira rename', notes: '', plannedEnd: new Date('2028-03-02') } });
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(1);
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
-    expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename', description: '' } });
+    expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename', description: '', releaseDate: '2028-03-02' } });
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(2);
   } finally {
@@ -5074,7 +5074,8 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
     expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
-    openProjectVersionMetadata = { status: 'locked', sharing: 'tree', description: { raw: 'Original notes' } };
+    openProjectVersionMetadata = { status: 'locked', sharing: 'tree', description: { raw: 'Original notes' },
+      startDate: '2028-02-01', endDate: '2028-03-01' };
     await call(page, 'setListSyncSource', listId, config);
     expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
@@ -5143,6 +5144,19 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(openProjectVersionMetadata.description).toEqual({ raw: 'Local description' });
     openProjectCatalogWorkPackage._links.version.title = 'Another local rename';
+
+    openProjectVersionMetadata.startDate = '2028-02-02';
+    openProjectVersionMetadata.endDate = '2028-03-01';
+    const datePreview = (await call(page, 'previewListSync', listId)).preview;
+    expect(datePreview.items).toContainEqual(expect.objectContaining({
+      releaseMetadata: true, releaseStartChanged: true, releaseEndChanged: false,
+    }));
+    expect(readRelease().plannedStart).toBe('2028-02-01T00:00:00.000Z');
+    await call(page, 'syncListNow', listId);
+    expect(readRelease().plannedStart).toBe('2028-02-02T00:00:00.000Z');
+    db.updateOne('scrumReleases', { _id: releases[0]._id }, { $set: { plannedEnd: null } });
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata.endDate).toBeNull();
 
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
     const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;

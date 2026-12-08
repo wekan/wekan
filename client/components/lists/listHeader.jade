@@ -639,6 +639,10 @@ template(name="listSyncPopup")
                     |  → {{releaseName}}
                   if releaseNotesChanged
                     |  · {{_ 'description'}}
+                  if releaseStartChanged
+                    |  · {{_ 'start'}}
+                  if releaseEndChanged
+                    |  · {{_ 'card-end'}}
                   if versionLockChanged
                     |  · locked:
                     if versionLocked

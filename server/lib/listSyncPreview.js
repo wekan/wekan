@@ -1,3 +1,4 @@
+const { RELEASE_CATALOG_HASH_FIELDS } = require('../../models/lib/listSyncPlanning');
 const { OPENPROJECT_LABEL_COLLECTIONS } = require('../../models/lib/openProjectVersions');
 const { MAPPED_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, DUE_DATE_SYNC_SOURCES, START_DATE_SYNC_SOURCES } = require('../../models/lib/apiSyncSources');
@@ -170,11 +171,13 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     const card = byId.get(cardId);
     append({ action: 'archive', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500), fields: [] });
   }
-  for (const { name, metadata, rename, notes } of releaseMetadataUpdates) {
+  for (const { name, metadata, rename, notes, dates } of releaseMetadataUpdates) {
     const title = (name || '').slice(0, 500);
-    if (rename || notes !== undefined) append({ action: 'update', releaseMetadata: true, title, releaseName: rename,
-      releaseNotesChanged: notes !== undefined, fields: [...(rename ? ['name'] : []), ...(notes !== undefined ? ['description'] : [])] });
-    if (Object.keys(metadata).every(field => ['syncCatalogNameHash', 'syncCatalogNotesHash'].includes(field))) continue;
+    if (rename || notes !== undefined || dates) append({ action: 'update', releaseMetadata: true, title, releaseName: rename,
+      releaseNotesChanged: notes !== undefined, releaseStartChanged: Object.hasOwn(dates || {}, 'plannedStart'),
+      releaseEndChanged: Object.hasOwn(dates || {}, 'plannedEnd'),
+      fields: [...(rename ? ['name'] : []), ...(notes !== undefined ? ['description'] : []), ...Object.keys(dates || {})] });
+    if (Object.keys(metadata).every(field => RELEASE_CATALOG_HASH_FIELDS.includes(field))) continue;
     if (typeof metadata.jiraArchived === 'boolean') {
       append({ action: 'update', releaseArchive: true, jiraArchived: metadata.jiraArchived, title, fields: [] });
     } else {

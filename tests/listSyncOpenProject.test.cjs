@@ -1223,3 +1223,28 @@ test('OpenProject clears an explicitly optional duration when the dates do not d
     { ...undated, startDate: '2028-03-01', dueDate: '2028-03-02' }, { title: 'Renamed', duration: null }), /derives duration/);
   assert.deepEqual(JSON.parse(dated.calls[1].options.body), { lockVersion: 7, subject: 'Renamed' });
 });
+
+test('catalog date write-back confirms clears and rechecks the full range against the latest version', async () => {
+  const credential = { token: 'fixture' };
+  const source = { ...config, type: 'openproject' };
+  const row = { id: 21, startDate: '2028-02-01', endDate: '2028-03-01',
+    _links: { definingProject: { href: '/api/v3/workspaces/7' } } };
+  const form = payload => ({ body: { _type: 'Form', _embedded: { payload } } });
+  const clear = harness([form({ endDate: null }), { body: row }, { body: { ...row, endDate: null } }]);
+  assert.equal(await clear.context.updateSyncCatalogVersion(source, credential, row,
+    { before: { plannedEnd: row.endDate }, fields: { plannedEnd: null } }, '7', async () => true), true);
+  assert.deepEqual(JSON.parse(clear.calls[2].options.body), { endDate: null });
+
+  const moved = '2028-02-20';
+  const competing = harness([form({ startDate: moved }), { body: { ...row, endDate: '2028-02-10' } }]);
+  assert.equal(await competing.context.updateSyncCatalogVersion(source, credential, row,
+    { before: { plannedStart: row.startDate }, fields: { plannedStart: moved } }, '7', async () => true), false);
+  assert.equal(competing.calls.length, 2);
+
+  const jira = harness([{ body: { ...row, releaseDate: row.endDate } },
+    { body: { ...row, releaseDate: Date.parse(moved) } }]);
+  assert.equal(await jira.context.updateSyncCatalogVersion({ url: 'https://jira.example.test', type: 'jira' },
+    credential, { id: row.id }, { before: { plannedEnd: row.endDate }, fields: { plannedEnd: moved } },
+    undefined, async () => true), true);
+  assert.deepEqual(JSON.parse(jira.calls[1].options.body), { releaseDate: moved });
+});

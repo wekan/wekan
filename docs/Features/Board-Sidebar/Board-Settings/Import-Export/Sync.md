@@ -1145,8 +1145,8 @@ always created planned: an active Jira sprint or current GitLab iteration has no
 commitment snapshot in issue JSON, as the Jira import also reports. A created
 record has an id derived from the board and its source, so a retried or replayed
 run finds it instead of making another; it is recorded in Scrum History like a
-sprint or release made by hand. Existing records are not renamed or redated
-by Sync. The default is to create records needed by card assignments. For an
+sprint or release made by hand. The default is to create records needed
+by card assignments. For an
 unfiltered Jira list, **Releases** also creates missing releases from the
 project version catalog, and **Sprint** creates missing future and active
 sprints from the project's Scrum boards as planned WeKan sprints. These
@@ -1159,6 +1159,14 @@ the available catalog. A filtered list fetches the catalog when a named
 assignment needs it and creates only records attached to its cards.
 Unresolved links leave existing assignments in place. A preview reports
 resolved links, explicit clears and unresolved links without creating records.
+
+For linked Jira and OpenProject releases on an unfiltered list, Sync tracks
+catalog names, descriptions and planned dates separately. A remote edit
+applies when the WeKan field still matches its last synced value. A board
+admin can run Sync with write-back enabled to send a local edit when the
+remote field still matches its last synced value. Date changes must leave
+the start on or before the end. An explicit date clear can come from either
+provider, and WeKan can send date clears to OpenProject.
 
 The card's planning is compared with the planning Sync last applied, stored in
 the card's source baseline (`syncLastSource.sprint`, an empty string for no

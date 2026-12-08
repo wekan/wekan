@@ -686,3 +686,44 @@ test('OpenProject List Sync creates and refreshes linked version metadata indepe
   assert.deepEqual(plan(openVersion, [{ ...existing, provenance: { ...existing.provenance, ...metadata } }])
     .releaseMetadataUpdates, []);
 });
+
+test('OpenProject release dates merge independently and reject a reversed range', () => {
+  const origin = 'https://openproject.example.test';
+  const version = { id: 8, name: 'Release', startDate: '2028-02-01', endDate: '2028-03-01' };
+  const plan = (version, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin, existing: { releases },
+    records: P.sourceProjectPlanning('openproject', { openProjectPlanningCatalog: { versions: [version] } }, ['releases']),
+  });
+  const [{ document }] = plan(version).create;
+  assert.equal(document.plannedStart.toISOString(), '2028-02-01T00:00:00.000Z');
+  assert.ok(document.provenance.syncCatalogStartHash);
+  assert.ok(document.provenance.syncCatalogEndHash);
+  const local = { ...document, plannedStart: new Date('2028-02-20') };
+  assert.deepEqual(plan({ ...version, endDate: '2028-02-15' }, [local]).releaseMetadataUpdates, []);
+  const [clear] = plan({ ...version, endDate: null }, [local]).releaseMetadataUpdates;
+  assert.deepEqual(clear.dates, { plannedEnd: null });
+  assert.deepEqual(clear.previousDates, { plannedStart: local.plannedStart, plannedEnd: document.plannedEnd });
+  assert.deepEqual(plan({ ...version, endDate: undefined }, [document]).releaseMetadataUpdates, []);
+  assert.deepEqual(plan({ ...version, endDate: '2028-02-31' }, [document]).releaseMetadataUpdates, []);
+  assert.deepEqual(P.planCatalogReleaseEdit({ ...document, plannedEnd: null }, version, 'openproject', origin), {
+    before: { plannedEnd: '2028-03-01' }, fields: { plannedEnd: null },
+  });
+  assert.equal(P.planCatalogReleaseEdit(local, { ...version, endDate: '2028-02-15' }, 'openproject', origin), undefined);
+  assert.equal(P.planCatalogReleaseEdit({ ...document, plannedEnd: new Date('2028-03-02T09:00:00Z') },
+    version, 'openproject', origin), undefined);
+});
+
+test('Jira release dates accept epoch values and explicit unset flags', () => {
+  const origin = 'https://jira.example.test';
+  const version = { id: '60', name: 'Release', startDateSet: false, releaseDate: Date.parse('2028-03-01T09:00:00Z') };
+  const plan = (version, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'jira', origin, existing: { releases },
+    records: P.sourceProjectPlanning('jira', { jiraProjectVersions: [version] }, ['releases']),
+  });
+  const [{ document }] = plan(version).create;
+  assert.equal(document.plannedEnd.toISOString(), '2028-03-01T00:00:00.000Z');
+  assert.deepEqual(P.planCatalogReleaseEdit({ ...document, plannedStart: new Date('2028-02-20') },
+    version, 'jira', origin), { before: { plannedStart: null }, fields: { plannedStart: '2028-02-20' } });
+  const [clear] = plan({ ...version, releaseDate: undefined, releaseDateSet: false }, [document]).releaseMetadataUpdates;
+  assert.deepEqual(clear.dates, { plannedEnd: null });
+});
