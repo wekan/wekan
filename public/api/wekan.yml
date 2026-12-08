@@ -1,7 +1,7 @@
 swagger: '2.0'
 info:
   title: WeKan REST API
-  version: v13.47
+  version: v13.48
   description: |
     The REST API allows you to control and extend WeKan with ease.
 
@@ -7656,6 +7656,8 @@ definitions:
         type: string
       description:
         type: string
+      descriptionHash:
+        type: string
       estimate:
         type: number
       originalEstimate:
@@ -7719,6 +7721,10 @@ definitions:
       priority:
         type: string
       priorityMapping:
+        type: string
+      category:
+        type: string
+      categoryMapping:
         type: string
       displayId:
         type: string
