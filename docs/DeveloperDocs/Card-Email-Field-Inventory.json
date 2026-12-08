@@ -226,9 +226,12 @@
       "googleTaskParentBaseline",
       "jiraIssueHistory",
       "jiraLabelBaseline",
+      "jiraSyncedMemberIds",
       "jiraSyncedVoterIds",
       "msTodoLabelBaseline",
       "notionSyncedMemberIds",
+      "openProjectSyncedMemberIds",
+      "openProjectSyncedWatcherIds",
       "openProjectTimeEntries",
       "openProjectTimeEntriesOmitted",
       "plankaLabelBaseline",
@@ -236,7 +239,8 @@
       "syncDependencyKeys",
       "syncMsTodoPreviousStatus",
       "syncParentId",
-      "syncTodoistOccurrence"
+      "syncTodoistOccurrence",
+      "teamworkSyncedMemberIds"
     ],
     "handling": "Remote synchronization state, imported history and OpenProject time entries are omitted from card emails."
   }

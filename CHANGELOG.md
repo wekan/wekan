@@ -11,8 +11,8 @@ make changes there.
 and author names when work packages provide only resource links. API
 import also recovers assignee and responsible-party names. List Sync can
 match either person to a verified board member and close or reopen work
-packages, and can sync watchers to verified board members. **Jira** API export skips descriptions, due dates and labels when
-the create form
+packages, and can sync watchers to verified board members. **Jira** API
+export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 The card menu can preview pending Sync changes for one linked card.
