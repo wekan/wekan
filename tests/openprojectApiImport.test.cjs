@@ -1158,3 +1158,28 @@ test('OpenProject scalar Sync data distinguishes typed values, explicit clears a
   });
   assert.deepEqual([...result.openProjectScalarFieldKeys.get(1)], ['customField2']);
 });
+
+test('OpenProject custom versions read all pages of the linked workspace catalog', async () => {
+  const { readOpenProjectHierarchyMetadata, readOpenProjectVersionChoices } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const catalog = '/api/v3/workspaces/13/versions';
+  const schema = { customField7: { type: '[]Version', name: 'Release targets', _links: { allowedValues: { href: catalog } } } };
+  const workPackage = { id: 1, _embedded: { schema }, _links: { customField7: [] } };
+  const requests = [];
+  const get = async path => {
+    requests.push(path);
+    const offset = Number(new URL(path, 'https://example.test').searchParams.get('offset')) || 1;
+    const id = 70 + offset;
+    return { _type: 'Collection', offset, count: 1, total: 2, _embedded: { elements: [
+      { id, name: 'Release ' + offset, _links: { self: { href: '/api/v3/versions/' + id } } },
+    ] } };
+  };
+  const metadata = await readOpenProjectHierarchyMetadata(get, '13', [workPackage]);
+  assert.deepEqual(requests.map(path => new URL(path, 'https://example.test').searchParams.get('offset')), [null, '1', '2']);
+  const parsed = parseOpenProject({ ...metadata, _embedded: { ...metadata._embedded, elements: [workPackage] } });
+  assert.deepEqual(parsed.tasks[0].openProjectChoiceCatalogs['Release targets'].choices.map(choice => choice.href),
+    ['/api/v3/versions/71', '/api/v3/versions/72']);
+  assert.deepEqual(parsed.tasks[0].openProjectHierarchySelections['Release targets'], []);
+  assert.equal(await readOpenProjectVersionChoices(get, '/api/v3/workspaces/14/versions', '13'), undefined);
+  assert.equal(requests.length, 3);
+});

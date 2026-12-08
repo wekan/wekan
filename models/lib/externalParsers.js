@@ -680,7 +680,7 @@ export function parseOpenProject(data) {
   const unavailableCatalogs = data.customFieldCatalogsUnavailable;
   if (Number.isSafeInteger(unavailableCatalogs) && unavailableCatalogs > 0) warnings.push({
     path: '/_embedded/customFieldCatalogs',
-    reason: `OpenProject did not provide the choices for ${unavailableCatalogs} hierarchy fields.`,
+    reason: `OpenProject did not provide ${unavailableCatalogs} custom-field choice catalogs.`,
   });
   const projectTime = new Map();
   for (const row of embeddedElements(data, 'timeEntries')) {
@@ -699,7 +699,10 @@ export function parseOpenProject(data) {
     const type = fieldTypes.get(property?.type);
     const resource = choiceResource(property?.type);
     const allowed = property?._links?.allowedValues;
-    const embedded = property?._embedded?.allowedValues;
+    const versionCatalogs = data._embedded?.customFieldVersionCatalogs;
+    const versionChoices = resource === 'versions' && versionCatalogs && typeof allowed?.href === 'string' &&
+      Object.hasOwn(versionCatalogs, allowed.href) ? versionCatalogs[allowed.href] : undefined;
+    const embedded = versionChoices || property?._embedded?.allowedValues;
     const choices = hierarchyCatalog.get(key) || (resource ? [
       ...(Array.isArray(allowed) ? allowed.map(choiceReference) : []),
       ...(Array.isArray(embedded) ? embedded.map(item => choiceReference({
@@ -914,6 +917,7 @@ export function parseOpenProject(data) {
       comments: openProjectActivityNotes(journal),
     };
   });
+  const emptyBoardCatalogs = tasks.length ? {} : catalogChoicesFor(fallbackSchema);
   const project = elements[0] && elements[0]._links && halTitle(elements[0]._links.project);
   // Versions as releases, sprints, backlog position and story points.
   const scrum = openProjectScrumPlanning(data, elements);
@@ -927,7 +931,7 @@ export function parseOpenProject(data) {
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),
     ...(openProjectScalarFieldKeys.size ? { openProjectScalarFieldKeys } : {}),
-    ...(!tasks.length && hierarchyCatalog.size ? { openProjectChoiceCatalogs: catalogChoicesFor(fallbackSchema) } : {}),
+    ...(Object.keys(emptyBoardCatalogs).length ? { openProjectChoiceCatalogs: emptyBoardCatalogs } : {}),
     warnings,
     unsupported,
     // Applied by the creator only when Scrum is part of the import selection.

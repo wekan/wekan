@@ -152,6 +152,51 @@ async function readSelectedCustomFieldItems(get, workPackages, catalogItems) {
   return { items, unavailable };
 }
 
+export function openProjectVersionChoicePath(path, projectId) {
+  return typeof projectId === 'string' && /^[1-9]\d{0,15}$/.test(projectId) &&
+    [`/api/v3/projects/${projectId}/versions`, `/api/v3/workspaces/${projectId}/versions`].includes(path);
+}
+
+export async function readOpenProjectVersionChoices(get, path, projectId) {
+  if (!openProjectVersionChoicePath(path, projectId)) return undefined;
+  const first = await get(path);
+  const elements = first?._embedded?.elements;
+  if (first?._type !== 'Collection' || !Array.isArray(elements) || !Number.isSafeInteger(first.total) ||
+      first.total < elements.length || first.total > MAX_PAGES * PAGE_SIZE ||
+      (first.count !== undefined && first.count !== elements.length)) return undefined;
+  const rows = first.total === elements.length ? elements : await collection(get, path);
+  const refs = new Set();
+  for (const row of rows) {
+    const href = row?._links?.self?.href;
+    if (typeof href !== 'string' || !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href) ||
+        (row.id !== undefined && href !== '/api/v3/versions/' + row.id) || refs.has(href)) return undefined;
+    refs.add(href);
+  }
+  return rows;
+}
+
+async function readCustomVersionCatalogs(get, projectId, schemas) {
+  const paths = new Set();
+  for (const schema of schemas) {
+    for (const [key, property] of Object.entries(schema || {})) {
+      if (!/^customField[1-9]\d{0,15}$/.test(key) || !['Version', '[]Version'].includes(property?.type)) continue;
+      const path = property._links?.allowedValues?.href;
+      if (openProjectVersionChoicePath(path, projectId)) paths.add(path);
+    }
+  }
+  const catalogs = {};
+  let unavailable = 0;
+  for (const path of paths) {
+    const rows = await readOpenProjectVersionChoices(get, path, projectId).catch(error => {
+      if (![403, 404, 410, 422].includes(error.status)) throw error;
+      return undefined;
+    });
+    if (rows) catalogs[path] = rows;
+    else unavailable++;
+  }
+  return { catalogs, unavailable };
+}
+
 export async function readOpenProjectHierarchyMetadata(get, projectId, workPackages, schemas = new Map()) {
   for (const workPackage of workPackages) {
     const path = openProjectSchemaPath(workPackage._links?.schema);
@@ -163,17 +208,22 @@ export async function readOpenProjectHierarchyMetadata(get, projectId, workPacka
       schemas.set(path, null);
     }
   }
-  const hierarchy = await readCustomFieldCatalogs(get, projectId,
-    [...schemas.values(), ...workPackages.map(item => item._embedded?.schema)]);
+  const definitions = [...schemas.values(), ...workPackages.map(item => item._embedded?.schema)];
+  const [hierarchy, versions] = await Promise.all([
+    readCustomFieldCatalogs(get, projectId, definitions),
+    readCustomVersionCatalogs(get, projectId, definitions),
+  ]);
   const catalogItems = Object.values(hierarchy.catalogs).flat();
   const selected = await readSelectedCustomFieldItems(get, workPackages, catalogItems);
   return {
-    ...(hierarchy.unavailable ? { customFieldCatalogsUnavailable: hierarchy.unavailable } : {}),
+    ...(hierarchy.unavailable || versions.unavailable
+      ? { customFieldCatalogsUnavailable: hierarchy.unavailable + versions.unavailable } : {}),
     ...(selected.unavailable ? { customFieldWeightsUnavailable: selected.unavailable } : {}),
     _embedded: {
       ...(schemas.size ? { schemas: [...schemas].filter(([, schema]) => schema)
         .map(([href, schema]) => ({ ...schema, _links: { ...schema._links, self: { href } } })) } : {}),
       ...(catalogItems.length ? { customFieldCatalogs: hierarchy.catalogs } : {}),
+      ...(Object.keys(versions.catalogs).length ? { customFieldVersionCatalogs: versions.catalogs } : {}),
       ...(selected.items.length ? { customFieldItems: selected.items } : {}),
     },
   };

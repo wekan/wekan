@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices, openProjectVersionChoicePath, readOpenProjectVersionChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -612,7 +612,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     let embedded = property._embedded?.allowedValues;
     if (allowed?.href) {
       let collection;
-      if (type === 'Version' && [`/api/v3/projects/${projectId}/versions`, `/api/v3/workspaces/${projectId}/versions`].includes(allowed.href)) {
+      if (type === 'Version' && openProjectVersionChoicePath(allowed.href, projectId)) {
         collection = allowed.href;
       }
       const items = `/api/v3/custom_fields/${key.slice(11)}/items`;
@@ -621,13 +621,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       }
       if (!collection) return undefined;
       if (!customChoiceCollections.has(collection)) {
-        customChoiceCollections.set(collection, request(credentials.url + collection, { method: 'GET', headers })
-          .then(page => {
+        const read = path => request(credentials.url + path, { method: 'GET', headers });
+        const choices = type === 'Version' ? readOpenProjectVersionChoices(read, collection, projectId)
+          : read(collection).then(page => {
             const rows = page?._embedded?.elements;
             if (page?._type === 'Collection' && Array.isArray(rows) && page.total === rows.length &&
                 rows.length <= 10000 && rows.every(row => path.test(row?._links?.self?.href || ''))) return rows;
             return undefined;
-          }).catch(() => undefined));
+          });
+        customChoiceCollections.set(collection, choices.catch(() => undefined));
       }
       embedded = await customChoiceCollections.get(collection);
       if (!embedded) return undefined;
