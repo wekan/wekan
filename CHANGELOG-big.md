@@ -220,7 +220,8 @@ also survive import, description edits and API export.
 
 [Jira custom panels](https://github.com/wekan/wekan/commit/d7ee13d0519935280f184a3383361a27dbf8badf)
 retain the source color and icon settings through the same operations.
-WeKan displays their text in its standard panel style.
+[WeKan cards display the panel’s hex color and plain icon text](https://github.com/wekan/wekan/commit/e05332faead1f11a79d6539b65e2c5143fede1bb)
+when supplied by Jira.
 
 </details>
 
