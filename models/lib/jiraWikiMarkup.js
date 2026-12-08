@@ -329,7 +329,11 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     const previousBlockStart = source.lastIndexOf('\n', previousLineStart - 2) + 1;
     const joinsPreviousBlock = previousLineStart > 0 && !previousLine &&
       protectedBlocks.has(source.slice(previousBlockStart, previousLineStart - 1));
-    const touchesBefore = previousQuoteEnd === offset || protectedBlocks.has(previousLine);
+    let beforeSpace = offset;
+    while (source[beforeSpace - 1] === ' ' || source[beforeSpace - 1] === '\t') beforeSpace -= 1;
+    const beforeBlockLine = source.slice(source.lastIndexOf('\n', beforeSpace - 2) + 1, beforeSpace - 1);
+    const touchesBefore = previousQuoteEnd === beforeSpace ||
+      (source[beforeSpace - 1] === '\n' && protectedBlocks.has(beforeBlockLine));
     const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n' ||
       Boolean(previousLine && !previousLine.startsWith('{') && !previousLine.includes('\u0000')) ||
       joinsPreviousBlock;
@@ -342,9 +346,16 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       protectedBlocks.has(source.slice(nextLineEnd + 1, nextBlockEnd));
     const joinAfter = Boolean(nextLine && !nextLine.startsWith('{') && !nextLine.includes('\u0000')) ||
       joinsNextBlock;
-    const touchesAfter = source.startsWith('{quote}', previousQuoteEnd) || protectedBlocks.has(nextLine);
-    const adjacency = (touchesBefore ? ':touch' : joinBefore ? ':join' : '') +
-      (touchesAfter ? ':touch-after' : joinAfter ? ':join-after' : '');
+    let afterSpace = previousQuoteEnd;
+    while (source[afterSpace] === ' ' || source[afterSpace] === '\t') afterSpace += 1;
+    const afterBlockEnd = source.indexOf('\n', afterSpace + 1);
+    const touchesAfter = source.startsWith('{quote}', afterSpace) ||
+      (source[afterSpace] === '\n' && afterBlockEnd >= 0 &&
+        protectedBlocks.has(source.slice(afterSpace + 1, afterBlockEnd)));
+    const sameLineBefore = encodeURIComponent(source.slice(beforeSpace, offset));
+    const sameLineAfter = encodeURIComponent(source.slice(previousQuoteEnd, afterSpace));
+    const adjacency = (touchesBefore ? ':touch' + sameLineBefore : joinBefore ? ':join' : '') +
+      (touchesAfter ? ':touch-after' + sameLineAfter : joinAfter ? ':join-after' : '');
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');

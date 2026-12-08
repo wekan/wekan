@@ -703,14 +703,14 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'blockquote_open') {
         const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
         const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
-        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent))(:join|:touch)?(:join-after|:touch-after)? -->$/.exec(marker);
+        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent))(:join|:touch(?:%20|%09)*)?(:join-after|:touch-after(?:%20|%09)*)? -->$/.exec(marker);
         if (paragraphMarker || quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
         let attrs;
         if (paragraphMarker) {
-          attrs = { wikiQuote: 'paragraph', joinBefore: paragraphMarker[1] === '1', joinAfter: paragraphMarker[2] === '1' };
+          attrs = { wikiQuote: 'paragraph', joinBefore: paragraphMarker[1] === '1' || undefined, joinAfter: paragraphMarker[2] === '1' || undefined };
         } else if (quoteMarker?.[4]) {
           attrs = { wikiQuote: 'multiline', before: quoteMarker[4] === 'newline' ? '\n' : '', after: quoteMarker[5] === 'newline' ? '\n' : '' };
         } else if (quoteMarker?.[1] === 'block') {
@@ -718,8 +718,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         } else if (quoteMarker) {
           attrs = { wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]) };
         }
-        if (quoteMarker?.[6]) attrs.joinBefore = quoteMarker[6] === ':touch' ? 'sameLine' : true;
-        if (quoteMarker?.[7]) attrs.joinAfter = quoteMarker[7] === ':touch-after' ? 'sameLine' : true;
+        if (quoteMarker?.[6]) attrs.joinBefore = quoteMarker[6] === ':join' ? true : decodeURIComponent(quoteMarker[6].slice(':touch'.length));
+        if (quoteMarker?.[7]) attrs.joinAfter = quoteMarker[7] === ':join-after' ? true : decodeURIComponent(quoteMarker[7].slice(':touch-after'.length));
         content.push({ type: 'blockquote', ...(attrs ? { attrs } : {}), content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
@@ -902,8 +902,8 @@ function markdownToWiki(markdown) {
 function wikiBlockSequence(blocks) {
   return blocks.map((block, index) => {
     if (!index) return wikiBlock(block);
-    const adjacent = block.attrs?.joinBefore || blocks[index - 1].attrs?.joinAfter;
-    const separator = adjacent === 'sameLine' ? '' : adjacent ? '\n' : '\n\n';
+    const adjacent = block.attrs?.joinBefore ?? blocks[index - 1].attrs?.joinAfter;
+    const separator = typeof adjacent === 'string' ? adjacent : adjacent ? '\n' : '\n\n';
     return separator + wikiBlock(block);
   }).join('');
 }
