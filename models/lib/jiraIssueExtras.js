@@ -47,10 +47,10 @@ import { JIRA_VOTES_FIELD } from './jiraVotes.js';
 export { JIRA_VOTES_FIELD };
 import { JIRA_ENVIRONMENT_FIELD } from './jiraEnvironment.js';
 export { JIRA_ENVIRONMENT_FIELD };
-import { JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
+import { JIRA_SYNC_PEOPLE_FIELDS, JIRA_RESOLUTION_FIELD, validJiraResolution, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp } from './jiraSyncTextFields.js';
 export const JIRA_AFFECTED_VERSION_PREFIX = 'affects:';
 
-export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false } = {}) {
+export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), skipFields = [], markdown = false, includePeopleReferences = false } = {}) {
   const textOptions = { markdown, baseUrl: jiraWikiBaseUrl(issue) };
   const text = value => jiraTextToMarkdown(value, adfPlainText, textOptions);
   const fields = (issue && issue.fields) || {};
@@ -125,6 +125,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     .filter(sub => sub.title);
 
   const custom = {};
+  const peopleNames = new Set(Object.values(JIRA_SYNC_PEOPLE_FIELDS).map(field => field.name));
   // The source count remains useful when Jira hides voter identities.
   if (fields.votes && Number.isSafeInteger(fields.votes.votes) && fields.votes.votes > 0) custom[JIRA_VOTES_FIELD] = fields.votes.votes;
   const skip = new Set(skipFields);
@@ -135,6 +136,7 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
     const value = jiraName(fields[key]);
     if (value === undefined || value === '') return;
     const name = typeof names[key] === 'string' && names[key] ? names[key] : key;
+    if (!includePeopleReferences && peopleNames.has(name)) return;
     custom[(environment.trim() && name === JIRA_ENVIRONMENT_FIELD) ||
       (validJiraResolution(resolution) && name === JIRA_RESOLUTION_FIELD) ||
       (resolutionTimestamp && name === JIRA_RESOLUTION_TIMESTAMP_FIELD) ? key : name] = value;
@@ -143,6 +145,20 @@ export function jiraIssueExtras(issue, { names = {}, importedKeys = new Set(), s
   if (environment.trim()) custom[JIRA_ENVIRONMENT_FIELD] = environment;
   if (validJiraResolution(resolution)) custom[JIRA_RESOLUTION_FIELD] = resolution;
   if (resolutionTimestamp) custom[JIRA_RESOLUTION_TIMESTAMP_FIELD] = resolutionTimestamp;
+  if (includePeopleReferences) {
+    for (const { remote, name, valid } of Object.values(JIRA_SYNC_PEOPLE_FIELDS)) {
+      const person = fields[remote];
+      // Jira JSON produced by WeKan uses local usernames in these links.
+      // Its source references are carried separately as named custom fields.
+      if (markdown) {
+        if (!valid(custom[name])) delete custom[name];
+        continue;
+      }
+      const id = person?.accountId || person?.name;
+      if (valid(id)) custom[name] = id;
+      else if (!valid(custom[name])) delete custom[name];
+    }
+  }
 
   // Each attachment's `content` is Jira's documented download address
   // (/rest/api/3/attachment/content/<id>); JiraCreator downloads it with the

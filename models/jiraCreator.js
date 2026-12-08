@@ -32,6 +32,7 @@ import {
   planImportedCustomFields,
 } from '/models/lib/importedTaskPlan';
 import { JIRA_VOTES_FIELD, jiraDescriptionWithLinks, jiraIssueExtras, jiraPageWarnings } from '/models/lib/jiraIssueExtras';
+import { getImportExportSecuritySettings } from '/models/lib/importExportSecurity';
 import { jiraGetMembersToMap } from '/models/lib/jiraMembersMapper';
 import { normalizeDependency } from '/models/metadata/dependencies';
 import { jiraIssueDependency } from './lib/jiraIssueDependencies';
@@ -67,6 +68,7 @@ export class JiraCreator {
     // person importing - the same for every source (models/lib/importMembersMode.js).
     this.membersMode = membersMode(data);
     this.includeVoters = !data?.importFields?.length || data.importFields.includes('people');
+    this.includePeopleReferences = this.includeVoters;
     this.includeBoardLabels = !data?.importFields?.length || data.importFields.includes('labels');
     this.includeProjectPlanning = !data?.importFields?.length || data.importFields.includes('scrum');
     this.includeIssueHistory = !data?.importFields?.length || data.importFields.includes('comments');
@@ -109,7 +111,7 @@ export class JiraCreator {
         ...(this.planning ? this.planning.skipFields : [])];
       this.extras.set(issue, jiraIssueExtras(issue, {
         names: (data && !Array.isArray(data) && data.names) || {}, importedKeys, skipFields,
-        markdown: jiraTextIsMarkdown(data),
+        markdown: jiraTextIsMarkdown(data), includePeopleReferences: this.includePeopleReferences,
       }));
     }
     return this.extras.get(issue);
@@ -470,6 +472,7 @@ export class JiraCreator {
   }
 
   async create(board, currentBoardId) {
+    if (Meteor.isServer && (await getImportExportSecuritySettings()).anonymizeImportUsers) this.includePeopleReferences = false;
     // Validate before archiving a Sandstorm board or creating any documents.
     try { this.estimateMapping = validateJiraEstimateMapping(board); }
     catch (error) { throw new Meteor.Error('invalid-jira-estimate', error.message); }

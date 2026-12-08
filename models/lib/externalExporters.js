@@ -6,6 +6,7 @@ const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
+const { isJiraPersonField } = require('./jiraSyncTextFields');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -260,6 +261,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
+      if ((anonymized || !want('people')) && isJiraPersonField(field.definition)) continue;
       const value = field.trueValue;
       if (value === undefined || value === null || value === '') {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;

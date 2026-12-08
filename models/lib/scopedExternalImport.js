@@ -20,7 +20,7 @@ import { importedPeople, membersMappingFor } from './importMembersMode.js';
 import { jiraTextIsMarkdown } from './jiraWikiMarkup.js';
 import { importedBlockedFlow, importedChecklists, importedComment, importedDate, importedCustomFieldValues, planImportedCustomFields, planImportedLinks } from './importedTaskPlan.js';
 
-function jiraTasks(document, includeScrum, planning, estimateMapping) {
+function jiraTasks(document, includeScrum, planning, estimateMapping, includePeopleReferences) {
   const issues = document.issues;
   if (!Array.isArray(issues) || !issues.every(issue => issue && typeof issue.key === 'string' &&
       issue.fields && typeof issue.fields.summary === 'string')) throw new Error('Invalid Jira issue collection');
@@ -28,7 +28,7 @@ function jiraTasks(document, includeScrum, planning, estimateMapping) {
   const importedKeys = new Set(issues.map(issue => issue.key));
   return tasks.map((task, index) => {
     const issue = issues[index];
-    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document),
+    const extra = jiraIssueExtras(issue, { importedKeys, names: document.names || {}, markdown: jiraTextIsMarkdown(document), includePeopleReferences,
       skipFields: [...(planning?.skipFields || []), ...(estimateMapping ? [estimateMapping.estimateFieldId] : [])] });
     const time = jiraTimeTracking(issue.fields);
     const estimates = JIRA_ESTIMATE_FIELDS
@@ -150,7 +150,7 @@ export function scopedJiraImportPath(document) {
 // references are local to this document, never IDs taken from the target board.
 export function scopedExternalDocument(document, { includeScrum = true, includeLists = true,
   includeSubtasks = true, includeDependencies = true, includePeople = true, mappedUserId, peopleMapping,
-  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, parsedFileFormat } = {}) {
+  previewPeople = false, includeDates = true, includeLabels = true, includeCustomFields = true, anonymizePeople = false, parsedFileFormat } = {}) {
   const apiSource = document.scopedApiSource;
   if (apiSource !== undefined) {
     document = document.scopedApiDocument;
@@ -173,7 +173,7 @@ export function scopedExternalDocument(document, { includeScrum = true, includeL
   const parsed = jira ? null : parsedFileFormat ? document : parseText ? parseText(document.text) : parser(document);
   if (apiSource && !(jira ? document.issues.length : parsed.tasks.length)) throw new Error('API import contains no cards');
   if (!apiSource && (parseText || parsedFileFormat) && !parsed.tasks.length) throw new Error('File import contains no cards');
-  const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping) : parsed.tasks;
+  const tasks = jira ? jiraTasks(document, includeScrum, planning, estimateMapping, includePeople && !anonymizePeople) : parsed.tasks;
   const componentPeople = new Map();
   if (jira && includeLabels && includePeople && Array.isArray(document.jiraProjectComponents)) {
     const used = new Set(tasks.flatMap(task => task.tags.map(tag => {

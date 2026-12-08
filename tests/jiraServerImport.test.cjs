@@ -1469,3 +1469,26 @@ require('node:test').test('Jira Data Center keeps adjacent prose outside paragra
     assert.throws(() => jiraDataCenterDescription(changedMarker, previous, jiraWikiToMarkdown), /formatting/);
   }
 });
+
+require('node:test').test('Jira imports only selected source identity references and keeps WeKan usernames separate', async () => {
+  const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
+  const { redactJiraPersonFields } = require('../models/lib/jiraSyncTextFields');
+  const issue = { fields: {
+    assignee: { accountId: 'original-account', displayName: 'Local label' },
+    reporter: { name: 'original-reporter', emailAddress: 'unneeded@example.test' },
+    customfield_90001: 'transferred-identity',
+  } };
+  const names = { customfield_90001: 'Jira assignee' };
+  const selected = { names, includePeopleReferences: true };
+  assert.deepEqual(jiraIssueExtras(issue, selected).custom_fields, {
+    'Jira assignee': 'original-account', 'Jira reporter': 'original-reporter',
+  });
+  assert.deepEqual(jiraIssueExtras(issue, { ...selected, markdown: true }).custom_fields, {
+    'Jira assignee': 'transferred-identity',
+  });
+  assert.deepEqual(jiraIssueExtras(issue, { names }).custom_fields, {});
+  const card = { customFields: [{ _id: 'people', value: 'original-account' }, { _id: 'other', value: 1 }],
+    syncLastSource: { jiraAssignee: 'original-account', jiraAssigneeMapping: 'people', title: 'Card' } };
+  redactJiraPersonFields(card, new Set(['people']));
+  assert.deepEqual(card, { customFields: [{ _id: 'other', value: 1 }], syncLastSource: { title: 'Card' } });
+});

@@ -11,7 +11,7 @@ import { KanboardCreator } from './kanboardCreator';
 import { EXTERNAL_PARSERS } from './lib/externalParsers';
 import { Exporter } from './exporter';
 import { getMembersToMap } from './wekanmapper';
-import { assertImportEnabled } from './lib/importExportSecurity';
+import { assertImportEnabled, getImportExportSecuritySettings } from './lib/importExportSecurity';
 import { withDeadline } from './lib/withDeadline';
 import { importDeadlineFor } from './lib/importDeadline';
 import { isCsvMappingShape, mappingForSheet } from './lib/csvImportMapping';
@@ -888,6 +888,7 @@ Meteor.methods({
         includeSubtasks: selected('subtasks'),
         includeDependencies: selected('dependencies'),
         includePeople: selected('people'),
+        anonymizePeople: selected('people') && (await getImportExportSecuritySettings()).anonymizeImportUsers,
         includeLabels: selected('labels'),
         includeCustomFields: selected('custom-fields'),
         includeDates: selected('dates'),

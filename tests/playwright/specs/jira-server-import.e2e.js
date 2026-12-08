@@ -228,6 +228,8 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
       summary: 'Patch the gateway', status: { name: 'Open' },
       description: 'h3. Why',
       environment: '*Staging*',
+      assignee: person('source-owner'),
+      reporter: person('source-reporter'),
       versions: [{ name: '2.0' }],
       votes: { votes: 3, hasVoted: false, voters: [person('voter')] },
       worklog: { startAt: 0, maxResults: 20, total: 2, worklogs: [
@@ -256,6 +258,14 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(card.customFields).toContainEqual({ _id: votes._id, value: 3 });
     const environment = db.findOne('customFields', { boardIds: boardId, name: 'Jira environment' });
     expect(card.customFields).toContainEqual({ _id: environment._id, value: '**Staging**' });
+    const references = {
+      'Jira assignee': 'source-owner',
+      'Jira reporter': 'source-reporter',
+    };
+    for (const [name, value] of Object.entries(references)) {
+      const field = db.findOne('customFields', { boardIds: boardId, name });
+      expect(card.customFields).toContainEqual({ _id: field._id, value });
+    }
     placeholders.push(...(card.vote?.positive || []));
     expect(card.vote).toMatchObject({ question: 'Jira votes', public: true, positive: [expect.any(String)] });
     expect(new Date(card.vote.end).getTime()).toBeLessThan(Date.now());
@@ -281,6 +291,13 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     const exported = await response.json();
     expect(exported.wekanTextFormat).toBe('markdown');
     expect(exported.issues[0].fields.environment).toBe('**Staging**');
+    for (const [name, value] of Object.entries(references)) {
+      const key = Object.keys(exported.names).find(key => exported.names[key] === name);
+      expect(exported.issues[0].fields[key]).toBe(value);
+    }
+    const withoutPeople = await request.get(`/api/boards/${boardId}/export/jira?fields=title,custom-fields&authToken=${encodeURIComponent(user.token)}`);
+    expect(withoutPeople.status()).toBe(200);
+    expect(Object.values((await withoutPeople.json()).names || {})).not.toContain('Jira assignee');
     expect(exported.issues[0].fields.votes).toEqual({ votes: 3, voters: [{ name: expect.stringMatching(/^voter/i) }] });
     db.updateOne('cards', { _id: card._id }, { $set: { 'vote.public': false } });
     const privateExport = await request.get(`/api/boards/${boardId}/export/jira?authToken=${encodeURIComponent(user.token)}`);
@@ -293,6 +310,10 @@ test('a Jira Server issue brings its affected versions, votes, web links and wor
     expect(back.description).toBe('# Heading\n- item');
     const copiedEnvironment = db.findOne('customFields', { boardIds: copy, name: 'Jira environment' });
     expect(back.customFields).toContainEqual({ _id: copiedEnvironment._id, value: '**Staging**' });
+    for (const [name, value] of Object.entries(references)) {
+      const field = db.findOne('customFields', { boardIds: copy, name });
+      expect(back.customFields).toContainEqual({ _id: field._id, value });
+    }
   } finally {
     if (placeholders.length) db.deleteMany('users', { _id: { $in: placeholders }, authenticationMethod: 'imported' });
     for (const id of boards) {

@@ -19,6 +19,8 @@ import { TAPi18n } from '/imports/i18n';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { add, format, now } from '/imports/lib/dateUtils';
 
+const { isJiraPersonField, redactJiraPersonFields } = require('./lib/jiraSyncTextFields');
+
 function stripOpenProjectUserReferences(field) {
   if (!Array.isArray(field.settings?.dropdownItems)) return field;
   const dropdownItems = field.settings.dropdownItems.map(item => {
@@ -427,6 +429,10 @@ export class Exporter {
     // inside a Sandstorm grain too, letting a board with many already-stored avatars be
     // exported and re-imported with every member's picture intact.
     const security = await getImportExportSecuritySettings();
+    if (security.anonymizeExportUsers || !this.hasField('people')) {
+      const fieldIds = new Set(result.customFields.filter(isJiraPersonField).map(field => field._id));
+      result.cards.forEach(card => redactJiraPersonFields(card, fieldIds));
+    }
     const usersRaw = await ReactiveCache.getUsers(byUserIds, userFields);
     result.users = [];
     for (const user of usersRaw) {
@@ -698,6 +704,10 @@ export class Exporter {
         if (security.anonymizeExportUsers) Object.assign(d, stripOpenProjectUserReferences(d));
       });
 
+    const hiddenJiraPeople = security.anonymizeExportUsers || !this.hasField('people')
+      ? new Set((await ReactiveCache.getCustomFields({ boardIds: boardId })).filter(isJiraPersonField).map(field => field._id))
+      : null;
+
     // Cards (non-linked, like build()) — collect ids + userIds as we go, and
     // (when anonymizing) rewrite @mentions + requestedBy/assignedBy in each card.
     await streamArray('cards', cardsRaw, cardSelector, noBoardId, d => {
@@ -706,6 +716,7 @@ export class Exporter {
       userIds.add(d.userId);
       (d.members || []).forEach(id => userIds.add(id));
       if (anonMap) anonymizeBoardTextInPlace({ cards: [d] }, anonMap.byUsername);
+      if (hiddenJiraPeople) redactJiraPersonFields(d, hiddenJiraPeople);
     });
 
     // Everything keyed by the card ids we just streamed.
@@ -949,11 +960,15 @@ export class Exporter {
       boardId: this._boardId, users: lookup.users, language: userLanguage,
     });
 
+    const hiddenJiraPeople = anonymized || !this.hasField('people')
+      ? new Set(lookup.customFields.filter(isJiraPersonField).map(field => field._id))
+      : null;
     // Pass 2 — stream one row per card.
     {
       const cursor = cardsRaw.find(cardSelector);
       for await (const card of cursor) {
         if (anonymized) anonymizeBoardTextInPlace({ cards: [card] }, anonymized.byUsername);
+        if (hiddenJiraPeople) redactJiraPersonFields(card, hiddenJiraPeople);
         await writeRow(applyMask(buildCsvCardRow(card, lookup, customFieldMap), columnMask));
       }
     }
