@@ -152,8 +152,8 @@ not have:
 - Nextcloud Deck API import and List Sync against a live Nextcloud
   instance. The complete import and Sync flow passed in Chromium and WebKit
   against a local Deck API fixture.
-- Teamwork project import and List Sync against a live account, including
-  title and completion write-back. Check how Teamwork stores rich task
+- Verify Teamwork project import, subtask Sync, and title and completion
+  write-back against a live account. Check how Teamwork stores rich task
   descriptions and clears dates before enabling write-back for those fields.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.

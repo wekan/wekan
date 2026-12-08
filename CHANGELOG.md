@@ -18,7 +18,7 @@ and can be synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
 **Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
 from their APIs. Kanboard Sync writes back task text, and Teamwork Sync
-writes back titles and completion.
+mirrors subtasks and writes back titles and completion.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 

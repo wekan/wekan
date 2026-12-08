@@ -110,7 +110,7 @@ and can be synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
 **Nextcloud Deck**, **Kanboard** and **Teamwork** can be imported and synced
 from their APIs. Kanboard Sync writes back task text, and Teamwork Sync
-writes back titles and completion.
+mirrors subtasks and writes back titles and completion.
 
 This release fixes the following Jira integration issues:
 
@@ -330,6 +330,15 @@ description, start and due dates, and completion.
 With write-back enabled, List Sync can rename, complete, or reopen a
 Teamwork task. Sync checks the current task and card before each change
 and reads Teamwork again to confirm the result.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/5261b69be6eeee53d84a112042845b16861eee7e">Mirror Teamwork subtask relationships in List Sync</a>. Thanks to xet7.</summary>
+
+With Subtasks selected, List Sync follows Teamwork parent task IDs within
+the same list. Changing or clearing a parent updates the link owned by Sync.
+An omitted parent field preserves the existing link.
 
 </details>
 
