@@ -9,7 +9,7 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   const credentials = { url: 'https://example.teamwork.com', token: 'fixture' };
   const page = (offset, hasMore) => ({ page: { pageOffset: offset, hasMore } });
   const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Task', description: '<b>body</b>',
-    startDate: '2026-12-01', dueDate: null, status: 'completed', priority: 'high', estimateMinutes: 31 };
+    startDate: '2026-12-01', dueDate: null, status: 'completed', priority: 'high', estimateMinutes: 31, tagIds: [6, 8] };
   let fail = false;
   const request = async (value, { method, headers }) => {
     const url = new URL(value);
@@ -26,8 +26,11 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
     }
     assert.equal(url.pathname, '/projects/api/v3/projects/70/tasks.json');
     assert.equal(url.searchParams.get('includeCompletedTasks'), 'true');
-    if (url.searchParams.get('page') === '1') return { tasks: [task], meta: page(0, true) };
-    return { tasks: [{ ...task, id: fail ? 72 : 73, parentTaskId: 72 }], meta: page(1, false) };
+    assert.equal(url.searchParams.get('include'), 'tags');
+    if (url.searchParams.get('page') === '1') return { tasks: [task], meta: page(0, true),
+      included: { tags: { 6: { id: 6, name: 'Urgent' } } } };
+    return { tasks: [{ ...task, id: fail ? 72 : 73, parentTaskId: 72, tagIds: [] }], meta: page(1, false),
+      included: { tags: { 8: { id: 8, name: 'Planning' } } } };
   };
   assert.deepEqual(await list(credentials, request), [{ id: '70', name: 'Project' }]);
   const document = await fetch(credentials, '70', request);
@@ -44,6 +47,13 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
   assert.equal(imported.tasks[0].dueDate, '');
   assert.equal(imported.tasks[0].dueComplete, true);
   assert.equal(imported.tasks[0].description, 'body');
+  assert.deepEqual(imported.tasks[0].tags, ['Urgent', 'Planning']);
+  assert.deepEqual(imported.tasks[1].teamworkLabels, []);
+  assert.equal(parseTeamworkApi(document, ['dates']).tasks[0].tags, undefined);
+  const partial = parseTeamworkApi({ ...document, tags: { 6: 'Urgent' } });
+  assert.deepEqual(partial.tasks[0].tags, ['Urgent']);
+  assert.equal(partial.tasks[0].teamworkLabels, undefined);
+  assert.equal(partial.unsupported.length, 1);
   assert.deepEqual(imported.tasks[0].custom_fields, { Priority: 'High', 'Estimated time (hours)': 31 / 60 });
   assert.equal(parseTeamworkApi(document, ['dates']).tasks[0].custom_fields, undefined);
   const zeroEstimate = parseTeamworkApi({ ...document, tasks: [{ ...task, priority: 'none', estimateMinutes: 0 }] });

@@ -487,7 +487,7 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
   const fields = (source.fields || ['title']).filter(field => writableFields.includes(field));
   if (!fields.length) return;
   const sign = apiSyncCredentials(source.type, source, credential);
-  const raw = await fetchTeamworkProject(sign, source.projectKey, request);
+  const raw = await fetchTeamworkProject(sign, source.projectKey, request, fields);
   const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
   const tasks = addSyncEstimates(parseTeamworkApi(raw).tasks, raw, writableEstimate ? estimateMapping : null);
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));

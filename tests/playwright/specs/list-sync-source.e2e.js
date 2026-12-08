@@ -119,7 +119,8 @@ test.beforeAll(async () => {
         '/projects/api/v3/tasklists.json': { tasklists: [
           { id: 71, projectId: 70, name: 'Milestones' }, { id: 73, projectId: 70, name: 'Empty list' },
         ], meta },
-        '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta },
+        '/projects/api/v3/projects/70/tasks.json': { tasks: teamworkTasks, meta,
+          ...(url.searchParams.get('include') === 'tags' ? { included: { tags: { 6: { id: 6, name: 'Urgent' } } } } : {}) },
       }[url.pathname];
       if (!payload) return res.writeHead(404).end();
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
@@ -1061,7 +1062,7 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
   const listId = board.listIds[0];
   const sign = { url: base, token: 'teamwork-key' };
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
-    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31 }];
+    description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31, tagIds: [6] }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
   const syncEstimateId = db.uid('teamworkEstimate');
   db.insertOne('customFields', { _id: syncEstimateId, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
@@ -1073,6 +1074,8 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     importedBoardId = result.boardId;
     const imported = db.findOne('cards', { boardId: importedBoardId, title: 'Teamwork task' });
     expect(imported.description).toBe('Original');
+    const importedLabel = db.findOne('boards', { _id: importedBoardId }).labels.find(label => label.name === 'Urgent');
+    expect(imported.labelIds).toContain(importedLabel._id);
     const priority = db.findOne('customFields', { boardIds: importedBoardId, name: 'Priority' });
     const estimate = db.findOne('customFields', { boardIds: importedBoardId, name: 'Estimated time (hours)' });
     expect(imported.customFields).toEqual(expect.arrayContaining([
@@ -1087,9 +1090,11 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     await page.locator('.js-list-sync-find').click();
     await expect(page.locator('.js-list-sync-found option')).toHaveText('Teamwork fixture');
     await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
-      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'estimate'], estimateCustomFieldId: syncEstimateId });
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'estimate', 'labels'], estimateCustomFieldId: syncEstimateId });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const first = card();
+    const syncedLabel = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'Urgent');
+    expect(first.labelIds).toContain(syncedLabel._id);
     expect(first.customFields).toContainEqual({ _id: syncEstimateId, value: 31 / 60 });
     expect(first).toMatchObject({ title: 'Teamwork task', description: 'Original', dueComplete: false,
       startAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-04T00:00:00.000Z' });
@@ -1098,8 +1103,13 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     expect(card()).toMatchObject({ _id: first._id, title: 'Updated task', dueComplete: true });
     expect(card().dueAt ?? null).toBeNull();
     expect(card().customFields).toContainEqual({ _id: syncEstimateId, value: 0 });
+    teamworkTasks[0].tagIds = [999];
+    await call(page, 'syncListNow', listId);
+    expect(card().labelIds).toContain(syncedLabel._id);
+    teamworkTasks[0].tagIds = [];
     teamworkTasks[0].estimateMinutes = null;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().labelIds).not.toContain(syncedLabel._id);
     expect(card().customFields).not.toContainEqual(expect.objectContaining({ _id: syncEstimateId }));
   } finally {
     teamworkTasks = undefined;

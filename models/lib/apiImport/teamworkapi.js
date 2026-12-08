@@ -20,7 +20,7 @@ function readV3(credentials, request) {
   return path => send('/projects/api/v3/' + path);
 }
 
-async function pages(get, path, key, query = {}) {
+async function pages(get, path, key, query = {}, readIncluded) {
   const items = [];
   const ids = new Set();
   for (let page = 1; page <= MAX_PAGES; page++) {
@@ -38,6 +38,7 @@ async function pages(get, path, key, query = {}) {
       ids.add(id);
       items.push(row);
     }
+    readIncluded?.(data.included);
     if (!info.hasMore) return items;
   }
   throw new Error('Teamwork result exceeded the page limit.');
@@ -48,7 +49,7 @@ export async function list(credentials, request) {
   return projects.map(project => ({ id: teamworkId(project.id), name: project.name }));
 }
 
-export async function fetch(credentials, id, request) {
+export async function fetch(credentials, id, request, fields) {
   const projectId = teamworkId(id);
   if (!projectId) throw new Error('Choose a Teamwork project.');
   const get = readV3(credentials, request);
@@ -63,11 +64,19 @@ export async function fetch(credentials, id, request) {
   if (tasklists.some(list => teamworkId(list.projectId ?? list.project?.id) !== projectId)) {
     throw new Error('Teamwork returned a task list outside the selected project.');
   }
+  const includeLabels = !fields?.length || fields.includes('labels');
+  const tags = {};
   const tasks = await pages(get, prefix + '/tasks.json', 'tasks', {
     includeCompletedTasks: 'true', showCompletedLists: 'true', includeTasksWithoutDueDates: 'true',
-    getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id',
-  });
-  return { project, tasks, tasklists };
+    getSubTasks: 'true', nestSubTasks: 'false', orderBy: 'id', ...(includeLabels ? { include: 'tags' } : {}),
+  }, includeLabels ? included => {
+    for (const [id, tag] of Object.entries(included?.tags || {})) {
+      if (teamworkId(tag?.id) !== id || typeof tag.name !== 'string' || !tag.name.trim()) continue;
+      const name = tag.name.trim();
+      tags[id] = Object.hasOwn(tags, id) && tags[id] !== name ? null : name;
+    }
+  } : undefined);
+  return { project, tasks, tasklists, ...(includeLabels ? { tags } : {}) };
 }
 
 export async function updateTask(credentials, projectId, previous, request, changes, assertCurrent) {
