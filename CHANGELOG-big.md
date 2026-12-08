@@ -124,6 +124,10 @@ passed in Chromium and WebKit. Thanks to xet7.
 Import and List Sync query the linked resources only when a work package
 needs their names. Thanks to xet7.
 
+[Ignore malformed OpenProject work durations](https://github.com/wekan/wekan/commit/fc68e563ea3783b57ef0b2f41a1027754e77a44d).
+Import and List Sync reject incomplete durations and values too large
+to represent as hours. Thanks to xet7.
+
 [Respect read-only OpenProject fields during List Sync write-back](https://github.com/wekan/wekan/commit/ec44fe51fd7fae2309e62eaa66da4514963e47a1).
 Sync still imports values for read-only WeKan fields. Write-back skips
 those fields while sending other selected changes. Thanks to xet7.
