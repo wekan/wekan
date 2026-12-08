@@ -123,6 +123,10 @@ without reading the full project version catalog.
 An explicit empty assignment clears synced version labels. If a version
 name cannot be resolved, Sync keeps the previous version labels.
 
+[OpenProject API export reads allowed versions from the destination workspace](https://github.com/wekan/wekan/commit/900ea5b0fc04743cc03189c9d91a825d2343bbbe).
+If the form links to the version collection, export can use it to match
+target and observed versions by name. Ambiguous names are skipped.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
