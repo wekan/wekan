@@ -15,12 +15,12 @@ the changelog only says what changed.
 
 `tests/todoFile.test.cjs` checks this shape.
 
-**Where things are** (2026-11-28). Each repository's own TODO.md has the
+**Where things are** (2026-12-08). Each repository's own TODO.md has the
 details; WeKan's are below.
 
 | Repository | In progress, or not verified yet | Needs a person |
 | --- | --- | --- |
-| WeKan | Remaining OpenProject and Jira Import, Export and Sync work; full browser verification on Meteor 3.6.2 | Push the security fixes of ferretdb-test, hx, minio-metadata, trello-attachments-downloader and the caddy plugins; Dependabot off in 16 repositories |
+| WeKan | Remaining OpenProject and Jira Import, Export and Sync work; full browser verification on Meteor 3.6.2 | Verify hosted security scans and restore Dependabot access where reports are unavailable |
 | [gitea-patches](https://github.com/wekan/gitea-patches/blob/main/TODO.md) | 90 new upstream Gitea strings not yet in Finnish | Run "Migrate all Gitea to backups" with `--dry-run` first |
 | [omi](https://github.com/wekan/omi/blob/main/TODO.md) | Delete and import not yet run on a real Gitea folder or against the real GitHub; the import has no reactions, review comments, LFS, Actions or fork branches | Stop and back up Gitea before the first real write |
 | [welite](https://github.com/wekan/welite/blob/main/TODO.md) | WeKan data folders: no zip archives, GridFS or object-storage downloads, avatars or cross-target builds yet; retro-browser acceptance | - |
@@ -32,23 +32,16 @@ details; WeKan's are below.
 | [weror](https://github.com/wekan/weror/blob/main/TODO.md) | - | Decide on the demo account that takes any password |
 | [wekan.fi](https://github.com/wekan/wekan.fi/blob/main/TODO.md) | - | - |
 | [wekan-meteor3-html4](https://github.com/wekan/wekan-meteor3-html4/blob/main/TODO.md) | Left out for now | - |
-| wena | aros-i386 without AHI audio | Rerun Release all for haiku-amd64; Release desktop's linux-armel and linux-mips64le |
-| wepica | Left out: too old | - |
+| wena | Hosted verification of AROS, Haiku, ARMv5 and MIPS64LE artifacts | Run Release All Missing |
+| wepica | Hosted browser and coverage verification after the startup retry | Rerun Dependency Review if the old update branch is still used |
 
 ## For the maintainer: needs a person, not code
 
-- Push the security fixes committed locally on 2026-11-24, which close every
-  open Dependabot and CodeQL alert of the newest download once GitHub
-  re-scans: ferretdb-test (93, `a3b3058`), minio-metadata (5, `1ce090d`), hx
-  (47 Dependabot and 4 CodeQL, `02e5451` to `8f4699e` - htmx kept at 2.0.11, as
-  4.x drops the `htmx:afterOnLoad` event the fullmoon board uses) and
-  trello-attachments-downloader (6, and current upload/download-artifact,
-  `9c65a9f`). hx's two htmx CodeQL alerts may come back on the new copy, as
-  htmx still parses HTML and checks `javascript:` the same way: dismiss them as
-  vendored code if they do. nekan has 1 high its Dependabot does not list as
-  open (zod below 4.6.6, GHSA-mrhx-c7xc-m3w5).
-- Dependabot is still off (403) in 16 repositories: migratemongo,
-  minio-express, waxe, we, webhook, wedos, wekan-aws, wekan-gantt-gpl,
+- Publish the local hx and caddy-wekan-plugin fixes, then verify the
+  scanner results. The December 8 snapshot still shows one Fullmoon
+  CodeQL alert and two Caddy history selector alerts.
+- Dependabot reports returned HTTP 403 in 15 repositories: migratemongo,
+  minio-express, waxe, we, webhook, wedos, wekan-aws,
   wekan-ondra, wekan-openstore, wekan-openstore2, wekan-prometheus-exporter,
   wekan-sandstorm-meteor3, wekan-test-alpha, wekanstudio and wodello. Of those,
   we and wekan-sandstorm-meteor3 have a medium Babel advisory
@@ -56,21 +49,23 @@ details; WeKan's are below.
 - caddy-ferretdb-plugin and caddy-wekan-plugin: push the `.github/dependabot.yml`
   that ignores go.opentelemetry.io/otel/sdk/log, whose update fails on every run
   (`42c839f`, `cdab5e43`).
-- wena: rerun Release all for haiku-amd64 (the Haiku VM never answered SSH);
-  aros-i386 needs SDL's AHI audio driver off for i386, whose AROS toolchain has
-  no AHI headers - not cloned or built here, as there is no Docker. Its
-  "Release desktop" also failed (2026-10-03, not run since): linux-armel and
-  linux-mips64le stopped with exit code 125 in their Docker emulation step.
+- wena: run Release All Missing to verify aros-i386, haiku-amd64,
+  linux-armel and linux-mips64le on the hosted runners. Local release
+  configuration checks passed, but this machine has no Docker daemon.
 - weror: decide whether the demo account `user@demo.test` may sign in with any
   password, as its tests ask; restored as tested, and a risk if weror is
   public.
 - wekango: confirm the review of the new mongo-tools license notices (only
   permissive attributions changed).
 
+## Dependency fixes awaiting upstream
+
+- Nekan's Genkit dependencies still use Zod 3
+  (GHSA-mrhx-c7xc-m3w5). Ranking requests have a size limit, and the
+  transitive copies still need a patched compatible release.
+
 ## Repositories left out, and why
 
-- wepica: too old; its failing Dependabot runs are not fixed (decided
-  2026-11-22).
 - wekan-meteor3-html4: left out for now (decided 2026-11-22). Its failing
   Dependency Review needs the dependency graph turned on in its settings; its
   own TODO.md says so.
