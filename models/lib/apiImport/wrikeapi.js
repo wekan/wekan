@@ -1,4 +1,5 @@
 import { isWrikeId } from '../wrikeApiFormat.js';
+import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
 const MAX_PAGES = 100;
 const MAX_RECORDS = 20000;
@@ -43,6 +44,27 @@ export function fetchForSync(credentials, id, request, fields) {
   return fetch(credentials, id, request, fields, { forSync: true });
 }
 
+async function readWrikeAssignees(credentials, request, folder, tasks) {
+  const ids = tasks.flatMap(task => Array.isArray(task.responsibleIds) ? task.responsibleIds.filter(isWrikeId) : []);
+  const contacts = await lookupAssigneeContacts(ids, async batch => {
+    const path = 'contacts/' + batch.map(encodeURIComponent).join(',');
+    const response = await get(credentials, request, path);
+    if (response?.kind !== 'contacts' || response.nextPageToken) throw new Error('Invalid Wrike contacts response');
+    return response.data;
+  });
+  return assigneeEmailSnapshots(tasks, 'id', task => {
+    if (!Array.isArray(task.responsibleIds)) return undefined;
+    const accountId = task.accountId ?? folder.accountId;
+    return task.responsibleIds.map(id => {
+      const contact = contacts.get(id);
+      if (contact?.type !== 'Person' || !Array.isArray(contact.profiles)) return undefined;
+      const profiles = accountId == null ? contact.profiles : contact.profiles.filter(profile => profile?.accountId === accountId);
+      // A contact can have a different email in a different Wrike account.
+      return profiles.length === 1 ? profiles[0] : undefined;
+    });
+  });
+}
+
 export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!isWrikeId(id)) throw new Error('Choose a Wrike folder or project');
   const path = `folders/${encodeURIComponent(id)}`;
@@ -53,12 +75,15 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
     throw new Error('Wrike did not return the selected folder or project');
   }
   const subtasks = forSync || !fields?.length || fields.includes('subtasks');
+  const people = forSync && fields?.includes('wrikePeople');
   const optional = [
     ...(!fields?.length || fields.includes('description') ? ['description'] : []),
     ...(subtasks ? ['superTaskIds'] : []),
+    ...(people ? ['responsibleIds'] : []),
   ];
   const tasks = await readPages(credentials, request, `${path}/tasks`, 'tasks', {
     descendants: true, subTasks: subtasks, fields: JSON.stringify(optional),
   });
-  return { folder: { id, name: folder.title }, tasks };
+  return { folder: { id, name: folder.title }, tasks,
+    ...(people ? { memberSnapshots: await readWrikeAssignees(credentials, request, folder, tasks) } : {}) };
 }

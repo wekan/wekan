@@ -83,6 +83,13 @@ response removes only members that Sync added and the provider no longer
 lists. For Asana OAuth credentials, reading assignee emails requires the
 `users:read` scope.
 
+For Wrike and monday.com, **Members** resolves only the user IDs assigned
+to synced tasks or items. Wrike matches contact emails for the task’s
+account. monday.com reads individual assignees in People columns,
+including on subitems. Reading monday.com users requires the
+`users:read` scope. Missing People values or unavailable user emails
+preserve existing memberships.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

@@ -1,4 +1,5 @@
 import { isMondayId } from '../mondayApiFormat.js';
+import { assigneeEmailSnapshots, lookupAssigneeContacts } from '../notionSyncMembers.js';
 
 const endpoint = 'https://api.monday.com/v2';
 const pageSize = 100;
@@ -36,21 +37,66 @@ export async function list(credentials, request) {
   throw new Error('monday.com board pagination did not finish');
 }
 
+const PEOPLE_VALUE = '... on PeopleValue { persons_and_teams { id kind } }';
+
+function mondayPeopleIds(item, columns) {
+  if (!Array.isArray(columns) || columns.some(column => typeof column?.id !== 'string' || typeof column.type !== 'string')) {
+    return undefined;
+  }
+  const peopleColumns = columns.filter(column => column.type === 'people');
+  if (new Set(peopleColumns.map(column => column.id)).size !== peopleColumns.length) return undefined;
+  const values = new Map();
+  for (const value of Array.isArray(item.column_values) ? item.column_values : []) {
+    if (value) values.set(value.id, values.has(value.id) ? undefined : value.persons_and_teams);
+  }
+  // An absent People value is incomplete. An empty array confirms no people.
+  return peopleColumns.flatMap(column => {
+    const entities = values.get(column.id);
+    if (!Array.isArray(entities)) return [undefined];
+    return entities.filter(entity => !['team', 'agent'].includes(entity?.kind))
+      .map(entity => entity?.kind === 'person' && isMondayId(entity.id) ? entity.id : undefined);
+  });
+}
+
+async function readMondayAssignees(credentials, request, board, items) {
+  const assignments = new Map();
+  for (const item of items) {
+    assignments.set(item.id, mondayPeopleIds(item, board.columns));
+    for (const subitem of Array.isArray(item.subitems) ? item.subitems : []) {
+      if (subitem?.parent_item?.id === item.id && isMondayId(subitem.id)) {
+        assignments.set(subitem.id, mondayPeopleIds(subitem, subitem.board?.columns));
+      }
+    }
+  }
+  const ids = [...assignments.values()].flatMap(list => (list || []).filter(isMondayId));
+  const users = await lookupAssigneeContacts(ids, async ids => {
+    const data = await query(credentials, request,
+      'query WeKanAssignees($ids: [ID!]!, $limit: Int!) { users(ids: $ids, limit: $limit) { id email } }',
+      { ids, limit: ids.length });
+    return data.users;
+  });
+  return assigneeEmailSnapshots([...assignments.keys()].map(id => ({ id })), 'id',
+    item => assignments.get(item.id)?.map(id => users.get(id)));
+}
+
 export function fetchForSync(credentials, id, request, fields) {
   return fetch(credentials, id, request, fields, { forSync: true });
 }
 
 export async function fetch(credentials, id, request, fields, { forSync = false } = {}) {
   if (!isMondayId(id)) throw new Error('Choose a monday.com board');
+  const people = forSync && fields?.includes('mondayPeople');
   const columns = !fields?.length || fields.some(field =>
     ['description', 'startDate', 'dueDate', 'dueComplete'].includes(field));
-  const values = columns ? 'column_values { id text ... on StatusValue { is_done } ... on DateValue { date } }' : '';
+  const textValues = columns ? 'text ... on StatusValue { is_done } ... on DateValue { date }' : '';
+  const values = columns || people ? `column_values { id ${textValues} ${people ? PEOPLE_VALUE : ''} }` : '';
   const subtasks = forSync || !fields?.length || fields.includes('subtasks');
+  const subitemPeople = people ? `board { columns { id type } } column_values { id ${PEOPLE_VALUE} }` : '';
   const itemFields = `id name group { id } created_at ${values}
-    ${subtasks ? 'subitems { id name created_at parent_item { id } }' : ''}`;
+    ${subtasks ? `subitems { id name created_at parent_item { id } ${subitemPeople} }` : ''}`;
   const { boards } = await query(credentials, request, `query WeKanBoard($ids: [ID!]!, $limit: Int!) {
     boards(ids: $ids, state: active) { id name groups { id title }
-      ${columns ? 'columns { id title type }' : ''}
+      ${columns || people ? 'columns { id title type }' : ''}
       items_page(limit: $limit) { cursor items { ${itemFields} } }
     }
   }`, { ids: [id], limit: pageSize });
@@ -70,7 +116,8 @@ export async function fetch(credentials, id, request, fields, { forSync = false 
       items.push(item);
     }
     const { cursor } = page;
-    if (cursor === null) return { board, items };
+    if (cursor === null) return { board, items,
+      ...(people ? { memberSnapshots: await readMondayAssignees(credentials, request, board, items) } : {}) };
     if (typeof cursor !== 'string' || !cursor || cursor.length > 4096 || cursors.has(cursor) || !page.items.length) {
       throw new Error('Incomplete monday.com item pagination');
     }

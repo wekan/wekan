@@ -59,3 +59,33 @@ test('requests child IDs in Wrike Sync snapshots even when the subtask field is 
   await fetch(credentials, folder.id, read(false), ['title']);
   await fetchForSync(credentials, folder.id, read(true), ['title']);
 });
+
+test('Wrike resolves only requested responsible people using their task account profiles', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/wrikeapi.js');
+  const requested = [];
+  const task = { ...first, accountId: 'Account1', responsibleIds: ['Contact1', 'Contact2', 'Contact3'] };
+  const request = async address => {
+    const { pathname, searchParams } = new URL(address);
+    if (pathname === '/api/v4/folders/Folder1') return { kind: 'folders', data: [folder] };
+    if (pathname === '/api/v4/folders/Folder1/tasks') {
+      requested.push(JSON.parse(searchParams.get('fields')));
+      return { kind: 'tasks', data: [task, { ...second, responsibleIds: [] }, { ...second, id: 'Task3' }] };
+    }
+    assert.equal(pathname, '/api/v4/contacts/Contact1,Contact2,Contact3');
+    return { kind: 'contacts', data: [
+      { id: 'Contact1', type: 'Person', profiles: [
+        { accountId: 'Other', email: 'other@example.test' },
+        { accountId: 'Account1', email: 'member@example.test' },
+      ] },
+      { id: 'Contact2', type: 'Person', profiles: [{ accountId: 'Other', email: 'wrong@example.test' }] },
+    ] };
+  };
+  const plain = await fetchForSync(credentials, 'Folder1', request, ['title']);
+  assert.equal(plain.memberSnapshots, undefined);
+  const selected = await fetchForSync(credentials, 'Folder1', request, ['title', 'wrikePeople']);
+  assert.deepEqual(requested, [['superTaskIds'], ['superTaskIds', 'responsibleIds']]);
+  assert.deepEqual(selected.memberSnapshots, new Map([
+    ['Task1', { emails: ['member@example.test'], complete: false }],
+    ['Task2', { emails: [], complete: true }],
+  ]));
+});

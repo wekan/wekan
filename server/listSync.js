@@ -134,6 +134,8 @@ const MEMBER_SYNC_DETAILS = {
   clickupapi: ['ClickUp', 'clickupPeopleUpdated', 'clickupSyncedMemberIds'],
   linearapi: ['Linear', 'linearPeopleUpdated', 'linearSyncedMemberIds'],
   planka: ['Planka', 'plankaPeopleUpdated', 'plankaSyncedMemberIds'],
+  wrikeapi: ['Wrike', 'wrikePeopleUpdated', 'wrikeSyncedMemberIds'],
+  mondayapi: ['monday.com', 'mondayPeopleUpdated', 'mondaySyncedMemberIds'],
   jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
   openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
 };
@@ -359,7 +361,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         peopleSnapshots = new Map(raw.pages.filter(page => page.people).map(page => [page.id, page.people]));
       }
     }
-    if (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople')) {
+    if ((source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
+        (source.type === 'mondayapi' && source.fields?.includes('mondayPeople')) ||
+        (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople'))) {
       peopleSnapshots = raw.memberSnapshots;
     }
     if (source.type === 'openproject' && (source.fields?.includes('openProjectPeople') || source.fields?.includes('openProjectResponsiblePeople'))) {

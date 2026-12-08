@@ -231,6 +231,7 @@
       "jiraSyncedMemberIds",
       "jiraSyncedVoterIds",
       "linearSyncedMemberIds",
+      "mondaySyncedMemberIds",
       "msTodoLabelBaseline",
       "notionSyncedMemberIds",
       "openProjectSyncedMemberIds",
@@ -244,7 +245,8 @@
       "syncMsTodoPreviousStatus",
       "syncParentId",
       "syncTodoistOccurrence",
-      "teamworkSyncedMemberIds"
+      "teamworkSyncedMemberIds",
+      "wrikeSyncedMemberIds"
     ],
     "handling": "Remote synchronization state, imported history and OpenProject time entries are omitted from card emails."
   }

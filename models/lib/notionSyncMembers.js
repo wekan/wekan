@@ -12,6 +12,28 @@ function verifiedMemberIds(users) {
   return membersByEmail;
 }
 
+async function lookupAssigneeContacts(ids, load) {
+  const unique = [...new Set(ids)];
+  const contacts = new Map();
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    const batch = unique.slice(offset, offset + 100);
+    const requested = new Set(batch);
+    let rows;
+    try {
+      rows = await load(batch);
+    } catch (error) {
+      // A refused lookup supplies no identity evidence.
+      if (error?.status === 403 || error?.status === 404) continue;
+      throw error;
+    }
+    if (!Array.isArray(rows) || rows.some(row => !requested.delete(row?.id))) {
+      throw new Error('Invalid assignee lookup response');
+    }
+    for (const row of rows) contacts.set(row.id, row);
+  }
+  return contacts;
+}
+
 function singleAssignee(task) {
   if (task.assignee === null) return [];
   if (task.assignee !== undefined) return [task.assignee];
@@ -60,4 +82,4 @@ function planNotionSyncMembers(card, snapshot, membersByEmail) {
   return planSyncMembers(card, snapshot, membersByEmail, 'notionSyncedMemberIds');
 }
 
-module.exports = { verifiedMemberIds, singleAssignee, assigneeEmailSnapshots, planNotionSyncMembers, planSyncMembers };
+module.exports = { verifiedMemberIds, lookupAssigneeContacts, singleAssignee, assigneeEmailSnapshots, planNotionSyncMembers, planSyncMembers };

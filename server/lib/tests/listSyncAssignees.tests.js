@@ -10,6 +10,8 @@ import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
+import { fetchForSync as fetchWrike } from '/models/lib/apiImport/wrikeapi';
+import { fetchForSync as fetchMonday } from '/models/lib/apiImport/mondayapi';
 
 describe('List Sync provider assignees', function () {
   this.timeout(60000);
@@ -18,6 +20,8 @@ describe('List Sync provider assignees', function () {
     ['asana', 'asanaPeople', 'asanaSyncedMemberIds', 'asanaPeopleUpdated'],
     ['clickupapi', 'clickupPeople', 'clickupSyncedMemberIds', 'clickupPeopleUpdated'],
     ['linearapi', 'linearPeople', 'linearSyncedMemberIds', 'linearPeopleUpdated'],
+    ['wrikeapi', 'wrikePeople', 'wrikeSyncedMemberIds', 'wrikePeopleUpdated'],
+    ['mondayapi', 'mondayPeople', 'mondaySyncedMemberIds', 'mondayPeopleUpdated'],
   ]) {
     it(`previews and applies verified ${type} assignees while retaining manual members`, async function () {
       if (!Meteor.isAppTest) this.skip();
@@ -26,13 +30,22 @@ describe('List Sync provider assignees', function () {
       const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
       const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
       const projectKey = type === 'linearapi' ? '12ab0000-1234-1234-1234-123456789abc' : '20';
+      const sign = { token: 'fixture', ...(type === 'wrikeapi' ? { url: 'https://app-eu.wrike.com' } : {}) };
       const task = {
         asana: { gid: '21', name: 'Pump' },
         clickupapi: { id: '21', name: 'Pump' },
         linearapi: { id: '21', title: 'Pump' },
+        wrikeapi: { id: '21', title: 'Pump', status: 'Active', accountId: 'Account1' },
+        mondayapi: { id: '21', name: 'Pump', group: { id: 'todo' } },
       }[type];
+      let person;
       const setAssignee = assignee => {
+        person = assignee;
         if (type === 'clickupapi') task.assignees = assignee ? [assignee] : [];
+        else if (type === 'wrikeapi') task.responsibleIds = assignee ? ['30'] : [];
+        else if (type === 'mondayapi') task.column_values = [{ id: 'owner',
+          persons_and_teams: assignee ? [{ id: '30', kind: 'person' }] : [],
+        }];
         else task.assignee = assignee;
       };
       setAssignee({ email });
@@ -41,7 +54,26 @@ describe('List Sync provider assignees', function () {
         clickupapi: { list: { name: 'Pumps' }, tasks: [task] },
         linearapi: { team: { name: 'Pumps' }, issues: [task] },
       }[type];
-      const fetchers = { [type]: async () => response };
+      const reads = {
+        wrikeapi: () => fetchWrike(sign, projectKey, async address => {
+          const { pathname } = new URL(address);
+          if (pathname.endsWith('/folders/20')) return { kind: 'folders', data: [{ id: '20', title: 'Pumps' }] };
+          if (pathname.endsWith('/folders/20/tasks')) return { kind: 'tasks', data: [task] };
+          assert.equal(pathname, '/api/v4/contacts/30');
+          return { kind: 'contacts', data: person?.email ? [{ id: '30', type: 'Person',
+            profiles: [{ accountId: 'Account1', email: person.email }],
+          }] : [] };
+        }, ['title', field]),
+        mondayapi: () => fetchMonday(sign, projectKey, async (_address, { body }) => {
+          if (body.query.includes('WeKanAssignees')) {
+            return { data: { users: person?.email ? [{ id: '30', email: person.email }] : [] } };
+          }
+          return { data: { boards: [{ id: '20', name: 'Pumps', groups: [{ id: 'todo', title: 'Todo' }],
+            columns: [{ id: 'owner', type: 'people' }], items_page: { cursor: null, items: [task] },
+          }] } };
+        }, ['title', field]),
+      };
+      const fetchers = { [type]: reads[type] || (async () => response) };
       const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, ...options }));
       const readCard = () => Cards.rawCollection().findOne({ listId, syncExternalId: '21' });
       try {
@@ -54,7 +86,7 @@ describe('List Sync provider assignees', function () {
         await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
         await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Tasks', archived: false, sort: 0 });
         await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-          type, projectKey, token: 'fixture', fields: ['title', field],
+          type, projectKey, ...sign, fields: ['title', field],
         }]));
         const first = await run();
         assert.equal(first.error, undefined, JSON.stringify(first));

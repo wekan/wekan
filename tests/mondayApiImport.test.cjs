@@ -56,3 +56,36 @@ test('keeps subitem IDs in Sync snapshots even when the subtask field is off', a
   await fetch(credential, '90', read(false), ['title']);
   await fetchForSync(credential, '90', read(true), ['title']);
 });
+
+test('monday.com resolves People columns across item pages and subitems without expanding teams', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/mondayapi.js');
+  const owner = { id: 'owner', title: 'Owner', type: 'people' };
+  const reviewer = { id: 'reviewer', title: 'Reviewer', type: 'people' };
+  const known = { id: '20', kind: 'person' };
+  const userQueries = [];
+  const request = async (_address, { body }) => {
+    if (body.query.includes('WeKanAssignees')) {
+      userQueries.push(body.variables);
+      return { data: { users: [{ id: '20', email: 'member@example.test' }] } };
+    }
+    assert.match(body.query, /subitems \{ .*board \{ columns \{ id type \} \}.*PeopleValue/);
+    const values = (...persons_and_teams) => [{ id: 'owner', persons_and_teams }];
+    if (body.query.includes('WeKanBoard(')) return { data: { boards: [{
+      ...board, columns: [owner, reviewer], items_page: { cursor: 'next', items: [{ ...item,
+        column_values: values(known, { id: '25', kind: 'team' }),
+        subitems: [{ ...item.subitems[0], board: { columns: [owner] }, column_values: values(known) }],
+      }] },
+    }] } };
+    return { data: { next_items_page: { cursor: null, items: [{ ...item, id: '903', subitems: [],
+      column_values: [...values({ id: '21', kind: 'person' }), { id: 'reviewer', persons_and_teams: [] }],
+    }, { ...item, id: '904', subitems: [], column_values: [...values(), { id: 'reviewer', persons_and_teams: [] }] }] } } };
+  };
+  const result = await fetchForSync(credential, '90', request, ['title', 'mondayPeople']);
+  assert.deepEqual(userQueries, [{ ids: ['20', '21'], limit: 2 }]);
+  assert.deepEqual(result.memberSnapshots, new Map([
+    ['901', { emails: ['member@example.test'], complete: false }],
+    ['902', { emails: ['member@example.test'], complete: true }],
+    ['903', { emails: [], complete: false }],
+    ['904', { emails: [], complete: true }],
+  ]));
+});
