@@ -33,6 +33,8 @@ import { parseTodoistApi } from '/models/lib/todoistApiFormat';
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { isSandstormServer } from '/server/sandstormEgress';
 import Cards from '/models/cards';
+import ScrumReleases from '/models/scrumReleases';
+import { planningUnavailable } from '/server/lib/listSyncPlanning';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
@@ -40,7 +42,7 @@ import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpe
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
-const { planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
+const { planOpenProjectReleaseWriteBack, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack, MAX_WRITES_PER_RUN } = require('/models/lib/listSyncWriteBack');
 const { parseGitlab, parseOpenProject, parseJira, parseKanboard, kanboardTaskLinkFooter } = require('/models/lib/externalParsers');
 const { openProjectTimeEntryBaseline } = require('/models/lib/openProjectTimeEntryWriteBack');
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
@@ -759,9 +761,11 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
   if (!source.statusId && !source.filterId) writable.push('dueComplete');
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
+  const sendReleases = source.fields?.includes('releases') && !source.statusId && !source.filterId &&
+    !await planningUnavailable(await Boards.findOneAsync(list.boardId));
   const sendComments = source.fields?.includes('comments');
   const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
-  if (!fields.length && !sendComments && !sendTimeEntries) return;
+  if (!fields.length && !sendReleases && !sendComments && !sendTimeEntries) return;
   // The same project and filters as inbound Sync, with only writable fields selected.
   const raw = await readOpenProject({ ...source, fields }, credential);
   const packages = raw._embedded.elements;
@@ -776,17 +780,35 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1 },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1, ...(sendReleases ? { scrum: 1, scrumRevision: 1 } : {}) },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
     ...card, ...cardSyncTimes(card, writableMappings),
     startDate: card.startAt?.toISOString().slice(0, 10) || '', dueDate: card.dueAt?.toISOString().slice(0, 10) || '',
   }));
   const warnings = new Set();
-  for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
+  const edits = new Map(planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })
+    .map(row => [row.card._id, row]));
+  if (sendReleases) {
+    const { cardReleaseIds } = require('/models/lib/scrum');
+    const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
+    const origin = normalizeSyncSource(source).url;
+    const ids = [...new Set(cards.flatMap(card => [...(card.syncLastSource?.releases || []), ...cardReleaseIds(card.scrum)]))];
+    const releases = await ScrumReleases.find({ boardId: list.boardId, _id: { $in: ids } },
+      { fields: { provenance: 1 } }).fetchAsync();
+    for (const card of cards) {
+      const versions = planOpenProjectReleaseWriteBack({ card, origin, releases, remote: byId.get(card.syncExternalId) });
+      if (!versions) continue;
+      const edit = edits.get(card._id);
+      if (edit) edit.body.targetVersions = versions;
+      else if (edits.size < MAX_WRITES_PER_RUN) edits.set(card._id, { card, body: { targetVersions: versions } });
+    }
+  }
+  for (const { card, body } of edits.values()) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : []),
+        ...(Object.hasOwn(body, 'targetVersions') ? ['scrum', 'scrumRevision'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();

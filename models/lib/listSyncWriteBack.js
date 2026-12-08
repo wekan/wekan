@@ -107,6 +107,31 @@ function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['t
   return { operations, skipped };
 }
 
+// A release is writable only when it has an exact OpenProject version
+// identity from this server and the remote assignment agrees with the baseline.
+function planOpenProjectReleaseWriteBack({ card, origin, releases, remote }) {
+  const { cardReleaseIds } = require('./scrum');
+  const { openProjectVersionLinks } = require('./openProjectVersions');
+  const baseline = card.syncLastSource?.releases;
+  const links = openProjectVersionLinks(remote);
+  if (!Array.isArray(baseline) || !Array.isArray(links) || card.archived) return;
+  const byId = new Map(releases.map(row => [row._id, row.provenance]));
+  const hrefs = ids => ids.map(id => {
+    const provenance = byId.get(id);
+    return provenance?.system === 'openproject' && provenance.projectId === origin &&
+      /^[1-9]\d{0,15}$/.test(provenance.recordId)
+      ? '/api/v3/versions/' + provenance.recordId : undefined;
+  });
+  const expected = hrefs(baseline);
+  const desired = hrefs(cardReleaseIds(card.scrum));
+  const upstream = links.map(link => link?.href);
+  const same = (left, right) => left.length === right.length && left.every(id => right.includes(id));
+  if ([...expected, ...desired, ...upstream].some(href => !href) ||
+      new Set(desired).size !== desired.length || new Set(expected).size !== expected.length ||
+      !same(expected, upstream) || same(desired, upstream)) return;
+  return desired;
+}
+
 function planTodoistTextWriteBack(options) {
   return planTaskTextWriteBack(options)
     .map(({ card, body }) => ({ card, body: {
@@ -162,6 +187,6 @@ function gitlabRequest(operation) {
 }
 
 module.exports = {
-  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN,
+  WRITE_BACK_SOURCES, MAX_WRITES_PER_RUN, planOpenProjectReleaseWriteBack,
   gitlabDescriptionFooter, gitlabCardDescription, gitlabIssueDescription, planGitlabWriteBack, gitlabRequest, planTodoistTextWriteBack, planTaskTextWriteBack,
 };

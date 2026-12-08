@@ -21,7 +21,7 @@ const SYNC_PROVIDERS = {
   gitea: { name: 'Gitea' },
   forgejo: { name: 'Forgejo' },
   openproject: { writeBack: ['title', 'description', 'card-start', 'due-date', 'due-complete',
-    'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget'] },
+    'sync-original-time', 'sync-remaining-time', 'scrum-estimate', 'type', 'billing-budget', 'scrum-releases'] },
   mstodo: { url: 'https://graph.microsoft.com', sign: 'token', writeBack: ['title', 'description', 'due-date', 'card-start'] },
   googletasks: { url: 'https://tasks.googleapis.com', sign: 'token', writeBack: ['title', 'description', 'due-date'] },
   todoistapi: { url: 'https://api.todoist.com', sign: 'token', writeBack: ['title', 'description', 'comments'] },

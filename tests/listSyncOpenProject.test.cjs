@@ -462,6 +462,42 @@ test('OpenProject write-back requires a version and sends the selected fields to
   assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 0, subject: 'Renamed' });
 });
 
+test('OpenProject confirms current and legacy target version assignments in the edit form', async () => {
+  const selector = { id: 41, lockVersion: 5 };
+  const links = [{ href: '/api/v3/versions/7' }, { href: '/api/v3/versions/9' }];
+  const cases = [
+    { field: 'targetVersions', existing: [], wanted: links, ids: links.map(link => link.href) },
+    { field: 'version', existing: links[0], wanted: { href: null }, ids: [] },
+  ];
+  for (const { field, existing, wanted, ids } of cases) {
+    const next = { _links: { [field]: wanted } };
+    const { context, calls } = harness([
+      { body: { _type: 'Form', _embedded: { payload: next } } }, { body: { id: 41, ...next } },
+    ]);
+    const result = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
+      { ...selector, _links: { [field]: existing } }, { targetVersions: ids });
+    assert.equal(result, undefined);
+    assert.deepEqual(calls.map(call => call.options.method), ['POST', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 5, _links: { [field]: wanted } });
+  }
+  const { context, calls } = harness([{ body: { _type: 'Form', _embedded: { payload: { _links: { targetVersions: [] } } } } }]);
+  assert.match(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' },
+    { ...selector, _links: { targetVersions: [] } }, { targetVersions: links.map(link => link.href) }), /did not confirm/);
+  assert.equal(calls.length, 1);
+});
+
+test('release write-back requires a matching OpenProject baseline and exact version provenance', () => {
+  const { planOpenProjectReleaseWriteBack } = require('../models/lib/listSyncWriteBack');
+  const origin = 'https://openproject.example';
+  const releases = ['7', '9'].map(recordId => ({ _id: recordId, provenance: { system: 'openproject', projectId: origin, recordId } }));
+  const options = { origin, releases, remote: { _links: { version: { href: '/api/v3/versions/7' } } },
+    card: { scrum: { releaseIds: ['9'] }, syncLastSource: { releases: ['7'] } } };
+  assert.deepEqual(planOpenProjectReleaseWriteBack(options), ['/api/v3/versions/9']);
+  assert.deepEqual(planOpenProjectReleaseWriteBack({ ...options, card: { ...options.card, scrum: {} } }), []);
+  assert.equal(planOpenProjectReleaseWriteBack({ ...options, origin: 'https://other.invalid' }), undefined);
+  assert.equal(planOpenProjectReleaseWriteBack({ ...options, remote: { _links: { targetVersions: [] } } }), undefined);
+});
+
 test('OpenProject milestone write-back clears its date through the milestone field', async () => {
   const { context, calls } = harness([{ body: { id: 41, date: null } }]);
   const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 2, date: '2028-03-01' },

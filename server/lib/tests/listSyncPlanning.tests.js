@@ -117,4 +117,56 @@ describe('List Sync Scrum planning', function () {
       }
     });
   }
+  it('writes a selected OpenProject card release and advances its inbound baseline', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const actor = Random.id(), boardId = Random.id(), listId = Random.id(), laneId = Random.id();
+    const context = { userId: actor, isSimulation: false, connection: null, setUserId() {}, unblock() {} };
+    const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
+    const url = 'https://openproject.example.org';
+    const version = id => ({ href: '/api/v3/versions/' + id, title: 'Release ' + id });
+    const issue = { id: 41, lockVersion: 1, subject: 'Pump', _links: { targetVersions: [version(7)] } };
+    const read = async () => ({ _embedded: { elements: [issue] } });
+    const writes = [];
+    const write = async (source, credential, item, body, stillCurrent) => {
+      assert.equal(item.id, issue.id);
+      assert.equal(await stillCurrent(), true);
+      writes.push(body);
+      issue._links.targetVersions = body.targetVersions.map(href => ({ href, title: 'Release 9' }));
+    };
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
+      fetchers: { openproject: read }, writeBackIo: { readOpenProject: read, writeOpenProject: write }, ...options,
+    }));
+    try {
+      await Meteor.users.rawCollection().insertOne({ _id: actor, username: 'planning-' + actor, profile: {} });
+      await Boards.rawCollection().insertOne({ _id: boardId, title: 'Planning', permission: 'private', archived: false,
+        scrum: { enabled: true }, members: [{ userId: actor, isAdmin: true, isActive: true }] });
+      await Swimlanes.rawCollection().insertOne({ _id: laneId, boardId, title: 'Lane', archived: false, sort: 0 });
+      await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId: laneId, title: 'Issues', archived: false, sort: 0 });
+      await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
+        type: 'openproject', url, projectKey: '12', token: 'fixture', fields: ['title', 'releases'], writeBack: true,
+      }]));
+      assert.equal((await run()).created, 1);
+      const card = await Cards.rawCollection().findOne({ boardId });
+      assert.equal(card.syncLastSource.releases.length, 1);
+      const releaseId = Random.id();
+      await ScrumReleases.rawCollection().insertOne({ _id: releaseId, boardId, name: 'Release 9', state: 'planned',
+        provenance: { system: 'openproject', projectId: url, recordId: '9' } });
+      await Cards.rawCollection().updateOne({ _id: card._id }, {
+        $set: { 'scrum.releaseIds': [releaseId], 'scrum.releaseId': releaseId },
+      });
+      const result = await run({
+        targetCard: { cardId: card._id, externalId: card.syncExternalId, sourceKey: card.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      assert.equal(result.error, undefined, JSON.stringify(result));
+      assert.deepEqual(writes, [{ targetVersions: ['/api/v3/versions/9'] }]);
+      assert.deepEqual((await Cards.rawCollection().findOne({ _id: card._id })).syncLastSource.releases, [releaseId]);
+    } finally {
+      for (const model of [Cards, Activities, ChangeHistory, Swimlanes, ScrumSprints, ScrumReleases, Lists, Boards]) {
+        await model.rawCollection().deleteMany(model === Boards ? { _id: boardId } : { boardId });
+      }
+      await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+
 });

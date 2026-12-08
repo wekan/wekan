@@ -1104,6 +1104,39 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       warnings.push('OpenProject did not confirm a compatible work package type.');
     }
   }
+  const sameVersions = item => {
+    const links = openProjectVersionLinks(item);
+    const expected = fields.targetVersions;
+    return Array.isArray(links) && links.length === expected.length &&
+      expected.every(href => links.some(link => link?.href === href));
+  };
+  if (Object.hasOwn(fields, 'targetVersions')) {
+    const versions = fields.targetVersions;
+    const multi = Object.hasOwn(workPackage._links || {}, 'targetVersions');
+    if (!Array.isArray(versions) || new Set(versions).size !== versions.length ||
+        versions.some(href => !/^\/api\/v3\/versions\/[1-9]\d{0,15}$/.test(href)) ||
+        (!multi && (versions.length > 1 || !Object.hasOwn(workPackage._links || {}, 'version')))) {
+      warnings.push('OpenProject could not represent the requested target versions.');
+    } else {
+      const field = multi ? 'targetVersions' : 'version';
+      const link = multi ? versions.map(href => ({ href })) : { href: versions[0] || null };
+      const withVersions = { ...payload, _links: { ...payload._links, [field]: link } };
+      if (stillCurrent && !await stillCurrent()) return;
+      let form;
+      try {
+        form = await writeSyncJson(base + '/api/v3/work_packages/' + id + '/form', 'POST', auth, withVersions);
+      } catch (error) {
+        if (![403, 404, 405, 422].includes(error.status)) throw error;
+      }
+      if (stillCurrent && !await stillCurrent()) return;
+      const { payload: preview, validationErrors } = form?._embedded || {};
+      if (form?._type === 'Form' && !Object.keys(validationErrors || {}).length && sameVersions(preview)) {
+        payload._links = withVersions._links;
+      } else {
+        warnings.push('OpenProject did not confirm the requested target versions.');
+      }
+    }
+  }
   const warning = warnings.join(' ') || undefined;
   if (Object.keys(payload).length === 1) return warning;
   const updated = await writeSyncJson(`${base}/api/v3/work_packages/${id}`, 'PATCH',
@@ -1113,6 +1146,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       ['startDate', dueField, 'storyPoints', 'percentageDone', 'scheduleManually', 'ignoreNonWorkingDays'].some(field => Object.hasOwn(payload, field) && updated[field] !== payload[field]) ||
       (Object.hasOwn(payload, 'duration') && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
+        if (field === 'targetVersions' || field === 'version') return !sameVersions(updated);
         const confirmed = updated._links?.[field];
         return !((['budget', 'category', 'projectPhase'].includes(field) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field)) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
