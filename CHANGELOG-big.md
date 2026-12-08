@@ -211,6 +211,10 @@ write-back. Items can contain multiple paragraphs or code blocks.
 Description write-back can edit text inside a panel or blockquote in an
 expandable section while preserving its type, contents and placement.
 
+[Jira section IDs](https://github.com/wekan/wekan/commit/5c9aee6b548f4afb85fd84fa683e15fe0e326b0b)
+survive description edits and API export, including for sections inside
+table cells.
+
 </details>
 
 <details>
