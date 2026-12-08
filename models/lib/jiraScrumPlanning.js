@@ -248,21 +248,23 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     for (const value of data.jiraProjectSprints) {
       const sprint = parseJiraSprint(value);
       if (!sprint) continue;
+      const previous = closed.get(sprint.id) || sprints.get(sprint.id);
+      const record = { ...sprint,
+        goal: value?.goal === '' ? '' : sprint.goal || previous?.goal || '',
+        startDate: sprint.startDate || previous?.startDate,
+        endDate: sprint.endDate || previous?.endDate,
+        completeDate: sprint.completeDate || previous?.completeDate,
+      };
       if (sprint.state === 'closed') {
-        const previous = closed.get(sprint.id);
-        closed.set(sprint.id, { ...sprint,
-          startDate: sprint.startDate || previous?.startDate,
-          endDate: sprint.endDate || previous?.endDate,
-          completeDate: sprint.completeDate || previous?.completeDate,
-        });
+        closed.set(sprint.id, record);
         sprints.set(sprint.id, null);
         continue;
       }
-      if (sprints.has(sprint.id)) continue;
-      if (sprint.state === 'active') {
+      if (closed.has(sprint.id)) continue;
+      if (sprint.state === 'active' && previous?.state !== 'active') {
         lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
       }
-      sprints.set(sprint.id, sprint);
+      sprints.set(sprint.id, record);
     }
   }
   // Rank: LexoRank strings order lexicographically.

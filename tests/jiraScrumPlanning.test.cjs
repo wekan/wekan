@@ -176,6 +176,26 @@ test('Jira board JSON preserves assigned and unassigned sprint definitions', asy
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
 
+test('Jira project sprint definitions enrich assigned sprints and retain issue-only dates', () => {
+  const { transfer } = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    issues: [{ key: 'TEST-1', fields: { customfield_1: [
+      { id: 41, name: 'Old name', state: 'active', startDate: '2026-09-01T10:00:00Z' },
+    ] } }],
+    jiraProjectSprints: [
+      { id: 41, name: 'Current name', state: 'active', goal: 'Ship the update', endDate: '2026-09-10T10:00:00Z' },
+    ],
+  });
+  assert.equal(transfer.sprints.length, 1);
+  const sprint = transfer.sprints[0];
+  assert.equal(sprint.name, 'Current name');
+  assert.equal(sprint.goal, 'Ship the update');
+  assert.equal(sprint.plannedStart.toISOString(), '2026-09-01T10:00:00.000Z');
+  assert.equal(sprint.plannedEnd.toISOString(), '2026-09-10T10:00:00.000Z');
+  assert.equal(transfer.cards[0].scrum.sprintId, sprint._id);
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});
+
 test('closed Jira project sprints retain dates even without issue history', () => {
   const { transfer, losses } = P.jiraScrumPlanning({
     issues: [{ key: 'TEST-1', fields: { summary: 'Unassigned' } }],
