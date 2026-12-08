@@ -100,7 +100,8 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **OpenProject** API import and List Sync preserve workspace
-names when work packages provide only a project or workspace link.
+and author names when work packages provide only resource links. API
+import also recovers assignee and responsible-party names.
 
 This release fixes the following OpenProject integration issue:
 
@@ -109,6 +110,10 @@ This release fixes the following OpenProject integration issue:
 
 Import and List Sync verify the resource ID before using the workspace
 name in the card field. Both project and workspace link formats work.
+
+[OpenProject also fills in untitled people links](https://github.com/wekan/wekan/commit/18d2935af62c0895317e4704c9252102d5bb472c).
+Import can recover assignee, responsible-party and author names. List Sync
+can recover the author name when that field is selected.
 
 </details>
 

@@ -8,7 +8,8 @@ make changes there.
 # Upcoming WeKan ® release
 
 **OpenProject** API import and List Sync preserve workspace
-names when work packages provide only a project or workspace link.
+and author names when work packages provide only resource links. API
+import also recovers assignee and responsible-party names.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
