@@ -814,10 +814,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ['type', /^\/api\/v3\/types\/[1-9]\d*$/],
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],
     ['category', /^\/api\/v3\/categories\/[1-9]\d*$/],
+    ['projectPhase', /^\/api\/v3\/project_phases\/[1-9]\d*$/],
   ].filter(([field]) => Object.hasOwn(fields, field));
   if (linkFields.length) {
     if (source.statusId || source.filterId || linkFields.some(([field]) =>
-        !(['budget', 'category'].includes(field) && fields[field] === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
+        !(['budget', 'category', 'projectPhase'].includes(field) && fields[field] === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
       throw new Error('OpenProject link fields require an allowed value on an unfiltered list.');
     }
     const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, { lockVersion });
@@ -828,6 +829,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       if (field === 'category' && (Object.hasOwn(workPackage._links || {}, 'categories') ||
           Object.hasOwn(schema || {}, 'categories'))) {
         warnings.push('OpenProject uses multiple categories on this work package.');
+        continue;
+      }
+      if (field === 'projectPhase' && property?.writable === true && property.required !== true && fields.projectPhase === null) {
+        (payload._links ||= {}).projectPhase = { href: null };
         continue;
       }
       let links = property?._links?.allowedValues;
@@ -924,7 +929,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload.duration && !sameOpenProjectDuration(updated.duration, payload.duration)) ||
       Object.entries(payload._links || {}).some(([field, link]) => {
         const confirmed = updated._links?.[field];
-        return !(field === 'category' && link.href === null && confirmed === null) && confirmed?.href !== link.href;
+        return !(['category', 'projectPhase'].includes(field) && link.href === null && confirmed === null) && confirmed?.href !== link.href;
       }) ||
       estimates.some(([remote, expected]) => expected === null
         ? updated[remote] !== null : isoDurationHours(updated[remote], 3600) !== isoDurationHours(payload[remote], 3600))) {

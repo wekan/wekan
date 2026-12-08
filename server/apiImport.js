@@ -221,8 +221,8 @@ Meteor.methods({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(workMappings.size || includeLabels ? { workFields: {
-        ...openProjectExportWorkValues(card, workMappings),
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
+        ...openProjectExportWorkValues(card, workMappings),
       } } : {}),
     }));
     const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });

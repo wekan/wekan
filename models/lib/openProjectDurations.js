@@ -67,6 +67,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   updatedAt: { name: 'OpenProject last updated', valid: validOpenProjectTimestamp },
   budget: { name: 'OpenProject budget name', linked: true,
     valid: validLinkTitle },
+  projectPhase: { name: 'OpenProject project phase', linked: true, valid: validLinkTitle },
   projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
   type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },

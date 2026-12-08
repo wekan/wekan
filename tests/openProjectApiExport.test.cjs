@@ -435,6 +435,26 @@ test('exports categories and project phase from imported labels', async () => {
   }
 });
 
+test('exports the mapped OpenProject phase instead of its older label', async () => {
+  const { createOpenProjectWorkPackages, openProjectExportLabelValues, openProjectExportWorkFields, openProjectExportWorkValues } =
+    await import('../models/lib/openProjectApiExport.js');
+  const labelValues = openProjectExportLabelValues(['OpenProject phase: Planning']);
+  const mappings = openProjectExportWorkFields([{ _id: 'phase', type: 'text', name: 'OpenProject project phase' }]);
+  const href = '/api/v3/project_phases/9';
+  for (const [value, expected] of [['Delivery', { href }], [null, { href: null }], ['Unlisted', undefined]]) {
+    const workFields = { ...labelValues, ...openProjectExportWorkValues({ customFields: [{ _id: 'phase', value }] }, mappings) };
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'First', workFields }],
+      async (url, { body }) => {
+        if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+          projectPhase: { writable: true, _links: { allowedValues: [{ href, title: 'Delivery' }] } },
+        } } };
+        assert.deepEqual(body._links?.projectPhase, expected);
+        return { _type: 'WorkPackage', id: 1 };
+      });
+    assert.equal(result.skippedWorkFields, expected ? undefined : 1);
+  }
+});
+
 test('exports the edited OpenProject category field ahead of an older category label', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

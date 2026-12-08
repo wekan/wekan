@@ -506,6 +506,8 @@ Cards.attachSchema(
     'syncLastSource.updatedAtMapping': { type: String, optional: true },
     'syncLastSource.budget': { type: String, optional: true, max: 256 },
     'syncLastSource.budgetMapping': { type: String, optional: true },
+    'syncLastSource.projectPhase': { type: String, optional: true, max: 256 },
+    'syncLastSource.projectPhaseMapping': { type: String, optional: true },
     'syncLastSource.projectPhaseDefinition': { type: String, optional: true, max: 256 },
     'syncLastSource.projectPhaseDefinitionMapping': { type: String, optional: true },
     'syncLastSource.project': { type: String, optional: true, max: 256 },

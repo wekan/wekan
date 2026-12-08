@@ -623,3 +623,30 @@ test('Jira Environment writes require edit permission, an unchanged issue and a 
     }
   }
 });
+
+test('OpenProject phase write-back requires a unique allowed phase on the versioned form', async () => {
+  const item = { id: 41, lockVersion: 7 };
+  const credential = { token: 'fixture' };
+  const href = '/api/v3/project_phases/9';
+  const delivery = { href, title: 'Delivery' };
+  const form = (allowedValues, required = false) => ({ body: { _embedded: { schema: {
+    projectPhase: { writable: true, required, _links: { allowedValues } },
+  } } } });
+  for (const [value, metadata, next] of [
+    ['Delivery', form([delivery]), { href }],
+    [null, form([delivery]), { href: null }],
+    ['Delivery', form([delivery, { ...delivery, href: '/api/v3/project_phases/10' }]), undefined],
+    ['Delivery', form([{ ...delivery, href: 'https://other.invalid/api/v3/project_phases/9' }]), undefined],
+    [null, form([delivery], true), undefined],
+  ]) {
+    const { context, calls } = harness([metadata, ...(next ? [{ body: { id: 41, _links: { projectPhase: next } } }] : [])]);
+    const warning = await context.updateOpenProjectWorkPackage(config, credential, item, { projectPhase: value });
+    if (next) {
+      assert.equal(warning, undefined);
+      assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, _links: { projectPhase: next } });
+    } else {
+      assert.match(warning, /not report this projectPhase/);
+      assert.equal(calls.length, 1);
+    }
+  }
+});

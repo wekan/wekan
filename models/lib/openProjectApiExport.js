@@ -29,6 +29,7 @@ const workFields = [
   { remote: 'scheduleManually', name: OPENPROJECT_BOOLEAN_FIELDS.scheduleManually, type: 'checkbox' },
   ...Object.keys(linkedFields).map(remote => ({ remote, name: OPENPROJECT_TEXT_FIELDS[remote].name, type: 'text' })),
   { remote: 'category', name: OPENPROJECT_TEXT_FIELDS.category.name, type: 'text' },
+  { remote: 'projectPhase', name: OPENPROJECT_TEXT_FIELDS.projectPhase.name, type: 'text' },
 ];
 
 export function openProjectExportWorkFields(definitions) {
@@ -98,7 +99,14 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   for (const { remote } of workFields) {
     if (!Object.hasOwn(values, remote)) continue;
     const value = values[remote];
-    if (remote === 'category') {
+    if (remote === 'projectPhase') {
+      // Older boards supply the phase as a label. A mapped text value wins.
+      if (Array.isArray(value)) continue;
+      delete payload.projectPhase;
+      if (value === null || value === '') payload.projectPhase = [];
+      else if (OPENPROJECT_TEXT_FIELDS.projectPhase.valid(value)) payload.projectPhase = [value];
+      else skipped += 1;
+    } else if (remote === 'category') {
       // The editable category is the card's current value. An old imported
       // category label can remain after an edit or explicit clear.
       delete payload.categories;
@@ -154,7 +162,8 @@ function applyWorkField(body, field, value, schema) {
   if (collection) {
     const target = collection.legacy && schema?.[field]?.writable !== true ? collection.legacy : field;
     const single = collection.single || target !== field;
-    if (field === 'categories' && !value.length && schema?.[target]?.writable === true) {
+    if (['categories', 'projectPhase'].includes(field) && !value.length && schema?.[target]?.writable === true &&
+        (field !== 'projectPhase' || schema[target].required !== true)) {
       (body._links ||= {})[target] = single ? { href: null } : [];
       return true;
     }
