@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto');
 const { MAPPED_FIELDS } = require('./listSyncTimeEstimates');
 const { sameOpenProjectDuration } = require('./openProjectDurations');
 const { exactFieldSelector } = require('./exactFieldSelector');
-const { SUBTASK_SYNC_SOURCES } = require('./apiSyncSources');
+const { DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES } = require('./apiSyncSources');
 
 // All workers protect the same first mapping, independent of cursor order.
 const compareSyncCardIds = (a, b) => a._id < b._id ? -1 : a._id > b._id ? 1 : 0;
@@ -101,7 +101,7 @@ function canApplyScopedSync(source) {
       (field === 'subtasks' && SUBTASK_SYNC_SOURCES.includes(source.type)) ||
       (source.type === 'googletasks' && field === 'taskOrder') ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
-      (['jira', 'openproject'].includes(source.type) && field === 'dependencies') ||
+      (field === 'dependencies' && DEPENDENCY_SYNC_SOURCES.includes(source.type)) ||
       (source.type === 'jira' && field === 'jiraVoterIdentities')));
 }
 

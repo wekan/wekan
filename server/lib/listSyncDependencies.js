@@ -14,9 +14,13 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
   }, { transform: null, fields: { syncExternalId: 1 } }).fetchAsync() : cards;
   const cardIdByExternalId = new Map();
   const ambiguous = new Set();
+  const verifiedTargets = new Map();
   for (const card of references) {
     if (cardScope && cardIdByExternalId.has(card.syncExternalId)) ambiguous.add(card.syncExternalId);
     cardIdByExternalId.set(card.syncExternalId, card._id);
+    if (cardScope) verifiedTargets.set(card.syncExternalId, {
+      _id: card._id, syncExternalId: card.syncExternalId, listId: list._id, syncSourceKey: sourceKey,
+    });
   }
   if (notionCrossSources) {
     const wanted = new Map();
@@ -41,6 +45,9 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
         if (!pair) continue;
         if (cardIdByExternalId.has(pair.ref)) ambiguous.add(pair.ref);
         cardIdByExternalId.set(pair.ref, target._id);
+        if (cardScope) verifiedTargets.set(pair.ref, {
+          _id: target._id, syncExternalId: pair.pageId, syncSourceKey: pair.key,
+        });
       }
     }
   }
@@ -77,11 +84,14 @@ export async function syncDependencies({ list, sourceKey, tasks, assertCurrent, 
     }
     await assertCurrent();
     if (cardScope) {
-      const currentTargets = (task.dependencies || []).filter(edge => cardIdByExternalId.has(edge.ref));
-      const pairs = [...new Map(currentTargets.map(({ ref }) => [ref, cardIdByExternalId.get(ref)]))]
-        .map(([syncExternalId, _id]) => ({ _id, syncExternalId }));
-      if (pairs.length && await Cards.find({ ...listScope, deletedAt: null, syncSourceType: list.syncSource.type,
-        $or: pairs }, { fields: { _id: 1 } }).countAsync() !== pairs.length) {
+      const pairs = new Map();
+      for (const { ref } of task.dependencies || []) {
+        const target = verifiedTargets.get(ref);
+        if (target) pairs.set(target._id, target);
+      }
+      if (pairs.size && await Cards.find({ boardId: list.boardId, archived: { $ne: true },
+        deletedAt: null, syncSourceType: list.syncSource.type,
+        $or: [...pairs.values()] }, { fields: { _id: 1 } }).countAsync() !== pairs.size) {
         throw new Error('A synced dependency target moved.');
       }
     }

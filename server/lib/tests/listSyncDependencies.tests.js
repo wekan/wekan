@@ -9,6 +9,8 @@ import Swimlanes from '/models/swimlanes';
 import ListSyncCredentials from '/models/listSyncCredentials';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import { syncOneList } from '/server/listSync';
+import { syncDependencies } from '/server/lib/listSyncDependencies';
+import { syncSourceKey } from '/models/lib/listSyncSourceIdentity';
 
 describe('List Sync Linear dependencies', function () {
   this.timeout(60000);
@@ -22,7 +24,7 @@ describe('List Sync Linear dependencies', function () {
     const pump = { id: 'pump', title: 'Pump', relations: [relation] };
     const valve = { id: 'valve', title: 'Valve', inverseRelations: [relation] };
     const fetchers = { linearapi: async () => ({ team: { name: 'Pumps' }, issues: [pump, valve] }) };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers }));
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `linear-${actor}`, profile: {} });
@@ -47,7 +49,13 @@ describe('List Sync Linear dependencies', function () {
       await Cards.rawCollection().updateOne({ _id: source._id }, { $push: { cardDependencies: local } });
       pump.relations = [];
       valve.inverseRelations = [];
-      assert.equal((await run()).dependenciesUpdated, 1);
+      const options = { targetCard: { cardId: source._id, externalId: source.syncExternalId, sourceKey: source.syncSourceKey },
+        assertConflictAccess: async () => null };
+      const preview = await run({ ...options, dryRun: true });
+      assert.equal(preview.canApply, true);
+      assert.deepEqual(preview.preview.items.map(item => item.fields), [['dependencies']]);
+      assert.equal((await card('pump')).cardDependencies.length, 2);
+      assert.equal((await run(options)).dependenciesUpdated, 1);
       assert.deepEqual((await card('pump')).cardDependencies, [local]);
     } finally {
       await ListSyncTargets.rawCollection().deleteMany({ listId });
@@ -57,6 +65,39 @@ describe('List Sync Linear dependencies', function () {
       await Swimlanes.rawCollection().deleteOne({ _id: swimlaneId });
       await Boards.rawCollection().deleteOne({ _id: boardId });
       await Meteor.users.rawCollection().deleteOne({ _id: actor });
+    }
+  });
+});
+
+describe('List Sync Notion dependencies', function () {
+  it('resolves cross-source targets for selected cards without changing other cards', async function () {
+    if (!Meteor.isAppTest) this.skip();
+    const boardId = Random.id(), listId = Random.id(), targetListId = Random.id();
+    const selected = Random.id(), unselected = Random.id(), target = Random.id();
+    const sourceKey = syncSourceKey({ type: 'notionapi', projectKey: 'source' });
+    const targetSourceKey = syncSourceKey({ type: 'notionapi', projectKey: 'target' });
+    const source = { boardId, listId, syncSourceType: 'notionapi', syncSourceKey: sourceKey, archived: false };
+    const relation = { ref: 'related-page', type: 'related-to', notionSourceId: 'target', notionPageId: 'target-page' };
+    const options = { list: { boardId, _id: listId, syncSource: { type: 'notionapi' } }, sourceKey,
+      tasks: [{ externalId: 'picked', dependencies: [relation] }, { externalId: 'other', dependencies: [relation] }],
+      cardScope: { _id: selected, deletedAt: null, archived: false },
+      notionCrossSources: true, requireComplete: true, assertCurrent: async () => {} };
+    try {
+      await Cards.rawCollection().insertMany([
+        { ...source, _id: selected, syncExternalId: 'picked' },
+        { ...source, _id: unselected, syncExternalId: 'other' },
+        { ...source, _id: target, listId: targetListId, syncSourceKey: targetSourceKey, syncExternalId: 'target-page' },
+      ]);
+      assert.equal(await syncDependencies({ ...options, dryRun: true }), 1);
+      assert.equal((await Cards.rawCollection().findOne({ _id: selected })).cardDependencies, undefined);
+      assert.equal(await syncDependencies(options), 1);
+      assert.equal((await Cards.rawCollection().findOne({ _id: selected })).cardDependencies[0].cardId, target);
+      assert.equal((await Cards.rawCollection().findOne({ _id: unselected })).cardDependencies, undefined);
+      options.tasks[0].dependencies = undefined;
+      assert.equal(await syncDependencies(options), 0);
+      assert.equal((await Cards.rawCollection().findOne({ _id: selected })).cardDependencies[0].cardId, target);
+    } finally {
+      await Cards.rawCollection().deleteMany({ boardId });
     }
   });
 });

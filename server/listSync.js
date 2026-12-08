@@ -591,7 +591,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   }
 
   const scopedSubtasks = Boolean(scoped && SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks'));
-  const scopedDependencies = Boolean(scoped && ['jira', 'openproject'].includes(source.type) && source.fields?.includes('dependencies'));
+  const scopedDependencies = Boolean(scoped && DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies'));
+  const requireCompleteDependencies = source.type === 'notionapi' ||
+    (scopedDependencies && ['jira', 'openproject'].includes(source.type));
   const scopedGoogleOrder = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('taskOrder'));
   const structureTasks = scopedSubtasks || scopedDependencies || scopedGoogleOrder ? parsed.tasks : undefined;
   if (scoped) {
@@ -722,7 +724,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   if (dryRun) {
     const dependencyUpdates = new Set();
     if (plan && scopedDependencies) {
-      await syncDependencies({ list, sourceKey, tasks: structureTasks, requireComplete: true, cardScope: scopedCards,
+      await syncDependencies({ list, sourceKey, tasks: structureTasks, requireComplete: requireCompleteDependencies,
+        notionCrossSources: source.type === 'notionapi', cardScope: scopedCards,
         dryRun: true, markChanged: id => dependencyUpdates.add(id) });
     }
     const subtaskUpdates = new Set();
@@ -979,7 +982,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         list, sourceKey, source, sourceTasks: todoistOccurrenceTasks, assertCurrent,
       }), 'Todoist occurrences did not finish; the next Sync tries again.']);
     if (dependencies && (!scopedRun || scopedDependencies)) steps.push(['dependenciesUpdated',
-      options => syncDependencies({ ...options, requireComplete: scopedDependencies || source.type === 'notionapi',
+      options => syncDependencies({ ...options, requireComplete: requireCompleteDependencies,
         notionCrossSources: source.type === 'notionapi',
         ...(scopedDependencies ? { tasks: structureTasks, cardScope: scopedCards,
           markChanged: id => scopedUpdates.add(id) } : {}) }),
