@@ -17,6 +17,10 @@ const load = rel => import(pathToFileURL(path.join(root, rel)).href);
 const apiSync = require('../models/lib/apiSyncSources.js');
 
 const documents = {
+  kanboard: { board: { id: 7, name: 'Board' }, columns: [{ id: 1, title: 'Doing' }], tasks: [
+    { id: 101, title: 'Buy milk', column_id: 1, date_due: '1796112000', is_active: '1' },
+    { id: 102, title: 'Post a letter', column_id: 1, date_due: 0, date_started: null, is_active: '0' },
+  ] },
   deck: { id: 7, title: 'Deck', stacks: [{ id: 12, boardId: 7, title: 'Doing', cards: [
     { id: 101, stackId: 12, title: 'Buy milk', duedate: '2026-12-01T10:00:00+02:00', done: true },
     { id: 102, stackId: 12, title: 'Post a letter', duedate: null, done: false },
@@ -268,4 +272,45 @@ test('Deck API retrieves the selected board and refuses incomplete or mixed snap
   }
   responses[base + '/7'] = { id: 8 };
   await assert.rejects(fetch(credentials, '7', request), /selected active board/);
+});
+
+test('Kanboard API imports active and closed tasks and checks JSON-RPC responses', async () => {
+  const { list, fetch } = await import('../models/lib/apiImport/kanboard.js');
+  const { parseKanboard } = await import('../models/lib/externalParsers.js');
+  const { syncSourceKey } = require('../models/lib/listSyncSourceIdentity.js');
+  const url = 'https://kanboard.example/tools';
+  const source = { type: 'kanboard', url, projectKey: '7' };
+  const sign = apiSync.apiSyncCredentials('kanboard', source, { username: 'jsonrpc', token: 'fixture' });
+  assert.equal(syncSourceKey(source), syncSourceKey({ ...source, url: url + '/jsonrpc.php' }));
+  const response = {
+    getAllProjects: [{ id: '7', name: 'Board' }],
+    getProjectById: { id: '7', name: 'Board' },
+    getColumns: [{ id: 1, title: 'Doing' }],
+    getAllSwimlanes: [],
+  };
+  const calls = [];
+  const request = async (target, options) => {
+    assert.equal(target, url + '/jsonrpc.php');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, 'Basic ' + Buffer.from('jsonrpc:fixture').toString('base64'));
+    const { id, method, params } = options.body;
+    if (method !== 'getAllProjects') assert.equal(params.project_id, 7);
+    calls.push([method, id]);
+    return { jsonrpc: '2.0', id, result: method === 'getAllTasks'
+      ? [{ ...documents.kanboard.tasks[1 - params.status_id], project_id: '7' }] : response[method] };
+  };
+  assert.deepEqual(await list(sign, request), [{ id: '7', name: 'Board' }]);
+  assert.deepEqual(await list({ ...sign, username: 'member' }, async (_target, { body }) => {
+    assert.equal(body.method, 'getMyProjects');
+    return { jsonrpc: '2.0', id: body.id, result: response.getAllProjects };
+  }), [{ id: '7', name: 'Board' }]);
+  const { tasks } = parseKanboard(await fetch(sign, '7', request));
+  assert.deepEqual(tasks.map(t => [t.externalId, t.archived, t.dueDate]),
+    [['101', false, new Date(1796112000000).toISOString()], ['102', true, '']]);
+  assert.equal(tasks[1].startDate, '');
+  assert.equal(new Set(calls.slice(1).map(([, id]) => id)).size, 5);
+  await assert.rejects(fetch(sign, '7', async (_target, { body }) =>
+    ({ jsonrpc: '2.0', id: body.id + 1, result: { id: 7 } })), /valid result/);
+  response.getColumns = [];
+  await assert.rejects(fetch(sign, '7', request), /complete project/);
 });

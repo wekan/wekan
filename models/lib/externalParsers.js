@@ -244,6 +244,15 @@ function kanboardLinks(rawTasks, unsupported) {
   return { refs, parentRefs, dependencies };
 }
 
+function kanboardSyncDate(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '' || value === '0' || value === 0) return '';
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+  const seconds = typeof value === 'number' || /^\d+$/.test(value);
+  const date = new Date(seconds ? Number(value) * 1000 : value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+
 export function parseKanboard(data) {
   const columnNames = byId(data.columns, ['title', 'name']);
   const swimlaneNames = byId(data.swimlanes, ['name', 'title']);
@@ -281,7 +290,11 @@ export function parseKanboard(data) {
     const parentRef = links.parentRefs.get(index);
     const dependencies = links.dependencies.get(index);
     return {
-      ...(links.refs[index] !== undefined ? { ref: links.refs[index] } : {}),
+      ...(links.refs[index] !== undefined ? { ref: links.refs[index], externalId: links.refs[index] } : {}),
+      dueDate: kanboardSyncDate(task.date_due),
+      startDate: kanboardSyncDate(task.date_started),
+      ...([true, false, 0, 1, '0', '1'].includes(task.is_active)
+        ? { dueComplete: task.is_active === '0' || task.is_active === 0 || task.is_active === false } : {}),
       ...(parentRef !== undefined ? { parent_ref: parentRef } : {}),
       ...(dependencies ? { dependencies } : {}),
       title: task.title || 'Imported task',

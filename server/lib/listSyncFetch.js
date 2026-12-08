@@ -37,6 +37,7 @@ import * as redmineapiClient from '/models/lib/apiImport/redmineapi';
 import * as todoistapiClient from '/models/lib/apiImport/todoistapi';
 import * as basecampClient from '/models/lib/apiImport/basecamp';
 import * as kanbanflowClient from '/models/lib/apiImport/kanbanflow';
+import * as kanboardClient from '/models/lib/apiImport/kanboard';
 import * as deckClient from '/models/lib/apiImport/deck';
 import * as plankaClient from '/models/lib/apiImport/planka';
 import * as notionapiClient from '/models/lib/apiImport/notionapi';
@@ -1083,6 +1084,7 @@ export const LIST_SYNC_FETCHERS = {
   todoistapi: apiSyncFetcher('todoistapi', () => todoistapiClient),
   basecamp: apiSyncFetcher('basecamp', () => basecampClient),
   kanbanflow: apiSyncFetcher('kanbanflow', () => kanbanflowClient),
+  kanboard: apiSyncFetcher('kanboard', () => kanboardClient),
   deck: apiSyncFetcher('deck', () => deckClient),
   planka: apiSyncFetcher('planka', () => plankaClient),
   notionapi: apiSyncFetcher('notionapi', () => notionapiClient),

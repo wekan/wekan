@@ -31,7 +31,14 @@ function normalizeSyncSource(source) {
   if (source.type === 'jira' && (statusId || filterId) && !/^[A-Za-z0-9_]{1,100}$/.test(projectKey)) {
     throw new Error('Invalid Jira project key.');
   }
-  return { ...rest, url: parsed.href.replace(/\/+$/, ''), projectKey,
+  let baseUrl = parsed.href.replace(/\/+$/, '');
+  if (source.type === 'kanboard') {
+    if (!/^[1-9]\d*$/.test(projectKey) || !Number.isSafeInteger(Number(projectKey))) {
+      throw new Error('Choose a Kanboard project ID.');
+    }
+    baseUrl = baseUrl.replace(/\/jsonrpc\.php$/, '');
+  }
+  return { ...rest, url: baseUrl, projectKey,
     ...(statusId ? { statusId } : {}), ...(filterId ? { filterId } : {}) };
 }
 

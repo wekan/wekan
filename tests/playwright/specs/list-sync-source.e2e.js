@@ -33,6 +33,7 @@ let plankaComments;
 let plankaCommentWrites;
 let failPlankaComment;
 let deckCard;
+let kanboardTask;
 let taigaStoryTitle, taigaTaskParent, taigaHistory, taigaFile, taigaFileError;
 test.beforeAll(async () => {
   requests = [];
@@ -43,6 +44,26 @@ test.beforeAll(async () => {
   heldResponses = [];
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/kanboard/jsonrpc.php' && req.method === 'POST') {
+      if (req.headers.authorization !== 'Basic ' + Buffer.from('jsonrpc:kanboard-fixture').toString('base64')) {
+        return res.writeHead(401).end();
+      }
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const { method, id, params } = JSON.parse(raw);
+        const project = { id: '7', name: 'Kanboard fixture' };
+        const results = {
+          getAllProjects: [project], getProjectById: project,
+          getColumns: [{ id: '1', title: 'Doing' }], getAllSwimlanes: [],
+          getAllTasks: Number(kanboardTask.is_active) === params?.status_id ? [kanboardTask] : [],
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          jsonrpc: '2.0', id, result: results[method],
+        }));
+      });
+      return;
+    }
     const deckRoot = '/nextcloud/index.php/apps/deck/api/v1.0/boards';
     if (url.pathname === deckRoot || url.pathname.startsWith(deckRoot + '/')) {
       if (req.headers.authorization !== 'Basic ' + Buffer.from('deck-user:deck-app-password').toString('base64') ||
@@ -805,6 +826,42 @@ test.beforeAll(async () => {
   base = await listenReachable(server);
 });
 test.afterAll(async () => { await new Promise(resolve => server.close(resolve)); });
+
+test('Kanboard API import and List Sync preserve task IDs when a task closes', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base + '/kanboard/jsonrpc.php', username: 'jsonrpc', token: 'kanboard-fixture' };
+  const date = '2026-12-01T10:00:00.000Z';
+  kanboardTask = { id: '42', project_id: '7', column_id: '1', title: 'Kanboard task', description: 'Original',
+    date_due: String(Date.parse(date) / 1000), is_active: '1' };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '42' });
+  let importedBoardId;
+  try {
+    const document = await call(page, 'apiImportFetch', 'kanboard', sign, '7', []);
+    importedBoardId = await call(page, 'importBoard', document, { membersMode: 'me' }, 'kanboard');
+    expect(db.findOne('cards', { boardId: importedBoardId, title: 'Kanboard task' })).toMatchObject({ description: 'Original' });
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-type').selectOption({ label: 'Kanboard' });
+    await page.locator('.js-list-sync-url').fill(sign.url);
+    await page.locator('.js-list-sync-username').fill(sign.username);
+    await page.locator('.js-list-sync-token').fill(sign.token);
+    await page.locator('.js-list-sync-find').click();
+    await expect(page.locator('.js-list-sync-found option')).toHaveText('Kanboard fixture');
+    await call(page, 'setListSyncSource', listId, {
+      type: 'kanboard', projectKey: '7', ...sign, fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'],
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const first = card();
+    expect(first).toMatchObject({ title: 'Kanboard task', dueAt: date, dueComplete: false });
+    Object.assign(kanboardTask, { title: 'Closed task', date_due: '0', is_active: '0' });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card()).toMatchObject({ _id: first._id, title: 'Closed task', dueComplete: true });
+    expect(card().dueAt ?? null).toBeNull();
+  } finally {
+    kanboardTask = undefined;
+    if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 test('Nextcloud Deck API import and List Sync use the selected board and stable card IDs', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];

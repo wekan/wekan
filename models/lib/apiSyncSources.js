@@ -35,6 +35,7 @@ const SYNC_PROVIDERS = {
   redmineapi: { url: null, sign: 'urltoken' },
   notionapi: { url: 'https://api.notion.com', sign: 'token' },
   taiga: { url: null, sign: 'urltoken' },
+  kanboard: { url: null, sign: 'usertoken' },
   deck: { url: null, sign: 'usertoken' },
   planka: { url: null, sign: 'password', writeBack: ['title', 'description', 'due-date', 'due-complete', 'spent-time-hours', 'labels', 'comments', 'checklists'] },
   // The API key in the username field, the token as the credential.
@@ -58,8 +59,8 @@ const API_SYNC_SOURCES = Object.fromEntries(SYNC_CAPABLE_SOURCES.filter(type => 
 const ISSUE_CALENDAR_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'linearapi'];
 const CALENDAR_DUE_DATE_SOURCES = [...ISSUE_CALENDAR_DATE_SOURCES, 'basecamp', 'googletasks', 'wrikeapi', 'mondayapi'];
 const CALENDAR_START_DATE_SOURCES = ['jira', 'openproject', 'redmineapi', 'wrikeapi', 'mondayapi', 'basecamp'];
-const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
-const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
+const START_DATE_SYNC_SOURCES = [...CALENDAR_START_DATE_SOURCES, 'kanboard', 'trellolist', 'clickupapi', 'asana', 'todoistapi', 'mstodo', 'notionapi'];
+const DUE_DATE_SYNC_SOURCES = [...CALENDAR_DUE_DATE_SOURCES, 'kanboard', 'deck', 'mstodo', 'trellolist', 'planka', 'clickupapi', 'asana', 'todoistapi', 'notionapi'];
 
 const API_SYNC_TYPES = Object.keys(API_SYNC_SOURCES);
 
@@ -93,7 +94,7 @@ function apiSyncCredentials(type, syncSource, credential) {
     return { key: username, token };
   }
   if (API_SYNC_SOURCES[type].sign === 'usertoken') {
-    if (!username) throw new Error('Nextcloud Deck needs its username in the Sync settings.');
+    if (!username) throw new Error(API_SYNC_SOURCES[type].name + ' needs its username in the Sync settings.');
     return { url: syncSource?.url || '', username, token };
   }
   if (!username) throw new Error('Planka needs its username in the Sync settings.');
@@ -107,6 +108,7 @@ function apiSyncItemCount(type, raw) {
     return (Array.isArray(raw.lists) ? raw.lists : [])
       .reduce((n, list) => n + (list && Array.isArray(list.tasks) ? list.tasks.length : 0), 0);
   }
+  if (type === 'kanboard') return Array.isArray(raw.tasks) ? raw.tasks.length : 0;
   if (type === 'deck') return (raw.stacks || []).reduce((count, stack) =>
     count + (stack.cards || []).length, 0);
   if (type === 'basecamp') {
@@ -154,6 +156,7 @@ const { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT
 function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
+  if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete'];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraEnvironment', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];

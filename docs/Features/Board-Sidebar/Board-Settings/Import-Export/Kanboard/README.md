@@ -38,6 +38,19 @@ Each task has its own steps below: importing one board, importing many
 boards at once, exporting one board, exporting all boards at once, and the
 same from a script through the REST API.
 
+### Import and Sync from the API
+
+Select **Kanboard** in WeKan's API import selector. Enter the Kanboard
+installation URL, a user name, and a personal API token. With an
+application API token, enter `jsonrpc` as the user name. List the
+projects and choose one to import.
+
+For incoming List Sync, choose **Kanboard** in the WeKan list's Sync
+settings and select the project. Sync matches active and closed tasks
+by ID and can update titles, descriptions, start dates, due dates, and
+completion. The JSON file import below also accepts per-task details
+such as comments, subtasks, links, and tags.
+
 ### How to import
 
 1. In Kanboard, find the API token on the settings page. The API is at

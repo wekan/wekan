@@ -15,8 +15,8 @@ const { API_IMPORT_SERVICES, DIRECT_API_EXPORT_SERVICES, MAX_FIELD_LENGTH, apiIm
 
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const KEYS = ['deck', 'planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
-const PARSERS = { deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
+const KEYS = ['kanboard', 'deck', 'planka', 'mstodo', 'onenote', 'teams', 'kanbanflow', 'basecamp', 'googletasks', 'googlekeep', 'todoistapi', 'openproject', 'mondayapi', 'wrikeapi', 'redmineapi', 'asana', 'clickupapi', 'linearapi', 'jira', 'notionapi', 'taiga'];
+const PARSERS = { kanboard: 'parseKanboard', deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mstodo: 'parseMicrosoftTodoApi', onenote: 'parseOnenoteApi', teams: 'parseTeamsExport', kanbanflow: 'parseKanbanflowApi',
   basecamp: 'parseBasecampApi', googletasks: 'parseGoogleTasksApi', googlekeep: 'parseGoogleKeepApi', todoistapi: 'parseTodoistApi', openproject: 'parseOpenProject', mondayapi: 'parseMondayApi', wrikeapi: 'parseWrikeApi', jira: 'parseJira', redmineapi: 'parseRedmineApi', asana: 'parseAsana', clickupapi: 'parseClickUpApi', linearapi: 'parseLinearApi', taiga: 'parseTaiga', notionapi: 'parseNotionApi' };
 
 (async () => {
@@ -98,12 +98,12 @@ const PARSERS = { deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mstodo: 
     if (!['openproject', 'asana', 'deck'].includes(key)) assert.match(importJs, new RegExp(`      case '${key}':`), key);
     assert.ok(fs.existsSync(path.join(ROOT, `models/lib/apiImport/${key}.js`)), `${key} client`);
     const testPrefix = { mondayapi: 'monday', wrikeapi: 'wrike' }[key] || key;
-    const testFile = key === 'deck' ? 'apiSyncSources.test.cjs' : testPrefix + 'ApiImport.test.cjs';
+    const testFile = ['deck', 'kanboard'].includes(key) ? 'apiSyncSources.test.cjs' : testPrefix + 'ApiImport.test.cjs';
     assert.ok(fs.existsSync(path.join(ROOT, 'tests', testFile)), key + ' test');
     if (['todoistapi', 'redmineapi', 'clickupapi', 'linearapi', 'taiga', 'notionapi', 'mondayapi', 'wrikeapi'].includes(key)) {
       const { instructionKey } = await import('../models/lib/importSources.js');
       assert.equal(instructionKey(key), 'api-import-desc');
-    } else if (!['openproject', 'jira', 'asana', 'deck'].includes(key)) {
+    } else if (!['openproject', 'jira', 'asana', 'deck', 'kanboard'].includes(key)) {
       assert.ok(fs.existsSync(path.join(ROOT, `releases/live-tests/${key}-import.mjs`)), `${key} live test`);
       assert.equal(typeof en[`import-board-instruction-${key}`], 'string', `${key} instruction`);
     }
@@ -138,6 +138,7 @@ const PARSERS = { deck: 'parseNextcloudDeck', planka: 'parsePlankaApi', mstodo: 
 require('node:test').test('scoped API import uses the selected provider and rejects mismatched documents', async () => {
   const { scopedExternalDocument } = await import('../models/lib/scopedExternalImport.js');
   const payloads = {
+    kanboard: { columns: [{ id: 1, title: 'Doing' }], tasks: [{ id: 10, title: 'Issue', column_id: 1 }] },
     deck: { title: 'Board', stacks: [{ title: 'Doing', cards: [{ id: 1, title: 'Issue' }] }] },
     redmineapi: { project: { name: 'Project' }, issues: [{ id: 1, subject: 'Issue' }] },
     linearapi: { team: { name: 'Team' }, issues: [{ id: '1', title: 'Issue' }] },
