@@ -127,8 +127,7 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
-  custom fields and extend Sync member mapping to OpenProject and other
-  providers.
+  custom fields and extend Sync member mapping to other providers.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
@@ -158,6 +157,8 @@ not have:
   subtask Sync, and title and completion write-back cases with the API fixture.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
+- Verify OpenProject assignee List Sync against a live instance with
+  visible and withheld user email addresses.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
