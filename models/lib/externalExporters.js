@@ -55,7 +55,7 @@ async function scrumPlanning(boardId) {
   const ScrumReleases = require('/models/scrumReleases').default;
   const [sprints, releases] = await Promise.all([
     ScrumSprints.find({ boardId }, { fields: PLANNING_FIELDS, sort: { plannedStart: 1, name: 1 } }).fetchAsync(),
-    ScrumReleases.find({ boardId }, { fields: PLANNING_FIELDS, sort: { plannedEnd: 1, name: 1 } }).fetchAsync(),
+    ScrumReleases.find({ boardId }, { fields: { ...PLANNING_FIELDS, provenance: 1 }, sort: { plannedEnd: 1, name: 1 } }).fetchAsync(),
   ]);
   return { sprints, releases };
 }

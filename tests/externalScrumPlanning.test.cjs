@@ -126,7 +126,7 @@ const wp = (id, links = {}, extra = {}) => ({ id, subject: `WP ${id}`, _links: {
 const opDoc = {
   _embedded: {
     versions: { elements: [
-      { _type: 'Version', id: 3, name: '1.0', description: { raw: 'First' }, startDate: '2026-10-01', endDate: '2026-11-01', status: 'open' },
+      { _type: 'Version', id: 3, name: '1.0', description: { raw: 'First' }, startDate: '2026-10-01', endDate: '2026-11-01', status: 'locked', sharing: 'tree' },
       { _type: 'Version', id: 4, name: '0.9', endDate: '2026-09-01', status: 'closed' },
     ] },
     sprints: [
@@ -166,6 +166,14 @@ test('OpenProject: versions become releases, sprints sprints; position ranks and
   const parsed = parseOpenProject(opDoc);
   assert.equal(parsed.tasks[0].custom_fields['Story points'], 5, 'story points become the numeric estimate field');
   assert.deepEqual(parsed.scrumTransfer.cards, transfer.cards);
+  const { formatters } = await import('../models/lib/externalExportFormatters.js');
+  const exported = formatters.openproject({ items: [{ cardId: 'card', title: 'Work package' }], scrumReleases: normalizeScrumTransfer(transfer).releases });
+  const [locked] = exported._embedded.versions;
+  assert.equal(locked.status, 'locked');
+  assert.equal(locked.sharing, 'tree');
+  const [reimported] = parseOpenProject(exported).scrumTransfer.releases;
+  assert.equal(reimported.provenance.openProjectVersionLocked, true);
+  assert.equal(reimported.provenance.openProjectVersionSharing, 'tree');
   assert.ok(parsed.scrumLosses.some(u => /Sprint 10/.test(u.reason)), 'reported when Scrum is imported');
   assert.ok(!parsed.unsupported.some(u => /Sprint 10/.test(u.reason)), 'and only then (the creator adds them)');
 });

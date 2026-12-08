@@ -459,10 +459,16 @@ export const formatters = {
       for (const id of planning.sprints.keys()) if (!sprintIds.has(id)) planning.sprints.delete(id);
       for (const id of planning.releases.keys()) if (!releaseIds.has(id)) planning.releases.delete(id);
     }
-    const versions = [...planning.releases.values()].map(r => ({ _type: 'Version', id: r.number, name: r.name,
-      ...(has(r.notes) ? { description: { raw: r.notes } } : {}),
-      ...(r.plannedStart ? { startDate: day(r.plannedStart) } : {}), ...(r.plannedEnd ? { endDate: day(r.plannedEnd) } : {}),
-      status: r.state === 'released' ? 'closed' : 'open' }));
+    const versions = [...planning.releases.values()].map(release => {
+      const source = release.provenance?.system === 'openproject' ? release.provenance : {};
+      const status = release.state === 'released' ? 'closed' : (source.openProjectVersionLocked ? 'locked' : 'open');
+      return { _type: 'Version', id: release.number, name: release.name, status,
+        ...(has(release.notes) ? { description: { raw: release.notes } } : {}),
+        ...(release.plannedStart ? { startDate: day(release.plannedStart) } : {}),
+        ...(release.plannedEnd ? { endDate: day(release.plannedEnd) } : {}),
+        ...(source.openProjectVersionSharing ? { sharing: source.openProjectVersionSharing } : {}),
+      };
+    });
     const sprints = [...planning.sprints.values()].map(sp => ({ _type: 'Sprint', id: sp.number, name: sp.name,
       ...(has(sp.goal) ? { description: { raw: sp.goal } } : {}),
       ...(sp.plannedStart ? { startDate: day(sp.plannedStart) } : {}), ...(sp.plannedEnd ? { finishDate: day(sp.plannedEnd) } : {}),

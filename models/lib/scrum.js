@@ -40,6 +40,8 @@ function provenance(value) {
     system: v => text(v, 100), projectId: v => text(v, 500), recordId: v => text(v, 500),
     sourceTimestamp: date, unit: v => text(v, 80),
     jiraArchived: v => choice(v, [true, false]),
+    openProjectVersionLocked: v => choice(v, [true]),
+    openProjectVersionSharing: v => choice(v, ['none', 'descendants', 'hierarchy', 'tree', 'system']),
   });
   return result;
 }
