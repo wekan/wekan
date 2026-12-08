@@ -326,7 +326,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
         items: [{ field: 'status', from: undefined, fromString: 'To Do' }, { field: 'sprint', from: '7', fromString: undefined, to: '8', toString: 'Sprint 8' }, { field: 'resolution', from: '10000', fromString: 'Fixed' }, { fieldId: 'customfield_12', from: undefined, fromString: '3.5' }] }] : undefined);
       assert.equal(result.issues[0].changelog?.oldestFirst, cloud && expected ? true : undefined);
       assert.equal(result.issues[1].changelog, undefined);
-      assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done' }] : undefined);
+      assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done', name: 'Released' }] : undefined);
       assert.equal(historyRequests, cloud && expected ? 1 : 0);
     }
   }

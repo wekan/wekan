@@ -425,8 +425,9 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
           projectPlanning.jiraProjectStatuses = statuses.flatMap(status => {
             const id = String(status?.id ?? '');
             const category = status?.statusCategory?.key;
+            const name = status?.name;
             return /^\d{1,16}$/.test(id) && ['new', 'indeterminate', 'done', 'undefined'].includes(category)
-              ? [{ id, category }] : [];
+              ? [{ id, category, ...(typeof name === 'string' && name.trim() && name.length <= 256 ? { name } : {}) }] : [];
           });
         }
       }

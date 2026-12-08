@@ -473,10 +473,21 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
     collectCategory(doneById, id, category === 'done');
   };
-  for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
-    collectStatus(String(status?.id ?? ''), status?.category);
-  }
   const statusListById = new Map();
+  const collectList = (id, name) => {
+    if (!/^\d{1,16}$/.test(id) || !statusLists.has(name)) return;
+    if (!statusListById.has(id)) statusListById.set(id, name);
+    else if (statusListById.get(id) !== name) statusListById.set(id, null);
+  };
+  for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
+    const id = String(status?.id ?? '');
+    collectStatus(id, status?.category);
+    collectList(id, status?.name);
+    if (/^\d{1,16}$/.test(id) && typeof status?.name === 'string' && status.name &&
+        ['new', 'indeterminate', 'done'].includes(status.category)) {
+      collectCategory(doneByName, status.name, status.category === 'done');
+    }
+  }
   for (const issue of issues) {
     const status = issue.fields?.status;
     const id = String(status?.id ?? '');
@@ -485,9 +496,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (status?.name && ['new', 'indeterminate', 'done'].includes(category)) {
       collectCategory(doneByName, status.name, category === 'done');
     }
-    if (!/^\d{1,16}$/.test(id) || typeof status?.name !== 'string' || !status.name) continue;
-    if (!statusListById.has(id)) statusListById.set(id, status.name);
-    else if (statusListById.get(id) !== status.name) statusListById.set(id, null);
+    collectList(id, status?.name);
   }
   const estimateOf = (issue, at) => {
     if (!estimate?.mapping) return null;
