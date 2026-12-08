@@ -393,6 +393,26 @@ test('exports uniquely matched destination status and priority links', async () 
   assert.equal(result.skippedWorkFields, 1);
 });
 
+test('exports a priority from the collection advertised by the destination form', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'First', workFields: { priority: 'High' } },
+  ], async (url, { method, body }) => {
+    if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+      priority: { writable: true, _links: { allowedValues: { href: '/api/v3/priorities' } } },
+    } } };
+    if (method === 'GET') {
+      assert.equal(url, credentials.url + '/api/v3/priorities');
+      return { _type: 'Collection', total: 2, count: 2, _embedded: { elements: [4, 5].map(id =>
+        ({ _type: 'Priority', id, name: 'High', isActive: id === 4, _links: { self: { href: `/api/v3/priorities/${id}` } } })),
+      } };
+    }
+    assert.deepEqual(body._links, { priority: { href: '/api/v3/priorities/4' } });
+    return { _type: 'WorkPackage', id: 1 };
+  });
+  assert.equal(result.skippedWorkFields, undefined);
+});
+
 test('uses the matched work package type to resolve the rest of the create schema', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const calls = [];

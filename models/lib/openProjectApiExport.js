@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -456,6 +456,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   let budgetChoices;
   const categoryChoices = new Map();
   const workspaceChoices = new Map();
+  const prioritiesPath = '/api/v3/priorities';
+  let priorityChoices;
   const addWorkspaceChoices = async (property, resource, type) => {
     const path = property?._links?.allowedValues?.href;
     if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/${resource}` &&
@@ -501,6 +503,13 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) skipped += 1;
       }
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
+      if (workKeys.includes('priority') && schema?.priority?.writable === true &&
+          schema.priority._links?.allowedValues?.href === prioritiesPath) {
+        priorityChoices ??= request(credentials.url + prioritiesPath, { method: 'GET', headers })
+          .then(openProjectPriorityChoices).catch(() => undefined);
+        const allowedValues = await priorityChoices;
+        if (allowedValues) schema = { ...schema, priority: { ...schema.priority, _embedded: { allowedValues } } };
+      }
       if (milestone) {
         if (schema?.date?.type === 'Date') {
           delete body.startDate;

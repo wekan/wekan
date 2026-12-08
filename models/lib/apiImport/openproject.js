@@ -17,6 +17,11 @@ export function openProjectWorkspaceResourceChoices(page, type, resource) {
   return rows;
 }
 
+export function openProjectPriorityChoices(page) {
+  return openProjectWorkspaceResourceChoices(page, 'Priority', 'priorities')
+    ?.filter(row => row.isActive === true);
+}
+
 export function openProjectBudgetLinks(page) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||

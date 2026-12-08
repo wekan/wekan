@@ -580,6 +580,28 @@ test('OpenProject priority write-back ignores choices outside the priority resou
   assert.equal(calls.length, 1);
 });
 
+test('OpenProject priority write-back uses the advertised collection and skips inactive choices', async () => {
+  const { openProjectPriorityChoices } = await import('../models/lib/apiImport/openproject.js');
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const href = '/api/v3/priorities/4';
+  const form = { body: { _embedded: { schema: {
+    priority: { writable: true, _links: { allowedValues: { href: '/api/v3/priorities' } } },
+  } } } };
+  const catalog = isActive => ({ body: { _type: 'Collection', count: 1, total: 1, _embedded: { elements: [
+    { _type: 'Priority', id: 4, name: 'High', isActive, _links: { self: { href } } },
+  ] } } });
+  const valid = harness([form, catalog(true), { body: { id: 41, _links: { priority: { href } } } }],
+    { openProjectPriorityChoices });
+  assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }), undefined);
+  assert.equal(new URL(valid.calls[1].url).pathname, '/api/v3/priorities');
+  assert.deepEqual(JSON.parse(valid.calls[2].options.body), { lockVersion: 7, _links: { priority: { href } } });
+  const inactive = harness([form, catalog(false)], { openProjectPriorityChoices });
+  assert.match(await inactive.context.updateOpenProjectWorkPackage(config, credential, workPackage, { priority: 'High' }),
+    /unique allowed value/);
+  assert.equal(inactive.calls.length, 2);
+});
+
 test('OpenProject writes a work package type only after the versioned form confirms it', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };
