@@ -162,6 +162,10 @@ template(name="directApiExport")
               option(value="") {{_ 'custom-field-dropdown-none'}}
               each subtaskTypes
                 option(value=id) {{name}}
+        if directExport.createVersions
+          label
+            input(type="checkbox" name="createVersions" disabled=exportBusy)
+            |  {{_ 'create'}} {{_ 'scrum-releases'}}
         if canSubmitExport
           button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
       if exportBusy
@@ -170,6 +174,12 @@ template(name="directApiExport")
         p(role="status") {{_ exportMessage}}
       with exportResult
         p(role="status") {{_ 'completed'}} {{created.length}}
+        if createdVersions
+          p {{_ 'scrum-releases'}} — {{_ 'completed'}} {{createdVersions}}
+        if skippedVersions
+          p {{_ 'scrum-releases'}} — {{_ 'sync-report-skipped'}} {{skippedVersions}}
+        if versionOutcomeUnknown
+          p(role="status") {{_ 'flow-unknown'}}
         ul
           each created
             li {{id}}

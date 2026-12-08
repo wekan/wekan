@@ -1388,3 +1388,74 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
     if (boardId) db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('OpenProject API export can opt in to creating an assigned release', async ({ boardPage: page, board }) => {
+  const versions = [];
+  const writes = [];
+  const project = { href: '/api/v3/projects/7' };
+  const server = http.createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    const json = (status, data) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    if (path === '/api/v3/projects') return json(200, {
+      total: 1, _embedded: { elements: [{ id: 7, name: 'Target project' }] },
+    });
+    if (request.method === 'GET' && path === '/api/v3/workspaces/7/versions') {
+      return json(200, { _type: 'Collection', total: versions.length, _embedded: { elements: versions } });
+    }
+    let raw = '';
+    request.on('data', chunk => { raw += chunk; });
+    request.on('end', () => {
+      const body = JSON.parse(raw);
+      if (path === '/api/v3/versions/form') return json(200, { _type: 'Form', _embedded: { payload: body } });
+      if (path === '/api/v3/versions') {
+        writes.push(body);
+        const version = { ...body, _type: 'Version', id: 41,
+          _links: { ...body._links, self: { href: '/api/v3/versions/41' } } };
+        versions.push(version);
+        return json(201, version);
+      }
+      if (path === '/api/v3/projects/7/work_packages/form') return json(200, { _type: 'Form', _embedded: { schema: {
+        targetVersions: { writable: true, _links: { allowedValues: versions.map(version => ({
+          title: version.name, href: version._links.self.href,
+        })) } },
+      } } });
+      if (path === '/api/v3/projects/7/work_packages') {
+        writes.push(body);
+        return json(201, { _type: 'WorkPackage', id: 21 });
+      }
+      return json(404, { _type: 'Error' });
+    });
+  });
+  const url = await listenReachable(server);
+  const releaseId = db.uid('openproject-release');
+  try {
+    const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
+    db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Launch', state: 'planned',
+      notes: 'Release planning', plannedStart: new Date('2028-02-29T00:00:00Z') });
+    db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.releaseId': releaseId } });
+    await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
+      currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
+    }), card);
+    const scrum = page.locator('.js-export-field-toggle[data-field="scrum"]');
+    if (await scrum.getAttribute('aria-checked') !== 'true') await scrum.click();
+    await page.getByText('OpenProject API', { exact: true }).click();
+    const form = page.locator('details').filter({ has: page.getByText('OpenProject API', { exact: true }) }).locator('form');
+    await form.locator('[name="url"]').fill(url);
+    await form.locator('[name="token"]').fill('fixture-token');
+    await form.locator('[value="list"]').click();
+    const createVersions = form.locator('[name="createVersions"]');
+    await expect(createVersions).not.toBeChecked();
+    await createVersions.check();
+    await form.locator('[value="export"]').click();
+    await expect(form.getByText('Releases and increments — Completed 1', { exact: true })).toBeVisible();
+    await expect(form.locator('li')).toHaveText('21');
+    expect(writes).toEqual([
+      { name: 'Launch', status: 'open', sharing: 'none', startDate: '2028-02-29',
+        description: { raw: 'Release planning' }, _links: { definingProject: project } },
+      expect.objectContaining({ subject: 'Alpha Card', _links: { targetVersions: [{ href: '/api/v3/versions/41' }] } }),
+    ]);
+  } finally {
+    db.deleteMany('scrumReleases', { _id: releaseId });
+    await new Promise(resolve => server.close(resolve));
+  }
+});

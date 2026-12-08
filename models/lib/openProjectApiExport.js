@@ -517,8 +517,87 @@ async function applyAutomaticScheduling(base, headers, id, request) {
   }
 }
 
+async function createMissingVersions(credentials, projectId, candidates, request, headers) {
+  if (!candidates.length) return {};
+  const projectPath = `/api/v3/projects/${projectId}`;
+  const workspacePath = `/api/v3/workspaces/${projectId}`;
+  const get = path => request(credentials.url + path, { method: 'GET', headers });
+  let existing;
+  try {
+    try {
+      existing = await readOpenProjectVersionChoices(get, workspacePath + '/versions', projectId);
+    } catch (error) {
+      if (![404, 405, 410].includes(error.status)) throw error;
+      existing = await readOpenProjectVersionChoices(get, projectPath + '/versions', projectId);
+    }
+  } catch {
+    // A missing catalog is not proof that any version is missing.
+  }
+  if (!existing || existing.some(version => typeof version.name !== 'string' || !version.name.trim())) {
+    return { skippedVersions: candidates.length };
+  }
+
+  const byName = name => name.trim().toLowerCase();
+  const names = new Set(existing.map(version => byName(version.name)));
+  const unique = new Map();
+  for (const candidate of candidates) {
+    const key = byName(candidate.name);
+    unique.set(key, unique.has(key) ? null : candidate);
+  }
+  const endpoint = credentials.url + '/api/v3/versions';
+  let createdVersions = 0;
+  let skippedVersions = 0;
+  let uncertain = false;
+  for (const [key, candidate] of unique) {
+    if (names.has(key)) continue;
+    if (uncertain || !candidate || !key || candidate.name.length > 60) {
+      skippedVersions += 1;
+      continue;
+    }
+    const startDate = exportDay(candidate.plannedStart);
+    const endDate = exportDay(candidate.plannedEnd);
+    const body = { name: candidate.name, status: 'open', sharing: 'none',
+      ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}),
+      ...(candidate.notes ? { description: { raw: candidate.notes } } : {}),
+      _links: { definingProject: { href: projectPath } },
+    };
+    let form;
+    try {
+      form = await request(endpoint + '/form', { method: 'POST', headers, body });
+    } catch {
+      skippedVersions += 1;
+      continue;
+    }
+    const { validationErrors, payload } = form?._embedded || {};
+    const owner = payload?._links?.definingProject?.href;
+    if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.name !== body.name ||
+        payload.status !== 'open' || payload.sharing !== 'none' || ![projectPath, workspacePath].includes(owner) ||
+        (startDate && payload.startDate !== startDate) || (endDate && payload.endDate !== endDate) ||
+        (candidate.notes && payload.description?.raw !== candidate.notes)) {
+      skippedVersions += 1;
+      continue;
+    }
+    try {
+      const version = await request(endpoint, { method: 'POST', headers, body });
+      if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
+          version.id > 0 && version._links?.self?.href === `/api/v3/versions/${version.id}` &&
+          [projectPath, workspacePath].includes(version._links?.definingProject?.href)) {
+        createdVersions += 1;
+      } else {
+        uncertain = true;
+        skippedVersions += 1;
+      }
+    } catch (error) {
+      uncertain = requestFailure(error).outcome === 'unknown';
+      skippedVersions += 1;
+    }
+  }
+  return { ...(createdVersions ? { createdVersions } : {}), ...(skippedVersions ? { skippedVersions } : {}),
+    ...(uncertain ? { versionOutcomeUnknown: true } : {}) };
+}
+
 // The selected project comes from the API import client's project listing.
-export async function createOpenProjectWorkPackages(credentials, projectId, cards, request) {
+export async function createOpenProjectWorkPackages(credentials, projectId, cards, request, { releaseCandidates = [] } = {}) {
   if (typeof projectId !== 'string' || !/^[1-9]\d{0,15}$/.test(projectId)) {
     throw new Error('Invalid OpenProject project ID');
   }
@@ -575,10 +654,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     for (let cursor = index; cursor !== undefined && !order.has(cursor); cursor = parentOf.get(cursor)) chain.push(cursor);
     for (const ancestor of chain.reverse()) order.add(ancestor);
   }
+  const versionResult = await createMissingVersions(credentials, projectId, releaseCandidates, request, headers);
   let skippedWorkFields = 0;
   let skippedDueComplete = 0;
   let skippedWatchers = 0;
   const omissions = () => ({
+    ...versionResult,
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
     ...(skippedDueComplete ? { skippedDueComplete } : {}),

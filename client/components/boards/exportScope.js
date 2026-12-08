@@ -766,7 +766,7 @@ async function runDirectExportRequest(template, request, onFailure = 'error') {
 }
 
 Template.directApiExport.events({
-  'input input'(event, template) {
+  'input input:not([type="checkbox"])'(event, template) {
     template.state.set({ projects: [], issueTypes: [] });
   },
   async 'change select[name=project]'(event, template) {
@@ -803,6 +803,7 @@ Template.directApiExport.events({
     const projectId = form.elements.namedItem('project')?.value;
     const issueType = form.elements.namedItem('issueType')?.value;
     const subtaskType = form.elements.namedItem('subtaskType')?.value;
+    const createVersions = Boolean(form.elements.namedItem('createVersions')?.checked);
     if (!projectId || (directExport.issueTypes && !issueType)) return;
     for (const { name, secret } of credentialFields) {
       if (secret) form.elements.namedItem(name).value = '';
@@ -811,6 +812,7 @@ Template.directApiExport.events({
     const fields = ['title', ...selectedFields().filter(field => directExport.fields.includes(field))];
     const args = [boardId, scope, credentials, projectId, ...(directExport.issueTypes ? [issueType] : []), fields];
     if (directExport.issueTypes && subtaskType) args.push(subtaskType);
+    if (directExport.createVersions) args.push(createVersions);
     await runDirectExportRequest(template, async () => {
       const result = await Meteor.applyAsync(directExport.writeMethod, args, {
         noRetry: true,

@@ -1147,3 +1147,55 @@ test('OpenProject API export keeps allowed versions when other assignments canno
     assert.equal(result.skippedWorkFields, 1);
   }
 });
+
+test('OpenProject can create a scoped, private version and assign it to exported work', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const releaseCandidates = [
+    { name: 'Existing' },
+    { name: 'New release', plannedStart: '2028-02-29', plannedEnd: '2028-03-03', notes: 'Release notes' },
+    { name: 'Rejected' },
+    { name: 'Unconfirmed' },
+    { name: 'After uncertainty' },
+  ];
+  const existing = [{ _type: 'Version', id: 2, name: 'Existing', _links: { self: { href: '/api/v3/versions/2' } } }];
+  const formRequests = [];
+  const writes = [];
+  const projectLink = '/api/v3/projects/5';
+  const result = await createOpenProjectWorkPackages(credentials, '5', [
+    { cardId: 'one', title: 'First', workFields: { targetVersions: ['New release'] } },
+  ], async (url, { method, body }) => {
+    if (method === 'GET') {
+      assert.ok(url.endsWith('/api/v3/workspaces/5/versions'));
+      return { _type: 'Collection', total: existing.length, _embedded: { elements: existing } };
+    }
+    if (url.endsWith('/versions/form')) {
+      formRequests.push(body.name);
+      return { _type: 'Form', _embedded: { payload: body,
+        validationErrors: body.name === 'Rejected' ? { name: {} } : {} } };
+    }
+    if (url.endsWith('/versions')) {
+      writes.push(body);
+      if (body.name === 'Unconfirmed') throw new Error('Connection lost after request');
+      const version = { ...body, _type: 'Version', id: 3, _links: { ...body._links, self: { href: '/api/v3/versions/3' } } };
+      existing.push(version);
+      return version;
+    }
+    if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {
+      targetVersions: { writable: true, _links: { allowedValues: existing.map(version => ({
+        title: version.name, href: version._links.self.href,
+      })) } },
+    } } };
+    assert.deepEqual(body._links, { targetVersions: [{ href: '/api/v3/versions/3' }] });
+    return { _type: 'WorkPackage', id: 1 };
+  }, { releaseCandidates });
+  assert.deepEqual(formRequests, ['New release', 'Rejected', 'Unconfirmed']);
+  assert.deepEqual(writes.map(row => row.name), ['New release', 'Unconfirmed']);
+  assert.deepEqual(writes[0], {
+    name: 'New release', status: 'open', sharing: 'none', startDate: '2028-02-29', endDate: '2028-03-03',
+    description: { raw: 'Release notes' }, _links: { definingProject: { href: projectLink } },
+  });
+  assert.equal(result.createdVersions, 1);
+  assert.equal(result.skippedVersions, 3);
+  assert.equal(result.versionOutcomeUnknown, true);
+  assert.deepEqual(result.created, [{ cardId: 'one', id: 1 }]);
+});

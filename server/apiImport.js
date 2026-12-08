@@ -17,7 +17,7 @@ import { Exporter } from '/models/exporter';
 import ScrumReleases from '/models/scrumReleases';
 import { cardReleaseIds } from '/models/lib/scrum';
 import { externalExportScope } from '/models/lib/exportFields';
-import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/importExportSecurity';
+import { anonymizeExportIdentities, assertExportEnabled, rewriteMentionsInText } from '/models/lib/importExportSecurity';
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
@@ -185,12 +185,13 @@ Meteor.methods({
     }
   },
 
-  async apiExportOpenProject(boardId, scope, credentials, projectId, fields) {
+  async apiExportOpenProject(boardId, scope, credentials, projectId, fields, createVersions) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
     check(projectId, String);
     check(fields, Match.Optional([String]));
+    check(createVersions, Match.Optional(Boolean));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'openproject', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = !fields?.length || fields.includes('dates');
@@ -231,7 +232,7 @@ Meteor.methods({
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const releases = releaseIds.length ? await ScrumReleases.find({
       boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
-    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
+    }, { fields: { name: 1, state: 1, notes: 1, plannedStart: 1, plannedEnd: 1, provenance: 1 } }).fetchAsync() : [];
     const releaseVersions = new Map(releases.map(({ _id, name, provenance }) => {
       const recordId = provenance?.recordId;
       const sameServer = provenance?.system === 'openproject' && provenance.projectId === clean.url;
@@ -279,7 +280,15 @@ Meteor.methods({
     }
     const safeRecords = secureTransfer(records, { direction: 'export', source: 'export:openproject-api' });
     try {
-      return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest);
+      const releaseCandidates = createVersions ? releases.filter(release =>
+        release.state === 'planned' && !release.provenance?.openProjectVersionLocked &&
+        typeof releaseVersions.get(release._id) === 'string').map(({ name, notes, plannedStart, plannedEnd }) => ({
+        name, ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
+        ...(includeDates ? { plannedStart, plannedEnd } : {}),
+      })) : [];
+      return await createOpenProjectWorkPackages(clean, projectId, safeRecords, apiImportRequest, {
+        releaseCandidates: secureTransfer(releaseCandidates, { direction: 'export', source: 'export:openproject-api' }),
+      });
     } catch (error) {
       throw new Meteor.Error('api-export-failed', error.message);
     }
