@@ -211,6 +211,10 @@ list Sync is pending.
 When the list enables write-back, scoped Sync sends supported task changes
 for its selected cards. Card and swimlane settings can turn write-back off.
 
+[Write Planka and Trello edits back from a card or swimlane](https://github.com/wekan/wekan/commit/9778e319f61fd887a573113c87c5ebc976b90a33).
+Scoped Sync sends selected card fields and supported Planka comments when
+write-back is enabled. Trello archive and reopen actions use List Sync.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
