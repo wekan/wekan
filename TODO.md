@@ -133,7 +133,7 @@ Completed import, export and sync changes are recorded in the
   Add independent provider servers and projects to scoped settings. Support more custom
   field types and extend Sync member mapping to other providers.
 - **Two-way sync** for remaining Jira and OpenProject fields, including
-  Jira sprint assignment and project catalog metadata.
+  project catalog metadata.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
   Each remaining record is imported, shown on the card or board, exported

@@ -293,6 +293,11 @@ List, card and swimlane Sync can assign or clear a linked OpenProject
 sprint. Sync checks that the current assignment matches its baseline
 and that the work package form accepts the change.
 
+[Write Jira sprint assignments back from Sync](https://github.com/wekan/wekan/commit/c5bebdf1e261d5b135f8cf031e55f8a85790b2d9).
+With Sprint and write-back enabled for an unfiltered Jira source, Sync
+can move linked issues to a selected sprint or to the backlog while
+preserving closed-sprint history.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
