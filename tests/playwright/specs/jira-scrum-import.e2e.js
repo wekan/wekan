@@ -184,7 +184,7 @@ test('Jira Scrum-only import reconstructs a sprint commitment after a card moved
   const document = {
     board: { name: 'Jira historical sprint' },
     names: { customfield_11: 'Sprint', customfield_12: 'Story points' },
-    schema: { customfield_12: { type: 'number', custom: 'com.pyxis.greenhopper.jira:jsw-story-points' } },
+    schema: { customfield_12: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } },
     jiraProjectSprints: [{ id: 45, name: 'Completed sprint', state: 'closed',
       startDate: '2026-09-01T10:00:00Z', completeDate: '2026-09-10T11:00:00Z' }],
     jiraProjectStatuses: [{ id: '18', category: 'done' }],

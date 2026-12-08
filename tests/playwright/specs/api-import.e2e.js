@@ -1004,8 +1004,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] },
-            { fieldId: 'customfield_10600', operations: ['set'],
-              schema: { type: 'number', custom: 'com.pyxis.greenhopper.jira:jsw-story-points' } },
+            { fieldId: 'customfield_10600', name: 'Story Points', operations: ['set'],
+              schema: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } },
             { fieldId: 'resolution', operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] }] : []),
         ] });
       }

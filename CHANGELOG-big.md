@@ -433,7 +433,7 @@ Thanks to xet7.
 [Discover standard Jira Story Points during import](https://github.com/wekan/wekan/commit/752ae9dfb1ffbb49e4f75e232097f8e23e2c8011).
 Jira Scrum import recognizes the standard numeric Story Points field
 when it is the only match. Explicit field mappings take precedence.
-Thanks to xet7.
+Import and API export passed in Chromium and WebKit. Thanks to xet7.
 
 [Create missing Jira versions during API export](https://github.com/wekan/wekan/commit/473045123f07fca76fa4442461f500f6f00c6422).
 The optional release creation setting copies planned or released
