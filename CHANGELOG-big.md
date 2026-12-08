@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.49 2026-12-08 WeKan ® release
 
 **In short:** The vendored **ExcelJS** package uses a patched unzipper release
 in standalone installations.

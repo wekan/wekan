@@ -5,12 +5,12 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
-# Upcoming WeKan ® release
+# v13.49 2026-12-08 WeKan ® release
 
 The vendored **ExcelJS** package uses a patched unzipper release
 in standalone installations.
 
-[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+[All changes in v13.49](CHANGELOG-big.md#v1349-2026-12-08-wekan--release)
 
 # v13.48 2026-12-08 WeKan ® release
 
@@ -52,11 +52,3 @@ attachment settings and the original file's access rules. The release also
 updates **DOMPurify** to address a template sanitization advisory.
 
 [All changes in v13.45](CHANGELOG-big.md#v1345-2026-12-05-wekan--release)
-
-# v13.44 2026-12-04 WeKan ® release
-
-Opened cards show thumbnails for PDFs, Word documents, Excel
-sheets, PowerPoint slides and OpenDocument attachments. IFC building models
-keep their original extensions when WeKan detects their STEP file format.
-
-[All changes in v13.44](CHANGELOG-big.md#v1344-2026-12-04-wekan--release)
