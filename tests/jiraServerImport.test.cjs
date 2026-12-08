@@ -999,16 +999,23 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
       { type: 'nestedExpand', attrs: { title: 'See *checks* & <logs>', localId: 'table | "checks"' }, content: [
         { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Gate' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'Review', marks: [{ type: 'strong' }] }] },
+        { type: 'panel', attrs: { panelType: 'tip' }, content: [paragraph('Read the checklist')] },
       ] },
+      { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
+        content: [paragraph('Confirm | then deploy')] },
       paragraph('End'),
     ] }] },
   ] }] };
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.match(markdown, /<details data-jira-expand="nested" data-jira-expand-id="table%20%7C%20%22checks%22">/);
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
+  assert.match(markdown, /data-jira-panel="custom" data-jira-panel-id="table-panel"/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('</div>', ''), doc), /formatting/);
   const expected = structuredClone(doc);
-  expected.content[0].content[1].content[0].content[1].content[1].content[0].text = 'Reviewed';
-  assert.deepEqual(jiraCloudDescription(markdown.replace('Review', 'Reviewed'), doc), expected);
+  const expectedCell = expected.content[0].content[1].content[0];
+  expectedCell.content[1].content[1].content[0].text = 'Reviewed';
+  expectedCell.content[2].content[0].content[0].text = 'Confirmed | then deploy';
+  assert.deepEqual(jiraCloudDescription(markdown.replace('Review', 'Reviewed').replace('Confirm ', 'Confirmed '), doc), expected);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
 

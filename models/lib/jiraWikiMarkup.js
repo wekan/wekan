@@ -480,6 +480,9 @@ function adfTableCellMarkdown(cell, readText) {
       const items = block.content.map(item => '<li>' + item.content.map(blockMarkup).join('') + '</li>');
       return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
     }
+    if (block.type === 'panel') {
+      return jiraAdfPanelOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</div>';
+    }
     if (block.type === 'nestedExpand') {
       const title = jiraAdfExpandTitle(block.attrs);
       const summary = title === undefined ? '' : `<summary>${escapeAdfSpanText(title)}</summary>`;
@@ -504,8 +507,11 @@ function adfTableCellMarkdown(cell, readText) {
     (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level)) ||
     (isList(block) && Array.isArray(block.content) && block.content.every(item =>
       item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(isCellBlock)));
-  const isSupportedBlock = block => isCellBlock(block) || (block?.type === 'nestedExpand' &&
-    Array.isArray(block.content) && block.content.every(isCellBlock));
+  const isPanel = block => block?.type === 'panel' && jiraAdfPanelTypes.includes(block.attrs?.panelType) &&
+    Array.isArray(block.content) && block.content.length > 0 &&
+    block.content.every(child => jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child));
+  const isSupportedBlock = block => isCellBlock(block) || isPanel(block) || (block?.type === 'nestedExpand' &&
+    Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
       (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
       cell.content.every(isSupportedBlock)) {
@@ -773,6 +779,14 @@ export function jiraAdfPanelOverrides(attrs) {
 
 export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
 
+function jiraAdfPanelOpenTag(attrs) {
+  const localId = validJiraAdfLocalId(attrs.localId) ? ` data-jira-panel-id="${encodeURIComponent(attrs.localId)}"` : '';
+  const overrides = jiraAdfPanelOverrides(attrs);
+  const metadata = overrides && Object.keys(overrides).length
+    ? ` data-jira-panel-overrides="${encodeURIComponent(JSON.stringify(overrides))}"` : '';
+  return `<div data-jira-panel="${attrs.panelType}"${localId}${metadata}>`;
+}
+
 const mediaMarker = Symbol();
 
 // Convert Markdown-capable nodes before the plain reader joins the document.
@@ -843,11 +857,7 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   const content = adfMarkdownContent(children, readText);
   if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
-    const localId = validJiraAdfLocalId(node.attrs.localId) ? ` data-jira-panel-id="${encodeURIComponent(node.attrs.localId)}"` : '';
-    const overrides = jiraAdfPanelOverrides(node.attrs);
-    const metadata = overrides && Object.keys(overrides).length
-      ? ` data-jira-panel-overrides="${encodeURIComponent(JSON.stringify(overrides))}"` : '';
-    return { type: 'text', text: `\n<div data-jira-panel="${node.attrs.panelType}"${localId}${metadata}>\n\n${body}\n\n</div>\n\n` };
+    return { type: 'text', text: `\n${jiraAdfPanelOpenTag(node.attrs)}\n\n${body}\n\n</div>\n\n` };
   }
   if (node.type === 'expand') {
     const title = jiraAdfExpandTitle(node.attrs);
