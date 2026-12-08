@@ -554,7 +554,7 @@ export async function writeBackToKanboard({ list, source, sourceKey, credential,
   }
 }
 
-export async function writeBackToTrello({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToTrello({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'trellolist' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Trello List Sync is not available in Sandstorm.');
   const sign = apiSyncCredentials(source.type, source, credential);
@@ -562,7 +562,7 @@ export async function writeBackToTrello({ list, source, sourceKey, credential, a
   const upstream = new Map(raw.cards.map(card => [card.id, card]));
   if (upstream.size !== raw.cards.length) throw new Error('Trello returned a repeated card ID');
   const tasks = addTrelloSyncDates(raw, parseTrelloListApi(raw).tasks, source.fields);
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, syncLastSource: 1,
       archivedAt: 1, syncArchivedFromSourceAt: 1, syncClosedByWeKan: 1, startAt: 1, dueAt: 1 } }).fetchAsync();
@@ -1127,7 +1127,7 @@ async function writePlankaCommentDeletes({ scope, cards, assertCurrent, remove }
   }
 }
 
-export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, plankaLabelSnapshots, request = apiImportRequest }) {
+export async function writeBackToPlanka({ list, source, sourceKey, credential, assertCurrent, plankaLabelSnapshots, cardScope, request = apiImportRequest }) {
   if (source.type !== 'planka' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Planka is not available in Sandstorm.');
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description', 'dueDate', 'dueComplete', 'spentTime'].includes(field));
@@ -1137,7 +1137,7 @@ export async function writeBackToPlanka({ list, source, sourceKey, credential, a
   const sendChecklists = source.fields?.includes('checklists');
   if (!fields.length && !sendLabels && !sendComments && !sendChecklists) return;
   const sign = apiSyncCredentials(source.type, source, credential);
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   await assertCurrent();
   let eligibleCards;
   await writeCardChanges(sign, source.projectKey, request, async planka => {

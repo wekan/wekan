@@ -20,6 +20,8 @@ describe('List Sync Trello write-back', function () {
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const trelloList = '111111111111111111111111';
     const task = { id: '222222222222222222222222', idList: trelloList, name: 'Pump', desc: 'Old notes', closed: false, start: '2028-02-29T13:15:00.000Z', due: '2028-03-10T18:30:00.000Z' };
+    const other = { id: '444444444444444444444444', idList: trelloList, name: 'Valve', desc: '', closed: false };
+    const remoteCards = () => [...(missing ? [] : [{ ...task }]), { ...other }];
     const writes = [];
     let moved = false;
     let missing = false;
@@ -27,7 +29,7 @@ describe('List Sync Trello write-back', function () {
       const { pathname } = new URL(url);
       assert.match(options.headers.Authorization, /oauth_consumer_key="fixture-key"/);
       if (pathname === `/1/lists/${trelloList}`) return { name: 'Pumps' };
-      if (pathname === `/1/lists/${trelloList}/cards`) return missing ? [] : [{ ...task }];
+      if (pathname === `/1/lists/${trelloList}/cards`) return remoteCards();
       assert.equal(pathname, `/1/cards/${task.id}`);
       if (options.method === 'GET') return { ...task, ...(moved ? { idList: '333333333333333333333333' } : {}) };
       assert.equal(options.method, 'PUT');
@@ -36,9 +38,11 @@ describe('List Sync Trello write-back', function () {
       return { ...task };
     };
     const fetchers = { trellolist: async () => ({
-      trello: true, list: { id: trelloList, name: 'Pumps' }, cards: missing ? [] : [{ ...task }],
+      trello: true, list: { id: trelloList, name: 'Pumps' }, cards: remoteCards(),
     }) };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), {
+      fetchers, writeBackIo: { request }, ...options,
+    }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `trello-${actor}`, profile: {} });
@@ -50,7 +54,7 @@ describe('List Sync Trello write-back', function () {
         type: 'trellolist', projectKey: trelloList, token: 'fixture', username: 'fixture-key',
         fields: ['title', 'description', 'startDate', 'dueDate'], writeBack: true, writeBackState: true,
       }]));
-      assert.equal((await run()).created, 1);
+      assert.equal((await run()).created, 2);
       const local = await card(task.id);
       assert.equal(local.startAt.toISOString(), task.start);
       assert.equal(local.dueAt.toISOString(), task.due);
@@ -62,9 +66,18 @@ describe('List Sync Trello write-back', function () {
       await run();
       assert.equal(writes.length, 0);
       moved = false;
-      assert.equal((await run()).error, undefined);
+      const unselected = await card(other.id);
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: 'Unselected edit' } });
+      const result = await run({
+        targetCard: { cardId: local._id, externalId: task.id, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      assert.equal(result.error, undefined);
+      assert.equal(other.name, 'Valve');
+      assert.equal((await card(other.id)).title, 'Unselected edit');
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: other.name } });
       const settings = await Lists.rawCollection().findOne({ _id: listId });
-      assert.equal(settings.syncWriteBackError, undefined, settings.syncWriteBackError);
+      assert.match(settings.syncWriteBackError, /Trello card changed while preparing write-back/);
       assert.deepEqual(writes, [{ name: 'New pump', desc: '', start: null, due: newDue }]);
       assert.deepEqual((await card(task.id)).syncLastSource, { title: 'New pump', description: '', startDate: '', dueDate: newDue });
       await run();

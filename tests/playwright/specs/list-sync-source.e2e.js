@@ -1561,7 +1561,7 @@ test('Planka List Sync sends a new comment once and stops retrying after uncerta
       return _id;
     };
     const first = add('Checked the pump');
-    await call(page, 'syncListNow', listId);
+    expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     await call(page, 'syncListNow', listId);
     expect(plankaCommentWrites).toEqual(['Checked the pump']);
     expect(db.find('card_comments', { cardId: card._id })).toMatchObject([
@@ -1856,7 +1856,9 @@ test('Planka List Sync writes selected card text and due dates and skips a moved
     db.updateOne('cards', { _id: card._id }, { $set: {
       title: 'Edited title', description: '**Markdown**', dueAt: new Date('2028-03-02T12:34:56Z'), dueComplete: false, spentTime: 1.25,
     } });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    const scoped = await call(page, 'syncSwimlaneNow', card.swimlaneId);
+    expect(scoped).toHaveLength(1);
+    expect(scoped[0].error).toBeUndefined();
     expect(plankaWrites).toEqual([{
       body: { name: 'Edited title', description: '**Markdown**', dueDate: '2028-03-02T12:34:56.000Z', isDueCompleted: false, stopwatch: { startedAt: null, total: 4500 } }, authorization: 'Bearer session-token',
     }]);
