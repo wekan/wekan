@@ -185,6 +185,11 @@ With Custom Fields selected, export can carry source creation and update
 times through when the destination exposes them as writable and confirms
 the saved values. Otherwise it reports the affected timestamps as skipped.
 
+[Preserve the source author in OpenProject API export](https://github.com/wekan/wekan/commit/3809feb60565254a291fc64f35fe6fc6f2d3fb00).
+With People selected, export can preserve an imported author when one
+destination user matches and the create form accepts the assignment.
+The destination must allow writing the author during creation.
+
 [Export scalar custom fields through the OpenProject create form](https://github.com/wekan/wekan/commit/5820966bfbf663a9e2af392c2cd08e05bf94939d).
 With Custom Fields selected, export can preserve text, long text,
 numbers, checkboxes and dates when the destination confirms a unique
