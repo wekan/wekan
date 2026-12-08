@@ -246,6 +246,15 @@ quotes inside panels.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/692e00c4beb8372bb4d57d8b4b4d84a8120ca883">Preserve Jira resolution names in transfers and List Sync</a>. Thanks to xet7.</summary>
+
+Jira JSON transfers carry the resolution name separately from status.
+List Sync mirrors the name in a text card field and clears that field
+when Jira reports an unresolved issue.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/bf775b35e17b5fa97b7b54b8e88bfa2426fb8609">Sync mapped Jira issue types in both directions</a>. Thanks to xet7.</summary>
 
 Jira List Sync can mirror the issue type in a board-visible text field.
