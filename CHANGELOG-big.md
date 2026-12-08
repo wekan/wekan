@@ -254,6 +254,11 @@ catalogs.
 Preview shows which cards have voter changes. Sync updates the mapped
 Jira voters for selected cards and preserves WeKan votes.
 
+[Sync Jira and OpenProject links within a card or swimlane](https://github.com/wekan/wekan/commit/9915cd4b76d1b0034ea3fb9a385746480b82faf4).
+Preview and apply incoming dependency and parent changes for selected
+cards. Linked cards elsewhere in the list can serve as targets, and
+Sync preserves locally owned links.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
