@@ -20,10 +20,11 @@ export async function readScopedSyncSettings(list, type, id) {
 }
 
 export async function effectiveScopedSyncSource(list, type, id) {
-  const source = list.syncSource;
-  if (!source?.type) return source;
-  const settings = await readScopedSyncSettings(list, type, id);
-  if (!settings) return source;
+  return applyScopedSyncSettings(list.syncSource, await readScopedSyncSettings(list, type, id));
+}
+
+export function applyScopedSyncSettings(source, settings) {
+  if (!source?.type || !settings) return source;
   const fields = inheritedScopedFields(source).filter(field => settings.fields.includes(field));
   return { ...source, fields, writeBack: source.writeBack === true && settings.writeBack !== false,
     archiveCards: source.archiveCards !== false && settings.archiveCards,
@@ -31,8 +32,12 @@ export async function effectiveScopedSyncSource(list, type, id) {
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack, credential }) {
   const version = randomUUID();
-  await ScopedSyncSettings.upsertAsync(key, { $set: { fields, archiveCards, version, ...(writeBack === undefined ? {} : { writeBack }) } });
+  await ScopedSyncSettings.upsertAsync(key, {
+    $set: { fields, archiveCards, version, ...(writeBack === undefined ? {} : { writeBack }),
+      ...(credential ? { credential } : {}) },
+    ...(credential === null ? { $unset: { credential: '' } } : {}),
+  });
   return version;
 }

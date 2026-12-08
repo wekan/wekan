@@ -16,7 +16,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
 let jiraEnvironment;
-let cardScopeTitles, includeSecondCommentIssue;
+let cardScopeTitles, includeSecondCommentIssue, cardScopeAuthorizations;
 let jiraVoters;
 let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
@@ -913,6 +913,7 @@ test.beforeAll(async () => {
       return;
     }
     const project = url.searchParams.get('jql')?.replace('project=', '');
+    if (project === 'CARDSCOPE') cardScopeAuthorizations?.push(req.headers.authorization);
     if (project === 'HISTORY' && jiraHistoryFixture) {
       const expand = url.searchParams.get('expand');
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
@@ -3345,7 +3346,7 @@ test('runs durable Sync for one linked card and leaves list-wide status alone', 
 
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
     await call(page, 'setListSyncSource', listId, { ...config, fields: ['title', 'subtasks'] });
-    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ error: 'Run List Sync to use these settings.' });
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
   } finally {
     cardScopeTitles = undefined;
     db.deleteMany('listSyncCredentials', { listId });
@@ -3365,13 +3366,20 @@ test('saves independent card and swimlane Sync settings without editing the save
     const cardSettings = page.locator('.js-scoped-sync-settings');
     await cardSettings.locator('input[value="title"]').uncheck();
     await cardSettings.locator('input[name="archiveCards"]').uncheck();
+    await cardSettings.locator('input[name="token"]').fill('card-fixture-token');
     await cardSettings.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.js-pop-over')).toContainText('Saved.');
-    expect(await call(page, 'getScopedSyncSettings', 'card', first._id)).toMatchObject([
-      { fields: ['description'], archiveCards: false },
-    ]);
+    const saved = await call(page, 'getScopedSyncSettings', 'card', first._id);
+    expect(saved).toMatchObject([{ fields: ['description'], archiveCards: false, hasScopedCredential: true }]);
+    expect(JSON.stringify(saved)).not.toContain('card-fixture-token');
+    await expect(cardSettings.locator('input[name="token"]')).toHaveValue('');
+    cardScopeAuthorizations = [];
     cardScopeTitles = ['Remote first title', 'Remote second title'];
     expect((await call(page, 'previewCardListSync', first._id)).preview.items).toEqual([]);
+    expect(cardScopeAuthorizations.at(-1)).toBe('Bearer card-fixture-token');
+    cardScopeAuthorizations.length = 0;
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
+    expect(cardScopeAuthorizations.at(-1)).toBe('Bearer card-fixture-token');
 
     await openBoard(page, board.boardId, board.slug);
     await page.locator('.js-open-swimlane-menu:visible').first().click();
@@ -3379,14 +3387,23 @@ test('saves independent card and swimlane Sync settings without editing the save
     const laneSettings = page.locator('.js-scoped-sync-settings');
     await expect(laneSettings.locator('input[value="title"]')).toBeChecked();
     await laneSettings.locator('input[name="archiveCards"]').uncheck();
+    await laneSettings.locator('input[name="token"]').fill('lane-fixture-token');
     await laneSettings.getByRole('button', { name: 'Save' }).click();
     await expect(page.locator('.js-pop-over')).toContainText('Saved.');
     emptyProjects.add('CARDSCOPE');
     expect((await call(page, 'previewSwimlaneListSync', first.swimlaneId))[0].preview.archived).toBe(0);
+    expect(cardScopeAuthorizations.at(-1)).toBe('Bearer lane-fixture-token');
     expect((await call(page, 'previewListSync', listId)).preview.archived).toBe(2);
+    expect(cardScopeAuthorizations.at(-1)).toBe('Bearer fixture');
+    const cardConfig = (await call(page, 'getScopedSyncSettings', 'card', first._id))[0];
+    await call(page, 'setScopedSyncSettings', 'card', first._id, listId, {
+      key: cardConfig.key, version: cardConfig.version, fields: cardConfig.fields, archiveCards: false, token: null,
+    });
+    await call(page, 'previewCardListSync', first._id);
+    expect(cardScopeAuthorizations.at(-1)).toBe('Bearer fixture');
     expect(db.findOne('lists', { _id: listId }).syncSource.fields).toEqual(['title', 'description']);
   } finally {
-    cardScopeTitles = undefined;
+    cardScopeTitles = cardScopeAuthorizations = undefined;
     emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId });
   }

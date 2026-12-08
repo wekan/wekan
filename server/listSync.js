@@ -41,7 +41,7 @@ import { validateImportSourceShape } from '/models/lib/importSourceShape';
 import { LIST_SYNC_FETCHERS, recordSyncUrlBlocked, isJiraCloud } from '/server/lib/listSyncFetch';
 import { SyncedCron } from '/server/cron/syncedCron';
 import { withListSyncLease } from '/server/lib/listSyncLease';
-import { effectiveScopedSyncSource } from '/server/lib/scopedSyncSettings';
+import { applyScopedSyncSettings, readScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
@@ -185,8 +185,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, targetSwimlane } = {}, { assertCurrent }) {
   const scoped = targetCard || targetSwimlane;
   const scopedRun = Boolean(scoped && !dryRun);
-  const source = targetCard ? await effectiveScopedSyncSource(list, 'card', targetCard.cardId)
-    : targetSwimlane ? await effectiveScopedSyncSource(list, 'swimlane', targetSwimlane.swimlaneId) : list.syncSource;
+  const scopedSettings = scoped ? await readScopedSyncSettings(list,
+    targetCard ? 'card' : 'swimlane', targetCard ? targetCard.cardId : targetSwimlane.swimlaneId) : undefined;
+  const source = scopedSettings ? applyScopedSyncSettings(list.syncSource, scopedSettings) : list.syncSource;
   if (scopedRun && (resolution || scheduled || !assertConflictAccess || !canApplyScopedSync(source))) {
     return { error: 'Run List Sync to use these settings.' };
   }
@@ -217,7 +218,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         assertConflictAccess, recordCoverage, scheduled, writeBackIo }, { assertCurrent }));
   }
 
-  const credential = await readSyncCredential(ListSyncCredentials, list);
+  const credential = scopedSettings?.credential || await readSyncCredential(ListSyncCredentials, list);
 
   let parsed, sourceKey, sourceCoverage, estimateMapping;
   // Planning (models/lib/listSyncPlanning.js): the selected fields, and the

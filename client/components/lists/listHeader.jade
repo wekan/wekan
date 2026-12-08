@@ -800,6 +800,16 @@ template(name="scopedSyncSettingsPopup")
           label
             input(type="checkbox" name="writeBack" checked=writeBack disabled=busy)
             |  {{_ 'sync-write-back'}}
+        if canSetCredential
+          fieldset
+            legend {{_ 'list-sync-credential'}}
+            input(type="text" name="username" autocomplete="off" placeholder="{{_ 'list-sync-username-placeholder'}}" aria-label="{{_ 'list-sync-username-placeholder'}}" disabled=busy)
+            input(type="password" name="token" autocomplete="new-password" placeholder="{{_ 'list-sync-credential-placeholder'}}" aria-label="{{_ 'list-sync-credential-placeholder'}}" disabled=busy)
+            if hasScopedCredential
+              span {{_ 'list-sync-credential-status-set'}}
+              label
+                input(type="checkbox" name="removeCredential" disabled=busy)
+                |  {{_ 'delete'}}
         button.primary(type="submit" disabled=busy) {{_ 'save'}}
     else
       p {{_ 'no-results'}}

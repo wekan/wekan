@@ -979,19 +979,30 @@ Template.scopedSyncSettingsPopup.events({
   async 'submit .js-scoped-sync-settings'(event, tpl) {
     event.preventDefault();
     if (tpl.busy.get()) return;
-    const entries = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const entries = new FormData(form);
     const fields = entries.getAll('fields');
     const archiveCards = entries.has('archiveCards');
     const writeBack = entries.has('writeBack');
+    const token = entries.has('removeCredential') ? null : entries.get('token') || undefined;
+    const username = entries.get('username') || undefined;
     tpl.busy.set(true);
     tpl.message.set(null);
     try {
       const version = await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
         key: this.key, version: this.version, fields, archiveCards, writeBack,
+        ...(token === undefined ? {} : { token, ...(username ? { username } : {}) }),
       });
       if (tpl.view.isDestroyed) return;
+      for (const name of ['token', 'username']) {
+        const input = form.elements.namedItem(name);
+        if (input) input.value = '';
+      }
+      const remove = form.elements.namedItem('removeCredential');
+      if (remove) remove.checked = false;
       tpl.settings.set(tpl.settings.get().map(row => row.listId === this.listId
-        ? { ...row, fields, archiveCards, writeBack, version } : row));
+        ? { ...row, fields, archiveCards, writeBack, version,
+          ...(token === undefined ? {} : { hasScopedCredential: token !== null }) } : row));
       tpl.message.set({ saved: true });
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.message.set({ error: error.reason || error.message });

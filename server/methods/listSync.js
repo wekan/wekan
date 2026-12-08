@@ -476,7 +476,10 @@ Meteor.methods({
     return Promise.all(lists.map(async list => {
       const current = await readScopedSyncSettings(list, type, id);
       const inherited = inheritedScopedFields(list.syncSource);
-      return { listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
+      const board = await assertListWriteAccess(this.userId, list);
+      const canSetCredential = board.hasAdmin(this.userId) && !Meteor.settings?.public?.sandstorm;
+      return { canSetCredential, ...(canSetCredential ? { hasScopedCredential: !!current?.credential } : {}),
+        listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
         version: current?.version || null, availableFields: inherited,
         fields: current ? inherited.filter(field => current.fields.includes(field)) : inherited,
         canWriteBack: list.syncSource.writeBack === true && SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type),
@@ -492,7 +495,8 @@ Meteor.methods({
     check(id, String);
     check(listId, String);
     check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean,
-      writeBack: Match.Optional(Boolean) });
+      writeBack: Match.Optional(Boolean), token: Match.Optional(Match.OneOf(String, null)),
+      username: Match.Optional(String) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(list => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
     return withListSyncLease(listId, async ({ assertCurrent }) => {
@@ -507,10 +511,25 @@ Meteor.methods({
           (settings.writeBack && list.syncSource.writeBack !== true)) {
         throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Reopen this menu and try again.');
       }
+      let credential;
+      if (settings.token !== undefined) {
+        const board = await assertListWriteAccess(this.userId, list);
+        if (!board.hasAdmin(this.userId) || Meteor.settings?.public?.sandstorm) throw new Meteor.Error('not-authorized');
+        if (settings.token === null) {
+          credential = null;
+        } else {
+          if (!settings.token.trim() || settings.token.length > 16384 || (settings.username?.length || 0) > 1024) {
+            throw new Meteor.Error('invalid-sync-source', 'Enter a valid Sync credential.');
+          }
+          const inheritedCredential = await readSyncCredential(ListSyncCredentials, list);
+          credential = { token: settings.token, username: settings.username || current?.credential?.username ||
+            inheritedCredential?.username || '', sourceKey: syncSourceKey(list.syncSource) };
+        }
+      }
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
-        writeBack: SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type) ? settings.writeBack : undefined,
+        writeBack: SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type) ? settings.writeBack : undefined, credential,
       });
     });
   },
