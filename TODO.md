@@ -89,10 +89,12 @@ details; WeKan's are below.
   Everything mode. On this macOS runner, native Firefox can fail before
   reaching WeKan, either opening its profile or initializing its sandbox.
   The Docker fallback needs a running daemon and the macOS account's
-  \`DOCKER_HOST\` socket setting.
+  `DOCKER_HOST` socket setting.
   On 2026-12-08, the Jira import, export, and Environment List Sync tests
-  passed in Chromium and WebKit on a fresh bundle. The site-wide terms
-  acceptance test also passed in the serial Chromium run.
+  passed in Chromium and WebKit on a fresh bundle. Chromium passed all 104
+  site-wide and shared SMTP tests enabled in its standard serial run,
+  including site-wide terms acceptance. The three dedicated SMTP deadline
+  tests also passed in Chromium and WebKit with their one-second settings.
 
 ## Feature requests: Import, Export and Sync with other programs
 
