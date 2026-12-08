@@ -349,15 +349,16 @@ function scrumIssueHistory(issue, numericFields, numericNames, sprintField) {
   if (issue.fields?.security !== null || !Array.isArray(changelog?.histories)) return row;
   const histories = changelog.histories.flatMap(history => {
     const items = (Array.isArray(history?.items) ? history.items : []).flatMap(item => {
+      if (!item) return [];
       const fieldId = jiraNumericHistoryId(item, numericNames);
-      if (numericFields.has(fieldId)) return [{ fieldId, from: item.from, fromString: item.fromString }];
+      const values = { from: item.from, fromString: item.fromString,
+        ...(Object.hasOwn(item, 'to') ? { to: item.to } : {}),
+        ...(Object.hasOwn(item, 'toString') ? { toString: item.toString } : {}) };
+      if (numericFields.has(fieldId)) return [{ fieldId, ...values }];
       const field = jiraHistoryFieldMatches(item, 'sprint', sprintField) ? 'sprint'
         : jiraHistoryFieldMatches(item, 'status', 'status') ? 'status'
           : jiraHistoryFieldMatches(item, 'resolution', 'resolution') ? 'resolution' : null;
-      if (!field) return [];
-      return [{ field, from: item.from, fromString: item.fromString,
-        ...(field === 'sprint' && Object.hasOwn(item, 'to') ? { to: item.to } : {}),
-        ...(field === 'sprint' && Object.hasOwn(item, 'toString') ? { toString: item.toString } : {}) }];
+      return field ? [{ field, ...values }] : [];
     });
     return items.length ? [{ created: history.created, items }] : [];
   });

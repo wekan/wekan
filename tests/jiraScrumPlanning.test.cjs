@@ -530,3 +530,20 @@ test('Jira project status catalog maps historical IDs to existing lists', () => 
   const cards = plan.transfer.sprints[0].closeSnapshot.cards;
   assert.deepEqual(cards.map(({ listId, done }) => [listId, done]), [['Released', true], ['Doing', true]]);
 });
+
+test('Jira recovers omitted fields from the latest destination before a sprint boundary', () => {
+  const issue = { changelog: { histories: [
+    { created: '2028-04-04T00:00:00Z', items: [{ field: 'resolution', from: 'Fixed', to: null }] },
+    { created: '2028-04-02T00:00:00Z', items: [
+      { fieldId: 'status', to: '18', toString: 'Released' },
+      { fieldId: 'customfield_10', toString: '3.5' },
+      { field: 'resolution', to: 'Fixed' },
+    ] },
+  ] } };
+  const at = new Date('2028-04-05T00:00:00Z');
+  assert.equal(P.jiraValueAt(issue, 'status', at, undefined, undefined, 'status').name, 'Released');
+  assert.equal(P.jiraValueAt(issue, 'customfield_10', at).name, '3.5');
+  assert.equal(P.jiraValueAt(issue, 'resolution', at).id, null);
+  assert.equal(P.jiraValueAt(issue, 'resolution', new Date('2028-04-03T00:00:00Z')).id, 'Fixed');
+  assert.equal(P.jiraValueAt(issue, 'customfield_10', at, { name: null }).name, null);
+});

@@ -134,12 +134,19 @@ function jiraHistoryNewestFirst(issue) {
 
 function jiraHistoryValueAt(histories, fieldName, at, current, numericNames, sourceFieldId) {
   if (!histories) return undefined;
+  const matches = item => item && (fieldName.startsWith('customfield_')
+    ? jiraNumericHistoryId(item, numericNames) === fieldName : jiraHistoryFieldMatches(item, fieldName, sourceFieldId));
   let value = current;
   for (const history of histories) {
-    if (!(history.created > at)) break;
-    for (const item of history.items) {
-      if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : jiraHistoryFieldMatches(item, fieldName, sourceFieldId))) {
-        value = { id: item.from, name: item.fromString };
+    if (history.created <= at) {
+      if (value !== undefined) break;
+      // When the issue response omits a field, the nearest earlier change
+      // supplies its value at the boundary, including an explicit clear.
+      const item = history.items.findLast(matches);
+      if (item) return { id: item.to, name: item.toString };
+    } else {
+      for (const item of history.items) {
+        if (matches(item)) value = { id: item.from, name: item.fromString };
       }
     }
   }
@@ -500,8 +507,9 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   }
   const estimateOf = (issue, at) => {
     if (!estimate?.mapping) return null;
-    const current = jiraEstimateValue(issue.fields || {}, estimate.mapping);
-    const previous = valueAt(issue, estimate.mapping.estimateFieldId, at, { name: current }, numericNames);
+    const field = estimate.mapping.estimateFieldId;
+    const current = jiraEstimateValue(issue.fields, estimate.mapping);
+    const previous = valueAt(issue, field, at, Object.hasOwn(issue.fields, field) ? { name: current } : undefined, numericNames);
     const raw = previous === undefined ? current : previous.name ?? previous.id;
     const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : raw;
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
@@ -540,11 +548,13 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
-      const then = valueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current }, undefined, 'status');
+      const currentStatus = issue.fields.status;
+      const then = valueAt(issue, 'status', at,
+        currentStatus ? { id: currentStatus.id, name: currentStatus.name } : undefined, undefined, 'status');
       const historicalId = String(then?.id ?? '');
       const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
-      const { status: currentStatus, statuscategorychangedate: categoryChangedAt, created } = issue.fields;
+      const { statuscategorychangedate: categoryChangedAt, created } = issue.fields;
       const categoryChanged = typeof categoryChangedAt === 'string' ? Date.parse(categoryChangedAt) : NaN;
       const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
       // The category can be known even when there is no evidence for the
