@@ -3,14 +3,14 @@
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
   jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
-  jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
+  jiraAdfPanelBlocks, jiraAdfQuoteBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
 const MarkdownItModule = require('markdown-it');
 const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
-const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
+const quoteBlocks = jiraAdfQuoteBlocks;
 const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table'];
 const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
@@ -104,7 +104,7 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
 }
 
 function assertEditableCellBlock(block, inlineCards) {
-  if (!['heading', 'panel', ...listItemBlocks].includes(block?.type)) unsupported();
+  if (!['heading', 'panel', 'blockquote', 'rule', ...listItemBlocks].includes(block?.type)) unsupported();
   assertEditableBlock(block, inlineCards, true);
   if (block.type !== 'codeBlock') return;
   if ((block.attrs?.language !== undefined &&
@@ -154,7 +154,10 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
   } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
         block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
-    for (const child of block.content) assertEditableBlock(child, inlineCards);
+    for (const child of block.content) {
+      if (inTableCell) assertEditableCellBlock(child, inlineCards);
+      else assertEditableBlock(child, inlineCards);
+    }
   } else if (['bulletList', 'orderedList'].includes(block?.type)) {
     if (!Array.isArray(block.content) || !block.content.length || block.marks?.length ||
         Object.keys(block.attrs || {}).some(attr => block.type !== 'orderedList' || attr !== 'order') ||
@@ -370,6 +373,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
+const jiraCellRule = /^<hr\s*\/?>$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
 const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
 
@@ -385,15 +389,23 @@ function jiraPanelFromMarkup(marker, content) {
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   let index = 0;
   const isHtml = (token, source) => token?.type === 'html_inline' && token.content === source;
-  function readCellBlock(allowPanel = true) {
+  function readCellBlock(allowContainers = true) {
     const opener = tokens[index++];
-    const panel = allowPanel && opener?.type === 'html_inline' && jiraPanelStart.exec(opener.content);
+    const panel = allowContainers && opener?.type === 'html_inline' && jiraPanelStart.exec(opener.content);
     if (panel) {
       const blocks = [];
       while (index < tokens.length && !isHtml(tokens[index], '</div>')) blocks.push(readCellBlock(false));
       if (!isHtml(tokens[index++], '</div>')) unsupported();
       return jiraPanelFromMarkup(panel, blocks);
     }
+    if (allowContainers && isHtml(opener, '<blockquote>')) {
+      const blocks = [];
+      while (index < tokens.length && !isHtml(tokens[index], '</blockquote>')) blocks.push(readCellBlock(false));
+      if (!blocks.length || !isHtml(tokens[index++], '</blockquote>') ||
+          blocks.some(child => !quoteBlocks.includes(child.type))) unsupported();
+      return { type: 'blockquote', content: blocks };
+    }
+    if (allowContainers && opener?.type === 'html_inline' && jiraCellRule.test(opener.content)) return { type: 'rule' };
     const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
     if (list) {
       const [, tag, start] = list;
@@ -532,7 +544,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             }
           }
           if (!wiki && children.some(child => child.type === 'html_inline' &&
-              (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
+              (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || child.content === '<blockquote>' ||
+                jiraCellRule.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
             const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);

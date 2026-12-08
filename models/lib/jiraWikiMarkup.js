@@ -480,6 +480,8 @@ function adfTableCellMarkdown(cell, readText) {
       const items = block.content.map(item => '<li>' + item.content.map(blockMarkup).join('') + '</li>');
       return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
     }
+    if (block.type === 'blockquote') return '<blockquote>' + block.content.map(blockMarkup).join('') + '</blockquote>';
+    if (block.type === 'rule') return '<hr>';
     if (block.type === 'panel') {
       return jiraAdfPanelOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</div>';
     }
@@ -510,8 +512,11 @@ function adfTableCellMarkdown(cell, readText) {
   const isPanel = block => block?.type === 'panel' && jiraAdfPanelTypes.includes(block.attrs?.panelType) &&
     Array.isArray(block.content) && block.content.length > 0 &&
     block.content.every(child => jiraAdfPanelBlocks.includes(child?.type) && isCellBlock(child));
-  const isSupportedBlock = block => isCellBlock(block) || isPanel(block) || (block?.type === 'nestedExpand' &&
-    Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child)));
+  const isQuote = block => block?.type === 'blockquote' && Array.isArray(block.content) &&
+    block.content.length > 0 && block.content.every(child => jiraAdfQuoteBlocks.includes(child?.type) && isCellBlock(child));
+  const isSupportedBlock = block => isCellBlock(block) || isPanel(block) || isQuote(block) ||
+    block?.type === 'rule' || (block?.type === 'nestedExpand' &&
+      Array.isArray(block.content) && block.content.every(child => isCellBlock(child) || isPanel(child) || isQuote(child)));
   if (Array.isArray(cell.content) && cell.content.length &&
       (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
       cell.content.every(isSupportedBlock)) {
@@ -777,6 +782,7 @@ export function jiraAdfPanelOverrides(attrs) {
   return values;
 }
 
+export const jiraAdfQuoteBlocks = Object.freeze(['paragraph', 'bulletList', 'orderedList', 'codeBlock']);
 export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
 
 function jiraAdfPanelOpenTag(attrs) {

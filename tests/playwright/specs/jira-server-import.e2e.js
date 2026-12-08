@@ -60,6 +60,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         ] },
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
+        { type: 'rule' },
+        { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
     ] }, { type: 'table', content: [
       { type: 'tableRow', content: [{ type: 'tableCell', content: [
@@ -130,6 +132,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const tablePanel = cp.root.locator('td [data-jira-panel="custom"]');
     await expect(tablePanel).toHaveText('Verify the gate');
     await expect(tablePanel).toHaveCSS('border-inline-start-color', 'rgb(222, 235, 255)');
+    await expect(cp.root.locator('td hr')).toHaveCount(1);
+    await expect(cp.root.locator('td blockquote')).toHaveText('Quote from the gate');
     const nested = cp.root.locator('td details');
     await expect(nested.locator('summary')).toHaveText('Checks inside the table');
     await expect(nested.locator('strong')).toBeHidden();

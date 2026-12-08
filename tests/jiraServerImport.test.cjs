@@ -1003,6 +1003,10 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
       ] },
       { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
         content: [paragraph('Confirm | then deploy')] },
+      { type: 'rule' },
+      { type: 'blockquote', content: [paragraph('Quoted | text'),
+        { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph('Checklist')] }] },
+      ] },
       paragraph('End'),
     ] }] },
   ] }] };
@@ -1015,7 +1019,10 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
   const expectedCell = expected.content[0].content[1].content[0];
   expectedCell.content[1].content[1].content[0].text = 'Reviewed';
   expectedCell.content[2].content[0].content[0].text = 'Confirmed | then deploy';
-  assert.deepEqual(jiraCloudDescription(markdown.replace('Review', 'Reviewed').replace('Confirm ', 'Confirmed '), doc), expected);
+  expectedCell.content[4].content[0].content[0].text = 'Edited | text';
+  const edited = markdown.replace('Review', 'Reviewed').replace('Confirm ', 'Confirmed ').replace('Quoted ', 'Edited ');
+  assert.deepEqual(jiraCloudDescription(edited, doc), expected);
+  assert.throws(() => jiraCloudDescription(markdown.replace('</blockquote>', ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
 
