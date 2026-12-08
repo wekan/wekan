@@ -393,6 +393,10 @@ also fall back to workspace endpoints. The project picker excludes
 portfolios and programs, and List Sync can resolve a project identifier
 through the workspace API.
 
+[OpenProject category export and single-category List Sync write-back](https://github.com/wekan/wekan/commit/9f63bebece2b6aac6f0645ce84c64a2485447fc3)
+can read allowed categories from the workspace collection advertised by
+the form for the destination project.
+
 </details>
 
 <details>
