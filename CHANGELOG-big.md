@@ -220,6 +220,11 @@ When write-back is enabled, scoped Sync sends selected title and
 description edits and eligible new comments for the selected cards.
 List Sync handles closing and reopening GitLab issues.
 
+[Sync Microsoft To Do edits and reminders within a card or swimlane](https://github.com/wekan/wekan/commit/79a82245122a40d3b9d6529ef4d246f92fab958c).
+Scoped Sync sends supported edits for selected cards when write-back is
+enabled. Stored Sync operations can apply reminder changes. List Sync
+handles completion and restoration based on WeKan archive state.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
