@@ -97,7 +97,7 @@ function prepareSyncWrites(plan, baselines) {
   }
 }
 
-function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, hierarchy }) {
+function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntries, issueLabels, mirroredComments, hierarchy, releaseArchiveUpdates = [] }) {
   const summary = { blocked, coverage, items: [], total: 0, truncated: false };
   if (blocked || !plan) return summary;
   const byId = new Map(cards.map(card => [card._id, card]));
@@ -146,6 +146,9 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
   for (const cardId of plan.toArchive) {
     const card = byId.get(cardId);
     append({ action: 'archive', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500), fields: [] });
+  }
+  for (const { name, jiraArchived } of releaseArchiveUpdates) {
+    append({ action: 'update', releaseArchive: true, jiraArchived, title: (name || '').slice(0, 500), fields: [] });
   }
   summary.truncated = summary.total > summary.items.length;
   return summary;

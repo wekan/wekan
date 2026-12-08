@@ -4058,7 +4058,10 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
     jiraProjectReleaseArchived = false;
-    await call(page, 'previewListSync', listId);
+    await openSync(page, listId);
+    await page.locator('.js-list-sync-preview').click();
+    await expect(page.locator('.sync-preview-release-archive')).toContainText('Unassigned Jira release');
+    await expect(page.locator('.sync-preview-release-archive')).toContainText(/Archived:\s*No/);
     expect(db.findOne('scrumReleases', { _id: releases[0]._id }).provenance.jiraArchived).toBe(true);
     await call(page, 'syncListNow', listId);
     const unarchived = db.findOne('scrumReleases', { _id: releases[0]._id });
@@ -4069,6 +4072,7 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(db.findOne('scrumReleases', { _id: releases[0]._id }).revision).toBe(unarchived.revision);
     jiraProjectReleaseArchived = true;
     await call(page, 'syncListNow', listId);
+    await page.reload();
     await page.locator('.js-toggle-board-view').first().click();
     await page.locator('.pop-over .js-open-sprints-view').click();
     await expect(page.locator('.scrum-view h4', { hasText: 'Unassigned Jira release' })).toContainText('Archived');

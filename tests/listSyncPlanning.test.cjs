@@ -511,7 +511,7 @@ test('Jira plans archive refresh only for an explicitly linked release and a sup
     { kind: 'release', recordId: '62', name: 'Local', jiraArchived: false },
   ];
   const plan = () => P.resolvePlanningRecords({ boardId: 'board', system: 'jira', origin, records, existing });
-  assert.deepEqual(plan().releaseArchiveUpdates, [{ _id: 'linked', provenance, jiraArchived: false }]);
+  assert.deepEqual(plan().releaseArchiveUpdates, [{ _id: 'linked', name: 'Release', provenance, jiraArchived: false }]);
   assert.deepEqual(plan().create, []);
   delete records[0].jiraArchived;
   assert.deepEqual(plan().releaseArchiveUpdates, []);

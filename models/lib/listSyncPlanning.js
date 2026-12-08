@@ -346,7 +346,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     if (found) {
       if (system === 'jira' && record.kind === 'release' && byId && origin && byId.provenance.projectId === origin &&
           typeof record.jiraArchived === 'boolean' && record.jiraArchived !== byId.provenance.jiraArchived) {
-        releaseArchiveUpdates.push({ _id: byId._id, provenance: byId.provenance, jiraArchived: record.jiraArchived });
+        releaseArchiveUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, jiraArchived: record.jiraArchived });
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;

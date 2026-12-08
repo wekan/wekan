@@ -46,3 +46,20 @@ test('comment preview skips incomplete Jira requests and local WeKan comments', 
   assert.equal(result.added.size, 0);
   assert.deepEqual([...preview([{ externalId: 'J-1', comments: [] }]).edited], ['a']);
 });
+
+test('preview includes pending release archive changes within the shared row limit', () => {
+  const plan = { toCreate: [], toUpdate: [], toArchive: [] };
+  const releaseArchiveUpdates = Array.from({ length: 101 }, (_, index) => ({
+    name: 'Release ' + index, jiraArchived: index !== 0, provenance: { recordId: 'private' },
+  }));
+  const preview = describeSyncPreview({ plan, cards: [], releaseArchiveUpdates, blocked: false });
+  assert.equal(preview.updated, 0);
+  assert.equal(preview.total, 101);
+  assert.equal(preview.items.length, 100);
+  assert.equal(preview.truncated, true);
+  assert.deepEqual(preview.items[0], {
+    action: 'update', releaseArchive: true, jiraArchived: false, title: 'Release 0', fields: [],
+  });
+  assert.doesNotMatch(JSON.stringify(preview), /private/);
+  assert.deepEqual(describeSyncPreview({ plan, cards: [], releaseArchiveUpdates, blocked: true }).items, []);
+});

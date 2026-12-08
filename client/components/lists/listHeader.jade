@@ -624,10 +624,19 @@ template(name="listSyncPopup")
             if hierarchyCatalogsUpdated
               p.sync-hierarchy-catalogs-updated {{_ 'sync-preview-update'}} — {{_ 'custom-fields'}} ({{hierarchyCatalogsUpdated}})
             each syncPreviewItems
-              p
-                strong {{_ actionLabel}}: {{externalId}} — {{title}}
-                if fieldsText
-                  span — {{fieldsText}}
+              if releaseArchive
+                p.sync-preview-release-archive
+                  strong {{_ 'scrum-release'}}: {{title}}
+                  |  — {{_ 'archived'}}:
+                  if jiraArchived
+                    |  {{_ 'yes'}}
+                  else
+                    |  {{_ 'no'}}
+              else
+                p
+                  strong {{_ actionLabel}}: {{externalId}} — {{title}}
+                  if fieldsText
+                    span — {{fieldsText}}
             if truncated
               p.quiet {{_ 'sync-preview-truncated'}}
           h4 {{_ 'sync-preview-omissions'}}
