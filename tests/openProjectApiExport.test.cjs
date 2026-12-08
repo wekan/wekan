@@ -90,24 +90,27 @@ test('exports uniquely matched card watchers after creation and reports unconfir
   assert.equal(Object.hasOwn(sent[0].body, 'watcherPeople'), false);
 });
 
-test('preserves an existing watcher and searches the complete paginated eligibility list', async () => {
+test('preserves existing watchers and reads both paginated watcher lists', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const watchers = '/api/v3/work_packages/9/watchers';
   const available = '/api/v3/work_packages/9/available_watchers';
   const existing = { _type: 'User', login: 'casey', _links: { self: { href: '/api/v3/users/1' } } };
   const extra = { _type: 'User', login: 'morgan', _links: { self: { href: '/api/v3/users/2' } } };
+  const another = { _type: 'User', login: 'riley', _links: { self: { href: '/api/v3/users/3' } } };
   const collection = (elements, total = elements.length, offset) => ({
     _type: 'Collection', count: elements.length, total, offset, _embedded: { elements },
   });
   const sent = [];
   const result = await createOpenProjectWorkPackages(credentials, '5', [{
-    ...cards[0], watcherPeople: [{ login: 'casey' }, { login: 'morgan' }],
+    ...cards[0], watcherPeople: [{ login: 'casey' }, { login: 'riley' }, { login: 'morgan' }],
   }], async (url, options) => {
     const path = url.slice(credentials.url.length);
     if (path === available) return collection([existing], 2, 1);
     if (path === `${available}?offset=1&pageSize=100`) return collection([existing], 2, 1);
     if (path === `${available}?offset=2&pageSize=100`) return collection([extra], 2, 2);
-    if (path === watchers && options.method === 'GET') return collection([existing]);
+    if (path === watchers && options.method === 'GET') return collection([existing], 2, 1);
+    if (path === `${watchers}?offset=1&pageSize=100`) return collection([existing], 2, 1);
+    if (path === `${watchers}?offset=2&pageSize=100`) return collection([another], 2, 2);
     if (path === watchers && options.method === 'POST') {
       sent.push(options.body);
       return extra;

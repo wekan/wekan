@@ -431,23 +431,27 @@ async function addWorkPackageWatchers(base, headers, workPackage, people, reques
   };
   if (workPackage._links?.addWatcher?.href !== watcherPath ||
       workPackage._links?.availableWatchers?.href !== availablePath) return people.length;
-  let available, existing;
-  try {
-    const catalog = await request(base + availablePath, { method: 'GET', headers });
-    available = completeUsers(catalog);
-    if (!available && catalog?.offset === 1 && catalog.total > catalog.count) {
-      available = await readWorkspaceChoices(request, base, availablePath, headers, userHref);
+  const readUsers = async path => {
+    const catalog = await request(base + path, { method: 'GET', headers });
+    const complete = completeUsers(catalog);
+    if (complete) return complete;
+    if (catalog?.offset === 1 && catalog.total > catalog.count) {
+      return readWorkspaceChoices(request, base, path, headers, userHref);
     }
+    return undefined;
+  };
+  let available, existing = [];
+  try {
+    available = await readUsers(availablePath);
     if (workPackage._links?.watchers?.href === watcherPath) {
-      existing = completeUsers(await request(base + watcherPath, { method: 'GET', headers }));
-      if (!existing) return people.length;
+      existing = await readUsers(watcherPath);
     }
   } catch {
     return people.length;
   }
-  if (!available) return people.length;
-  const alreadyWatching = new Set((existing || []).map(userHref));
-  const users = [...new Map([...available, ...(existing || [])].map(user => [userHref(user), user])).values()];
+  if (!available || !existing) return people.length;
+  const alreadyWatching = new Set(existing.map(userHref));
+  const users = [...new Map([...available, ...existing].map(user => [userHref(user), user])).values()];
   let skipped = 0;
   const posted = new Set();
   for (const { login, name } of people) {
