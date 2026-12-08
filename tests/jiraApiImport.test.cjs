@@ -446,3 +446,23 @@ test('Jira Agile project sprint import rejects repeated IDs and still reads lega
   assert.deepEqual((await readJiraProjectSprints(get(false), 'DEMO')).jiraProjectSprints.map(sprint => sprint.id), [14, 15]);
   await assert.rejects(() => readJiraProjectSprints(get(true), 'DEMO'), /repeated Jira Agile record ID/);
 });
+
+test('Jira Cloud project picker follows the final page marker and checks every page', async () => {
+  const { list } = await import('../models/lib/apiImport/jira.js');
+  const credentials = { url: 'https://example.atlassian.net', username: 'test@example.test', token: 'fixture' };
+  const makeRequest = failure => async value => {
+    const url = new URL(value);
+    assert.equal(url.pathname, '/rest/api/3/project/search');
+    const startAt = Number(url.searchParams.get('startAt'));
+    if (!startAt) return { startAt: 0, total: 1, isLast: false, values: [{ key: 'FIRST' }] };
+    assert.equal(startAt, 1);
+    return { startAt: failure === 'offset' ? 0 : startAt, total: 2, isLast: true,
+      values: [{ key: failure === 'repeat' ? 'first' : 'SECOND', name: 'Second project' }] };
+  };
+  assert.deepEqual(await list(credentials, makeRequest()), [
+    { id: 'FIRST', name: 'FIRST' }, { id: 'SECOND', name: 'Second project' },
+  ]);
+  await assert.rejects(() => list(credentials, makeRequest('offset')), /project pagination/);
+  await assert.rejects(() => list(credentials, makeRequest('repeat')), /repeated Jira project key/);
+  assert.deepEqual(await list(credentials, async () => ({ startAt: 0, total: 0, values: [] })), []);
+});

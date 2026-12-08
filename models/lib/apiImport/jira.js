@@ -20,17 +20,32 @@ export function jiraApiClient({ url, username, token }, request) {
 
 export async function list(credentials, request) {
   const { cloud, get } = jiraApiClient(credentials, request);
-  const projects = [];
+  const choices = rows => rows.filter(project => typeof project?.key === 'string')
+    .map(project => ({ id: project.key, name: project.name || project.key }));
+  if (!cloud) {
+    const projects = await get('/rest/api/2/project');
+    if (!Array.isArray(projects)) throw new Error('Invalid Jira project list');
+    return choices(projects);
+  }
+  const projects = [], keys = new Set();
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await get(cloud ? `/rest/api/3/project/search?startAt=${projects.length}&maxResults=100` : '/rest/api/2/project');
-    const rows = cloud ? result?.values : result;
-    if (!Array.isArray(rows)) throw new Error('Invalid Jira project list');
-    projects.push(...rows);
-    if (!cloud || result.isLast === true || projects.length >= result.total) {
-      return projects.filter(project => typeof project?.key === 'string')
-        .map(project => ({ id: project.key, name: project.name || project.key }));
+    const result = await get(`/rest/api/3/project/search?startAt=${projects.length}&maxResults=100`);
+    const rows = result?.values;
+    if (!Array.isArray(rows) || result.startAt !== projects.length ||
+        (result.isLast !== undefined && typeof result.isLast !== 'boolean') ||
+        rows.length + projects.length > MAX_ISSUES) throw new Error('Invalid Jira project pagination');
+    for (const project of rows) {
+      const key = project?.key;
+      if (typeof key !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(key) || keys.has(key.toUpperCase())) {
+        throw new Error('Invalid or repeated Jira project key');
+      }
+      keys.add(key.toUpperCase());
+      projects.push(project);
     }
-    if (!rows.length || result.startAt !== projects.length - rows.length) throw new Error('Invalid Jira project pagination');
+    if (result.isLast === true || (result.isLast === undefined && projects.length === result.total)) {
+      return choices(projects);
+    }
+    if (!rows.length) break;
   }
   throw new Error('Jira project pagination did not finish');
 }
