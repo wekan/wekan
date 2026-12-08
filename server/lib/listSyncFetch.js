@@ -472,26 +472,35 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const auth = { Authorization: jiraAuthorization(base, credential) };
   const { isDeepStrictEqual } = require('node:util');
   let skippedStartDate = false;
-  if (startDateField) {
+  let skippedEnvironment = false;
+  if (startDateField || Object.hasOwn(fields, 'environment')) {
     const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' })
       .catch(error => {
         if ([403, 404].includes(error.status)) return {};
         throw error;
       });
     const date = metadata?.fields?.[startDateField];
-    if (date?.schema?.type !== 'date' || (!Array.isArray(date.operations) || !date.operations.includes('set')) ||
-        (fields[startDateField] === null && date.required !== false)) {
+    if (startDateField && (date?.schema?.type !== 'date' || !Array.isArray(date.operations) ||
+        !date.operations.includes('set') || (fields[startDateField] === null && date.required !== false))) {
       fields = { ...fields };
       delete fields[startDateField];
       skippedStartDate = true;
     }
+    const environment = metadata?.fields?.environment;
+    if (Object.hasOwn(fields, 'environment') && (!Array.isArray(environment?.operations) ||
+        !environment.operations.includes('set') || (fields.environment === null && environment.required !== false))) {
+      fields = { ...fields };
+      delete fields.environment;
+      skippedEnvironment = true;
+    }
   }
-  if (!Object.keys(fields).length && !timetracking) return { updated: false, skippedStartDate };
+  const result = updated => ({ updated, skippedStartDate, ...(skippedEnvironment ? { skippedEnvironment } : {}) });
+  if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;
   const { body: current } = await fetchJson(`${url}?fields=${requested.join(',')}`, { ...auth, Accept: 'application/json' });
   if (String(current?.id) !== String(issue.id) || current.key !== issue.key ||
-      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return { updated: false, skippedStartDate };
+      selected.some(field => !Object.hasOwn(current.fields || {}, field) || !isDeepStrictEqual(current.fields[field], issue.fields[field]))) return result(false);
   if (timetracking) {
     const previous = issue.fields?.timetracking;
     const latest = current.fields?.timetracking;
@@ -499,14 +508,14 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       const seconds = field + 'Seconds';
       return !Object.hasOwn(previous || {}, seconds) || !Object.hasOwn(latest || {}, seconds) || latest[seconds] !== previous[seconds];
     });
-    if (changed) return { updated: false, skippedStartDate };
+    if (changed) return result(false);
   }
-  if (!await assertCurrent()) return { updated: false, skippedStartDate };
+  if (!await assertCurrent()) return result(false);
   await writeSyncJson(url, 'PUT', auth, {
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(timetracking ? { update: { timetracking: [{ edit: timetracking }] } } : {}),
   }, true);
-  return { updated: true, skippedStartDate };
+  return result(true);
 }
 
 export async function updateJiraIssuePriority(source, credential, issue, name, assertCurrent) {

@@ -590,3 +590,36 @@ test('Jira start date writes require edit metadata and an unchanged remote field
   assert.deepEqual(JSON.parse(calls[2].options.body), { fields: { summary: 'New' } });
 
 });
+
+test('Jira Environment writes require edit permission, an unchanged issue and a current card', async () => {
+  const credential = { token: 'fixture', username: 'test@example.com' };
+  const wiki = '*Staging*';
+  const adf = { type: 'doc', version: 1, content: [{ type: 'paragraph',
+    content: [{ type: 'text', text: 'Staging' }] }] };
+  for (const [url, original, edit] of [
+    ['https://jira.example.test', wiki, '*Production*'],
+    ['https://demo.atlassian.net', adf, { ...adf, content: [{ type: 'paragraph',
+      content: [{ type: 'text', text: 'Production' }] }] }],
+  ]) {
+    const source = { url, projectKey: 'DEMO' };
+    const issue = { id: '10', key: 'DEMO-1', fields: { environment: original } };
+    const metadata = (operations, required = false) => ({ body: { fields: { environment: { operations, required } } } });
+    for (const [responses, value, currentCard, updated, skipped] of [
+      [[metadata(['set']), { body: issue }, { status: 204 }], edit, true, true, false],
+      [[metadata(['set']), { body: issue }, { status: 204 }], null, true, true, false],
+      [[metadata(['set']), { body: issue }], edit, false, false, false],
+      [[metadata(['set']), { body: { ...issue, fields: { environment: null } } }], edit, true, false, false],
+      [[metadata(['set']), { body: { ...issue, fields: {} } }], edit, true, false, false],
+      [[metadata([])], edit, true, false, true],
+      [[metadata(['set'], true)], null, true, false, true],
+    ]) {
+      const { context, calls } = harness(responses, { require });
+      const result = await context.updateJiraIssue(source, credential, issue, { environment: value }, async () => currentCard);
+      assert.equal(result.updated, updated);
+      assert.equal(Boolean(result.skippedEnvironment), skipped);
+      const put = calls.find(call => call.options.method === 'PUT');
+      assert.equal(Boolean(put), updated);
+      if (put) assert.deepEqual(JSON.parse(put.options.body), { fields: { environment: value } });
+    }
+  }
+});

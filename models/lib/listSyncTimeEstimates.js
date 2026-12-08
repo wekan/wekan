@@ -39,7 +39,8 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
           typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) {
         invalid('Sync Jira Environment requires exactly one board-visible text field named "Jira environment".');
       }
-      mappings[field] = { localFieldId, unit: 'text', identity: JSON.stringify([localFieldId, field, 'text']) };
+      mappings[field] = { localFieldId, unit: 'text', identity: JSON.stringify([localFieldId, field, 'text']),
+        ...(matches[0].readOnly ? { jiraReadOnly: true } : {}) };
       continue;
     }
     if (field === 'jiraVotes') {

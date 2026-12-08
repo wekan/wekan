@@ -458,6 +458,29 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 1, subject: 'Dates', ...date, ...links, ...openProjectScheduleFlags }] } }));
       return;
     }
+    if (url.pathname === '/rest/api/2/issue/904/editmeta') {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        fields: { environment: { required: false, operations: ['set'] } },
+      }));
+      return;
+    }
+    if (url.pathname === '/rest/api/2/issue/904') {
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          id: '904', key: 'ENVIRONMENT-1', fields: { environment: jiraEnvironment },
+        }));
+        return;
+      }
+      if (req.method === 'PUT') {
+        let body = '';
+        req.on('data', chunk => { body += chunk; });
+        req.on('end', () => {
+          jiraEnvironment = JSON.parse(body).fields.environment;
+          res.writeHead(204).end();
+        });
+        return;
+      }
+    }
     if (url.pathname === '/rest/api/2/issue/VOTERS-1/votes') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraVoters));
       return;
@@ -685,6 +708,14 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         startAt: 0, total: 1, issues: [{ key: 'HISTORY-1', fields: { summary: 'History issue', security: null },
           ...(expand === 'changelog' ? { changelog: jiraHistoryFixture } : {}) }],
+      }));
+      return;
+    }
+    if (project === 'ENVIRONMENT') {
+      const requested = url.searchParams.get('fields')?.split(',').includes('environment');
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        startAt: 0, total: 1, issues: [{ id: '904', key: 'ENVIRONMENT-1',
+          fields: { summary: 'Environment', ...(requested ? { environment: jiraEnvironment } : {}) } }],
       }));
       return;
     }
@@ -2371,6 +2402,34 @@ test('Jira List Sync mirrors Environment and vote counts and leaves the card vot
     jiraVoteCount = undefined;
     jiraEnvironment = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, environmentId] } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes and clears Environment from the mapped text field', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const fieldId = db.uid('jira-write-environment');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira environment' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'ENVIRONMENT-1' });
+  jiraEnvironment = '*Staging*';
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'ENVIRONMENT',
+      token: 'fixture', fields: ['title', 'jiraEnvironment'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: '**Staging**' });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [{ _id: fieldId, value: '**Production**' }] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraEnvironment).toBe('*Production*');
+    expect(card().syncLastSource.jiraEnvironment).toBe('**Production**');
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraEnvironment).toBeNull();
+    expect(card().customFields).toEqual([]);
+  } finally {
+    jiraEnvironment = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
