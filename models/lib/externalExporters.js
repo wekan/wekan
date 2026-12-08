@@ -252,6 +252,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
+  const phaseFieldId = openProjectClearableFields.find(([remote]) => remote === 'projectPhase')?.[1];
 
   const items = cards.map(c => {
     const people = want('people') ? [...(c.assignees || []), ...(c.members || [])].map(username).filter(Boolean) : [];
