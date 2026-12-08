@@ -51,6 +51,8 @@ export const NOT_COPIED = {
   syncMsTodoPreviousStatus: 'external sync bookkeeping',
   syncArchivedFromSourceAt: 'external sync bookkeeping',
   jiraIssueHistory: 'read-only Jira source history created through Jira import',
+  asanaSyncedMemberIds: 'Asana Sync member ownership is rebuilt from the destination board and its Sync source',
+  clickupSyncedMemberIds: 'ClickUp Sync member ownership is rebuilt from the destination board and its Sync source',
   teamworkSyncedMemberIds: 'Teamwork Sync member ownership is rebuilt from the destination board and its Sync source',
   notionSyncedMemberIds: 'Notion Sync member ownership is rebuilt from the destination board and its Sync source',
   openProjectSyncedWatcherIds: 'OpenProject watcher ownership is rebuilt by Sync on the destination board',

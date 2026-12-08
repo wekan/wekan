@@ -222,6 +222,8 @@
   },
   {
     "fields": [
+      "asanaSyncedMemberIds",
+      "clickupSyncedMemberIds",
       "googleTaskOrderBaseline",
       "googleTaskParentBaseline",
       "jiraIssueHistory",

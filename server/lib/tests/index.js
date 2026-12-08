@@ -150,6 +150,7 @@ import './scrumMovedReferences.tests';
 import './editableCardIds.tests';
 import './listSyncPlanning.tests';
 import './listSyncDependencies.tests';
+import './listSyncAssignees.tests';
 import './listSyncSubtasks.tests';
 import './listSyncTodoistComments.tests';
 import './listSyncTodoistWriteBack.tests';

@@ -181,6 +181,8 @@ function listSyncFields(type) {
     ]),
     ...(['planka', 'notionapi', 'wrikeapi', 'mondayapi'].includes(type) ? ['dueComplete'] : []),
     ...(type === 'notionapi' ? ['notionPeople'] : []),
+    ...(type === 'asana' ? ['asanaPeople'] : []),
+    ...(type === 'clickupapi' ? ['clickupPeople'] : []),
     ...(['planka', 'notionapi'].includes(type) ? ['spentTime'] : []),
     ...(type === 'planka' ? ['checklists'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),

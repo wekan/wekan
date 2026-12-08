@@ -22,7 +22,7 @@ import { Meteor } from 'meteor/meteor';
 import { DDP } from 'meteor/ddp';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 const { assignedOnlyCardScope, isAssignedOnlyMember } = require('/models/lib/boardCardScope');
-const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
+const { verifiedMemberIds, assigneeEmailSnapshots, planSyncMembers } = require('/models/lib/notionSyncMembers');
 const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
 const { listCan } = require('/models/lib/listPermissions');
 import Lists from '/models/lists';
@@ -129,6 +129,8 @@ async function readSyncPeople(boardId, memberField) {
 const MEMBER_SYNC_DETAILS = {
   notionapi: ['Notion', 'notionPeopleUpdated', 'notionSyncedMemberIds'],
   teamworkapi: ['Teamwork', 'teamworkPeopleUpdated', 'teamworkSyncedMemberIds'],
+  asana: ['Asana', 'asanaPeopleUpdated', 'asanaSyncedMemberIds'],
+  clickupapi: ['ClickUp', 'clickupPeopleUpdated', 'clickupSyncedMemberIds'],
   jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
   openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
 };
@@ -361,6 +363,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       peopleSnapshots = raw.memberSnapshots;
     }
     if (source.type === 'openproject' && source.fields?.includes('openProjectWatchers')) watcherSnapshots = raw.watcherSnapshots;
+    if (source.type === 'asana' && source.fields?.includes('asanaPeople')) {
+      peopleSnapshots = assigneeEmailSnapshots(raw.data, 'gid',
+        task => task.assignee === null ? [] : task.assignee === undefined ? undefined : [task.assignee]);
+    }
+    if (source.type === 'clickupapi' && source.fields?.includes('clickupPeople')) {
+      peopleSnapshots = assigneeEmailSnapshots(raw.tasks, 'id', task => task.assignees);
+    }
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
       peopleSnapshots = new Map();
       for (const issue of raw.issues) {

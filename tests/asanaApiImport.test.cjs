@@ -130,3 +130,19 @@ test('Asana Sync supports UTC times, date-only values and partially omitted date
   raw.data[0].due_at = '2028-02-30T14:25:00Z';
   assert.throws(() => addAsanaSyncDates(raw, tasks, fields), /invalid due date/);
 });
+
+test('Asana requests assignee email only when member Sync is selected', async () => {
+  const { fetchForSync } = await import('../models/lib/apiImport/asana.js');
+  const fieldLists = [];
+  const request = async address => {
+    const { pathname, searchParams } = new URL(address);
+    if (pathname.endsWith('/projects/20')) return { data: { gid: '20', name: 'Pumps' } };
+    fieldLists.push(searchParams.get('opt_fields').split(','));
+    return { data: [{ gid: '21', name: 'Pump', assignee: { email: 'member@example.test' } }], next_page: null };
+  };
+  await fetchForSync({ token: 'fixture' }, '20', request, ['title']);
+  const result = await fetchForSync({ token: 'fixture' }, '20', request, ['title', 'asanaPeople']);
+  assert.ok(!fieldLists[0].includes('assignee.email'));
+  assert.ok(fieldLists[1].includes('assignee.email'));
+  assert.equal(result.data[0].assignee.email, 'member@example.test');
+});

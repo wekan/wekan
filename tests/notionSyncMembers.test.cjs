@@ -18,3 +18,15 @@ test('Notion Sync only owns members it adds and preserves local or unresolved me
     members: ['local'], notionSyncedMemberIds: [],
   });
 });
+
+test('assignee snapshots distinguish clears, omitted assignees and partially visible email addresses', () => {
+  const { assigneeEmailSnapshots } = require('../models/lib/notionSyncMembers');
+  const snapshots = assigneeEmailSnapshots([
+    { id: 'missing' }, { id: 'clear', assignees: [] },
+    { id: 'mixed', assignees: [{ email: ' Member@Example.test ' }, { email: 'member@example.test' },
+      { email: 'bad email' }, { username: 'Hidden' }] },
+  ], 'id', task => task.assignees);
+  assert.equal(snapshots.has('missing'), false);
+  assert.deepEqual(snapshots.get('clear'), { emails: [], complete: true });
+  assert.deepEqual(snapshots.get('mixed'), { emails: ['member@example.test'], complete: false });
+});

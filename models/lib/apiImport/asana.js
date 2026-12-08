@@ -109,6 +109,7 @@ export async function fetch(credentials, id, request, fields) {
   const optFields = ['name', 'completed', 'memberships.project.gid', 'memberships.section.name',
     ...(include('description') ? ['notes', 'permalink_url'] : []),
     ...(include('people') ? ['assignee.name', 'followers.name'] : []),
+    ...(selected.has('asanaPeople') ? ['assignee.email'] : []),
     ...(include('dates') ? ['due_at', 'due_on', 'start_at', 'start_on', 'created_at', 'completed_at', 'actual_time_minutes'] : []),
     ...(include('labels') ? ['tags.name'] : []),
     ...(include('subtasks') ? ['parent.gid', 'num_subtasks'] : []),
@@ -130,5 +131,6 @@ export async function fetch(credentials, id, request, fields) {
 export function fetchForSync(credentials, id, request, fields) {
   const selected = ['description', 'dates'];
   if (fields?.includes('subtasks')) selected.push('subtasks');
+  if (fields?.includes('asanaPeople')) selected.push('asanaPeople');
   return fetch(credentials, id, request, selected);
 }

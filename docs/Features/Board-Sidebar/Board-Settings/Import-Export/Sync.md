@@ -75,6 +75,13 @@ members by verified email address. An incomplete assignee response preserves
 current assignments. When Teamwork explicitly clears the assignees, Sync
 removes the members it added and preserves members assigned in WeKan.
 
+For ClickUp and Asana, select **Members** to match task assignees to active
+WeKan board members by verified email. ClickUp can match multiple
+assignees. Hidden or missing email addresses leave existing memberships
+in place. A complete response removes only members that Sync added and
+the provider no longer lists. For Asana OAuth credentials, reading
+assignee emails requires the `users:read` scope.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

@@ -420,6 +420,10 @@ Cards.attachSchema(
     'notionSyncedMemberIds.$': { type: String },
     teamworkSyncedMemberIds: { type: Array, optional: true },
     'teamworkSyncedMemberIds.$': { type: String },
+    asanaSyncedMemberIds: { type: Array, optional: true },
+    'asanaSyncedMemberIds.$': { type: String },
+    clickupSyncedMemberIds: { type: Array, optional: true },
+    'clickupSyncedMemberIds.$': { type: String },
     jiraSyncedMemberIds: { type: Array, optional: true },
     'jiraSyncedMemberIds.$': { type: String },
     openProjectSyncedMemberIds: { type: Array, optional: true },
@@ -1459,6 +1463,8 @@ Cards.helpers({
     delete cardData.syncDependencyKeys;
     delete cardData.notionSyncedMemberIds;
     delete cardData.teamworkSyncedMemberIds;
+    delete cardData.asanaSyncedMemberIds;
+    delete cardData.clickupSyncedMemberIds;
     delete cardData.jiraSyncedMemberIds;
     delete cardData.openProjectSyncedMemberIds;
     delete cardData.openProjectSyncedWatcherIds;
@@ -4552,9 +4558,9 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.notionSyncedMemberIds !== undefined || doc.teamworkSyncedMemberIds !== undefined || doc.jiraSyncedMemberIds !== undefined || doc.openProjectSyncedMemberIds !== undefined || doc.openProjectSyncedWatcherIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.notionSyncedMemberIds !== undefined || doc.teamworkSyncedMemberIds !== undefined || doc.asanaSyncedMemberIds !== undefined || doc.clickupSyncedMemberIds !== undefined || doc.jiraSyncedMemberIds !== undefined || doc.openProjectSyncedMemberIds !== undefined || doc.openProjectSyncedWatcherIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields, modifier) {
-      const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'jiraSyncedMemberIds', 'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
+      const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'asanaSyncedMemberIds', 'clickupSyncedMemberIds', 'jiraSyncedMemberIds', 'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
       const isMemberOwnership = field => typeof field === 'string' &&
         memberOwnershipFields.some(name => field === name || field.startsWith(name + '.'));
       if (Object.values(modifier?.$rename || {}).some(isMemberOwnership)) return true;
