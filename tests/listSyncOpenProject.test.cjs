@@ -23,6 +23,8 @@ function harness(responses, extras = {}) {
   const context = { URL, Buffer, AbortController, setTimeout, clearTimeout, process: { env: {} },
     ...require('../models/lib/listSyncIssueDetails.js'),
     ...require('../models/lib/openProjectDurations.js'),
+    readOpenProjectProject: async (...args) =>
+      (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
     ...require('../models/lib/openProjectVersions.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
@@ -95,14 +97,15 @@ test('OpenProject: every page and status, with the API key as Basic apikey', asy
 test('OpenProject List Sync reads workspace pages when the project collection is retired', async () => {
   const { context, calls } = harness([
     { status: 410 },
-    { body: { id: 7 } },
+    { status: 410 },
+    { body: { _type: 'Project', id: 7, identifier: 'demo-project' } },
     { body: { total: 2, _embedded: { elements: [wp(1, 'One')] } } },
     { body: { total: 2, _embedded: { elements: [wp(2, 'Two')] } } },
   ]);
   const raw = await context.fetchOpenProjectWorkPackages(config, { token: 'KEY' });
   assert.deepEqual(Array.from(raw._embedded.elements, row => row.id), [1, 2]);
   assert.deepEqual(calls.map(call => new URL(call.url).pathname), [
-    '/api/v3/projects/demo-project/work_packages', '/api/v3/projects/demo-project',
+    '/api/v3/projects/demo-project/work_packages', '/api/v3/projects/demo-project', '/api/v3/workspaces/demo-project',
     '/api/v3/workspaces/7/work_packages', '/api/v3/workspaces/7/work_packages',
   ]);
 });

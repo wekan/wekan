@@ -14,6 +14,30 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
+test('OpenProject discovers projects and versions when only workspace routes are available', async () => {
+  const { fetch, list, readOpenProjectPlanningCatalog } = await import('../models/lib/apiImport/openproject.js');
+  const credentials = { url: 'https://example.test/work', token: 'test-key' };
+  const project = { _type: 'Project', id: 7, name: 'Delivery' };
+  const page = elements => ({ total: elements.length, _embedded: { elements } });
+  const version = { id: 42, name: 'Release' };
+  const get = async path => {
+    const { pathname } = new URL(path, credentials.url);
+    if (pathname.startsWith('/api/v3/projects')) throw Object.assign(new Error('Unavailable'), { status: 410 });
+    if (pathname === '/api/v3/workspaces') return page([{ _type: 'Portfolio', id: 6, name: 'Portfolio' }, project]);
+    if (pathname === '/api/v3/workspaces/7') return project;
+    if (pathname === '/api/v3/workspaces/6') return { _type: 'Portfolio', id: 6, name: 'Portfolio' };
+    if (pathname === '/api/v3/workspaces/7/versions') return page([version]);
+    if (pathname === '/api/v3/workspaces/7/work_packages' || pathname === '/api/v3/time_entries') return page([]);
+    throw new Error('Unexpected request: ' + pathname);
+  };
+  const request = url => get(url.slice(credentials.url.length));
+  assert.deepEqual(await list(credentials, request), [{ id: '7', name: 'Delivery' }]);
+  assert.deepEqual((await fetch(credentials, '7', request, ['dates']))._embedded.elements, []);
+  await assert.rejects(fetch(credentials, '6', request, ['dates']), /Invalid OpenProject project/);
+  assert.deepEqual(await readOpenProjectPlanningCatalog(get, '7', ['releases']),
+    { sprints: [], versions: [version], unavailable: [] });
+});
+
 test('OpenProject import reads workspace pages when the project collection is unavailable', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const paths = [];

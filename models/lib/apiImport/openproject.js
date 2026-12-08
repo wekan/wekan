@@ -169,9 +169,9 @@ async function collection(get, path, filters = [], onPage, sortBy, fallbackPath)
   throw new Error('OpenProject pagination did not finish');
 }
 
-async function optionalCollection(get, path, filters) {
+async function optionalCollection(get, path, filters, fallbackPath) {
   try {
-    return await collection(get, path, filters);
+    return await collection(get, path, filters, undefined, undefined, fallbackPath);
   } catch (error) {
     if (![403, 404].includes(error.status)) throw error;
     return undefined;
@@ -282,7 +282,8 @@ export async function readOpenProjectPlanningCatalog(get, projectId, fields) {
     fields.includes('sprint')
       ? optionalCollection(get, '/api/v3/sprints', [{ definingWorkspace: { operator: '=', values: [projectId] } }])
       : [],
-    fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`) : [],
+    fields.includes('releases') ? optionalCollection(get, `/api/v3/projects/${projectId}/versions`, [],
+      `/api/v3/workspaces/${projectId}/versions`) : [],
   ]);
   return {
     sprints: (sprints || []).filter(sprint => {
@@ -322,8 +323,25 @@ export async function readOpenProjectPlanning(get, workPackages, kind) {
 }
 
 export async function list(credentials, request) {
-  const projects = await collection(reader(credentials, request), '/api/v3/projects');
-  return projects.map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
+  const projects = await collection(reader(credentials, request), '/api/v3/projects', [], undefined, undefined, '/api/v3/workspaces');
+  // The workspace collection can also contain portfolios and programs.
+  return projects.filter(project => !project._type || project._type === 'Project')
+    .map(project => ({ id: String(project.id), name: project.name || String(project.id) }));
+}
+
+export async function readOpenProjectProject(get, id) {
+  const key = encodeURIComponent(id);
+  try {
+    return await get(`/api/v3/projects/${key}`);
+  } catch (error) {
+    if (![404, 410].includes(error.status)) throw error;
+    const workspace = await get(`/api/v3/workspaces/${key}`);
+    if (workspace?._type !== 'Project' ||
+        (/^\d+$/.test(id) ? String(workspace.id) !== id : workspace.identifier !== id)) {
+      throw new Error('Invalid OpenProject project');
+    }
+    return workspace;
+  }
 }
 
 export function openProjectSchemaPath(link) {
@@ -338,7 +356,7 @@ export async function fetch(credentials, id, request, fields) {
   }
   const get = reader(credentials, request);
   const path = `/api/v3/projects/${id}`;
-  const project = await get(path);
+  const project = await readOpenProjectProject(get, id);
   if (String(project?.id) !== id || typeof project.name !== 'string') throw new Error('Invalid OpenProject project');
   const includeCustomFields = !fields?.length || fields.includes('custom-fields');
   const schemas = new Map();

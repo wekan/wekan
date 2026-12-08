@@ -22,7 +22,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectBudgetLinks, openProjectCategoryLinks, openProjectSchemaPath, readOpenProjectHierarchyMetadata, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectSprints } from '/models/lib/apiImport/jira';
@@ -1006,7 +1006,7 @@ export async function fetchOpenProjectCardTimeEntries(source, credential, extern
     Authorization: `Basic ${Buffer.from(`apikey:${credential.token}`).toString('base64')}`, Accept: 'application/hal+json',
   };
   const get = async path => (await fetchJson(base + path, headers)).body;
-  const projectId = /^\d+$/.test(project) ? project : (await get(`/api/v3/projects/${encodeURIComponent(project)}`))?.id;
+  const projectId = /^\d+$/.test(project) ? project : (await readOpenProjectProject(get, project))?.id;
   return readOpenProjectTimeEntries(get, projectId, [externalId]);
 }
 
@@ -1029,7 +1029,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
   const catalogEligible = !filterId && !statusId && (fields.includes('sprint') || fields.includes('releases'));
   const needsHierarchy = fields.includes('openProjectHierarchy');
   const needsProjectId = filterId || needsTimeEntries || catalogEligible || needsHierarchy;
-  const projectId = needsProjectId && !/^\d+$/.test(project) ? String((await get(projectPath))?.id || '') : project;
+  const readProjectId = async () => String((await readOpenProjectProject(get, project))?.id || '');
+  const projectId = needsProjectId && !/^\d+$/.test(project) ? await readProjectId() : project;
   if (filterId && !/^[1-9]\d*$/.test(projectId)) throw new Error('Invalid OpenProject query project');
   const filters = statusId ? [{ status_id: { operator: '=', values: [statusId] } }] : [];
   let workPackagePath = `${projectPath}/work_packages`;
@@ -1050,7 +1051,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         body = await get(`${workPackagePath}?${params}`);
       } catch (error) {
         if (page !== 1 || ![404, 410].includes(error.status)) throw error;
-        const workspaceId = /^\d+$/.test(projectId) ? projectId : String((await get(projectPath))?.id || '');
+        const workspaceId = /^\d+$/.test(projectId) ? projectId : await readProjectId();
         if (!/^[1-9]\d{0,15}$/.test(workspaceId) || !Number.isSafeInteger(Number(workspaceId))) throw error;
         workPackagePath = `/api/v3/workspaces/${workspaceId}/work_packages`;
         body = await get(`${workPackagePath}?${params}`);
@@ -1075,7 +1076,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         if (!lookupFields.length) return undefined;
         let id = projectId;
         if (!/^[1-9]\d*$/.test(id)) {
-          try { id = String((await get(projectPath))?.id || ''); }
+          try { id = await readProjectId(); }
           catch (error) {
             if (![403, 404].includes(error.status)) throw error;
             return undefined;
