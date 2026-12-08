@@ -67,6 +67,12 @@ members by verified email address. An incomplete assignee response preserves
 current assignments. When Teamwork explicitly clears the assignees, Sync
 removes the members it added and preserves members assigned in WeKan.
 
+For OpenProject, select **Members** to match a work package's individual
+assignee to an active board member by verified email. If OpenProject
+does not provide the user's email or omits the assignee link, the current
+assignment stays in place. A cleared assignee, group, or placeholder
+removes the assignment made by Sync. Locally assigned members remain.
+
 For Jira, select **Members** to match an unrestricted issue's assignee
 to an active board member by verified email. If Jira hides the email or
 omits the assignment, the current assignment stays in place. Clearing the

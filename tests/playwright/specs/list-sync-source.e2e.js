@@ -25,6 +25,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
+let openProjectAssignee;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -431,6 +432,10 @@ test.beforeAll(async () => {
         { id: 83, name: 'Foreign sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
       ];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/users/23' && openProjectAssignee) {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(openProjectAssignee));
       return;
     }
     if (url.pathname === '/api/v3/projects/writeback/work_packages') {
@@ -2073,6 +2078,39 @@ test('OpenProject List Sync mirrors allocated time and backlog position', async 
   } finally {
     writablePackage = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, positionFieldId] } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync maps assignees to verified board members', async ({ boardPage: page, user, board }) => {
+  const listId = board.listIds[0];
+  const address = 'openproject-assignee@example.test';
+  const href = '/api/v3/users/23';
+  const assignee = { _type: 'User', id: 23, email: address, _links: { self: { href } } };
+  writablePackage = { id: 41, subject: 'Assigned work', _links: { assignee: { href, title: 'Source User' } } };
+  openProjectAssignee = { ...assignee, id: 24 };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectPeople'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="openProjectPeople"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().members || []).toEqual([]);
+    openProjectAssignee = assignee;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [user.id], openProjectSyncedMemberIds: [user.id] });
+    openProjectAssignee = { ...assignee, email: undefined };
+    await call(page, 'syncListNow', listId);
+    expect(card().members).toEqual([user.id]);
+    writablePackage._links.assignee = { href: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
+    expect(card()).toMatchObject({ members: [], openProjectSyncedMemberIds: [] });
+  } finally {
+    openProjectAssignee = undefined;
+    writablePackage = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

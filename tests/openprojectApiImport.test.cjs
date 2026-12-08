@@ -1254,3 +1254,36 @@ test('OpenProject reads status and type resources only for work packages without
   assert.deepEqual(await readOpenProjectLinkTitles(() => assert.fail('Unexpected resource lookup'),
     [named], ['status', 'type']), [named]);
 });
+
+test('OpenProject member snapshots verify user identity and distinguish unavailable assignees from clears', async () => {
+  const { readOpenProjectMemberSnapshots } = await import('../models/lib/apiImport/openproject.js');
+  const user = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: '/api/v3/users/' + id } } });
+  const task = (id, href, assignee) => ({ id, _links: { assignee: { href } }, _embedded: { assignee } });
+  const requests = [];
+  const snapshots = await readOpenProjectMemberSnapshots(async href => {
+    requests.push(href);
+    if (href === '/api/v3/users/23') return user(23, ' Verified@Example.test ');
+    if (href === '/api/v3/users/24') return user(27, 'wrong@example.test');
+    throw Object.assign(new Error('User is private'), { status: 403 });
+  }, [
+    task(1, '/api/v3/users/23'),
+    task(2, '/api/v3/users/23'),
+    task(3, '/api/v3/users/24'),
+    task(4, '/api/v3/users/25'),
+    task(5, '/api/v3/users/26', user(26, 'embedded@example.test')),
+    task(6, '/api/v3/users/28', user(28, 'first@example.test')),
+    task(7, '/api/v3/users/28', user(28, 'second@example.test')),
+    task(8, 'https://example.test/api/v3/users/23'),
+    task(9, '/api/v3/groups/23'),
+    task(10, null),
+    task(11, undefined),
+  ]);
+  assert.deepEqual(requests, ['/api/v3/users/23', '/api/v3/users/24', '/api/v3/users/25']);
+  assert.deepEqual(snapshots, new Map([
+    ['1', { emails: ['verified@example.test'], complete: true }],
+    ['2', { emails: ['verified@example.test'], complete: true }],
+    ['5', { emails: ['embedded@example.test'], complete: true }],
+    ['9', { emails: [], complete: true }],
+    ['10', { emails: [], complete: true }],
+  ]));
+});

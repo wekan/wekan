@@ -22,7 +22,7 @@ import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
 import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
-import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -1194,7 +1194,8 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
       const withCompletion = fields.includes('dueComplete')
         ? await readOpenProjectCompletion(get, withLinkTitles) : withLinkTitles;
-      return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings, ...(timeEntries ? { timeEntries } : {}),
+      const memberSnapshots = fields.includes('openProjectPeople') ? await readOpenProjectMemberSnapshots(get, withCompletion) : undefined;
+      return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings, ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
         ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}),
         ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {
         elements: withCompletion, ...hierarchyEmbedded, ...(sprints.length ? { sprints } : {}), ...(versions.length ? { versions } : {}),

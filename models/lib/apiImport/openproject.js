@@ -410,6 +410,49 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   }));
 }
 
+// Keep email addresses out of the parsed work packages and board import data.
+export async function readOpenProjectMemberSnapshots(get, workPackages) {
+  const userPath = /^\/api\/v3\/users\/([1-9]\d{0,15})$/;
+  const requests = new Map();
+  const snapshots = new Map();
+  const emailFor = (user, href, id) => user?._type === 'User' && String(user.id) === id &&
+    user._links?.self?.href === href && typeof user.email === 'string' && user.email.trim().toLowerCase();
+  for (const workPackage of workPackages) {
+    const key = String(workPackage?.id);
+    if (!/^[1-9]\d{0,15}$/.test(key)) continue;
+    const href = workPackage._links?.assignee?.href;
+    if (href === null || (typeof href === 'string' && /^\/api\/v3\/(?:groups|placeholder_users)\/[1-9]\d{0,15}$/.test(href))) {
+      snapshots.set(key, { emails: [], complete: true });
+      continue;
+    }
+    const id = typeof href === 'string' && userPath.exec(href)?.[1];
+    if (!id) continue;
+    const request = requests.get(href) || { id, keys: [], addresses: new Set() };
+    if (!requests.has(href) && requests.size >= 1000) continue;
+    request.keys.push(key);
+    const address = emailFor(workPackage._embedded?.assignee, href, id);
+    if (address) request.addresses.add(address);
+    requests.set(href, request);
+  }
+  const lookups = [...requests];
+  for (let at = 0; at < lookups.length; at += 4) {
+    await Promise.all(lookups.slice(at, at + 4).map(async ([href, { id, keys, addresses }]) => {
+      if (!addresses.size) {
+        try {
+          const address = emailFor(await get(href), href, id);
+          if (address) addresses.add(address);
+        } catch (error) {
+          if (![403, 404, 410].includes(error.status)) throw error;
+        }
+      }
+      if (addresses.size === 1) {
+        for (const key of keys) snapshots.set(key, { emails: [...addresses], complete: true });
+      }
+    }));
+  }
+  return snapshots;
+}
+
 export async function readOpenProjectCompletion(get, workPackages) {
   const statusPath = /^\/api\/v3\/statuses\/[1-9]\d{0,15}$/;
   if (!workPackages.some(row => statusPath.test(row?._links?.status?.href))) return workPackages;

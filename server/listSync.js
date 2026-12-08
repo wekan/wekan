@@ -241,6 +241,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople')) {
       peopleSnapshots = raw.memberSnapshots;
     }
+    if (source.type === 'openproject' && source.fields?.includes('openProjectPeople')) {
+      peopleSnapshots = raw.memberSnapshots;
+    }
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
       peopleSnapshots = new Map();
       for (const issue of raw.issues) {
@@ -722,6 +725,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         notionapi: ['Notion', 'notionPeopleUpdated', 'notionSyncedMemberIds'],
         teamworkapi: ['Teamwork', 'teamworkPeopleUpdated', 'teamworkSyncedMemberIds'],
         jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
+        openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
       }[source.type];
       steps.push([resultField, async () => {
         const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');

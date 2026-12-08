@@ -422,6 +422,8 @@ Cards.attachSchema(
     'teamworkSyncedMemberIds.$': { type: String },
     jiraSyncedMemberIds: { type: Array, optional: true },
     'jiraSyncedMemberIds.$': { type: String },
+    openProjectSyncedMemberIds: { type: Array, optional: true },
+    'openProjectSyncedMemberIds.$': { type: String },
     syncLabelIds: { type: Array, optional: true },
     'syncLabelIds.$': { type: String },
     plankaLabelBaseline: { type: Object, optional: true },
@@ -1456,6 +1458,7 @@ Cards.helpers({
     delete cardData.notionSyncedMemberIds;
     delete cardData.teamworkSyncedMemberIds;
     delete cardData.jiraSyncedMemberIds;
+    delete cardData.openProjectSyncedMemberIds;
     delete cardData.syncParentId;
     delete cardData.googleTaskOrderBaseline;
     delete cardData.googleTaskParentBaseline;
@@ -4546,9 +4549,9 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   Cards.deny({
-    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.notionSyncedMemberIds !== undefined || doc.teamworkSyncedMemberIds !== undefined || doc.jiraSyncedMemberIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
+    insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || doc.notionSyncedMemberIds !== undefined || doc.teamworkSyncedMemberIds !== undefined || doc.jiraSyncedMemberIds !== undefined || doc.openProjectSyncedMemberIds !== undefined || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },
     update(userId, doc, fields, modifier) {
-      const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'jiraSyncedMemberIds'];
+      const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'jiraSyncedMemberIds', 'openProjectSyncedMemberIds'];
       const isMemberOwnership = field => typeof field === 'string' &&
         memberOwnershipFields.some(name => field === name || field.startsWith(name + '.'));
       if (Object.values(modifier?.$rename || {}).some(isMemberOwnership)) return true;
