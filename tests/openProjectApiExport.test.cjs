@@ -393,6 +393,39 @@ test('exports uniquely matched destination status and priority links', async () 
   assert.equal(result.skippedWorkFields, 1);
 });
 
+test('exports a status from the advertised collection only when the create form confirms it', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const status = { href: '/api/v3/statuses/4' };
+  for (const allowed of [true, false]) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { status: 'Ready' } },
+    ], async (url, { method, body }) => {
+      const path = url.slice(credentials.url.length);
+      calls.push(path);
+      if (method === 'GET') return { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+        { _type: 'Status', id: 4, name: 'Ready', _links: { self: status } },
+      ] } };
+      if (path.endsWith('/form')) {
+        if (body._links?.status) return { _type: 'Form', _embedded: {
+          validationErrors: allowed ? {} : { status: { message: 'Unavailable' } },
+          payload: { _links: { status } },
+        } };
+        return { _type: 'Form', _embedded: { schema: {
+          status: { writable: true, _links: { allowedValues: { href: '/api/v3/statuses' } } },
+        } } };
+      }
+      assert.deepEqual(body._links, allowed ? { status } : undefined);
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.deepEqual(calls, [
+      '/api/v3/projects/5/work_packages/form', '/api/v3/statuses',
+      '/api/v3/projects/5/work_packages/form', '/api/v3/projects/5/work_packages',
+    ]);
+    assert.equal(result.skippedWorkFields, allowed ? undefined : 1);
+  }
+});
+
 test('exports a priority from the collection advertised by the destination form', async () => {
   const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
   const result = await createOpenProjectWorkPackages(credentials, '5', [

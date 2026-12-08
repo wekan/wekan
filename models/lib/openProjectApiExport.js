@@ -458,6 +458,8 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const workspaceChoices = new Map();
   const prioritiesPath = '/api/v3/priorities';
   let priorityChoices;
+  const statusesPath = '/api/v3/statuses';
+  let statusChoices;
   const addWorkspaceChoices = async (property, resource, type) => {
     const path = property?._links?.allowedValues?.href;
     if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/${resource}` &&
@@ -503,6 +505,14 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) skipped += 1;
       }
       let schema = form?._type === 'Form' ? form._embedded?.schema : null;
+      const statusCollection = workKeys.includes('status') && schema?.status?.writable === true &&
+        schema.status._links?.allowedValues?.href === statusesPath;
+      if (statusCollection) {
+        statusChoices ??= request(credentials.url + statusesPath, { method: 'GET', headers })
+          .then(page => openProjectWorkspaceResourceChoices(page, 'Status', 'statuses')).catch(() => undefined);
+        const allowedValues = await statusChoices;
+        if (allowedValues) schema = { ...schema, status: { ...schema.status, _embedded: { allowedValues } } };
+      }
       if (workKeys.includes('priority') && schema?.priority?.writable === true &&
           schema.priority._links?.allowedValues?.href === prioritiesPath) {
         priorityChoices ??= request(credentials.url + prioritiesPath, { method: 'GET', headers })
@@ -572,6 +582,18 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      if (statusCollection && body._links?.status) {
+        // The global collection names the statuses, but the create form
+        // determines which one the selected type and workflow can use.
+        const preview = await postToCollection('/form', body).catch(() => undefined);
+        const { validationErrors, payload } = preview?._embedded || {};
+        if (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
+            payload?._links?.status?.href !== body._links.status.href) {
+          delete body._links.status;
+          if (!Object.keys(body._links).length) delete body._links;
+          skipped += 1;
+        }
+      }
       // Some releases expose the array field but enforce one assignment.
       if (body._links?.targetVersions?.length > 1 &&
           !await confirmsMultipleVersions(request, `${target}/form`, headers, body)) {
