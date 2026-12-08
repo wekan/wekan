@@ -119,6 +119,10 @@ name in the card field. Both project and workspace link formats work.
 Empty custom field values no longer cause the OpenProject JSON export
 to fail, including after a custom date edit. Thanks to xet7.
 
+[Verify OpenProject source people in the import format audit](https://github.com/wekan/wekan/commit/1924d90e333566810eb2ca11bc8bced3f01aea99).
+The browser audit checks the author name and assignee and responsible
+references from the source work package. Thanks to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
