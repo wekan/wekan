@@ -210,7 +210,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   const lost = (path, reason) => losses.push({ path, reason });
   const unavailableHistory = issues.filter(issue => issue.jiraHistoryUnavailable === true).length;
   if (unavailableHistory) {
-    lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Their historical sprint membership and estimates could not be reconstructed.`);
+    lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Snapshots omit boundaries that cannot be established from the available issue data.`);
   }
   const addRelease = version => {
     const id = String(version.id);
@@ -427,12 +427,22 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   // changelog once, using the same tie order for every historical value.
   const historyByIssue = new Map();
   const sprintChangesByIssue = new Map();
+  // Current fields can establish a boundary only if Jira reports no
+  // issue update after it. Restricted issues stay out of this fallback.
+  const updatedWithoutHistory = new Map();
   for (const issue of issues) {
-    if (!issue.fields || issue.jiraHistoryUnavailable === true) continue;
+    if (!issue.fields) continue;
+    if (issue.jiraHistoryUnavailable === true) {
+      const { created, updated, security } = issue.fields;
+      const createdAt = typeof created === 'string' ? Date.parse(created) : NaN;
+      const updatedAt = typeof updated === 'string' ? Date.parse(updated) : NaN;
+      if (security !== null || !Number.isFinite(createdAt) || !Number.isFinite(updatedAt) || updatedAt < createdAt) continue;
+      updatedWithoutHistory.set(issue, updatedAt);
+    }
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
     const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
       Array.isArray(issue.fields.closedSprints);
-    const histories = jiraHistoryNewestFirst(issue);
+    const histories = updatedWithoutHistory.has(issue) ? [] : jiraHistoryNewestFirst(issue);
     const changes = [];
     for (const history of histories || []) {
       for (const item of history.items) {
@@ -497,6 +507,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const completedAt = sprint.completeDate && (!startedAt || sprint.completeDate >= startedAt)
       ? sprint.completeDate : null;
     const inSprintAt = (issue, at) => {
+      if (updatedWithoutHistory.get(issue) > at) return false;
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
       const changes = sprintChangesByIssue.get(issue);

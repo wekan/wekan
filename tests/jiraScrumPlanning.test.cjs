@@ -471,3 +471,26 @@ test('Jira reconstructs sprint membership from explicit history when the current
   assert.deepEqual(result.closeSnapshot.cards.map(card => card.cardId), ['A-1']);
   assert.ok(result.closeSnapshot.partial);
 });
+
+test('closed sprint snapshots recover unchanged issues when Jira history is unavailable', () => {
+  const sprint = { id: 93, name: 'Sprint 93', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, updated, security = null, created = '2028-04-01T00:00:00Z') => ({
+    key, jiraHistoryUnavailable: true,
+    fields: { created, updated, security, customfield_1: [sprint],
+      status: { id: '5', name: 'Done', statusCategory: { key: 'done' } } },
+  });
+  const plan = P.jiraScrumPlanning({ names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('REC-1', '2028-04-02T00:00:00Z'),
+    makeIssue('REC-2', '2028-04-08T00:00:00Z'),
+    makeIssue('REC-3', '2028-04-13T00:00:00Z'),
+    makeIssue('REC-4', '2028-04-02T00:00:00Z', { id: '9' }),
+    makeIssue('REC-5', '2028-03-30T00:00:00Z'),
+    makeIssue('REC-6', undefined),
+  ] });
+  const record = plan.transfer.sprints.find(item => item._id === 'jira-sprint-93');
+  assert.deepEqual(record.startSnapshot.cards.map(({ cardId, done }) => [cardId, done]), [['REC-1', true]]);
+  assert.deepEqual(record.closeSnapshot.cards.map(({ cardId, done }) => [cardId, done]), [['REC-1', true], ['REC-2', true]]);
+  assert.equal(record.startSnapshot.partial, true);
+  assert.equal(record.closeSnapshot.partial, true);
+});

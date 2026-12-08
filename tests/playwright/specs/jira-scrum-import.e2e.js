@@ -382,3 +382,28 @@ test('scoped native import preserves metadata on new Jira component labels', asy
   expect(db.findOne('cards', { boardId: board.boardId, title: `[${jira.issues[0].key}] Restored scoped Jira labels` }).labelIds)
     .toContain(restored._id);
 });
+
+test('Jira imports sprint snapshots for issues unchanged at the boundary when changelogs are unavailable', async ({ loggedInPage: page }) => {
+  const sprint = { id: 93, name: 'Sprint without changelog', state: 'closed',
+    startDate: '2028-04-04T00:00:00Z', completeDate: '2028-04-12T00:00:00Z' };
+  const makeIssue = (key, updated, security = null) => ({
+    key, jiraHistoryUnavailable: true,
+    fields: { summary: key, created: '2028-04-01T00:00:00Z', updated, security, customfield_1: [sprint],
+      status: { id: '5', name: 'Done', statusCategory: { key: 'done' } } },
+  });
+  const source = { board: { name: 'Jira historical timestamps' }, names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('REC-1', '2028-04-02T00:00:00Z'),
+    makeIssue('REC-2', '2028-04-08T00:00:00Z'),
+    makeIssue('REC-3', '2028-04-13T00:00:00Z'),
+    makeIssue('REC-4', '2028-04-02T00:00:00Z', { id: '9' }),
+  ] };
+  const boardId = await page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['scrum'] }, 'jira'), source);
+  try {
+    expect(db.findOne('scrumSprints', { boardId, name: sprint.name })).toMatchObject({
+      startSnapshot: { partial: true, rowCount: 1 }, closeSnapshot: { partial: true, rowCount: 2 },
+    });
+  } finally {
+    db.cleanup({ boardIds: [boardId] });
+  }
+});
