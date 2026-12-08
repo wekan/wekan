@@ -14,6 +14,22 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
+test('OpenProject API import fills an untitled category link from its matching resource', async () => {
+  const { fetch } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const href = '/api/v3/categories/4';
+  const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
+    const { pathname } = new URL(url);
+    if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
+    if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
+      { id: 1, subject: 'Task', _links: { category: { href } } },
+    ] } };
+    assert.equal(pathname, href);
+    return { _type: 'Category', id: 4, name: 'Operations', _links: { self: { href } } };
+  }, ['labels']);
+  assert.deepEqual(parseOpenProject(raw).tasks[0].openProjectCategoryLabels, ['OpenProject category: Operations']);
+});
+
 test('OpenProject discovers projects and versions when only workspace routes are available', async () => {
   const { fetch, list, readOpenProjectPlanningCatalog } = await import('../models/lib/apiImport/openproject.js');
   const credentials = { url: 'https://example.test/work', token: 'test-key' };
