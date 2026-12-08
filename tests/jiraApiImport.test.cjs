@@ -259,7 +259,9 @@ test('Jira voter sync maps only unambiguous active members', async () => {
 
 test('Jira Cloud history follows complete pages only for unrestricted issues in scope', async () => {
   const { readJiraCloudIssueHistories } = await import('../models/lib/apiImport/jira.js');
-  const issues = [{ key: 'DEMO-1', fields: { security: null } }, { key: 'DEMO-2', fields: { security: { id: '1' } } }];
+  const changelog = { startAt: 0, total: 2, histories: [{ id: 'truncated' }] };
+  const issues = [{ key: 'DEMO-1', fields: { security: null }, changelog },
+    { key: 'DEMO-2', fields: { security: { id: '1' } }, changelog }];
   const paths = [];
   const result = await readJiraCloudIssueHistories(async path => {
     paths.push(path);
@@ -465,4 +467,13 @@ test('Jira Cloud project picker follows the final page marker and checks every p
   await assert.rejects(() => list(credentials, makeRequest('offset')), /project pagination/);
   await assert.rejects(() => list(credentials, makeRequest('repeat')), /repeated Jira project key/);
   assert.deepEqual(await list(credentials, async () => ({ startAt: 0, total: 0, values: [] })), []);
+});
+
+test('Jira Data Center does not trust a history count with missing or repeated records', async () => {
+  const { completeJiraDataCenterHistories } = await import('../models/lib/apiImport/jira.js');
+  const issue = { key: 'DEMO-1', fields: { security: null } };
+  const withHistory = histories => ({ ...issue, changelog: { startAt: 0, total: histories.length, histories } });
+  const complete = withHistory([{ id: '1' }, { id: 2 }]);
+  assert.deepEqual(completeJiraDataCenterHistories([complete, withHistory([{ id: '1' }, { id: 1 }]),
+    withHistory([{}]), { ...complete, changelog: { ...complete.changelog, total: 3 } }]), [complete, issue, issue, issue]);
 });

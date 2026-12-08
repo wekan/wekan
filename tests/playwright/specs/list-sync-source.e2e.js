@@ -2731,6 +2731,13 @@ test('Jira List Sync displays history and retains the last complete snapshot', a
     jiraHistoryFixture = { startAt: 0, total: 2, histories: [] };
     await call(page, 'syncListNow', listId);
     expect(card().jiraIssueHistory).toHaveLength(1);
+    const lastComplete = card().jiraIssueHistory;
+    jiraHistoryFixture = { startAt: 0, total: 2, histories: [
+      { ...event, author: { displayName: 'Wrong author' } },
+      { ...event, id: Number(event.id) },
+    ] };
+    await call(page, 'syncListNow', listId);
+    expect(card().jiraIssueHistory).toEqual(lastComplete);
     await page.evaluate(() => Popup.close());
     await navigateInApp(page, `/b/${board.boardId}/${board.slug}/${card()._id}`);
     const history = page.locator('.jira-source-history');

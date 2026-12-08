@@ -150,7 +150,7 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
   }
 
   const result = [];
-  for (const issue of issues) {
+  for (const { changelog: _embeddedHistory, ...issue } of issues) {
     if (issue.fields?.security !== null) {
       result.push(issue);
       continue;
@@ -169,8 +169,16 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
 export function completeJiraDataCenterHistories(issues) {
   return issues.map(issue => {
     const { changelog, ...row } = issue;
-    return issue.fields?.security === null && Array.isArray(changelog?.histories) &&
-      changelog.startAt === 0 && changelog.total === changelog.histories.length ? issue : row;
+    if (issue.fields?.security !== null || !Array.isArray(changelog?.histories) ||
+        changelog.startAt !== 0 || changelog.total !== changelog.histories.length ||
+        changelog.histories.length > MAX_ISSUES) return row;
+    const ids = new Set();
+    for (const record of changelog.histories) {
+      const id = typeof record?.id === 'string' || Number.isSafeInteger(record?.id) ? String(record.id) : '';
+      if (!id || ids.has(id)) return row;
+      ids.add(id);
+    }
+    return issue;
   });
 }
 
