@@ -24,13 +24,14 @@ const {
 
 // The board's label ids by name, making the labels the issues use and the
 // board lacks.
-async function ensureLabels(boardId, names, components) {
+async function ensureLabels(boardId, names, components, assertCurrent) {
   let board = await Boards.findOneAsync(boardId);
   const byName = boardLabelIdsByName(board?.labels);
   const missing = [...new Set(names)].filter(name => !byName.has(name));
   if (missing.length && board) {
     for (const name of missing) {
       // eslint-disable-next-line no-await-in-loop
+      if (assertCurrent) await assertCurrent();
       await board.addLabel(name, labelColor(name), undefined, { jiraComponent: components.get(name) });
     }
     board = await Boards.findOneAsync(boardId);
@@ -46,7 +47,7 @@ async function ensureLabels(boardId, names, components) {
  *   actorId                   who the run writes as (the sync actor)
  * Returns { labels, states, comments, files, failedFiles }.
  */
-export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents }) {
+export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents: sourceComponents, cardScope, markChanged }) {
   const counts = { labels: 0, states: 0, comments: 0, files: 0, failedFiles: 0 };
   const fullDetails = source?.issueDetails && ISSUE_DETAIL_SOURCES.includes(source.type);
   const commentsOnly = COMMENT_SYNC_SOURCES.includes(source?.type) && source.fields?.includes('comments');
@@ -56,10 +57,16 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
   if (!commentsOnly && !fullDetails && !selectedLabels && !taigaAttachments && !plankaChecklists) return counts;
   const mirrorsComments = commentsOnly && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type);
   const byExternalId = new Map((tasks || []).map(t => [String(t.externalId), t]));
-  const cards = await Cards.find({
-    boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-    syncExternalId: { $in: [...byExternalId.keys()] },
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byExternalId.keys()] },
   }, { fields: { _id: 1, syncExternalId: 1, labelIds: 1, syncLabelIds: 1, jiraLabelBaseline: 1, msTodoLabelBaseline: 1, plankaLabelBaseline: 1, syncIssueState: 1 } }).fetchAsync();
+  const assertCardCurrent = async card => {
+    await assertCurrent();
+    if (cardScope && !await Cards.findOneAsync({ ...scope, _id: card._id,
+      syncExternalId: card.syncExternalId }, { fields: { _id: 1 } })) {
+      throw new Error('The synced card moved.');
+    }
+  };
   const components = source.type === 'jira' && selectedLabels ? sourceComponents || new Map() : new Map();
   if (!cards.length && !components.size) return counts;
   if (plankaChecklists) {
@@ -74,8 +81,10 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
     const task = byExternalId.get(String(card.syncExternalId));
     return selectedLabels ? selectedIssueLabelNames(task, source.type) : issueLabelNames(task);
   };
+  const cardLabelNames = fullDetails || selectedLabels ? cards.flatMap(card => namesForCard(card) || []) : [];
   const labelIdByName = fullDetails || selectedLabels
-    ? await ensureLabels(list.boardId, [...components.keys(), ...cards.flatMap(card => namesForCard(card) || [])], components) : new Map();
+    ? await ensureLabels(list.boardId, cardScope ? cardLabelNames : [...components.keys(), ...cardLabelNames],
+      components, cardScope ? assertCurrent : undefined) : new Map();
   if (!cards.length) return counts;
   const labelNameById = new Map([...labelIdByName].map(([name, id]) => [id, name]));
   const cardIds = cards.map(c => c._id);
@@ -104,7 +113,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       fileUrls: new Set(files.filter(f => f.meta && f.meta.cardId === card._id).map(f => f.meta.syncUrl)),
     }) : planIssueComments(task, cardComments, mirrorsComments ? source.type : undefined);
     for (const { comment, remoteId } of plan.confirmedDeliveries || []) {
-      await assertCurrent();
+      await assertCardCurrent(card);
       const filter = { _id: comment._id, boardId: list.boardId, cardId: card._id,
         jiraCommentDeliveryId: comment.jiraCommentDeliveryId, jiraSentCommentId: { $exists: false } };
       const privateRow = await CardComments.rawCollection().findOne(filter, { projection: { jiraCommentSentBaseline: 1 } });
@@ -112,7 +121,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       const baseline = privateRow.jiraCommentSentBaseline;
       const canBindEdit = baseline?.sourceKey === sourceKey && baseline.issueKey === card.syncExternalId &&
         typeof baseline.text === 'string' && !baseline.remoteId;
-      await assertCurrent();
+      await assertCardCurrent(card);
       const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
       await CardComments.updateAsync({ ...filter, ...exactFieldSelector(privateRow, ['jiraCommentSentBaseline']) }, {
         $set: { jiraSentCommentId: remoteId, ...(canBindEdit ? { 'jiraCommentSentBaseline.remoteId': remoteId } : {}) },
@@ -191,14 +200,15 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         if (!same(card.plankaLabelBaseline, baseline)) changes.plankaLabelBaseline = baseline;
       }
       if (Object.keys(changes).length) {
-        await assertCurrent();
+        await assertCardCurrent(card);
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
         const updated = await Cards.updateAsync({
-          _id: card._id, boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: card.syncExternalId,
+          ...scope, _id: card._id, syncExternalId: card.syncExternalId,
           ...exactFieldSelector(card, ['labelIds', 'syncLabelIds', 'jiraLabelBaseline', 'msTodoLabelBaseline', 'plankaLabelBaseline']),
         }, { $set: changes });
         if (!updated) throw new Error('Card labels changed during Sync.');
         if (changes.labelIds) counts.labels += 1;
+        markChanged?.(card._id);
       }
     }
     if (fullDetails && Object.keys(plan.set).length) {
@@ -210,7 +220,7 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
       if (plan.set.syncIssueState) counts.states += 1;
     }
     for (const comment of fullDetails || commentsOnly ? plan.insertComments : []) {
-      if (commentsOnly) await assertCurrent();
+      if (commentsOnly) await assertCardCurrent(card);
       const createdAt = comment.date && !Number.isNaN(new Date(comment.date).getTime()) ? new Date(comment.date) : new Date();
       // eslint-disable-next-line no-await-in-loop
       await CardComments.insertAsync({
@@ -222,15 +232,16 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
         } : {}),
       });
       counts.comments += 1;
+      markChanged?.(card._id);
     }
     for (const comment of fullDetails || commentsOnly ? plan.updateComments : []) {
-      if (commentsOnly) await assertCurrent();
+      if (commentsOnly) await assertCardCurrent(card);
       // eslint-disable-next-line no-await-in-loop
       if (mirrorsComments) {
         // The run owns only its synced copies, even when a different
         // board member started the run. Keep edits fenced to the snapshot.
         const previous = cardComments.find(row => row._id === comment._id);
-        counts.comments += await CardComments.direct.updateAsync({
+        const modified = await CardComments.direct.updateAsync({
           _id: previous._id, boardId: list.boardId, cardId: card._id, syncCommentId: previous.syncCommentId, text: previous.text,
           ...(source.type === 'openproject' ? {
             openProjectActivityDetailLengths: previous.openProjectActivityDetailLengths ?? { $exists: false },
@@ -240,16 +251,21 @@ export async function syncIssueDetails({ list, source, sourceKey, tasks, actorId
           openProjectActivityDetailLengths: comment.openProjectActivityDetailLengths,
         } : {}), ...(comment.openProjectJournal ? { openProjectJournal: comment.openProjectJournal } : {}) },
         ...(comment.openProjectJournal === null ? { $unset: { openProjectJournal: '' } } : {}) });
+        counts.comments += modified;
+        if (modified) markChanged?.(card._id);
         continue;
       }
       await CardComments.updateAsync({ _id: comment._id, cardId: card._id }, { $set: { text: comment.text } });
       counts.comments += 1;
+      markChanged?.(card._id);
     }
     for (const comment of plan.removeComments || []) {
-      await assertCurrent();
-      counts.comments += await CardComments.direct.removeAsync({
+      await assertCardCurrent(card);
+      const removed = await CardComments.direct.removeAsync({
         _id: comment._id, boardId: list.boardId, cardId: card._id, syncCommentId: comment.syncCommentId, text: comment.text,
       });
+      counts.comments += removed;
+      if (removed) markChanged?.(card._id);
     }
     // Older copies did not record their source. Adopt them only when the
     // current Taiga item still returns the exact attachment reference.

@@ -654,7 +654,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       ? await previewOpenProjectHierarchySelections(list.boardId, parsed.tasks, existingCards, plan) : undefined;
     const issueLabels = selectedSourceLabels ? previewIssueLabels(parsed.tasks, source.type,
       (await Boards.findOneAsync(list.boardId, { fields: { labels: 1 } }))?.labels) : undefined;
-    const mirroredComments = plan && source.fields?.includes('comments') && Object.hasOwn(MIRRORED_COMMENT_IDS, source.type)
+    const mirroredComments = plan && source.fields?.includes('comments') &&
+      (Object.hasOwn(MIRRORED_COMMENT_IDS, source.type) || (scoped && COMMENT_SYNC_SOURCES.includes(source.type)))
       ? previewMirroredComments(parsed.tasks, existingCards, await CardComments.find({
         boardId: list.boardId, cardId: { $in: existingCards.map(card => card._id) },
         $or: [{ syncCommentId: { $exists: true } }, { jiraSentCommentId: { $exists: true } }, { jiraCommentDeliveryId: { $exists: true } },
@@ -900,7 +901,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return { ...result, error };
       }
     }
-    if (scopedUpdates) return { ...result, updated: scopedUpdates.size };
+    if (scopedUpdates) result = { ...result, updated: scopedUpdates.size };
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
     const selectedAttachments = source.type === 'taiga' && source.fields?.includes('attachments');
@@ -908,8 +909,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (!source.issueDetails && !selectedComments && !selectedLabels && !selectedAttachments && !selectedChecklists) return result;
     try {
       await assertCurrent();
-      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents });
-      return { ...result, details };
+      const details = await syncIssueDetails({ list, source, sourceKey, tasks: parsed.tasks, actorId: runActor, assertCurrent, credential, jiraLabelSnapshots, msTodoLabelSnapshots, plankaLabelSnapshots, jiraProjectComponents,
+        ...(scopedRun ? { cardScope: scopedCards, markChanged: id => scopedUpdates.add(id) } : {}) });
+      return { ...result, details, ...(scopedUpdates ? { updated: scopedUpdates.size } : {}) };
     } catch (e) {
       if (selectedComments || selectedLabels || selectedChecklists) {
         if (e instanceof Meteor.Error) throw e;
@@ -917,6 +919,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const error = selectedChecklists ? 'Planka checklists or other selected details did not finish; the next Sync tries again.'
           : selectedLabels ? 'Source labels or comments did not finish; the next Sync tries again.'
             : 'Task comments did not finish; the next Sync tries again.';
+        if (scopedRun) return { ...result, error };
         const statusSelector = { ...listSelector, 'syncSource.lastSyncedAt': now };
         delete statusSelector.syncSource;
         await Lists.updateAsync(statusSelector, { $set: { 'syncSource.lastSyncError': error } });

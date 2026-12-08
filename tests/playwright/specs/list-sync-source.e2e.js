@@ -16,7 +16,7 @@ let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServ
 let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
 let jiraEnvironment;
-let cardScopeTitles;
+let cardScopeTitles, includeSecondCommentIssue;
 let jiraVoters;
 let jiraHistoryFixture;
 let jiraCommentPosts, jiraCommentEdits, failJiraCommentPost;
@@ -779,7 +779,8 @@ test.beforeAll(async () => {
       }
       return;
     }
-    if (url.pathname === '/rest/api/2/issue/COMMENTS-1/comment') {
+    if (url.pathname === '/rest/api/2/issue/COMMENTS-1/comment' ||
+        (includeSecondCommentIssue && url.pathname === '/rest/api/2/issue/COMMENTS-2/comment')) {
       if (jiraComments === null) {
         res.writeHead(403).end();
         return;
@@ -957,6 +958,8 @@ test.beforeAll(async () => {
     if (project === 'COMMENTS') {
       issues[0].id = '880';
       issues[0].fields.security = null;
+      if (includeSecondCommentIssue) issues.push({ id: '881', key: 'COMMENTS-2',
+        fields: { summary: 'Other comment issue', security: null } });
     }
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
@@ -3114,7 +3117,10 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
       action: 'update', externalId: 'SAME-1', fields: ['labels'],
     }));
     expect(card().labelIds).toEqual([local._id]);
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
+    db.updateOne('boards', { _id: board.boardId }, { $pull: { labels: { _id: component._id } } });
+    expect(await call(page, 'syncSwimlaneNow', card().swimlaneId)).toMatchObject([{ updated: 1, details: { labels: 1 } }]);
+    expect(components()).toEqual([]);
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: component } });
     const remote = db.findOne('boards', { _id: board.boardId }).labels.find(label => label.name === 'type:remote');
     expect(card()).toMatchObject({ labelIds: [local._id, remote._id], syncLabelIds: [remote._id] });
     expect((await call(page, 'previewListSync', listId)).preview.items).toEqual([]);
@@ -3278,7 +3284,7 @@ test('runs durable Sync for one linked card and leaves list-wide status alone', 
     await expect(page.locator('.scoped-sync-run-reports summary')).toContainText('Completed');
 
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
-    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title', 'labels'] });
+    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title', 'subtasks'] });
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ error: 'Run List Sync to use these settings.' });
   } finally {
     cardScopeTitles = undefined;
@@ -3705,6 +3711,7 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
   await openSync(page, listId);
   await expect(page.locator('[data-field="comments"] .materialCheckBox')).toHaveClass(/is-checked/);
   try {
+    includeSecondCommentIssue = true;
     jiraComments = [
       { id: '101', body: 'Public note', author: { displayName: 'Alice' } },
       { id: '102', body: 'Restricted note', visibility: { type: 'role', value: 'Developers' } },
@@ -3715,13 +3722,14 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
     }));
     expect(JSON.stringify(pending)).not.toMatch(/Public note|Alice/);
     expect(db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })).toBeFalsy();
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, details: { comments: 1 } });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, details: { comments: 2 } });
     const [report] = await call(page, 'listSyncRunReports', listId);
     expect(report.coverage.source.rows).toContainEqual(expect.objectContaining({
       path: '/issues/*/syncComments', reason: 'converted', target: 'comments',
     }));
     expect(JSON.stringify(report)).not.toContain('Public note');
     const cardId = db.findOne('cards', { listId, syncExternalId: 'COMMENTS-1' })._id;
+    const otherCard = db.findOne('cards', { listId, syncExternalId: 'COMMENTS-2' });
     const comments = () => db.find('card_comments', { cardId });
     expect(comments()).toHaveLength(1);
     const original = comments()[0];
@@ -3735,8 +3743,10 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
     jiraComments[0].body = 'Edited note';
     await previewChange();
     expect(comments()[0].text).toBe('Alice: Public note');
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(await call(page, 'syncCardNow', cardId)).toMatchObject({ updated: 1, details: { comments: 1 } });
     expect(comments()[0]).toMatchObject({ _id: original._id, text: 'Alice: Edited note' });
+    expect(db.findOne('card_comments', { cardId: otherCard._id }).text).toBe('Alice: Public note');
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 0 } });
     jiraComments = null;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ error: expect.stringContaining('HTTP 403') });
@@ -3745,11 +3755,13 @@ test('Jira List Sync mirrors unrestricted comments and preserves local comments'
     jiraComments = [];
     await previewChange();
     expect(comments()).toHaveLength(2);
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { comments: 1 } });
+    expect(await call(page, 'syncCardNow', cardId)).toMatchObject({ updated: 1, details: { comments: 1 } });
     expect(comments().map(comment => comment.text)).toEqual(['Local note']);
+    expect(db.findOne('card_comments', { cardId: otherCard._id }).text).toBe('Alice: Edited note');
   } finally {
     db.deleteOne('card_comments', { _id: localCommentId });
     jiraComments = undefined;
+    includeSecondCommentIssue = false;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
