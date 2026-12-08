@@ -206,6 +206,14 @@ write-back. Items can contain multiple paragraphs or code blocks.
 </details>
 
 <details>
+<summary><a href="https://github.com/wekan/wekan/commit/bec6f7802f7e34e026b40002c59f948c73eb57f6">Preserve panels and quotes in Jira Cloud expandable sections</a>. Thanks to xet7.</summary>
+
+Description write-back can edit text inside a panel or blockquote in an
+expandable section while preserving its type, contents and placement.
+
+</details>
+
+<details>
 <summary><a href="https://github.com/wekan/wekan/commit/c5d3367f11b8018f9c48c959c5e4426ce89fa990">Preserve single-line quotes nested in Jira Data Center quotes</a>. Thanks to xet7.</summary>
 
 Description write-back can edit a single-line wiki quote inside a Jira
