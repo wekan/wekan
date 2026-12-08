@@ -124,6 +124,11 @@ silently omit project sprints.
 [Jira version dates supplied as epoch milliseconds](https://github.com/wekan/wekan/commit/da316ed256e49d99522d5e465be42493394c30be)
 are kept on WeKan releases during import and List Sync.
 
+[Jira archive flags](https://github.com/wekan/wekan/commit/c1265eba95ab8f61c85941e20a89854b2d022082)
+are retained on imported releases and releases created by List Sync.
+Scrum shows the flag separately from release status, and Jira JSON exports
+carry it back.
+
 </details>
 
 <details>
