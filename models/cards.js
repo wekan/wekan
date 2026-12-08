@@ -527,6 +527,8 @@ Cards.attachSchema(
     'syncLastSource.hasProjectAttributes': { type: Boolean, optional: true },
     'syncLastSource.hasProjectAttributesMapping': { type: String, optional: true },
     'syncLastSource.ignoreNonWorkingDaysMapping': { type: String, optional: true },
+    'syncLastSource.allocatedTime': { type: Number, optional: true, min: 0, max: 1e12 },
+    'syncLastSource.allocatedTimeMapping': { type: String, optional: true },
     'syncLastSource.derivedEstimatedTime': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.derivedRemainingTime': { type: Number, optional: true, min: 0, max: 1e12 },
     'syncLastSource.derivedPercentageDone': { type: Number, optional: true, min: 0, max: 100 },

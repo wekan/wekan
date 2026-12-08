@@ -129,7 +129,7 @@ const SOURCE_PLANNING = {
   github: ['releases'], gitea: ['releases'], forgejo: ['releases'],
 };
 
-const { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
+const { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
 
 function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
@@ -138,7 +138,7 @@ function listSyncFields(type) {
     'originalEstimate', 'remainingEstimate', 'jiraVotes', 'jiraEnvironment', 'jiraVoterIdentities', 'jiraHistory', ...planning, 'dependencies', 'subtasks', 'comments', 'labels'];
   if (type === 'openproject') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', ...planning,
     'dependencies', 'subtasks', 'comments', 'labels', 'timeEntries', 'openProjectHierarchy', 'originalEstimate', 'remainingEstimate', 'progress',
-    ...Object.keys(OPENPROJECT_ROLLUP_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), ...Object.keys(OPENPROJECT_TEXT_FIELDS), 'openProjectMilestone', 'estimate'];
+    ...Object.keys(OPENPROJECT_READ_ONLY_WORK_NAMES), ...Object.keys(OPENPROJECT_DERIVED_DATES), ...Object.keys(OPENPROJECT_BOOLEAN_FIELDS), ...Object.keys(OPENPROJECT_TEXT_FIELDS), 'openProjectMilestone', 'estimate'];
   return [
     'title', 'description',
     ...(['gitlab', 'notionapi'].includes(type) ? ['estimate'] : []),

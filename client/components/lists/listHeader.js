@@ -1,4 +1,4 @@
-import { OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS } from '/models/lib/openProjectDurations';
+import { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS } from '/models/lib/openProjectDurations';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraEnvironment';
 import { JIRA_VOTES_FIELD } from '/models/lib/jiraVotes';
 import { titlesFromComposer } from '/client/components/forms/multilineTitleChoice';
@@ -942,7 +942,7 @@ const syncFieldLabel = field => ({ notionPeople: 'members', taskOrder: 'sort', t
   // Scrum planning (models/lib/listSyncPlanning.js); `scrum` is how a preview
   // names a card whose planning changes.
   sprint: 'sync-planning-sprint', releases: 'sync-planning-releases', scrum: 'sync-planning-fields' })[field] || field;
-const openProjectDerivedNames = { ...OPENPROJECT_ROLLUP_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_BOOLEAN_FIELDS, ...Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS).map(([field, { name }]) => [field, name])), openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
+const openProjectDerivedNames = { ...OPENPROJECT_READ_ONLY_WORK_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_BOOLEAN_FIELDS, ...Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS).map(([field, { name }]) => [field, name])), openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
 function syncFieldText(field) {
   if (field === 'reminderDate') return 'Microsoft To Do · Reminder';
   if (field === 'jiraEnvironment') return JIRA_ENVIRONMENT_FIELD;

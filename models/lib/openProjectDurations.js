@@ -22,11 +22,12 @@ function sameOpenProjectDuration(left, right) {
 
 const OPENPROJECT_PROGRESS_FIELD = { remote: 'percentageDone', name: 'Progress (%)' };
 
-// Read-only OpenProject totals include the work package's descendants.
-const OPENPROJECT_ROLLUP_FIELDS = [
+// Read-only work totals include rollups and confirmed resource allocations.
+const OPENPROJECT_READ_ONLY_WORK_FIELDS = [
   { remote: 'derivedEstimatedTime', name: 'Total estimated time (hours)', duration: true },
   { remote: 'derivedRemainingTime', name: 'Total remaining time (hours)', duration: true },
   { remote: 'derivedPercentageDone', name: 'Total progress (%)', duration: false },
+  { remote: 'allocatedTime', name: 'Allocated time (hours)', duration: true },
 ];
 
 const OPENPROJECT_ACTIVITY_HEADING = '**OpenProject activity**';
@@ -102,12 +103,12 @@ const OPENPROJECT_DERIVED_DATES = {
   derivedDueDate: 'Derived due date',
 };
 
-const OPENPROJECT_ROLLUP_NAMES = Object.fromEntries(OPENPROJECT_ROLLUP_FIELDS.map(field => [field.remote, field.name]));
+const OPENPROJECT_READ_ONLY_WORK_NAMES = Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(field => [field.remote, field.name]));
 
 const OPENPROJECT_WORK_FIELDS = [
   ...Object.values(OPENPROJECT_TIME_FIELDS).map(field => ({ ...field, duration: true })),
   { ...OPENPROJECT_PROGRESS_FIELD, duration: false },
-  ...OPENPROJECT_ROLLUP_FIELDS,
+  ...OPENPROJECT_READ_ONLY_WORK_FIELDS,
 ];
 
 function validOpenProjectWorkValue(value, duration) {
@@ -136,5 +137,5 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
   return out;
 }
 
-module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_ROLLUP_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_ROLLUP_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

@@ -1580,6 +1580,36 @@ test('Jira List Sync writes only the selected mapped time estimate', async ({ pa
   }
 });
 
+test('OpenProject List Sync mirrors allocated time and clears explicit nulls', async ({ page, user, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('openproject-allocated-time');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'number', name: 'Allocated time (hours)' });
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  writablePackage = { id: 41, subject: 'Allocated work', allocatedTime: 'PT15M' };
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'allocatedTime'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="allocatedTime"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 0.25 });
+    delete writablePackage.allocatedTime;
+    await call(page, 'syncListNow', listId);
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 0.25 });
+    writablePackage.allocatedTime = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
+    expect(card().customFields.some(field => field._id === fieldId)).toBe(false);
+  } finally {
+    writablePackage = undefined;
+    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('OpenProject List Sync writes progress only when the work package schema permits it', async ({ page, user, board }) => {
   const listId = db.findOne('lists', { boardId: board.boardId })._id;
   const fieldId = db.uid('op-progress');

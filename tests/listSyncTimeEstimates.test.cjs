@@ -197,18 +197,22 @@ test('OpenProject progress accepts only percent integers, explicit null or omiss
   assert.throws(() => time.syncTimeMappings(source, [{ ...definition, adminOnly: true }]), /board-visible/);
 });
 
-test('OpenProject rollups preserve missing, zero and null and validate their mappings', () => {
-  const source = { type: 'openproject', fields: ['derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone'] };
+test('OpenProject read-only work totals preserve missing, zero and null and validate their mappings', () => {
+  const source = { type: 'openproject', fields: ['derivedEstimatedTime', 'derivedRemainingTime', 'derivedPercentageDone', 'allocatedTime'] };
   const defs = [
     { _id: 'work', name: 'Total estimated time (hours)', type: 'number' },
     { _id: 'remaining', name: 'Total remaining time (hours)', type: 'number' },
+    { _id: 'allocated', name: 'Allocated time (hours)', type: 'number' },
     { _id: 'done', name: 'Total progress (%)', type: 'number' },
   ];
   const mapped = time.syncTimeMappings(source, defs);
   const read = values => time.addSyncTimeEstimates([{ externalId: '1' }],
     { _embedded: { elements: [{ id: 1, ...values }] } }, mapped)[0];
-  assert.deepEqual(read({ derivedEstimatedTime: 'PT30M', derivedRemainingTime: null, derivedPercentageDone: 0 }),
-    { externalId: '1', derivedEstimatedTime: 0.5, derivedRemainingTime: null, derivedPercentageDone: 0 });
+  assert.deepEqual(read({ derivedEstimatedTime: 'PT30M', derivedRemainingTime: null, derivedPercentageDone: 0, allocatedTime: 'PT15M' }),
+    { externalId: '1', derivedEstimatedTime: 0.5, derivedRemainingTime: null, derivedPercentageDone: 0, allocatedTime: 0.25 });
+  assert.deepEqual(read({ allocatedTime: 'PT0S' }), { externalId: '1', allocatedTime: 0 });
+  assert.deepEqual(read({ allocatedTime: null }), { externalId: '1', allocatedTime: null });
+  assert.throws(() => read({ allocatedTime: 'unknown' }), /allocatedTime/);
   assert.deepEqual(read({}), { externalId: '1' });
   assert.throws(() => read({ derivedPercentageDone: 100.1 }), /invalid OpenProject/i);
   assert.throws(() => time.syncTimeMappings({ ...source, type: 'jira' }, defs), /requires an OpenProject source/);
