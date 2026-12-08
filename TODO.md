@@ -132,8 +132,7 @@ Completed import, export and sync changes are recorded in the
   to the remaining provider details.
   Add independent provider servers and projects to scoped settings. Support more custom
   field types and extend Sync member mapping to other providers.
-- **Two-way sync** for remaining Jira and OpenProject fields, including
-  clearing release dates in Jira from WeKan.
+- **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
   Each remaining record is imported, shown on the card or board, exported
@@ -163,6 +162,8 @@ not have:
   The API fixture and Chromium and WebKit settings tests pass locally.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
+- Verify that live Jira Cloud and Data Center projects accept release date
+  clears through the version API and explicitly confirm both fields.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
   import was compared on 2026-11-28 with OpenProject's Jira Migrator
   (opf/openproject `app/workers/import/jira_*`, which reads

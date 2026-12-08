@@ -318,6 +318,10 @@ Linked releases can receive and send start and end date changes while
 preserving competing edits and keeping the dates in order. Sync can apply
 explicit clears from either provider and send clears to OpenProject.
 
+[Clear Jira release catalog dates from List Sync](https://github.com/wekan/wekan/commit/b3ca2a44477595b6397ef8c1295903eb3b86c77f).
+Sync can now send clears for either Jira version date. It checks the current
+version before sending the edit and requires Jira to confirm the clear.
+
 [Sync Jira and OpenProject release catalog status](https://github.com/wekan/wekan/commit/3b18dd057c02c14155bbb089ce9d5461b9393694).
 Linked releases can move between Planned and Released when the other side
 still matches the last synced status. Sync preserves WeKan’s Cancelled and
