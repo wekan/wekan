@@ -631,7 +631,8 @@ test configurations. Thanks to xet7.
 
 [Report Mocha failures in Everything mode](https://github.com/wekan/wekan/commit/2b15611468a86736f865598dd33335b4ff702365).
 The test summary now reports Mocha’s failure count. The Jira Scrum
-regression checks the current missing-date warning. Thanks to xet7.
+regression checks the current missing-date warning. A fresh Meteor
+3.6.2 run passed all 717 server Mocha tests. Thanks to xet7.
 
 [Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
 The browser fixture serves the component catalog requested by List Sync.

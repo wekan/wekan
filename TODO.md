@@ -62,7 +62,9 @@ details; WeKan's are below.
 
 - Nekan's Genkit dependencies still use Zod 3
   (GHSA-mrhx-c7xc-m3w5). Ranking requests have a size limit, and the
-  transitive copies still need a patched compatible release.
+  transitive copies still need a patched compatible release. Genkit 1.44's
+  schema converter drops object properties when fed the installed Zod 4
+  schemas, so a dependency override alone would break model validation.
 
 ## Repositories left out, and why
 
