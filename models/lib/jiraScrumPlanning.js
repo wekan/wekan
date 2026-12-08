@@ -334,10 +334,35 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   };
   for (const sprint of closed.values()) indexSprint(sprint);
   for (const sprint of sprints.values()) indexSprint(sprint);
-  if (fields.sprint) {
-    for (const issue of issues) {
-      for (const value of [].concat(issue.fields?.[fields.sprint] || [])) indexSprint(parseJiraSprint(value));
+  const currentSprintsByIssue = new Map(issues.map(issue => [issue, (fields.sprint
+    ? [].concat(issue.fields?.[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean)]));
+  for (const current of currentSprintsByIssue.values()) {
+    for (const sprint of current) indexSprint(sprint);
+  }
+  const unresolvedSprintNames = new Set();
+  const membershipIds = (issue, value) => {
+    if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value);
+    const name = typeof value.name === 'string' ? value.name.trim() : '';
+    if (!name) return [];
+    const id = sprintByName.get(name);
+    if (!id) unresolvedSprintNames.add(issue.key);
+    return id ? [id] : [];
+  };
+  // Only current membership or a previous Sprint value can place an issue
+  // in a closed sprint. Index those candidates once before taking snapshots.
+  const candidatesBySprint = new Map([...closed.keys()].map(id => [id, []]));
+  for (const issue of issues) {
+    if (!issue.fields || issue.jiraHistoryUnavailable === true) continue;
+    const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
+    const histories = issue.changelog?.histories;
+    for (const history of Array.isArray(histories) ? histories : []) {
+      if (!Number.isFinite(Date.parse(history?.created))) continue;
+      for (const item of Array.isArray(history.items) ? history.items : []) {
+        if (!jiraHistoryFieldMatches(item, 'sprint', fields.sprint)) continue;
+        for (const id of membershipIds(issue, { id: item.from, name: item.fromString })) ids.add(id);
+      }
     }
+    for (const id of ids) candidatesBySprint.get(id)?.push(issue);
   }
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
@@ -364,7 +389,6 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
   };
   const records = [];
-  const unresolvedSprintNames = new Set();
   for (const sprint of closed.values()) {
     const startedAt = sprint.startDate;
     const completedAt = sprint.completeDate || sprint.endDate;
@@ -380,15 +404,13 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     const inSprintAt = (issue, at) => {
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
-      const now = (fields.sprint ? [].concat(issue.fields[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean);
-      const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') }, undefined, fields.sprint);
-      if (value === undefined) return now.some(s => s.id === sprint.id);
-      if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value).has(sprint.id);
-      const name = typeof value.name === 'string' ? value.name.trim() : '';
-      if (!name) return false;
-      const id = sprintByName.get(name);
-      if (!id) unresolvedSprintNames.add(issue.key);
-      return id === sprint.id;
+      const now = currentSprintsByIssue.get(issue);
+      const current = { id: now.map(s => s.id).join(',') };
+      const value = jiraValueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
+      for (const id of membershipIds(issue, value)) {
+        if (id === sprint.id) return true;
+      }
+      return false;
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
@@ -409,10 +431,7 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
         completionPolicy: 'dueComplete', cards, missingEstimates: cards.filter(c => c.estimate === null).length,
         totalEstimate: cards.reduce((sum, c) => sum + (c.estimate ?? 0), 0), partial: true };
     };
-    const named = issues.filter(issue => issue.fields && fields.sprint
-      && [].concat(issue.fields[fields.sprint] || []).map(parseJiraSprint).some(s => s && s.id === sprint.id));
-    const candidates = issues.filter(issue => issue.fields && issue.jiraHistoryUnavailable !== true &&
-      (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }, undefined, fields.sprint) !== undefined));
+    const candidates = candidatesBySprint.get(sprint.id);
     const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
     const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
