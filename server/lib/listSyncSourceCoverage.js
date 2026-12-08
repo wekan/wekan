@@ -231,6 +231,9 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
           ? { ...mapped(field, true), includeEmpty: true }
           : { reason: 'unmapped' };
       }
+      for (const key of openProjectDetails?.scalarFieldKeys?.get(index) || []) {
+        rules[key] = { ...mapped('openProjectHierarchy'), includeEmpty: true };
+      }
       for (const key of openProjectDetails?.hierarchyLinkKeys?.get(index) || []) {
         rules._links[key] = mapped('openProjectHierarchy', true);
       }

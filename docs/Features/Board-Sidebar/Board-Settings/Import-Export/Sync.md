@@ -109,13 +109,15 @@ in separate fields.
 
 For OpenProject, a board administrator can select **Custom Fields** to refresh
 the list, version, or hierarchy choices of an existing board-local dropdown.
-Sync matches the
-field by name and type and requires at least one shared OpenProject choice
+Sync matches fields by name and type and requires at least one shared OpenProject choice
 reference. It appends available choices and refreshes source metadata while
 keeping WeKan option IDs and display labels. For matching fields, an explicit
 OpenProject selection replaces the card's selection, and an explicit clear
 removes it. If the source omits the field or a choice cannot be matched, Sync
-keeps the existing card value.
+keeps the existing card value. Custom Fields also mirrors text, long text,
+numbers, checkboxes and dates into existing compatible fields by name.
+A null value removes the synced field value. Missing or invalid values leave
+it as it is.
 
 For OpenProject, select **OpenProject budget name**, **OpenProject phase
 definition name**, **OpenProject workspace name**, **OpenProject work package

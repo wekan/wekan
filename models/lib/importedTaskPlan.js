@@ -284,7 +284,7 @@ export function planImportedLabels(tasks, allowedColors = []) {
 
 export const MAX_IMPORTED_CUSTOM_FIELDS = 50;
 export const MAX_CUSTOM_FIELD_NAME = 100;
-const MAX_CUSTOM_FIELD_TEXT = 10000;
+export const MAX_CUSTOM_FIELD_TEXT = 10000;
 const DEPENDENCY_TYPES = ['related-to', 'blocks', 'is-blocked-by', 'fixes', 'is-fixed-by', 'duplicates', 'is-duplicated-by'];
 
 const openProjectScalarTypes = new Map([

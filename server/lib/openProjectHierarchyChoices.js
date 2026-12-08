@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import CustomFields from '/models/customFields';
 import Cards from '/models/cards';
 import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
+import { sanitizeInput } from '/server/lib/inputSanitizer';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
@@ -76,9 +77,35 @@ export async function mergeOpenProjectHierarchyChoices(boardId, source, destinat
   return CustomFields.findOneAsync(field);
 }
 
-function hierarchyCardFields(current, selections, definitions) {
+async function matchingScalarFields(boardId, tasks) {
+  const names = new Set(tasks.flatMap(task => Object.keys(task.openProjectScalarSelections || {})));
+  if (!names.size) return new Map();
+  const candidates = await CustomFields.find({ boardIds: [boardId], adminOnly: { $ne: true },
+    name: { $in: [...names] } }).fetchAsync();
+  const byName = new Map();
+  for (const field of candidates) {
+    const matches = byName.get(field.name) || [];
+    matches.push(field);
+    byName.set(field.name, matches);
+  }
+  return new Map([...byName].filter(([, matches]) => matches.length === 1).map(([name, [field]]) => [name, field]));
+}
+
+function scalarFieldValue(field, selection) {
+  const { type, localType, value } = selection;
+  if (field.type !== localType) return undefined;
+  if (localType === 'text' && (field.settings?.openProjectLink ||
+      (type === 'Formattable') !== Boolean(field.settings?.openProjectFormattable))) return undefined;
+  if (localType === 'date' && (type === 'Date') !== Boolean(field.settings?.openProjectDateOnly)) return undefined;
+  if (value === null) return null;
+  if (localType === 'text') return sanitizeInput(value);
+  if (localType === 'date') return new Date(value);
+  return value;
+}
+
+function customCardFields(current, task, definitions, scalarDefinitions) {
   const next = new Map(current.map(field => [field._id, field]));
-  for (const [name, refs] of Object.entries(selections || {})) {
+  for (const [name, refs] of Object.entries(task?.openProjectHierarchySelections || {})) {
     const field = definitions.get(name);
     if (!field) continue;
     if (!refs.length) {
@@ -90,6 +117,15 @@ function hierarchyCardFields(current, selections, definitions) {
     if (ids.some(id => !id) || (field.type === 'dropdown' && ids.length !== 1)) continue;
     const value = field.type === 'dropdown' ? ids[0] : [...new Set(ids)];
     if (JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) next.set(field._id, { _id: field._id, value });
+  }
+  for (const [name, selection] of Object.entries(task?.openProjectScalarSelections || {})) {
+    const field = scalarDefinitions.get(name);
+    if (!field) continue;
+    const value = scalarFieldValue(field, selection);
+    if (value === null) next.delete(field._id);
+    else if (value !== undefined && JSON.stringify(next.get(field._id)?.value) !== JSON.stringify(value)) {
+      next.set(field._id, { _id: field._id, value });
+    }
   }
   return [...next.values()];
 }
@@ -115,22 +151,24 @@ export async function previewOpenProjectHierarchySelections(boardId, tasks, card
     if (changed) catalogsUpdated++;
     return [source.name, { ...destination, settings: { ...destination.settings, dropdownItems } }];
   }));
-  const byId = new Map(tasks.map(task => [String(task.externalId), task.openProjectHierarchySelections]));
+  const scalarDefinitions = await matchingScalarFields(boardId, tasks);
+  const byId = new Map(tasks.map(task => [String(task.externalId), task]));
   const archives = new Set(plan.toArchive);
   const updates = cards.filter(card => {
     if (card.archived || card.deletedAt != null || archives.has(card._id)) return false;
     const current = card.customFields || [];
-    return JSON.stringify(hierarchyCardFields(current, byId.get(String(card.syncExternalId)), definitions)) !== JSON.stringify(current);
+    return JSON.stringify(customCardFields(current, byId.get(String(card.syncExternalId)), definitions, scalarDefinitions)) !== JSON.stringify(current);
   }).map(card => card._id);
   const creations = new Set(plan.toCreate.filter(task =>
-    hierarchyCardFields([], byId.get(String(task.externalId)), definitions).length).map(task => String(task.externalId)));
+    customCardFields([], task, definitions, scalarDefinitions).length).map(task => String(task.externalId)));
   return { updates, creations, catalogsUpdated };
 }
 
 export async function syncOpenProjectHierarchySelections({ list, sourceKey, tasks, definitions, assertCurrent }) {
-  if (!definitions.size) return 0;
-  const byId = new Map(tasks.filter(task => task.openProjectHierarchySelections)
-    .map(task => [String(task.externalId), task.openProjectHierarchySelections]));
+  const scalarDefinitions = await matchingScalarFields(list.boardId, tasks);
+  if (!definitions.size && !scalarDefinitions.size) return 0;
+  const byId = new Map(tasks.filter(task => task.openProjectHierarchySelections || task.openProjectScalarSelections)
+    .map(task => [String(task.externalId), task]));
   if (!byId.size) return 0;
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
     syncSourceType: 'openproject', archived: { $ne: true }, deletedAt: null };
@@ -139,7 +177,7 @@ export async function syncOpenProjectHierarchySelections({ list, sourceKey, task
   let updated = 0;
   for (const card of cards) {
     const current = card.customFields || [];
-    const customFields = hierarchyCardFields(current, byId.get(card.syncExternalId), definitions);
+    const customFields = customCardFields(current, byId.get(card.syncExternalId), definitions, scalarDefinitions);
     if (JSON.stringify(customFields) === JSON.stringify(current)) continue;
     await assertCurrent();
     const modified = await fieldReadContext.exit(() => Cards.updateAsync({

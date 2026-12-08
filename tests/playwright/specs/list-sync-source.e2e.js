@@ -25,7 +25,7 @@ let openProjectObservedVersions, openProjectLabels, openProjectCategories, openP
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
-let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice;
+let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -511,14 +511,17 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/api/v3/projects/13/work_packages') {
-      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice',
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice', ...openProjectScalarValues,
         _links: openProjectListChoice === undefined ? {} : { customField8: { href: openProjectListChoice } },
-        _embedded: { schema: { customField8: { name: 'Material', type: 'CustomOption',
-          _links: { allowedValues: [
+        _embedded: { schema: {
+          customField8: { name: 'Material', type: 'CustomOption', _links: { allowedValues: [
             { href: '/api/v3/custom_options/30', title: 'Steel' },
             { href: '/api/v3/custom_options/31', title: 'Copper' },
-          ] },
-        } } },
+          ] } },
+          customField9: { name: 'External count', type: 'Integer' },
+          customField10: { name: 'Externally approved', type: 'Boolean' },
+          customField11: { name: 'Review day', type: 'Date' },
+        } },
       }] } }));
       return;
     }
@@ -2387,12 +2390,20 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
   }
 });
 
-test('OpenProject List Sync mirrors custom dropdown selections and explicit clears', async ({ boardPage: page, board }) => {
+test('OpenProject List Sync mirrors custom dropdown and scalar changes and explicit clears', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('op-custom-option');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'dropdown', name: 'Material',
     settings: { dropdownItems: [{ _id: 'steel', name: 'Local steel', openProjectHref: '/api/v3/custom_options/30' }] } });
+  const countId = db.uid('op-custom-count');
+  const approvalId = db.uid('op-custom-approved');
+  const dateId = db.uid('op-custom-date');
+  db.insertOne('customFields', { _id: countId, boardIds: [board.boardId], type: 'number', name: 'External count' });
+  db.insertOne('customFields', { _id: approvalId, boardIds: [board.boardId], type: 'checkbox', name: 'Externally approved' });
+  db.insertOne('customFields', { _id: dateId, boardIds: [board.boardId], type: 'date', name: 'Review day',
+    settings: { openProjectDateOnly: true } });
   try {
+    openProjectScalarValues = { customField9: 0, customField10: false, customField11: '2028-02-29' };
     openProjectListChoice = '/api/v3/custom_options/31';
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
       token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
@@ -2404,17 +2415,26 @@ test('OpenProject List Sync mirrors custom dropdown selections and explicit clea
     expect(options.map(option => option.name)).toEqual(['Local steel', 'Copper']);
     const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
+    ]));
+    openProjectScalarValues = { customField9: 1.5, customField11: '2028-02-30' };
     for (const value of [undefined, '/api/v3/custom_options/999']) {
       openProjectListChoice = value;
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 0 });
       expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
     }
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
+    ]));
     openProjectListChoice = null;
+    openProjectScalarValues = { customField9: null, customField10: true, customField11: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
-    expect(card().customFields || []).not.toContainEqual(expect.objectContaining({ _id: fieldId }));
+    expect(card().customFields).toEqual([{ _id: approvalId, value: true }]);
   } finally {
     openProjectListChoice = undefined;
-    db.deleteMany('customFields', { _id: fieldId });
+    openProjectScalarValues = undefined;
+    db.deleteMany('customFields', { _id: { $in: [fieldId, countId, approvalId, dateId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

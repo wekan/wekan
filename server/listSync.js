@@ -344,6 +344,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const openProjectDetails = source.type === 'openproject' ? {
         timeEntries: openProjectEntries,
         hierarchyLinkKeys: parsed.openProjectHierarchyLinkKeys,
+        scalarFieldKeys: parsed.openProjectScalarFieldKeys,
         planningByIssue,
         tasks: source.fields?.includes('comments') ? parsed.tasks : undefined,
       } : undefined;
@@ -648,7 +649,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           list, sourceKey, tasks: parsed.tasks, definitions: refreshed, assertCurrent: assertHierarchyAccess,
         }) };
         return refreshed.size;
-      }, 'OpenProject hierarchy choices did not finish. Retry Sync.']);
+      }, 'OpenProject custom fields did not finish. Retry Sync.']);
     }
     if (openProjectEntries) {
       steps.push(['timeEntriesUpdated', async () => {

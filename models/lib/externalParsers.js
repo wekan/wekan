@@ -1,4 +1,4 @@
-import { MAX_CUSTOM_FIELD_NAME } from './importedTaskPlan.js';
+import { MAX_CUSTOM_FIELD_NAME, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
 import { openProjectSchemaPath } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
@@ -553,6 +553,29 @@ export function openProjectTimeEntriesByPackage(rows, tasks, limit = 500) {
   return packages;
 }
 
+function openProjectScalarSelection(type, value) {
+  const localTypes = {
+    String: 'text', Formattable: 'text', Integer: 'number', Float: 'number',
+    Boolean: 'checkbox', Date: 'date', DateTime: 'date',
+  };
+  if (!Object.hasOwn(localTypes, type)) return undefined;
+  if (value !== null) {
+    if (type === 'Formattable') value = value?.raw;
+    if (type === 'Integer' && !Number.isSafeInteger(value)) return undefined;
+    if (type === 'Float' && !Number.isFinite(value)) return undefined;
+    if (type === 'Boolean' && typeof value !== 'boolean') return undefined;
+    if (type === 'Date' && !isCalendarDate(value)) return undefined;
+    if (type === 'DateTime' && (typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
+        !isCalendarDate(value.slice(0, 10)) || !Number.isFinite(Date.parse(value)))) return undefined;
+    if (localTypes[type] === 'text') {
+      if (typeof value !== 'string') return undefined;
+      value = value.slice(0, MAX_CUSTOM_FIELD_TEXT);
+    }
+  }
+  return { type, localType: localTypes[type], value };
+}
+
 export function parseOpenProject(data) {
   const elements =
     (data._embedded && data._embedded.elements) ||
@@ -686,6 +709,7 @@ export function parseOpenProject(data) {
       ? [[resolvedOpenProjectFieldName(schema, key), { type, choices }]] : [];
   }));
   const openProjectHierarchyLinkKeys = new Map();
+  const openProjectScalarFieldKeys = new Map();
   const tasks = elements.map((wp, index) => {
     const at = `/_embedded/elements/${index}`;
     const links = wp._links || {};
@@ -693,6 +717,7 @@ export function parseOpenProject(data) {
     const customTypes = Object.create(null);
     const choiceLinks = Object.create(null);
     const hierarchySelections = Object.create(null);
+    const scalarSelections = Object.create(null);
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
     const fieldType = key => fieldTypes.get(schema?.[key]?.type);
@@ -708,6 +733,14 @@ export function parseOpenProject(data) {
     };
     customKeys(wp).forEach(key => {
       const value = wp[key];
+      const property = schema?.[key];
+      const selection = property?.location == null ? openProjectScalarSelection(property?.type, value) : undefined;
+      if (selection) {
+        scalarSelections[resolvedFieldName(key)] = selection;
+        const keys = openProjectScalarFieldKeys.get(index) || new Set();
+        keys.add(key);
+        openProjectScalarFieldKeys.set(index, keys);
+      }
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         addField(key, value.raw, typeof value.raw === 'string' ? 'openProjectFormattable' : undefined);
       } else {
@@ -871,6 +904,7 @@ export function parseOpenProject(data) {
       ...labelCollections,
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
+      ...(Object.keys(scalarSelections).length ? { openProjectScalarSelections: scalarSelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),
       ...(Object.keys(commentKeysByName).length ? { openProjectCommentKeys: commentKeysByName } : {}),
@@ -891,6 +925,7 @@ export function parseOpenProject(data) {
     swimlanes: [{ name: 'Default' }],
     tasks,
     ...(openProjectHierarchyLinkKeys.size ? { openProjectHierarchyLinkKeys } : {}),
+    ...(openProjectScalarFieldKeys.size ? { openProjectScalarFieldKeys } : {}),
     ...(!tasks.length && hierarchyCatalog.size ? { openProjectChoiceCatalogs: catalogChoicesFor(fallbackSchema) } : {}),
     warnings,
     unsupported,
