@@ -128,6 +128,9 @@ This release fixes the following List Sync permissions issue:
 Manual Sync, its settings and history, and scheduled runs now honor the
 list's write policy.
 
+[Check list write permissions when replaying a stored Sync operation](https://github.com/wekan/wekan/commit/2170768465d62776912f5861015785084451550e).
+A pending run checks the original actor's current access before resuming.
+
 </details>
 
 This release fixes the following OpenProject integration issue:
