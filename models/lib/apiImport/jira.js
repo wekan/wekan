@@ -353,7 +353,10 @@ function scrumIssueHistory(issue, numericFields, numericNames, sprintField) {
       const field = jiraHistoryFieldMatches(item, 'sprint', sprintField) ? 'sprint'
         : jiraHistoryFieldMatches(item, 'status', 'status') ? 'status'
           : jiraHistoryFieldMatches(item, 'resolution', 'resolution') ? 'resolution' : null;
-      return field ? [{ field, from: item.from, fromString: item.fromString }] : [];
+      if (!field) return [];
+      return [{ field, from: item.from, fromString: item.fromString,
+        ...(field === 'sprint' && Object.hasOwn(item, 'to') ? { to: item.to } : {}),
+        ...(field === 'sprint' && Object.hasOwn(item, 'toString') ? { toString: item.toString } : {}) }];
     });
     return items.length ? [{ created: history.created, items }] : [];
   });

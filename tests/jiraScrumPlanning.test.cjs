@@ -454,3 +454,20 @@ test('Jira JSON metadata-only sprint records retain dates without gaining synthe
   assert.deepEqual(transfer.cards[0].scrum.pastSprintIds, [closed._id]);
   assert.ok(losses.some(loss => loss.reason.includes('has only its metadata')));
 });
+
+test('Jira reconstructs sprint membership from explicit history when the current Sprint field is omitted', () => {
+  const sprint = { id: 92, name: 'Previous', state: 'closed',
+    startDate: '2028-03-01T10:00:00Z', completeDate: '2028-03-10T10:00:00Z' };
+  const joined = { created: '2028-03-02T10:00:00Z', items: [{ field: 'Sprint', from: '', to: '92' }] };
+  const removed = { created: '2028-03-09T10:00:00Z', items: [{ field: 'Sprint', from: '92', to: '' }] };
+  const raw = { names: { customfield_1: 'Sprint' }, jiraProjectSprints: [sprint], issues: [
+    { key: 'A-1', fields: {}, changelog: { histories: [joined] } },
+    { key: 'A-2', fields: {}, changelog: { histories: [joined, removed] } },
+    { key: 'A-3', fields: { customfield_1: [] }, changelog: { histories: [joined] } },
+    { key: 'A-4', fields: {}, jiraHistoryUnavailable: true, changelog: { histories: [joined] } },
+  ] };
+  const result = P.jiraScrumPlanning(raw).transfer.sprints[0];
+  assert.deepEqual(result.startSnapshot.cards, []);
+  assert.deepEqual(result.closeSnapshot.cards.map(card => card.cardId), ['A-1']);
+  assert.ok(result.closeSnapshot.partial);
+});

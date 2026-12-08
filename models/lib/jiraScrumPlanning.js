@@ -400,27 +400,35 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     if (!id) unresolvedSprintNames.add(issue.key);
     return id ? [id] : [];
   };
-  // Only current membership or a previous Sprint value can place an issue
-  // in a closed sprint. Index those candidates once before taking snapshots.
+  // Index current membership and sprint changes once before taking snapshots.
+  // Destination values can recover membership when the Sprint field is omitted.
   const candidatesBySprint = new Map([...closed.keys()].map(id => [id, []]));
   // An issue can contribute to several boundaries and fields. Order its
   // changelog once, using the same tie order for every historical value.
   const historyByIssue = new Map();
+  const sprintChangesByIssue = new Map();
   for (const issue of issues) {
     if (!issue.fields || issue.jiraHistoryUnavailable === true) continue;
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
-    const histories = issue.changelog?.histories;
-    for (const history of Array.isArray(histories) ? histories : []) {
-      if (!Number.isFinite(Date.parse(history?.created))) continue;
-      for (const item of Array.isArray(history.items) ? history.items : []) {
+    const hasCurrent = Object.hasOwn(issue.fields, jiraIssueSprintField(issue.fields, fields.sprint)) ||
+      Array.isArray(issue.fields.closedSprints);
+    const histories = jiraHistoryNewestFirst(issue);
+    const changes = [];
+    for (const history of histories || []) {
+      for (const item of history.items) {
         if (!jiraHistoryFieldMatches(item, 'sprint', fields.sprint)) continue;
         for (const id of membershipIds(issue, { id: item.from, name: item.fromString })) ids.add(id);
+        if (!hasCurrent) {
+          changes.push({ at: history.created, item });
+          for (const id of membershipIds(issue, { id: item.to, name: item.toString })) ids.add(id);
+        }
       }
     }
     for (const id of ids) {
       if (!candidatesBySprint.has(id)) continue;
       candidatesBySprint.get(id).push(issue);
-      if (!historyByIssue.has(issue)) historyByIssue.set(issue, jiraHistoryNewestFirst(issue));
+      historyByIssue.set(issue, histories);
+      if (!hasCurrent) sprintChangesByIssue.set(issue, changes);
     }
   }
   const valueAt = (issue, field, at, current, numericFields, fieldId) =>
@@ -471,9 +479,20 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const inSprintAt = (issue, at) => {
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
-      const now = currentSprintsByIssue.get(issue);
-      const current = { id: now.map(s => s.id).join(',') };
-      const value = valueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
+      const changes = sprintChangesByIssue.get(issue);
+      let value;
+      if (changes) {
+        const previous = changes.find(change => change.at <= at);
+        // Without a current field, the closest transition at or before the
+        // boundary supplies its resulting membership. Before the first
+        // recorded transition only its previous value is available.
+        const earliest = changes[changes.length - 1];
+        value = previous ? { id: previous.item.to, name: previous.item.toString }
+          : { id: earliest?.item.from, name: earliest?.item.fromString };
+      } else {
+        const current = { id: currentSprintsByIssue.get(issue).map(sprint => sprint.id).join(',') };
+        value = valueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
+      }
       for (const id of membershipIds(issue, value)) {
         if (id === sprint.id) return true;
       }
