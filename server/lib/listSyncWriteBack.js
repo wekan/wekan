@@ -479,7 +479,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   }
 }
 
-export async function writeBackToTeamwork({ list, source, sourceKey, credential, assertCurrent, estimateMapping, request = apiImportRequest }) {
+export async function writeBackToTeamwork({ list, source, sourceKey, credential, assertCurrent, estimateMapping, cardScope, request = apiImportRequest }) {
   if (source.type !== 'teamworkapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Teamwork List Sync is not available in Sandstorm.');
   const writableEstimate = estimateMapping && !estimateMapping.readOnly && source.fields?.includes('estimate');
@@ -491,7 +491,7 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
   const { addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
   const tasks = addSyncEstimates(parseTeamworkApi(raw).tasks, raw, writableEstimate ? estimateMapping : null);
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null, ...cardScope };
   const tracked = ['syncExternalId', 'title', 'dueComplete', 'archived', 'syncLastSource', ...(writableEstimate ? ['customFields'] : [])];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();
@@ -515,7 +515,7 @@ export async function writeBackToTeamwork({ list, source, sourceKey, credential,
   if (skippedEstimates) throw new Error('Teamwork skipped ' + skippedEstimates + ' estimate update(s) that were not whole minutes.');
 }
 
-export async function writeBackToKanboard({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToKanboard({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'kanboard' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Kanboard List Sync is not available in Sandstorm.');
   const fields = (source.fields || ['title', 'description']).filter(field => ['title', 'description'].includes(field));
@@ -524,7 +524,7 @@ export async function writeBackToKanboard({ list, source, sourceKey, credential,
   const raw = await fetchKanboardProject(sign, source.projectKey, request);
   const remote = new Map(raw.tasks.map(task => [String(task.id), task]));
   const tasks = parseKanboard(raw).tasks;
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey, deletedAt: null, ...cardScope };
   const tracked = ['syncExternalId', 'title', 'description', 'archived', 'syncLastSource'];
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...remote.keys()] } },
     { transform: null, fields: Object.fromEntries(tracked.map(field => [field, 1])) }).fetchAsync();

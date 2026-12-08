@@ -1039,7 +1039,9 @@ test('Kanboard API import and List Sync write task text and preserve IDs when a 
     const first = card();
     expect(first).toMatchObject({ title: 'Kanboard task', dueAt: date, dueComplete: false });
     db.updateOne('cards', { _id: first._id }, { $set: { title: 'Locally edited', description: 'New description' } });
-    await call(page, 'syncListNow', listId);
+    const scoped = await call(page, 'syncSwimlaneNow', first.swimlaneId);
+    expect(scoped).toHaveLength(1);
+    expect(scoped[0].error).toBeUndefined();
     expect(kanboardTaskWrites).toEqual([{ id: 42, title: 'Locally edited', description: 'New description' }]);
     expect(card().description).toBe('New description\n\nSource: ' + kanboardTask.url);
     await call(page, 'syncListNow', listId);
@@ -1167,7 +1169,8 @@ test('Teamwork List Sync writes back a task title and estimate and completes or 
   const listId = board.listIds[0];
   const sign = { url: base, token: 'teamwork-key' };
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
-    description: 'Original', status: 'active', estimateMinutes: 30 }];
+    description: 'Original', status: 'active', estimateMinutes: 30 },
+    { id: 73, projectId: 70, tasklistId: 71, name: 'Other Teamwork task', status: 'active' }];
   teamworkWrites = [];
   const estimateFieldId = db.uid('teamworkEstimate');
   db.insertOne('customFields', { _id: estimateFieldId, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
@@ -1175,10 +1178,16 @@ test('Teamwork List Sync writes back a task title and estimate and completes or 
   try {
     await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
       fields: ['title', 'dueComplete', 'estimate'], estimateCustomFieldId: estimateFieldId, writeBack: true });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     const first = card();
     db.updateOne('cards', { _id: first._id }, { $set: { title: 'Edited title', dueComplete: true, customFields: [{ _id: estimateFieldId, value: 31 / 60 }] } });
-    await call(page, 'syncListNow', listId);
+    const other = db.findOne('cards', { listId, syncExternalId: '73' });
+    db.updateOne('cards', { _id: other._id }, { $set: { title: 'Unselected local edit' } });
+    const scoped = await call(page, 'syncCardNow', first._id);
+    expect(scoped.error).toBeUndefined();
+    expect(teamworkTasks[1].name).toBe('Other Teamwork task');
+    expect(db.findOne('cards', { _id: other._id }).title).toBe('Unselected local edit');
+    db.updateOne('cards', { _id: other._id }, { $set: { title: 'Other Teamwork task' } });
     expect(teamworkWrites, db.findOne('lists', { _id: listId })?.syncWriteBackError).toEqual([
       { method: 'PATCH', path: '/projects/api/v3/tasks/72.json', body: { task: { name: 'Edited title' } } },
       { method: 'PUT', path: '/tasks/72/complete.json' },

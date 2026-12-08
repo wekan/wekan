@@ -91,9 +91,11 @@ const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MA
 const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'jiraPeople', 'openProjectPeople',
   'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels'];
 
+const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'kanboard']);
+
 function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
-    (!source.writeBack || ['jira', 'openproject'].includes(source.type)) &&
+    (!source.writeBack || SCOPED_WRITE_BACK_SOURCES.has(source.type)) &&
     (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || (field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field))));
 }
 
@@ -105,4 +107,4 @@ function selectSyncTextFields(tasks, fields) {
     return selected;
   });
 }
-module.exports = { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };
+module.exports = { SCOPED_WRITE_BACK_SOURCES, canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };

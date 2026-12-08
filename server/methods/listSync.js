@@ -14,7 +14,7 @@ import Swimlanes from '/models/swimlanes';
 import Cards from '/models/cards';
 import { assertExportEnabled } from '/models/lib/importExportSecurity';
 import CustomFields from '/models/customFields';
-const { canApplyScopedSync } = require('/models/lib/listSyncTextMerge');
+const { canApplyScopedSync, SCOPED_WRITE_BACK_SOURCES } = require('/models/lib/listSyncTextMerge');
 const { syncEstimateMapping } = require('/models/lib/listSyncEstimate');
 const { syncPlanningFields } = require('/models/lib/listSyncPlanning');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities } = require('/models/lib/listSyncTimeEstimates');
@@ -479,7 +479,7 @@ Meteor.methods({
       return { listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
         version: current?.version || null, availableFields: inherited,
         fields: current ? inherited.filter(field => current.fields.includes(field)) : inherited,
-        canWriteBack: list.syncSource.writeBack === true && ['jira', 'openproject'].includes(list.syncSource.type),
+        canWriteBack: list.syncSource.writeBack === true && SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type),
         writeBackProvider: listSyncProvider(list.syncSource.type)?.name,
         writeBack: list.syncSource.writeBack === true && current?.writeBack !== false,
         canArchive: list.syncSource.archiveCards !== false,
@@ -510,7 +510,7 @@ Meteor.methods({
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
-        writeBack: ['jira', 'openproject'].includes(list.syncSource.type) ? settings.writeBack : undefined,
+        writeBack: SCOPED_WRITE_BACK_SOURCES.has(list.syncSource.type) ? settings.writeBack : undefined,
       });
     });
   },
