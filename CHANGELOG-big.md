@@ -238,6 +238,7 @@ its closed sprint when the project catalog identifies it uniquely.
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
 and longer quotes. Description write-back preserves the original line breaks.
+[Imported cards display the quote without its formatting marker](https://github.com/wekan/wekan/commit/726f67ad6ddfa2fc7479aa3fd8d04daccd1b7ba7).
 
 </details>
 
