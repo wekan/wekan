@@ -133,6 +133,10 @@ assigned releases against the destination's allowed versions. Cards
 without Scrum release assignments can still use version labels. Thanks
 to xet7.
 
+[Match OpenProject export versions by same-server source ID](https://github.com/wekan/wekan/commit/22161abd73c5c53ad171d7ce6ef44f059dcab0ed).
+Same-server export uses the original version IDs when the destination
+form allows them, so equally named versions stay distinct. Thanks to xet7.
+
 [Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
 OpenProject imports retain whether a version was locked and how it was
 shared across projects, and OpenProject JSON exports carry those settings
