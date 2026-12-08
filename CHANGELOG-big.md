@@ -402,6 +402,10 @@ look up labels and categories when a work package provides only the
 resource link. List Sync keeps existing labels in a collection when
 some of its names cannot be resolved.
 
+[OpenProject also resolves untitled status, type and priority links](https://github.com/wekan/wekan/commit/1793d10b42301831303ebd7e3fec4017235db872).
+Import can group cards by their resolved status, and List Sync can read
+the resolved names for selected mappings.
+
 </details>
 
 <details>
