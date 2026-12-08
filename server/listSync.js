@@ -1044,13 +1044,14 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       return result;
     }
   };
-  if (planningCreate.length || releaseMetadataUpdates.length) {
+  if (planningCreate.length || releaseMetadataUpdates.length ||
+      (scopedRun && planningFields.length && plan.toUpdate.some(row => row.changes.scrum))) {
     // The board must still take planning when its records are made; the card
     // writes below compare each card's planning themselves.
     if (await planningUnavailable(board)) {
       const error = 'Scrum planning changed while syncing; retry sync.';
       await assertCurrent();
-      await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
+      if (!scopedRun) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
       return { error };
     }
     await assertCurrent();
