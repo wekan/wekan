@@ -432,6 +432,8 @@ Cards.attachSchema(
     'wrikeSyncedMemberIds.$': { type: String },
     mondaySyncedMemberIds: { type: Array, optional: true },
     'mondaySyncedMemberIds.$': { type: String },
+    repositorySyncedMemberIds: { type: Array, optional: true },
+    'repositorySyncedMemberIds.$': { type: String },
     jiraSyncedMemberIds: { type: Array, optional: true },
     'jiraSyncedMemberIds.$': { type: String },
     openProjectSyncedMemberIds: { type: Array, optional: true },
@@ -1477,6 +1479,7 @@ Cards.helpers({
     delete cardData.plankaSyncedMemberIds;
     delete cardData.wrikeSyncedMemberIds;
     delete cardData.mondaySyncedMemberIds;
+    delete cardData.repositorySyncedMemberIds;
     delete cardData.jiraSyncedMemberIds;
     delete cardData.openProjectSyncedMemberIds;
     delete cardData.openProjectSyncedWatcherIds;
@@ -4570,7 +4573,7 @@ export default Cards;
 // Prevent direct DDP writes bypassing Scrum reference and lifecycle validation.
 if (Meteor.isServer) {
   const memberOwnershipFields = ['notionSyncedMemberIds', 'teamworkSyncedMemberIds', 'asanaSyncedMemberIds',
-    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'jiraSyncedMemberIds',
+    'clickupSyncedMemberIds', 'linearSyncedMemberIds', 'plankaSyncedMemberIds', 'wrikeSyncedMemberIds', 'mondaySyncedMemberIds', 'repositorySyncedMemberIds', 'jiraSyncedMemberIds',
     'openProjectSyncedMemberIds', 'openProjectSyncedWatcherIds'];
   Cards.deny({
     insert(userId, doc) { return doc.assigneeEffort !== undefined || doc.scrum !== undefined || doc.scrumRevision !== undefined || doc.flow !== undefined || doc.googleTaskOrderBaseline !== undefined || doc.googleTaskParentBaseline !== undefined || doc.syncTodoistOccurrence !== undefined || doc.plankaLabelBaseline !== undefined || doc.msTodoLabelBaseline !== undefined || doc.jiraLabelBaseline !== undefined || doc.jiraIssueHistory !== undefined || doc.jiraSyncedVoterIds !== undefined || memberOwnershipFields.some(field => doc[field] !== undefined) || doc.openProjectTimeEntries !== undefined || doc.openProjectTimeEntriesOmitted !== undefined; },

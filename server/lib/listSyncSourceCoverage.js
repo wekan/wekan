@@ -11,7 +11,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
-  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'dueDate', 'dueComplete', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'repositoryPeople', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields, jiraIssueSprintField, jiraIssueClosedSprints } = require('../../models/lib/jiraScrumPlanning');
 const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
@@ -132,7 +132,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       iteration: planning('sprint', mapped('tags')),
       issue_type: mapped('tags'), confidential: mapped('tags'),
       assignee: Array.isArray(issue.assignees) && issue.assignees.length ? unusedFallback : mapped('owner_username'),
-      assignees: mapped('owner_username'), author: mapped('requested_by'), labels: mapped('tags'),
+      assignees: selected.has('repositoryPeople') ? { ...mapped('repositoryPeople', true), includeEmpty: true }
+        : mapped('owner_username'), author: mapped('requested_by'), labels: mapped('tags'),
       references: mapped('description', true), web_url: mapped('description', true),
       created_at: mapped('date_creation'), closed_at: mapped('date_end'),
       // The estimate Sync reads, when one is mapped (models/lib/listSyncEstimate.js).
@@ -149,7 +150,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     html_url: mapped('description', true), url: issue.html_url ? unusedFallback : mapped('description', true),
     comments_data: mapped('description', true),
     state: mapped('column_name'), state_reason: mapped('tags'), labels: mapped('tags'),
-    assignee: mapped('owner_username'), assignees: mapped('tags'),
+    assignee: mapped('owner_username'),
+    assignees: selected.has('repositoryPeople') ? { ...mapped('repositoryPeople', true), includeEmpty: true } : mapped('tags'),
     user: mapped('requested_by'), author: mapped('requested_by'),
     milestone: planning('releases', mapped('tags')), due_date: mapped('date_due') };
 }

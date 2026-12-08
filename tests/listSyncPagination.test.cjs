@@ -3,7 +3,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 function harness(responses){
  const calls=[];const context={URL,Buffer,AbortController,setTimeout,clearTimeout,process:{env:{}},...require('../models/lib/listSyncIssueDetails.js'),
  // SyncBleed: every request goes through the SSRF guard; stub it in its place.
- fetchSafe:async(url,options)=>{calls.push({url,options});const response=responses.shift();if(!response)throw new Error('Unexpected request');if(response.error)throw new Error(response.error);return {ok:true,headers:new Headers(response.headers),json:async()=>response.body};}};
+ fetchSafe:async(url,options)=>{calls.push({url,options});const response=responses.shift();if(!response)throw new Error('Unexpected request');if(response.error)throw new Error(response.error);return {ok:(response.status || 200) < 400,status:response.status || 200,headers:new Headers(response.headers),json:async()=>response.body};}};
  vm.createContext(context);vm.runInContext(fs.readFileSync('server/lib/listSyncFetch.js','utf8').replace(/^import .*$/gm,'').replace(/export /g,''),context);
  return {context,calls};
 }
@@ -82,4 +82,54 @@ test('Jira Cloud requests the mapped estimate field and refuses invalid field ID
  const invalid=harness([]);
  await assert.rejects(invalid.context.fetchJiraIssues({...config,url:'https://team.atlassian.net',estimateFieldId:'summary,password'},credential),/Invalid Jira estimate field/);
  assert.equal(invalid.calls.length,0);
+});
+
+test('repository member Sync uses the configured origin and verifies the returned account', async () => {
+  for (const [type, method, path, issueId, email] of [
+    ['github', 'fetchGithubIssues', '/user/12', { number: 1 }, { email: 'member@example.test' }],
+    ['gitea', 'fetchGiteaIssues', '/api/v1/users/member', { number: 1 }, { email: 'member@example.test' }],
+    ['forgejo', 'fetchGiteaIssues', '/api/v1/users/member', { number: 1 }, { email: 'member@example.test' }],
+    ['gitlab', 'fetchGitlabIssues', '/api/v4/users/12', { iid: 1, confidential: false }, { public_email: 'member@example.test' }],
+  ]) {
+    const assignees = [{ id: 12, login: 'member', url: 'https://other.example/untrusted' }];
+    const issues = [{ ...issueId, assignees }, { ...issueId, [type === 'gitlab' ? 'iid' : 'number']: 2, assignees }];
+    const source = { ...config, type, fields: ['repositoryPeople'] };
+    const accepted = harness([{ body: issues }, { body: { id: 12, ...email } }]);
+    const result = await accepted.context[method](source, credential);
+    assert.deepEqual([...result.memberSnapshots], [
+      ['1', { emails: ['member@example.test'], complete: true }],
+      ['2', { emails: ['member@example.test'], complete: true }],
+    ]);
+    assert.deepEqual(accepted.calls[1].options.headers, accepted.calls[0].options.headers);
+    assert.equal(new URL(accepted.calls[1].url).pathname, path);
+    assert.equal(new URL(accepted.calls[1].url).origin, new URL(accepted.calls[0].url).origin);
+    assert.equal(accepted.calls.length, 2);
+
+    for (const profile of [{ status: 404 }, { body: { id: 99, ...email } }]) {
+      const withheld = harness([{ body: issues }, profile]);
+      assert.deepEqual((await withheld.context[method](source, credential)).memberSnapshots.get('1'),
+        { emails: [], complete: false });
+    }
+  }
+});
+
+test('repository member Sync skips pull requests and clears confidential GitLab memberships without profile lookups', async () => {
+  const hidden = harness([{ body: [
+    { iid: 1, confidential: true, assignees: [{ id: 12 }] },
+    { iid: 2, assignees: [{ id: 13 }] },
+    { iid: 3, confidential: false, assignees: [] },
+  ] }]);
+  const gitlab = await hidden.context.fetchGitlabIssues({ ...config, type: 'gitlab', fields: ['repositoryPeople'] }, credential);
+  assert.deepEqual([...gitlab.memberSnapshots], [
+    ['1', { emails: [], complete: true }], ['3', { emails: [], complete: true }],
+  ]);
+  assert.equal(hidden.calls.length, 1);
+  const github = harness([{ body: [
+    { number: 1, pull_request: {}, assignees: [{ id: 14 }] },
+    { number: 2, assignees: [] },
+  ] }]);
+  assert.deepEqual([...(await github.context.fetchGithubIssues({
+    ...config, type: 'github', fields: ['repositoryPeople'],
+  }, credential)).memberSnapshots], [['2', { emails: [], complete: true }]]);
+  assert.equal(github.calls.length, 1);
 });

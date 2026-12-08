@@ -95,7 +95,7 @@ const apply = read('server/lib/listSyncIssueDetails.js');
 const method = read('server/methods/listSync.js');
 
 test('fetch: comments only when asked, Gitea without pull requests, rate limit waited once', () => {
-  assert.match(fetch, /if \(!syncSource\.issueDetails\) return issues;[\s\S]*?\/issues\/comments\?per_page=100/);
+  assert.match(fetch, /if \(syncSource\.issueDetails\) \{[\s\S]*?\/issues\/comments\?per_page=100/);
   assert.match(fetch, /issues\?state=all&type=issues&limit=100/);
   assert.match(fetch, /\/issues\/\$\{Number\(issue\.iid\)\}\/notes\?per_page=100&sort=asc/);
   assert.match(fetch, /if \(!retried && wait <= RATE_LIMIT_WAIT_MS\)/);

@@ -1,5 +1,6 @@
 'use strict';
 const { OPENPROJECT_LABEL_COLLECTIONS } = require('./openProjectVersions');
+const { assigneeEmailSnapshots } = require('./notionSyncMembers');
 
 // List sync, "Comments, labels, state and files" (syncSource.issueDetails):
 // what a GitHub / GitLab / Gitea / Forgejo sync brings beyond the title and
@@ -189,6 +190,58 @@ function planIssueDetails({ card, task, labelIdByName, comments = [], fileUrls =
  * Give each issue its comments, from one repository-wide comment list
  * (GitHub and Gitea: each comment names its issue by `issue_url`).
  */
+const repositoryUserId = value => {
+  const id = typeof value === 'string' || Number.isSafeInteger(value) ? String(value) : '';
+  return /^[1-9]\d{0,19}$/.test(id) ? id : undefined;
+};
+const repositoryLogin = value => typeof value === 'string' && /^[a-z0-9_][a-z0-9._-]{0,99}$/i.test(value)
+  ? value : undefined;
+
+async function repositoryMemberSnapshots(issues, provider, readProfile) {
+  const gitlab = provider === 'gitlab';
+  const byLogin = provider === 'gitea' || provider === 'forgejo';
+  const assignments = [];
+  const users = new Map();
+  for (const issue of issues) {
+    if (!issue || (!gitlab && issue.pull_request)) continue;
+    const id = repositoryUserId((gitlab ? issue.iid : issue.number) ?? issue.id);
+    if (!id) continue;
+    if (gitlab && issue.confidential === true) {
+      assignments.push({ id, assignees: [] });
+      continue;
+    }
+    if ((gitlab && issue.confidential !== false) || !Array.isArray(issue.assignees)) continue;
+    const assignees = issue.assignees.map(user => {
+      const userId = repositoryUserId(user?.id);
+      const identity = byLogin ? repositoryLogin(user?.login) : userId;
+      if (!userId || !identity) return undefined;
+      // Conflicting logins must not choose one profile for both identities.
+      if (users.has(userId) && users.get(userId) !== identity) users.set(userId, null);
+      else users.set(userId, identity);
+      return userId;
+    });
+    assignments.push({ id, assignees });
+  }
+  const profiles = new Map();
+  const wanted = [...users];
+  for (let offset = 0; offset < wanted.length; offset += 6) {
+    await Promise.all(wanted.slice(offset, offset + 6).map(async ([id, identity]) => {
+      if (!identity) return;
+      let profile;
+      try {
+        profile = await readProfile(identity);
+      } catch (error) {
+        if (!error?.rateLimited && (error?.status === 403 || error?.status === 404)) return;
+        throw error;
+      }
+      if (repositoryUserId(profile?.id) !== id || profile.bot === true ||
+          profile.type === 'Bot' || profile.active === false || profile.prohibit_login === true) return;
+      profiles.set(id, { email: gitlab ? profile.public_email : profile.email });
+    }));
+  }
+  return assigneeEmailSnapshots(assignments, 'id', issue => issue.assignees.map(id => profiles.get(id)));
+}
+
 function attachRepositoryComments(issues, comments) {
   const byNumber = new Map();
   for (const c of Array.isArray(comments) ? comments : []) {
@@ -239,5 +292,6 @@ module.exports = {
   MIRRORED_COMMENT_IDS,
   planIssueLabels,
   attachRepositoryComments,
+  repositoryMemberSnapshots,
   rateLimitWait,
 };

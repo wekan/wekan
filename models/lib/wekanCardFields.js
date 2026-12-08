@@ -56,6 +56,7 @@ export const NOT_COPIED = {
   plankaSyncedMemberIds: 'Planka Sync member ownership is rebuilt from the destination board and its Sync source',
   wrikeSyncedMemberIds: 'Wrike Sync member ownership is rebuilt from the destination board and its Sync source',
   mondaySyncedMemberIds: 'monday.com Sync member ownership is rebuilt from the destination board and its Sync source',
+  repositorySyncedMemberIds: 'Repository Sync member ownership is rebuilt from the destination board and its Sync source',
   clickupSyncedMemberIds: 'ClickUp Sync member ownership is rebuilt from the destination board and its Sync source',
   teamworkSyncedMemberIds: 'Teamwork Sync member ownership is rebuilt from the destination board and its Sync source',
   notionSyncedMemberIds: 'Notion Sync member ownership is rebuilt from the destination board and its Sync source',

@@ -90,6 +90,13 @@ including on subitems. Reading monday.com users requires the
 `users:read` scope. Missing People values or unavailable user emails
 preserve existing memberships.
 
+For GitHub, GitLab, Gitea and Forgejo, **Members** matches issue assignees
+using email addresses visible to the Sync credential. GitHub and GitLab
+use public profile emails. An unavailable email or missing assignee list
+preserves current memberships. An empty assignee list removes memberships
+created by Sync. When a GitLab issue becomes confidential, Sync removes
+its own memberships and skips profile lookups for the issue.
+
 For OpenProject, select **Members** to match a work package's individual
 assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current

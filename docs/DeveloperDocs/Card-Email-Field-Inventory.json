@@ -240,6 +240,7 @@
       "openProjectTimeEntriesOmitted",
       "plankaLabelBaseline",
       "plankaSyncedMemberIds",
+      "repositorySyncedMemberIds",
       "syncArchivedFromSourceAt",
       "syncDependencyKeys",
       "syncMsTodoPreviousStatus",

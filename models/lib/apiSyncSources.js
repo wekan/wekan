@@ -186,6 +186,7 @@ function listSyncFields(type) {
     ...(type === 'linearapi' ? ['linearPeople'] : []),
     ...(type === 'wrikeapi' ? ['wrikePeople'] : []),
     ...(type === 'mondayapi' ? ['mondayPeople'] : []),
+    ...(['github', 'gitlab', 'gitea', 'forgejo'].includes(type) ? ['repositoryPeople'] : []),
     ...(['planka', 'notionapi'].includes(type) ? ['spentTime'] : []),
     ...(type === 'planka' ? ['checklists', 'plankaPeople'] : []),
     ...(type === 'mstodo' ? ['reminderDate'] : []),

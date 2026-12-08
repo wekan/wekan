@@ -275,3 +275,10 @@ test('Jira coverage distinguishes unavailable catalogs and planning records Sync
   const versionsUnavailable = report('jira', { issues: [], jiraProjectVersionsUnavailable: true }, ['releases']);
   assert.equal(row(versionsUnavailable, '/jiraProjectVersions', 'unmapped').count, 1);
 });
+
+test('repository coverage reports selected assignee mapping without exposing profile data', () => {
+  const issues = [{ number: 7, title: 'Pump', assignees: [{ id: 20, login: 'private-example' }] }];
+  const selected = report('gitea', issues, ['title', 'repositoryPeople']);
+  assert.equal(row(selected, '/*/assignees', 'converted').target, 'repositoryPeople');
+  assert.ok(!JSON.stringify(selected).includes('private-example'));
+});

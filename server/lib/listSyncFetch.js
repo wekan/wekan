@@ -19,7 +19,7 @@ import { fetchSafe } from '/server/lib/ssrfGuard';
 // Powerbox grant a board member gave the list's tracker (server/sandstormEgress.js).
 import { isSandstormServer, syncFetch } from '/server/sandstormEgress';
 import { validateAttachmentUrl } from '/models/lib/attachmentUrlValidation';
-import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIssueDetails';
+import { attachRepositoryComments, repositoryMemberSnapshots, rateLimitWait } from '/models/lib/listSyncIssueDetails';
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
@@ -388,13 +388,24 @@ export async function fetchGithubApiPages(pathAndQuery, token) {
 // GET /repos/{owner}/{repo}/issues/comments - every comment of the repository
 // in one paged list, each naming its issue - rather than one call per issue
 // (models/lib/listSyncIssueDetails.js).
+async function withRepositoryMembers(source, issues, readProfile) {
+  if (source.fields?.includes('repositoryPeople')) {
+    // Keep the issue array shape the import parsers and write-back paths use.
+    issues.memberSnapshots = await repositoryMemberSnapshots(issues, source.type, readProfile);
+  }
+  return issues;
+}
+
 export async function fetchGithubIssues(syncSource, credential) {
   const url = `https://api.github.com/repos/${syncSource.projectKey}/issues?state=all&per_page=100`;
   const headers = githubHeaders(credential.token);
-  const issues = await fetchArrayPages(url, headers);
-  if (!syncSource.issueDetails) return issues;
-  const comments = await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers);
-  return attachRepositoryComments(issues, comments);
+  let issues = await fetchArrayPages(url, headers);
+  if (syncSource.issueDetails) {
+    const comments = await fetchArrayPages(`https://api.github.com/repos/${syncSource.projectKey}/issues/comments?per_page=100`, headers);
+    issues = attachRepositoryComments(issues, comments);
+  }
+  return withRepositoryMembers(syncSource, issues,
+    id => fetchGithubApi('/user/' + id, credential.token));
 }
 
 // GET /projects/{id-or-path}/issues?state=all - Gitea shares GitHub's issue shape.
@@ -404,10 +415,13 @@ export async function fetchGiteaIssues(syncSource, credential) {
   const base = String(syncSource.url || '').replace(/\/+$/, '');
   const url = `${base}/api/v1/repos/${syncSource.projectKey}/issues?state=all&type=issues&limit=100`;
   const headers = { Authorization: `token ${credential.token}` };
-  const issues = await fetchArrayPages(url, headers);
-  if (!syncSource.issueDetails) return issues;
-  const comments = await fetchArrayPages(`${base}/api/v1/repos/${syncSource.projectKey}/issues/comments?limit=100`, headers);
-  return attachRepositoryComments(issues, comments);
+  let issues = await fetchArrayPages(url, headers);
+  if (syncSource.issueDetails) {
+    const comments = await fetchArrayPages(`${base}/api/v1/repos/${syncSource.projectKey}/issues/comments?limit=100`, headers);
+    issues = attachRepositoryComments(issues, comments);
+  }
+  return withRepositoryMembers(syncSource, issues,
+    async login => (await fetchJson(`${base}/api/v1/users/${encodeURIComponent(login)}`, headers)).body);
 }
 
 // GET /projects/{id}/issues - GitLab, project id or URL-encoded path.
@@ -420,7 +434,8 @@ export async function fetchGitlabIssues(syncSource, credential) {
   const query = grain && credential.token ? `&private_token=${encodeURIComponent(credential.token)}` : '';
   const headers = grain ? {} : { 'PRIVATE-TOKEN': credential.token };
   const issues = await fetchArrayPages(`${base}/api/v4/projects/${project}/issues?per_page=100${query}`, headers);
-  if (!syncSource.issueDetails) return issues;
+  const readProfile = async id => (await fetchJson(`${base}/api/v4/users/${id}${query ? '?' + query.slice(1) : ''}`, headers)).body;
+  if (!syncSource.issueDetails) return withRepositoryMembers(syncSource, issues, readProfile);
   // GitLab has no project-wide notes list: GET .../issues/{iid}/notes, only
   // for the issues that have comments, as Gitea's migration does.
   const withNotes = [];
@@ -433,7 +448,7 @@ export async function fetchGitlabIssues(syncSource, credential) {
     const notes = await fetchArrayPages(`${base}/api/v4/projects/${project}/issues/${Number(issue.iid)}/notes?per_page=100&sort=asc${query}`, headers);
     withNotes.push({ ...issue, notes });
   }
-  return withNotes;
+  return withRepositoryMembers(syncSource, withNotes, readProfile);
 }
 
 // #2698 write-back: one JSON request to a GitLab project's API, PUT or POST,

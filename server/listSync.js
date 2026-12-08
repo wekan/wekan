@@ -127,6 +127,7 @@ async function readSyncPeople(boardId, memberField) {
   return { members, membersByEmail: verifiedMemberIds(users) };
 }
 
+const REPOSITORY_MEMBER_SYNC = ['Repository', 'repositoryPeopleUpdated', 'repositorySyncedMemberIds'];
 const MEMBER_SYNC_DETAILS = {
   notionapi: ['Notion', 'notionPeopleUpdated', 'notionSyncedMemberIds'],
   teamworkapi: ['Teamwork', 'teamworkPeopleUpdated', 'teamworkSyncedMemberIds'],
@@ -136,6 +137,10 @@ const MEMBER_SYNC_DETAILS = {
   planka: ['Planka', 'plankaPeopleUpdated', 'plankaSyncedMemberIds'],
   wrikeapi: ['Wrike', 'wrikePeopleUpdated', 'wrikeSyncedMemberIds'],
   mondayapi: ['monday.com', 'mondayPeopleUpdated', 'mondaySyncedMemberIds'],
+  github: REPOSITORY_MEMBER_SYNC,
+  gitlab: REPOSITORY_MEMBER_SYNC,
+  gitea: REPOSITORY_MEMBER_SYNC,
+  forgejo: REPOSITORY_MEMBER_SYNC,
   jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
   openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
 };
@@ -361,7 +366,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         peopleSnapshots = new Map(raw.pages.filter(page => page.people).map(page => [page.id, page.people]));
       }
     }
-    if ((source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
+    if (source.fields?.includes('repositoryPeople') ||
+        (source.type === 'wrikeapi' && source.fields?.includes('wrikePeople')) ||
         (source.type === 'mondayapi' && source.fields?.includes('mondayPeople')) ||
         (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople'))) {
       peopleSnapshots = raw.memberSnapshots;

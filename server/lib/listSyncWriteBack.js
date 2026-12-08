@@ -61,7 +61,10 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
   readIssues = fetchGitlabIssues, write = gitlabWrite }) {
   const counts = { text: 0, closed: 0, reopened: 0, comments: 0, skipped: 0 };
   if (!source || source.writeBack !== true || source.type !== 'gitlab' || !source.writeBackSince) return counts;
-  const issues = await readIssues({ ...source, issueDetails: false }, credential);
+  // The write-back comparison uses issue fields. Resolve profiles on the
+  // subsequent read, when Sync can apply the memberships.
+  const issues = await readIssues({ ...source, issueDetails: false,
+    fields: source.fields?.filter(field => field !== 'repositoryPeople') }, credential);
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $exists: true } },
     { fields: { _id: 1, syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1, syncClosedByWeKan: 1 } }).fetchAsync();

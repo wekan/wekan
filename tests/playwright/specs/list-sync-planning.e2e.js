@@ -8,10 +8,18 @@ const { listenReachable } = require('../helpers/reachable-server.cjs');
 const db = require('../helpers/db');
 const { loginWithToken, openBoard } = require('../helpers/auth');
 const call = (page, name, ...args) => page.evaluate(({ name, args }) => Meteor.callAsync(name, ...args), { name, args });
-let server, base, issues;
+let server, base, issues, profiles, profileRequests;
 test.beforeAll(async () => {
   // GitLab's Issues API (v4), with the iteration and milestone it returns.
-  server = http.createServer((_req, res) => {
+  server = http.createServer((req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (profiles && (/^\/api\/v4\/users\//.test(path) || /^\/api\/v1\/users\//.test(path))) {
+      profileRequests.push(path);
+      const profile = profiles.get(path);
+      res.writeHead(profile ? 200 : 404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(profile || {}));
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(issues));
   });
@@ -24,6 +32,48 @@ const openSyncPopup = (page, list) => page.evaluate(current => {
   Popup.close(); Popup.open('listSync', { dataContext: current })({ currentTarget: document.body,
     target: document.body, preventDefault() {}, stopPropagation() {} });
 }, list);
+
+for (const type of ['gitlab', 'gitea', 'forgejo']) {
+  test(`repository Sync uses visible ${type} assignee emails and preserves hidden profiles`, async ({ boardPage: page, user, board }) => {
+    const listId = board.listIds[0];
+    const gitlab = type === 'gitlab';
+    const path = gitlab ? '/api/v4/users/20' : '/api/v1/users/member';
+    const email = 'repository-member@example.test';
+    const issue = { ...(gitlab ? { iid: 7, confidential: false } : { number: 7 }),
+      title: 'Pump', state: 'open', assignees: [{ id: 20, login: 'member' }] };
+    issues = [issue];
+    profiles = new Map([[path, { id: 20, ...(gitlab ? { public_email: email } : { email }) }]]);
+    profileRequests = [];
+    const read = () => db.findOne('cards', { listId, syncExternalId: '7' });
+    try {
+      db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address: email, verified: true }] } });
+      await call(page, 'setListSyncSource', listId, { type, url: base, projectKey: gitlab ? '42' : 'test/pumps',
+        token: 'fixture', fields: ['title', 'repositoryPeople'] });
+      await openSyncPopup(page, db.findOne('lists', { _id: listId }));
+      await expect(page.locator('.js-toggle-sync-field[data-field="repositoryPeople"]')).toContainText('Members');
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, repositoryPeopleUpdated: 1 });
+      expect(profileRequests).toEqual([path]);
+      const card = read();
+      expect(card).toMatchObject({ members: [user.id], repositorySyncedMemberIds: [user.id] });
+      profiles.set(path, { id: 20, ...(gitlab ? { public_email: '', email } : {}) });
+      expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 0 });
+      expect(read().members).toEqual([user.id]);
+
+      if (gitlab) issue.confidential = true;
+      else issue.assignees = [];
+      profileRequests.length = 0;
+      const preview = await call(page, 'previewCardListSync', card._id);
+      expect(preview.preview.items).toMatchObject([{ fields: ['members'] }]);
+      expect(read().members).toEqual([user.id]);
+      expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ repositoryPeopleUpdated: 1 });
+      expect(read()).toMatchObject({ members: [], repositorySyncedMemberIds: [] });
+      expect(profileRequests).toEqual([]);
+    } finally {
+      profiles = profileRequests = undefined;
+      db.deleteMany('listSyncCredentials', { listId });
+    }
+  });
+}
 
 for (const language of ['mg', 'ht', 'st', 'sw', 'en', 'mt']) {
 test(`the Sync settings opt into sprint and releases, and a Sync plans the card on this board in ${language}`, async ({ page, user, board }) => {
