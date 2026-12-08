@@ -151,6 +151,10 @@ transition. If it declines the status, independent edits can still sync.
 Workspace APIs can return all assignment choices without a page offset.
 Export verifies the counts before using those choices.
 
+[OpenProject export distinguishes assignees with the same name](https://github.com/wekan/wekan/commit/f7a94afb01f442e79dd609167774fc41e78d71d6).
+When the destination supplies login names, one exact name and login
+match can resolve an otherwise ambiguous assignment.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
