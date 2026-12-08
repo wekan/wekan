@@ -264,6 +264,10 @@ Preview and apply parent changes for selected cards when the saved
 provider supports subtask Sync. Parent cards can already be linked
 elsewhere in the same list.
 
+[Sync Linear, Redmine and Notion dependencies within a card or swimlane](https://github.com/wekan/wekan/commit/96a2d81cc7d0dc3d6818a803c9161c34d79c117b).
+Preview and apply source-owned link changes for selected cards. Verified
+Notion relations can link to cards from another source on the same board.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
