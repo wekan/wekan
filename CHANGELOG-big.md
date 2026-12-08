@@ -99,17 +99,16 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **OpenProject** API import and List Sync preserve workspace
-and author names when work packages provide only resource links. API
-import also recovers assignee and responsible-party names. List Sync can
-match either person to a verified board member and close or reopen work
-packages, and can sync watchers to verified board members. **Jira** API
-export skips descriptions, due dates and labels when the create form
-disallows them. **Jira List Sync** preserves project components
-without issue assignments and matches assignees to verified board members.
-Card and swimlane Sync can use the provider, server and project linked
-to a card, including on lists with no Sync source. Jira and OpenProject
-release dates and status can sync in both directions.
+**In short:** **OpenProject** import and Sync resolve workspace and author
+names from links. Import also recovers assignee and responsible-party names.
+Sync matches OpenProject assignees, responsible people and watchers to
+verified board members and can close or reopen work packages. **Jira** API
+export respects the create form’s field restrictions. Jira Sync preserves
+unassigned project components and matches assignees to verified members.
+Card and swimlane Sync can use the source linked to a card, including on
+lists with no Sync source. Jira and OpenProject release dates and status
+sync in both directions. **ClickUp and Asana** assignees can sync to
+verified members.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -204,6 +203,11 @@ credential and updates cards linked to that connection.
 A board admin can pick the source of a linked card even when its list uses a
 different provider or has no Sync source. The scope has its own credential
 and settings for the selected provider.
+
+[Sync ClickUp and Asana assignees to verified board members](https://github.com/wekan/wekan/commit/3922179319cd5f4d05799795e557faa20d392955).
+Select Members to match assignees by verified email for list, card and
+swimlane Sync. Missing email addresses preserve existing memberships.
+A complete assignee list can remove members that Sync added.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
 Manual scoped Sync can apply verified-member changes from Jira,

@@ -7,17 +7,16 @@ make changes there.
 
 # Upcoming WeKan ® release
 
-**OpenProject** API import and List Sync preserve workspace
-and author names when work packages provide only resource links. API
-import also recovers assignee and responsible-party names. List Sync can
-match either person to a verified board member and close or reopen work
-packages, and can sync watchers to verified board members. **Jira** API
-export skips descriptions, due dates and labels when the create form
-disallows them. **Jira List Sync** preserves project components
-without issue assignments and matches assignees to verified board members.
-Card and swimlane Sync can use the provider, server and project linked
-to a card, including on lists with no Sync source. Jira and OpenProject
-release dates and status can sync in both directions.
+**OpenProject** import and Sync resolve workspace and author
+names from links. Import also recovers assignee and responsible-party names.
+Sync matches OpenProject assignees, responsible people and watchers to
+verified board members and can close or reopen work packages. **Jira** API
+export respects the create form’s field restrictions. Jira Sync preserves
+unassigned project components and matches assignees to verified members.
+Card and swimlane Sync can use the source linked to a card, including on
+lists with no Sync source. Jira and OpenProject release dates and status
+sync in both directions. **ClickUp and Asana** assignees can sync to
+verified members.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
