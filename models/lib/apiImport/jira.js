@@ -1,4 +1,5 @@
 import { jiraNumericHistoryId, jiraNumericHistoryNames } from '../jiraEstimateMapping.js';
+import { jiraHistoryFieldMatches, jiraPlanningFields } from '../jiraScrumPlanning.js';
 import { jiraComponentPeople, jiraProjectComponents } from '../jiraProjectComponents.js';
 import { readJiraIssueVoters } from '../jiraIssueVoters.js';
 
@@ -299,15 +300,16 @@ function includeScrumHistory(fields) {
   return !fields?.length || fields.includes('scrum');
 }
 
-function scrumIssueHistory(issue, numericFields, numericNames) {
+function scrumIssueHistory(issue, numericFields, numericNames, sprintField) {
   const { changelog, ...row } = issue;
   if (issue.fields?.security !== null || !Array.isArray(changelog?.histories)) return row;
   const histories = changelog.histories.flatMap(history => {
     const items = (Array.isArray(history?.items) ? history.items : []).flatMap(item => {
-      const field = typeof item?.field === 'string' ? item.field.toLowerCase() : '';
       const fieldId = jiraNumericHistoryId(item, numericNames);
       if (numericFields.has(fieldId)) return [{ fieldId, from: item.from, fromString: item.fromString }];
-      return ['sprint', 'status'].includes(field) ? [{ field, from: item.from, fromString: item.fromString }] : [];
+      const field = jiraHistoryFieldMatches(item, 'sprint', sprintField) ? 'sprint'
+        : jiraHistoryFieldMatches(item, 'status', 'status') ? 'status' : null;
+      return field ? [{ field, from: item.from, fromString: item.fromString }] : [];
     });
     return items.length ? [{ created: history.created, items }] : [];
   });
@@ -357,7 +359,8 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     const numericFields = new Set(Object.keys(schema || {}).filter(id =>
       /^customfield_\d{1,20}$/.test(id) && schema[id]?.type === 'number'));
     const numericNames = jiraNumericHistoryNames({ names, schema });
-    historyIssues = historyIssues.map(issue => scrumIssueHistory(issue, numericFields, numericNames));
+    const sprintField = jiraPlanningFields({ names, schema }).sprint;
+    historyIssues = historyIssues.map(issue => scrumIssueHistory(issue, numericFields, numericNames, sprintField));
   }
   let projectPlanning = {};
   if (!fields?.length || fields.includes('scrum')) {
@@ -369,7 +372,7 @@ async function completeIssueRecords({ issues, names, schema }, get, cloud, field
     }
     Object.assign(projectPlanning, await readJiraProjectSprints(get, projectKey));
     if (historyIssues.some(issue => Array.isArray(issue.changelog?.histories) && issue.changelog.histories.some(event =>
-      Array.isArray(event?.items) && event.items.some(item => /^status$/i.test(item?.field))))) {
+      Array.isArray(event?.items) && event.items.some(item => jiraHistoryFieldMatches(item, 'status', 'status'))))) {
       const types = await readOptionalIssueDetail(get, `/rest/api/${apiVersion}/project/${encodeURIComponent(projectKey)}/statuses`);
       if (Array.isArray(types)) {
         const statuses = types.flatMap(type => Array.isArray(type?.statuses) ? type.statuses : []);

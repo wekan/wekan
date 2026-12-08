@@ -90,7 +90,12 @@ function parseJiraSprint(value) {
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
 // the issue carries no change history.
-function jiraValueAt(issue, fieldName, at, current, numericNames) {
+function jiraHistoryFieldMatches(item, name, fieldId) {
+  if (fieldId && typeof item?.fieldId === 'string' && item.fieldId) return item.fieldId === fieldId;
+  return typeof item?.field === 'string' && item.field.trim().toLowerCase() === name;
+}
+
+function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId) {
   const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
   if (!histories) return undefined;
   let value = current;
@@ -103,7 +108,7 @@ function jiraValueAt(issue, fieldName, at, current, numericNames) {
     .sort((a, b) => b.created - a.created || (oldestFirst ? b.index - a.index : a.index - b.index));
   for (const history of later) {
     for (const item of history.items) {
-      if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : String(item.field).toLowerCase() === fieldName)) {
+      if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : jiraHistoryFieldMatches(item, fieldName, sourceFieldId))) {
         value = { id: item.from, name: item.fromString };
       }
     }
@@ -361,12 +366,12 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
       const now = (fields.sprint ? [].concat(issue.fields[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean);
-      const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') });
+      const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') }, undefined, fields.sprint);
       return value === undefined ? now.some(s => s.id === sprint.id) : sprintIdsOf(value).has(sprint.id);
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
-      const then = jiraValueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current });
+      const then = jiraValueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current }, undefined, 'status');
       const status = then && statusLists.has(then.name) ? then.name : current;
       let isDone;
       const historicalDone = doneById.get(String(then?.id ?? ''));
@@ -386,7 +391,7 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
     const named = issues.filter(issue => issue.fields && fields.sprint
       && [].concat(issue.fields[fields.sprint] || []).map(parseJiraSprint).some(s => s && s.id === sprint.id));
     const candidates = issues.filter(issue => issue.fields && issue.jiraHistoryUnavailable !== true &&
-      (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }) !== undefined));
+      (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }, undefined, fields.sprint) !== undefined));
     const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
     const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
@@ -402,4 +407,4 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
   return records;
 }
 
-module.exports = { jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

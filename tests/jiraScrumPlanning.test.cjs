@@ -110,8 +110,9 @@ test('a closed sprint: committed at its start, done at its close, from the chang
     issue('A-1', done, [history('2026-08-30T10:00:00.000Z', [{ field: 'Sprint', from: '', to: '20' }]),
       history('2026-09-10T10:00:00.000Z', [{ field: 'status', fromString: 'In Progress', toString: 'Done' }])]),
     // Added after the start: not committed, in at the close, not done then (done later).
-    issue('A-2', done, [history('2026-09-05T10:00:00.000Z', [{ field: 'Sprint', from: '', to: '20' }]),
-      history('2026-09-20T10:00:00.000Z', [{ field: 'status', fromString: 'In Progress', toString: 'Done' }])]),
+    issue('A-2', done, [history('2026-09-05T10:00:00.000Z', [{ field: 'Itération', fieldId: 'customfield_1', from: '', to: '20' }]),
+      history('2026-09-04T10:00:00.000Z', [{ field: 'Sprint', fieldId: 'customfield_99', from: '20', to: '' }]),
+      history('2026-09-20T10:00:00.000Z', [{ field: 'Statut', fieldId: 'status', fromString: 'In Progress', toString: 'Done' }])]),
     // Committed, then taken out before the close; it no longer names the sprint.
     { key: 'A-3', fields: { status: doing, customfield_1: [] }, changelog: { histories: [
       history('2026-08-31T10:00:00.000Z', [{ field: 'Sprint', from: '', to: '20' }]),
