@@ -190,6 +190,11 @@ to use the labels on the issues in scope.
 The source coverage report counts project components and valid issue
 priority, component and version selections without exposing their values.
 
+[Show unavailable Jira project catalogs in List Sync previews](https://github.com/wekan/wekan/commit/a40a182c3010903b0536cb34f545cbc2b1df2f02).
+The source report distinguishes unreadable catalogs from empty ones and
+counts sprint and release records that can be synced. Issue labels still
+sync when Jira denies access to the project component catalog.
+
 </details>
 
 This release fixes the following browser test:
