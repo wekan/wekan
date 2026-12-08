@@ -120,6 +120,10 @@ Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
 passed in Chromium and WebKit. Thanks to xet7.
 
+[Skip redundant OpenProject status and type resource requests](https://github.com/wekan/wekan/commit/0391a3125bef4e1e8189c0a6d70f9e96d9f989e0).
+Import and List Sync query the linked resources only when a work package
+needs their names. Thanks to xet7.
+
 [Respect read-only OpenProject fields during List Sync write-back](https://github.com/wekan/wekan/commit/ec44fe51fd7fae2309e62eaa66da4514963e47a1).
 Sync still imports values for read-only WeKan fields. Write-back skips
 those fields while sending other selected changes. Thanks to xet7.
