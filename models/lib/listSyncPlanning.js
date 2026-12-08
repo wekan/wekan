@@ -90,10 +90,11 @@ function jiraVersionRelease(version) {
 
 function jiraSprintPlanningRecord(sprint) {
   const open = sprint.state !== 'closed';
+  const startedAt = sprint.activatedDate || sprint.startDate;
   return sprintRecord(sprint.id, sprint.name, open, { goal: sprint.goal,
     ...plannedDates(sprint.startDate, sprint.endDate),
-    ...(!open && sprint.startDate ? { startedAt: sprint.startDate } : {}),
-    ...(!open && sprint.completeDate && (!sprint.startDate || sprint.completeDate >= sprint.startDate)
+    ...(!open && startedAt ? { startedAt } : {}),
+    ...(!open && sprint.completeDate && (!startedAt || sprint.completeDate >= startedAt)
       ? { completedAt: sprint.completeDate } : {}) });
 }
 

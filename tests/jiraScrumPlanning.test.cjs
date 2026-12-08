@@ -372,3 +372,21 @@ test('Jira sprint snapshots use historical resolution when the status category i
     ['TEST-1', true], ['TEST-2', false], ['TEST-3', false],
   ]);
 });
+
+test('Jira commitment uses activation rather than the scheduled sprint start', () => {
+  const sprint = { id: 64, name: 'Late start', state: 'closed', startDate: '2028-03-01T10:00:00Z',
+    activatedDate: '2028-03-02T10:00:00Z', endDate: '2028-03-10T10:00:00Z',
+    completeDate: '2028-03-10T11:00:00Z' };
+  const doc = { names: { customfield_1: 'Sprint' }, jiraProjectSprints: [sprint], issues: [{
+    key: 'A-64', fields: { customfield_1: [64], created: '2028-03-01T12:00:00Z' },
+    changelog: { histories: [{ created: '2028-03-01T13:00:00Z', items: [{ field: 'Sprint', from: '', to: '64' }] }] },
+  }] };
+  const record = P.jiraScrumPlanning(doc).transfer.sprints[0];
+  assert.equal(record.plannedStart.toISOString(), '2028-03-01T10:00:00.000Z');
+  assert.equal(record.startedAt.toISOString(), '2028-03-02T10:00:00.000Z');
+  assert.deepEqual(record.startSnapshot.cards.map(card => card.cardId), ['A-64']);
+  assert.doesNotThrow(() => normalizeScrumTransfer(P.jiraScrumPlanning(doc).transfer));
+  const synced = require('../models/lib/listSyncPlanning').sourceProjectPlanning('jira', doc, ['sprint'])[0];
+  assert.equal(synced.startedAt.toISOString(), record.startedAt.toISOString());
+  assert.equal(synced.plannedStart.toISOString(), record.plannedStart.toISOString());
+});

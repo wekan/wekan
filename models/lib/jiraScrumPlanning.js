@@ -83,7 +83,7 @@ function parseJiraSprint(value) {
   };
   const goal = typeof raw.goal === 'string' && raw.goal !== '<null>' ? raw.goal : '';
   return { id, name: name.slice(0, 200), state, goal, startDate: when(raw.startDate), endDate: when(raw.endDate),
-    completeDate: when(raw.completeDate) };
+    activatedDate: when(raw.activatedDate), completeDate: when(raw.completeDate) };
 }
 
 function jiraSprintCatalog(values) {
@@ -272,6 +272,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
         goal: value?.goal === '' ? '' : sprint.goal || previous?.goal || '',
         startDate: sprint.startDate || previous?.startDate,
         endDate: sprint.endDate || previous?.endDate,
+        activatedDate: sprint.activatedDate || previous?.activatedDate,
         completeDate: sprint.completeDate || previous?.completeDate,
       };
       if (sprint.state === 'closed') {
@@ -437,12 +438,15 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   };
   const records = [];
   for (const sprint of closed.values()) {
-    const startedAt = sprint.startDate;
+    const startedAt = sprint.activatedDate || sprint.startDate;
+    const planned = {
+      ...(sprint.startDate ? { plannedStart: sprint.startDate } : {}),
+      ...(sprint.endDate && (!sprint.startDate || sprint.endDate >= sprint.startDate) ? { plannedEnd: sprint.endDate } : {}),
+    };
     const completedAt = sprint.completeDate || sprint.endDate;
     if (!startedAt || !completedAt || completedAt < startedAt) {
       records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
-        ...(startedAt ? { startedAt, plannedStart: startedAt } : {}),
-        ...(sprint.endDate && (!startedAt || sprint.endDate >= startedAt) ? { plannedEnd: sprint.endDate } : {}),
+        ...planned, ...(startedAt ? { startedAt } : {}),
         ...(!startedAt && sprint.completeDate ? { completedAt: sprint.completeDate } : {}),
         provenance: { system: 'jira', recordId: sprint.id } });
       lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" is imported without snapshots: Jira gives no usable start and completion dates`);
@@ -488,7 +492,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
     const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
-      plannedStart: startedAt, ...(sprint.endDate && sprint.endDate >= startedAt ? { plannedEnd: sprint.endDate } : {}),
+      ...planned,
       startedAt, completedAt,
       startSnapshot, closeSnapshot,
       provenance: { system: 'jira', recordId: sprint.id } });

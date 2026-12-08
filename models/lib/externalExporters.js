@@ -120,11 +120,12 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const jiraSprintsById = new Map(jiraSprints
     .filter(sprint => /^\d+$/.test(sprint.provenance?.recordId))
     .map(sprint => {
-      const start = sprint.state === 'closed' ? sprint.startedAt || sprint.plannedStart : sprint.plannedStart;
       return [sprint._id, {
         id: sprint.provenance.recordId, name: sprint.name, goal: sprint.goal || '',
         state: sprint.state === 'planned' ? 'future' : sprint.state,
-        ...(start ? { startDate: iso(start) } : {}),
+        ...(sprint.plannedStart ? { startDate: iso(sprint.plannedStart) } : {}),
+        ...(sprint.startedAt && iso(sprint.startedAt) !== iso(sprint.plannedStart)
+          ? { activatedDate: iso(sprint.startedAt) } : {}),
         ...(sprint.plannedEnd ? { endDate: iso(sprint.plannedEnd) } : {}),
         ...(sprint.completedAt ? { completeDate: iso(sprint.completedAt) } : {}),
       }];

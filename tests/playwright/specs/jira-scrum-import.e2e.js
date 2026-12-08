@@ -248,7 +248,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { id: 41, name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
       { id: 42, name: 'Closed without imported history', state: 'closed', goal: 'Previous release',
         startDate: '2026-09-01T10:00:00.000Z', endDate: '2026-09-10T10:00:00.000Z',
-        completeDate: '2026-09-10T11:00:00.000Z' },
+        activatedDate: '2026-09-02T10:00:00.000Z', completeDate: '2026-09-10T11:00:00.000Z' },
       { id: 43, name: 'Undated closed sprint', goal: 'Retain the goal', state: 'closed' },
     ],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
@@ -280,7 +280,9 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { importFields: ['scrum'] }, 'jira'), document);
     expect(db.findOne('scrumSprints', { boardId: reimportedId, state: 'planned' })).toMatchObject({ name: 'Unassigned future sprint' });
     expect(db.findOne('scrumSprints', { boardId: reimportedId, name: 'Closed without imported history' })).toMatchObject({
-      name: 'Closed without imported history', startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 },
+      name: 'Closed without imported history', plannedStart: '2026-09-01T10:00:00.000Z',
+      startedAt: '2026-09-02T10:00:00.000Z', startSnapshot: { partial: true, rowCount: 0 },
+      closeSnapshot: { partial: true, rowCount: 0 },
     });
     const undated = db.findOne('scrumSprints', { boardId: reimportedId, name: 'Undated closed sprint' });
     expect(undated).toMatchObject({ state: 'closed', goal: 'Retain the goal' });
