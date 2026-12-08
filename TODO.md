@@ -144,6 +144,9 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
+- Nextcloud Deck API import and List Sync against a live Nextcloud
+  instance. The complete import and Sync flow passed in Chromium and WebKit
+  against a local Deck API fixture.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira

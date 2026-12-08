@@ -15,6 +15,7 @@ field. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
+**Nextcloud Deck** boards can be imported and synced directly from the API.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
