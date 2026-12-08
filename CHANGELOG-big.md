@@ -228,12 +228,17 @@ handles completion and restoration based on WeKan archive state.
 [Write Google Tasks and Todoist edits back from a card or swimlane](https://github.com/wekan/wekan/commit/0bfac7ea9fc0a84733ea7fdac6f576aaefd847d0).
 Scoped Sync sends supported task edits and eligible Todoist comments for
 selected cards. Use List Sync for archive-driven completion and
-restoration and for Google Tasks parent and order changes.
+restoration and for Google Tasks order changes.
 
 [Sync Planka checklists within a card or swimlane](https://github.com/wekan/wekan/commit/24f24ce445473c7e1a49636a838989cbcfc85d0f).
 Preview shows incoming checklist changes before applying them. With
 write-back enabled, scoped Sync sends eligible local checklist changes
 for the selected cards.
+
+[Sync Google Tasks parent changes within a card or swimlane](https://github.com/wekan/wekan/commit/51655835948a0814e7e0316edcb131dd0ccc434f).
+Preview shows incoming parent changes for the selected cards. With
+write-back enabled, eligible local parent edits are sent to Google Tasks.
+An existing linked card in the same list can serve as the parent.
 
 </details>
 
