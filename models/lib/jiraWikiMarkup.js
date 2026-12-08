@@ -480,7 +480,7 @@ function adfTableCellMarkdown(cell, readText) {
       const items = block.content.map(item => '<li>' + item.content.map(blockMarkup).join('') + '</li>');
       return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
     }
-    if (block.type === 'blockquote') return '<blockquote>' + block.content.map(blockMarkup).join('') + '</blockquote>';
+    if (block.type === 'blockquote') return jiraAdfQuoteOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</blockquote>';
     if (block.type === 'rule') return '<hr>';
     if (block.type === 'panel') {
       return jiraAdfPanelOpenTag(block.attrs) + block.content.map(blockMarkup).join('') + '</div>';
@@ -785,6 +785,11 @@ export function jiraAdfPanelOverrides(attrs) {
 export const jiraAdfQuoteBlocks = Object.freeze(['paragraph', 'bulletList', 'orderedList', 'codeBlock']);
 export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
 
+function jiraAdfQuoteOpenTag(attrs) {
+  return validJiraAdfLocalId(attrs?.localId)
+    ? `<blockquote data-jira-quote-id="${encodeURIComponent(attrs.localId)}">` : '<blockquote>';
+}
+
 function jiraAdfPanelOpenTag(attrs) {
   const localId = validJiraAdfLocalId(attrs.localId) ? ` data-jira-panel-id="${encodeURIComponent(attrs.localId)}"` : '';
   const overrides = jiraAdfPanelOverrides(attrs);
@@ -874,6 +879,9 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   }
   if (node.type === 'blockquote') {
     const body = content.map(child => readText(child).replace(/^\n+/, '')).join('\n\n');
+    if (validJiraAdfLocalId(node.attrs?.localId)) {
+      return { type: 'text', text: `\n${jiraAdfQuoteOpenTag(node.attrs)}\n\n${body.trimEnd()}\n\n</blockquote>\n\n` };
+    }
     const quote = body.split('\n').map(line => line ? '> ' + line : '>').join('\n');
     return { type: 'text', text: `\n${quote}\n\n` };
   }

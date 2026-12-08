@@ -868,7 +868,7 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
         panelIcon: ':wave:', panelIconId: '1f44b', panelIconText: '👋' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Review panel' }] },
       ] },
-      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
+      { type: 'blockquote', attrs: { localId: 'expand-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
     ] },
     { type: 'expand', attrs: { localId: '部署-24' }, content: [{ type: 'paragraph' }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
@@ -1004,7 +1004,7 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
       { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
         content: [paragraph('Confirm | then deploy')] },
       { type: 'rule' },
-      { type: 'blockquote', content: [paragraph('Quoted | text'),
+      { type: 'blockquote', attrs: { localId: 'table | quote' }, content: [paragraph('Quoted | text'),
         { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph('Checklist')] }] },
       ] },
       paragraph('End'),
@@ -1023,6 +1023,8 @@ require('node:test').test('Jira Cloud table disclosures retain their title, form
   const edited = markdown.replace('Review', 'Reviewed').replace('Confirm ', 'Confirmed ').replace('Quoted ', 'Edited ');
   assert.deepEqual(jiraCloudDescription(edited, doc), expected);
   assert.throws(() => jiraCloudDescription(markdown.replace('</blockquote>', ''), doc), /formatting/);
+  assert.match(markdown, /data-jira-quote-id="table%20%7C%20quote"/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('table%20%7C%20quote', 'other'), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
 });
 

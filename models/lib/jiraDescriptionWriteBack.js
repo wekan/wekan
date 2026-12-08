@@ -152,7 +152,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
       else assertEditableBlock(child, inlineCards);
     }
   } else if (block?.type === 'blockquote') {
-    if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
+    if (!Array.isArray(block.content) || !block.content.length ||
+        (block.attrs && (Object.keys(block.attrs).length !== 1 || !validJiraAdfLocalId(block.attrs.localId))) || block.marks?.length ||
         block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
     for (const child of block.content) {
       if (inTableCell) assertEditableCellBlock(child, inlineCards);
@@ -373,6 +374,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
+const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraCellRule = /^<hr\s*\/?>$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
 const nestedExpandStart = /^<details data-jira-expand="nested"(?: data-jira-expand-id="([^"<>\s]+)")?>$/;
@@ -398,12 +400,13 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
       if (!isHtml(tokens[index++], '</div>')) unsupported();
       return jiraPanelFromMarkup(panel, blocks);
     }
-    if (allowContainers && isHtml(opener, '<blockquote>')) {
+    const quote = allowContainers && opener?.type === 'html_inline' && jiraQuoteStart.exec(opener.content);
+    if (quote) {
       const blocks = [];
       while (index < tokens.length && !isHtml(tokens[index], '</blockquote>')) blocks.push(readCellBlock(false));
       if (!blocks.length || !isHtml(tokens[index++], '</blockquote>') ||
           blocks.some(child => !quoteBlocks.includes(child.type))) unsupported();
-      return { type: 'blockquote', content: blocks };
+      return { type: 'blockquote', ...(quote[1] ? { attrs: readLocalIdAttribute(quote[1]) } : {}), content: blocks };
     }
     if (allowContainers && opener?.type === 'html_inline' && jiraCellRule.test(opener.content)) return { type: 'rule' };
     const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
@@ -544,7 +547,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             }
           }
           if (!wiki && children.some(child => child.type === 'html_inline' &&
-              (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || child.content === '<blockquote>' ||
+              (nestedExpandStart.test(child.content) || jiraPanelStart.test(child.content) || jiraQuoteStart.test(child.content) ||
                 jiraCellRule.test(child.content) || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
@@ -582,7 +585,15 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
         jiraPanelStart.exec(token.content.trim());
-      if (cloudPanel) {
+      const cloudQuote = !wiki && !endType && token.type === 'html_block' && jiraQuoteStart.exec(token.content.trim());
+      if (cloudQuote?.[1]) {
+        const body = readBlocks('jira_cloud_quote_close');
+        if (!body.length || body.some(child => !quoteBlocks.includes(child.type))) unsupported();
+        content.push({ type: 'blockquote', attrs: readLocalIdAttribute(cloudQuote[1]), content: body });
+      } else if (endType === 'jira_cloud_quote_close' && token.type === 'html_block' &&
+          token.content.trim() === '</blockquote>') {
+        return content;
+      } else if (cloudPanel) {
         content.push(jiraPanelFromMarkup(cloudPanel, readBlocks('jira_cloud_panel_close')));
       } else if (endType === 'jira_cloud_panel_close' && token.type === 'html_block' &&
           token.content.trim() === '</div>') {
@@ -751,7 +762,7 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
     const localNodeIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand', 'panel'].includes(child.type) && child.attrs?.localId !== undefined
+      ['expand', 'nestedExpand', 'panel', 'blockquote'].includes(child.type) && child.attrs?.localId !== undefined
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();

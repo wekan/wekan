@@ -49,7 +49,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'panel', attrs: { panelType: 'custom', localId: 'custom-panel', panelColor: '#deebff', panelIconText: '👋' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Deploy in stages' }] },
       ] },
-      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
+      { type: 'blockquote', attrs: { localId: 'expand-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
     ] }, { type: 'table', attrs: { layout: 'align-start', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true }, content: [
       { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { colwidth: [240], background: '#E6FCFF', localId: 'check-heading' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
@@ -61,7 +61,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
         { type: 'panel', attrs: { panelType: 'custom', localId: 'table-panel', panelColor: '#deebff', panelIconText: '👋' },
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Verify the gate' }] }] },
         { type: 'rule' },
-        { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
+        { type: 'blockquote', attrs: { localId: 'gate-quote' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote from the gate' }] }] },
       ] }] },
     ] }, { type: 'table', content: [
       { type: 'tableRow', content: [{ type: 'tableCell', content: [
@@ -86,6 +86,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
     expect(card.description).toContain('<div data-jira-panel="warning">');
+    expect(card.description).toContain('<blockquote data-jira-quote-id="gate-quote">');
+    expect(card.description).toContain('<blockquote data-jira-quote-id="expand-quote">');
     expect(card.description).toContain('<div data-jira-panel="custom" data-jira-panel-id="custom-panel" data-jira-panel-overrides=');
     expect(card.description).toContain('<details data-jira-expand="true" data-jira-expand-id="deploy-details">');
     expect(card.description).toContain('<details data-jira-expand="nested" data-jira-expand-id="table-details">');
