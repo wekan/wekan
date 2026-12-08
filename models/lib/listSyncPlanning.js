@@ -318,6 +318,7 @@ const OPEN_SPRINT = new Set(['planned', 'active']);
 function resolvePlanningRecords({ boardId, system, origin, records, existing }) {
   if (typeof boardId !== 'string' || !boardId) invalid('A board is required.');
   const resolved = new Map(), create = [];
+  const releaseArchiveUpdates = [];
   const pools = {
     sprint: (existing?.sprints || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
     release: (existing?.releases || []).filter(row => row && row.boardId === boardId && typeof row._id === 'string'),
@@ -343,6 +344,10 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
       : [];
     const found = byId || (matches.length === 1 ? matches[0] : null);
     if (found) {
+      if (system === 'jira' && record.kind === 'release' && byId && origin && byId.provenance.projectId === origin &&
+          typeof record.jiraArchived === 'boolean' && record.jiraArchived !== byId.provenance.jiraArchived) {
+        releaseArchiveUpdates.push({ _id: byId._id, provenance: byId.provenance, jiraArchived: record.jiraArchived });
+      }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
       continue;
     }
@@ -362,7 +367,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     // A record made now is planned (or released, as the source says).
     resolved.set(key, { _id, kind: record.kind, state: document.state, created: true });
   }
-  return { resolved, create };
+  return { resolved, create, releaseArchiveUpdates };
 }
 // The source records an issue planning names, for resolvePlanningRecords.
 function planningRecords(planningByIssue) {

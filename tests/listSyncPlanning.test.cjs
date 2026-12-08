@@ -496,3 +496,23 @@ test('Jira release archive flags remain separate from release state through impo
     assert.deepEqual(releases.map(release => jiraFixVersion(release).archived), [true, false, undefined]);
   }
 });
+
+test('Jira plans archive refresh only for an explicitly linked release and a supplied flag', () => {
+  const origin = 'https://jira.example.test';
+  const provenance = { system: 'jira', projectId: origin, recordId: '60', jiraArchived: true };
+  const existing = { releases: [
+    { _id: 'linked', boardId: 'board', name: 'Release', provenance },
+    { _id: 'legacy', boardId: 'board', name: 'Legacy', provenance: { system: 'jira', recordId: '61' } },
+    { _id: 'local', boardId: 'board', name: 'Local' },
+  ] };
+  const records = [
+    { kind: 'release', recordId: '60', name: 'Release', jiraArchived: false },
+    { kind: 'release', recordId: '61', name: 'Legacy', jiraArchived: false },
+    { kind: 'release', recordId: '62', name: 'Local', jiraArchived: false },
+  ];
+  const plan = () => P.resolvePlanningRecords({ boardId: 'board', system: 'jira', origin, records, existing });
+  assert.deepEqual(plan().releaseArchiveUpdates, [{ _id: 'linked', provenance, jiraArchived: false }]);
+  assert.deepEqual(plan().create, []);
+  delete records[0].jiraArchived;
+  assert.deepEqual(plan().releaseArchiveUpdates, []);
+});

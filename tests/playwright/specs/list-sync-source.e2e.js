@@ -9,6 +9,7 @@ const { cleanupSyncCredentials, sweepSyncCredentials } = require('../../../serve
 
 let progressWritable;
 let teamworkTasks, teamworkWrites;
+let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
@@ -774,7 +775,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/rest/api/2/project/EMPTY/versions') {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
-        { id: '701', name: 'Unassigned Jira release', description: 'Project notes', archived: true, startDate: Date.UTC(2028, 1, 29), releaseDate: Date.UTC(2028, 2, 1) },
+        { id: '701', name: 'Unassigned Jira release', description: 'Project notes', archived: jiraProjectReleaseArchived, startDate: Date.UTC(2028, 1, 29), releaseDate: Date.UTC(2028, 2, 1) },
       ]));
       return;
     }
@@ -4056,10 +4057,23 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
     expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+    jiraProjectReleaseArchived = false;
+    await call(page, 'previewListSync', listId);
+    expect(db.findOne('scrumReleases', { _id: releases[0]._id }).provenance.jiraArchived).toBe(true);
+    await call(page, 'syncListNow', listId);
+    const unarchived = db.findOne('scrumReleases', { _id: releases[0]._id });
+    expect(unarchived).toMatchObject({ name: releases[0].name, state: releases[0].state,
+      revision: releases[0].revision + 1, provenance: { jiraArchived: false } });
+    jiraProjectReleaseArchived = undefined;
+    await call(page, 'syncListNow', listId);
+    expect(db.findOne('scrumReleases', { _id: releases[0]._id }).revision).toBe(unarchived.revision);
+    jiraProjectReleaseArchived = true;
+    await call(page, 'syncListNow', listId);
     await page.locator('.js-toggle-board-view').first().click();
     await page.locator('.pop-over .js-open-sprints-view').click();
     await expect(page.locator('.scrum-view h4', { hasText: 'Unassigned Jira release' })).toContainText('Archived');
   } finally {
+    jiraProjectReleaseArchived = true;
     db.deleteMany('scrumReleases', { boardId: board.boardId });
     db.deleteMany('scrumSprints', { boardId: board.boardId });
     db.deleteMany('listSyncCredentials', { listId });
