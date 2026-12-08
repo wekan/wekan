@@ -225,6 +225,8 @@ when supplied by Jira.
 [Panels inside Jira table cells](https://github.com/wekan/wekan/commit/7ce60d1c95adc4c69a4c2fb2b794917f8b82cf90)
 keep their formatting and settings through import, description edits and
 API export, including within expandable sections inside cells.
+[Blockquotes and horizontal rules](https://github.com/wekan/wekan/commit/fb76f6b31985c4433bc4b018a4e7224f0a833c69)
+also survive edits and export when they appear inside Jira table cells.
 
 </details>
 
