@@ -439,6 +439,37 @@ test('exports mapped target and observed versions with the destination link shap
   }
 });
 
+test('exports version labels using the collection advertised by the destination form', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const version = (id, name) => ({ _type: 'Version', id, name, _links: { self: { href: '/api/v3/versions/' + id } } });
+  const advertised = '/api/v3/workspaces/5/versions';
+  for (const duplicate of [false, true]) {
+    const calls = [];
+    const result = await createOpenProjectWorkPackages(credentials, '5', [{
+      cardId: 'one', title: 'First', workFields: { targetVersions: ['Next'], observedInVersions: ['Previous'] },
+    }], async (url, { method, body }) => {
+      const path = url.slice(credentials.url.length);
+      calls.push(path);
+      const property = { writable: true, _links: { allowedValues: { href: advertised } } };
+      if (path.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        targetVersions: property, observedInVersions: property,
+      } } };
+      if (method === 'GET') {
+        assert.equal(path, advertised);
+        const elements = [version(4, 'Next'), version(8, 'Previous'), ...(duplicate ? [version(9, 'Next')] : [])];
+        return { _type: 'Collection', total: elements.length, count: elements.length, _embedded: { elements } };
+      }
+      assert.deepEqual(body._links, {
+        ...(duplicate ? {} : { targetVersions: [{ href: '/api/v3/versions/4' }] }),
+        observedInVersions: [{ href: '/api/v3/versions/8' }],
+      });
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.equal(calls.filter(path => path === advertised).length, 1);
+    assert.equal(result.skippedWorkFields, duplicate ? 1 : undefined);
+  }
+});
+
 test('exports categories and project phase from imported labels', async () => {
   const { createOpenProjectWorkPackages, openProjectExportLabelValues } = await import('../models/lib/openProjectApiExport.js');
   const workFields = openProjectExportLabelValues(['OpenProject category: Incident', 'OpenProject phase: Delivery']);

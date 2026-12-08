@@ -211,6 +211,19 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
   return undefined;
 }
 
+function workspaceVersionChoices(page) {
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
+      rows.length !== page.count || rows.length > 10000) return undefined;
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== 'Version' || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
+        row._links?.self?.href !== `/api/v3/versions/${row.id}`) return undefined;
+    ids.add(row.id);
+  }
+  return rows;
+}
+
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
   let skipped = 0;
   for (const { name, multi, choices, complete } of fields) {
@@ -455,6 +468,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const budgetPath = `/api/v3/projects/${projectId}/budgets`;
   let budgetChoices;
   const categoryChoices = new Map();
+  const versionChoices = new Map();
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
     const { cardId, body, work, people, watcherPeople, principalFields } = requests[index];
@@ -522,6 +536,20 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           const allowedValues = await categoryChoices.get(path);
           if (allowedValues) schema = { ...schema, [field]: { ...property, _links: { allowedValues } } };
         }
+      }
+      for (const field of ['targetVersions', 'observedInVersions']) {
+        if (!otherWork[field]?.length) continue;
+        const key = field === 'targetVersions' && schema?.[field]?.writable !== true ? 'version' : field;
+        const property = schema?.[key];
+        const path = property?._links?.allowedValues?.href;
+        if (property?.writable !== true || (path !== `/api/v3/projects/${projectId}/versions` &&
+            path !== `/api/v3/workspaces/${projectId}/versions`)) continue;
+        if (!versionChoices.has(path)) {
+          versionChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
+            .then(workspaceVersionChoices).catch(() => undefined));
+        }
+        const allowedValues = await versionChoices.get(path);
+        if (allowedValues) schema = { ...schema, [key]: { ...property, _embedded: { ...property._embedded, allowedValues } } };
       }
       for (const field of workKeys) {
         if (!Object.hasOwn(people, field)) {
