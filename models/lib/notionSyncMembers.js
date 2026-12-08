@@ -12,7 +12,7 @@ function verifiedMemberIds(users) {
   return membersByEmail;
 }
 
-function planSyncMembers(card, snapshot, membersByEmail, ownershipField) {
+function planSyncMembers(card, snapshot, membersByEmail, ownershipField, memberField = 'members') {
   if (!Array.isArray(snapshot?.emails)) return null;
   const wanted = new Set();
   let complete = snapshot.complete === true;
@@ -21,7 +21,7 @@ function planSyncMembers(card, snapshot, membersByEmail, ownershipField) {
     if (ids?.size === 1) wanted.add([...ids][0]);
     else if (ids?.size > 1) complete = false;
   }
-  const current = card.members || [];
+  const current = card[memberField] || [];
   const previous = new Set(card[ownershipField] || []);
   const members = current.filter(id => !complete || !previous.has(id) || wanted.has(id));
   const owned = new Set(members.filter(id => previous.has(id)));
@@ -33,7 +33,7 @@ function planSyncMembers(card, snapshot, membersByEmail, ownershipField) {
   const ownedIds = [...owned];
   if (JSON.stringify(current) === JSON.stringify(members) &&
       JSON.stringify(card[ownershipField] || []) === JSON.stringify(ownedIds)) return null;
-  return { members, [ownershipField]: ownedIds };
+  return { [memberField]: members, [ownershipField]: ownedIds };
 }
 
 function planNotionSyncMembers(card, snapshot, membersByEmail) {

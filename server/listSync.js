@@ -162,7 +162,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
   let notionBodyAfter;
-  let peopleSnapshots;
+  let peopleSnapshots, watcherSnapshots;
   let openProjectEntries;
   let jiraVoterSnapshots;
   let jiraProjectComponents;
@@ -249,6 +249,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (source.type === 'openproject' && (source.fields?.includes('openProjectPeople') || source.fields?.includes('openProjectResponsiblePeople'))) {
       peopleSnapshots = raw.memberSnapshots;
     }
+    if (source.type === 'openproject' && source.fields?.includes('openProjectWatchers')) watcherSnapshots = raw.watcherSnapshots;
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {
       peopleSnapshots = new Map();
       for (const issue of raw.issues) {
@@ -738,6 +739,39 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return updated;
       }, 'Jira history did not finish; the next Sync tries again.']);
     }
+    const syncPeople = (snapshots, resultField, ownershipField, memberField, errorMessage) => {
+      if (!snapshots?.size) return;
+      steps.push([resultField, async () => {
+        const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
+        const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+        const board = await Boards.findOneAsync(list.boardId);
+        const members = board?.members || [];
+        const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
+        const memberIds = members.filter(member => member?.isActive === true &&
+          (memberField !== 'watchers' || !isAssignedOnlyMember(board, member.userId))).map(member => member.userId);
+        const users = await Meteor.users.find({ _id: { $in: memberIds } }, { fields: { emails: 1 } }).fetchAsync();
+        const membersByEmail = verifiedMemberIds(users);
+        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
+          syncSourceType: source.type, archived: false, deletedAt: null };
+        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...snapshots.keys()] } }, {
+          transform: null, fields: { syncExternalId: 1, [memberField]: 1, [ownershipField]: 1 },
+        }).fetchAsync();
+        let updated = 0;
+        for (const card of cards) {
+          const changes = planSyncMembers(card, snapshots.get(card.syncExternalId), membersByEmail, ownershipField, memberField);
+          if (!changes) continue;
+          await assertCurrent();
+          if (!await Boards.findOneAsync({ _id: list.boardId, members }, { fields: { _id: 1 } })) {
+            throw new Error('The board membership changed.');
+          }
+          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+            ...exactFieldSelector(card, [memberField, ownershipField]) }, { $set: changes });
+          if (!modified) throw new Error('The synced card membership changed.');
+          updated += 1;
+        }
+        return updated;
+      }, errorMessage]);
+    };
     if (peopleSnapshots?.size) {
       const [provider, resultField, ownershipField] = {
         notionapi: ['Notion', 'notionPeopleUpdated', 'notionSyncedMemberIds'],
@@ -745,35 +779,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         jira: ['Jira', 'jiraPeopleUpdated', 'jiraSyncedMemberIds'],
         openproject: ['OpenProject', 'openProjectPeopleUpdated', 'openProjectSyncedMemberIds'],
       }[source.type];
-      steps.push([resultField, async () => {
-        const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
-        const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-        const board = await Boards.findOneAsync(list.boardId);
-        const members = board?.members || [];
-        const memberIds = members.filter(member => member?.isActive === true).map(member => member.userId);
-        const users = await Meteor.users.find({ _id: { $in: memberIds } }, { fields: { emails: 1 } }).fetchAsync();
-        const membersByEmail = verifiedMemberIds(users);
-        const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-          syncSourceType: source.type, archived: false, deletedAt: null };
-        const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...peopleSnapshots.keys()] } }, {
-          transform: null, fields: { syncExternalId: 1, members: 1, [ownershipField]: 1 },
-        }).fetchAsync();
-        let updated = 0;
-        for (const card of cards) {
-          const changes = planSyncMembers(card, peopleSnapshots.get(card.syncExternalId), membersByEmail, ownershipField);
-          if (!changes) continue;
-          await assertCurrent();
-          if (!await Boards.findOneAsync({ _id: list.boardId, members }, { fields: { _id: 1 } })) {
-            throw new Error('The board membership changed.');
-          }
-          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
-            ...exactFieldSelector(card, ['members', ownershipField]) }, { $set: changes });
-          if (!modified) throw new Error('The synced card membership changed.');
-          updated += 1;
-        }
-        return updated;
-      }, provider + ' members did not finish; the next Sync tries again.']);
+      syncPeople(peopleSnapshots, resultField, ownershipField, 'members',
+        provider + ' members did not finish; the next Sync tries again.');
     }
+    syncPeople(watcherSnapshots, 'openProjectWatchersUpdated', 'openProjectSyncedWatcherIds',
+      'watchers', 'OpenProject watchers did not finish; the next Sync tries again.');
     if (jiraVoterSnapshots?.size) {
       steps.push(['jiraVotersUpdated', async () => {
         const members = (await Boards.findOneAsync(list.boardId))?.members || [];

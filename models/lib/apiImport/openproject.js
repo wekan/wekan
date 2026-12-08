@@ -411,6 +411,21 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
 }
 
 // Keep email addresses out of the parsed work packages and board import data.
+export async function readOpenProjectWatcherSnapshots(get, workPackages) {
+  const sources = [];
+  for (let at = 0; at < workPackages.length; at += 4) {
+    sources.push(...await Promise.all(workPackages.slice(at, at + 4).map(async item => {
+      if (!Number.isSafeInteger(item.id) || item.id < 1) return null;
+      const path = `/api/v3/work_packages/${item.id}/watchers`;
+      if (item._links?.watchers?.href !== path) return null;
+      const watchers = await optionalCollection(get, path);
+      if (!watchers) return null;
+      return { id: item.id, _embedded: { watchers } };
+    })));
+  }
+  return readOpenProjectMemberSnapshots(get, sources.filter(Boolean), []);
+}
+
 export async function readOpenProjectMemberSnapshots(get, workPackages, roles = ['assignee']) {
   const userPath = /^\/api\/v3\/users\/([1-9]\d{0,15})$/;
   const requests = new Map();
@@ -420,10 +435,14 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
   for (const workPackage of workPackages) {
     const key = String(workPackage?.id);
     if (!/^[1-9]\d{0,15}$/.test(key)) continue;
-    const snapshot = { emails: [], resolved: 0 };
+    const watchers = workPackage._embedded?.watchers;
+    const people = Array.isArray(watchers) && roles.length === 0
+      ? watchers.map(user => ({ href: user?._type === 'User' && user._links?.self?.href === `/api/v3/users/${user.id}`
+        ? user._links.self.href : undefined, user }))
+      : roles.map(role => ({ href: workPackage._links?.[role]?.href, user: workPackage._embedded?.[role] }));
+    const snapshot = { emails: [], resolved: 0, expected: people.length };
     snapshots.set(key, snapshot);
-    for (const role of roles) {
-      const href = workPackage._links?.[role]?.href;
+    for (const { href, user } of people) {
       if (href === null || (typeof href === 'string' && /^\/api\/v3\/(?:groups|placeholder_users)\/[1-9]\d{0,15}$/.test(href))) {
         snapshot.resolved += 1;
         continue;
@@ -433,7 +452,7 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
       const request = requests.get(href) || { id, snapshots: [], addresses: new Set() };
       if (!requests.has(href) && requests.size >= 1000) continue;
       request.snapshots.push(snapshot);
-      const address = emailFor(workPackage._embedded?.[role], href, id);
+      const address = emailFor(user, href, id);
       if (address) request.addresses.add(address);
       requests.set(href, request);
     }
@@ -458,8 +477,8 @@ export async function readOpenProjectMemberSnapshots(get, workPackages, roles = 
       }
     }));
   }
-  return new Map([...snapshots].filter(([, snapshot]) => snapshot.resolved > 0)
-    .map(([key, { emails, resolved }]) => [key, { emails: [...new Set(emails)], complete: resolved === roles.length }]));
+  return new Map([...snapshots].filter(([, snapshot]) => snapshot.resolved > 0 || snapshot.expected === 0)
+    .map(([key, { emails, resolved, expected }]) => [key, { emails: [...new Set(emails)], complete: resolved === expected }]));
 }
 
 export async function readOpenProjectCompletion(get, workPackages) {

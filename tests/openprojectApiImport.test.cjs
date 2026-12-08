@@ -1316,3 +1316,27 @@ test('OpenProject combines selected people roles and keeps partial snapshots', a
     ['1', { emails: ['24@example.test'], complete: true }],
   ]));
 });
+
+test('OpenProject watcher snapshots distinguish empty, partial and unavailable lists', async () => {
+  const { readOpenProjectWatcherSnapshots } = await import('../models/lib/apiImport/openproject.js');
+  const watchPath = id => `/api/v3/work_packages/${id}/watchers`;
+  const watcher = (id, email) => ({ _type: 'User', id, email, _links: { self: { href: `/api/v3/users/${id}` } } });
+  const workPackages = [1, 2, 3].map(id => ({ id, _links: { watchers: { href: watchPath(id) } } }));
+  const requests = [];
+  const snapshots = await readOpenProjectWatcherSnapshots(async url => {
+    requests.push(url);
+    const [path, query] = url.split('?');
+    if (path === watchPath(1)) return { total: 0, _embedded: { elements: [] } };
+    if (path === watchPath(2)) {
+      const row = new URLSearchParams(query).get('offset') === '1' ? watcher(11, ' Known@Example.test ') : watcher(12);
+      return { total: 2, _embedded: { elements: [row] } };
+    }
+    throw Object.assign(new Error('Unavailable'), { status: 403 });
+  }, workPackages);
+  assert.deepEqual(snapshots, new Map([
+    ['1', { emails: [], complete: true }],
+    ['2', { emails: ['known@example.test'], complete: false }],
+  ]));
+  assert.ok(requests.some(url => url.startsWith(`${watchPath(2)}?offset=2&`)));
+  assert.ok(requests.includes('/api/v3/users/12'));
+});

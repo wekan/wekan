@@ -25,7 +25,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
-let openProjectAssignee;
+let openProjectAssignee, openProjectWatchers;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -432,6 +432,13 @@ test.beforeAll(async () => {
         { id: 83, name: 'Foreign sprint', _links: { definingWorkspace: { href: '/api/v3/projects/999' } } },
       ];
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
+      return;
+    }
+    if (url.pathname === '/api/v3/work_packages/41/watchers' && openProjectWatchers !== undefined) {
+      if (openProjectWatchers === null) return res.writeHead(403).end();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        total: openProjectWatchers.length, _embedded: { elements: openProjectWatchers },
+      }));
       return;
     }
     if (url.pathname === '/api/v3/users/23' && openProjectAssignee) {
@@ -2084,6 +2091,38 @@ test('OpenProject List Sync mirrors allocated time and backlog position', async 
   } finally {
     writablePackage = undefined;
     db.deleteMany('customFields', { _id: { $in: [fieldId, positionFieldId] } });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync preserves local watchers and reconciles verified source watchers', async ({ boardPage: page, user, board }) => {
+  const listId = board.listIds[0];
+  const address = 'openproject-watcher@example.test';
+  const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/api/v3/users/23' } } };
+  writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/api/v3/work_packages/41/watchers' } } };
+  openProjectWatchers = [];
+  const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
+  try {
+    db.updateOne('users', { _id: user.id }, { $set: { emails: [{ address, verified: true }] } });
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'openProjectWatchers'],
+    });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="openProjectWatchers"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    db.updateOne('cards', { _id: card()._id }, { $set: { watchers: ['local-watcher'] } });
+    openProjectWatchers = [remote];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
+    expect(card()).toMatchObject({ watchers: ['local-watcher', user.id], openProjectSyncedWatcherIds: [user.id] });
+    openProjectWatchers = null;
+    await call(page, 'syncListNow', listId);
+    expect(card().watchers).toEqual(['local-watcher', user.id]);
+    openProjectWatchers = [];
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
+    expect(card()).toMatchObject({ watchers: ['local-watcher'], openProjectSyncedWatcherIds: [] });
+  } finally {
+    openProjectWatchers = undefined;
+    writablePackage = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

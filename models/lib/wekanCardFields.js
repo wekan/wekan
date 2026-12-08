@@ -53,6 +53,7 @@ export const NOT_COPIED = {
   jiraIssueHistory: 'read-only Jira source history created through Jira import',
   teamworkSyncedMemberIds: 'Teamwork Sync member ownership is rebuilt from the destination board and its Sync source',
   notionSyncedMemberIds: 'Notion Sync member ownership is rebuilt from the destination board and its Sync source',
+  openProjectSyncedWatcherIds: 'OpenProject watcher ownership is rebuilt by Sync on the destination board',
   openProjectSyncedMemberIds: 'OpenProject Sync member ownership is rebuilt from the destination board and its Sync source',
   jiraSyncedMemberIds: 'Jira Sync member ownership is rebuilt from the destination board and its Sync source',
   jiraSyncedVoterIds: 'read-only board member IDs mapped from a Jira voter snapshot',
