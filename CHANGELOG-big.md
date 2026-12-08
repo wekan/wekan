@@ -141,6 +141,11 @@ List Sync sends equivalent durations such as PT48H as whole days.
 It reports unsupported duration edits and still sends other valid
 changes. Thanks to xet7.
 
+[Keep valid OpenProject edits when numeric values cannot be sent](https://github.com/wekan/wekan/commit/98fccbd46d84ae152c6705a5f3d30a184d63dace).
+List Sync reports work estimates that require fractional seconds,
+fractional story points, and progress outside the supported range.
+It sends other valid edits to the work package. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
