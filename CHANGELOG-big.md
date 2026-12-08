@@ -119,6 +119,11 @@ name in the card field. Both project and workspace link formats work.
 Import can recover assignee, responsible-party and author names. List Sync
 can recover the author name when that field is selected.
 
+[Preserve OpenProject reporter names separately from authors](https://github.com/wekan/wekan/commit/8e8c04f1a3d1ea13142b120a85d1bb2e5730dd8e).
+When OpenProject supplies a reporter, import and List Sync can mirror
+the name into its own card field. JSON export preserves the reporter
+with People selected. Anonymized exports omit the reporter name.
+
 [OpenProject can preserve target-version labels from ID-only links](https://github.com/wekan/wekan/commit/86eb2dea02441793c23ac57bf244f3da4ea4a42d).
 Selecting Labels without Scrum looks up the missing version names
 without reading the full project version catalog.
