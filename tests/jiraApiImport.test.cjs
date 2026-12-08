@@ -286,7 +286,7 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
 test('Jira API import includes complete history in all-fields and Comments imports, and limits Scrum-only history', async () => {
   const { fetch } = await import('../models/lib/apiImport/jira.js');
   const event = { id: '32', created: '2026-09-10T10:00:00Z', author: { displayName: 'Private history author' },
-    items: [{ field: 'Statut', fieldId: 'status', fromString: 'To Do', toString: 'Done' }, { field: 'summary', fromString: 'Previous title' }, { field: 'Itération', fieldId: 'customfield_44', from: '7' }, { fieldId: 'customfield_12', fromString: '3.5' }] };
+    items: [{ field: 'Statut', fieldId: 'status', fromString: 'To Do', toString: 'Done' }, { field: 'summary', fromString: 'Previous title' }, { field: 'Itération', fieldId: 'customfield_44', from: '7' }, { field: 'Résolution', fieldId: 'resolution', from: '10000', fromString: 'Fixed' }, { fieldId: 'customfield_12', fromString: '3.5' }] };
   for (const cloud of [true, false]) {
     const credentials = { url: cloud ? 'https://demo.atlassian.net' : 'https://jira.example.test', username: 'admin', token: 'test' };
     const sourceEvent = cloud ? event : { ...event, items: [...event.items.slice(0, -1),
@@ -321,7 +321,7 @@ test('Jira API import includes complete history in all-fields and Comments impor
         return { issues, schema, names, startAt: 0, total: issues.length };
       }, fields);
       assert.deepEqual(result.issues[0].changelog?.histories, full ? [sourceEvent] : scrumOnly ? [{ created: event.created,
-        items: [{ field: 'status', from: undefined, fromString: 'To Do' }, { field: 'sprint', from: '7', fromString: undefined }, { fieldId: 'customfield_12', from: undefined, fromString: '3.5' }] }] : undefined);
+        items: [{ field: 'status', from: undefined, fromString: 'To Do' }, { field: 'sprint', from: '7', fromString: undefined }, { field: 'resolution', from: '10000', fromString: 'Fixed' }, { fieldId: 'customfield_12', from: undefined, fromString: '3.5' }] }] : undefined);
       assert.equal(result.issues[0].changelog?.oldestFirst, cloud && expected ? true : undefined);
       assert.equal(result.issues[1].changelog, undefined);
       assert.deepEqual(result.jiraProjectStatuses, !fields?.length || scrumOnly ? [{ id: '18', category: 'done' }] : undefined);

@@ -313,3 +313,26 @@ test('Jira snapshots resolve historical list placement by a stable status ID aft
   raw.issues.push({ key: 'TEST-4', fields: { status: { id: '11', name: 'Reviewing' } } });
   assert.equal(snapshot().startSnapshot.cards[0].listId, 'Review');
 });
+
+test('Jira sprint snapshots use historical resolution when the status category is unavailable', () => {
+  const sprint = { id: 32, name: 'Sprint', state: 'closed',
+    startDate: '2028-03-01T10:00:00Z', completeDate: '2028-03-10T10:00:00Z' };
+  const issue = (key, statusId, fromResolution, resolutiondate) => ({
+    key,
+    fields: { status: { id: '12', name: 'To Do', statusCategory: { key: 'new' } },
+      customfield_1: [sprint], resolutiondate },
+    changelog: { histories: [{ created: '2028-03-11T10:00:00Z', items: [
+      { field: 'status', from: statusId, fromString: 'Old status' },
+      { field: 'Résolution', fieldId: 'resolution', from: fromResolution },
+    ] }] },
+  });
+  const raw = { names: { customfield_1: 'Sprint' }, issues: [
+    issue('TEST-1', '11', '10000'),
+    issue('TEST-2', '11', null, '2028-03-11T10:00:00Z'),
+    issue('TEST-3', '12', '10000'),
+  ] };
+  const cards = P.jiraScrumPlanning(raw).transfer.sprints[0].closeSnapshot.cards;
+  assert.deepEqual(cards.map(card => [card.cardId, card.done]), [
+    ['TEST-1', true], ['TEST-2', false], ['TEST-3', false],
+  ]);
+});

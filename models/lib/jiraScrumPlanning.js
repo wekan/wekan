@@ -365,13 +365,14 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     for (const id of ids) candidatesBySprint.get(id)?.push(issue);
   }
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
-  const doneStatuses = new Set(issues.filter(issue => issue.fields && issue.fields.status
-    && issue.fields.status.statusCategory && issue.fields.status.statusCategory.key === 'done').map(issue => issue.fields.status.name));
   const doneById = new Map();
+  const doneByName = new Map();
+  const collectCategory = (map, key, done) => {
+    map.set(key, !map.has(key) || map.get(key) === done ? done : null);
+  };
   const collectStatus = (id, category) => {
     if (!/^\d{1,16}$/.test(id) || !['new', 'indeterminate', 'done'].includes(category)) return;
-    const done = category === 'done';
-    doneById.set(id, !doneById.has(id) || doneById.get(id) === done ? done : null);
+    collectCategory(doneById, id, category === 'done');
   };
   for (const status of Array.isArray(projectStatuses) ? projectStatuses : []) {
     collectStatus(String(status?.id ?? ''), status?.category);
@@ -381,6 +382,10 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     const status = issue.fields?.status;
     const id = String(status?.id ?? '');
     collectStatus(id, status?.statusCategory?.key);
+    const category = status?.statusCategory?.key;
+    if (status?.name && ['new', 'indeterminate', 'done'].includes(category)) {
+      collectCategory(doneByName, status.name, category === 'done');
+    }
     if (!/^\d{1,16}$/.test(id) || typeof status?.name !== 'string' || !status.name) continue;
     if (!statusListById.has(id)) statusListById.set(id, status.name);
     else if (statusListById.get(id) !== status.name) statusListById.set(id, null);
@@ -423,11 +428,16 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
       const historicalId = String(then?.id ?? '');
       const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
-      const historicalDone = doneById.get(historicalId);
+      const historicalDone = doneById.get(historicalId) ?? doneByName.get(then?.name);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
-      else if (then && then.name && doneStatuses.has(then.name)) isDone = true;
-      else if (then) isDone = false;
-      else isDone = !!(issue.fields.resolutiondate && new Date(issue.fields.resolutiondate) <= at);
+      else {
+        const resolution = jiraValueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
+        if (resolution?.id !== undefined) isDone = Boolean(String(resolution.id ?? '').trim());
+        else if (typeof resolution?.name === 'string') {
+          const name = resolution.name.trim();
+          isDone = Boolean(name && name.toLowerCase() !== 'unresolved');
+        } else isDone = Boolean(issue.fields.resolutiondate && new Date(issue.fields.resolutiondate) <= at);
+      }
       return { cardId: issue.key, listId: status, estimate: estimateOf(issue, at), done: isDone, archived: false };
     };
     const snapshot = (at, members) => {
