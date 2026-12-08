@@ -268,6 +268,11 @@ elsewhere in the same list.
 Preview and apply source-owned link changes for selected cards. Verified
 Notion relations can link to cards from another source on the same board.
 
+[Sync sprint and release assignments within a card or swimlane](https://github.com/wekan/wekan/commit/77d77fe09f97535e7fe6b9ad529288a3fe14ac47).
+Preview and apply supported sprint and release assignments on selected
+cards. Scoped Sync can create planning records referenced by those
+assignments. List Sync handles project-wide planning catalogs.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
