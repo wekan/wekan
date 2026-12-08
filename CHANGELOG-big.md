@@ -342,6 +342,14 @@ An omitted parent field preserves the existing link.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/99b1f710db8c8a6cc93d34189af26132b21f3129">Use the documented Teamwork task-list endpoint</a>. Thanks to xet7.</summary>
+
+Teamwork project import and List Sync now fetch task lists from the
+published v3 `tasklists.json` route.
+
+</details>
+
 This release adds the following Kanboard integration:
 
 <details>

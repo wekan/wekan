@@ -153,8 +153,10 @@ not have:
   instance. The complete import and Sync flow passed in Chromium and WebKit
   against a local Deck API fixture.
 - Verify Teamwork project import, subtask Sync, and title and completion
-  write-back against a live account. Check how Teamwork stores rich task
-  descriptions and clears dates before enabling write-back for those fields.
+  write-back against a live account. The v3 update schema lists
+  `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
+  content types Teamwork accepts and how it clears dates before enabling
+  write-back for those fields.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
