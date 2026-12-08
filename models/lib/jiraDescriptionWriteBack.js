@@ -703,7 +703,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'blockquote_open') {
         const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
         const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
-        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent))(:join)?(:join-after)? -->$/.exec(marker);
+        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent))(:join|:touch)?(:join-after|:touch-after)? -->$/.exec(marker);
         if (paragraphMarker || quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
@@ -718,8 +718,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         } else if (quoteMarker) {
           attrs = { wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]) };
         }
-        if (quoteMarker?.[6]) attrs.joinBefore = true;
-        if (quoteMarker?.[7]) attrs.joinAfter = true;
+        if (quoteMarker?.[6]) attrs.joinBefore = quoteMarker[6] === ':touch' ? 'sameLine' : true;
+        if (quoteMarker?.[7]) attrs.joinAfter = quoteMarker[7] === ':touch-after' ? 'sameLine' : true;
         content.push({ type: 'blockquote', ...(attrs ? { attrs } : {}), content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';
@@ -903,7 +903,8 @@ function wikiBlockSequence(blocks) {
   return blocks.map((block, index) => {
     if (!index) return wikiBlock(block);
     const adjacent = block.attrs?.joinBefore || blocks[index - 1].attrs?.joinAfter;
-    return (adjacent ? '\n' : '\n\n') + wikiBlock(block);
+    const separator = adjacent === 'sameLine' ? '' : adjacent ? '\n' : '\n\n';
+    return separator + wikiBlock(block);
   }).join('');
 }
 

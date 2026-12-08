@@ -1536,12 +1536,13 @@ require('node:test').test('Jira Data Center preserves prose adjacent to quote ma
 require('node:test').test('Jira Data Center preserves quote spacing beside other block macros', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack');
-  const quote = '{quote}\nOriginal\n\nSecond paragraph\n{quote}';
-  for (const macro of ['{panel:title=Plan}\nText\n{panel}', '{color:red}\nText\n{color}', '{code:js}\nText\n{code}']) {
-    for (const separator of ['\n', '\n\n']) {
-      const wiki = [macro, quote, macro].join(separator);
-      const edited = jiraWikiToMarkdown(wiki).replace('Original', 'Revised');
-      assert.equal(jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown), wiki.replace('Original', 'Revised'));
+  for (const quote of ['{quote} Original {quote}', '{quote}\nOriginal\n\nSecond paragraph\n{quote}']) {
+    for (const macro of ['{panel:title=Plan}\nText\n{panel}', '{color:red}\nText\n{color}', '{code:js}\nText\n{code}', '{quote} Other {quote}']) {
+      for (const separator of ['', '\n', '\n\n']) {
+        const wiki = [macro, quote, macro].join(separator);
+        const edited = jiraWikiToMarkdown(wiki).replace('Original', 'Revised');
+        assert.equal(jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown), wiki.replace('Original', 'Revised'));
+      }
     }
   }
 });

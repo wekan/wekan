@@ -264,6 +264,12 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     kept.push(text);
     return `${PLACEHOLDER}${kept.length - 1}${PLACEHOLDER}`;
   };
+  const protectedBlocks = new Set();
+  const keepBlock = body => {
+    const marker = keep(body);
+    protectedBlocks.add(marker);
+    return marker;
+  };
   let text = value.replace(/\r\n?/g, '\n');
   // Blocks whose content is literal, first.
   text = text.replace(JIRA_WIKI_LITERAL_BLOCK, (all, macro, options, body) => {
@@ -271,29 +277,29 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       const compactLanguage = jiraCompactLiteralLanguage(options, macro);
       if (compactLanguage) {
         const info = `${compactLanguage} jira-compact:${macro}:${encodeURIComponent(options || '')}`;
-        return `\n${keep(fence(body, info, { preserveBlankLines: true }))}\n`;
+        return `\n${keepBlock(fence(body, info, { preserveBlankLines: true }))}\n`;
       }
     }
     const language = jiraCodeMacroLanguage(options, macro);
     if (language) {
       const info = language + ' jira-macro:' + encodeURIComponent(options);
-      return `\n${keep(fence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
+      return `\n${keepBlock(fence(body.replace(/^\n/, ''), info, { preserveBlankLines: true }))}\n`;
     }
     if (macro === 'noformat') {
       const block = options === undefined
         ? fence(body.replace(/^\n/, ''), 'noformat', { preserveBlankLines: true })
         : fence(body, '');
-      return `\n${keep(block)}\n`;
+      return `\n${keepBlock(block)}\n`;
     }
     const lang = (options || '').split('|').map(part => part.trim())
       .find(part => /^[A-Za-z0-9_+#.-]+$/.test(part) && !part.includes('='));
-    return `\n${keep(fence(body, lang ? lang.toLowerCase() : ''))}\n`;
+    return `\n${keepBlock(fence(body, lang ? lang.toLowerCase() : ''))}\n`;
   });
   text = text.replace(JIRA_WIKI_INLINE_LITERAL, (all, body) => keep(inlineCode(body)));
   text = text.replace(/(?<!\\)\\([\[\]])/g, (escaped, bracket) => keep(`\\${bracket}`));
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
   const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl));
-  text = preserveColorSections(text, keep, restore, renderBlocks);
+  text = preserveColorSections(text, keepBlock, restore, renderBlocks);
   const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
@@ -305,17 +311,16 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     const marker = oneLine
       ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
       : `jira-panel:${encodedOptions}`;
-    return `\n${keep(`<!-- ${marker} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
+    return `\n${keepBlock(`<!-- ${marker} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   // Protect panels inside quotes first. Panels containing quotes can be
   // converted after the quote's body has been replaced by a placeholder.
   text = preservePanels(text);
-  text = preserveColorSections(text, keep, restore, renderBlocks);
+  text = preserveColorSections(text, keepBlock, restore, renderBlocks);
   // Convert the quote's blocks before adding Markdown quote prefixes. Code
   // placeholders must be expanded inside the quote so each line is prefixed.
   // Markdown needs separated quote blocks even when Jira used one newline.
   // Protected block macros add a synthetic newline on each side.
-  const protectedBlockLine = /^\u0000\d+\u0000$/;
   let previousQuoteEnd = -1;
   text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body, offset, source) => {
     const previousLineStart = source.lastIndexOf('\n', offset - 2) + 1;
@@ -323,7 +328,8 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       ? source.slice(previousLineStart, offset - 1).trim() : '';
     const previousBlockStart = source.lastIndexOf('\n', previousLineStart - 2) + 1;
     const joinsPreviousBlock = previousLineStart > 0 && !previousLine &&
-      protectedBlockLine.test(source.slice(previousBlockStart, previousLineStart - 1));
+      protectedBlocks.has(source.slice(previousBlockStart, previousLineStart - 1));
+    const touchesBefore = previousQuoteEnd === offset || protectedBlocks.has(previousLine);
     const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n' ||
       Boolean(previousLine && !previousLine.startsWith('{') && !previousLine.includes('\u0000')) ||
       joinsPreviousBlock;
@@ -333,10 +339,12 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       ? source.slice(previousQuoteEnd + 1, nextLineEnd < 0 ? undefined : nextLineEnd).trim() : '';
     const nextBlockEnd = nextLineEnd >= 0 ? source.indexOf('\n', nextLineEnd + 1) : -1;
     const joinsNextBlock = source[previousQuoteEnd] === '\n' && !nextLine && nextBlockEnd >= 0 &&
-      protectedBlockLine.test(source.slice(nextLineEnd + 1, nextBlockEnd));
+      protectedBlocks.has(source.slice(nextLineEnd + 1, nextBlockEnd));
     const joinAfter = Boolean(nextLine && !nextLine.startsWith('{') && !nextLine.includes('\u0000')) ||
       joinsNextBlock;
-    const adjacency = (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
+    const touchesAfter = source.startsWith('{quote}', previousQuoteEnd) || protectedBlocks.has(nextLine);
+    const adjacency = (touchesBefore ? ':touch' : joinBefore ? ':join' : '') +
+      (touchesAfter ? ':touch-after' : joinAfter ? ':join-after' : '');
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
@@ -346,7 +354,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
       return `\n${keep(`> <!-- jira-quote:inline:${before}:${after}${adjacency} -->\n>\n${quote}`)}\n`;
     }
     if ((/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) ||
-        ((joinBefore || joinAfter) && body.startsWith('\n') && body.endsWith('\n'))) {
+        ((touchesBefore || touchesAfter || joinBefore || joinAfter) && body.startsWith('\n') && body.endsWith('\n'))) {
       return `\n${keep(`> <!-- jira-quote:block${adjacency} -->\n>\n${quote}`)}\n`;
     }
     if (body.trim() && body.includes('\n') && !(body.startsWith('\n') && body.endsWith('\n'))) {
