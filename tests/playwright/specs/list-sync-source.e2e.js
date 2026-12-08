@@ -860,7 +860,7 @@ test.beforeAll(async () => {
       issues[0].changelog = { startAt: 0, total: 0, histories: [] };
       issues.push({ key: 'SAME-2', fields: { summary: 'Sprint history only', security: null }, changelog: {
         startAt: 0, total: 1, histories: [{ id: '90', created: '2028-02-05T10:00:00Z',
-          items: [{ field: 'Sprint', fieldId: 'customfield_44', from: '33', to: '32' }] }],
+          items: [{ field: 'Sprint', fieldId: 'customfield_44', fromString: 'Closed catalog sprint', to: '32' }] }],
       } });
     }
     if (project === 'DESK' && jiraServicePosts) {

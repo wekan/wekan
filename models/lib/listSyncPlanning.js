@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 
@@ -130,7 +130,7 @@ function sourceProjectPlanning(type, raw, fields) {
   return records;
 }
 
-function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, includeJiraHistory) {
+function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, sprintHistoryIdsByName) {
   const result = {};
   const f = issue.fields || {};
   if (fields.includes('sprint')) {
@@ -149,8 +149,8 @@ function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, includeJir
       }
       // A sprint value in an unknown form is never a clear.
     }
-    if (includeJiraHistory) {
-      for (const id of jiraSprintHistoryIds(issue, sprintField)) {
+    if (sprintHistoryIdsByName) {
+      for (const id of jiraSprintHistoryIds(issue, sprintField, sprintHistoryIdsByName)) {
         const sprint = sprintCatalog.get(id);
         if (sprint?.state === 'closed') past.push(sprint);
       }
@@ -303,10 +303,11 @@ function sourcePlanning(type, raw, fields, { includeJiraHistory = false } = {}) 
   };
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint : null;
   const sprintCatalog = type === 'jira' && fields.includes('sprint') ? jiraSprintCatalog(raw?.jiraProjectSprints) : null;
+  const sprintHistoryIdsByName = includeJiraHistory && sprintCatalog?.size ? jiraSprintIdsByName(sprintCatalog.values()) : null;
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;
-    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, includeJiraHistory); }
+    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField, sprintCatalog, sprintHistoryIdsByName); }
     else if (type === 'gitlab') { id = issue.iid ?? issue.id; planning = gitlabIssuePlanning(issue, fields); }
     else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records, idsByTitle); }
     else { if (issue.pull_request) continue; id = issue.number ?? issue.id; planning = issuesPlanning(issue, fields); }

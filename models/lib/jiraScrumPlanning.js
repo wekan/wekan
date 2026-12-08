@@ -152,7 +152,25 @@ function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId)
 // The sprint ids a changelog value names ("12, 14").
 const sprintIdsOf = value => new Set(String((value && value.id) || '').split(',').map(id => id.trim()).filter(id => /^\d+$/.test(id)));
 
-function jiraSprintHistoryIds(issue, fieldId) {
+function jiraSprintIdsByName(sprints, ids = new Map()) {
+  for (const sprint of sprints) {
+    if (!sprint || sprint.name.includes(',')) continue;
+    if (!ids.has(sprint.name)) ids.set(sprint.name, sprint.id);
+    else if (ids.get(sprint.name) !== sprint.id) ids.set(sprint.name, null);
+  }
+  return ids;
+}
+
+function jiraSprintMembershipIds(value, idsByName, onUnresolved) {
+  if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value);
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  if (!name) return [];
+  const id = idsByName.get(name);
+  if (!id) onUnresolved?.();
+  return id ? [id] : [];
+}
+
+function jiraSprintHistoryIds(issue, fieldId, idsByName) {
   const ids = new Set();
   const histories = issue.changelog?.histories;
   if (issue.fields?.security !== null || issue.jiraHistoryUnavailable === true || !Array.isArray(histories)) return ids;
@@ -160,8 +178,8 @@ function jiraSprintHistoryIds(issue, fieldId) {
     if (!Number.isFinite(Date.parse(history?.created)) || !Array.isArray(history.items)) continue;
     for (const item of history.items) {
       if (!jiraHistoryFieldMatches(item, 'sprint', fieldId)) continue;
-      for (const value of [item.from, item.to]) {
-        for (const id of sprintIdsOf({ id: value })) ids.add(id);
+      for (const value of [{ id: item.from, name: item.fromString }, { id: item.to, name: item.toString }]) {
+        for (const id of jiraSprintMembershipIds(value, idsByName)) ids.add(id);
       }
     }
   }
@@ -396,26 +414,12 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // only the sprint metadata is imported.
 function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set() }) {
   if (!closed.size) return [];
-  const sprintByName = new Map();
-  const indexSprint = sprint => {
-    if (!sprint || sprint.name.includes(',')) return;
-    if (!sprintByName.has(sprint.name)) sprintByName.set(sprint.name, sprint.id);
-    else if (sprintByName.get(sprint.name) !== sprint.id) sprintByName.set(sprint.name, null);
-  };
-  for (const sprint of closed.values()) indexSprint(sprint);
-  for (const sprint of sprints.values()) indexSprint(sprint);
-  for (const current of currentSprintsByIssue.values()) {
-    for (const sprint of current) indexSprint(sprint);
-  }
+  const sprintByName = jiraSprintIdsByName(closed.values());
+  jiraSprintIdsByName(sprints.values(), sprintByName);
+  for (const current of currentSprintsByIssue.values()) jiraSprintIdsByName(current, sprintByName);
   const unresolvedSprintNames = new Set();
-  const membershipIds = (issue, value) => {
-    if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value);
-    const name = typeof value.name === 'string' ? value.name.trim() : '';
-    if (!name) return [];
-    const id = sprintByName.get(name);
-    if (!id) unresolvedSprintNames.add(issue.key);
-    return id ? [id] : [];
-  };
+  const membershipIds = (issue, value) =>
+    jiraSprintMembershipIds(value, sprintByName, () => unresolvedSprintNames.add(issue.key));
   // Index current membership and sprint changes once before taking snapshots.
   // Destination values can recover membership when the Sprint field is omitted.
   const candidatesBySprint = new Map([...closed.keys()].map(id => [id, []]));
@@ -567,4 +571,4 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
   return records;
 }
 
-module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintHistoryIds, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

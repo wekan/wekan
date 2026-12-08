@@ -598,3 +598,21 @@ test('Jira List Sync adds only confirmed closed memberships from selected usable
   issue.fields.security = { id: '8' };
   assert.equal(read().has(issue.key), false);
 });
+
+test('Jira List Sync resolves name-only closed sprint history only when the name is unique', () => {
+  const raw = { names: { customfield_1: 'Sprint' }, jiraProjectSprints: [
+    { id: 21, name: 'Unique', state: 'closed' },
+    { id: 22, name: 'Repeated', state: 'closed' },
+    { id: 23, name: 'Repeated', state: 'active' },
+    { id: 24, name: 'Sprint, comma', state: 'closed' },
+    { id: 25, name: 'Explicit ID only', state: 'closed' },
+  ], issues: [{ key: 'PLAN-1', fields: { security: null }, changelog: { histories: [
+    { created: '2028-01-03T10:00:00Z', items: [{ field: 'Sprint', fieldId: 'customfield_1',
+      fromString: 'Unique', toString: 'Repeated' }] },
+    { created: '2028-01-04T10:00:00Z', items: [{ field: 'Sprint', fieldId: 'customfield_1',
+      fromString: 'Sprint, comma', to: '999', toString: 'Explicit ID only' }] },
+  ] } }] };
+  const planning = P.sourcePlanning('jira', raw, ['sprint'], { includeJiraHistory: true }).get('PLAN-1');
+  assert.deepEqual(planning.pastSprints.map(sprint => sprint.recordId), ['21']);
+  assert.equal(planning.sprint, undefined);
+});
