@@ -565,6 +565,11 @@ Description write-back keeps the original line breaks between a color
 block and surrounding prose, including inside quotes, panels, and other
 color blocks. Thanks to xet7.
 
+[Preserve prose spacing around Jira Data Center literal macros](https://github.com/wekan/wekan/commit/e5a7eb412613936c3b4a873cb9a0db15555cd22d).
+Description write-back preserves the line breaks around compact and
+multiline code and noformat blocks, including blocks inside quotes and
+panels. Thanks to xet7.
+
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
 and longer quotes. Description write-back preserves the original line breaks.
