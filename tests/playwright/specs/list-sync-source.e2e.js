@@ -2288,11 +2288,15 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     expect(openProjectWrites).toHaveLength(1);
     const currentFields = db.findOne('cards', { _id: card._id }).customFields;
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Update without duration',
-      customFields: currentFields.filter(field => field._id !== fields[5]._id) } });
+      customFields: [...currentFields.filter(field => ![fields[0]._id, fields[5]._id].includes(field._id)),
+        { _id: fields[0]._id, value: 1.0001 }, { _id: fields[2]._id, value: 0.5 }] } });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8, subject: 'Update without duration' });
     expect(writablePackage.duration).toBe('PT48H');
-    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('requires whole days');
+    const skipped = db.findOne('lists', { _id: listId }).syncWriteBackError;
+    expect(skipped).toContain('requires whole days');
+    expect(skipped).toContain('whole-second precision');
+    expect(skipped).toContain('nonnegative whole numbers');
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title', customFields: currentFields } });
     raceOpenProject = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [{ field: 'title' }] });

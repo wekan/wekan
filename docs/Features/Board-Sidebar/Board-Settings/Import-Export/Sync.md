@@ -452,6 +452,9 @@ points when the OpenProject project and work package type use Backlogs.
 An omitted value leaves the card's estimate in place. With write-back
 enabled, local whole-number point edits and clears are sent using the
 work package version. Concurrent changes appear as Sync conflicts.
+Sync reports unsupported numeric edits and sends other valid changes.
+Work estimates need whole-second precision, story points need nonnegative
+whole numbers, and progress needs a whole percentage.
 
 For OpenProject, select **Progress** to mirror percentage complete into the
 numeric board field `Progress (%)`. The field must be unique on the board

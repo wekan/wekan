@@ -474,7 +474,7 @@ test('OpenProject estimate write-back confirms equivalent durations and explicit
   const durations = require('../models/lib/openProjectDurations');
   const { context, calls } = harness([{ body: { id: 41, estimatedTime: 'PT1H30M', remainingTime: null } }], durations);
   const workPackage = { id: 41, lockVersion: 2 };
-  await assert.rejects(context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+  assert.match(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
     { originalEstimate: 1.0001 }), /whole-second precision/);
   assert.equal(calls.length, 0);
   await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
@@ -488,7 +488,7 @@ test('OpenProject estimate write-back confirms equivalent durations and explicit
 test('OpenProject sends and confirms whole-number story points including zero', async () => {
   const { context, calls } = harness([{ body: { id: 41, storyPoints: 0 } }]);
   const workPackage = { id: 41, lockVersion: 2 };
-  await assert.rejects(context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
+  assert.match(await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage,
     { estimate: 0.5 }), /whole numbers/);
   assert.equal(calls.length, 0);
   await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, workPackage, { estimate: 0 });
@@ -1025,4 +1025,19 @@ test('OpenProject writes whole-day duration equivalents and reports unsupported 
     else assert.equal(warning, undefined);
     assert.deepEqual(JSON.parse(calls[0].options.body), { lockVersion: 7, subject: 'Updated title', ...expected });
   }
+});
+
+test('OpenProject writes valid fields alongside unsupported numeric edits', async () => {
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7 };
+  const { context, calls } = harness([{ body: { id: 41, subject: 'Updated title', remainingTime: 'PT30M' } }]);
+  const warning = await context.updateOpenProjectWorkPackage(config, credential, workPackage, {
+    title: 'Updated title', originalEstimate: 1.0001, remainingEstimate: 0.5, estimate: 1.5, progress: 10.5,
+  });
+  assert.match(warning, /whole-second precision/);
+  assert.match(warning, /nonnegative whole numbers/);
+  assert.match(warning, /whole percentage/);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    lockVersion: 7, subject: 'Updated title', remainingTime: 'PT1800S',
+  });
 });

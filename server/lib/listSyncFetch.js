@@ -856,9 +856,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (Object.hasOwn(fields, 'estimate')) {
     const points = fields.estimate;
     if (points !== null && (!Number.isSafeInteger(points) || points < 0 || points > 1e12)) {
-      throw new Error('OpenProject story points must be nonnegative whole numbers.');
+      warnings.push('OpenProject story points must be nonnegative whole numbers.');
+    } else {
+      payload.storyPoints = points;
     }
-    payload.storyPoints = points;
   }
   if (dueField === 'date' && fields.startDate) {
     warnings.push('OpenProject milestones do not have a start date.');
@@ -986,15 +987,16 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (Object.hasOwn(fields, 'progress')) {
     const progress = fields.progress;
     if (progress !== null && (!Number.isInteger(progress) || progress < 0 || progress > 100)) {
-      throw new Error('OpenProject progress requires a whole percentage from 0 to 100.');
+      warnings.push('OpenProject progress requires a whole percentage from 0 to 100.');
+    } else {
+      const path = openProjectSchemaPath(workPackage._links?.schema);
+      const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
+      if (stillCurrent && !await stillCurrent()) return;
+      const property = schema?.percentageDone;
+      if (property?.writable !== true) warnings.push('OpenProject does not report this progress field as writable.');
+      else if (progress === null && property.required !== false) warnings.push('OpenProject does not report this progress field as optional.');
+      else payload.percentageDone = progress;
     }
-    const path = openProjectSchemaPath(workPackage._links?.schema);
-    const schema = path ? (await fetchJson(base + path, { ...auth, Accept: 'application/hal+json' })).body : null;
-    if (stillCurrent && !await stillCurrent()) return;
-    const property = schema?.percentageDone;
-    if (property?.writable !== true) warnings.push('OpenProject does not report this progress field as writable.');
-    else if (progress === null && property.required !== false) warnings.push('OpenProject does not report this progress field as optional.');
-    else payload.percentageDone = progress;
   }
   const estimates = [];
   for (const field of ['originalEstimate', 'remainingEstimate']) {
@@ -1003,7 +1005,8 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     const seconds = value === null ? null : Math.round(value * 3600);
     if (value !== null && (typeof value !== 'number' || value < 0 || value > 1e12 ||
         !Number.isSafeInteger(seconds) || Math.abs(seconds / 3600 - value) > Number.EPSILON * Math.max(1, value))) {
-      throw new Error('OpenProject requires work estimates with whole-second precision.');
+      warnings.push(`OpenProject ${OPENPROJECT_TIME_FIELDS[field].name} requires whole-second precision.`);
+      continue;
     }
     const { remote } = OPENPROJECT_TIME_FIELDS[field];
     payload[remote] = seconds === null ? null : `PT${seconds}S`;
