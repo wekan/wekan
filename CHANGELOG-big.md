@@ -115,6 +115,11 @@ This release fixes the following OpenProject integration issue:
 Import and List Sync verify the resource ID before using the workspace
 name in the card field. Both project and workspace link formats work.
 
+[Preserve OpenProject version lock and sharing in board transfers](https://github.com/wekan/wekan/commit/5e08f3fb45bd1e69d4c3fc46ba0d88f090716764).
+OpenProject imports retain whether a version was locked and how it was
+shared across projects, and OpenProject JSON exports carry those settings
+back. Thanks to xet7.
+
 [Preserve OpenProject workspace descriptions in board transfers](https://github.com/wekan/wekan/commit/53ab185c830f708b5ab39244e4de3714031ebdfd).
 With Description selected, OpenProject API import uses the workspace
 description as the WeKan board description. Full-board OpenProject JSON
