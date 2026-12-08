@@ -738,7 +738,10 @@ export const formatters = {
       };
     };
     const referenced = new Set((jiraProjectSprints || []).map(sprint => sprint.id));
-    for (const item of all) for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
+    for (const item of all) {
+      if (item.jiraSprint) referenced.add(item.jiraSprint.id);
+      for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
+    }
     const snapshots = (jiraSprintSnapshots || []).filter(sprint => referenced.has(sprint.id)).map(sprint => ({
       id: sprint.id,
       ...(sprint.metadataOnly === true ? { metadataOnly: true } : {}),

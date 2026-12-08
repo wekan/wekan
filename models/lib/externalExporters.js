@@ -134,7 +134,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const jiraSprintSnapshots = [];
   if (!pageCardIds) {
     for (const sprint of jiraSprints) {
-      if (!jiraSprintsById.has(sprint._id) || sprint.state !== 'closed') continue;
+      if (!jiraSprintsById.has(sprint._id) || !['active', 'closed'].includes(sprint.state)) continue;
       if (!sprint.startSnapshot && !sprint.closeSnapshot) {
         if (sprint.startedAt || sprint.completedAt) {
           jiraSprintSnapshots.push({ id: sprint.provenance.recordId, metadataOnly: true });

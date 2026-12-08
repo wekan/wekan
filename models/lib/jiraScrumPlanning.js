@@ -279,9 +279,6 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
       }
       if (!sprints.get(sprint.id)) {
         sprints.set(sprint.id, sprint);
-        if (sprint.state === 'active') {
-          lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: the export has no commitment snapshot; start it in WeKan to begin measuring`);
-        }
       }
       open = sprint;
     }
@@ -343,9 +340,6 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
         continue;
       }
       if (closed.has(sprint.id)) continue;
-      if (sprint.state === 'active' && previous?.state !== 'active') {
-        lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
-      }
       sprints.set(sprint.id, record);
     }
   }
@@ -362,25 +356,42 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     .map(row => [String(row?.id), row]));
   const metadataOnly = new Set([...snapshots].filter(([, row]) => row?.metadataOnly === true &&
     !row.startSnapshot && !row.closeSnapshot).map(([id]) => id));
-  const done = closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
+  const active = new Map([...sprints].filter(([, sprint]) => sprint?.state === 'active' && !closed.has(sprint.id)));
+  const records = closedSprintRecords({ closed, active, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, metadataOnly,
     projectStatuses: data?.jiraProjectStatuses, numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
+  const done = records.filter(record => record.state === 'closed');
+  const started = records.filter(record => record.state === 'active');
+  const startedIds = new Set(started.map(record => record._id));
   if (snapshots.size) {
     const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
+    const matchesImport = snapshot => Array.isArray(snapshot?.cards) &&
+      snapshot.cards.every(card => keys.has(card?.cardId) && statuses.has(card?.listId)) &&
+      (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId);
     for (const sprint of done) {
       const row = snapshots.get(sprint.provenance.recordId);
       if (!row) continue;
       const snapshotKeys = ['startSnapshot', 'closeSnapshot'].filter(key => sprint[key]);
-      if (!snapshotKeys.length || !snapshotKeys.every(key => {
-        const snapshot = row[key];
-        return Array.isArray(snapshot?.cards) &&
-          snapshot.cards.every(card => keys.has(card?.cardId) && statuses.has(card?.listId)) &&
-          (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId);
-      })) continue;
+      if (!snapshotKeys.length || !snapshotKeys.every(key => matchesImport(row[key]))) continue;
       for (const key of snapshotKeys) sprint[key] = row[key];
       if (snapshotKeys.length !== 2) continue;
       const path = `sprint/${sprint.provenance.recordId}`;
       const lossIndex = losses.findIndex(loss => loss.path === path);
       if (lossIndex !== -1) losses.splice(lossIndex, 1);
+    }
+    for (const plannedSprint of planned) {
+      const id = plannedSprint.provenance.recordId;
+      const source = active.get(id);
+      const startedAt = source?.activatedDate || source?.startDate;
+      const startSnapshot = snapshots.get(id)?.startSnapshot;
+      if (startedIds.has(plannedSprint._id) || !startedAt || !matchesImport(startSnapshot) ||
+          new Date(startSnapshot.at).getTime() !== startedAt.getTime()) continue;
+      started.push({ ...plannedSprint, state: 'active', startedAt, startSnapshot });
+      startedIds.add(plannedSprint._id);
+    }
+  }
+  for (const sprint of active.values()) {
+    if (!startedIds.has(sprintId(sprint.id))) {
+      lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported as planned: Jira did not provide a commitment snapshot`);
     }
   }
   const importedClosed = new Set(done.map(sprint => sprint._id));
@@ -401,7 +412,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     else delete card.scrum.pastSprintIds;
   }
   const any = planned.length > 0 || done.length > 0 || releases.size > 0 || ranks.length > 0;
-  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned, ...done], releases: [...releases.values()],
+  const transfer = any ? { format: 'wekan-scrum-2', settings, sprints: [...planned.filter(sprint => !startedIds.has(sprint._id)), ...started, ...done], releases: [...releases.values()],
     events: [], cards: cards.filter(card => Object.keys(card.scrum).length), lists: [], swimlanes: [] } : null;
   return { fields, transfer, losses, epicParents,
     // The importer leaves these out of its generic custom fields: they are
@@ -424,8 +435,8 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set() }) {
-  if (!closed.size) return [];
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames, metadataOnly = new Set(), active = new Map() }) {
+  if (!closed.size && !active.size) return [];
   const sprintByName = jiraSprintIdsByName(closed.values());
   jiraSprintIdsByName(sprints.values(), sprintByName);
   for (const current of currentSprintsByIssue.values()) jiraSprintIdsByName(current, sprintByName);
@@ -434,7 +445,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     jiraSprintMembershipIds(value, sprintByName, () => unresolvedSprintNames.add(issue.key));
   // Index current membership and sprint changes once before taking snapshots.
   // Destination values can recover membership when the Sprint field is omitted.
-  const candidatesBySprint = new Map([...closed.keys()].map(id => [id, []]));
+  const candidatesBySprint = new Map([...closed.keys(), ...active.keys()].map(id => [id, []]));
   // An issue can contribute to several boundaries and fields. Order its
   // changelog once, using the same tie order for every historical value.
   const historyByIssue = new Map();
@@ -520,7 +531,7 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
   };
   const records = [];
-  for (const sprint of closed.values()) {
+  for (const sprint of [...closed.values(), ...active.values()]) {
     const startedAt = sprint.activatedDate || sprint.startDate;
     const planned = {
       ...(sprint.startDate ? { plannedStart: sprint.startDate } : {}),
@@ -589,6 +600,17 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
         totalEstimate: cards.reduce((sum, c) => sum + (c.estimate ?? 0), 0), partial: true };
     };
     const candidates = candidatesBySprint.get(sprint.id);
+    if (sprint.state === 'active') {
+      if (!startedAt) continue;
+      const committed = candidates.filter(issue => issue.fields.security === null &&
+        historyByIssue.get(issue) && inSprintAt(issue, startedAt));
+      if (!committed.length) continue;
+      records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'active',
+        ...planned, startedAt, startSnapshot: snapshot(startedAt, committed),
+        provenance: { system: 'jira', recordId: sprint.id } });
+      lost(`sprint/${sprint.id}`, `active sprint "${sprint.name}" is imported with a partial commitment snapshot rebuilt from the issues`);
+      continue;
+    }
     const takeSnapshot = at => at ? snapshot(at, candidates.filter(issue => inSprintAt(issue, at))) : undefined;
     const omitSnapshots = metadataOnly.has(sprint.id);
     const startSnapshot = omitSnapshots ? undefined : takeSnapshot(startedAt);

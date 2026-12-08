@@ -576,3 +576,22 @@ test('Jira snapshots do not substitute current estimates or membership across an
   assert.deepEqual(rows(startSnapshot), [['GAP-1', null]]);
   assert.deepEqual(rows(closeSnapshot), [['GAP-1', 8], ['GAP-2', 8]]);
 });
+
+test('Jira imports active sprints with evidenced partial commitments', () => {
+  const sprint = { id: 97, name: 'Active sprint', state: 'active',
+    startDate: '2028-04-04T00:00:00Z', activatedDate: '2028-04-05T00:00:00Z' };
+  const makeIssue = (key, joined) => ({ key, fields: { security: null,
+    customfield_1: [sprint], status: { name: 'Doing' },
+  }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
+  const doc = { names: { customfield_1: 'Sprint' }, issues: [
+    makeIssue('ACT-1', '2028-04-04T12:00:00Z'), makeIssue('ACT-2', '2028-04-06T00:00:00Z'),
+  ] };
+  const { transfer } = P.jiraScrumPlanning(doc);
+  const imported = transfer.sprints[0];
+  assert.equal(imported.state, 'active');
+  assert.equal(imported.startedAt.toISOString(), '2028-04-05T00:00:00.000Z');
+  assert.equal(imported.startSnapshot.partial, true);
+  assert.deepEqual(imported.startSnapshot.cards.map(card => card.cardId), ['ACT-1']);
+  assert.ok(transfer.cards.every(card => card.scrum.sprintId === imported._id && !card.scrum.pastSprintIds));
+  assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
+});

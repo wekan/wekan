@@ -457,3 +457,32 @@ test('Jira imports historical sprint status IDs into matching existing lists', a
     db.cleanup({ boardIds: [boardId] });
   }
 });
+
+test('Jira active sprint commitment survives board JSON export and import', async ({ loggedInPage: page, request, user }) => {
+  const sprint = { id: 97, name: 'Active Jira sprint', state: 'active',
+    startDate: '2028-04-04T00:00:00Z', activatedDate: '2028-04-05T00:00:00Z' };
+  const makeIssue = (key, joined) => ({ key, fields: {
+    summary: key, security: null, customfield_1: [sprint], status: { name: 'Doing' },
+  }, changelog: { histories: [{ created: joined, items: [{ field: 'sprint', from: '', to: '97' }] }] } });
+  const source = { board: { name: 'Jira active sprint board' }, names: { customfield_1: 'Sprint' },
+    issues: [makeIssue('ACT-1', '2028-04-04T12:00:00Z'), makeIssue('ACT-2', '2028-04-06T00:00:00Z')] };
+  const importBoard = input => page.evaluate(document => Meteor.callAsync('importBoard', document,
+    { importFields: ['scrum'] }, 'jira'), input);
+  const boardId = await importBoard(source);
+  let restored;
+  try {
+    expect(db.findOne('scrumSprints', { boardId, name: sprint.name })).toMatchObject({
+      state: 'active', startSnapshot: { partial: true, rowCount: 1 },
+    });
+    const response = await request.get(`/api/boards/${boardId}/export/jira?fields=scrum&authToken=${encodeURIComponent(user.token)}`);
+    expect(response.status()).toBe(200);
+    const exported = await response.json();
+    expect(exported.wekanSprintSnapshots).toMatchObject([{ id: '97', startSnapshot: { partial: true } }]);
+    restored = await importBoard(exported);
+    expect(db.findOne('scrumSprints', { boardId: restored, name: sprint.name })).toMatchObject({
+      state: 'active', startSnapshot: { partial: true, rowCount: 1 },
+    });
+  } finally {
+    db.cleanup({ boardIds: [boardId, restored].filter(Boolean) });
+  }
+});

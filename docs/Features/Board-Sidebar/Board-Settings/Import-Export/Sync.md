@@ -59,6 +59,9 @@ fields of an unrestricted issue whose last update was at or before the
 sprint boundary. A status-category change date can establish completion
 for an issue already counted in the snapshot when the current category
 was set at or before that boundary. Rebuilt snapshots are marked partial.
+An active sprint stays active if issue history or unchanged issue fields
+establish at least one member of its starting commitment. WeKan's Jira
+JSON export preserves that snapshot for reimport.
 
 For Teamwork, enter the site URL and API key, then choose a project.
 Board import brings in its task lists and tasks. List Sync uses the Teamwork
