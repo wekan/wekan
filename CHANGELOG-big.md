@@ -133,6 +133,10 @@ the earlier sprint assignment and estimate.
 identify sprint and status changes even when Jira localizes their names.
 Older history entries without field IDs still use the field name.
 
+[Name-only sprint changes](https://github.com/wekan/wekan/commit/be0b6a611dc8f2a1e90bb831a0554d5d4e8d3752)
+can also restore historical membership when the name identifies one known
+sprint. Ambiguous names and comma-separated entries are left unresolved.
+
 </details>
 
 <details>
