@@ -242,6 +242,12 @@ With Custom Fields selected, export uses the saved resolution if Jira’s
 create metadata offers one writable match. It reports a skipped field if
 the destination hides the resolution or offers no unique match.
 
+[Export saved Jira assignee and reporter references](https://github.com/wekan/wekan/commit/3903a010309c5f26d6a6fab0dab9dc584d628ef5).
+With People selected, export can preserve saved Jira Cloud account IDs
+and Data Center usernames when the create screen permits the field
+and the destination confirms the user. Skipped people are reported
+separately. Identity anonymization excludes these references.
+
 [Sync allowed corrections to existing Jira resolutions](https://github.com/wekan/wekan/commit/3a114b270a694b8ae111f75dc79dcf0bb467653f).
 With Write Back enabled, a mapped resolution can change on an already
 resolved issue when Jira’s edit screen offers one matching option and
