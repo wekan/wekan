@@ -119,6 +119,10 @@ can recover the author name when that field is selected.
 Selecting Labels without Scrum looks up the missing version names
 without reading the full project version catalog.
 
+[OpenProject List Sync also mirrors target-version labels](https://github.com/wekan/wekan/commit/48684979a2424e06d1a0930273514514598cc45d).
+An explicit empty assignment clears synced version labels. If a version
+name cannot be resolved, Sync keeps the previous version labels.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
