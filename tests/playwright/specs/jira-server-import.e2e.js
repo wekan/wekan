@@ -46,7 +46,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
-      { type: 'panel', attrs: { panelType: 'custom', localId: 'custom-panel', panelColor: '#deebff' }, content: [
+      { type: 'panel', attrs: { panelType: 'custom', localId: 'custom-panel', panelColor: '#deebff', panelIconText: '👋' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Deploy in stages' }] },
       ] },
       { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
@@ -117,7 +117,11 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await details.locator('summary').click();
     await expect(details.locator('strong')).toHaveText('Verify the rollout');
     await expect(details.locator('strong')).toBeVisible();
-    await expect(details.locator('[data-jira-panel="custom"]')).toHaveText('Deploy in stages');
+    const customPanel = details.locator('[data-jira-panel="custom"]');
+    await expect(customPanel).toHaveText('Deploy in stages');
+    await expect(customPanel).toHaveCSS('border-inline-start-color', 'rgb(222, 235, 255)');
+    await expect(customPanel).toHaveAttribute('data-jira-panel-icon', '👋');
+    expect(await customPanel.evaluate(element => getComputedStyle(element, '::before').content)).toBe('"👋"');
     await expect(details.locator('blockquote')).toHaveText('Pause at each gate');
     await details.locator('summary').press('Enter');
     await expect(details.locator('strong')).toBeHidden();

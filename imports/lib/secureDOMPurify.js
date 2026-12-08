@@ -12,7 +12,7 @@ export function getSecureDOMPurifyConfig(options = {}) {
     // Allow common markdown elements including anchor tags
     ALLOWED_TAGS: ['a', 'p', 'br', 'strong', 'em', 'u', 'cite', 's', 'del', 'strike', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'div', 'span', 'time', 'details', 'summary'],
     // Allow safe attributes including href for anchor tags
-    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'start', 'data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-panel', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell'],
+    ALLOWED_ATTR: ['href', 'title', 'alt', 'src', 'width', 'height', 'target', 'rel', 'datetime', 'start', 'data-jira-status', 'data-jira-mention', 'data-jira-emoji', 'data-jira-cell-block', 'data-jira-panel', 'data-jira-panel-overrides', 'data-jira-anchor', 'data-jira-adf-table', 'data-jira-adf-table-body', 'data-jira-adf-cell'],
     // Allow safe protocols for links
     // Plus the custom schemes an administrator listed (#3218, options.urlSchemes
     // from models/lib/urlSchemeAllowlist.js, which never includes javascript:
@@ -87,6 +87,31 @@ function onlyTaskCheckboxes(node) {
   node.setAttribute('disabled', '');
 }
 
+// Interpret the stored ADF overrides only as a hex color and plain icon text.
+function renderJiraPanelOverrides(node) {
+  const attribute = 'data-jira-panel-overrides';
+  const encoded = node.getAttribute?.(attribute);
+  if (encoded == null) return;
+  node.removeAttribute(attribute);
+  if (node.nodeName.toLowerCase() !== 'div' || node.getAttribute('data-jira-panel') !== 'custom' ||
+      encoded.length > 20000) return;
+  let overrides;
+  try {
+    overrides = JSON.parse(decodeURIComponent(encoded));
+  } catch {
+    return;
+  }
+  if (!overrides || typeof overrides !== 'object') return;
+  const { panelColor, panelIconText } = overrides;
+  if (typeof panelColor === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(panelColor)) {
+    node.style.setProperty('--jira-panel-color', panelColor);
+  }
+  if (typeof panelIconText === 'string' && panelIconText.trim() && panelIconText.length <= 64 &&
+      !/[<>\x00-\x1f\x7f]/.test(panelIconText)) {
+    node.setAttribute('data-jira-panel-icon', panelIconText);
+  }
+}
+
 // Convenience function for secure sanitization. The checkbox and highlight
 // hooks are added for this call only, so other DOMPurify users in the app are
 // not affected.
@@ -97,10 +122,12 @@ export function sanitizeHTML(html, options = {}) {
   config.ALLOWED_ATTR = config.ALLOWED_ATTR.concat(['type', 'checked', 'disabled']);
   DOMPurify.addHook('uponSanitizeAttribute', keepHighlightClasses);
   DOMPurify.addHook('afterSanitizeAttributes', onlyTaskCheckboxes);
+  DOMPurify.addHook('afterSanitizeAttributes', renderJiraPanelOverrides);
   try {
     return DOMPurify.sanitize(html, config);
   } finally {
     DOMPurify.removeHook('uponSanitizeAttribute', keepHighlightClasses);
+    DOMPurify.removeHook('afterSanitizeAttributes', renderJiraPanelOverrides);
     DOMPurify.removeHook('afterSanitizeAttributes', onlyTaskCheckboxes);
   }
 }

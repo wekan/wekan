@@ -1538,6 +1538,17 @@ body.desktop-mode .card-details.card-details-position-pending:not(.card-details-
   padding-inline-start: 0.75em;
 }
 
+.card-details div[data-jira-panel="custom"] {
+  border-inline-start-color: var(--jira-panel-color, currentColor);
+  background-color: color-mix(in srgb, var(--jira-panel-color, transparent) 28%, transparent);
+}
+
+.card-details div[data-jira-panel-icon]::before {
+  content: attr(data-jira-panel-icon);
+  display: inline-block;
+  margin-block-start: 0.3em;
+}
+
 .card-details span[data-jira-status] {
   border: 1px solid var(--jira-status-color, currentColor);
   background-color: color-mix(in srgb, var(--jira-status-color, currentColor) 12%, transparent);

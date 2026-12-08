@@ -128,6 +128,18 @@ async function main() {
   const details = '<details><summary>Notes</summary><p>Ready</p></details>';
   const unsafeDetails = details.replace('<details>', '<details ontoggle="alert(1)">');
   assert.equal(secureSanitize(markdownPurifier, unsafeDetails), details);
+
+  const renderPanel = overrides => {
+    const encoded = encodeURIComponent(JSON.stringify(overrides));
+    const html = `<div data-jira-panel="custom" data-jira-panel-overrides="${encoded}" style="display:none" onclick="alert(1)">Panel</div>`;
+    return viewer.sanitizeHTML(secureSanitize(markdownPurifier, html));
+  };
+  const renderedPanel = renderPanel({ panelColor: '#deebff', panelIconText: '👋' });
+  assert.match(renderedPanel, /--jira-panel-color:\s*#deebff/);
+  assert.match(renderedPanel, /data-jira-panel-icon="👋"/);
+  assert.doesNotMatch(renderedPanel, /onclick|display:none|data-jira-panel-overrides/);
+  const hostilePanel = renderPanel({ panelColor: 'url(https://example.test/)', panelIconText: '"><img src=x>' });
+  assert.doesNotMatch(hostilePanel, /style=|<img|onclick|data-jira-panel-overrides/);
   assert.equal(viewer.sanitizeHTML(unsafeDetails), details);
 
 
