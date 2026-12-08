@@ -737,6 +737,28 @@ test('OpenProject assignment matches one destination user and rejects ambiguous 
   assert.equal(result.skippedWorkFields, 4);
 });
 
+test('exports assignees from complete workspace collections without pagination metadata', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const path = '/api/v3/workspaces/5/available_assignees';
+  const assignee = { href: '/api/v3/users/11' };
+  for (const complete of [true, false]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', assigneeName: 'Alex' },
+    ], async (url, { method, body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        assignee: { writable: true, _links: { allowedValues: { href: path } } },
+      } } };
+      if (method === 'GET') return {
+        _type: 'Collection', total: complete ? 1 : 2, count: 1,
+        _embedded: { elements: [{ _type: 'User', id: 11, name: 'Alex', _links: { self: assignee } }] },
+      };
+      assert.deepEqual(body._links, complete ? { assignee } : undefined);
+      return packageResponse(1);
+    });
+    assert.equal(result.skippedWorkFields, complete ? undefined : 1);
+  }
+});
+
 test('exports a milestone date only when the selected type confirms the date field', async () => {
   const { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues } =
     await import('../models/lib/openProjectApiExport.js');

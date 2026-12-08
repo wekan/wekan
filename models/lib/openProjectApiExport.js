@@ -195,9 +195,13 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
     const query = new URLSearchParams({ offset, pageSize });
     const page = await request(`${base}${path}?${query}`, { method: 'GET', headers });
     const rows = page?._embedded?.elements;
-    if (page?._type !== 'Collection' || page.offset !== offset || !Array.isArray(rows) ||
-        rows.length > pageSize || !Number.isSafeInteger(page.total) || page.total < elements.length + rows.length ||
+    if (page?._type !== 'Collection' || !Array.isArray(rows) ||
+        !Number.isSafeInteger(page.total) || page.total < elements.length + rows.length ||
         (total !== undefined && total !== page.total)) return undefined;
+    // Some workspace collections return the complete result without pagination metadata.
+    const complete = offset === 1 && page.offset === undefined &&
+      rows.length === page.total && rows.length === page.count && rows.length <= 10000;
+    if (!complete && (page.offset !== offset || rows.length > pageSize)) return undefined;
     total = page.total;
     for (const row of rows) {
       const key = identify(row);
