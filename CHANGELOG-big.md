@@ -127,6 +127,11 @@ to fail, including after a custom date edit. Thanks to xet7.
 The browser audit checks the author name and assignee and responsible
 references from the source work package. Thanks to xet7.
 
+[Create missing open releases during OpenProject API export](https://github.com/wekan/wekan/commit/cd97521ad325c27e1dae3351a748d4c03d08fb24).
+The optional release creation setting creates project-only versions
+for assigned open Scrum releases and includes dates and notes when
+selected. The result reports created and skipped versions. Thanks to xet7.
+
 [Export Scrum release assignments to OpenProject target versions](https://github.com/wekan/wekan/commit/d0486977a57d7289477e3f6cb71fe69bde8e9534).
 With Scrum settings selected, OpenProject API export matches a card's
 assigned releases against the destination's allowed versions. Cards
