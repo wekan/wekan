@@ -195,6 +195,11 @@ The source report distinguishes unreadable catalogs from empty ones and
 counts sprint and release records that can be synced. Issue labels still
 sync when Jira denies access to the project component catalog.
 
+[Preserve closed Jira sprint metadata in project-wide List Sync](https://github.com/wekan/wekan/commit/e4ce2789e34deac2b5d292e15d22437e3c63f295).
+Newly synced closed sprints keep their name, goal and available dates,
+including in native board transfers. Their commitment and completion
+snapshots remain unavailable when Sync has only the project catalog.
+
 </details>
 
 This release fixes the following browser test:
