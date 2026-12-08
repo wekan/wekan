@@ -57,7 +57,7 @@ function pruneOpenProject(doc, wanted) {
     if (!wanted.has('people')) {
       if (details) delete details.watchers;
       if (row._links && typeof row._links === 'object') {
-        for (const role of ['assignee', 'responsible', 'author', 'watchers']) delete row._links[role];
+        for (const role of ['assignee', 'responsible', 'author', 'reporter', 'watchers']) delete row._links[role];
       }
     }
     if (!wanted.has('dates')) {

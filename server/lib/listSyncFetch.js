@@ -1185,7 +1185,7 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectWorkPackageDetails(get, workPackages, ['comments'], { requireComplete: true }) : workPackages;
       const linkFields = fields.includes('labels')
         ? ['labels', 'categories', 'category', 'priority', 'projectPhase', 'observedInVersions'] : [];
-      for (const field of ['status', 'type', 'priority', 'category', 'budget', 'projectPhase', 'projectPhaseDefinition', 'project', 'author']) {
+      for (const field of ['status', 'type', 'priority', 'category', 'budget', 'projectPhase', 'projectPhaseDefinition', 'project', 'author', 'reporter']) {
         if (fields.includes(field) && !linkFields.includes(field)) linkFields.push(field);
       }
       const withLinkTitles = linkFields.length ? await readOpenProjectLinkTitles(get, withComments, linkFields) : withComments;

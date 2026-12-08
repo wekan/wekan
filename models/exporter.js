@@ -13,13 +13,13 @@ const {
   buildUserAnonymizationMap,
   anonymizeUserDoc,
   anonymizeBoardTextInPlace,
+  isImportedPersonField,
+  redactImportedPersonFields,
   anonymizeExportIdentities,
 } = require('./lib/importExportSecurity');
 import { TAPi18n } from '/imports/i18n';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { add, format, now } from '/imports/lib/dateUtils';
-
-const { isJiraPersonField, redactJiraPersonFields } = require('./lib/jiraSyncTextFields');
 
 function stripOpenProjectUserReferences(field) {
   if (!Array.isArray(field.settings?.dropdownItems)) return field;
@@ -430,8 +430,8 @@ export class Exporter {
     // exported and re-imported with every member's picture intact.
     const security = await getImportExportSecuritySettings();
     if (security.anonymizeExportUsers || !this.hasField('people')) {
-      const fieldIds = new Set(result.customFields.filter(isJiraPersonField).map(field => field._id));
-      result.cards.forEach(card => redactJiraPersonFields(card, fieldIds));
+      const fieldIds = new Set(result.customFields.filter(isImportedPersonField).map(field => field._id));
+      result.cards.forEach(card => redactImportedPersonFields(card, fieldIds));
     }
     const usersRaw = await ReactiveCache.getUsers(byUserIds, userFields);
     result.users = [];
@@ -704,8 +704,8 @@ export class Exporter {
         if (security.anonymizeExportUsers) Object.assign(d, stripOpenProjectUserReferences(d));
       });
 
-    const hiddenJiraPeople = security.anonymizeExportUsers || !this.hasField('people')
-      ? new Set((await ReactiveCache.getCustomFields({ boardIds: boardId })).filter(isJiraPersonField).map(field => field._id))
+    const hiddenImportedPeople = security.anonymizeExportUsers || !this.hasField('people')
+      ? new Set((await ReactiveCache.getCustomFields({ boardIds: boardId })).filter(isImportedPersonField).map(field => field._id))
       : null;
 
     // Cards (non-linked, like build()) — collect ids + userIds as we go, and
@@ -716,7 +716,7 @@ export class Exporter {
       userIds.add(d.userId);
       (d.members || []).forEach(id => userIds.add(id));
       if (anonMap) anonymizeBoardTextInPlace({ cards: [d] }, anonMap.byUsername);
-      if (hiddenJiraPeople) redactJiraPersonFields(d, hiddenJiraPeople);
+      if (hiddenImportedPeople) redactImportedPersonFields(d, hiddenImportedPeople);
     });
 
     // Everything keyed by the card ids we just streamed.
@@ -960,15 +960,15 @@ export class Exporter {
       boardId: this._boardId, users: lookup.users, language: userLanguage,
     });
 
-    const hiddenJiraPeople = anonymized || !this.hasField('people')
-      ? new Set(lookup.customFields.filter(isJiraPersonField).map(field => field._id))
+    const hiddenImportedPeople = anonymized || !this.hasField('people')
+      ? new Set(lookup.customFields.filter(isImportedPersonField).map(field => field._id))
       : null;
     // Pass 2 — stream one row per card.
     {
       const cursor = cardsRaw.find(cardSelector);
       for await (const card of cursor) {
         if (anonymized) anonymizeBoardTextInPlace({ cards: [card] }, anonymized.byUsername);
-        if (hiddenJiraPeople) redactJiraPersonFields(card, hiddenJiraPeople);
+        if (hiddenImportedPeople) redactImportedPersonFields(card, hiddenImportedPeople);
         await writeRow(applyMask(buildCsvCardRow(card, lookup, customFieldMap), columnMask));
       }
     }

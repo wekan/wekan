@@ -39,21 +39,10 @@ function isJiraPersonField(field) {
   return Object.values(JIRA_SYNC_PEOPLE_FIELDS).some(({ name }) => field?.name === name);
 }
 
-function redactJiraPersonFields(card, fieldIds) {
-  if (Array.isArray(card.customFields)) card.customFields = card.customFields.filter(field => !fieldIds.has(field._id));
-  if (card.syncLastSource) {
-    card.syncLastSource = { ...card.syncLastSource };
-    for (const key of Object.keys(JIRA_SYNC_PEOPLE_FIELDS)) {
-      delete card.syncLastSource[key];
-      delete card.syncLastSource[key + 'Mapping'];
-    }
-  }
-}
-
 function jiraPersonUpdate(id, key, metadata) {
   if (!Array.isArray(metadata?.operations) || !metadata.operations.includes('set')) return undefined;
   if (id === null) return metadata.required === false ? null : undefined;
   return validJiraUserId(id) ? { [key]: id } : undefined;
 }
 
-module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, redactJiraPersonFields, jiraPersonUpdate };
+module.exports = { JIRA_RESOLUTION_FIELD, validJiraResolution, jiraResolutionOption, JIRA_RESOLUTION_TIMESTAMP_FIELD, validJiraResolutionTimestamp, JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS, isJiraPersonField, jiraPersonUpdate };

@@ -359,6 +359,7 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     assignee: principal,
     responsible: principal,
     author: { path: /^\/api\/v3\/users\/([1-9]\d{0,15})$/, type: 'User' },
+    reporter: { path: /^\/api\/v3\/users\/([1-9]\d{0,15})$/, type: 'User' },
   }).filter(([field]) => fields.includes(field));
   if (!resources.length) return workPackages;
   const pending = new Map();
@@ -575,7 +576,7 @@ export async function fetch(credentials, id, request, fields) {
   const includeLabels = !fields?.length || fields.includes('labels');
   if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');
   if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition', 'project');
-  if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author');
+  if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author', 'reporter');
   else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields);

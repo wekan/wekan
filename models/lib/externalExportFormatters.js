@@ -479,7 +479,7 @@ export const formatters = {
     const workPackageTextField = (item, name, value) => {
       const field = textFieldsByName.get(name);
       if (!field || item.customFieldTypes?.[name]) return undefined;
-      return field.valid(value) || ((field.remote === 'projectPhase' || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field.remote)) && value === null) ? field.remote : undefined;
+      return field.valid(value) || ((['projectPhase', 'reporter'].includes(field.remote) || Object.hasOwn(OPENPROJECT_PEOPLE_FIELDS, field.remote)) && value === null) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
     const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;

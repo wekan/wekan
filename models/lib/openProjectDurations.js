@@ -79,6 +79,7 @@ const OPENPROJECT_TEXT_FIELDS = {
   projectPhaseDefinition: { name: 'OpenProject phase definition name', linked: true, valid: validLinkTitle },
   project: { name: 'OpenProject workspace name', linked: true, valid: validLinkTitle },
   author: { name: 'OpenProject author name', linked: true, valid: validLinkTitle },
+  reporter: { name: 'OpenProject reporter name', linked: true, valid: validLinkTitle },
   type: { name: 'OpenProject work package type', linked: true, valid: validLinkTitle },
   status: { name: 'OpenProject work package status', linked: true, valid: validLinkTitle },
   priority: { name: 'OpenProject work package priority', linked: true, valid: validLinkTitle },

@@ -6,7 +6,7 @@ const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
 const { OPENPROJECT_TEXT_FIELDS, OPENPROJECT_PEOPLE_FIELDS, openProjectHasClearedLink } = require('./openProjectDurations');
-const { isJiraPersonField } = require('./jiraSyncTextFields');
+const { isImportedPersonField } = require('./importExportSecurity');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -169,8 +169,14 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     ? await ReactiveCache.getChecklistItems(notDeleted({ checklistId: { $in: checklists.map(c => c._id) } }), { sort: { sort: 1 } }) : [];
   const wantsOpenProjectTimestamp = format === 'openproject' && want('dates');
   const timestampNames = [OPENPROJECT_TEXT_FIELDS.createdAt.name, OPENPROJECT_TEXT_FIELDS.updatedAt.name];
-  const definitions = want('custom-fields') || wantsOpenProjectTimestamp
-    ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: timestampNames }, type: 'text' } : {}) }))
+  const reporterName = OPENPROJECT_TEXT_FIELDS.reporter.name;
+  const wantsOpenProjectReporter = format === 'openproject' && want('people');
+  const dedicatedNames = [
+    ...(wantsOpenProjectTimestamp ? timestampNames : []),
+    ...(wantsOpenProjectReporter ? [reporterName] : []),
+  ];
+  const definitions = want('custom-fields') || dedicatedNames.length
+    ? (await ReactiveCache.getCustomFields({ boardIds: boardId, ...(!want('custom-fields') ? { name: { $in: dedicatedNames }, type: 'text' } : {}) }))
       // Jira's time tracking and estimate carry these already.
       .filter(d => format !== 'jira' || !(d.settings && (d.settings.jiraTimeField || d.settings.jiraEstimateFieldId)))
       .filter(d => format !== 'openproject' || wantsOpenProjectTimestamp ||
@@ -240,8 +246,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }
   };
 
-  const openProjectClearableFields = format === 'openproject' && want('custom-fields')
-    ? ['projectPhase', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)].flatMap(remote => {
+  const openProjectClearableFields = format === 'openproject'
+    ? [...(want('custom-fields') ? ['projectPhase', ...Object.keys(OPENPROJECT_PEOPLE_FIELDS)] : []),
+      ...(wantsOpenProjectReporter && !anonymized ? ['reporter'] : [])].flatMap(remote => {
       const fields = definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS[remote].name);
       return fields.length === 1 && !fields[0].adminOnly ? [[remote, fields[0]._id]] : [];
     }) : [];
@@ -261,7 +268,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
-      if ((anonymized || !want('people')) && isJiraPersonField(field.definition)) continue;
+      if ((anonymized || !want('people')) && isImportedPersonField(field.definition)) continue;
       const value = field.trueValue;
       if (value === undefined || value === null || value === '') {
         if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;

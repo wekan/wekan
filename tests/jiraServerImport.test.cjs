@@ -1472,7 +1472,7 @@ require('node:test').test('Jira Data Center keeps adjacent prose outside paragra
 
 require('node:test').test('Jira imports only selected source identity references and keeps WeKan usernames separate', async () => {
   const { jiraIssueExtras } = await import('../models/lib/jiraIssueExtras.js');
-  const { redactJiraPersonFields } = require('../models/lib/jiraSyncTextFields');
+  const { redactImportedPersonFields } = await import('../models/lib/importExportSecurity.js');
   const issue = { fields: {
     assignee: { accountId: 'original-account', displayName: 'Local label' },
     reporter: { name: 'original-reporter', emailAddress: 'unneeded@example.test' },
@@ -1489,6 +1489,6 @@ require('node:test').test('Jira imports only selected source identity references
   assert.deepEqual(jiraIssueExtras(issue, { names }).custom_fields, {});
   const card = { customFields: [{ _id: 'people', value: 'original-account' }, { _id: 'other', value: 1 }],
     syncLastSource: { jiraAssignee: 'original-account', jiraAssigneeMapping: 'people', title: 'Card' } };
-  redactJiraPersonFields(card, new Set(['people']));
+  redactImportedPersonFields(card, new Set(['people']));
   assert.deepEqual(card, { customFields: [{ _id: 'other', value: 1 }], syncLastSource: { title: 'Card' } });
 });

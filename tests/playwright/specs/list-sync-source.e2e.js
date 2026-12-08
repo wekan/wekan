@@ -1994,36 +1994,54 @@ test('OpenProject List Sync mirrors allocated time and backlog position', async 
   }
 });
 
-test('OpenProject List Sync mirrors the source author name', async ({ page, user, board }) => {
+test('OpenProject List Sync mirrors source author and reporter names', async ({ page, request, user, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('openproject-author');
+  const reporterId = db.uid('openproject-reporter');
+  db.insertOne('customFields', { _id: reporterId, boardIds: [board.boardId], type: 'text', name: 'OpenProject reporter name' });
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'OpenProject author name' });
   db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   const href = '/api/v3/users/23';
-  writablePackage = { id: 41, subject: 'Authored work', _links: { author: { href, title: 'Source Author' } } };
+  writablePackage = { id: 41, subject: 'Authored work', _links: { author: { href, title: 'Source Author' }, reporter: { href, title: 'Source Reporter' } } };
   const authorField = () => db.findOne('cards', { listId, syncExternalId: '41' })?.customFields?.find(field => field._id === fieldId);
+  const reporterField = () => db.findOne('cards', { listId, syncExternalId: '41' })?.customFields?.find(field => field._id === reporterId);
   try {
     await loginWithToken(page, user.id, user.token);
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, {
-      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'author'],
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'author', 'reporter'],
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="author"] .materialCheckBox')).toHaveClass(/is-checked/);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, durable: true });
     expect(authorField()?.value).toBe('Source Author');
+    expect(reporterField()?.value).toBe('Source Reporter');
     writablePackage._links.author = { href };
+    writablePackage._links.reporter = { href };
     await call(page, 'syncListNow', listId);
     expect(authorField()?.value).toBe('Source Author');
     writablePackage._links.author = { href, title: 'Renamed Author' };
+    writablePackage._links.reporter = { href, title: 'Renamed Reporter' };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(authorField()?.value).toBe('Renamed Author');
+    expect(reporterField()?.value).toBe('Renamed Reporter');
+    const exportPath = `/api/boards/${board.boardId}/export/openproject?authToken=${encodeURIComponent(user.token)}`;
+    const withPeople = await request.get(exportPath + '&fields=people');
+    expect(withPeople.status()).toBe(200);
+    expect((await withPeople.json())._embedded.elements.find(item => item.subject === 'Authored work')._links.reporter)
+      .toEqual({ title: 'Renamed Reporter' });
+    const withoutPeople = await request.get(exportPath + '&fields=custom-fields');
+    expect(withoutPeople.status()).toBe(200);
+    expect((await withoutPeople.json())._embedded.elements.find(item => item.subject === 'Authored work')._links.reporter)
+      .toBeUndefined();
     writablePackage._links.author = { href: null };
+    writablePackage._links.reporter = { href: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1, durable: true });
     expect(authorField()).toBeUndefined();
+    expect(reporterField()).toBeUndefined();
   } finally {
     writablePackage = undefined;
-    db.deleteOne('customFields', { _id: fieldId });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, reporterId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
