@@ -610,6 +610,31 @@ test('OpenProject writes a work package type only after the versioned form confi
   assert.equal(filtered.calls.length, 0);
 });
 
+test('OpenProject confirms a type from the destination workspace collection before writing it', async () => {
+  const { openProjectWorkspaceResourceChoices } = await import('../models/lib/apiImport/openproject.js');
+  const credential = { token: 'fixture' };
+  const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };
+  const type = { href: '/api/v3/types/6' };
+  const choices = workspace => ({ body: { _embedded: { schema: {
+    type: { writable: true, _links: { allowedValues: { href: `/api/v3/workspaces/${workspace}/types` } } },
+  } } } });
+  const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+    { _type: 'Type', id: 6, name: 'Bug', _links: { self: type } },
+  ] } } };
+  const confirmed = { body: { _type: 'Form', _embedded: {
+    schema: { dueDate: { type: 'Date' } }, validationErrors: {}, payload: { _links: { type } },
+  } } };
+  const valid = harness([choices(10), catalog, confirmed, { body: { id: 41, _links: { type } } }],
+    { openProjectWorkspaceResourceChoices });
+  assert.equal(await valid.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }), undefined);
+  assert.deepEqual(valid.calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'PATCH']);
+  assert.deepEqual(JSON.parse(valid.calls[3].options.body), { lockVersion: 7, _links: { type } });
+  const foreign = harness([choices(11)]);
+  assert.match(await foreign.context.updateOpenProjectWorkPackage(config, credential, workPackage, { type: 'Bug' }),
+    /unique allowed value/);
+  assert.equal(foreign.calls.length, 1);
+});
+
 test('OpenProject writes a category from the current workspace edit form', async () => {
   const { openProjectCategoryLinks } = await import('../models/lib/apiImport/openproject.js');
   const workPackage = { id: 41, lockVersion: 7, _links: { project: { href: '/api/v3/workspaces/10' } } };

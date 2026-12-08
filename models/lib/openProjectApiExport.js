@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectBudgetLinks, openProjectCategoryLinks, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -209,19 +209,6 @@ async function readWorkspaceChoices(request, base, path, headers, identify) {
     if (rows.length === 0) return undefined;
   }
   return undefined;
-}
-
-function workspaceResourceChoices(page, type, resource) {
-  const rows = page?._embedded?.elements;
-  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
-      rows.length !== page.count || rows.length > 10000) return undefined;
-  const ids = new Set();
-  for (const row of rows) {
-    if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
-        row._links?.self?.href !== `/api/v3/${resource}/${row.id}`) return undefined;
-    ids.add(row.id);
-  }
-  return rows;
 }
 
 async function applyPrincipalFields(body, fields, schema, loadPrincipals) {
@@ -475,7 +462,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         path !== `/api/v3/workspaces/${projectId}/${resource}`)) return property;
     if (!workspaceChoices.has(path)) {
       workspaceChoices.set(path, request(credentials.url + path, { method: 'GET', headers })
-        .then(page => workspaceResourceChoices(page, type, resource)).catch(() => undefined));
+        .then(page => openProjectWorkspaceResourceChoices(page, type, resource)).catch(() => undefined));
     }
     const allowedValues = await workspaceChoices.get(path);
     return allowedValues ? { ...property, _embedded: { ...property._embedded, allowedValues } } : property;

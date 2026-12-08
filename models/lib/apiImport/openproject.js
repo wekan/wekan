@@ -4,6 +4,19 @@ import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanni
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
+export function openProjectWorkspaceResourceChoices(page, type, resource) {
+  const rows = page?._embedded?.elements;
+  if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
+      rows.length !== page.count || rows.length > 10000) return undefined;
+  const ids = new Set();
+  for (const row of rows) {
+    if (row?._type !== type || !Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id) ||
+        row._links?.self?.href !== `/api/v3/${resource}/${row.id}`) return undefined;
+    ids.add(row.id);
+  }
+  return rows;
+}
+
 export function openProjectBudgetLinks(page) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
