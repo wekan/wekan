@@ -952,6 +952,22 @@ function syncFieldText(field) {
   if (field === 'jiraVoterIdentities') return `Jira · ${TAPi18n.__('vote-public')}`;
   return openProjectDerivedNames[field] || TAPi18n.__(syncFieldLabel(field));
 }
+Template.scopedSyncHistoryPopup.onCreated(function () {
+  const { type, id } = Template.currentData();
+  this.result = new ReactiveVar(null);
+  Meteor.callAsync('scopedSyncRunReports', type, id).then(
+    reports => { if (!this.view.isDestroyed) this.result.set({ reports }); },
+    error => { if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message }); },
+  );
+});
+
+Template.scopedSyncHistoryPopup.helpers({
+  result() { return Template.instance().result.get(); },
+  when() { return new Date(this.startedAt).toLocaleString(); },
+  statusLabel() { return `sync-report-${this.status}`; },
+  hasCounts() { return Number.isSafeInteger(this.updated) && Number.isSafeInteger(this.archived); },
+});
+
 Template.listSyncPopup.onCreated(function () {
   const tpl = this;
   const list = Template.currentData();

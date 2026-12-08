@@ -23,7 +23,7 @@ import { readImportSyncCredential } from '/server/lib/importSyncCredentials';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 import { assertSyncUrlAllowed, fetchOpenProjectCardTimeEntries } from '/server/lib/listSyncFetch';
 const { reportScope } = require('/server/lib/syncRunReport');
-const { syncRunReportPage } = require('/server/lib/syncRunReportPage');
+const { syncRunReportPage, recentSyncRunSelector } = require('/server/lib/syncRunReportPage');
 import { ReactiveCache } from '/imports/reactiveCache';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
 import { openProjectTimeEntriesByPackage } from '/models/lib/externalParsers';
@@ -435,14 +435,52 @@ Meteor.methods({
       }
     };
     await access();
-    const reports = await ListSyncRunReports.find({ ...reportScope(list),
-      startedAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }, {
+    const reports = await ListSyncRunReports.find({ ...reportScope(list), target: { $exists: false },
+      ...recentSyncRunSelector() }, {
       sort: { startedAt: -1, _id: -1 }, limit: 20,
       fields: { startedAt: 1, finishedAt: 1, status: 1, created: 1,
         updated: 1, archived: 1, timeEntriesUpdated: 1, coverage: 1 },
     }).fetchAsync();
     await access();
     return reports;
+  },
+
+  async scopedSyncRunReports(type, id) {
+    check(type, Match.OneOf('card', 'swimlane'));
+    check(id, String);
+    if (!this.userId) throw new Meteor.Error('not-authorized');
+    const collection = type === 'card' ? Cards : Swimlanes;
+    const targetSelector = { _id: id, ...(type === 'card' ? { deletedAt: null } : {}) };
+    const target = await collection.findOneAsync(targetSelector, { fields: { boardId: 1 } });
+    if (!target) throw new Meteor.Error('not-authorized');
+    const authorize = async () => {
+      const board = await assertWriteAccess(this.userId, target.boardId);
+      if (assignedOnlyCardScope(board, this.userId) ||
+          !await collection.findOneAsync({ ...targetSelector, boardId: target.boardId }, { fields: { _id: 1 } })) {
+        throw new Meteor.Error('not-authorized');
+      }
+      return board;
+    };
+    const board = await authorize();
+    const lists = await Lists.find({ boardId: target.boardId }, {
+      fields: { boardId: 1, title: 1, roleExceptions: 1, syncCredentialIncarnation: 1 },
+    }).fetchAsync();
+    const allowed = new Map(lists.filter(list => listCan(board, list, this.userId, 'write'))
+      .map(list => [list._id, list]));
+    if (!allowed.size) return [];
+    const reports = await ListSyncRunReports.find({ boardId: target.boardId, 'target.type': type,
+      'target.id': id, ...recentSyncRunSelector(), $or: [...allowed.values()].map(list => ({
+        listId: list._id, incarnation: reportScope(list).incarnation,
+      })) }, { sort: { startedAt: -1, _id: -1 }, limit: 20,
+      fields: { listId: 1, startedAt: 1, status: 1, updated: 1, archived: 1 },
+    }).fetchAsync();
+    await authorize();
+    for (const listId of new Set(reports.map(report => report.listId))) {
+      const current = await Lists.findOneAsync({ _id: listId, boardId: target.boardId });
+      if (!current || reportScope(current).incarnation !== reportScope(allowed.get(listId)).incarnation ||
+          await assertConflictAccess(this.userId, current)) throw new Meteor.Error('not-authorized');
+    }
+    return reports.map(({ listId, ...report }) => ({ ...report, listTitle: allowed.get(listId).title }));
   },
 
   async browseOpenProjectCardTimeEntries(cardId) {
@@ -496,7 +534,7 @@ Meteor.methods({
   },
 });
 
-DDPRateLimiter.addRule({ type: 'method', name: 'listSyncRunReports',
+DDPRateLimiter.addRule({ type: 'method', name: name => ['listSyncRunReports', 'scopedSyncRunReports'].includes(name),
   connectionId: () => true }, 10, 10000);
 
 DDPRateLimiter.addRule({ type: 'method', name: 'syncRecoveryReport',

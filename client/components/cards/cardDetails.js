@@ -2103,6 +2103,11 @@ Template.cardSyncPreviewPopup.events({
 });
 
 Template.cardDetailsActionsPopup.helpers({
+  canShowCardSyncHistory() {
+    const card = this.card || this;
+    const user = ReactiveCache.getCurrentUser();
+    return Boolean(card.syncExternalId && user && !user.isReadAssignedOnly() && Utils.canModifyCard(card));
+  },
   canPreviewCardSync() {
     const card = this.card || this;
     const list = card.list?.();
@@ -2242,6 +2247,11 @@ Template.cardDetailsActionsPopup.events({
   // entries for the two halves put the general one above the particular one and
   // made the menu ask which you wanted before you had seen either.
   // client/components/cards/cardCustomFields.jade
+  'click .js-card-sync-history'(event) {
+    Popup.open('scopedSyncHistory', { titleKey: 'sync-report-button' })(event, {
+      dataContextIfCurrentDataIsUndefined: { type: 'card', id: (this.card || this)._id },
+    });
+  },
   'click .js-preview-card-sync'(event) {
     Popup.open('cardSyncPreview', { titleKey: 'sync-preview-heading' })(event, {
       dataContextIfCurrentDataIsUndefined: this.card || this,

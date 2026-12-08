@@ -44,6 +44,12 @@ test('Sync run reports survive reconnects, isolate list lifetimes and never infe
     await withSyncRunReport(reports, { ...list, _id: status }, async () => result);
     assert.equal((await remote.findOne({listId:status})).status,status);
   }
+  const target = { type: 'card', id: 'card' };
+  await withSyncRunReport(reports, list, async () => ({ updated: 1 }), { target });
+  const scoped = await remote.findOne({ ...reportScope(list), target });
+  assert.equal(scoped.status, 'completed');
+  assert.equal(scoped.updated, 1);
+  assert.equal(scoped.coverage, undefined);
   let called = false;
   await assert.rejects(withSyncRunReport({ insertOne: async () => { throw new Error('no journal'); } }, list,
     async () => { called = true; }), /no journal/);

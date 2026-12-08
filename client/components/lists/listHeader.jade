@@ -756,3 +756,23 @@ template(name="addListPopup")
           span.quiet
             | {{_ 'or'}}
             a.js-list-template {{_ 'template'}}
+
+
+template(name="scopedSyncHistoryPopup")
+  with result
+    if error
+      p(role="alert")= error
+    else
+      .scoped-sync-run-reports
+        p.quiet {{_ 'sync-report-retention'}}
+        each reports
+          details
+            summary {{listTitle}} · {{when}} · {{_ statusLabel}}
+            p.quiet {{_ 'sync-report-partial'}}
+            if hasCounts
+              p {{_ 'sync-preview-update'}}: {{updated}}
+              p {{_ 'sync-preview-archive'}}: {{archived}}
+        else
+          p {{_ 'sync-report-empty'}}
+  else
+    p(role="status") {{_ 'loading'}}

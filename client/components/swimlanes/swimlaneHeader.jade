@@ -85,6 +85,10 @@ template(name="swimlaneActionPopup")
         li: a.js-preview-swimlane-sync
           i.fa.fa-refresh
           span {{_ 'sync-preview-heading'}}
+      if canShowSwimlaneSyncHistory
+        li: a.js-swimlane-sync-history
+          i.fa.fa-history
+          span {{_ 'sync-report-button'}}
     hr
     //- #1173: exporting a swimlane is the board export restricted to it, and
       like copying a link it is READING - so it sits above the rows that change

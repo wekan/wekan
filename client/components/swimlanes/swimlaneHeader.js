@@ -66,6 +66,11 @@ Template.editSwimlaneTitleForm.helpers({
 });
 
 Template.swimlaneActionPopup.events({
+  'click .js-swimlane-sync-history'(event) {
+    Popup.open('scopedSyncHistory', { titleKey: 'sync-report-button' })(event, {
+      dataContextIfCurrentDataIsUndefined: { type: 'swimlane', id: this._id },
+    });
+  },
   'click .js-preview-swimlane-sync': Popup.open('swimlaneSyncPreview', { titleKey: 'sync-preview-heading' }),
   'click .js-swimlane-history'(event) {
     Popup.open('history', { titleKey: 'history' })(event, {
@@ -143,6 +148,12 @@ Template.swimlaneSyncPreviewPopup.events({
 });
 
 Template.swimlaneActionPopup.helpers({
+  canShowSwimlaneSyncHistory() {
+    const swimlane = Template.currentData();
+    const board = ReactiveCache.getBoard(swimlane.boardId);
+    const user = ReactiveCache.getCurrentUser();
+    return Boolean(board && user && !user.isReadAssignedOnly() && Utils.currentUserCan('write', board));
+  },
   canPreviewSwimlaneSync() {
     const swimlane = Template.currentData();
     const board = ReactiveCache.getBoard(swimlane.boardId);

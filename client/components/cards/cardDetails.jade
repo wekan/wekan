@@ -1334,6 +1334,11 @@ template(name="cardDetailsActionsPopup")
           a.js-preview-card-sync
             i.fa.fa-refresh
             | {{_ 'sync-preview-heading'}}
+      if canShowCardSyncHistory
+        li
+          a.js-card-sync-history
+            i.fa.fa-history
+            | {{_ 'sync-report-button'}}
     //- #1173: "Export" and "Import", as every other menu has them. Import
       writes, so it is asked for with the same permission question the popup
       itself asks.

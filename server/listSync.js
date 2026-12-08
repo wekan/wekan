@@ -89,6 +89,14 @@ export async function syncOneList(list, options = {}) {
           assertCurrent: lease.assertCurrent,
         });
       }
+      if (!options.dryRun && (options.targetCard || options.targetSwimlane)) {
+        if (!options.assertConflictAccess || await options.assertConflictAccess()) throw new Meteor.Error('not-authorized');
+        const target = options.targetCard ? { type: 'card', id: options.targetCard.cardId }
+          : { type: 'swimlane', id: options.targetSwimlane.swimlaneId };
+        await lease.assertCurrent();
+        return withSyncRunReport(ListSyncRunReports.rawCollection(), current,
+          () => reconcileList(current, options, lease), { target });
+      }
       return reconcileList(current, options, lease);
     });
   } catch (error) {

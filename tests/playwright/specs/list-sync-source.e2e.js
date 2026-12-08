@@ -3229,6 +3229,15 @@ test('previews linked cards in a swimlane across lists without including other s
     await expect(preview).toContainText('Sync completed successfully.');
     expect(db.find('cards', { swimlaneId: selected.swimlaneId }).filter(card => card.archived)).toHaveLength(3);
     expect(db.findOne('cards', { swimlaneId: otherLaneId }).archived).toBe(false);
+    const runs = await call(page, 'scopedSyncRunReports', 'swimlane', selected.swimlaneId);
+    expect(runs.map(run => run.archived).sort()).toEqual([1, 2]);
+    expect(runs.every(run => run.status === 'completed')).toBe(true);
+    expect(await call(page, 'scopedSyncRunReports', 'swimlane', otherLaneId)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.locator('.js-swimlane-sync-history').click();
+    await expect(page.locator('.scoped-sync-run-reports summary')).toHaveCount(2);
+
+
   } finally {
     emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId: { $in: [firstList, secondList] } });
@@ -3250,6 +3259,15 @@ test('runs durable Sync for one linked card and leaves list-wide status alone', 
     expect(db.findOne('cards', { _id: first._id }).title).toContain('Remote first title');
     expect(db.findOne('cards', { _id: second._id }).title).toBe(second.title);
     expect(db.findOne('lists', { _id: listId }).syncSource.lastSyncedAt).toBe(savedStatus);
+    const runs = await call(page, 'scopedSyncRunReports', 'card', first._id);
+    expect(runs).toMatchObject([{ status: 'completed', updated: 1, archived: 0 }]);
+    expect(await call(page, 'scopedSyncRunReports', 'card', second._id)).toEqual([]);
+    expect(await call(page, 'listSyncRunReports', listId)).toHaveLength(1);
+    await page.getByText('Remote first title', { exact: false }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-card-sync-history').click();
+    await expect(page.locator('.scoped-sync-run-reports summary')).toContainText('Completed');
+
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
     await call(page, 'setListSyncSource', listId, { ...config, fields: ['title', 'labels'] });
     expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ error: 'Run List Sync to use these settings.' });

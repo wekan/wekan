@@ -16,6 +16,7 @@ function harness({ revoke = false, reincarnate = false, restricted = false, list
     allowIsBoardMemberWithWriteAccess: (id, board) => board.allowed,
     ListSyncRunReports: { find: (query, opts) => { reads++; selector=query;options=opts;return {fetchAsync:async()=>[{status:'unfinished'}]}; } },
     require: id => id === '/server/lib/syncRunReport' ? { reportScope } :
+      id === '/server/lib/syncRunReportPage' ? require('../server/lib/syncRunReportPage') :
       id === '/models/lib/listPermissions' ? { listCan: () => !listDenied } :
       id === '/models/lib/boardCardScope' ? { assignedOnlyCardScope: () => restricted ? { members: 'user' } : null } : {},
   };

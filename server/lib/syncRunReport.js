@@ -6,8 +6,8 @@ function reportScope(list) {
   return { listId: list._id, boardId: list.boardId,
     incarnation: list.syncCredentialIncarnation || null };
 }
-async function withSyncRunReport(collection, list, work, { now = () => new Date() } = {}) {
-  const scope = reportScope(list);
+async function withSyncRunReport(collection, list, work, { now = () => new Date(), target } = {}) {
+  const scope = { ...reportScope(list), ...(target ? { target } : {}) };
   const id = randomUUID();
   await collection.insertOne({ _id: id, ...scope, startedAt: now(), status: 'unfinished' });
   const selector = { _id: id, status: 'unfinished' };
