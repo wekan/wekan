@@ -448,6 +448,11 @@ When Custom Fields is selected, Teamwork API import keeps task priority
 and converts estimated minutes to hours. The import passed in Chromium
 and WebKit. Thanks to xet7.
 
+[Sync Teamwork time estimates into numeric card fields](https://github.com/wekan/wekan/commit/2e6a176b4dc7a231187dcea73a98b6441017d8dc).
+Teamwork List Sync converts estimated minutes to hours in the selected
+numeric field. Zero, explicit clears, and omitted estimates are handled
+separately. The tests passed in Chromium and WebKit. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.

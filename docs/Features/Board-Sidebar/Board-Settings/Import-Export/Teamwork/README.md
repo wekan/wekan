@@ -41,7 +41,9 @@ same from a script through the REST API.
 
 1. Open a list's menu, select **Sync Settings**, then select **Teamwork**.
 2. Enter your Teamwork site address and API key, find the project, and select
-   it. Choose the fields to sync, save, and run **Sync now**.
+   it. Choose the fields to sync, save, and run **Sync now**. To sync
+   estimated time, select **Estimate** and a numeric field on the board.
+   WeKan stores the estimate in hours.
 3. Select **Subtasks** to import parent links where both tasks are in the sync.
    Enable write-back to send title and completion changes from WeKan to
    the same Teamwork tasks. The key must also have permission to edit them.
