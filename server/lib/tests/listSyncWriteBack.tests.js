@@ -38,8 +38,8 @@ describe('List Sync GitLab write-back', function () {
       if (body.state_event === 'reopen') issue.state = 'opened';
       return { ...issue };
     };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId),
-      { fetchers: { gitlab: fetch }, writeBackIo: { readIssues: fetch, write } }));
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId),
+      { fetchers: { gitlab: fetch }, writeBackIo: { readIssues: fetch, write }, ...options }));
     const card = () => Cards.rawCollection().findOne({ boardId, syncExternalId: '7' });
     const save = writeBack => as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId,
       { type: 'gitlab', url: 'https://gitlab.example.org', projectKey: 'team/app', token: 'token', fields: ['title', 'description'], writeBack }]));
@@ -50,7 +50,8 @@ describe('List Sync GitLab write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: laneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, title: 'Issues', archived: false, sort: 0,
         swimlaneId: laneId, syncCredentialIncarnation: Random.id() });
-      issues = [{ iid: 7, title: 'Pump', description: 'Old text', state: 'opened', web_url: web, references: { full: 'team/app#7' } }];
+      issues = [{ iid: 7, title: 'Pump', description: 'Old text', state: 'opened', web_url: web, references: { full: 'team/app#7' } },
+        { iid: 8, title: 'Valve', description: '', state: 'opened' }];
 
       // Negative: without write-back, a local edit stays local.
       await save(false);
@@ -75,8 +76,21 @@ describe('List Sync GitLab write-back', function () {
       const commentId = Random.id();
       await CardComments.rawCollection().insertOne({ _id: commentId, boardId, cardId: (await card())._id, userId: actor,
         text: 'Checked the seals', createdAt: new Date(Date.now() + 1000), modifiedAt: new Date() });
-      const result = await run();
+      const other = await Cards.rawCollection().findOne({ boardId, syncExternalId: '8' });
+      await Cards.rawCollection().updateOne({ _id: other._id }, { $set: { title: 'Unselected edit' } });
+      const otherCommentId = Random.id();
+      await CardComments.rawCollection().insertOne({ _id: otherCommentId, boardId, cardId: other._id, userId: actor,
+        text: 'Unselected comment', createdAt: new Date(Date.now() + 1000), modifiedAt: new Date() });
+      const selected = await card();
+      const result = await run({
+        targetCard: { cardId: selected._id, externalId: selected.syncExternalId, sourceKey: selected.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
       assert.equal(result.error, undefined, JSON.stringify(result));
+      assert.equal(issues[1].title, 'Valve');
+      assert.equal((await CardComments.rawCollection().findOne({ _id: otherCommentId })).syncCommentId, undefined);
+      await Cards.rawCollection().updateOne({ _id: other._id }, { $set: { title: 'Valve' } });
+      await CardComments.rawCollection().deleteOne({ _id: otherCommentId });
       assert.deepEqual(writes, [
         ['PUT', 'issues/7', { title: 'Pump v2', description: 'New text' }],
         ['POST', 'issues/7/notes', { body: 'Checked the seals' }],

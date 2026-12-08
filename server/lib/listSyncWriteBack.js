@@ -54,22 +54,32 @@ const { planGoogleTaskParentMove } = require('/models/lib/googleTaskParentWriteB
  *   readIssues, write                      GitLab reads and writes (tests replace them)
  * Returns { text, closed, reopened, comments, skipped }.
  */
-export async function writeBackToGitlab({ list, source, sourceKey, credential, assertCurrent,
+export async function writeBackToGitlab({ list, source, sourceKey, credential, assertCurrent, cardScope,
   readIssues = fetchGitlabIssues, write = gitlabWrite }) {
   const counts = { text: 0, closed: 0, reopened: 0, comments: 0, skipped: 0 };
   if (!source || source.writeBack !== true || source.type !== 'gitlab' || !source.writeBackSince) return counts;
   const issues = await readIssues({ ...source, issueDetails: false }, credential);
-  const cards = await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncExternalId: { $exists: true } },
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
+  const cards = await Cards.find({ ...scope, syncExternalId: { $exists: true } },
     { fields: { _id: 1, syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1, syncClosedByWeKan: 1 } }).fetchAsync();
   if (!cards.length) return counts;
   const comments = await CardComments.find({ cardId: { $in: cards.map(card => card._id) }, syncCommentId: { $exists: false },
     createdAt: { $gte: new Date(source.writeBackSince) } }, { fields: { _id: 1, cardId: 1, text: 1, createdAt: 1 } }).fetchAsync();
-  const { operations, skipped } = planGitlabWriteBack({ issues, cards, comments, since: source.writeBackSince });
+  const { operations, skipped } = planGitlabWriteBack({ issues, cards, comments, since: source.writeBackSince,
+    ...(cardScope ? { fields: source.fields, writeState: false } : {}) });
   counts.skipped = skipped;
   const cardById = new Map(cards.map(card => [card._id, card]));
   for (const operation of operations) {
     const card = cardById.get(operation.cardId);
     const [method, path, body] = gitlabRequest(operation);
+    const cardIdentity = { ...scope, _id: card._id, syncExternalId: card.syncExternalId };
+    const textSelector = { ...cardIdentity, ...exactFieldSelector(card, ['title', 'description', 'syncLastSource']) };
+    if (cardScope) {
+      const selector = operation.kind === 'text' ? textSelector : cardIdentity;
+      if (!await Cards.findOneAsync(selector, { fields: { _id: 1 } })) continue;
+      if (operation.kind === 'comment' && !await CardComments.findOneAsync({ _id: operation.commentId,
+        cardId: card._id, text: operation.body, syncCommentId: { $exists: false } }, { fields: { _id: 1 } })) continue;
+    }
     await assertCurrent();
     // eslint-disable-next-line no-await-in-loop
     const answer = await write(source, credential, method, path, body);
@@ -80,8 +90,7 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
       if (operation.set.title !== undefined) baseline.title = parsed.title;
       if (operation.set.description !== undefined) baseline.description = parsed.description;
       // eslint-disable-next-line no-await-in-loop
-      await Cards.updateAsync({ _id: card._id, boardId: list.boardId, listId: list._id,
-        ...exactFieldSelector(card, ['title', 'description', 'syncLastSource']) }, { $set: { syncLastSource: baseline } });
+      await Cards.updateAsync(textSelector, { $set: { syncLastSource: baseline } });
       card.syncLastSource = baseline;
       counts.text += 1;
     } else if (operation.kind === 'close') {

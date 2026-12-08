@@ -59,7 +59,7 @@ const time = value => {
  * Returns { operations, skipped }: operations in order, at most
  * MAX_WRITES_PER_RUN, each { kind: 'text' | 'close' | 'reopen' | 'comment', cardId, iid, ... }.
  */
-function planGitlabWriteBack({ issues, cards, comments = [], since }) {
+function planGitlabWriteBack({ issues, cards, comments = [], since, fields = ['title', 'description'], writeState = true }) {
   const start = time(since);
   const operations = [];
   let skipped = 0;
@@ -80,15 +80,16 @@ function planGitlabWriteBack({ issues, cards, comments = [], since }) {
     if (!card.archived) {
       const set = {};
       const incomingTitle = issue.title || 'Imported issue';
-      if (typeof card.title === 'string' && card.title.trim() && Object.hasOwn(baseline, 'title') &&
+      if (fields.includes('title') && typeof card.title === 'string' && card.title.trim() && Object.hasOwn(baseline, 'title') &&
           card.title !== baseline.title && incomingTitle === baseline.title) set.title = card.title;
       const incomingDescription = gitlabCardDescription(issue, issue.description);
-      if (typeof card.description === 'string' && Object.hasOwn(baseline, 'description') &&
+      if (fields.includes('description') && typeof card.description === 'string' && Object.hasOwn(baseline, 'description') &&
           card.description !== baseline.description && incomingDescription === baseline.description) {
         set.description = gitlabIssueDescription(issue, card.description);
       }
       if (Object.keys(set).length) push({ kind: 'text', cardId: card._id, iid, set, card: { title: card.title, description: card.description } });
     }
+    if (!writeState) continue;
     const archivedAt = time(card.archivedAt);
     if (card.archived === true && issue.state === 'opened' && archivedAt !== null && archivedAt >= start) {
       push({ kind: 'close', cardId: card._id, iid });
