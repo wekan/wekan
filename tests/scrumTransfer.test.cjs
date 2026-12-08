@@ -211,3 +211,14 @@ test('Jira catalog sprint dates survive native transfer without manufacturing sn
   assert.throws(() => normalizeScrumTransfer({ ...source,
     sprints: [{ ...metadata, provenance: { system: 'wekan' } }, source.sprints[1]] }), /start snapshot/);
 });
+
+test('native transfer keeps provider metadata and drops pending catalog writes', () => {
+  const source = fixture();
+  source.releases[0].provenance = {
+    system: 'jira', projectId: 'https://jira.example.test', recordId: '21',
+    jiraArchived: false, syncCatalogEdits: { jiraArchived: { before: false, value: true } },
+  };
+  assert.deepEqual(normalizeScrumTransfer(source).releases[0].provenance, {
+    system: 'jira', projectId: 'https://jira.example.test', recordId: '21', jiraArchived: false,
+  });
+});

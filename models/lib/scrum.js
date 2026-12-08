@@ -39,18 +39,51 @@ function catalogHash(value) {
   if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) fail('Invalid Sync catalog baseline');
   return value;
 }
+const OPENPROJECT_VERSION_SHARING = ['none', 'descendants', 'hierarchy', 'tree', 'system'];
+const PROVIDER_RELEASE_FIELDS = {
+  jiraArchived: v => choice(v, [true, false]),
+  openProjectVersionLocked: v => choice(v, [true, false]),
+  openProjectVersionSharing: v => choice(v, OPENPROJECT_VERSION_SHARING),
+};
+const RELEASE_FIELDS_BY_PROVIDER = Object.assign(Object.create(null), {
+  jira: ['jiraArchived'],
+  openproject: ['openProjectVersionLocked', 'openProjectVersionSharing'],
+});
+
+function normalizeCatalogEdits(value) {
+  return normalize(value, Object.fromEntries(Object.entries(PROVIDER_RELEASE_FIELDS)
+    .map(([field, validate]) => [field, edit => normalize(edit, { before: validate, value: validate })])));
+}
+
+function editReleaseCatalog(provenance, state, edits) {
+  const fields = RELEASE_FIELDS_BY_PROVIDER[provenance?.system];
+  if (!fields || !provenance.projectId || !provenance.recordId) fail('Release has no linked provider version');
+  const current = provenance.syncCatalogEdits || {};
+  const next = { ...current };
+  for (const [field, value] of Object.entries(object(edits, fields))) {
+    const validate = PROVIDER_RELEASE_FIELDS[field];
+    const observed = validate(provenance[field]);
+    validate(value);
+    if (value === observed) delete next[field];
+    else if (current[field]?.value !== value) {
+      if (field === 'openProjectVersionLocked' && state !== 'planned') fail('Only planned releases can change version locking');
+      next[field] = { before: observed, value };
+    }
+  }
+  return { ...provenance, syncCatalogEdits: next };
+}
+
 function provenance(value) {
   const result = normalize(value, {
     system: v => text(v, 100), projectId: v => text(v, 500), recordId: v => text(v, 500),
     sourceTimestamp: date, unit: v => text(v, 80),
-    jiraArchived: v => choice(v, [true, false]),
+    ...PROVIDER_RELEASE_FIELDS,
+    syncCatalogEdits: normalizeCatalogEdits,
     syncCatalogNameHash: catalogHash,
     syncCatalogNotesHash: catalogHash,
     syncCatalogStateHash: catalogHash,
     syncCatalogStartHash: catalogHash,
     syncCatalogEndHash: catalogHash,
-    openProjectVersionLocked: v => choice(v, [true, false]),
-    openProjectVersionSharing: v => choice(v, ['none', 'descendants', 'hierarchy', 'tree', 'system']),
   });
   return result;
 }
@@ -227,6 +260,6 @@ function scrumRevisionSelector(doc) {
   return own(doc, 'scrumRevision') ? { scrumRevision: doc.scrumRevision } : { scrumRevision: { $exists: false } };
 }
 module.exports = { DEFAULT_SCRUM_SETTINGS, normalizeScrumSettings, normalizeScrumMetadata,
-  normalizeScrumRecord, getCardEstimate, isScrumCardDone, sprintSnapshot, scrumRevisionSelector,
+  normalizeScrumRecord, editReleaseCatalog, OPENPROJECT_VERSION_SHARING, RELEASE_FIELDS_BY_PROVIDER, getCardEstimate, isScrumCardDone, sprintSnapshot, scrumRevisionSelector,
   validateScrumRevision: revision, cardReleaseIds, withCardReleaseIds, applyCardReleaseChange,
   portableCardReleases, unknownScrumNameIds, MAX_CARD_RELEASES };

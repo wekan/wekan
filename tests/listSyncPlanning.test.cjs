@@ -760,3 +760,32 @@ test('catalog release state syncs explicit transitions and preserves unsupported
       .releaseMetadataUpdates[0].metadata.syncCatalogStateHash, syncCatalogStateHash);
   }
 });
+
+test('provider catalog edits retain their original baseline until the provider confirms them', () => {
+  const { editReleaseCatalog, normalizeScrumRecord } = require('../models/lib/scrum');
+  const origin = 'https://openproject.example.test';
+  const version = { id: 8, name: 'Release', status: 'open', sharing: 'tree' };
+  const plan = (version, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin, existing: { releases },
+    records: P.sourceProjectPlanning('openproject', { openProjectPlanningCatalog: { versions: [version] } }, ['releases']),
+  });
+  const [{ document }] = plan(version).create;
+  const edits = { openProjectVersionLocked: true, openProjectVersionSharing: 'none' };
+  const provenance = editReleaseCatalog(document.provenance, document.state, edits);
+  const local = { ...document, ...normalizeScrumRecord('release', { provenance }) };
+  assert.equal(provenance.openProjectVersionSharing, 'tree');
+  assert.deepEqual(P.planCatalogReleaseEdit(local, version, 'openproject', origin), {
+    before: { openProjectVersionLocked: false, openProjectVersionSharing: 'tree' }, fields: edits,
+  });
+  const closed = { ...version, status: 'closed', sharing: 'hierarchy' };
+  assert.equal(P.planCatalogReleaseEdit(local, closed, 'openproject', origin), undefined);
+  const [competing] = plan(closed, [local]).releaseMetadataUpdates;
+  assert.equal(competing.metadata.openProjectVersionSharing, 'hierarchy');
+  assert.equal(competing.metadata.syncCatalogEdits, undefined);
+  assert.deepEqual(editReleaseCatalog({ ...provenance, ...competing.metadata }, 'planned', edits).syncCatalogEdits,
+    provenance.syncCatalogEdits);
+  const [confirmed] = plan({ ...version, status: 'locked', sharing: 'none' }, [local]).releaseMetadataUpdates;
+  assert.deepEqual(confirmed.metadata.syncCatalogEdits, {});
+  assert.throws(() => editReleaseCatalog(provenance, 'planned', { jiraArchived: true }), /Unsupported field/);
+  assert.throws(() => editReleaseCatalog(document.provenance, 'released', { openProjectVersionLocked: true }), /planned releases/);
+});

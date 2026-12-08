@@ -217,6 +217,28 @@ template(name="scrumView")
                       input(type="datetime-local" name="releasedAt" step="any" value=releaseDate)
                     label {{_ 'scrum-notes'}}
                       textarea(name="notes") {{selectedRelease.notes}}
+                    with releaseCatalog
+                      if archived
+                        label Jira · {{_ 'archived'}}
+                          if archivedPending
+                            |  ({{_ 'pending'}})
+                          select(name="jiraArchived")
+                            each archived
+                              option(value=value selected=selected) {{label}}
+                      if locking
+                        label OpenProject · {{_ 'status'}}
+                          if lockingPending
+                            |  ({{_ 'pending'}})
+                          select(name="openProjectVersionLocked")
+                            each locking
+                              option(value=value selected=selected) {{label}}
+                      if sharing
+                        label OpenProject · {{_ 'visibility'}}
+                          if sharingPending
+                            |  ({{_ 'pending'}})
+                          select(name="openProjectVersionSharing")
+                            each sharing
+                              option(value=value selected=selected) {{label}}
                     button.primary(type="submit" disabled=busy) {{_ 'save'}}
           if isSprintReport
             label {{_ 'scrum-sprint'}}

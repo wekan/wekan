@@ -11,7 +11,7 @@ import { TAPi18n } from '/imports/i18n';
 import { Utils } from '/client/lib/utils';
 import { FlowRouter } from 'meteor/ostrio:flow-router-extra';
 import { ReactiveCache } from '/imports/reactiveCache';
-const { DEFAULT_SCRUM_SETTINGS, getCardEstimate, cardReleaseIds } = require('/models/lib/scrum');
+const { DEFAULT_SCRUM_SETTINGS, getCardEstimate, cardReleaseIds, OPENPROJECT_VERSION_SHARING, RELEASE_FIELDS_BY_PROVIDER } = require('/models/lib/scrum');
 const { velocityReports, reportChartGroups, releaseReports } = require('/models/lib/scrumReports');
 const { compareScrumCards } = require('/models/lib/scrumCardOrder');
 const { scrumTransferFileFields } = require('/models/lib/scrumTransferMerge');
@@ -24,6 +24,14 @@ const current = () => Template.instance();
 const data = () => current().dataState.get();
 const selectedSprint = tpl => tpl.dataState.get()?.sprints.find(s => s._id === tpl.sprintId.get());
 const selectedRelease = tpl => tpl.dataState.get()?.releases.find(r => r._id === tpl.releaseId.get());
+const releaseCatalogFields = release => {
+  const provenance = release?.provenance;
+  if (!provenance?.projectId || !provenance.recordId) return {};
+  return Object.fromEntries((RELEASE_FIELDS_BY_PROVIDER[provenance.system] || [])
+    .filter(field => provenance[field] !== undefined &&
+      (field !== 'openProjectVersionLocked' || release.state === 'planned'))
+    .map(field => [field, provenance.syncCatalogEdits?.[field]?.value ?? provenance[field]]));
+};
 const selectedEvent = tpl => tpl.dataState.get()?.events.find(e => e._id === tpl.eventId.get() && e.sprintId === tpl.sprintId.get());
 const dateValue = value => value ? new Date(value).toISOString().slice(0, 10) : '';
 const localDateTime = value => {
@@ -212,6 +220,22 @@ Template.scrumView.helpers({
   releaseStart: () => dateValue(selectedRelease(current())?.plannedStart),
   releaseEnd: () => dateValue(selectedRelease(current())?.plannedEnd),
   releaseDate: () => localDateTime(selectedRelease(current())?.releasedAt),
+  releaseCatalog() {
+    const release = selectedRelease(current());
+    const values = releaseCatalogFields(release);
+    const pending = release?.provenance?.syncCatalogEdits;
+    const options = (field, choices) => Object.hasOwn(values, field)
+      ? choices.map(([value, label]) => ({ value, label, selected: String(values[field]) === value }))
+      : undefined;
+    return {
+      archived: options('jiraArchived', [['false', t('no')], ['true', t('yes')]]),
+      locking: options('openProjectVersionLocked', [['false', 'open'], ['true', 'locked']]),
+      sharing: options('openProjectVersionSharing', OPENPROJECT_VERSION_SHARING.map(value => [value, value])),
+      archivedPending: Boolean(pending?.jiraArchived),
+      lockingPending: Boolean(pending?.openProjectVersionLocked),
+      sharingPending: Boolean(pending?.openProjectVersionSharing),
+    };
+  },
   selectedEvent: () => selectedEvent(current()),
   eventOptions: () => (data()?.events || []).filter(e => e.sprintId === current().sprintId.get()).map(e => ({ ...e, selected: e._id === current().eventId.get(), label: e.name || t(`scrum-event-${e.kind}`) })),
   eventStart: () => localDateTime(selectedEvent(current())?.startsAt),
@@ -351,10 +375,14 @@ Template.scrumView.events({
   async 'submit .js-scrum-release'(event, tpl) {
     event.preventDefault(); const form = event.currentTarget; const values = fields(form);
     const release = selectedRelease(tpl);
+    const catalogEdits = Object.fromEntries(Object.entries(releaseCatalogFields(release))
+      .filter(([field, value]) => Object.hasOwn(values, field) && values[field] !== String(value))
+      .map(([field, value]) => [field, typeof value === 'boolean' ? values[field] === 'true' : values[field]]));
     if (await mutate(tpl, 'scrum.saveRelease', release?._id || null, {
       name: values.name, goal: values.goal, plannedStart: nullable(values.plannedStart),
       plannedEnd: nullable(values.plannedEnd), state: values.state, notes: values.notes,
       releasedAt: timestamp(values.releasedAt, release?.releasedAt),
+      ...(Object.keys(catalogEdits).length ? { catalogEdits } : {}),
     }, release?.revision ?? null)) { if (!release) form.reset(); }
   },
   async 'submit .js-scrum-event'(event, tpl) {

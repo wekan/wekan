@@ -2015,7 +2015,7 @@ test('Jira Sync moves a card to a linked sprint and back to the backlog', async 
 
 test('Jira Sync writes a card fix version and acknowledges it on the next read', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
-  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes', released: false, startDate: '2028-02-01', releaseDate: '2028-03-01' }];
+  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes', released: false, archived: false, startDate: '2028-02-01', releaseDate: '2028-03-01' }];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', fixVersionOptions: versions,
     fields: { summary: 'Jira release issue', fixVersions: [versions[0]] } };
   jiraWrites = [];
@@ -2042,6 +2042,13 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename', description: '', released: true, releaseDate: '2028-03-02' } });
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(2);
+    const saved = db.findOne('scrumReleases', { _id: release._id });
+    await call(page, 'scrum.saveRelease', board.boardId, release._id, { catalogEdits: { jiraArchived: true } }, saved.revision);
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(jiraWrites[2]).toEqual({ path: '/rest/api/2/version/9', body: { archived: true } });
+    expect(db.findOne('scrumReleases', { _id: release._id }).provenance).toMatchObject({
+      jiraArchived: true, syncCatalogEdits: {},
+    });
   } finally {
     writableJiraIssue = undefined;
     jiraWrites = undefined;
@@ -5159,6 +5166,7 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(openProjectVersionMetadata.endDate).toBeNull();
 
     openProjectVersionMetadata.status = 'closed';
+    openProjectVersionMetadata.sharing = 'none';
     expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
       releaseMetadata: true, releaseStateLabel: 'scrum-state-released',
     }));
@@ -5168,6 +5176,20 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     db.updateOne('scrumReleases', { _id: releases[0]._id }, { $set: { state: 'planned' } });
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(openProjectVersionMetadata.status).toBe('open');
+
+    await page.locator('.js-toggle-board-view').first().click();
+    await page.locator('.pop-over .js-open-sprints-view').click();
+    await page.locator('.js-scrum-release-select').selectOption(releases[0]._id);
+    const releaseForm = page.locator('.js-scrum-release');
+    await releaseForm.locator('[name="openProjectVersionLocked"]').selectOption('true');
+    await releaseForm.locator('[name="openProjectVersionSharing"]').selectOption('descendants');
+    await releaseForm.locator('button[type="submit"]').click();
+    await expect.poll(() => readRelease().provenance.syncCatalogEdits?.openProjectVersionSharing?.value).toBe('descendants');
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata).toMatchObject({ status: 'locked', sharing: 'descendants' });
+    expect(readRelease().provenance).toMatchObject({
+      openProjectVersionLocked: true, openProjectVersionSharing: 'descendants', syncCatalogEdits: {},
+    });
 
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
     const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;

@@ -63,6 +63,11 @@ function record(kind, value) {
   for (const key of [...audit, ...(kind === 'sprint' ? lifecycle : [])]) {
     if (own(fields, key)) { extras[key] = fields[key]; delete fields[key]; }
   }
+  // A queued provider write belongs to the board that authorized it.
+  if (fields.provenance && own(fields.provenance, 'syncCatalogEdits')) {
+    const { syncCatalogEdits, ...portableProvenance } = fields.provenance;
+    fields.provenance = portableProvenance;
+  }
   const result = { _id, ...normalizeScrumRecord(kind, fields) };
   if (kind !== 'event' && !result.name) fail('record name is required');
   for (const key of audit) if (own(extras, key)) result[key] = key.endsWith('At') ? date(extras[key]) : id(extras[key]);

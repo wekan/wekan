@@ -23,7 +23,7 @@
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
 const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraIssueSprintField, jiraIssueClosedSprints, jiraSprintIdsByName, jiraSprintHistoryIds, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
-const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
+const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES, RELEASE_FIELDS_BY_PROVIDER } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId, openProjectVersionMetadata } = require('./openProjectVersions');
 
 const PLANNING_FIELDS = ['sprint', 'releases'];
@@ -133,11 +133,19 @@ function catalogReleaseState(system, remote) {
   return undefined;
 }
 
+function catalogReleaseProviderMetadata(system, remote) {
+  if (system === 'jira') return { jiraArchived: typeof remote?.archived === 'boolean' ? remote.archived : undefined };
+  const metadata = openProjectVersionMetadata(remote);
+  // A closed version is finished. Unlocking is only an open/locked transition.
+  return { ...metadata, openProjectVersionLocked: remote?.status === 'closed' ? undefined : metadata.openProjectVersionLocked };
+}
+
 function catalogReleaseRecord(system, record, version) {
   const dates = catalogReleaseDates(system, version);
   const planned = plannedDates(dates.plannedStart, dates.plannedEnd);
   return { ...record, plannedStart: planned.plannedStart, plannedEnd: planned.plannedEnd,
-    fromCatalog: true, catalogNotes: catalogReleaseNotes(system, version), catalogDates: dates, catalogState: catalogReleaseState(system, version) };
+    fromCatalog: true, catalogNotes: catalogReleaseNotes(system, version), catalogDates: dates, catalogState: catalogReleaseState(system, version),
+    catalogProviderMetadata: catalogReleaseProviderMetadata(system, version) };
 }
 
 function sourceProjectPlanning(type, raw, fields) {
@@ -373,7 +381,7 @@ function syncRecordId({ boardId, kind, system, origin, recordId }) {
 const catalogHash = value => createHash('sha256').update(value ?? '', 'utf16le').digest('hex');
 const RELEASE_CATALOG_BASELINES = { name: 'syncCatalogNameHash', notes: 'syncCatalogNotesHash', state: 'syncCatalogStateHash',
   plannedStart: 'syncCatalogStartHash', plannedEnd: 'syncCatalogEndHash' };
-const RELEASE_CATALOG_HASH_FIELDS = Object.values(RELEASE_CATALOG_BASELINES);
+const RELEASE_CATALOG_INTERNAL_FIELDS = [...Object.values(RELEASE_CATALOG_BASELINES), 'syncCatalogEdits'];
 
 function localCatalogField(release, field) {
   const value = release[field];
@@ -416,12 +424,28 @@ function planCatalogReleaseEdit(release, remote, system, origin) {
       delete fields[field];
     }
   }
+  const providerMetadata = catalogReleaseProviderMetadata(system, remote);
+  for (const field of RELEASE_FIELDS_BY_PROVIDER[system]) {
+    const edit = provenance.syncCatalogEdits?.[field];
+    if (!edit || providerMetadata[field] === undefined || providerMetadata[field] !== edit.before ||
+        providerMetadata[field] === edit.value) continue;
+    if (field === 'openProjectVersionLocked' && (release.state !== 'planned' || fields.state !== undefined)) continue;
+    before[field] = edit.before;
+    fields[field] = edit.value;
+  }
   if (Object.keys(fields).length) return { before, fields };
 }
 
 function reconcileCatalogRelease(record, existing, metadata) {
   const changes = {};
   if (!record.fromCatalog) return changes;
+  const pending = existing.provenance.syncCatalogEdits;
+  if (pending) {
+    const remaining = Object.fromEntries(Object.entries(pending)
+      .filter(([field, edit]) => record.catalogProviderMetadata[field] !== edit.value));
+    if (Object.keys(remaining).length !== Object.keys(pending).length) metadata.syncCatalogEdits = remaining;
+  }
+
   const incoming = { name: record.name, notes: record.catalogNotes, state: record.catalogState, ...record.catalogDates };
   for (const [field, baseline] of Object.entries(RELEASE_CATALOG_BASELINES)) {
     const value = incoming[field];
@@ -485,8 +509,7 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
       : [];
     const found = byId || (matches.length === 1 ? matches[0] : null);
     const metadata = record.kind !== 'release' ? {} : Object.fromEntries(
-      (system === 'openproject' ? ['openProjectVersionLocked', 'openProjectVersionSharing']
-        : system === 'jira' ? ['jiraArchived'] : [])
+      (RELEASE_FIELDS_BY_PROVIDER[system] || [])
         .filter(field => record[field] !== undefined)
         .map(field => [field, record[field]]));
     if (found) {
@@ -690,6 +713,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, RELEASE_CATALOG_HASH_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata, RELEASE_CATALOG_INTERNAL_FIELDS, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

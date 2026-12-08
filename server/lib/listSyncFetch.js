@@ -23,7 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
-import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS } from '/models/lib/listSyncPlanning';
+import { catalogReleaseNotes, catalogReleaseState, catalogReleaseDates, catalogDateRangeValid, CATALOG_DATE_KEYS, catalogReleaseProviderMetadata } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -633,6 +633,9 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
       .map(([field, key]) => [key, fields[field]])),
     ...(fields.name === undefined ? {} : { name: fields.name }),
     ...(fields.notes === undefined ? {} : { description: jira ? fields.notes : { raw: fields.notes } }),
+    ...(fields.jiraArchived === undefined ? {} : { archived: fields.jiraArchived }),
+    ...(fields.openProjectVersionSharing === undefined ? {} : { sharing: fields.openProjectVersionSharing }),
+    ...(fields.openProjectVersionLocked === undefined ? {} : { status: fields.openProjectVersionLocked ? 'locked' : 'open' }),
     ...(fields.state === undefined ? {} : jira ? { released: fields.state === 'released' }
       : { status: fields.state === 'released' ? 'closed' : 'open' }),
   };
@@ -640,6 +643,8 @@ export async function updateSyncCatalogVersion(source, credential, row, { before
     (expected.name === undefined || item?.name?.trim() === expected.name) &&
     (expected.notes === undefined || catalogReleaseNotes(source.type, item) === expected.notes) &&
     (expected.state === undefined || catalogReleaseState(source.type, item) === expected.state) &&
+    ['jiraArchived', 'openProjectVersionLocked', 'openProjectVersionSharing'].every(field =>
+      !Object.hasOwn(expected, field) || catalogReleaseProviderMetadata(source.type, item)[field] === expected[field]) &&
     dateKeys.every(([field]) => !Object.hasOwn(expected, field) ||
       catalogReleaseDates(source.type, item)[field] === expected[field]);
   const matches = (item, expected) => String(item?.id) === id && matchesFields(item, expected) &&

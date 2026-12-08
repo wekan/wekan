@@ -31,7 +31,7 @@ import ChangeHistory from '/models/changeHistory';
 import RecoveryEvents from '/models/recoveryEvents';
 import { recordRecoveryAudit } from '/server/lib/recoveryAudit';
 const { DEFAULT_SCRUM_SETTINGS, normalizeScrumSettings, normalizeScrumMetadata,
-  normalizeScrumRecord, sprintSnapshot, scrumRevisionSelector, validateScrumRevision,
+  normalizeScrumRecord, editReleaseCatalog, sprintSnapshot, scrumRevisionSelector, validateScrumRevision,
   cardReleaseIds, applyCardReleaseChange } = require('/models/lib/scrum');
 
 const { loadScrumSnapshotInputs } = require('./lib/scrumSnapshotInputs');
@@ -203,7 +203,13 @@ async function saveRecord(userId, kind, boardId, recordId, changes, expectedRevi
   if (before && expectedRevision === null) conflict();
   if (before) expect(before, expectedRevision);
   if (kind === 'sprint' && before && before.state !== 'planned') invalid('Only planned sprints can be edited');
-  const clean = validate(() => normalizeScrumRecord(kind, changes));
+  const { catalogEdits, ...fields } = changes;
+  if (Object.hasOwn(fields.provenance || {}, 'syncCatalogEdits')) invalid('Use catalog edits for provider version settings');
+  const clean = validate(() => normalizeScrumRecord(kind, fields));
+  if (catalogEdits !== undefined) {
+    if (kind !== 'release' || !before || Object.hasOwn(fields, 'provenance')) invalid('Expected an existing linked release');
+    clean.provenance = validate(() => editReleaseCatalog(before.provenance, clean.state ?? before.state, catalogEdits));
+  }
   const after = { ...(before || {}), ...clean, boardId };
   if (kind !== 'event' && !after.name) invalid('Name is required');
   if (after.plannedStart && after.plannedEnd && after.plannedStart > after.plannedEnd) invalid('Start must precede end');

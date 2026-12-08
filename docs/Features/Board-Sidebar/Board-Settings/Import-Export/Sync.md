@@ -1171,6 +1171,13 @@ map to Jira's unreleased and released states and OpenProject's Open and Closed
 states. Sync preserves WeKan's Cancelled and OpenProject's Finished states.
 WeKan keeps its separate Released at timestamp when Sync changes a status.
 
+The Scrum release editor can queue changes to the Jira archive flag or to
+OpenProject’s version sharing and lock settings. A manual unfiltered Sync
+with Releases and write-back enabled sends the changes from a board admin
+after checking that the provider still has the value the admin edited.
+OpenProject lock changes apply only to planned releases and an Open or
+Locked version. OpenProject checks the changes against its version form.
+
 The card's planning is compared with the planning Sync last applied, stored in
 the card's source baseline (`syncLastSource.sprint`, an empty string for no
 sprint, and
