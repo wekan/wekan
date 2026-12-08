@@ -1054,3 +1054,41 @@ test('exports source timestamps only when the OpenProject form and created work 
     assert.equal(result.skippedWorkFields, mode === 'allowed' ? undefined : 1);
   }
 });
+
+test('exports the source OpenProject author only when one user matches and the create form accepts it', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const path = '/api/v3/workspaces/5/available_assignees';
+  const self = { href: '/api/v3/users/11' };
+  const author = { _type: 'User', name: 'Original Author', _links: { self } };
+  for (const mode of ['accepted', 'ambiguous', 'denied', 'different author']) {
+    const saved = [];
+    let triedAuthor = false;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'item', title: 'Source author', authorName: author.name },
+    ], async (url, { method, body }) => {
+      if (method === 'GET') {
+        assert.equal(new URL(url).pathname, '/subpath' + path);
+        const elements = mode === 'ambiguous' ? [author, { ...author, _links: { self: { href: '/api/v3/users/12' } } }] : [author];
+        return { _type: 'Collection', count: elements.length, total: elements.length, _embedded: { elements } };
+      }
+      if (url.endsWith('/form')) {
+        if (!body._links?.author) return { _type: 'Form', _embedded: { schema: {
+          author: { type: 'User', location: '_links', writable: false },
+          assignee: { _links: { allowedValues: { href: path } } },
+        } } };
+        triedAuthor = true;
+        return { _type: 'Form', _embedded: { payload: body,
+          validationErrors: mode === 'denied' ? { author: {} } : {},
+        } };
+      }
+      saved.push(structuredClone(body));
+      return { ...packageResponse(9), _links: { ...packageResponse(9)._links,
+        author: mode === 'different author' ? { href: '/api/v3/users/99' } : body._links?.author,
+      } };
+    });
+    const writeAuthor = mode === 'accepted' || mode === 'different author';
+    assert.deepEqual(saved, [{ subject: 'Source author', ...(writeAuthor ? { _links: { author: self } } : {}) }]);
+    assert.equal(triedAuthor, mode !== 'ambiguous');
+    assert.equal(result.skippedWorkFields, mode === 'accepted' ? undefined : 1);
+  }
+});

@@ -8,6 +8,7 @@ import openProjectDurations from './openProjectDurations.js';
 import openProjectVersions from './openProjectVersions.js';
 
 export const OPENPROJECT_RESPONSIBLE_FIELD = 'OpenProject responsible';
+export const OPENPROJECT_AUTHOR_FIELD = openProjectDurations.OPENPROJECT_TEXT_FIELDS.author.name;
 
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_TEXT_FIELDS, OPENPROJECT_MILESTONE_FIELD } = openProjectDurations;
 const { openProjectChoicePath, isOpenProjectPrincipalPath, isOpenProjectCategoryCollection } = openProjectVersions;
@@ -531,6 +532,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       cardId: card.cardId,
       people: { assignee: card.assigneeName, responsible: card.responsibleName },
       assigneeLogin: card.assigneeLogin,
+      authorName: card.authorName,
       watcherPeople: card.watcherPeople,
       principalFields: card.principalFields || [],
       scalarFields: card.scalarFields || [],
@@ -575,6 +577,15 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   const assigneePaths = [`/api/v3/projects/${projectId}/available_assignees`,
     `/api/v3/workspaces/${projectId}/available_assignees`];
   const assigneeChoices = new Map();
+  const loadAssigneeChoices = path => {
+    if (!assigneeChoices.has(path)) {
+      assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
+        const href = row?._links?.self?.href;
+        return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
+      }).catch(() => undefined));
+    }
+    return assigneeChoices.get(path);
+  };
   const principalChoices = new Map();
   const loadPrincipals = href => {
     if (typeof href !== 'string' || !/^\/api\/v3\/principals(?:\?[^#\s]*)?$/.test(href)) return undefined;
@@ -649,10 +660,12 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
   };
   let workspaceLabels;
   for (const [position, index] of [...order].entries()) {
-    const { cardId, body, work, complete, people, assigneeLogin, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
+    const { cardId, body, work, complete, people, assigneeLogin, authorName, watcherPeople, principalFields, scalarFields, choiceFields } = requests[index];
     const parentId = createdIds.get(parentOf.get(index));
     if (parentId !== undefined) body._links = { parent: { href: `/api/v3/work_packages/${parentId}` } };
     let skipped = work.skipped;
+    const wantsAuthor = authorName !== undefined;
+    let authorLink;
     let appliedScalars = [];
     let appliedChoices = [];
     const { type, milestone, ...otherWork } = work.payload;
@@ -663,7 +676,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
       if (OPENPROJECT_TEXT_FIELDS.priority.valid(name)) workKeys.push(field);
       else skipped += 1;
     }
-    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length) {
+    if (type !== undefined || milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length || wantsAuthor) {
       let form;
       const { startDate, dueDate, ...undated } = body;
       const formBody = () => milestone ? { ...undated, ...(body._links ? { _links: body._links } : {}) } : body;
@@ -672,7 +685,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         if (type !== undefined) {
           const typeProperty = form?._type === 'Form' ? await addWorkspaceChoices(form._embedded?.schema?.type, 'types', 'Type') : null;
           if (!applyWorkField(body, 'type', type, { type: typeProperty })) skipped += 1;
-          else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length) {
+          else if (milestone || completionStatus || workKeys.length || principalFields.length || scalarFields.length || choiceFields.length || wantsAuthor) {
             form = await postToCollection('/form', formBody());
           }
         }
@@ -757,13 +770,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         let property = schema?.[field];
         const path = property?._links?.allowedValues?.href;
         if (property?.writable === true && assigneePaths.includes(path)) {
-          if (!assigneeChoices.has(path)) {
-            assigneeChoices.set(path, readWorkspaceChoices(request, credentials.url, path, headers, row => {
-              const href = row?._links?.self?.href;
-              return typeof href === 'string' && /^\/api\/v3\/(users|groups|placeholder_users)\/[1-9]\d*$/.test(href) && href;
-            }).catch(() => undefined));
-          }
-          const allowedValues = await assigneeChoices.get(path);
+          const allowedValues = await loadAssigneeChoices(path);
           if (allowedValues) property = { ...property, _embedded: { allowedValues } };
         }
         const userPath = /^\/api\/v3\/users\/[1-9]\d*$/;
@@ -779,11 +786,28 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
         else skipped += 1;
       }
       if (principalFields.length) skipped += await applyPrincipalFields(body, principalFields, schema, loadPrincipals);
+      if (wantsAuthor && OPENPROJECT_TEXT_FIELDS.author.valid(authorName) &&
+          schema?.author?.type === 'User' && (schema.author.location == null || schema.author.location === '_links')) {
+        const userPath = /^\/api\/v3\/users\/[1-9]\d{0,15}$/;
+        const offered = schema.author._links?.allowedValues || schema.author._embedded?.allowedValues;
+        if (Array.isArray(offered)) {
+          authorLink = allowedWorkLink(authorName, { ...schema.author, writable: true }, userPath);
+        } else {
+          const path = offered?.href || schema.assignee?._links?.allowedValues?.href;
+          if (assigneePaths.includes(path)) {
+            const allowedValues = await loadAssigneeChoices(path);
+            authorLink = allowedWorkLink(authorName, { writable: true, _embedded: { allowedValues } }, userPath);
+          }
+        }
+        // Some versions describe Author as read-only even for administrator
+        // tokens. Only the create form can validate this particular assignment.
+        if (authorLink) (body._links ||= {}).author = authorLink;
+      }
       const customScalars = applyScalarFields(body, scalarFields, schema);
       appliedScalars.push(...customScalars);
       skipped += scalarFields.length - customScalars.length;
       appliedChoices = await applyChoiceFields(body, choiceFields, schema, loadChoices);
-      if (appliedScalars.length || appliedChoices.length) {
+      if (appliedScalars.length || appliedChoices.length || authorLink) {
         const submittedScalars = appliedScalars.length;
         const preview = await postToCollection('/form', body).catch(() => undefined);
         const { payload, validationErrors } = preview?._embedded || {};
@@ -799,6 +823,11 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
           delete body._links[key];
           return false;
         });
+        if (authorLink && (preview?._type !== 'Form' || Object.keys(validationErrors || {}).length ||
+            payload?._links?.author?.href !== authorLink.href)) {
+          delete body._links.author;
+          authorLink = undefined;
+        }
         if (body._links && !Object.keys(body._links).length) delete body._links;
       }
       skipped += choiceFields.length - appliedChoices.length;
@@ -839,6 +868,7 @@ export async function createOpenProjectWorkPackages(credentials, projectId, card
     if (completionStatus && (!body._links?.status || result._links?.status?.href !== body._links.status.href)) {
       skippedDueComplete += 1;
     }
+    if (wantsAuthor && (!authorLink || result._links?.author?.href !== authorLink.href)) skipped += 1;
     skippedWorkFields += skipped + Number(work.automatic) + appliedScalars.filter(([key, type]) =>
       !sameScalarWorkValue(result[key], body[key], type)).length + appliedChoices.filter(key =>
       !sameCustomChoice(result._links?.[key], body._links[key])).length;
