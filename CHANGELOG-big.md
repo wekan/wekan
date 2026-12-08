@@ -479,6 +479,11 @@ Jira import keeps a sprint active when issue data establishes a starting
 commitment. Jira board JSON export and reimport preserve the active state
 and its partial snapshot. Thanks to xet7.
 
+[Combine Jira sprint metadata across issue references](https://github.com/wekan/wekan/commit/946b8749bcb7e3c37d2c31ba61f1677d9a263a10).
+Jira import fills missing sprint dates from other references to the same
+sprint. If one reference establishes that the sprint closed, older active
+assignments become past membership. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
