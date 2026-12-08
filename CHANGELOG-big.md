@@ -107,7 +107,8 @@ field. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
-**Nextcloud Deck** boards can be imported and synced directly from the API.
+**Nextcloud Deck** and **Kanboard** boards can be imported and synced
+directly from their APIs.
 
 This release fixes the following Jira integration issues:
 
@@ -216,6 +217,17 @@ This release adds the following Nextcloud Deck integration:
 WeKan can list Deck boards, import the selected board and its stacks,
 and sync cards into an existing list. Card IDs stay stable across runs,
 and Sync refreshes titles, descriptions, due dates and completion.
+
+</details>
+
+This release adds the following Kanboard integration:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c061de63fcca995a5e9714c23a9ea98dafc9308d">Add Kanboard API import and List Sync</a>. Thanks to xet7.</summary>
+
+WeKan can list Kanboard projects, import their columns, swimlanes and
+tasks, and sync task titles, descriptions, start dates, due dates and
+completion into a list. A closed task keeps its ID across Sync runs.
 
 </details>
 
