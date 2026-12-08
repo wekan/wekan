@@ -188,6 +188,16 @@ to use the labels on the issues in scope.
 
 </details>
 
+This release fixes the following browser test:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/49a037a61b28048419dabff0e951dd464ee5c863">Measure the PDF viewer after opening an attachment</a>. Thanks to xet7.</summary>
+
+The desktop viewport regression test opens an uploaded PDF before checking
+the overlay and preview widths.
+
+</details>
+
 # v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and
