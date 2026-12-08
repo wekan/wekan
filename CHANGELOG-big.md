@@ -230,6 +230,11 @@ Scoped Sync sends supported task edits and eligible Todoist comments for
 selected cards. Use List Sync for archive-driven completion and
 restoration and for Google Tasks parent and order changes.
 
+[Sync Planka checklists within a card or swimlane](https://github.com/wekan/wekan/commit/24f24ce445473c7e1a49636a838989cbcfc85d0f).
+Preview shows incoming checklist changes before applying them. With
+write-back enabled, scoped Sync sends eligible local checklist changes
+for the selected cards.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
