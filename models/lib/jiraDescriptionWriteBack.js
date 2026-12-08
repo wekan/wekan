@@ -374,6 +374,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
+const wikiParagraphQuoteMarker = /^<div data-jira-quote-paragraph="([01]):([01])"><\/div>$/;
 const jiraQuoteStart = /^<blockquote(?: data-jira-quote-id="([^"<>\s]+)")?>$/;
 const jiraCellRule = /^<hr\s*\/?>$/;
 const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
@@ -700,15 +701,16 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'hr') {
         content.push({ type: 'rule' });
       } else if (token.type === 'blockquote_open') {
-        const quoteMarker = wiki && tokens[index]?.type === 'html_block' &&
-          /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)|paragraph:([01]):([01])) -->$/.exec(tokens[index].content.trim());
-        if (quoteMarker) index += 1;
+        const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
+        const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
+        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)) -->$/.exec(marker);
+        if (paragraphMarker || quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
         if (!children.length || children.some(child => !allowed.includes(child.type))) unsupported();
         let attrs;
-        if (quoteMarker?.[6]) {
-          attrs = { wikiQuote: 'paragraph', joinBefore: quoteMarker[6] === '1', joinAfter: quoteMarker[7] === '1' };
+        if (paragraphMarker) {
+          attrs = { wikiQuote: 'paragraph', joinBefore: paragraphMarker[1] === '1', joinAfter: paragraphMarker[2] === '1' };
         } else if (quoteMarker?.[4]) {
           attrs = { wikiQuote: 'multiline', before: quoteMarker[4] === 'newline' ? '\n' : '', after: quoteMarker[5] === 'newline' ? '\n' : '' };
         } else if (quoteMarker?.[1] === 'block') {
@@ -977,6 +979,7 @@ function jiraDataCenterDescription(markdown, previous, readWiki) {
       if (token.type === 'fence' && wikiMacroFence(token.info.trim())) return [token.info.trim()];
       if (token.type === 'html_block' && /^<!-- jira-panel(?:-inline)?:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-quote:\S* -->$/.test(token.content.trim())) return [token.content.trim()];
+      if (token.type === 'html_block' && wikiParagraphQuoteMarker.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'html_block' && /^<!-- jira-color-block:\S+ -->$/.test(token.content.trim())) return [token.content.trim()];
       if (token.type === 'inline') return token.children.filter(child =>
         child.type === 'html_inline' && wikiAnchorTag.test(child.content)).map(child => child.content);

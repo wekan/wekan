@@ -371,7 +371,7 @@ function wikiBlocks(text, renderInline) {
       const after = Boolean(lines[index + 1]?.trim());
       // Markdown otherwise treats the next prose line as part of the quote.
       if (before && out[out.length - 1] !== '') out.push('');
-      if (before || after) out.push(`> <!-- jira-quote:paragraph:${Number(before)}:${Number(after)} -->`, '>');
+      if (before || after) out.push(`> <div data-jira-quote-paragraph="${Number(before)}:${Number(after)}"></div>`, '>');
       out.push(`> ${renderInline(match[1])}`);
       if (after) out.push('');
     } else if ((match = /^\s*([*#-]+)\s+(.*)$/.exec(line)) && !/^-{2,}$/.test(match[1])

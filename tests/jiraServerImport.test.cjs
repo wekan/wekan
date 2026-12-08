@@ -1459,11 +1459,13 @@ require('node:test').test('Jira Data Center keeps adjacent prose outside paragra
   for (const previous of [quote, `{quote}\n${quote}\n{quote}`, `{panel:title=Plan}\n${quote}\n{panel}`,
     'bq. Inner text.\nbq. Second quote.\nAfter.']) {
     const markdown = jiraWikiToMarkdown(previous);
-    assert.match(markdown, /jira-quote:paragraph:/);
-    assert.match(markdown, /Inner text\.\n(?:>\s*\n|\n)(?:> )?(?:After\.|> <!-- jira-quote:paragraph:)/);
+    assert.match(markdown, /data-jira-quote-paragraph=/);
+    assert.match(markdown, /Inner text\.\n(?:>\s*\n|\n)(?:> )?(?:After\.|> <div data-jira-quote-paragraph=)/);
     const edited = markdown.replace('Inner text.', 'Changed text.');
     const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
     assert.equal(written, previous.replace('Inner text.', 'Changed text.'));
     assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+    const changedMarker = edited.replace(/(data-jira-quote-paragraph="[01]:)[01]/, (_marker, prefix) => prefix + '2');
+    assert.throws(() => jiraDataCenterDescription(changedMarker, previous, jiraWikiToMarkdown), /formatting/);
   }
 });
