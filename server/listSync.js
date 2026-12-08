@@ -241,7 +241,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     if (source.type === 'teamworkapi' && source.fields?.includes('teamworkPeople')) {
       peopleSnapshots = raw.memberSnapshots;
     }
-    if (source.type === 'openproject' && source.fields?.includes('openProjectPeople')) {
+    if (source.type === 'openproject' && (source.fields?.includes('openProjectPeople') || source.fields?.includes('openProjectResponsiblePeople'))) {
       peopleSnapshots = raw.memberSnapshots;
     }
     if (source.type === 'jira' && source.fields?.includes('jiraPeople')) {

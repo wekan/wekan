@@ -1287,3 +1287,32 @@ test('OpenProject member snapshots verify user identity and distinguish unavaila
     ['10', { emails: [], complete: true }],
   ]));
 });
+
+test('OpenProject combines selected people roles and keeps partial snapshots', async () => {
+  const { readOpenProjectMemberSnapshots } = await import('../models/lib/apiImport/openproject.js');
+  const assigned = { href: '/api/v3/users/23' };
+  const responsible = { href: '/api/v3/users/24' };
+  const cleared = { href: null };
+  const lookups = [];
+  const get = async href => {
+    lookups.push(href);
+    const id = Number(href.split('/').at(-1));
+    return { _type: 'User', id, email: id + '@example.test', _links: { self: { href } } };
+  };
+  const rows = [
+    { id: 1, _links: { assignee: assigned, responsible } },
+    { id: 2, _links: { assignee: assigned, responsible: assigned } },
+    { id: 3, _links: { responsible } },
+    { id: 4, _links: { assignee: cleared, responsible: cleared } },
+  ];
+  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows, ['assignee', 'responsible']), new Map([
+    ['1', { emails: ['23@example.test', '24@example.test'], complete: true }],
+    ['2', { emails: ['23@example.test'], complete: true }],
+    ['3', { emails: ['24@example.test'], complete: false }],
+    ['4', { emails: [], complete: true }],
+  ]));
+  assert.deepEqual(lookups, [assigned.href, responsible.href]);
+  assert.deepEqual(await readOpenProjectMemberSnapshots(get, rows.slice(0, 1), ['responsible']), new Map([
+    ['1', { emails: ['24@example.test'], complete: true }],
+  ]));
+});

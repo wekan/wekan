@@ -72,6 +72,9 @@ assignee to an active board member by verified email. If OpenProject
 does not provide the user's email or omits the assignee link, the current
 assignment stays in place. A cleared assignee, group, or placeholder
 removes the assignment made by Sync. Locally assigned members remain.
+Select **OpenProject responsible · Members** to include the responsible
+person, with or without the assignee. When both roles are selected, Sync
+keeps existing assignments until it can resolve both roles.
 
 For Jira, select **Members** to match an unrestricted issue's assignee
 to an active board member by verified email. If Jira hides the email or

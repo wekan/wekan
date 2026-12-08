@@ -1194,7 +1194,10 @@ export async function fetchOpenProjectWorkPackages(syncSource, credential) {
         ? await readOpenProjectHierarchyMetadata(get, projectId, withLinkTitles) : {};
       const withCompletion = fields.includes('dueComplete')
         ? await readOpenProjectCompletion(get, withLinkTitles) : withLinkTitles;
-      const memberSnapshots = fields.includes('openProjectPeople') ? await readOpenProjectMemberSnapshots(get, withCompletion) : undefined;
+      const memberRoles = [];
+      if (fields.includes('openProjectPeople')) memberRoles.push('assignee');
+      if (fields.includes('openProjectResponsiblePeople')) memberRoles.push('responsible');
+      const memberSnapshots = memberRoles.length ? await readOpenProjectMemberSnapshots(get, withCompletion, memberRoles) : undefined;
       return { _type: 'WorkPackageCollection', total, count: total, ...hierarchyWarnings, ...(memberSnapshots ? { memberSnapshots } : {}), ...(timeEntries ? { timeEntries } : {}),
         ...(openProjectPlanningCatalog ? { openProjectPlanningCatalog } : {}),
         ...(openProjectPlanningLookup ? { openProjectPlanningLookup } : {}), _embedded: {

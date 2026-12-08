@@ -2108,6 +2108,21 @@ test('OpenProject List Sync maps assignees to verified board members', async ({ 
     writablePackage._links.assignee = { href: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
     expect(card()).toMatchObject({ members: [], openProjectSyncedMemberIds: [] });
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
+      fields: ['title', 'openProjectPeople', 'openProjectResponsiblePeople'],
+    });
+    openProjectAssignee = assignee;
+    writablePackage._links.responsible = { href };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
+    expect(card().members).toEqual([user.id]);
+    delete writablePackage._links.assignee;
+    writablePackage._links.responsible = { href: null };
+    await call(page, 'syncListNow', listId);
+    expect(card().members).toEqual([user.id]);
+    writablePackage._links.assignee = { href: null };
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
+    expect(card().members).toEqual([]);
   } finally {
     openProjectAssignee = undefined;
     writablePackage = undefined;
