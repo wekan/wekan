@@ -227,6 +227,10 @@ When Jira omits an issue’s current Sprint field, Scrum import uses recorded
 moves to recover its commitment or completion membership. Explicit empty
 Sprint fields retain their meaning.
 
+[Recover closed sprint links from Jira List Sync changelogs](https://github.com/wekan/wekan/commit/d08ba86f28dae87d412326e67656184aa5678e0d).
+When Sprint and Jira history are selected, List Sync can retain past
+memberships confirmed by the project catalog and a complete changelog.
+
 </details>
 
 This release fixes the following browser test:
