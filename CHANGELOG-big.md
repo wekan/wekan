@@ -207,6 +207,10 @@ scope.
 Card and swimlane Sync stop before sending remote edits while a stored
 list Sync is pending.
 
+[Write Teamwork and Kanboard edits back from a card or swimlane](https://github.com/wekan/wekan/commit/356dba7fe3680a64ee0df74c1de396026f50d753).
+When the list enables write-back, scoped Sync sends supported task changes
+for its selected cards. Card and swimlane settings can turn write-back off.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
