@@ -118,8 +118,9 @@ Completed import, export and sync changes are recorded in the
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
     descriptions that already contain inline media. Data Center write-back
-    still needs more macro combinations, including multiline quote macros
-    nested inside other quote macros if Jira supports that syntax.
+    still needs to preserve prose spacing around color blocks inside quotes
+    and panels. Verify whether Jira supports multiline quote macros nested
+    inside other quote macros before adding that combination.
 - **More Jira project records**: recover historical commitments and
   completion for sprints where the source lacks the issue history needed
   to reconstruct them, and preserve other project-wide records.

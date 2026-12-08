@@ -556,6 +556,10 @@ passed in Chromium and WebKit. Both browsers also passed the full Jira
 Server and Jira Scrum import specs, including formatted descriptions,
 sprint commitments and project descriptions. Thanks to xet7.
 
+[Preserve prose spacing around Jira Data Center panels](https://github.com/wekan/wekan/commit/d4ad4b5e0d5796d48b697575966d299a78005257).
+Description write-back keeps the original line breaks between a panel
+and surrounding prose, including inside multiline quotes. Thanks to xet7.
+
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
 and longer quotes. Description write-back preserves the original line breaks.
