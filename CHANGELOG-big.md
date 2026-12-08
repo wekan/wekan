@@ -99,11 +99,10 @@ Which databases WeKan supports
 
 # Upcoming WeKan ® release
 
-**In short:** **Jira Data Center** description edits preserve literal quote
-markers in code and preserve single-line quotes inside quote macros. Jira
-imports, exports and two-way **List Sync** carry **Environment**. List Sync
-also mirrors and updates mapped issue types. **Jira Cloud** table cells
-retain lists and literal code during import and write-back.
+**In short:** **Jira Data Center** description edits preserve quote markers
+in code and single-line quotes inside quote macros. **Jira Cloud** table
+cells retain lists and literal code. Two-way **Jira List Sync** covers
+Environment, issue type, assignee and reporter.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
@@ -219,6 +218,15 @@ Jira List Sync can mirror the issue type in a board-visible text field.
 With write-back enabled, an edit selects a type by its exact name from
 Jira's allowed choices. This preserves the issue's subtask status and
 hierarchy level.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/79bdb0b75b8ddd33e4375338418905d35bd2d423">Sync mapped Jira assignees and reporters in both directions</a>. Thanks to xet7.</summary>
+
+Jira List Sync can map assignee and reporter to board-visible text
+fields. Write-back accepts Jira Cloud account IDs and Jira Data Center
+usernames, checks Jira's edit metadata, and only clears optional roles.
 
 </details>
 
