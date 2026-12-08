@@ -66,6 +66,13 @@ the exact name of a type allowed by Jira's edit metadata. Sync only switches
 between types with the same subtask status and hierarchy level. An empty field
 does not clear the issue type.
 
+To sync Jira people, add board-visible text fields named **Jira assignee**
+and **Jira reporter**, then select the fields you need in List Sync.
+Use Jira Cloud account IDs or Jira Data Center usernames in these fields.
+With write-back enabled, List Sync checks Jira's edit metadata before sending
+an edit. Clearing a field clears the role only when Jira permits it.
+Omitted or hidden Jira identities leave the mapped field alone.
+
 For Jira Service Management, select **Comments**, enable write-back, then
 enable **WeKan → Jira Service Management (Comments · Public)**. New
 top-level WeKan comments on eligible customer requests become public replies

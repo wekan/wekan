@@ -578,6 +578,7 @@ test.beforeAll(async () => {
       if (writableJiraIssue?.denyStartDateEditMetadata) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false },
+          ...(writableJiraIssue?.peopleEditMetadata || {}),
           ...(writableJiraIssue?.issueTypeOptions ? { issuetype: {
             operations: ['set'], required: true, allowedValues: writableJiraIssue.issueTypeOptions,
           } } : {}) },
@@ -2650,6 +2651,51 @@ test('Jira List Sync writes only permitted edits to the mapped issue type', asyn
     writableJiraIssue = undefined;
     jiraWrites = undefined;
     db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes mapped assignees and reporters and honors clear permissions', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const assigneeId = db.uid('jira-write-assignee');
+  const reporterId = db.uid('jira-write-reporter');
+  for (const [_id, role] of [[assigneeId, 'assignee'], [reporterId, 'reporter']]) {
+    db.insertOne('customFields', { _id, boardIds: [board.boardId], type: 'text', name: 'Jira ' + role });
+  }
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', peopleEditMetadata: {
+    assignee: { operations: ['set'], required: false },
+    reporter: { operations: ['set'], required: true },
+  }, fields: { summary: 'Assigned issue', assignee: { name: 'old-dev', displayName: 'Old Developer' },
+    reporter: { name: 'old-reporter', displayName: 'Old Reporter' } } };
+  jiraWrites = [];
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraAssignee', 'jiraReporter'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().syncLastSource).toMatchObject({ jiraAssignee: 'old-dev', jiraReporter: 'old-reporter' });
+    expect(card().customFields).toEqual(expect.arrayContaining([
+      { _id: assigneeId, value: 'old-dev' }, { _id: reporterId, value: 'old-reporter' },
+    ]));
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [
+      { _id: assigneeId, value: 'dev' }, { _id: reporterId, value: 'reporter' },
+    ] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.map(write => write.body), db.findOne('lists', { _id: listId })?.syncWriteBackError)
+      .toEqual([{ fields: { assignee: { name: 'dev' }, reporter: { name: 'reporter' } } }]);
+    expect(card().syncLastSource).toMatchObject({ jiraAssignee: 'dev', jiraReporter: 'reporter' });
+    db.updateOne('cards', { _id: card()._id }, { $set: { customFields: [] } });
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.map(write => write.body)).toHaveLength(2);
+    expect(jiraWrites[1].body).toEqual({ fields: { assignee: null } });
+    expect(writableJiraIssue.fields.reporter).toEqual({ name: 'reporter' });
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow 1 assignee or reporter edit');
+  } finally {
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
+    db.deleteMany('customFields', { _id: { $in: [assigneeId, reporterId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });

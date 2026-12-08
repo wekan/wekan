@@ -1,3 +1,4 @@
+import { JIRA_SYNC_TEXT_FIELDS, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 // #2698: List Sync writes what members changed in WeKan back to GitLab
 // (syncSource.writeBack; models/lib/listSyncWriteBack.js decides what). Run
@@ -763,7 +764,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const writableTimes = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
   const writableCustomFields = { ...writableTimes, ...Object.fromEntries(Object.entries(timeMappings)
-    .filter(([field, mapping]) => ['jiraEnvironment', 'jiraIssueType'].includes(field) && !mapping.jiraReadOnly)) };
+    .filter(([field, mapping]) => Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field) && !mapping.jiraReadOnly)) };
   const writableMappings = estimateMapping ? { ...writableCustomFields, estimate: estimateMapping } : writableCustomFields;
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate', 'startDate'].includes(field) || Object.hasOwn(writableMappings, field));
@@ -818,6 +819,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let skippedStartDates = 0;
   let skippedEnvironments = 0;
   let skippedIssueTypes = 0;
+  let skippedPeopleEdits = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
@@ -845,6 +847,9 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
       if (text !== null) assertEquivalentDescription(text, canonicalEnvironment || '');
     }
     if (body.jiraIssueType !== undefined) remoteFields.issuetype = body.jiraIssueType;
+    for (const [field, { remote }] of Object.entries(JIRA_SYNC_PEOPLE_FIELDS)) {
+      if (body[field] !== undefined) remoteFields[remote] = body[field];
+    }
     const startDateField = body.startDate !== undefined && raw.jiraStartDateFieldId &&
       card.syncLastSource?.startDateMapping === raw.jiraStartDateFieldId ? raw.jiraStartDateFieldId : undefined;
     if (startDateField) remoteFields[startDateField] = body.startDate || null;
@@ -865,13 +870,14 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     await assertCurrent();
-    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType, skippedPeople = 0 } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     }, timetracking, startDateField);
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
     if (skippedIssueType) skippedIssueTypes += 1;
+    skippedPeopleEdits += skippedPeople;
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
@@ -927,6 +933,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (invalidTimeEstimates) {
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
+  if (skippedPeopleEdits) warnings.push('Jira did not allow ' + skippedPeopleEdits + ' assignee or reporter edit(s).');
   if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);
   if (skippedStartDates) {

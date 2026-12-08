@@ -70,6 +70,31 @@ test('Jira issue type maps through the Sync journal and resolves only an allowed
   assert.equal(jiraIssueTypeChange(current, 'Bug', { ...metadata, operations: 'set' }), undefined);
 });
 
+test('Jira people mappings use Cloud account IDs and preserve omitted or hidden identities', () => {
+  const { jiraPersonUpdate } = require('../models/lib/jiraSyncTextFields');
+  const { validateStep } = require('../server/lib/syncOperationJournal');
+  const source = { type: 'jira', url: 'https://project.atlassian.net', fields: ['jiraAssignee', 'jiraReporter'] };
+  const definitions = [{ _id: 'assignee', type: 'text', name: 'Jira assignee' },
+    { _id: 'reporter', type: 'text', name: 'Jira reporter' }];
+  const mappings = time.syncTimeMappings(source, definitions);
+  const parse = fields => time.addSyncTimeEstimates([{ externalId: 'DEMO-1' }],
+    { issues: [{ key: 'DEMO-1', fields }] }, mappings)[0];
+  const mapped = parse({ assignee: { accountId: 'tenant:dev', name: 'wrong', displayName: 'Developer' }, reporter: null });
+  assert.equal(mapped.jiraAssignee, 'tenant:dev');
+  assert.equal(mapped.jiraReporter, null);
+  assert.deepEqual(parse({ assignee: { name: 'hidden', displayName: 'Hidden' } }), { externalId: 'DEMO-1' });
+  const card = { _id: 'card', boardId: 'board', listId: 'list', syncSourceType: 'jira',
+    ...time.syncValueChanges({ jiraAssignee: mapped.jiraAssignee, jiraReporter: mapped.jiraReporter }, null, null, mappings),
+    syncLastSource: time.syncTimeBaseline(mapped, mappings) };
+  assert.deepEqual(time.cardSyncTimes(card, mappings), { jiraAssignee: 'tenant:dev', jiraReporter: null });
+  assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: card }));
+  assert.deepEqual(jiraPersonUpdate('tenant:dev', 'accountId', { operations: ['set'] }), { accountId: 'tenant:dev' });
+  assert.equal(jiraPersonUpdate('-1', 'accountId', { operations: ['set'] }), undefined);
+  assert.equal(jiraPersonUpdate(null, 'name', { operations: ['set'], required: false }), null);
+  assert.equal(jiraPersonUpdate(null, 'name', { operations: ['set'], required: true }), undefined);
+  assert.equal(jiraPersonUpdate('dev', 'name', { operations: [] }), undefined);
+});
+
 test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
   const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');

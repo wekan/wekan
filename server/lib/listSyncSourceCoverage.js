@@ -3,13 +3,14 @@
 // or copying their values. Known containers (for example Jira time tracking)
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
+const { JIRA_SYNC_TEXT_FIELDS } = require('../../models/lib/jiraSyncTextFields');
 const { OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
-  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraEnvironment', 'jiraIssueType', 'openProjectHierarchy']);
+  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -73,7 +74,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const fields = issue.fields || {};
     const timeRules = {}, trackingRules = { timeSpentSeconds: mapped('spentTime', true) };
     for (const [field, mapping] of Object.entries(timeMappings)) {
-      if (['jiraVotes', 'jiraEnvironment', 'jiraIssueType'].includes(field)) continue;
+      if (field === 'jiraVotes' || Object.hasOwn(JIRA_SYNC_TEXT_FIELDS, field)) continue;
       timeRules[mapping.flat] = Object.hasOwn(fields.timetracking || {}, mapping.nested) ? unusedFallback : mapped(field, true);
       trackingRules[mapping.nested] = mapped(field, true);
     }
@@ -88,7 +89,8 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       ...(selected.has('comments') ? { security: mapped('externalId') } : {}),
       duedate: mapped('dueDate', true),
       ...(jiraStartDateFieldId ? { [jiraStartDateFieldId]: mapped('startDate', true) } : {}),
-      assignee: mapped('owner_username'), reporter: mapped('requested_by'),
+      assignee: timeMappings.jiraAssignee ? { ...mapped('jiraAssignee', true), includeEmpty: true } : mapped('owner_username'),
+      reporter: timeMappings.jiraReporter ? { ...mapped('jiraReporter', true), includeEmpty: true } : mapped('requested_by'),
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
       ...(timeMappings.jiraEnvironment ? { environment: { ...mapped('jiraEnvironment', true), includeEmpty: true } } : {}),
