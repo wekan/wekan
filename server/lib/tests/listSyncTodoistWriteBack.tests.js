@@ -71,7 +71,7 @@ describe('List Sync Todoist write-back', function () {
       project, sections: [], tasks: task.checked ? [] : [{ ...task, comments: taskNotes }],
       ...(source.fields.includes('comments') ? { projectComments: notes } : {}),
     }) };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `todoist-${actor}`, profile: {} });
@@ -85,7 +85,11 @@ describe('List Sync Todoist write-back', function () {
       assert.equal((await run()).created, 2);
       const local = await card('T1');
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New title', description: '' } });
-      const updated = await run();
+      const runCard = () => run({
+        targetCard: { cardId: local._id, externalId: local.syncExternalId, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      const updated = await runCard();
       assert.equal(updated.error, undefined, JSON.stringify(updated));
       assert.deepEqual(writes, [{ content: 'New title', description: '' }]);
       assert.deepEqual((await card('T1')).syncLastSource, { title: 'New title', description: '' });
@@ -101,8 +105,9 @@ describe('List Sync Todoist write-back', function () {
         await CardComments.rawCollection().insertOne({ _id, boardId, cardId, text, userId: actor, createdAt: new Date() });
       }
       loseReply = true;
-      await run();
+      assert.match((await runCard()).error, /Reply lost after success/);
       assert.equal(commands.size, 1);
+      assert.equal((await CardComments.rawCollection().findOne({ _id: ids[1] })).todoistSendStartedAt, undefined);
       assert.equal(await CardComments.rawCollection().countDocuments({ boardId }), 3);
       const retried = await run();
       assert.equal(retried.error, undefined, JSON.stringify(retried));

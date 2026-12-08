@@ -21,11 +21,13 @@ describe('List Sync Google Tasks write-back', function () {
     const link = 'Source: https://example.invalid/pump';
     const task = { id: 'T1', title: 'Pump', notes: 'Old notes', due: '2026-12-10T00:00:00Z', status: 'needsAction', etag: '"version-1"',
       links: [{ description: 'Source', link: 'https://example.invalid/pump' }] };
+    const other = { id: 'T2', title: 'Valve', status: 'needsAction', etag: '"version-1"' };
+    const remoteTasks = () => [...(task.deleted ? [] : [{ ...task }]), { ...other }];
     const writes = [];
     const request = async (url, options) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/users/@me/lists/L1')) return { id: 'L1', title: 'Pumps' };
-      if (pathname.endsWith('/lists/L1/tasks')) return { items: task.deleted ? [] : [{ ...task }] };
+      if (pathname.endsWith('/lists/L1/tasks')) return { items: remoteTasks() };
       assert.equal(pathname, '/tasks/v1/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
@@ -33,8 +35,8 @@ describe('List Sync Google Tasks write-back', function () {
       Object.assign(task, options.body);
       return { ...task };
     };
-    const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: task.deleted ? [] : [{ ...task }] }] }) };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
+    const fetchers = { googletasks: async () => ({ googletasks: true, lists: [{ id: 'L1', title: 'Pumps', tasks: remoteTasks() }] }) };
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `google-tasks-${actor}`, profile: {} });
@@ -45,11 +47,19 @@ describe('List Sync Google Tasks write-back', function () {
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
         type: 'googletasks', projectKey: 'L1', token: 'fixture', fields: ['title', 'description', 'dueDate'], writeBack: true, writeBackState: true,
       }]));
-      assert.equal((await run()).created, 1);
+      assert.equal((await run()).created, 2);
       const local = await card('T1');
       assert.equal(local.dueAt.toISOString(), '2026-12-10T00:00:00.000Z');
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description: link, dueAt: new Date('2026-12-12T15:30:00Z') } });
-      const updated = await run();
+      const unselected = await card('T2');
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: 'Unselected edit' } });
+      const updated = await run({
+        targetCard: { cardId: local._id, externalId: local.syncExternalId, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      assert.equal(other.title, 'Valve');
+      assert.equal((await card('T2')).title, 'Unselected edit');
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: other.title } });
       assert.equal(updated.error, undefined, JSON.stringify(updated));
       assert.deepEqual(writes, [{ title: 'New pump', notes: '', due: '2026-12-12T00:00:00Z' }]);
       assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description: link, dueDate: '2026-12-12' });

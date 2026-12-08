@@ -113,16 +113,18 @@ export async function writeBackToGitlab({ list, source, sourceKey, credential, a
   return counts;
 }
 
-export async function writeBackToTodoist({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToTodoist({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'todoistapi' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Todoist Sync is not available in Sandstorm.');
   const projectId = source.projectKey;
   const raw = await fetchTodoist(credential, projectId, request);
   const { tasks } = parseTodoistApi(raw);
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const discussionId = todoistDiscussionId(projectId);
   const taskIds = tasks.map(task => task.externalId);
-  const cards = await Cards.find({ ...scope, $or: [{ syncExternalId: { $in: [...taskIds, discussionId] } }, { syncClosedByWeKan: true }] },
+  const cards = await Cards.find({ ...scope, $and: [{ $or: [
+    { syncExternalId: { $in: [...taskIds, discussionId] } }, { syncClosedByWeKan: true },
+  ] }] },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1,
       syncLastSource: 1, syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, syncTodoistOccurrence: 1 } }).fetchAsync();
   const textWrites = planTodoistTextWriteBack({ tasks, cards, fields: source.fields });
@@ -143,7 +145,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   }
   const active = new Map(raw.tasks.map(task => [task.id, task]));
   const parents = new Set(raw.tasks.map(task => task.parent_id).filter(Boolean));
-  const stateSince = source.todoistStateSince;
+  const stateSince = cardScope ? undefined : source.todoistStateSince;
   let writes = textWrites.length;
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
@@ -235,7 +237,7 @@ export async function writeBackToTodoist({ list, source, sourceKey, credential, 
   if (expired) throw new Error('A Todoist comment delivery is unconfirmed and its retry period has expired.');
 }
 
-export async function writeBackToGoogleTasks({ list, source, sourceKey, credential, assertCurrent, request = apiImportRequest }) {
+export async function writeBackToGoogleTasks({ list, source, sourceKey, credential, assertCurrent, cardScope, request = apiImportRequest }) {
   if (source.type !== 'googletasks' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Google Tasks Sync is not available in Sandstorm.');
   const raw = await fetchGoogleTasks(credential, source.projectKey, request);
@@ -247,10 +249,10 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
   }
   const orderSince = source.googleTaskOrderWriteBackSince;
-  const syncOrder = orderSince instanceof Date && source.fields?.includes('taskOrder');
+  const syncOrder = !cardScope && orderSince instanceof Date && source.fields?.includes('taskOrder');
   const { tasks } = parseGoogleTasksApi(raw, { syncSubtasks: source.fields?.includes('subtasks'), syncOrder });
   const parentSince = source.googleTaskParentWriteBackSince;
-  const syncParent = parentSince instanceof Date && source.fields?.includes('subtasks');
+  const syncParent = !cardScope && parentSince instanceof Date && source.fields?.includes('subtasks');
   const orderFields = syncOrder ? { sort: 1, swimlaneId: 1, syncSourceKey: 1, googleTaskOrderBaseline: 1 } : {};
   const parentFields = syncParent || syncOrder ? { parentId: 1, parentIds: 1, googleTaskParentBaseline: 1, deletedAt: 1 } : {};
   const syncDue = source.fields?.includes('dueDate');
@@ -260,7 +262,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     }
     for (const task of tasks) task.dueDate = task.date_due?.slice(0, 10) || '';
   }
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = (await Cards.find({ ...scope, syncExternalId: { $in: tasks.map(task => task.externalId) } },
     { transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, archivedAt: 1, syncLastSource: 1,
       syncClosedByWeKan: 1, syncArchivedFromSourceAt: 1, ...parentFields, ...orderFields, ...(syncDue ? { dueAt: 1 } : {}) } }).fetchAsync())
@@ -321,7 +323,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
     writes += await writeGoogleTaskOrder({ scope, sourceKey, since: orderSince, cards, tasks, targets, credential,
       request, assertCurrent, remaining: MAX_WRITES_PER_RUN - writes });
   }
-  const stateSince = source.googleTasksStateSince;
+  const stateSince = cardScope ? undefined : source.googleTasksStateSince;
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;
     const { listId, task } = targets.get(card.syncExternalId);
