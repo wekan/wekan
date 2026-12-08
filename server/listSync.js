@@ -146,6 +146,22 @@ async function previewSyncPeople(list, plan, cards, snapshots, ownershipField, m
   return { edited, added };
 }
 
+async function readJiraVoterMappings(boardId, source) {
+  const members = (await Boards.findOneAsync(boardId))?.members || [];
+  const memberIds = members.filter(member => member?.isActive === true).map(member => member.userId);
+  const users = await Meteor.users.find({ _id: { $in: memberIds } }, {
+    fields: { username: 1, emails: 1 },
+  }).fetchAsync();
+  const cloud = isJiraCloud(source.url);
+  return { members, idsFor: voters => jiraSyncVoterMembers(voters, members, users, cloud) };
+}
+
+function jiraVoterChanges(card, voters, idsFor) {
+  if (!voters) return undefined;
+  const ids = idsFor(voters);
+  return JSON.stringify(ids) !== JSON.stringify(card.jiraSyncedVoterIds || []) ? ids : undefined;
+}
+
 async function scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) {
   const identity = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncSourceType: source.type };
   const existing = await Cards.find(identity, {
@@ -563,6 +579,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
     ...(dryRun && peopleSnapshots?.size ? { members: c.members, [memberOwnershipField]: c[memberOwnershipField] } : {}),
     ...(dryRun && watcherSnapshots?.size ? { watchers: c.watchers, openProjectSyncedWatcherIds: c.openProjectSyncedWatcherIds } : {}),
+    ...(dryRun && jiraVoterSnapshots?.size ? { jiraSyncedVoterIds: c.jiraSyncedVoterIds } : {}),
     ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
     deletedAt: c.deletedAt,
@@ -740,6 +757,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     const mirroredMembers = await previewSyncPeople(list, plan, existingCards, peopleSnapshots, memberOwnershipField, 'members');
     const mirroredWatchers = await previewSyncPeople(list, plan, existingCards, watcherSnapshots, 'openProjectSyncedWatcherIds', 'watchers');
+    const voterUpdates = [];
+    if (scoped && plan && jiraVoterSnapshots?.size) {
+      const { idsFor } = await readJiraVoterMappings(list.boardId, source);
+      const archives = new Set(plan.toArchive);
+      for (const card of existingCards) {
+        if (!archives.has(card._id) && jiraVoterChanges(card, jiraVoterSnapshots.get(card.syncExternalId), idsFor)) {
+          voterUpdates.push(card._id);
+        }
+      }
+    }
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
@@ -750,7 +777,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: Boolean(hierarchyAllowed && canApplyScopedSync(source)), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, checklistUpdates, subtaskUpdates, taskOrderUpdates, voterUpdates, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -914,27 +941,28 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     syncPeople(watcherSnapshots, 'openProjectWatchersUpdated', 'openProjectSyncedWatcherIds',
       'watchers', 'OpenProject watchers did not finish; the next Sync tries again.');
-    if (!scopedRun && jiraVoterSnapshots?.size) {
+    if (jiraVoterSnapshots?.size) {
       steps.push(['jiraVotersUpdated', async () => {
-        const members = (await Boards.findOneAsync(list.boardId))?.members || [];
-        const memberIds = members.filter(member => member?.isActive === true).map(member => member.userId);
-        const users = await Meteor.users.find({ _id: { $in: memberIds } }, {
-          fields: { username: 1, emails: 1 },
-        }).fetchAsync();
-        const cloud = isJiraCloud(source.url);
+        const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
+        const { members, idsFor } = await readJiraVoterMappings(list.boardId, source);
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
-          syncSourceType: 'jira', archived: false, deletedAt: null };
+          syncSourceType: 'jira', archived: false, deletedAt: null, ...scopedCards };
         const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...jiraVoterSnapshots.keys()] } }, {
           fields: { syncExternalId: 1, jiraSyncedVoterIds: 1 },
         }).fetchAsync();
         let updated = 0;
         for (const card of cards) {
-          const ids = jiraSyncVoterMembers(jiraVoterSnapshots.get(card.syncExternalId), members, users, cloud);
-          if (JSON.stringify(ids) === JSON.stringify(card.jiraSyncedVoterIds || [])) continue;
+          const ids = jiraVoterChanges(card, jiraVoterSnapshots.get(card.syncExternalId), idsFor);
+          if (!ids) continue;
           await assertCurrent();
-          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId },
+          if (!await Boards.findOneAsync({ _id: list.boardId, members }, { fields: { _id: 1 } })) {
+            throw new Error('The board membership changed.');
+          }
+          const modified = await Cards.updateAsync({ ...scope, _id: card._id, syncExternalId: card.syncExternalId,
+            ...exactFieldSelector(card, ['jiraSyncedVoterIds']) },
             ids.length ? { $set: { jiraSyncedVoterIds: ids } } : { $unset: { jiraSyncedVoterIds: '' } });
-          if (!modified) throw new Error('The synced card moved.');
+          if (!modified) throw new Error('The synced card changed.');
+          scopedUpdates?.add(card._id);
           updated += 1;
         }
         return updated;

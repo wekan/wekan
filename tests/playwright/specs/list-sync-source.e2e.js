@@ -660,7 +660,7 @@ test.beforeAll(async () => {
         return;
       }
     }
-    if (url.pathname === '/rest/api/2/issue/VOTERS-1/votes') {
+    if (/^\/rest\/api\/2\/issue\/VOTERS-[12]\/votes$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(jiraVoters));
       return;
     }
@@ -974,6 +974,8 @@ test.beforeAll(async () => {
       if (includeSecondCommentIssue) issues.push({ id: '881', key: 'COMMENTS-2',
         fields: { summary: 'Other comment issue', security: null } });
     }
+    if (project === 'VOTERS') issues.push({ key: 'VOTERS-2',
+      fields: { summary: 'Other voter issue', security: null } });
     if (project === 'JIRAWB') issues.splice(0, issues.length, writableJiraIssue);
     if (project === 'LINKS') {
       issues[0].fields.issuelinks = jiraRelations.get('SAME-1');
@@ -3723,7 +3725,7 @@ test('Jira List Sync shows mapped voter identities and preserves local votes', a
     await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'VOTERS', token: 'fixture',
       fields: ['title', 'jiraVoterIdentities'] });
     jiraVoters = { votes: 2, voters: [{ name: username }, { name: 'unknown-voter' }] };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, jiraVotersUpdated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, jiraVotersUpdated: 2 });
     expect(card().jiraSyncedVoterIds).toEqual([user.id]);
     const vote = { question: 'Local vote', positive: [user.id], public: false };
     db.updateOne('cards', { _id: card()._id }, { $set: { vote } });
@@ -3734,7 +3736,14 @@ test('Jira List Sync shows mapped voter identities and preserves local votes', a
     const voterNames = page.locator('.jira-synced-voters');
     await expect(voterNames).toContainText(username);
     jiraVoters = { votes: 0, voters: [] };
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ jiraVotersUpdated: 1 });
+    const preview = await call(page, 'previewCardListSync', card()._id);
+    expect(preview).toMatchObject({ canApply: true, preview: {
+      updated: 1, items: [{ externalId: 'VOTERS-1', fields: ['jiraVoterIdentities'] }],
+    } });
+    expect(JSON.stringify(preview)).not.toContain(username);
+    expect(card().jiraSyncedVoterIds).toEqual([user.id]);
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1, jiraVotersUpdated: 1 });
+    expect(db.findOne('cards', { listId, syncExternalId: 'VOTERS-2' }).jiraSyncedVoterIds).toEqual([user.id]);
     expect(card().jiraSyncedVoterIds).toBeUndefined();
     expect(card().vote).toEqual(vote);
     await expect(voterNames).toHaveCount(0);
