@@ -5,7 +5,7 @@ import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
 import { jiraDeliveryId } from './jiraCommentDelivery.js';
-import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanningLinkId, openProjectChoicePath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
+import { OPENPROJECT_LABEL_COLLECTIONS, openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanningLinkId, openProjectChoicePath, isOpenProjectPrincipalPath, openProjectChoiceWeight, openProjectChoiceParent, openProjectChoiceText } from './openProjectVersions.js';
 import { OPENPROJECT_WORK_FIELDS, OPENPROJECT_BACKLOG_POSITION_FIELD, validOpenProjectBacklogPosition, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_ACTIVITY_HEADING, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, validOpenProjectWorkValue } from './openProjectDurations.js';
 import timeEntryLimits from './timeEntries.js';
 import { jiraTimeTracking } from './jiraTimeTracking.js';
@@ -721,6 +721,7 @@ export function parseOpenProject(data) {
     const customTypes = Object.create(null);
     const choiceLinks = Object.create(null);
     const hierarchySelections = Object.create(null);
+    const principalFieldTypes = Object.create(null);
     const scalarSelections = Object.create(null);
     const commentKeysByName = Object.create(null);
     const schema = schemaFor(wp);
@@ -762,10 +763,16 @@ export function parseOpenProject(data) {
       const references = selectedLinks.map(choiceReference);
       const paths = references.map(choice => choice.href);
       const kind = resource || (!schemaType ? 'custom_field_items' : undefined);
-      const hasSelection = kind && paths.length && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'));
-      const clearsSelection = resource && ((Array.isArray(link) && link.length === 0) || link?.href === null);
+      const principal = schemaType === 'User' || schemaType === '[]User';
+      const validPrincipals = principal && (Array.isArray(link) === (schemaType === '[]User')) &&
+        paths.every((path, position) => isOpenProjectPrincipalPath(path) && selectedLinks[position]?.href === path);
+      const hasSelection = paths.length && (validPrincipals ||
+        (kind && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'))));
+      const clearsSelection = (resource || principal) && ((Array.isArray(link) && link.length === 0) || link?.href === null);
       if (hasSelection || clearsSelection) {
-        hierarchySelections[resolvedFieldName(key)] = hasSelection ? paths : [];
+        const name = resolvedFieldName(key);
+        hierarchySelections[name] = hasSelection ? paths : [];
+        if (principal) principalFieldTypes[name] = fieldTypes.get(schemaType);
         const keys = openProjectHierarchyLinkKeys.get(index) || new Set();
         keys.add(key);
         openProjectHierarchyLinkKeys.set(index, keys);
@@ -908,6 +915,7 @@ export function parseOpenProject(data) {
       ...labelCollections,
       custom_fields: { ...custom },
       ...(Object.keys(hierarchySelections).length ? { openProjectHierarchySelections: hierarchySelections } : {}),
+      ...(Object.keys(principalFieldTypes).length ? { openProjectPrincipalFieldTypes: principalFieldTypes } : {}),
       ...(Object.keys(scalarSelections).length ? { openProjectScalarSelections: scalarSelections } : {}),
       ...(Object.keys(catalogChoices).length ? { openProjectChoiceCatalogs: catalogChoices } : {}),
       ...(Object.keys(customTypes).length ? { custom_field_types: { ...customTypes } } : {}),

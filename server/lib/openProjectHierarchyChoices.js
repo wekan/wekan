@@ -9,8 +9,11 @@ const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 export function openProjectChoiceResource(field) {
   const options = field?.settings?.dropdownItems;
   if (!options?.length) return undefined;
-  const resourceOf = option => /^\/api\/v3\/(custom_field_items|custom_options|versions)\/[1-9]\d{0,15}$/
-    .exec(option?.openProjectHref)?.[1];
+  const resourceOf = option => {
+    const resource = /^\/api\/v3\/(custom_field_items|custom_options|versions|users|groups|placeholder_users)\/[1-9]\d{0,15}$/
+      .exec(option?.openProjectHref)?.[1];
+    return ['users', 'groups', 'placeholder_users'].includes(resource) ? 'principals' : resource;
+  };
   const resource = resourceOf(options[0]);
   return resource && options.every(option => resourceOf(option) === resource) ? resource : undefined;
 }
@@ -20,11 +23,35 @@ function importedChoiceId(fieldId, href) {
 }
 
 export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
-  const incoming = planImportedCustomFields(tasks).fields.filter(openProjectChoiceResource);
-  if (!incoming.length) return [];
+  const principalFields = new Map();
+  for (const task of tasks) {
+    for (const [name, type] of Object.entries(task.openProjectPrincipalFieldTypes || {})) {
+      const field = principalFields.get(name) || { type, refs: new Set() };
+      for (const ref of task.openProjectHierarchySelections[name]) field.refs.add(ref);
+      principalFields.set(name, field);
+    }
+  }
+  const incoming = new Map(planImportedCustomFields(tasks).fields.flatMap(field => {
+    const resource = openProjectChoiceResource(field);
+    if (!resource) return [];
+    if (resource !== 'principals') return [[field.name, field]];
+    const selected = principalFields.get(field.name)?.refs;
+    const dropdownItems = field.settings.dropdownItems.filter(option => selected?.has(option.openProjectHref));
+    return dropdownItems.length ? [[field.name, { ...field, settings: { ...field.settings, dropdownItems } }]] : [];
+  }));
+  const names = [...new Set([...incoming.keys(), ...principalFields.keys()])];
+  if (!names.length) return [];
   const definitions = await CustomFields.find({ boardIds: [boardId], adminOnly: { $ne: true },
-    name: { $in: incoming.map(field => field.name) } }).fetchAsync();
-  return incoming.flatMap(source => {
+    name: { $in: names } }).fetchAsync();
+  return names.flatMap(name => {
+    const source = incoming.get(name);
+    const principalType = principalFields.get(name)?.type;
+    if (principalType) {
+      const matches = definitions.filter(candidate => candidate.name === name && candidate.type === principalType &&
+        openProjectChoiceResource(candidate) === 'principals');
+      if (matches.length !== 1 || (source && openProjectChoiceResource(source) !== 'principals')) return [];
+      return [{ source: source || matches[0], destination: matches[0] }];
+    }
     const refs = new Set(source.settings.dropdownItems.map(option => option.openProjectHref));
     const matches = definitions.filter(candidate => candidate.name === source.name && candidate.type === source.type &&
       candidate.settings?.dropdownItems?.some(option => refs.has(option?.openProjectHref)));

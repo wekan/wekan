@@ -267,6 +267,32 @@ async function main() {
   }
 
 
+  {
+    const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+    const schema = {
+      customField1: { name: 'Owner', type: 'User' },
+      customField2: { name: 'Reviewers', type: '[]User' },
+    };
+    const task = (owner, reviewers) => parseOpenProject([{
+      id: 1, subject: 'Review',
+      _embedded: { schema },
+      _links: { customField1: owner, customField2: reviewers },
+    }]).tasks[0];
+    const selected = task({ href: '/api/v3/users/23', title: 'Owner' }, [
+      { href: '/api/v3/groups/23', title: 'Review team' },
+      { href: '/api/v3/placeholder_users/4', title: 'Triage' },
+    ]);
+    assert.deepEqual({ ...selected.openProjectHierarchySelections }, {
+      Owner: ['/api/v3/users/23'],
+      Reviewers: ['/api/v3/groups/23', '/api/v3/placeholder_users/4'],
+    });
+    assert.deepEqual({ ...selected.openProjectPrincipalFieldTypes }, {
+      Owner: 'dropdown', Reviewers: 'dropdownMultiSelect',
+    });
+    assert.deepEqual({ ...task({ href: null }, []).openProjectHierarchySelections }, { Owner: [], Reviewers: [] });
+    assert.equal(task({ href: '/api/v3/versions/23' }, { href: '/api/v3/users/23' }).openProjectHierarchySelections, undefined);
+    console.log('  ok - OpenProject sync parses single and multi-person fields and explicit clears');
+  }
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

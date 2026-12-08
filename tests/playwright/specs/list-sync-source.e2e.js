@@ -27,7 +27,7 @@ let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
 let openProjectAssignee, openProjectWatchers;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
-let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices;
+let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -551,6 +551,7 @@ test.beforeAll(async () => {
         _links: {
           ...(openProjectListChoice === undefined ? {} : { customField8: { href: openProjectListChoice } }),
           ...(openProjectVersionChoices === undefined ? {} : { customField13: openProjectVersionChoices }),
+          ...(openProjectPrincipalChoices === undefined ? {} : { customField14: openProjectPrincipalChoices }),
         },
         _embedded: { schema: {
           customField8: { name: 'Material', type: 'CustomOption', _links: { allowedValues: [
@@ -561,6 +562,7 @@ test.beforeAll(async () => {
           customField10: { name: 'Externally approved', type: 'Boolean' },
           customField11: { name: 'Review day', type: 'Date' },
           customField12: { name: 'Review URL', type: 'Link' },
+          customField14: { name: 'Reviewers', type: '[]User' },
           customField13: { name: 'Release targets', type: '[]Version',
             _links: { allowedValues: { href: '/api/v3/workspaces/13/versions' } } },
         } },
@@ -2692,6 +2694,9 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
 test('OpenProject List Sync mirrors custom dropdown and scalar changes and explicit clears', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('op-custom-option');
+  const principalsId = db.uid('op-custom-reviewers');
+  db.insertOne('customFields', { _id: principalsId, boardIds: [board.boardId], type: 'dropdownMultiSelect', name: 'Reviewers',
+    settings: { dropdownItems: [{ _id: 'existing', name: 'Local reviewer', openProjectHref: '/api/v3/users/23' }] } });
   const versionsId = db.uid('op-custom-versions');
   db.insertOne('customFields', { _id: versionsId, boardIds: [board.boardId], type: 'dropdownMultiSelect', name: 'Release targets',
     settings: { dropdownItems: [{ _id: 'first', name: 'Local release', openProjectHref: '/api/v3/versions/71' }] } });
@@ -2712,6 +2717,7 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     openProjectScalarValues = { customField9: 0, customField10: false, customField11: '2028-02-29', customField12: reviewUrl };
     openProjectListChoice = '/api/v3/custom_options/31';
     openProjectVersionChoices = [{ href: '/api/v3/versions/72' }];
+    openProjectPrincipalChoices = [{ href: '/api/v3/groups/23', title: 'Review team' }];
     await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
       token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
     expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
@@ -2722,18 +2728,23 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     expect(options.map(option => option.name)).toEqual(['Local steel', 'Copper']);
     const versionOptions = db.findOne('customFields', { _id: versionsId }).settings.dropdownItems;
     expect(versionOptions.map(option => option.name)).toEqual(['Local release', 'Second release']);
+    const reviewerOptions = db.findOne('customFields', { _id: principalsId }).settings.dropdownItems;
+    expect(reviewerOptions.map(option => option.name)).toEqual(['Local reviewer', 'Review team']);
     const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
     expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
     expect(card().customFields).toContainEqual({ _id: versionsId, value: [versionOptions[1]._id] });
+    expect(card().customFields).toContainEqual({ _id: principalsId, value: [reviewerOptions[1]._id] });
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
       { _id: linkId, value: reviewUrl },
     ]));
     openProjectScalarValues = { customField9: 1.5, customField11: '2028-02-30', customField12: 'file:///local/review' };
+    openProjectPrincipalChoices = undefined;
     for (const value of [undefined, '/api/v3/custom_options/999']) {
       openProjectListChoice = value;
       expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 0 });
       expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
+      expect(card().customFields).toContainEqual({ _id: principalsId, value: [reviewerOptions[1]._id] });
     }
     expect(card().customFields).toEqual(expect.arrayContaining([
       { _id: countId, value: 0 }, { _id: approvalId, value: false }, { _id: dateId, value: '2028-02-29T00:00:00.000Z' },
@@ -2741,14 +2752,16 @@ test('OpenProject List Sync mirrors custom dropdown and scalar changes and expli
     ]));
     openProjectListChoice = null;
     openProjectVersionChoices = [];
+    openProjectPrincipalChoices = [];
     openProjectScalarValues = { customField9: null, customField10: true, customField11: null, customField12: null };
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
     expect(card().customFields).toEqual([{ _id: approvalId, value: true }]);
   } finally {
     openProjectListChoice = undefined;
     openProjectVersionChoices = undefined;
+    openProjectPrincipalChoices = undefined;
     openProjectScalarValues = undefined;
-    db.deleteMany('customFields', { _id: { $in: [fieldId, countId, approvalId, dateId, linkId, versionsId] } });
+    db.deleteMany('customFields', { _id: { $in: [fieldId, countId, approvalId, dateId, linkId, versionsId, principalsId] } });
     db.deleteMany('listSyncCredentials', { listId });
   }
 });
