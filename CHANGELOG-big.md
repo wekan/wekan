@@ -420,6 +420,11 @@ The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
 to xet7.
 
+[Export Scrum story points to Jira issue fields](https://github.com/wekan/wekan/commit/a671d68ebbdb5c460bb75d0c4b374ec5568008a7).
+When Scrum and custom fields are selected, Jira API export sends mapped
+story points to the destination issue type’s writable story-points field
+when Jira identifies it unambiguously. Thanks to xet7.
+
 [Create missing Jira versions during API export](https://github.com/wekan/wekan/commit/473045123f07fca76fa4442461f500f6f00c6422).
 The optional release creation setting copies planned or released
 versions before issue export. Thanks to xet7.
