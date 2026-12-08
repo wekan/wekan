@@ -186,7 +186,12 @@ outcome separately.
 [Save Sync settings from the card and swimlane menus](https://github.com/wekan/wekan/commit/4dfb1eb949bdbe47d0698ca9d5eda714dcefd995).
 Choose a subset of the fields selected in the list and optionally
 disable archival for that scope. Its preview and manual runs use those
-preferences with the list's saved source and credential.
+preferences with the list's saved source.
+
+[Save separate card and swimlane Sync credentials](https://github.com/wekan/wekan/commit/1581f7f0ff8a8c19b99fdfba8b55700d133df681).
+Board admins can set a separate credential for a scope on the saved
+provider connection. Deleting the scoped credential restores use of the
+list credential.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
 Manual scoped Sync can apply verified-member changes from Jira,
