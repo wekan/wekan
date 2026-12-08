@@ -719,6 +719,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
   const writableMappings = estimateMapping ? { ...writableTimeMappings, estimate: estimateMapping } : writableTimeMappings;
   const writable = ['title', 'description', 'startDate', 'dueDate', ...Object.keys(writableMappings)];
+  if (!source.statusId && !source.filterId) writable.push('dueComplete');
   const fields = (source.fields || ['title', 'description']).filter(field => writable.includes(field));
   const sendComments = source.fields?.includes('comments');
   const sendTimeEntries = source.fields?.includes('timeEntries') && source.openProjectTimeSince instanceof Date && Number.isSafeInteger(source.openProjectTimeActivityId) && source.openProjectTimeActivityId > 0;
@@ -737,7 +738,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   }
   const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
-    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, syncLastSource: 1, customFields: 1 },
+    transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1 },
   }).fetchAsync();
   const datedCards = cards.map(card => ({
     ...card, ...cardSyncTimes(card, writableMappings),
@@ -747,7 +748,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     await assertCurrent();
     const selector = { ...scope, _id: card._id, ...exactFieldSelector(card,
-      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
+      ['syncExternalId', 'title', 'description', 'archived', 'startAt', 'dueAt', 'dueComplete', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     // Compare the trusted snapshot without the custom-field search filter.
     const stillCurrent = async () => {
       await assertCurrent();

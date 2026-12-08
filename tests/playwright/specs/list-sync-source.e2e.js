@@ -462,7 +462,9 @@ test.beforeAll(async () => {
             category: { writable: true, _links: { allowedValues: { href: '/api/v3/projects/10/categories' } } },
             projectPhase: { writable: true, _links: { allowedValues: [{ href: '/api/v3/project_phases/9', title: 'Delivery' }] } },
             type: { writable: true, _links: { allowedValues: [{ href: '/api/v3/types/9', title: 'Bug' }] } },
-            status: { writable: true, _links: { allowedValues: [{ href: '/api/v3/statuses/6', title: 'Done' }] } },
+            status: { writable: true, _links: { allowedValues: [
+              { href: '/api/v3/statuses/4', title: 'In progress' }, { href: '/api/v3/statuses/6', title: 'Done' },
+            ] } },
             priority: { writable: true, _embedded: { allowedValues: [
               { name: 'High', _links: { self: { href: '/api/v3/priorities/7' } } },
             ] } },
@@ -493,7 +495,9 @@ test.beforeAll(async () => {
           if (body._links?.[field]) writablePackage._links[field] = body._links[field];
         }
         if (body._links?.type) writablePackage._links.type = { ...body._links.type, title: 'Bug' };
-        if (body._links?.status) writablePackage._links.status = { ...body._links.status, title: 'Done' };
+        if (body._links?.status) writablePackage._links.status = {
+          ...body._links.status, title: body._links.status.href === '/api/v3/statuses/6' ? 'Done' : 'In progress',
+        };
         if (body._links?.priority) writablePackage._links.priority = { ...body._links.priority, title: 'High' };
         if (body.description !== undefined) writablePackage.description = body.description;
         for (const field of ['startDate', 'dueDate', 'estimatedTime', 'remainingTime', 'storyPoints', 'scheduleManually', 'ignoreNonWorkingDays', 'duration', 'percentageDone']) {
@@ -4406,7 +4410,7 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
     await openBoard(page, board.boardId, board.slug);
     await call(page, 'setListSyncSource', listId, {
       type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture',
-      fields: ['title', 'status', 'priority', 'type', 'budget', 'category'], writeBack: true,
+      fields: ['title', 'status', 'priority', 'type', 'budget', 'category', 'dueComplete'], writeBack: true,
     });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
@@ -4433,6 +4437,15 @@ test('OpenProject List Sync writes only allowed work package status, priority, t
     expect(openProjectWrites[2].body).toEqual({ lockVersion: 9, _links: { budget: { href: null }, category: { href: null } } });
     expect(card().syncLastSource.budget).toBeNull();
     expect(card().syncLastSource.category).toBeNull();
+    expect(card().dueComplete).toBe(true);
+    db.updateOne('cards', { _id: card()._id }, { $set: { dueComplete: false } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[3].body).toEqual({ lockVersion: 10, _links: { status: { href: '/api/v3/statuses/4' } } });
+    expect(card().syncLastSource).toMatchObject({ status: 'In progress', dueComplete: false });
+    db.updateOne('cards', { _id: card()._id }, { $set: { dueComplete: true } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[4].body).toEqual({ lockVersion: 11, _links: { status: { href: '/api/v3/statuses/6' } } });
+    expect(card().syncLastSource).toMatchObject({ status: 'Done', dueComplete: true });
   } finally {
     db.deleteMany('customFields', { _id: { $in: [fieldId, priorityId, typeId, budgetId, categoryId] } });
     db.deleteMany('listSyncCredentials', { listId });

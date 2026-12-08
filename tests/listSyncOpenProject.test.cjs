@@ -892,3 +892,49 @@ test('OpenProject completion Sync reads closed status by ID and leaves unknown s
   const unavailable = await denied.context.fetchOpenProjectWorkPackages({ ...config, fields: ['dueComplete'] }, { token: 'fixture' });
   assert.ok(parseOpenProject(unavailable).tasks.every(task => !Object.hasOwn(task, 'dueComplete')));
 });
+
+test('OpenProject completion writes a unique confirmed workflow status in either direction', async () => {
+  const { openProjectWorkspaceResourceChoices } = await import('../models/lib/apiImport/openproject.js');
+  const status = (id, name, isClosed) => ({
+    _type: 'Status', id, name, isClosed, _links: { self: { href: '/api/v3/statuses/' + id } },
+  });
+  const ready = status(4, 'Ready', false);
+  const done = status(6, 'Done', true);
+  const duplicate = status(7, 'Accepted', true);
+  const unknown = status(8, 'Unknown', undefined);
+  const catalog = [ready, done, duplicate, unknown];
+  const collection = { body: { _type: 'Collection', total: catalog.length, count: catalog.length,
+    _embedded: { elements: catalog } } };
+  const form = rows => ({ body: { _type: 'Form', _embedded: { schema: {
+    status: { writable: true, _links: { allowedValues: rows.map(row => row._links.self) } },
+  } } } });
+  const credential = { token: 'fixture' };
+  const item = { id: 41, lockVersion: 7 };
+  for (const [dueComplete, selected] of [[true, done], [false, ready]]) {
+    const statusLink = selected._links.self;
+    const result = { _links: { status: statusLink } };
+    const { context, calls } = harness([form([ready, done]), collection,
+      { body: { _type: 'Form', _embedded: { payload: result } } }, { body: { id: 41, ...result } },
+    ], { openProjectWorkspaceResourceChoices });
+    assert.equal(await context.updateOpenProjectWorkPackage(config, credential, item, { dueComplete }), undefined);
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[3].options.body), { lockVersion: 7, ...result });
+  }
+  for (const [options, fields, rejected] of [
+    [[ready, done, duplicate], {}, []],
+    [[ready, done, unknown], {}, []],
+    [[ready, done], { status: 'Ready' }, []],
+    [[ready, done], {}, [{ status: 422 }]],
+  ]) {
+    const { context, calls } = harness([form(options), collection, ...rejected,
+      { body: { id: 41, subject: 'Independent edit' } },
+    ], { openProjectWorkspaceResourceChoices });
+    assert.match(await context.updateOpenProjectWorkPackage(config, credential, item,
+      { title: 'Independent edit', dueComplete: true, ...fields }), /requested (completion|status transition)/);
+    assert.deepEqual(JSON.parse(calls.at(-1).options.body), { lockVersion: 7, subject: 'Independent edit' });
+  }
+  const filtered = harness([]);
+  await assert.rejects(filtered.context.updateOpenProjectWorkPackage({ ...config, filterId: '4' },
+    credential, item, { dueComplete: false }), /unfiltered list/);
+  assert.equal(filtered.calls.length, 0);
+});

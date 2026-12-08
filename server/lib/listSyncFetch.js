@@ -845,6 +845,10 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
   if (dueField === 'date' && fields.startDate) {
     warnings.push('OpenProject milestones do not have a start date.');
   }
+  const completion = Object.hasOwn(fields, 'dueComplete');
+  if (completion && (typeof fields.dueComplete !== 'boolean' || source.statusId || source.filterId)) {
+    throw new Error('OpenProject completion requires a boolean on an unfiltered list.');
+  }
   const linkFields = [
     ['budget', /^\/api\/v3\/budgets\/[1-9]\d*$/],
     ['status', /^\/api\/v3\/statuses\/[1-9]\d*$/],
@@ -852,10 +856,11 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ['priority', /^\/api\/v3\/priorities\/[1-9]\d*$/],
     ['category', /^\/api\/v3\/categories\/[1-9]\d*$/],
     ['projectPhase', /^\/api\/v3\/project_phases\/[1-9]\d*$/],
-  ].filter(([field]) => Object.hasOwn(fields, field));
+  ].filter(([field]) => Object.hasOwn(fields, field) || (field === 'status' && completion));
   let previewStatus = false;
   if (linkFields.length) {
     if (source.statusId || source.filterId || linkFields.some(([field]) =>
+        (field !== 'status' || Object.hasOwn(fields, 'status')) &&
         !(['budget', 'category', 'projectPhase'].includes(field) && fields[field] === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
       throw new Error('OpenProject link fields require an allowed value on an unfiltered list.');
     }
@@ -903,6 +908,36 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         }
       }
       let embedded = property?._embedded?.allowedValues;
+      if (field === 'status' && completion) {
+        const globalChoices = links?.href === '/api/v3/statuses';
+        const advertised = [
+          ...(Array.isArray(links) ? links.map(link => link?.href) : []),
+          ...(Array.isArray(embedded) ? embedded.map(value => value?._links?.self?.href) : []),
+        ];
+        if (form?._type === 'Form' && property?.writable === true &&
+            (globalChoices || advertised.length) && advertised.every(href => typeof href === 'string' && path.test(href))) {
+          const catalog = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
+            .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses'))
+            .catch(error => {
+              if (![403, 404, 410].includes(error.status)) throw error;
+              return undefined;
+            });
+          if (stillCurrent && !await stillCurrent()) return;
+          const byHref = new Map(catalog?.map(status => [status._links.self.href, status]));
+          const allowed = globalChoices && !advertised.length ? catalog : [...new Set(advertised)].map(href => byHref.get(href));
+          if (allowed?.every(status => typeof status?.isClosed === 'boolean')) {
+            const matches = allowed.filter(status => status.isClosed === fields.dueComplete &&
+              (!Object.hasOwn(fields, 'status') || status.name === fields.status));
+            if (matches.length === 1) {
+              (payload._links ||= {}).status = { href: matches[0]._links.self.href };
+              previewStatus = true;
+              continue;
+            }
+          }
+        }
+        warnings.push('OpenProject does not report a unique allowed status for the requested completion.');
+        continue;
+      }
       if (field === 'status' && property?.writable === true && links?.href === '/api/v3/statuses') {
         const choices = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
           .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses')).catch(() => undefined);
