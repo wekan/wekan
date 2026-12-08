@@ -178,6 +178,11 @@ changes and conflicts for linked cards in that swimlane by list.
 Sync now applies inbound card changes and archival for linked cards in
 the selected swimlane with eligible saved list settings.
 
+[Show recent Sync runs on cards and swimlanes](https://github.com/wekan/wekan/commit/f4266e569ac6e6c701e1bed0d46f465636429fc0).
+Each menu shows up to 20 scoped reports from the last 30 days, subject
+to the current list write permissions. A swimlane shows each list's
+outcome separately.
+
 </details>
 
 This release fixes the following List Sync permissions issue:

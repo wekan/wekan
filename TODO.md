@@ -129,9 +129,9 @@ Completed import, export and sync changes are recorded in the
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: extend swimlane and single-card execution
-  to provider detail fields and write-back. Add Sync Settings and History
-  to both menus. Support additional custom fields and extend Sync member
-  mapping to other providers.
+  to provider detail fields and write-back. Add Sync Settings to both
+  menus. Support additional custom fields and extend Sync member mapping
+  to other providers.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package
