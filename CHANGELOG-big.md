@@ -105,6 +105,7 @@ send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
+OpenProject phase assignments can be imported, exported and synced both ways.
 
 This release fixes the following Jira integration issues:
 
@@ -172,6 +173,16 @@ regression verifies durable Sync with versioned OpenProject write-back.
 Confirmed resource allocation imports as Allocated time (hours), round-trips
 through OpenProject JSON, and can be selected in List Sync. An omitted
 value keeps the card's value, and an explicit clear removes it.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/96227d442d62ccc3fa17d865142f4d435fcf9d17">Sync OpenProject project phase assignments</a>. Thanks to xet7.</summary>
+
+WeKan imports the assigned phase into a text field and carries it through
+JSON and API export. List Sync uses OpenProject's versioned edit form to
+resolve a unique allowed phase or confirm that it can be cleared.
+Chromium and WebKit verified setting and clearing the mapped field.
 
 </details>
 
