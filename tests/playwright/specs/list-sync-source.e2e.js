@@ -4804,6 +4804,35 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
 });
 
 
+test('OpenProject write-back skips generated titles and still sends editable text', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  writablePackage = { id: 41, subject: 'Generated title', description: { raw: 'Original' }, lockVersion: 7,
+    _links: { schema: { href: '/api/v3/work_packages/schemas/10-20' } },
+    schedulingSchema: { subject: { writable: false }, description: { writable: true } } };
+  openProjectWrites = [];
+  raceOpenProject = false;
+  try {
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title', 'description'], writeBack: true,
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    const card = db.findOne('cards', { listId, syncExternalId: '41' });
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title', description: 'Edited description' } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites.map(write => write.body)).toEqual([{ lockVersion: 7, description: { raw: 'Edited description' } }]);
+    expect(writablePackage.subject).toBe('Generated title');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('subject as read-only');
+
+    writablePackage.schedulingSchema.subject.writable = true;
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[1].body).toEqual({ lockVersion: 8, subject: 'Local title' });
+  } finally {
+    writablePackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('OpenProject List Sync writes and clears the mapped project phase', async ({ page, request, user, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('openproject-project-phase');

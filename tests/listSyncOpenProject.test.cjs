@@ -1073,8 +1073,11 @@ test('OpenProject clears an explicitly optional duration when the dates do not d
   ], { openProjectSchemaPath });
   assert.equal(await context.updateOpenProjectWorkPackage(config, credential, undated, { duration: null }), undefined);
   assert.deepEqual(JSON.parse(calls[1].options.body), { lockVersion: 7, duration: null });
-  const dated = harness([{ body: { id: 41, subject: 'Renamed' } }], { openProjectSchemaPath });
+  const dated = harness([
+    { body: { subject: { writable: true }, duration: { writable: true, required: false } } },
+    { body: { id: 41, subject: 'Renamed' } },
+  ], { openProjectSchemaPath });
   assert.match(await dated.context.updateOpenProjectWorkPackage(config, credential,
     { ...undated, startDate: '2028-03-01', dueDate: '2028-03-02' }, { title: 'Renamed', duration: null }), /derives duration/);
-  assert.deepEqual(JSON.parse(dated.calls[0].options.body), { lockVersion: 7, subject: 'Renamed' });
+  assert.deepEqual(JSON.parse(dated.calls[1].options.body), { lockVersion: 7, subject: 'Renamed' });
 });
