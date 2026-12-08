@@ -118,8 +118,9 @@ Completed import, export and sync changes are recorded in the
     descriptions that already contain inline media. Data Center write-back
     still needs more macro combinations, including multiline quote macros
     nested inside other quote macros if Jira supports that syntax.
-- **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
-  and preserve other project-wide records.
+- **More Jira project records**: recover historical commitments and
+  completion for sprints where the source lacks the issue history needed
+  to reconstruct them, and preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,

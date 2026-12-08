@@ -148,6 +148,11 @@ snapshot only evaluates issues that could belong to it.
 match the current list by status ID when that ID identifies a single
 list on the imported board.
 
+[Closed Jira sprint snapshots](https://github.com/wekan/wekan/commit/f0a61e9f927db99d4ceab39121892841fa359edd)
+can use issue resolution history to recover completion when the historical
+workflow status category is unavailable. This includes issues reopened
+after the sprint closed.
+
 </details>
 
 <details>
