@@ -703,7 +703,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       } else if (token.type === 'blockquote_open') {
         const marker = wiki && tokens[index]?.type === 'html_block' ? tokens[index].content.trim() : '';
         const paragraphMarker = wikiParagraphQuoteMarker.exec(marker);
-        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent)) -->$/.exec(marker);
+        const quoteMarker = /^<!-- jira-quote:(block|inline:((?:%20|%09)*):((?:%20|%09)*)|multiline:(newline|adjacent):(newline|adjacent))(:join)? -->$/.exec(marker);
         if (paragraphMarker || quoteMarker) index += 1;
         const children = readBlocks('blockquote_close');
         const allowed = wiki ? wikiContainerBlocks : quoteBlocks;
@@ -718,6 +718,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         } else if (quoteMarker) {
           attrs = { wikiQuote: 'inline', before: decodeURIComponent(quoteMarker[2]), after: decodeURIComponent(quoteMarker[3]) };
         }
+        if (quoteMarker?.[6]) attrs.joinBefore = true;
         content.push({ type: 'blockquote', ...(attrs ? { attrs } : {}), content: children });
       } else if (token.type === 'bullet_list_open' || token.type === 'ordered_list_open') {
         const ordered = token.type === 'ordered_list_open';

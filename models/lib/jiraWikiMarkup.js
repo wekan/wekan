@@ -313,22 +313,28 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   text = preserveColorSections(text, keep, restore, renderBlocks);
   // Convert the quote's blocks before adding Markdown quote prefixes. Code
   // placeholders must be expanded inside the quote so each line is prefixed.
-  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body) => {
+  // Markdown needs separated quote blocks even when Jira used one newline.
+  let previousQuoteEnd = -1;
+  text = text.replace(/\{quote\}([\s\S]*?)\{quote\}/g, (all, body, offset, source) => {
+    const joinBefore = previousQuoteEnd === offset - 1 && source[previousQuoteEnd] === '\n';
+    previousQuoteEnd = offset + all.length;
+    const adjacency = joinBefore ? ':join' : '';
     const compact = /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
     const quote = restore(renderBlocks(compact ? compact[2] : body)).replace(/^\n+|\n+$/g, '')
       .split('\n').map(line => line ? `> ${line}` : '>').join('\n');
     if (compact && !quote.includes('\n')) {
       const before = encodeURIComponent(compact[1]);
       const after = encodeURIComponent(compact[3]);
-      return `\n${keep(`> <!-- jira-quote:inline:${before}:${after} -->\n>\n${quote}`)}\n`;
+      return `\n${keep(`> <!-- jira-quote:inline:${before}:${after}${adjacency} -->\n>\n${quote}`)}\n`;
     }
-    if (/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) {
-      return `\n${keep(`> <!-- jira-quote:block -->\n>\n${quote}`)}\n`;
+    if ((/^\n[^\n]+\n$/.test(body) && !quote.includes('\n')) ||
+        (joinBefore && body.startsWith('\n') && body.endsWith('\n'))) {
+      return `\n${keep(`> <!-- jira-quote:block${adjacency} -->\n>\n${quote}`)}\n`;
     }
     if (body.trim() && body.includes('\n') && !(body.startsWith('\n') && body.endsWith('\n'))) {
       const start = body.startsWith('\n') ? 'newline' : 'adjacent';
       const end = body.endsWith('\n') ? 'newline' : 'adjacent';
-      return `\n${keep(`> <!-- jira-quote:multiline:${start}:${end} -->\n>\n${quote}`)}\n`;
+      return `\n${keep(`> <!-- jira-quote:multiline:${start}:${end}${adjacency} -->\n>\n${quote}`)}\n`;
     }
     return `\n${keep(quote)}\n`;
   });

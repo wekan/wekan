@@ -1492,3 +1492,24 @@ require('node:test').test('Jira imports only selected source identity references
   redactImportedPersonFields(card, new Set(['people']));
   assert.deepEqual(card, { customFields: [{ _id: 'other', value: 1 }], syncLastSource: { title: 'Card' } });
 });
+
+require('node:test').test('Jira Data Center preserves adjacent quote macros in write-back', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const quotes = [
+    '{quote}\nFirst\n{quote}',
+    '{quote}\nOriginal body\n\nSecond paragraph\n{quote}',
+    '{quote} Compact {quote}',
+    '{quote}Two lines\nwith one adjacent delimiter\n{quote}',
+  ];
+  for (const wiki of [
+    quotes.join('\n'),
+    quotes.join('\n\n'),
+    '{panel:title=Context}\n' + quotes.join('\n') + '\n{panel}',
+  ]) {
+    const edited = jiraWikiToMarkdown(wiki).replace('Original', 'Revised');
+    const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+    assert.equal(written, wiki.replace('Original', 'Revised'));
+    assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  }
+});
