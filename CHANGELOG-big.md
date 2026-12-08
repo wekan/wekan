@@ -133,6 +133,10 @@ carry it back.
 refreshes the archive flag on releases linked to the same Jira instance.
 An omitted flag keeps the previous value.
 
+[New Jira API board imports](https://github.com/wekan/wekan/commit/378fb0500b7ab3e4bee1a8aa9a79ff2adec88cfe)
+link releases to the source instance, so later Sync runs can refresh
+their archive flags too.
+
 [Sync preview](https://github.com/wekan/wekan/commit/29c7869b9ffbf859eb61953a9c1192fd831848fc)
 shows the release name and pending archive flag before applying changes.
 
