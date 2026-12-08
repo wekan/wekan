@@ -300,7 +300,7 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
   const restore = text => text.replace(/\u0000(\d+)\u0000/g, (all, i) => kept[Number(i)]);
   const renderBlocks = body => wikiBlocks(body, line => inline(line, keep, baseUrl));
   text = preserveColorSections(text, keepBlock, restore, renderBlocks);
-  const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body) => {
+  const preservePanels = value => value.replace(/\{panel(?::([^}]*))?\}([\s\S]*?)\{panel\}/g, (all, options, body, offset, source) => {
     if (body.includes('{quote}')) return all;
     if (options !== undefined && !jiraCodeMacroLanguage(options, 'noformat')) return all;
     const oneLine = !body.includes('\n') && /^([ \t]*)(\S(?:.*?\S)?)([ \t]*)$/.exec(body);
@@ -311,7 +311,13 @@ export function jiraWikiToMarkdown(value, { baseUrl } = {}) {
     const marker = oneLine
       ? `jira-panel-inline:${encodedOptions}:${encodeURIComponent(oneLine[1])}:${encodeURIComponent(oneLine[3])}`
       : `jira-panel:${encodedOptions}`;
-    return `\n${keepBlock(`<!-- ${marker} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
+    const previousLineStart = offset >= 2 ? source.lastIndexOf('\n', offset - 2) + 1 : 0;
+    const end = offset + all.length;
+    const startsProse = index => /[^\s{\u0000]/.test(source.charAt(index));
+    const joinBefore = source[offset - 1] === '\n' && startsProse(previousLineStart);
+    const joinAfter = source[end] === '\n' && startsProse(end + 1);
+    const adjacency = (joinBefore ? ':join' : '') + (joinAfter ? ':join-after' : '');
+    return `\n${keepBlock(`<!-- ${marker}${adjacency} -->\n\n${content}\n\n<!-- /jira-panel -->`)}\n`;
   });
   // Protect panels inside quotes first. Panels containing quotes can be
   // converted after the quote's body has been replaced by a placeholder.

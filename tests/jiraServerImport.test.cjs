@@ -1546,3 +1546,19 @@ require('node:test').test('Jira Data Center preserves quote spacing beside other
     }
   }
 });
+
+require('node:test').test('Jira Data Center preserves prose spacing around panels inside multiline quotes', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  for (const before of ['\n', '\n\n']) for (const after of ['\n', '\n\n']) {
+    for (const panel of ['{panel:title=Plan}\nOriginal text\n{panel}', '{panel} Original text {panel}']) {
+      const wrapped = 'Before' + before + panel + after + 'After';
+      for (const previous of [wrapped, '{quote}\n' + wrapped + '\n{quote}']) {
+        const edited = jiraWikiToMarkdown(previous).replace('Original text', 'Changed text');
+        const written = jiraDataCenterDescription(edited, previous, jiraWikiToMarkdown);
+        assert.equal(written, previous.replace('Original text', 'Changed text'));
+        assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+      }
+    }
+  }
+});

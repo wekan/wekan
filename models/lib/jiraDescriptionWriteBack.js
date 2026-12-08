@@ -581,7 +581,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const expand = !wiki && !endType && !inExpand && token.type === 'html_block' &&
         /^<details data-jira-expand="true"(?: data-jira-expand-id="([^"<>\s]+)")?>(?:<summary>([^<]*)<\/summary>)?$/.exec(token.content.trim());
       const panel = wiki && (!endType || endType === 'blockquote_close' || endType === 'jira_color_block_close') && token.type === 'html_block' &&
-        /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
+        /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:([^:\s]*))(:join)?(:join-after)? -->$/.exec(token.content.trim());
       const colorBlock = wiki && token.type === 'html_block' &&
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
@@ -611,7 +611,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           token.content.trim() === '<!-- /jira-color-block -->') {
         return content;
       } else if (panel) {
-        const [, inline, inlineOptions, encodedBefore, encodedAfter, blockOptions] = panel;
+        const [, inline, inlineOptions, encodedBefore, encodedAfter, blockOptions, joinBefore, joinAfter] = panel;
         const encodedOptions = inline ? inlineOptions : blockOptions;
         let options, before, after;
         try {
@@ -628,7 +628,8 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         if (inline && (/[^ \t]/.test(before) || /[^ \t]/.test(after))) unsupported();
         const body = readBlocks('jira_panel_close');
         if (!body.length) unsupported();
-        content.push({ type: 'wikiPanel', attrs: { options, ...(inline ? { before, after } : {}) }, content: body });
+        content.push({ type: 'wikiPanel', attrs: { options, ...(inline ? { before, after } : {}),
+          ...(joinBefore ? { joinBefore: true } : {}), ...(joinAfter ? { joinAfter: true } : {}) }, content: body });
       } else if (endType === 'jira_panel_close' && token.type === 'html_block' &&
           token.content.trim() === '<!-- /jira-panel -->') {
         return content;
