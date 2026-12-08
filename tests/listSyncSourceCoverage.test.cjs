@@ -250,3 +250,25 @@ test('Jira coverage counts the component catalog and valid option labels without
   assert.equal(row(releases, '/jiraProjectComponents', 'excluded').count, 1);
   assert.doesNotMatch(JSON.stringify(labels), /Private|98/);
 });
+
+test('Jira coverage distinguishes unavailable catalogs and planning records Sync cannot apply', () => {
+  const raw = {
+    issues: [],
+    jiraProjectComponentsUnavailable: true,
+    jiraProjectVersions: [{ id: '52', name: 'Private release' }],
+    jiraProjectSprints: [
+      { id: 21, name: 'Private active', state: 'active' },
+      { id: 22, name: 'Private closed', state: 'closed' },
+    ],
+    jiraProjectSprintsUnavailable: true,
+  };
+  const result = report('jira', raw, ['labels', 'sprint', 'releases']);
+  assert.equal(row(result, '/jiraProjectComponents', 'unmapped').count, 1);
+  assert.equal(row(result, '/jiraProjectVersions', 'converted').count, 1);
+  assert.equal(row(result, '/jiraProjectSprints', 'converted').count, 1);
+  assert.equal(row(result, '/jiraProjectSprints', 'unmapped').count, 2);
+  assert.equal(row(report('jira', raw, ['title']), '/jiraProjectSprints', 'excluded').count, 2);
+  assert.doesNotMatch(JSON.stringify(result), /Private|Unavailable/);
+  const versionsUnavailable = report('jira', { issues: [], jiraProjectVersionsUnavailable: true }, ['releases']);
+  assert.equal(row(versionsUnavailable, '/jiraProjectVersions', 'unmapped').count, 1);
+});

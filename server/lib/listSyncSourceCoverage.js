@@ -13,6 +13,7 @@ const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate'
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
   'sprint', 'releases', 'jiraHistory', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
+const { sourceProjectPlanning } = require('../../models/lib/listSyncPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
 const present = value => value !== undefined && value !== null && value !== '' &&
@@ -266,10 +267,24 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       wekanTextFormat: mapped('externalId'), jiraStartDateFieldId: mapped('externalId'),
       // Which field is the Sprint (server/lib/listSyncFetch.js), not issue data.
       ...(sprintField ? { schema: mapped('externalId') } : {}) };
-    if (type === 'jira' && raw.jiraProjectComponents instanceof Map) {
-      envelope.jiraProjectComponents = mapped('externalId');
-      add('/jiraProjectComponents', selected.has('labels') ? 'converted' : 'excluded',
-        'labels', raw.jiraProjectComponents.size);
+    if (type === 'jira') {
+      const planning = sourceProjectPlanning('jira', raw, ['sprint', 'releases']);
+      for (const [key, field, total, converted] of [
+        ['jiraProjectComponents', 'labels', raw.jiraProjectComponents?.size, raw.jiraProjectComponents?.size],
+        ['jiraProjectVersions', 'releases', raw.jiraProjectVersions?.length, planning.filter(record => record.kind === 'release').length],
+        ['jiraProjectSprints', 'sprint', raw.jiraProjectSprints?.length, planning.filter(record => record.kind === 'sprint').length],
+      ]) {
+        const path = '/' + key;
+        const unavailable = key + 'Unavailable';
+        envelope[key] = envelope[unavailable] = mapped('externalId');
+        if (selected.has(field)) {
+          add(path, 'converted', field, converted || 0);
+          add(path, 'unmapped', field, (total || 0) - (converted || 0));
+          if (raw[unavailable] === true) add(path, 'unmapped', field);
+        } else {
+          add(path, 'excluded', field, total || 0);
+        }
+      }
     }
     inspect(raw, envelope, '');
   }

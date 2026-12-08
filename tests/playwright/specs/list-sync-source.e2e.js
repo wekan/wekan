@@ -13,6 +13,7 @@ let jiraProjectReleaseArchived = true;
 let server, base, requests, emptyProjects, heldResponses, dueDates, openProjectRelations, jiraRelations, openProjectParent, jiraParent, openProjectActivities, writablePackage, openProjectWrites, raceOpenProject;
 let changeJiraEstimateBeforeWrite;
 let writableJiraIssue, jiraWrites, changeJiraBeforeWrite, jiraComments, jiraServiceComments, secondJiraServiceRequestMissing, jiraLabels;
+let jiraComponentCatalogForbidden = false;
 let jiraVoteCount;
 let jiraEnvironment;
 let jiraVoters;
@@ -801,6 +802,10 @@ test.beforeAll(async () => {
       return;
     }
     if (url.pathname === '/rest/api/2/project/LABELS/components') {
+      if (jiraComponentCatalogForbidden) {
+        res.writeHead(403).end();
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify([
         { id: '23', name: 'Unassigned component', description: 'Project catalog only' },
       ]));
@@ -2684,7 +2689,15 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 1 } });
     expect(card().labelIds).toEqual([local._id]);
     expect(components()).toEqual([component]);
+    jiraComponentCatalogForbidden = true;
+    const restricted = await call(page, 'previewListSync', listId);
+    expect(restricted.preview.coverage.source.rows).toContainEqual({
+      path: '/jiraProjectComponents', reason: 'unmapped', target: 'labels', count: 1,
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ details: { labels: 0 } });
+    expect(components()).toEqual([component]);
   } finally {
+    jiraComponentCatalogForbidden = false;
     emptyProjects.delete('LABELS');
     jiraLabels = undefined;
     db.deleteMany('listSyncCredentials', { listId });

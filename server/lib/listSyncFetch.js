@@ -316,15 +316,21 @@ export async function fetchJiraIssues(syncSource, credential) {
       ? { ...withComments, issues: await readJiraCloudIssueHistories(get, syncSource.projectKey, withComments.issues) }
       : withComments;
     const catalogEligible = !scoped && /^[A-Za-z0-9_]{1,100}$/.test(syncSource.projectKey);
-    const projectVersions = fields.includes('releases') && catalogEligible
-      ? await readJiraProjectVersions(get, cloud, syncSource.projectKey, MAX_SYNC_ITEMS) : undefined;
-    const projectComponents = labels && catalogEligible
-      ? jiraProjectComponents(await readJiraProjectComponents(get, cloud, syncSource.projectKey)) : undefined;
+    const projectCatalogs = {};
+    if (catalogEligible && fields.includes('releases')) {
+      const versions = await readJiraProjectVersions(get, cloud, syncSource.projectKey, MAX_SYNC_ITEMS);
+      if (versions === undefined) projectCatalogs.jiraProjectVersionsUnavailable = true;
+      else projectCatalogs.jiraProjectVersions = versions;
+    }
+    if (catalogEligible && labels) {
+      const components = await readJiraProjectComponents(get, cloud, syncSource.projectKey);
+      if (components === undefined) projectCatalogs.jiraProjectComponentsUnavailable = true;
+      else projectCatalogs.jiraProjectComponents = jiraProjectComponents(components);
+    }
     return {
       ...withHistory,
+      ...projectCatalogs,
       ...(startDateField ? { jiraStartDateFieldId: startDateField } : {}),
-      ...(projectVersions ? { jiraProjectVersions: projectVersions } : {}),
-      ...(projectComponents?.size ? { jiraProjectComponents: projectComponents } : {}),
       ...(fields.includes('sprint') && catalogEligible ? await readJiraProjectSprints(get, syncSource.projectKey) : {}),
       ...(voterIdentities ? { jiraVoterSnapshots: await readJiraSyncVoters(get, apiVersion, syncSource.projectKey, result.issues) } : {}),
     };
