@@ -307,6 +307,11 @@ When a board admin runs an unfiltered list with Releases and write-back
 enabled, Sync can send a linked release's local rename if the remote
 name still matches its baseline.
 
+[Sync Jira and OpenProject release catalog descriptions in both directions](https://github.com/wekan/wekan/commit/06b83e2c19bdc53a6e2bba2593c0cf6cca787382).
+List Sync tracks description changes independently of release names.
+It can apply remote descriptions or send local edits, including an
+explicit clear, when the other side still matches its baseline.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
