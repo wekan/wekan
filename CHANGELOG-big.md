@@ -127,6 +127,10 @@ name cannot be resolved, Sync keeps the previous version labels.
 If the form links to the version collection, export can use it to match
 target and observed versions by name. Ambiguous names are skipped.
 
+[OpenProject API export also resolves types from the destination collection](https://github.com/wekan/wekan/commit/5bfc5b5895a64eafde9428c74078365156e15d88).
+Export can use the destination form's type collection to select a work
+package type before applying fields that depend on that type.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
