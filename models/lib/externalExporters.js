@@ -299,6 +299,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
         customFields[name] = value;
       }
     }
+    const dueComplete = format === 'openproject'
+      ? (want('dates') && typeof c.dueComplete === 'boolean' ? c.dueComplete : undefined)
+      : (c.dueAt && c.dueComplete ? true : undefined);
     return {
       ...(format === 'jira' ? { jiraEstimate: jiraEstimateExportValue(c, estimateMapping) } : {}),
       ...(format === 'jira' ? { timetracking: jiraTimeTrackingExport(c, timeFields, wanted) } : {}),
@@ -322,7 +325,7 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       listTitle: listById[c.listId] || '',
       swimlaneTitle: swById[c.swimlaneId] || 'Default',
       dueAt: iso(c.dueAt),
-      ...(c.dueAt && c.dueComplete ? { dueComplete: true } : {}),
+      ...(dueComplete !== undefined ? { dueComplete } : {}),
       ...(c.color ? { color: c.color } : {}),
       labelIds: c.labelIds || [],
       labels: (c.labelIds || []).map(id => labelById[id]).filter(Boolean),

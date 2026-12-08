@@ -622,6 +622,8 @@ export const formatters = {
             description: { raw: i.description },
             ...(i.customFields?.[OPENPROJECT_MILESTONE_FIELD] === true
               ? { date: day(i.dueAt) ?? null } : { dueDate: i.dueAt }),
+            ...(typeof i.dueComplete === 'boolean'
+              ? { wekanDueComplete: i.dueComplete } : {}),
             ...(has(i.startAt) ? { startDate: i.startAt } : {}),
             ...(has(i.createdAt) ? { createdAt: i.createdAt } : {}),
             ...(has(i.modifiedAt) ? { updatedAt: i.modifiedAt } : {}),

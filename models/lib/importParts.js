@@ -61,7 +61,7 @@ function pruneOpenProject(doc, wanted) {
       }
     }
     if (!wanted.has('dates')) {
-      for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'updatedAt', 'spentTime']) delete row[key];
+      for (const key of ['startDate', 'dueDate', 'due_date', 'date', 'createdAt', 'updatedAt', 'spentTime', 'wekanDueComplete', 'openProjectStatusClosed']) delete row[key];
       if (details) delete details.timeEntries;
     }
     if (!wanted.has('custom-fields')) {

@@ -501,7 +501,9 @@ export async function fetch(credentials, id, request, fields) {
   if (!fields?.length || fields.includes('people')) linkFields.push('assignee', 'responsible', 'author');
   else if (includeCustomFields) linkFields.push('author');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
-  const elements = await readOpenProjectLinkTitles(get, details, linkFields);
+  const withLinkTitles = await readOpenProjectLinkTitles(get, details, linkFields);
+  const elements = !fields?.length || fields.includes('dates')
+    ? await readOpenProjectCompletion(get, withLinkTitles) : withLinkTitles;
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields
     ? await readOpenProjectHierarchyMetadata(get, id, elements, schemas) : {};
   let timeEntries, timeEntriesUnavailable;

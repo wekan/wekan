@@ -826,6 +826,7 @@ export function parseOpenProject(data) {
     }
     const tags = [halTitle(links.type), ...sourceLabels].filter(Boolean);
     const journal = openProjectJournal(wp);
+    const closed = typeof wp.wekanDueComplete === 'boolean' ? wp.wekanDueComplete : wp.openProjectStatusClosed;
     return {
       ...(files.length ? { attachments: files } : {}),
       // The work package's id: what List Sync matches a card by.
@@ -839,7 +840,7 @@ export function parseOpenProject(data) {
         halTitle(links.status) || wp.status || 'Imported',
       swimlane_name: 'Default',
       date_due: milestone ? wp.date : wp.dueDate || wp.due_date,
-      ...(typeof wp.openProjectStatusClosed === 'boolean' ? { dueComplete: wp.openProjectStatusClosed } : {}),
+      ...(typeof closed === 'boolean' ? { dueComplete: closed, due_complete: closed } : {}),
       date_started: wp.startDate,
       date_creation: wp.createdAt,
       date_modified: OPENPROJECT_TEXT_FIELDS.updatedAt.valid(wp.updatedAt) ? wp.updatedAt : undefined,

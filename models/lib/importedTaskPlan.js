@@ -213,7 +213,8 @@ export function planImportedTask(task, { members = {}, allowedColors = [], board
   if (color) card.color = color;
   const email = importedEmail(task.email);
   if (email) card.email = email;
-  if (task.due_complete === true && card.dueAt) card.dueComplete = true;
+  if (source === 'openproject' && typeof task.due_complete === 'boolean') card.dueComplete = task.due_complete;
+  else if (task.due_complete === true && card.dueAt) card.dueComplete = true;
   // Blocked, with its reason: the card's Blocked flow field.
   const blockedFlow = importedBlockedFlow(task.blocked, task.blocked_reason);
   if (blockedFlow) card.flow = blockedFlow;

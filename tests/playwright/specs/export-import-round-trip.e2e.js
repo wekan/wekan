@@ -386,8 +386,8 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
   const source = { _embedded: { elements: [
     { id: 1, subject: 'Scheduled milestone', date: '2028-02-29',
       _links: { version: { title: 'Spring' } } },
-    { id: 2, subject: 'Unscheduled milestone', date: null },
-    { id: 3, subject: 'Ordinary work', dueDate: '2028-03-01', _links: {
+    { id: 2, subject: 'Unscheduled milestone', date: null, openProjectStatusClosed: true },
+    { id: 3, subject: 'Ordinary work', dueDate: '2028-03-01', openProjectStatusClosed: false, _links: {
       observedInVersions: [{ href: '/api/v3/versions/2', title: 'Preview' }], targetVersions: [
       { href: '/api/v3/versions/4' }, { href: '/api/v3/versions/5' },
     ] }, _embedded: { targetVersions: [
@@ -400,6 +400,7 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
   expect(imported.status()).toBe(200);
   const { _id: boardId } = await imported.json();
   expect(boardId).toBeTruthy();
+  let reimportedId;
   try {
     const marker = db.findOne('customFields', { boardIds: boardId, name: 'OpenProject milestone' });
     expect(marker.type).toBe('checkbox');
@@ -413,6 +414,19 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
     expect(rows['Scheduled milestone'].date).toBe('2028-02-29');
     expect(rows['Scheduled milestone'].dueDate).toBeUndefined();
     expect(rows['Unscheduled milestone'].date).toBeNull();
+    expect(rows['Unscheduled milestone'].wekanDueComplete).toBe(true);
+    expect(rows['Ordinary work'].wekanDueComplete).toBe(false);
+    const reimported = await request.post('/api/boards/import/openproject', {
+      headers: headers(user.token), data: { board: { _embedded: { elements } }, membersMode: 'me' },
+    });
+    expect(reimported.status()).toBe(200);
+    reimportedId = (await reimported.json())._id;
+    const complete = db.findOne('cards', { boardId: reimportedId, title: 'Unscheduled milestone' });
+    expect(complete.dueComplete).toBe(true);
+    expect(complete.dueAt ?? null).toBeNull();
+    const datesExcluded = await request.get(`/api/boards/${boardId}/export/openproject?fields=description&authToken=${encodeURIComponent(user.token)}`);
+    expect(datesExcluded.status()).toBe(200);
+    expect((await datesExcluded.json())._embedded.elements.every(row => !Object.hasOwn(row, 'wekanDueComplete'))).toBe(true);
     expect(rows['Ordinary work'].date).toBeUndefined();
     expect(rows['Ordinary work'].dueDate).toBe('2028-03-01T00:00:00.000Z');
     expect(rows['Ordinary work']._links.targetVersions.map(link => link.title)).toEqual(['Spring', 'Summer']);
@@ -421,7 +435,7 @@ test('OpenProject milestone dates and target versions survive import and JSON ex
     expect(rows['Ordinary work']._links.observedInVersions).toEqual([{ title: 'Preview' }]);
   } finally {
     db.deleteMany('customFields', { boardIds: boardId });
-    db.cleanup({ boardIds: [boardId] });
+    db.cleanup({ boardIds: [boardId, reimportedId].filter(Boolean) });
   }
 });
 
