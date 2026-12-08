@@ -46,6 +46,10 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
+      { type: 'panel', attrs: { panelType: 'info' }, content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Deploy in stages' }] },
+      ] },
+      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
     ] }, { type: 'table', attrs: { layout: 'align-start', width: 900, displayMode: 'fixed', isNumberColumnEnabled: true }, content: [
       { type: 'tableRow', content: [{ type: 'tableHeader', attrs: { colwidth: [240], background: '#E6FCFF', localId: 'check-heading' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Checklist' }] },
@@ -110,6 +114,8 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await details.locator('summary').click();
     await expect(details.locator('strong')).toHaveText('Verify the rollout');
     await expect(details.locator('strong')).toBeVisible();
+    await expect(details.locator('[data-jira-panel="info"]')).toHaveText('Deploy in stages');
+    await expect(details.locator('blockquote')).toHaveText('Pause at each gate');
     await details.locator('summary').press('Enter');
     await expect(details.locator('strong')).toBeHidden();
     const nested = cp.root.locator('td details');

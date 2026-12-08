@@ -864,6 +864,10 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
     { type: 'expand', attrs: { title: 'Notes <&> \\*' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify it', marks: [{ type: 'strong' }] }] },
       { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Next' }] },
+      { type: 'panel', attrs: { panelType: 'warning' }, content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Review panel' }] },
+      ] },
+      { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
     ] },
     { type: 'expand', attrs: {}, content: [{ type: 'paragraph' }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'After' }] },
@@ -871,11 +875,19 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   const markdown = jiraTextToMarkdown(doc, adfPlainText);
   assert.match(markdown, /<summary>Notes &lt;&amp;&gt;/);
   assert.deepEqual(jiraCloudDescription(markdown, doc), doc);
-  const edited = markdown.replace('Verify it', 'Checked');
+  const edited = markdown.replace('Verify it', 'Checked').replaceAll('Review', 'Edited');
   const updated = jiraCloudDescription(edited, doc);
-  assert.equal(updated.content[1].content[0].content[0].text, 'Checked');
+  const expected = structuredClone(doc);
+  expected.content[1].content[0].content[0].text = 'Checked';
+  expected.content[1].content[2].content[0].content[0].text = 'Edited panel';
+  expected.content[1].content[3].content[0].content[0].text = 'Edited quote';
+  assert.deepEqual(updated, expected);
   assertEquivalentDescription(edited, jiraTextToMarkdown(updated, adfPlainText));
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
+  assert.throws(() => jiraCloudDescription(markdown.replace('</div>', ''), doc), /formatting/);
+  const unsupportedPanel = structuredClone(doc);
+  unsupportedPanel.content[1].content[2].attrs.localId = 'panel-id';
+  assert.throws(() => jiraCloudDescription(markdown, unsupportedPanel), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
 });
 

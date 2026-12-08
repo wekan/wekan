@@ -11,7 +11,7 @@ const MarkdownIt = MarkdownItModule.default || MarkdownItModule;
 const parser = new MarkdownIt({ html: true, breaks: true });
 const markTypes = { strong: 'strong', em: 'em', s: 'strike', link: 'link' };
 const quoteBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
-const expandBlocks = [...quoteBlocks, 'heading', 'rule', 'table'];
+const expandBlocks = [...quoteBlocks, 'blockquote', 'heading', 'panel', 'rule', 'table'];
 const wikiContainerBlocks = [...quoteBlocks, 'blockquote', 'heading', 'rule', 'table', 'wikiPanel', 'wikiColorBlock'];
 const listItemBlocks = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
 const textColorHex = /^#[a-f0-9]{6}$/i;
@@ -54,13 +54,6 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
   for (const block of value.content) {
     if (jiraAdfMediaBlock(block)) {
       rootMedia.push(block);
-      continue;
-    }
-    if (block?.type === 'panel') {
-      if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) || Object.keys(block.attrs).length !== 1 ||
-          block.marks?.length || !Array.isArray(block.content) || !block.content.length ||
-          block.content.some(child => !jiraAdfPanelBlocks.includes(child?.type))) unsupported();
-      for (const child of block.content) assertEditableBlock(child, inlineCards);
       continue;
     }
     if (block?.type !== 'expand') {
@@ -118,6 +111,11 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
     assertEditableTable(block, inlineCards);
   } else if (block?.type === 'rule') {
     if (block.attrs || block.marks || block.content) unsupported();
+  } else if (block?.type === 'panel') {
+    if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) || Object.keys(block.attrs).length !== 1 ||
+        block.marks?.length || !Array.isArray(block.content) || !block.content.length ||
+        block.content.some(child => !jiraAdfPanelBlocks.includes(child?.type))) unsupported();
+    for (const child of block.content) assertEditableBlock(child, inlineCards);
   } else if (block?.type === 'blockquote') {
     if (!Array.isArray(block.content) || !block.content.length || block.attrs || block.marks?.length ||
         block.content.some(child => !quoteBlocks.includes(child?.type))) unsupported();
@@ -516,7 +514,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
         /^<!-- jira-panel(?:(-inline):([^:\s]*):([^:\s]*):([^:\s]*)|:(\S*)) -->$/.exec(token.content.trim());
       const colorBlock = wiki && token.type === 'html_block' &&
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
-      const cloudPanel = !wiki && !endType && !inExpand && token.type === 'html_block' &&
+      const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
         /^<div data-jira-panel="([a-z]+)">$/.exec(token.content.trim());
       if (cloudPanel) {
         const panelType = cloudPanel[1];
