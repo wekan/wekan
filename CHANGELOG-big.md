@@ -468,6 +468,12 @@ When the current issue omits a status or estimate, sprint reconstruction
 can use the most recent field change at or before the snapshot. It also
 uses recorded resolutions and preserves explicit clears. Thanks to xet7.
 
+[Preserve uncertainty across incomplete Jira sprint changes](https://github.com/wekan/wekan/commit/bcca44ca8a4f4d7e717cebc67e301dc0c53254ee).
+If a change after the sprint boundary omits its previous value, import
+can use the last recorded destination before the boundary. It preserves
+explicit clears and leaves unresolved estimates or membership unknown.
+Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
