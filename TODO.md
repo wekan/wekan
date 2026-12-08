@@ -91,10 +91,10 @@ details; WeKan's are below.
   The Docker fallback needs a running daemon and the macOS account's
   `DOCKER_HOST` socket setting.
   On 2026-12-08, the Jira import, export, and Environment List Sync tests
-  passed in Chromium and WebKit on a fresh bundle. Chromium passed all 104
-  site-wide and shared SMTP tests enabled in its standard serial run,
-  including site-wide terms acceptance. The three dedicated SMTP deadline
-  tests also passed in Chromium and WebKit with their one-second settings.
+  passed in Chromium and WebKit on a fresh bundle. Each browser passed 104
+  enabled site-wide and shared SMTP tests on that bundle, including terms
+  acceptance. The three SMTP deadline tests skipped in the standard runs
+  and passed in each browser with their dedicated one-second settings.
 
 ## Feature requests: Import, Export and Sync with other programs
 

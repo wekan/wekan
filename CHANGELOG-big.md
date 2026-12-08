@@ -186,6 +186,15 @@ Chromium and WebKit verified setting and clearing the mapped field.
 
 </details>
 
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/c9cbe8f39bb21789d791f06aed308553380b8437">Keep cleared OpenProject phases out of legacy label fallbacks</a>. Thanks to xet7.</summary>
+
+OpenProject JSON and API export preserve a cleared mapped phase even
+when a card still carries an older phase label. Boards that only use
+phase labels continue to export them.
+
+</details>
+
 # v13.49 2026-12-08 WeKan ® release
 
 **In short:** The vendored **ExcelJS** package uses a patched unzipper release
