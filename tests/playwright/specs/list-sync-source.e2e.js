@@ -2286,10 +2286,17 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
     expect(writablePackage).toMatchObject({ subject: 'Edited title', description: { raw: '' }, startDate: null, dueDate: '2028-03-04' });
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites).toHaveLength(1);
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title' } });
+    const currentFields = db.findOne('cards', { _id: card._id }).customFields;
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Update without duration',
+      customFields: currentFields.filter(field => field._id !== fields[5]._id) } });
+    await call(page, 'syncListNow', listId);
+    expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8, subject: 'Update without duration' });
+    expect(writablePackage.duration).toBe('PT48H');
+    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('requires whole days');
+    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Local title', customFields: currentFields } });
     raceOpenProject = true;
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ conflicts: [{ field: 'title' }] });
-    expect(openProjectWrites[1].body.lockVersion).toBe(8);
+    expect(openProjectWrites[2].body.lockVersion).toBe(9);
     expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('HTTP 409');
     expect(writablePackage.subject).toBe('Concurrent remote title');
     expect(db.findOne('cards', { _id: card._id }).title).toBe('Local title');
@@ -2303,17 +2310,9 @@ test('OpenProject List Sync writes selected text, dates, estimates and schedulin
       expect.objectContaining({ field: 'originalEstimate', local: 0, incoming: 3 }),
       expect.objectContaining({ field: 'estimate', local: 0, incoming: 8 }),
     ]));
-    expect(openProjectWrites).toHaveLength(2);
+    expect(openProjectWrites).toHaveLength(3);
     expect(writablePackage.estimatedTime).toBe('PT3H');
     expect(writablePackage.storyPoints).toBe(8);
-    db.updateOne('cards', { _id: card._id }, { $set: { title: 'Update without duration',
-      customFields: [{ _id: fields[0]._id, value: 3 }, { _id: fields[2]._id, value: 8 },
-        { _id: fields[3]._id, value: false }, { _id: fields[4]._id, value: false }] } });
-    await call(page, 'syncListNow', listId);
-    expect(openProjectWrites[2].body).toMatchObject({ subject: 'Update without duration' });
-    expect(openProjectWrites[2].body).not.toHaveProperty('duration');
-    expect(writablePackage.duration).toBe('PT48H');
-    expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('requires whole days');
   } finally {
     db.deleteMany('customFields', { _id: { $in: fields.map(field => field._id) } });
     writablePackage = undefined;
