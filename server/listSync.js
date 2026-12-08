@@ -21,7 +21,8 @@ import { currentSyncActor, durableSyncDecision, runDurableListSync, replayStored
 import { Meteor } from 'meteor/meteor';
 import { DDP } from 'meteor/ddp';
 import { allowIsBoardMemberWithWriteAccess } from '/server/lib/utils';
-const { assignedOnlyCardScope } = require('/models/lib/boardCardScope');
+const { assignedOnlyCardScope, isAssignedOnlyMember } = require('/models/lib/boardCardScope');
+const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
 const { withScheduledSyncActor } = require('/server/lib/scheduledSyncActor');
 const { listCan } = require('/models/lib/listPermissions');
 import Lists from '/models/lists';
@@ -104,6 +105,28 @@ export async function syncOneList(list, options = {}) {
     }
     throw error;
   }
+}
+
+async function readSyncPeople(boardId, memberField) {
+  const board = await Boards.findOneAsync(boardId);
+  const members = board?.members || [];
+  const memberIds = members.filter(member => member?.isActive === true &&
+    (memberField !== 'watchers' || !isAssignedOnlyMember(board, member.userId))).map(member => member.userId);
+  const users = await Meteor.users.find({ _id: { $in: memberIds } }, { fields: { emails: 1 } }).fetchAsync();
+  return { members, membersByEmail: verifiedMemberIds(users) };
+}
+
+async function previewSyncWatchers(list, plan, cards, snapshots) {
+  if (!plan || !snapshots?.size) return;
+  const { membersByEmail } = await readSyncPeople(list.boardId, 'watchers');
+  const archived = new Set(plan.toArchive);
+  const edited = new Set(cards.filter(card => !card.archived && !card.deletedAt && !archived.has(card._id) &&
+    planSyncMembers(card, snapshots.get(card.syncExternalId), membersByEmail, 'openProjectSyncedWatcherIds', 'watchers'))
+    .map(card => card._id));
+  const added = new Set(plan.toCreate.filter(task =>
+    planSyncMembers({}, snapshots.get(String(task.externalId)), membersByEmail, 'openProjectSyncedWatcherIds', 'watchers'))
+    .map(task => String(task.externalId)));
+  return { edited, added };
 }
 
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
@@ -475,6 +498,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // Compared and written only when the run maps planning.
     ...(planningFields.length ? { scrum: c.scrum, scrumRevision: c.scrumRevision } : {}),
     ...(dryRun && openProjectEntries ? { openProjectTimeEntries: c.openProjectTimeEntries, openProjectTimeEntriesOmitted: c.openProjectTimeEntriesOmitted } : {}),
+    ...(dryRun && watcherSnapshots?.size ? { watchers: c.watchers, openProjectSyncedWatcherIds: c.openProjectSyncedWatcherIds } : {}),
     ...(dryRun && selectedSourceLabels ? { labelIds: c.labelIds, syncLabelIds: c.syncLabelIds } : {}),
     archived: c.archived,
     deletedAt: c.deletedAt,
@@ -604,12 +628,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       }, { fields: { cardId: 1, syncCommentId: 1, jiraSentCommentId: 1, jiraCommentDeliveryId: 1,
         openProjectSentCommentId: 1, plankaSentCommentId: 1, text: 1, openProjectActivityDetailLengths: 1, openProjectJournal: 1 } }).fetchAsync(), source.type)
       : undefined;
+    const mirroredWatchers = await previewSyncWatchers(list, plan, existingCards, watcherSnapshots);
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, hierarchy, releaseMetadataUpdates,
+    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredWatchers, hierarchy, releaseMetadataUpdates,
       coverage: previewCard ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => describeSyncConflict(conflict,
         cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -742,15 +767,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const syncPeople = (snapshots, resultField, ownershipField, memberField, errorMessage) => {
       if (!snapshots?.size) return;
       steps.push([resultField, async () => {
-        const { verifiedMemberIds, planSyncMembers } = require('/models/lib/notionSyncMembers');
         const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
-        const board = await Boards.findOneAsync(list.boardId);
-        const members = board?.members || [];
-        const { isAssignedOnlyMember } = require('/models/lib/boardCardScope');
-        const memberIds = members.filter(member => member?.isActive === true &&
-          (memberField !== 'watchers' || !isAssignedOnlyMember(board, member.userId))).map(member => member.userId);
-        const users = await Meteor.users.find({ _id: { $in: memberIds } }, { fields: { emails: 1 } }).fetchAsync();
-        const membersByEmail = verifiedMemberIds(users);
+        const { members, membersByEmail } = await readSyncPeople(list.boardId, memberField);
         const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey,
           syncSourceType: source.type, archived: false, deletedAt: null };
         const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...snapshots.keys()] } }, {

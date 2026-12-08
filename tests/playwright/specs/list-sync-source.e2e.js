@@ -2109,15 +2109,32 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     });
     await openSync(page, listId);
     await expect(page.locator('[data-field="openProjectWatchers"] .materialCheckBox')).toHaveClass(/is-checked/);
+    openProjectWatchers = [remote];
+    const creation = (await call(page, 'previewListSync', listId)).preview;
+    expect(creation.items).toContainEqual(expect.objectContaining({
+      action: 'create', externalId: '41', fields: expect.arrayContaining(['openProjectWatchers']),
+    }));
+    expect(card()).toBeFalsy();
+    openProjectWatchers = [];
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     db.updateOne('cards', { _id: card()._id }, { $set: { watchers: ['local-watcher'] } });
     openProjectWatchers = [remote];
+    const preview = (await call(page, 'previewListSync', listId)).preview;
+    expect(preview.items).toContainEqual(expect.objectContaining({
+      action: 'update', externalId: '41', fields: ['openProjectWatchers'],
+    }));
+    expect(JSON.stringify(preview)).not.toContain(address);
+    expect(card().watchers).toEqual(['local-watcher']);
+    const cardPreview = (await call(page, 'previewCardListSync', card()._id)).preview;
+    expect(cardPreview.items).toEqual(preview.items);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
     expect(card()).toMatchObject({ watchers: ['local-watcher', user.id], openProjectSyncedWatcherIds: [user.id] });
     openProjectWatchers = null;
+    expect((await call(page, 'previewListSync', listId)).preview.items).toEqual([]);
     await call(page, 'syncListNow', listId);
     expect(card().watchers).toEqual(['local-watcher', user.id]);
     openProjectWatchers = [];
+    expect((await call(page, 'previewListSync', listId)).preview.items).toEqual(preview.items);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
     expect(card()).toMatchObject({ watchers: ['local-watcher'], openProjectSyncedWatcherIds: [] });
   } finally {
