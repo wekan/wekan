@@ -319,12 +319,16 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     const statuses = new Set(issues.map(issue => issue.fields?.status?.name || 'Imported'));
     for (const sprint of done) {
       const row = snapshots.get(sprint.provenance.recordId);
-      if (!row || !sprint.startSnapshot || !sprint.closeSnapshot) continue;
-      const pair = [row.startSnapshot, row.closeSnapshot];
-      if (!pair.every(snapshot => Array.isArray(snapshot?.cards) &&
+      if (!row) continue;
+      const snapshotKeys = ['startSnapshot', 'closeSnapshot'].filter(key => sprint[key]);
+      if (!snapshotKeys.length || !snapshotKeys.every(key => {
+        const snapshot = row[key];
+        return Array.isArray(snapshot?.cards) &&
           snapshot.cards.every(card => keys.has(card?.cardId) && statuses.has(card?.listId)) &&
-          (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId))) continue;
-      [sprint.startSnapshot, sprint.closeSnapshot] = pair;
+          (snapshot.estimateSource !== 'customField' || snapshot.estimateCustomFieldId === estimate?.sourceId);
+      })) continue;
+      for (const key of snapshotKeys) sprint[key] = row[key];
+      if (snapshotKeys.length !== 2) continue;
       const path = `sprint/${sprint.provenance.recordId}`;
       const lossIndex = losses.findIndex(loss => loss.path === path);
       if (lossIndex !== -1) losses.splice(lossIndex, 1);
@@ -459,15 +463,8 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
       ...(sprint.startDate ? { plannedStart: sprint.startDate } : {}),
       ...(sprint.endDate && (!sprint.startDate || sprint.endDate >= sprint.startDate) ? { plannedEnd: sprint.endDate } : {}),
     };
-    const completedAt = sprint.completeDate || sprint.endDate;
-    if (!startedAt || !completedAt || completedAt < startedAt) {
-      records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
-        ...planned, ...(startedAt ? { startedAt } : {}),
-        ...(!startedAt && sprint.completeDate ? { completedAt: sprint.completeDate } : {}),
-        provenance: { system: 'jira', recordId: sprint.id } });
-      lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" is imported without snapshots: Jira gives no usable start and completion dates`);
-      continue;
-    }
+    const completedAt = sprint.completeDate && (!startedAt || sprint.completeDate >= startedAt)
+      ? sprint.completeDate : null;
     const inSprintAt = (issue, at) => {
       const created = issue.fields.created;
       if (typeof created === 'string' && new Date(created) > at) return false;
@@ -505,14 +502,19 @@ function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, f
         totalEstimate: cards.reduce((sum, c) => sum + (c.estimate ?? 0), 0), partial: true };
     };
     const candidates = candidatesBySprint.get(sprint.id);
-    const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
-    const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
+    const takeSnapshot = at => at ? snapshot(at, candidates.filter(issue => inSprintAt(issue, at))) : undefined;
+    const startSnapshot = takeSnapshot(startedAt);
+    const closeSnapshot = takeSnapshot(completedAt);
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',
       ...planned,
-      startedAt, completedAt,
-      startSnapshot, closeSnapshot,
+      ...(startedAt ? { startedAt, startSnapshot } : {}),
+      ...(completedAt ? { completedAt, closeSnapshot } : {}),
       provenance: { system: 'jira', recordId: sprint.id } });
-    const history = startSnapshot.cards.length || closeSnapshot.cards.length
+    let history;
+    if (!startSnapshot && !closeSnapshot) history = 'is imported without snapshots: Jira gives no usable start or completion date';
+    else if (!closeSnapshot) history = 'is imported with a partial commitment snapshot: Jira gives no usable completion date';
+    else if (!startSnapshot) history = 'is imported with a partial close snapshot: Jira gives no usable start date';
+    else history = startSnapshot.cards.length || closeSnapshot.cards.length
       ? "is imported with its commitment and close rebuilt from the issues (partial): Jira's sprint report has no documented API"
       : 'is imported with partial snapshots: no imported issues establish its commitment or close';
     lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" ${history}`);

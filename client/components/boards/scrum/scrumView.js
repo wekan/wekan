@@ -218,7 +218,7 @@ Template.scrumView.helpers({
   velocity: () => velocityReports(data()?.sprints || []),
   sprintReportRows() {
     const sprint = selectedSprint(current());
-    return sprint?.closeSnapshot && sprint.report ? [sprint.report] : [];
+    return sprint?.state === 'closed' && sprint.report ? [sprint.report] : [];
   },
   hiddenCards() { return Math.max(0, viewCards().length - current().cardLimit.get()); },
   showMoreLabel() { return t('scrum-show-more', { count: Math.min(CARD_PAGE, Math.max(0, viewCards().length - current().cardLimit.get())) }); },

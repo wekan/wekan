@@ -731,7 +731,9 @@ export const formatters = {
     const referenced = new Set((jiraProjectSprints || []).map(sprint => sprint.id));
     for (const item of all) for (const sprint of item.jiraPastSprints || []) referenced.add(sprint.id);
     const snapshots = (jiraSprintSnapshots || []).filter(sprint => referenced.has(sprint.id)).map(sprint => ({
-      id: sprint.id, startSnapshot: exportSnapshot(sprint.startSnapshot), closeSnapshot: exportSnapshot(sprint.closeSnapshot),
+      id: sprint.id,
+      ...(sprint.startSnapshot ? { startSnapshot: exportSnapshot(sprint.startSnapshot) } : {}),
+      ...(sprint.closeSnapshot ? { closeSnapshot: exportSnapshot(sprint.closeSnapshot) } : {}),
     }));
     const isVoteCount = (name, value) => name === JIRA_VOTES_FIELD && Number.isSafeInteger(value) && value > 0;
     const environmentOf = item => {

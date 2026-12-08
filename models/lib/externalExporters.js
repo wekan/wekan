@@ -133,9 +133,9 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
   const jiraSprintSnapshots = [];
   if (!pageCardIds) {
     for (const sprint of jiraSprints) {
-      if (!jiraSprintsById.has(sprint._id) || !sprint.startSnapshot || !sprint.closeSnapshot) continue;
+      if (!jiraSprintsById.has(sprint._id) || (!sprint.startSnapshot && !sprint.closeSnapshot)) continue;
       if ([sprint.startSnapshot, sprint.closeSnapshot].some(snapshot =>
-        snapshot.estimateSource === 'customField' && snapshot.estimateCustomFieldId !== estimateMapping?.localFieldId)) continue;
+        snapshot?.estimateSource === 'customField' && snapshot.estimateCustomFieldId !== estimateMapping?.localFieldId)) continue;
       const { withSnapshotRows } = require('/server/lib/scrumSnapshotStore');
       const { startSnapshot, closeSnapshot } = await withSnapshotRows(sprint);
       jiraSprintSnapshots.push({ id: sprint.provenance.recordId, startSnapshot, closeSnapshot });

@@ -39,8 +39,13 @@ function sprintReport(sprint) {
     estimateCustomFieldId: sprint.closeSnapshot?.estimateCustomFieldId || sprint.startSnapshot?.estimateCustomFieldId || '',
     completionPolicy: sprint.closeSnapshot?.completionPolicy || sprint.startSnapshot?.completionPolicy || '',
     ...totals,
+    ...(sprint.state === 'closed' && !sprint.startSnapshot ? { committed: null } : {}),
+    ...(sprint.state === 'closed' && !sprint.closeSnapshot ? { completed: null, incomplete: null } : {}),
+    ...(sprint.state === 'closed' && (!sprint.startSnapshot || !sprint.closeSnapshot)
+      ? { completedCommitment: null, added: null, removed: null } : {}),
     hasStart: Boolean(sprint.startSnapshot), hasClose: Boolean(sprint.closeSnapshot),
-    partial: Boolean(sprint.startSnapshot?.partial || sprint.closeSnapshot?.partial),
+    partial: Boolean(sprint.startSnapshot?.partial || sprint.closeSnapshot?.partial ||
+      (sprint.state === 'closed' && (!sprint.startSnapshot || !sprint.closeSnapshot))),
   };
 }
 // Planned dates use UTC calendar days, inclusive. Count whole weeks directly

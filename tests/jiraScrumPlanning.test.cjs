@@ -407,3 +407,31 @@ test('Jira Software named sprint fields preserve current and past memberships wi
     { issues: [{ key: 'A-71', fields: { closedSprints: [closed] } }] }, ['sprint']).get('A-71');
   assert.equal(onlyPast.sprint, undefined);
 });
+
+test('Jira reconstructs each usable sprint boundary without inventing the other', () => {
+  const { sprintReport } = require('../models/lib/scrumReports');
+  const start = { id: 81, state: 'closed', name: 'Commitment only',
+    startDate: '2028-03-01T10:00:00Z', endDate: '2028-03-10T10:00:00Z' };
+  const close = { id: 82, state: 'closed', name: 'Close only', completeDate: '2028-03-10T12:00:00Z' };
+  const { transfer, losses } = P.jiraScrumPlanning({
+    issues: [{ key: 'A-81', fields: { closedSprints: [start, close],
+      status: { id: '18', name: 'Done', statusCategory: { key: 'done' } } },
+    changelog: { histories: [] } }],
+  });
+  const [committed, completed] = normalizeScrumTransfer(transfer).sprints;
+  assert.equal(committed.startSnapshot.cards.length, 1);
+  assert.equal(committed.completedAt, undefined);
+  assert.equal(committed.closeSnapshot, undefined);
+  assert.equal(completed.closeSnapshot.cards.length, 1);
+  assert.equal(completed.startSnapshot, undefined);
+  assert.equal(sprintReport(committed).committed.count, 1);
+  assert.equal(sprintReport(committed).completed, null);
+  assert.equal(sprintReport(completed).completed.count, 1);
+  assert.equal(sprintReport(completed).committed, null);
+  assert.equal(sprintReport(completed).added, null);
+  assert.ok(losses.some(loss => loss.reason.includes('partial commitment snapshot')));
+  assert.ok(losses.some(loss => loss.reason.includes('partial close snapshot')));
+  const invalid = structuredClone(transfer);
+  delete invalid.sprints[0].startedAt;
+  assert.throws(() => normalizeScrumTransfer(invalid), /snapshot timestamp/);
+});

@@ -250,6 +250,8 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
         startDate: '2026-09-01T10:00:00.000Z', endDate: '2026-09-10T10:00:00.000Z',
         activatedDate: '2026-09-02T10:00:00.000Z', completeDate: '2026-09-10T11:00:00.000Z' },
       { id: 43, name: 'Undated closed sprint', goal: 'Retain the goal', state: 'closed' },
+      { id: 44, name: 'Start only', goal: '', state: 'closed',
+        startDate: '2026-09-11T10:00:00.000Z', endDate: '2026-09-20T10:00:00.000Z' },
     ],
     issues: [{ key: 'SPRINT-1', fields: { summary: 'Unassigned card', status: { name: 'Todo' } } }],
   };
@@ -263,6 +265,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       { name: 'Closed without imported history', state: 'closed',
         startSnapshot: { partial: true, rowCount: 0 }, closeSnapshot: { partial: true, rowCount: 0 } },
       { name: 'Undated closed sprint', state: 'closed', goal: 'Retain the goal' },
+      { name: 'Start only', state: 'closed', startSnapshot: { partial: true, rowCount: 0 } },
     ]);
     const report = await page.evaluate(id => Meteor.callAsync('importReportForBoard', id), boardId);
     expect(JSON.stringify(report)).toContain('no imported issues establish its commitment or close');
@@ -273,6 +276,7 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
     const document = await exported.json();
     expect(document.jiraProjectSprints).toEqual([
       { ...source.jiraProjectSprints[1], id: '42' },
+      { ...source.jiraProjectSprints[3], id: '44' },
       { id: '41', name: 'Unassigned future sprint', goal: 'Plan the next release', state: 'future' },
       { ...source.jiraProjectSprints[2], id: '43' },
     ]);
@@ -284,6 +288,13 @@ test('Jira unassigned future and closed sprints survive board JSON round trip', 
       startedAt: '2026-09-02T10:00:00.000Z', startSnapshot: { partial: true, rowCount: 0 },
       closeSnapshot: { partial: true, rowCount: 0 },
     });
+    const startOnly = db.findOne('scrumSprints', { boardId: reimportedId, name: 'Start only' });
+    expect(startOnly).toMatchObject({ startSnapshot: { partial: true, rowCount: 0 } });
+    expect(startOnly).not.toHaveProperty('completedAt');
+    expect(startOnly).not.toHaveProperty('closeSnapshot');
+    const startOnlyExport = document.wekanSprintSnapshots.find(snapshot => snapshot.id === '44');
+    expect(startOnlyExport).toHaveProperty('startSnapshot');
+    expect(startOnlyExport).not.toHaveProperty('closeSnapshot');
     const undated = db.findOne('scrumSprints', { boardId: reimportedId, name: 'Undated closed sprint' });
     expect(undated).toMatchObject({ state: 'closed', goal: 'Retain the goal' });
     for (const field of ['startedAt', 'completedAt', 'startSnapshot', 'closeSnapshot']) {
