@@ -90,6 +90,8 @@ details; WeKan's are below.
   reaching WeKan, either opening its profile or initializing its sandbox.
   The Docker fallback needs a running daemon and the macOS account's
   `DOCKER_HOST` socket setting.
+  A standalone Firefox probe with isolated app data still fails at renderer
+  sandbox initialization, before loading WeKan.
   On 2026-12-08, the Jira import, export, and Environment List Sync tests
   passed in Chromium and WebKit on a fresh bundle. Each browser passed 104
   enabled site-wide and shared SMTP tests on that bundle, including terms
@@ -114,9 +116,8 @@ Completed import, export and sync changes are recorded in the
   - **Jira Cloud and Data Center** still need additional rich formatting
     in write-back. Verify that a live Jira Cloud project accepts edits to
     descriptions that already contain inline media. Data Center write-back
-    still needs more macro combinations. Verify whether the Jira wiki renderer
-    supports nesting multiline quote macros before enabling write-back for
-    those.
+    still needs more macro combinations, including multiline quote macros
+    nested inside other quote macros if Jira supports that syntax.
 - **More Jira project records**: recover historical commitments that cannot be reconstructed from imported issues,
   and preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export

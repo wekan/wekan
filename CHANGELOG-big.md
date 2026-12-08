@@ -100,9 +100,9 @@ Which databases WeKan supports
 # Upcoming WeKan ® release
 
 **In short:** **Jira Data Center** description edits preserve quote markers
-in code and single-line quotes inside quote macros. **Jira Cloud** table
-cells retain lists and literal code. Two-way **Jira List Sync** covers
-Environment, issue type, assignee and reporter.
+in code, nested single-line quotes, and color blocks around panels and
+quotes. **Jira Cloud** table cells retain lists and literal code. Two-way
+**Jira List Sync** covers Environment, issue type, assignee and reporter.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
@@ -227,6 +227,15 @@ hierarchy level.
 Jira List Sync can map assignee and reporter to board-visible text
 fields. Write-back accepts Jira Cloud account IDs and Jira Data Center
 usernames, checks Jira's edit metadata, and only clears optional roles.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/01301c5be584ac9307f13601c396154368f87ef2">Preserve Jira Data Center color blocks around panels and quotes</a>. Thanks to xet7.</summary>
+
+Description write-back preserves multiline color sections that contain
+panels, quotes, or a panel with a quote inside it. Edits retain the
+original color and panel options.
 
 </details>
 

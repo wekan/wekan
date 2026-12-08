@@ -8,9 +8,9 @@ make changes there.
 # Upcoming WeKan ® release
 
 **Jira Data Center** description edits preserve quote markers
-in code and single-line quotes inside quote macros. **Jira Cloud** table
-cells retain lists and literal code. Two-way **Jira List Sync** covers
-Environment, issue type, assignee and reporter.
+in code, nested single-line quotes, and color blocks around panels and
+quotes. **Jira Cloud** table cells retain lists and literal code. Two-way
+**Jira List Sync** covers Environment, issue type, assignee and reporter.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
