@@ -1389,7 +1389,7 @@ test('Jira Cloud import shows top-level, inline and disclosure media references'
   }
 });
 
-test('OpenProject API export can opt in to creating an assigned locked release', async ({ boardPage: page, board }) => {
+for (const preserveSharing of [false, true]) test(`OpenProject API export can opt in to creating an assigned locked release (preserve visibility: ${preserveSharing})`, async ({ boardPage: page, board }) => {
   const versions = [];
   const writes = [];
   const project = { href: '/api/v3/projects/7' };
@@ -1441,7 +1441,7 @@ test('OpenProject API export can opt in to creating an assigned locked release',
     const card = db.findOne('cards', { boardId: board.boardId, title: 'Alpha Card' });
     db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Launch', state: 'planned',
       notes: 'Release planning', plannedStart: new Date('2028-02-29T00:00:00Z'),
-      provenance: { system: 'openproject', openProjectVersionLocked: true } });
+      provenance: { system: 'openproject', openProjectVersionLocked: true, openProjectVersionSharing: 'tree' } });
     db.updateOne('cards', { _id: card._id }, { $set: { 'scrum.releaseId': releaseId } });
     await page.evaluate(source => Popup.open('exportCard', { dataContext: source })({
       currentTarget: document.body, target: document.body, preventDefault() {}, stopPropagation() {},
@@ -1456,11 +1456,14 @@ test('OpenProject API export can opt in to creating an assigned locked release',
     const createVersions = form.locator('[name="createVersions"]');
     await expect(createVersions).not.toBeChecked();
     await createVersions.check();
+    const sharing = form.locator('[name="preserveVersionSharing"]');
+    await expect(sharing).not.toBeChecked();
+    if (preserveSharing) await sharing.check();
     await form.locator('[value="export"]').click();
     await expect(form.getByText('Releases and increments — Completed 1', { exact: true })).toBeVisible();
     await expect(form.locator('li')).toHaveText('21');
     expect(writes).toEqual([
-      { name: 'Launch', status: 'open', sharing: 'none', startDate: '2028-02-29',
+      { name: 'Launch', status: 'open', sharing: preserveSharing ? 'tree' : 'none', startDate: '2028-02-29',
         description: { raw: 'Release planning' }, _links: { definingProject: project } },
       expect.objectContaining({ subject: 'Alpha Card', _links: { targetVersions: [{ href: '/api/v3/versions/41' }] } }),
       { status: 'locked' },

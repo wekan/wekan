@@ -166,6 +166,10 @@ template(name="directApiExport")
           label
             input(type="checkbox" name="createVersions" disabled=exportBusy)
             |  {{_ 'create'}} {{_ 'scrum-releases'}}
+          if createVersionsSelected
+            label
+              input(type="checkbox" name="preserveVersionSharing" disabled=exportBusy)
+              |  {{_ 'interrupted-import-keep'}} {{_ 'visibility'}}
         if canSubmitExport
           button.primary(type="submit" value="export" disabled=exportBusy) {{_ 'export'}}
       if exportBusy

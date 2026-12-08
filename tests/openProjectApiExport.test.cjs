@@ -1243,3 +1243,28 @@ test('OpenProject API export finalizes newly created versions only after confirm
     assert.equal(version.status, keepOpen ? 'open' : status);
   }
 });
+
+test('OpenProject export creates opted-in sharing only when the version form confirms it', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const releaseCandidates = [{ name: 'Release', sharing: 'system' }];
+  for (const sharing of ['system', 'none']) {
+    let created = 0;
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: ['Release'] } },
+    ], async (url, { method, body }) => {
+      if (method === 'GET') return { _type: 'Collection', total: 0, _embedded: { elements: [] } };
+      if (url.endsWith('/versions/form')) {
+        assert.equal(body.sharing, 'system');
+        return { _type: 'Form', _embedded: { payload: { ...body, sharing } } };
+      }
+      if (url.endsWith('/versions')) {
+        created += 1;
+        return { ...body, _type: 'Version', id: 8, _links: { ...body._links, self: { href: '/api/v3/versions/8' } } };
+      }
+      if (url.endsWith('/work_packages/form')) return { _type: 'Form', _embedded: { schema: {} } };
+      return { _type: 'WorkPackage', id: 1 };
+    }, { releaseCandidates });
+    assert.equal(created, Number(sharing === 'system'));
+    assert.equal(result.skippedVersions, sharing === 'none' ? 1 : undefined);
+  }
+});

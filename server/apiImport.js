@@ -185,13 +185,14 @@ Meteor.methods({
     }
   },
 
-  async apiExportOpenProject(boardId, scope, credentials, projectId, fields, createVersions) {
+  async apiExportOpenProject(boardId, scope, credentials, projectId, fields, createVersions, preserveVersionSharing) {
     check(boardId, String);
     check(scope, Object);
     check(credentials, Match.Any);
     check(projectId, String);
     check(fields, Match.Optional([String]));
     check(createVersions, Match.Optional(Boolean));
+    check(preserveVersionSharing, Match.Optional(Boolean));
     const { exporter, user, clean } = await prepareScopedApiExport(this.userId, 'openproject', boardId, scope, credentials);
     const includeDescription = !fields?.length || fields.includes('description');
     const includeDates = !fields?.length || fields.includes('dates');
@@ -283,6 +284,7 @@ Meteor.methods({
       const releaseCandidates = createVersions ? releases.filter(release =>
         typeof releaseVersions.get(release._id) === 'string').map(({ name, state, provenance, notes, plannedStart, plannedEnd }) => ({
         name, status: state === 'released' ? 'closed' : (provenance?.openProjectVersionLocked ? 'locked' : 'open'),
+        ...(preserveVersionSharing && provenance?.system === 'openproject' ? { sharing: provenance.openProjectVersionSharing } : {}),
         ...(includeDescription ? { notes: rewriteMentionsInText(notes, anonymized?.byUsername) } : {}),
         ...(includeDates ? { plannedStart, plannedEnd } : {}),
       })) : [];

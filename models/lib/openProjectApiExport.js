@@ -557,7 +557,8 @@ async function createMissingVersions(credentials, projectId, candidates, request
     }
     const startDate = exportDay(candidate.plannedStart);
     const endDate = exportDay(candidate.plannedEnd);
-    const body = { name: candidate.name, status: 'open', sharing: 'none',
+    const sharing = openProjectVersions.validOpenProjectVersionSharing(candidate.sharing) ? candidate.sharing : 'none';
+    const body = { name: candidate.name, status: 'open', sharing,
       ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}),
       ...(candidate.notes ? { description: { raw: candidate.notes } } : {}),
       _links: { definingProject: { href: projectPath } },
@@ -572,7 +573,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
     const { validationErrors, payload } = form?._embedded || {};
     const owner = payload?._links?.definingProject?.href;
     if (form?._type !== 'Form' || Object.keys(validationErrors || {}).length || payload?.name !== body.name ||
-        payload.status !== 'open' || payload.sharing !== 'none' || ![projectPath, workspacePath].includes(owner) ||
+        payload.status !== 'open' || payload.sharing !== sharing || ![projectPath, workspacePath].includes(owner) ||
         (startDate && payload.startDate !== startDate) || (endDate && payload.endDate !== endDate) ||
         (candidate.notes && payload.description?.raw !== candidate.notes)) {
       skippedVersions += 1;
@@ -581,7 +582,7 @@ async function createMissingVersions(credentials, projectId, candidates, request
     try {
       const version = await request(endpoint, { method: 'POST', headers, body });
       if (version?._type === 'Version' && version.name === body.name && Number.isSafeInteger(version.id) &&
-          version.id > 0 && version._links?.self?.href === `/api/v3/versions/${version.id}` &&
+          version.id > 0 && version.sharing === sharing && version._links?.self?.href === `/api/v3/versions/${version.id}` &&
           [projectPath, workspacePath].includes(version._links?.definingProject?.href)) {
         createdVersions += 1;
         if (['locked', 'closed'].includes(candidate.status)) {
