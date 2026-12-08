@@ -97,7 +97,7 @@ Which databases WeKan supports
 
 </details>
 
-# Upcoming WeKan ® release
+# v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and
 **Jira Cloud** retains lists and code in table cells. **Jira List Sync** covers
