@@ -134,6 +134,10 @@ The Sprints view shows the source's lock and sharing values for
 OpenProject versions, including versions with no assigned cards. Thanks
 to xet7.
 
+[Show proposed OpenProject version changes in List Sync preview](https://github.com/wekan/wekan/commit/e95292a528d6df50dcd48fccd16116a97a8eb846).
+Preview shows which version lock or sharing settings will change and
+what values Sync will apply. Thanks to xet7.
+
 [Link OpenProject API imported versions to List Sync](https://github.com/wekan/wekan/commit/10cc4e0b97930f208b73e3a975a586917edab4e4).
 List Sync can refresh lock and sharing settings on releases imported
 from the same OpenProject server. Thanks to xet7.
