@@ -98,6 +98,13 @@ function jiraSprintPlanningRecord(sprint) {
       ? { completedAt: sprint.completeDate } : {}) });
 }
 
+function catalogReleaseNotes(system, remote) {
+  const description = remote?.description;
+  if (description === null) return '';
+  const value = system === 'openproject' && typeof description === 'object' ? description.raw : description;
+  return typeof value === 'string' && value.length <= 10000 ? value : undefined;
+}
+
 function sourceProjectPlanning(type, raw, fields) {
   if (type === 'openproject') {
     const { sprints = [], versions = [] } = raw?.openProjectPlanningCatalog || {};
@@ -111,7 +118,7 @@ function sourceProjectPlanning(type, raw, fields) {
     if (fields.includes('releases')) {
       for (const version of versions) {
         const record = openProjectReleaseRecord(String(version.id), version);
-        if (record) records.push({ ...record, fromCatalog: true });
+        if (record) records.push({ ...record, fromCatalog: true, catalogNotes: catalogReleaseNotes(type, version) });
       }
     }
     return records;
@@ -119,7 +126,10 @@ function sourceProjectPlanning(type, raw, fields) {
   if (type !== 'jira') return [];
   const records = [];
   if (fields.includes('releases') && Array.isArray(raw?.jiraProjectVersions)) {
-    records.push(...raw.jiraProjectVersions.map(jiraVersionRelease).filter(Boolean).map(record => ({ ...record, fromCatalog: true })));
+    for (const version of raw.jiraProjectVersions) {
+      const record = jiraVersionRelease(version);
+      if (record) records.push({ ...record, fromCatalog: true, catalogNotes: catalogReleaseNotes(type, version) });
+    }
   }
   if (fields.includes('sprint') && Array.isArray(raw?.jiraProjectSprints)) {
     for (const value of raw.jiraProjectSprints) {
@@ -325,14 +335,42 @@ const recordKey = (kind, recordId) => `${kind}:${recordId}`;
 function syncRecordId({ boardId, kind, system, origin, recordId }) {
   return `sync-${kind}-${createHash('sha256').update(JSON.stringify([boardId, kind, system, origin, recordId])).digest('hex').slice(0, 24)}`;
 }
-const catalogNameHash = name => createHash('sha256').update(name, 'utf16le').digest('hex');
-function planCatalogReleaseRename(release, remote, system, origin) {
+const catalogHash = value => createHash('sha256').update(value, 'utf16le').digest('hex');
+const RELEASE_CATALOG_BASELINES = { name: 'syncCatalogNameHash', notes: 'syncCatalogNotesHash' };
+
+function planCatalogReleaseEdit(release, remote, system, origin) {
   const provenance = release?.provenance;
-  const before = nameOf(remote?.name);
-  if (!before || provenance?.system !== system || provenance.projectId !== origin ||
-      provenance.recordId !== String(remote.id) || provenance.syncCatalogNameHash !== catalogNameHash(before) ||
-      !release.name || release.name !== nameOf(release.name) || release.name === before) return;
-  return { before, name: release.name };
+  if (!remote || provenance?.system !== system || provenance.projectId !== origin ||
+      provenance.recordId !== String(remote.id)) return;
+  const before = {};
+  const fields = {};
+  const incoming = { name: nameOf(remote.name) || undefined, notes: catalogReleaseNotes(system, remote) };
+  for (const [field, baseline] of Object.entries(RELEASE_CATALOG_BASELINES)) {
+    const local = release[field] ?? (field === 'notes' ? '' : undefined);
+    const value = incoming[field];
+    const valid = typeof local === 'string' && (field === 'name' ? !!local && local === nameOf(local) : local.length <= 10000);
+    if (!valid || value === undefined || local === value || provenance[baseline] !== catalogHash(value)) continue;
+    before[field] = value;
+    fields[field] = local;
+  }
+  if (Object.keys(fields).length) return { before, fields };
+}
+
+function reconcileCatalogRelease(record, existing, metadata) {
+  const changes = {};
+  if (!record.fromCatalog) return changes;
+  const incoming = { name: record.name, notes: record.catalogNotes };
+  for (const [field, baseline] of Object.entries(RELEASE_CATALOG_BASELINES)) {
+    const value = incoming[field];
+    const local = existing[field] ?? (field === 'notes' ? '' : undefined);
+    if (value === undefined || typeof local !== 'string') continue;
+    const hash = catalogHash(value);
+    const previous = existing.provenance[baseline];
+    if (hash === previous || (local !== value && previous !== catalogHash(local))) continue;
+    metadata[baseline] = hash;
+    if (local !== value) changes[field] = value;
+  }
+  return changes;
 }
 
 const fold = name => (typeof name === 'string' ? name.trim().toLowerCase() : '');
@@ -385,16 +423,11 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
       if (byId && origin && byId.provenance.projectId === origin) {
         const changes = Object.fromEntries(Object.entries(metadata)
           .filter(([field, value]) => value !== byId.provenance[field]));
-        const nextHash = record.fromCatalog && catalogNameHash(record.name);
-        const previousHash = byId.provenance.syncCatalogNameHash;
-        const rename = nextHash && previousHash && typeof byId.name === 'string' && byId.name !== record.name &&
-          catalogNameHash(byId.name) === previousHash ? record.name : undefined;
-        if (nextHash && nextHash !== previousHash && (byId.name === record.name || rename)) {
-          changes.syncCatalogNameHash = nextHash;
-        }
+        const catalogFields = reconcileCatalogRelease(record, byId, changes);
         if (Object.keys(changes).length) {
           releaseMetadataUpdates.push({ _id: byId._id, name: byId.name, provenance: byId.provenance, metadata: changes,
-            ...(rename ? { rename } : {}) });
+            ...(catalogFields.name ? { rename: catalogFields.name } : {}),
+            ...(Object.hasOwn(catalogFields, 'notes') ? { notes: catalogFields.notes, previousNotes: byId.notes } : {}) });
         }
       }
       resolved.set(key, { _id: found._id, kind: record.kind, state: found.state || 'planned' });
@@ -402,7 +435,8 @@ function resolvePlanningRecords({ boardId, system, origin, records, existing }) 
     }
     const _id = syncRecordId({ boardId, kind: record.kind, system, origin, recordId: record.recordId });
     const provenance = { system, projectId: origin, recordId: record.recordId, ...metadata,
-      ...(record.fromCatalog ? { syncCatalogNameHash: catalogNameHash(record.name) } : {}) };
+      ...(record.fromCatalog ? { syncCatalogNameHash: catalogHash(record.name),
+        ...(record.catalogNotes === undefined ? {} : { syncCatalogNotesHash: catalogHash(record.catalogNotes) }) } : {}) };
     const document = record.kind === 'sprint'
       ? { _id, boardId, name: record.name, goal: record.goal || '', state: record.open === false ? 'closed' : 'planned', provenance,
         ...(record.startedAt ? { startedAt: record.startedAt } : {}),
@@ -576,6 +610,6 @@ function validatePlanningChange(step, fail) {
   }
 }
 
-module.exports = { planCatalogReleaseRename, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
+module.exports = { planCatalogReleaseEdit, catalogReleaseNotes, PLANNING_FIELDS, SOURCE_PLANNING, syncPlanningFields, sourceDate, sourcePlanning,
   syncRecordId, resolvePlanningRecords, planningRecords, localPlanning, planCardPlanning, sourceProjectPlanning,
   SYNC_SCRUM_KEYS, validStepScrum, validPlanningBaseline, validatePlanningChange };

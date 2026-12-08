@@ -637,6 +637,8 @@ template(name="listSyncPopup")
                   strong {{_ actionLabel}} — {{_ 'scrum-release'}}: {{title}}
                   if releaseName
                     |  → {{releaseName}}
+                  if releaseNotesChanged
+                    |  · {{_ 'description'}}
                   if versionLockChanged
                     |  · locked:
                     if versionLocked

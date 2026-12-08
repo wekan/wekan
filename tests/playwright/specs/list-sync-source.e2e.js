@@ -432,10 +432,10 @@ test.beforeAll(async () => {
       let raw = '';
       req.on('data', chunk => { raw += chunk; });
       req.on('end', () => {
-        const { name } = JSON.parse(raw);
-        if (req.method === 'PATCH') openProjectVersionMetadata.name = name;
+        const fields = JSON.parse(raw);
+        if (req.method === 'PATCH') Object.assign(openProjectVersionMetadata, fields);
         const response = req.method === 'POST'
-          ? { _type: 'Form', _embedded: { payload: { ...row(), name } } } : row();
+          ? { _type: 'Form', _embedded: { payload: { ...row(), ...fields } } } : row();
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(response));
       });
       return;
@@ -2015,7 +2015,7 @@ test('Jira Sync moves a card to a linked sprint and back to the backlog', async 
 
 test('Jira Sync writes a card fix version and acknowledges it on the next read', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];
-  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine' }];
+  const versions = [{ id: '7', name: 'Release Seven' }, { id: '9', name: 'Release Nine', description: 'Original notes' }];
   writableJiraIssue = { id: '901', key: 'JIRAWB-1', fixVersionOptions: versions,
     fields: { summary: 'Jira release issue', fixVersions: [versions[0]] } };
   jiraWrites = [];
@@ -2035,11 +2035,11 @@ test('Jira Sync writes a card fix version and acknowledges it on the next read',
     expect(db.findOne('cards', { _id: card._id }).syncLastSource.releases).toEqual([release._id]);
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(1);
-    db.updateOne('scrumReleases', { _id: release._id }, { $set: { name: 'Local Jira rename' } });
+    db.updateOne('scrumReleases', { _id: release._id }, { $set: { name: 'Local Jira rename', notes: '' } });
     expect((await call(page, 'syncCardNow', card._id)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(1);
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
-    expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename' } });
+    expect(jiraWrites[1]).toEqual({ path: '/rest/api/2/version/9', body: { name: 'Local Jira rename', description: '' } });
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(jiraWrites).toHaveLength(2);
   } finally {
@@ -5074,7 +5074,7 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
     expect(db.find('scrumSprints', { boardId: board.boardId })).toEqual([]);
-    openProjectVersionMetadata = { status: 'locked', sharing: 'tree' };
+    openProjectVersionMetadata = { status: 'locked', sharing: 'tree', description: { raw: 'Original notes' } };
     await call(page, 'setListSyncSource', listId, config);
     expect(await call(page, 'previewListSync', listId)).toHaveProperty('preview');
     expect(db.find('scrumReleases', { boardId: board.boardId })).toEqual([]);
@@ -5110,15 +5110,15 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     const assignments = () => db.findOne('cards', { listId, syncExternalId: '1' }).scrum;
     const expected = { releaseId: releases[0]._id, sprintId: sprints[0]._id };
     expect(assignments()).toMatchObject(expected);
-    openProjectVersionMetadata = { name: 'Renamed in OpenProject' };
+    openProjectVersionMetadata = { name: 'Renamed in OpenProject', description: { raw: 'Remote description' } };
     openProjectCatalogWorkPackage._links.version.title = openProjectVersionMetadata.name;
     const catalogRename = (await call(page, 'previewListSync', listId)).preview;
     expect(catalogRename.items).toContainEqual(expect.objectContaining({
-      releaseMetadata: true, title: releases[0].name, releaseName: 'Renamed in OpenProject',
+      releaseMetadata: true, title: releases[0].name, releaseName: 'Renamed in OpenProject', releaseNotesChanged: true,
     }));
     expect(readRelease().name).toBe(releases[0].name);
     await call(page, 'syncListNow', listId);
-    expect(readRelease().name).toBe('Renamed in OpenProject');
+    expect(readRelease()).toMatchObject({ name: 'Renamed in OpenProject', notes: 'Remote description' });
     expect(assignments()).toMatchObject(expected);
 
     db.updateOne('scrumReleases', { _id: releases[0]._id }, { $set: { name: 'Local release name' } });
@@ -5132,6 +5132,17 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
     expect(openProjectVersionMetadata.name).toBe('Local release name');
     openProjectCatalogWorkPackage._links.version.title = 'Local release name';
+
+    db.updateOne('scrumReleases', { _id: releases[0]._id }, { $set: { name: 'Another local rename', notes: 'Local description' } });
+    openProjectVersionMetadata.description = { raw: 'Competing remote description' };
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata).toEqual({ name: 'Another local rename', description: { raw: 'Competing remote description' } });
+    expect(readRelease().notes).toBe('Local description');
+
+    openProjectVersionMetadata.description = { raw: 'Remote description' };
+    expect((await call(page, 'syncListNow', listId)).error).toBeUndefined();
+    expect(openProjectVersionMetadata.description).toEqual({ raw: 'Local description' });
+    openProjectCatalogWorkPackage._links.version.title = 'Another local rename';
 
     openProjectCatalogWorkPackage._links.sprint = { href: '/api/v3/work_packages/999', title: 'Unrelated work package' };
     const rows = (await call(page, 'previewListSync', listId)).preview.coverage.source.rows;

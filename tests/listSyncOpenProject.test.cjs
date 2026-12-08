@@ -29,7 +29,7 @@ function harness(responses, extras = {}) {
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
     readOpenProjectPlanning: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectPlanning(...args),
-    ...require('../models/lib/openProjectVersions.js'), ...extras,
+    ...require('../models/lib/openProjectVersions.js'), ...require('../models/lib/listSyncPlanning.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
       const response = responses.shift();
@@ -585,21 +585,21 @@ test('Jira sprint write-back fences issue identity and verifies the confirmed as
 
 test('catalog release renames use the exact provider version and leave competing names alone', async () => {
   const credential = { token: 'fixture' };
-  const change = { before: 'Old name', name: 'New name' };
-  const row = { id: 21, name: change.before, _links: { definingProject: { href: '/api/v3/workspaces/7' } } };
-  const approved = { body: { _type: 'Form', _embedded: { payload: { name: change.name } } } };
-  const openProject = harness([approved, { body: row }, { body: { ...row, name: change.name } }]);
-  assert.equal(await openProject.context.renameSyncCatalogVersion({ ...config, type: 'openproject' },
+  const change = { before: { name: 'Old name' }, fields: { name: 'New name' } };
+  const row = { id: 21, name: change.before.name, _links: { definingProject: { href: '/api/v3/workspaces/7' } } };
+  const approved = { body: { _type: 'Form', _embedded: { payload: { name: change.fields.name } } } };
+  const openProject = harness([approved, { body: row }, { body: { ...row, name: change.fields.name } }]);
+  assert.equal(await openProject.context.updateSyncCatalogVersion({ ...config, type: 'openproject' },
     credential, row, change, '7', async () => true), true);
   assert.deepEqual(openProject.calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'PATCH']);
-  assert.deepEqual(JSON.parse(openProject.calls[2].options.body), { name: change.name });
+  assert.deepEqual(JSON.parse(openProject.calls[2].options.body), { name: change.fields.name });
   const unrelated = harness([]);
-  assert.equal(await unrelated.context.renameSyncCatalogVersion({ ...config, type: 'openproject' },
+  assert.equal(await unrelated.context.updateSyncCatalogVersion({ ...config, type: 'openproject' },
     credential, row, change, '8', async () => true), false);
   assert.equal(unrelated.calls.length, 0);
-  const jiraRow = { id: '21', name: change.before, projectId: 7 };
+  const jiraRow = { id: '21', name: change.before.name, projectId: 7 };
   const stale = harness([{ body: { ...jiraRow, name: 'Concurrent rename' } }]);
-  assert.equal(await stale.context.renameSyncCatalogVersion({ url: 'https://jira.example.test', type: 'jira' },
+  assert.equal(await stale.context.updateSyncCatalogVersion({ url: 'https://jira.example.test', type: 'jira' },
     credential, jiraRow, change, undefined, async () => true), false);
   assert.equal(stale.calls.length, 1);
 });

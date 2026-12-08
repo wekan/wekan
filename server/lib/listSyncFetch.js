@@ -23,6 +23,7 @@ import { attachRepositoryComments, rateLimitWait } from '/models/lib/listSyncIss
 // The services' API clients, as the API import uses them (server/apiImport.js).
 import { apiImportRequest } from '/server/lib/apiImportRequest';
 import { openProjectCompletionStatus, readOpenProjectCompletion, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectSchemaPath, openProjectWorkspaceResourceChoices, readOpenProjectHierarchyMetadata, readOpenProjectLinkTitles, readOpenProjectMemberSnapshots, readOpenProjectWatcherSnapshots, readOpenProjectPlanning, readOpenProjectPlanningCatalog, readOpenProjectProject, readOpenProjectRelations, readOpenProjectTimeEntries, readOpenProjectWorkPackageDetails } from '/models/lib/apiImport/openproject';
+import { catalogReleaseNotes } from '/models/lib/listSyncPlanning';
 import { openProjectVersionLinks, openProjectTitleKey, openProjectPlanningAssignmentId, isOpenProjectCategoryCollection } from '/models/lib/openProjectVersions';
 import { OPENPROJECT_TIME_FIELDS, OPENPROJECT_PEOPLE_FIELDS, isoDurationHours, sameOpenProjectDuration } from '/models/lib/openProjectDurations';
 import { readJiraSyncComments, readJiraCloudIssueHistories, completeJiraDataCenterHistories, readJiraProjectComponents, readJiraProjectSprints, readJiraProjectVersions } from '/models/lib/apiImport/jira';
@@ -612,7 +613,7 @@ export async function moveJiraIssueSprint(source, credential, issue, fieldId, { 
   return true;
 }
 
-export async function renameSyncCatalogVersion(source, credential, row, { before, name }, projectId, stillCurrent) {
+export async function updateSyncCatalogVersion(source, credential, row, { before, fields }, projectId, stillCurrent) {
   if (inGrain()) throw new Error('Catalog write-back is not available in Sandstorm.');
   const id = String(row.id);
   if (!/^[1-9]\d{0,15}$/.test(id)) return false;
@@ -626,17 +627,24 @@ export async function renameSyncCatalogVersion(source, credential, row, { before
     : 'Basic ' + Buffer.from('apikey:' + credential.token).toString('base64'), Accept: 'application/json' };
   const path = jira ? '/rest/api/' + (isJiraCloud(base) ? 3 : 2) + '/version/' + id : '/api/v3/versions/' + id;
   const url = base + path;
-  const matches = (item, expected) => String(item?.id) === id && item.name?.trim() === expected &&
+  const payload = {
+    ...(fields.name === undefined ? {} : { name: fields.name }),
+    ...(fields.notes === undefined ? {} : { description: jira ? fields.notes : { raw: fields.notes } }),
+  };
+  const matchesFields = (item, expected) =>
+    (expected.name === undefined || item?.name?.trim() === expected.name) &&
+    (expected.notes === undefined || catalogReleaseNotes(source.type, item) === expected.notes);
+  const matches = (item, expected) => String(item?.id) === id && matchesFields(item, expected) &&
     (!expectedOwner || String(owner(item) ?? '') === expectedOwner);
   if (!jira) {
-    const form = await writeSyncJson(url + '/form', 'POST', auth, { name });
+    const form = await writeSyncJson(url + '/form', 'POST', auth, payload);
     if (form?._type !== 'Form' || Object.keys(form._embedded?.validationErrors || {}).length ||
-        form._embedded?.payload?.name !== name) return false;
+        !matchesFields(form._embedded?.payload, fields)) return false;
   }
   const { body: current } = await fetchJson(url, auth);
   if (!matches(current, before) || !await stillCurrent()) return false;
-  const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, { name });
-  if (!matches(saved, name)) throw new Error('The provider did not confirm the release rename.');
+  const saved = await writeSyncJson(url, jira ? 'PUT' : 'PATCH', auth, payload);
+  if (!matches(saved, fields)) throw new Error('The provider did not confirm the release catalog update.');
   return true;
 }
 

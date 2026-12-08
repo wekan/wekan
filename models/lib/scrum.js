@@ -35,15 +35,17 @@ function normalize(value, definitions) {
 }
 function revision(value) { if (!Number.isSafeInteger(value) || value < 0) fail('Invalid revision'); return value; }
 const nullableNumber = value => value === null ? null : number(value);
+function catalogHash(value) {
+  if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) fail('Invalid Sync catalog baseline');
+  return value;
+}
 function provenance(value) {
   const result = normalize(value, {
     system: v => text(v, 100), projectId: v => text(v, 500), recordId: v => text(v, 500),
     sourceTimestamp: date, unit: v => text(v, 80),
     jiraArchived: v => choice(v, [true, false]),
-    syncCatalogNameHash: v => {
-      if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) fail('Invalid Sync catalog name baseline');
-      return v;
-    },
+    syncCatalogNameHash: catalogHash,
+    syncCatalogNotesHash: catalogHash,
     openProjectVersionLocked: v => choice(v, [true, false]),
     openProjectVersionSharing: v => choice(v, ['none', 'descendants', 'hierarchy', 'tree', 'system']),
   });

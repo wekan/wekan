@@ -170,10 +170,11 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     const card = byId.get(cardId);
     append({ action: 'archive', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500), fields: [] });
   }
-  for (const { name, metadata, rename } of releaseMetadataUpdates) {
+  for (const { name, metadata, rename, notes } of releaseMetadataUpdates) {
     const title = (name || '').slice(0, 500);
-    if (rename) append({ action: 'update', releaseMetadata: true, title, releaseName: rename, fields: ['name'] });
-    if (Object.keys(metadata).every(field => field === 'syncCatalogNameHash')) continue;
+    if (rename || notes !== undefined) append({ action: 'update', releaseMetadata: true, title, releaseName: rename,
+      releaseNotesChanged: notes !== undefined, fields: [...(rename ? ['name'] : []), ...(notes !== undefined ? ['description'] : [])] });
+    if (Object.keys(metadata).every(field => ['syncCatalogNameHash', 'syncCatalogNotesHash'].includes(field))) continue;
     if (typeof metadata.jiraArchived === 'boolean') {
       append({ action: 'update', releaseArchive: true, jiraArchived: metadata.jiraArchived, title, fields: [] });
     } else {

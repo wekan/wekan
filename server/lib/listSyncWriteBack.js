@@ -39,7 +39,7 @@ import { planningUnavailable } from '/server/lib/listSyncPlanning';
 import Boards from '/models/boards';
 import CardComments from '/models/cardComments';
 import TimeEntries from '/models/timeEntries';
-import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, moveJiraIssueSprint, renameSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
+import { fetchGitlabIssues, gitlabWrite, fetchOpenProjectWorkPackages, updateOpenProjectWorkPackage, fetchJiraIssues, isJiraCloud, updateJiraIssue, moveJiraIssueSprint, updateSyncCatalogVersion, updateJiraIssueLabels, updateJiraIssuePriority, updateJiraIssueOptions, addJiraIssueComment, updateJiraIssueComment, addJiraServiceRequestComment, addOpenProjectComment, addOpenProjectTimeEntry, removeOpenProjectTimeEntry, updateOpenProjectTimeEntry } from '/server/lib/listSyncFetch';
 
 const { createHash, randomUUID } = require('node:crypto');
 const { todoistDiscussionId } = require('/models/lib/apiSyncSources');
@@ -745,20 +745,20 @@ async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurre
   }
 }
 
-async function writeCatalogReleaseNames({ list, source, credential, raw, catalogActor, assertCurrent }) {
+async function writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent }) {
   const board = await Boards.findOneAsync(list.boardId);
   if (!board?.hasAdmin(catalogActor)) return;
   const catalog = source.type === 'jira' ? raw.jiraProjectVersions : raw.openProjectPlanningCatalog?.versions;
   if (!Array.isArray(catalog) || !catalog.length) return;
   const { normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
-  const { planCatalogReleaseRename } = require('/models/lib/listSyncPlanning');
+  const { planCatalogReleaseEdit } = require('/models/lib/listSyncPlanning');
   const origin = normalizeSyncSource(source).url;
   const byId = new Map(catalog.map(row => [String(row.id), row]));
   if (byId.size !== catalog.length) return;
   const releases = await ScrumReleases.find({ boardId: list.boardId,
     'provenance.system': source.type, 'provenance.projectId': origin,
     'provenance.recordId': { $in: [...byId.keys()] },
-  }, { fields: { name: 1, revision: 1, provenance: 1 } }).fetchAsync();
+  }, { fields: { name: 1, notes: 1, revision: 1, provenance: 1 } }).fetchAsync();
   const counts = new Map();
   for (const release of releases) {
     const id = release.provenance.recordId;
@@ -770,19 +770,19 @@ async function writeCatalogReleaseNames({ list, source, credential, raw, catalog
     const id = release.provenance.recordId;
     if (counts.get(id) !== 1) continue;
     const row = byId.get(id);
-    const change = planCatalogReleaseRename(release, row, source.type, origin);
+    const change = planCatalogReleaseEdit(release, row, source.type, origin);
     if (!change) continue;
     const stillCurrent = async () => {
       await assertCurrent();
       const board = await Boards.findOneAsync(list.boardId);
       if (!board?.hasAdmin(catalogActor) || await planningUnavailable(board)) return false;
       return Boolean(await ScrumReleases.findOneAsync({ _id: release._id, boardId: list.boardId,
-        ...exactFieldSelector(release, ['name', 'revision', 'provenance']),
+        ...exactFieldSelector(release, ['name', 'notes', 'revision', 'provenance']),
       }, { fields: { _id: 1 } }));
     };
     if (!await stillCurrent()) continue;
     attempted += 1;
-    await renameSyncCatalogVersion(source, credential, row, change, raw.openProjectPlanningCatalog?.projectId, stillCurrent);
+    await updateSyncCatalogVersion(source, credential, row, change, raw.openProjectPlanningCatalog?.projectId, stillCurrent);
   }
 }
 
@@ -907,7 +907,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
       send: (item, entry, claim) => sendTimeEntry(source, credential, item, entry, source.openProjectTimeActivityId, claim),
     });
   }
-  if (sendCatalog) await writeCatalogReleaseNames({ list, source, credential, raw, catalogActor, assertCurrent });
+  if (sendCatalog) await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent });
   if (warnings.size) throw new Error([...warnings].join(' '));
 }
 
@@ -1145,7 +1145,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);
   }
   if (sendReleases && catalogActor && !cardScope) {
-    await writeCatalogReleaseNames({ list, source, credential, raw, catalogActor, assertCurrent });
+    await writeCatalogReleaseFields({ list, source, credential, raw, catalogActor, assertCurrent });
   }
   if (warnings.length) throw new Error(warnings.join(' '));
 }

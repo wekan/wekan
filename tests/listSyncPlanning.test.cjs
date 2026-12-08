@@ -637,6 +637,27 @@ test('project catalogs refresh names only when the linked release still has its 
   assert.equal(seed.metadata.syncCatalogNameHash, syncCatalogNameHash);
 });
 
+test('catalog release descriptions have their own baseline and treat an explicit clear as a change', () => {
+  const origin = 'https://openproject.example.test';
+  const remote = { id: 8, name: 'Release', description: { raw: 'Original notes' } };
+  const plan = (version, releases = []) => P.resolvePlanningRecords({
+    boardId: 'board', system: 'openproject', origin, existing: { releases },
+    records: P.sourceProjectPlanning('openproject', { openProjectPlanningCatalog: { versions: [version] } }, ['releases']),
+  });
+  const [{ document }] = plan(remote).create;
+  assert.ok(document.provenance.syncCatalogNotesHash);
+  assert.deepEqual(plan({ id: 8, name: 'Release' }, [document]).releaseMetadataUpdates, []);
+  const [cleared] = plan({ ...remote, description: { raw: '' } }, [document]).releaseMetadataUpdates;
+  assert.equal(cleared.notes, '');
+  assert.equal(cleared.previousNotes, 'Original notes');
+  const local = { ...document, name: 'Local name', notes: 'Local notes' };
+  const competing = { ...remote, description: { raw: 'Remote edit' } };
+  assert.deepEqual(plan(competing, [local]).releaseMetadataUpdates, []);
+  assert.deepEqual(P.planCatalogReleaseEdit(local, competing, 'openproject', origin), {
+    before: { name: 'Release' }, fields: { name: 'Local name' },
+  });
+});
+
 test('OpenProject List Sync creates and refreshes linked version metadata independently of release state', () => {
   const origin = 'https://openproject.example.test';
   const version = { id: 8, name: 'Release', status: 'locked', sharing: 'tree' };
