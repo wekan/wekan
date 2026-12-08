@@ -203,6 +203,10 @@ Manual scoped Sync can send edits for the selected cards when the list
 enables write-back. Card and swimlane settings can turn it off for that
 scope.
 
+[Wait for pending list recovery before scoped write-back](https://github.com/wekan/wekan/commit/191b345462e22e2bc98818d4a02b908ee065a16f).
+Card and swimlane Sync stop before sending remote edits while a stored
+list Sync is pending.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
