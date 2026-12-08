@@ -93,6 +93,9 @@ details; WeKan's are below.
   enabled site-wide and shared SMTP tests on that bundle, including terms
   acceptance. The three SMTP deadline tests skipped in the standard runs
   and passed in each browser with their dedicated one-second settings.
+  A later bundle also passed all 24 Jira Server and Jira Scrum import
+  checks across Chromium and WebKit, including the four cases that failed
+  in the older full run.
 
 ## Feature requests: Import, Export and Sync with other programs
 

@@ -377,7 +377,9 @@ spacing, including inside panels. Thanks to xet7.
 [Preserve prose spacing around Jira Data Center quote macros](https://github.com/wekan/wekan/commit/3934199f6de7f00a5b38feeb419faf3671422572).
 Edits to compact and multiline quotes retain the line breaks between
 the quote and neighboring prose. The [List Sync regression test](https://github.com/wekan/wekan/commit/d37d253ef0bcbe64efa547b09078bb088d3e9d63)
-passed in Chromium and WebKit. Thanks to xet7.
+passed in Chromium and WebKit. Both browsers also passed the full Jira
+Server and Jira Scrum import specs, including formatted descriptions,
+sprint commitments and project descriptions. Thanks to xet7.
 
 [Keep adjacent prose outside Jira Data Center paragraph quotes](https://github.com/wekan/wekan/commit/14dc82a24b9a51b22d9a3c0c4dddf42542aa08f2).
 Imports display prose outside the short quote, including inside panels
