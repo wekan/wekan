@@ -48,6 +48,17 @@ test('ownership transfer leaves ordinary memberships unchanged and transfers adm
   }
 });
 
+test('taking ownership from yourself preserves board membership', async ({ request, adminUser, board }) => {
+  db.addBoardMember({ boardId: board.boardId, userId: adminUser.id, isAdmin: true });
+  const before = db.findOne('boards', { _id: board.boardId }).members;
+  const response = await request.put(`/api/users/${adminUser.id}`, {
+    headers: { Authorization: `Bearer ${adminUser.token}` }, data: { action: 'takeOwnership' },
+  });
+  expect(response.status()).toBe(200);
+  expect(db.findOne('boards', { _id: board.boardId }).members).toEqual(before);
+  expect(await response.json()).toEqual([]);
+});
+
 test('ordinary users cannot request ownership transfer', async ({ request, user, user2, board }) => {
   const before = db.findOne('boards', { _id: board.boardId });
   for (const headers of [{}, { Authorization: `Bearer ${user2.token}` }]) {

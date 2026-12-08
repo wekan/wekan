@@ -2875,6 +2875,10 @@ WebApp.handlers.put('/api/users/:userId', async function(req, res) {
       return;
     }
     if (action === 'takeOwnership') {
+      if (id === req.userId) {
+        sendJsonResult(res, { code: 200, data: [] });
+        return;
+      }
       const boards = await ReactiveCache.getBoards(
         // Both conditions must describe the same member; another member's
         // admin role does not make this user's ordinary membership ownership.
