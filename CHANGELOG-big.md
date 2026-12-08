@@ -101,7 +101,8 @@ Which databases WeKan supports
 
 **In short:** **OpenProject** API import and List Sync preserve workspace
 and author names when work packages provide only resource links. API
-import also recovers assignee and responsible-party names. **Jira** API
+import also recovers assignee and responsible-party names. Two-way List
+Sync can close and reopen work packages. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments.
@@ -162,6 +163,12 @@ match can resolve an otherwise ambiguous assignment.
 Selecting Due Complete mirrors the OpenProject status’s closed flag.
 Reopening a work package clears the checkmark. An unreadable or unknown
 status leaves the existing checkmark as it is.
+
+[Write OpenProject completion changes back through the workflow](https://github.com/wekan/wekan/commit/d4cb04e8333211d659bcb551558fabefe493f0f6).
+On unfiltered lists with Write Back and Due Complete enabled, changing
+the checkmark closes or reopens the work package when the edit form
+confirms a unique matching status. Independent edits can still sync
+when OpenProject reports ambiguous or unavailable transitions.
 
 [Preserve OpenProject completion through import and JSON export](https://github.com/wekan/wekan/commit/23da61cc6ac8170c0600b9c43228ba8ae2b019ac).
 API imports that include Dates read the closed-status flag. JSON

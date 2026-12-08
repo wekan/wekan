@@ -9,7 +9,8 @@ make changes there.
 
 **OpenProject** API import and List Sync preserve workspace
 and author names when work packages provide only resource links. API
-import also recovers assignee and responsible-party names. **Jira** API
+import also recovers assignee and responsible-party names. Two-way List
+Sync can close and reopen work packages. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments.
