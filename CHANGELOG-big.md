@@ -283,6 +283,11 @@ List, card and swimlane Sync can send release changes for versions that
 are linked to the saved OpenProject server. Write-back checks the last
 synced assignment and confirms the change through the work package form.
 
+[Write Jira fix version assignments back from Sync](https://github.com/wekan/wekan/commit/327ca2748353dc3d2afab411e460010ed9865c77).
+When releases and write-back are enabled for an unfiltered Jira source,
+Sync sends linked release assignments to Jira after checking edit
+permissions and the issue's current fix versions.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
