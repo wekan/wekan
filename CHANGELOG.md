@@ -11,7 +11,7 @@ make changes there.
 markers inside inline code, code blocks and noformat blocks. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **Jira Cloud** table cells retain code blocks during import and
-write-back, including literal HTML-like text from Jira JSON board imports.
+write-back, including literal HTML-like text in new and existing boards.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.

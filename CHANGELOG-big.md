@@ -103,7 +103,7 @@ Which databases WeKan supports
 markers inside inline code, code blocks and noformat blocks. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **Jira Cloud** table cells retain code blocks during import and
-write-back, including literal HTML-like text from Jira JSON board imports.
+write-back, including literal HTML-like text in new and existing boards.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
 OpenProject phase assignments can be imported, exported and synced both ways.
@@ -183,6 +183,15 @@ shown in a monospaced font on imported cards.
 When a Jira JSON import creates a WeKan board, HTML-like text in a Cloud
 table code block is kept and displayed as literal code. Other fields still
 pass through the import sanitizer.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/336ead926f4343df6b9e99eaf96e72bc04c2d362">Preserve literal Jira table code in existing-board imports</a>. Thanks to xet7.</summary>
+
+Jira JSON and API imports into an existing board display HTML-like text in
+Cloud table code blocks as literal code, including its original indentation
+and line breaks.
 
 </details>
 
