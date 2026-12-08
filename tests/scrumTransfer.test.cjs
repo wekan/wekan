@@ -197,3 +197,17 @@ test('a stored record\'s incarnation is dropped, not refused',()=>{
  const bad=fixture();bad.sprints[1].somethingElse=1;
  assert.throws(()=>normalizeScrumTransfer(bad),/Unsupported field/);
 });
+
+test('Jira catalog sprint dates survive native transfer without manufacturing snapshots', () => {
+  const source = fixture();
+  const { startSnapshot, closeSnapshot, rolloverSprintId, ...metadata } = source.sprints[0];
+  source.sprints[0] = { ...metadata, provenance: { system: 'jira', recordId: '23', projectId: 'jira' } };
+  const transfer = normalizeScrumTransfer(source);
+  const sprint = transfer.sprints[0];
+  assert.equal(sprint.startedAt.toISOString(), '2026-09-01T10:00:00.000Z');
+  assert.equal(sprint.completedAt.toISOString(), '2026-09-02T10:00:00.000Z');
+  assert.equal(sprint.closeSnapshot, undefined);
+  assert.deepEqual(normalizeScrumTransfer(JSON.parse(JSON.stringify(transfer))), transfer);
+  assert.throws(() => normalizeScrumTransfer({ ...source,
+    sprints: [{ ...metadata, provenance: { system: 'wekan' } }, source.sprints[1]] }), /start snapshot/);
+});

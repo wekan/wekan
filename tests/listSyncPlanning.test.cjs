@@ -540,3 +540,25 @@ test('Jira plans archive refresh only for an explicitly linked release and a sup
   });
   assert.equal(apiPlan.releaseArchiveUpdates.length, 1);
 });
+
+test('Jira preserves a closed catalog sprint separately from a local open sprint of the same name', () => {
+  const raw = {
+    names: { customfield_1: 'Sprint' },
+    jiraProjectSprints: [
+      { id: 12, name: 'Repeated name', state: 'closed', startDate: '2028-01-03T10:00:00Z',
+        endDate: '2028-01-05T10:00:00Z', completeDate: '2028-01-02T10:00:00Z' },
+      { id: 13, name: 'Repeated name', state: 'future' },
+    ],
+    issues: [{ key: 'PLAN-1', fields: { customfield_1: [12] } }],
+  };
+  const existing = { sprints: [{ _id: 'local', boardId: 'b', name: 'Repeated name', state: 'planned' }] };
+  const plan = P.resolvePlanningRecords({ boardId: 'b', system: 'jira', origin: 'jira', existing,
+    records: P.sourceProjectPlanning('jira', raw, ['sprint']) });
+  assert.equal(plan.create.length, 1);
+  const closed = plan.create[0].document;
+  assert.equal(closed.state, 'closed');
+  assert.equal(closed.startedAt.toISOString(), '2028-01-03T10:00:00.000Z');
+  assert.equal(closed.completedAt, undefined, 'an invalid completion date is omitted');
+  assert.equal(plan.resolved.get('sprint:13')._id, 'local');
+  assert.equal(P.sourcePlanning('jira', raw, ['sprint']).has('PLAN-1'), false);
+});

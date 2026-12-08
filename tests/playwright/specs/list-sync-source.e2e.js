@@ -766,7 +766,8 @@ test.beforeAll(async () => {
     if (url.pathname === '/rest/agile/1.0/board/2/sprint') {
       const startAt = Number(url.searchParams.get('startAt'));
       const page = startAt === 0 ? { startAt, total: 2, isLast: false, values: [
-        { id: 33, originBoardId: 2, name: 'Closed sprint', state: 'closed' },
+        { id: 33, originBoardId: 2, name: 'Closed catalog sprint', state: 'closed',
+          startDate: '2028-02-01T10:00:00Z', endDate: '2028-02-14T10:00:00Z', completeDate: '2028-02-15T10:00:00Z' },
         { id: 34, originBoardId: 3, name: 'Foreign sprint', state: 'future' },
       ] } : { startAt, total: 3, isLast: true, values: [
         { id: 32, originBoardId: 2, name: 'Unassigned future sprint', state: 'future', goal: 'Project goal' },
@@ -4093,14 +4094,22 @@ test('Jira project sprints and releases sync without issue assignments on an unf
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     const releases = db.find('scrumReleases', { boardId: board.boardId });
     const sprints = db.find('scrumSprints', { boardId: board.boardId });
-    expect(sprints).toMatchObject([{ name: 'Unassigned future sprint', goal: 'Project goal',
-      state: 'planned', provenance: { system: 'jira', recordId: '32' } }]);
+    expect(sprints).toHaveLength(2);
+    expect(sprints).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: 'Unassigned future sprint', goal: 'Project goal',
+        state: 'planned', provenance: expect.objectContaining({ system: 'jira', recordId: '32' }) }),
+      expect.objectContaining({ name: 'Closed catalog sprint', state: 'closed',
+        startedAt: '2028-02-01T10:00:00.000Z', completedAt: '2028-02-15T10:00:00.000Z',
+        provenance: expect.objectContaining({ system: 'jira', recordId: '33' }) }),
+    ]));
+    expect(sprints.find(row => row.provenance.recordId === '33')).not.toHaveProperty('closeSnapshot');
     expect(releases).toMatchObject([{ name: 'Unassigned Jira release', notes: 'Project notes',
       plannedStart: '2028-02-29T00:00:00.000Z', plannedEnd: '2028-03-01T00:00:00.000Z',
       provenance: { system: 'jira', recordId: '701', jiraArchived: true } }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
-    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
+      .toEqual(sprints.map(row => row._id).sort());
     jiraProjectReleaseArchived = false;
     await openSync(page, listId);
     await page.locator('.js-list-sync-preview').click();
@@ -4151,7 +4160,8 @@ test('OpenProject catalog Sync creates sprints and releases without work package
     expect(releases).toMatchObject([{ name: 'Unassigned OpenProject version', provenance: { system: 'openproject', recordId: '81' } }]);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0 });
     expect(db.find('scrumReleases', { boardId: board.boardId }).map(row => row._id)).toEqual([releases[0]._id]);
-    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id)).toEqual([sprints[0]._id]);
+    expect(db.find('scrumSprints', { boardId: board.boardId }).map(row => row._id).sort())
+      .toEqual(sprints.map(row => row._id).sort());
     openProjectCatalogWorkPackage = { id: 1, subject: 'Title-only planning', _links: {
       version: { title: releases[0].name }, sprint: { title: sprints[0].name },
     } };

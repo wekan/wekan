@@ -74,9 +74,9 @@ function record(kind, value) {
     if (own(extras, 'cancellationReason')) result.cancellationReason = normalizeScrumRecord('sprint', { goal: extras.cancellationReason }).goal;
     if (own(extras, 'rolloverSprintId')) result.rolloverSprintId = extras.rolloverSprintId === null ? null : id(extras.rolloverSprintId);
     for (const key of ['startSnapshot', 'closeSnapshot']) if (own(extras, key)) result[key] = snapshot(extras[key]);
+    // Jira's project catalog provides lifecycle dates without report snapshots.
     const jiraMetadataOnly = result.state === 'closed' && result.provenance?.system === 'jira' &&
-      !result.startSnapshot && !result.closeSnapshot && !result.rolloverSprintId &&
-      (!result.startedAt || !result.completedAt);
+      !result.startSnapshot && !result.closeSnapshot && !result.rolloverSprintId;
     if (!jiraMetadataOnly && ['active', 'closed'].includes(result.state) &&
         (!result.startSnapshot || !result.startedAt)) fail('started sprint requires a start snapshot');
     if (!jiraMetadataOnly && result.state === 'closed' &&

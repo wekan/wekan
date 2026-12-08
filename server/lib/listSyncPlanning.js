@@ -53,11 +53,12 @@ export async function createPlanningRecords({ boardId, create, releaseArchiveUpd
     for (const { kind, document } of create) {
       const collection = collections[kind];
       if (!collection || document.boardId !== boardId) throw new Error('sync-planning-record-invalid');
-      const { _id, boardId: _board, state, ...content } = document;
+      const { _id, boardId: _board, state, startedAt, completedAt, ...content } = document;
       // The record's content passes the same validation a manual one does.
       const clean = normalizeScrumRecord(kind, kind === 'release' ? { ...content, state } : content);
       const record = { ...clean, _id, boardId, state, revision: 1, createdAt: now, createdBy: actorId,
-        updatedAt: now, updatedBy: actorId, incarnation: Random.id() };
+        updatedAt: now, updatedBy: actorId, incarnation: Random.id(),
+        ...(startedAt ? { startedAt } : {}), ...(completedAt ? { completedAt } : {}) };
       if (assertCurrent) await assertCurrent();
       const { _id: id, ...fields } = record;
       const result = await collection.upsertAsync({ _id: id }, { $setOnInsert: { ...fields } });

@@ -265,8 +265,8 @@ test('Jira coverage distinguishes unavailable catalogs and planning records Sync
   const result = report('jira', raw, ['labels', 'sprint', 'releases']);
   assert.equal(row(result, '/jiraProjectComponents', 'unmapped').count, 1);
   assert.equal(row(result, '/jiraProjectVersions', 'converted').count, 1);
-  assert.equal(row(result, '/jiraProjectSprints', 'converted').count, 1);
-  assert.equal(row(result, '/jiraProjectSprints', 'unmapped').count, 2);
+  assert.equal(row(result, '/jiraProjectSprints', 'converted').count, 2);
+  assert.equal(row(result, '/jiraProjectSprints', 'unmapped').count, 1);
   assert.equal(row(report('jira', raw, ['title']), '/jiraProjectSprints', 'excluded').count, 2);
   assert.doesNotMatch(JSON.stringify(result), /Private|Unavailable/);
   const versionsUnavailable = report('jira', { issues: [], jiraProjectVersionsUnavailable: true }, ['releases']);
