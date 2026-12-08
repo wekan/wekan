@@ -94,10 +94,10 @@ async function matchingScalarFields(boardId, tasks) {
 function scalarFieldValue(field, selection) {
   const { type, localType, value } = selection;
   if (field.type !== localType) return undefined;
-  if (localType === 'text' && (field.settings?.openProjectLink ||
+  if (localType === 'text' && ((type === 'Link') !== Boolean(field.settings?.openProjectLink) ||
       (type === 'Formattable') !== Boolean(field.settings?.openProjectFormattable))) return undefined;
   if (localType === 'date' && (type === 'Date') !== Boolean(field.settings?.openProjectDateOnly)) return undefined;
-  if (value === null) return null;
+  if (value === null || type === 'Link') return value;
   if (localType === 'text') return sanitizeInput(value);
   if (localType === 'date') return new Date(value);
   return value;

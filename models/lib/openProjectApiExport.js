@@ -1,4 +1,4 @@
-import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices } from './apiImport/openproject.js';
+import { openProjectApiHeaders, openProjectCompletionStatus, openProjectBudgetLinks, openProjectCategoryLinks, openProjectPriorityChoices, openProjectWorkspaceResourceChoices, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { cardParentIds } from './cardParents.js';
 import { STORY_POINTS_FIELD } from './externalScrumPlanning.js';
@@ -64,20 +64,22 @@ export function openProjectExportScalarFields(card, definitions) {
   const byId = new Map(definitions.map(field => [field._id, field]));
   return (card.customFields || []).flatMap(({ _id, value }) => {
     const field = byId.get(_id);
-    if (!field || field.adminOnly || reservedScalarNames.has(field.name) || field.settings?.openProjectLink) return [];
+    if (!field || field.adminOnly || reservedScalarNames.has(field.name)) return [];
     let type = field.type;
-    if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
+    if (type === 'text' && field.settings?.openProjectLink) type = 'link';
+    else if (type === 'text' && field.settings?.openProjectFormattable) type = 'formattable';
     if (type === 'date') {
       if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return [];
       type = field.settings?.openProjectDateOnly ? 'dateOnly' : 'date';
       value = type === 'dateOnly' ? exportDay(value) : value.toISOString();
     }
-    if (!['text', 'formattable', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
+    if (!['text', 'formattable', 'link', 'checkbox', 'number', 'dateOnly', 'date'].includes(type)) return [];
     return [{ name: field.name, type, value }];
   });
 }
 
 function scalarWorkValue(type, value, targetType) {
+  if (type === 'link' && targetType === 'Link' && validOpenProjectCustomLink(value)) return value;
   if (type === 'text' && targetType === 'String' && typeof value === 'string') return value;
   if (type === 'formattable' && targetType === 'Formattable' && typeof value === 'string') return { raw: value };
   if (type === 'checkbox' && targetType === 'Boolean' && typeof value === 'boolean') return value;
@@ -108,6 +110,7 @@ function applyScalarFields(body, fields, schema) {
 }
 
 function sameScalarWorkValue(actual, expected, type) {
+  if (type === 'Link') return validOpenProjectCustomLink(actual) && new URL(actual).href === new URL(expected).href;
   if (type === 'Formattable') return actual?.raw === expected.raw;
   if (type === 'DateTime') return typeof actual === 'string' && Date.parse(actual) === Date.parse(expected);
   return actual === expected;

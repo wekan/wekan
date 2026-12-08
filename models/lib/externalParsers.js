@@ -1,6 +1,6 @@
 import { MAX_CUSTOM_FIELD_NAME, MAX_CUSTOM_FIELD_TEXT } from './importedTaskPlan.js';
 import { parseTeamworkApi } from './teamworkApiFormat.js';
-import { openProjectSchemaPath } from './apiImport/openproject.js';
+import { openProjectSchemaPath, validOpenProjectCustomLink } from './apiImport/openproject.js';
 import { isCalendarDate } from './listSyncIssueDueDates.js';
 import { jiraSyncFieldLabels } from './jiraLabelWriteBack.js';
 import { jiraIssueHistory } from './jiraIssueHistory.js';
@@ -555,12 +555,13 @@ export function openProjectTimeEntriesByPackage(rows, tasks, limit = 500) {
 
 function openProjectScalarSelection(type, value) {
   const localTypes = {
-    String: 'text', Formattable: 'text', Integer: 'number', Float: 'number',
+    String: 'text', Formattable: 'text', Link: 'text', Integer: 'number', Float: 'number',
     Boolean: 'checkbox', Date: 'date', DateTime: 'date',
   };
   if (!Object.hasOwn(localTypes, type)) return undefined;
   if (value !== null) {
     if (type === 'Formattable') value = value?.raw;
+    if (type === 'Link' && !validOpenProjectCustomLink(value)) return undefined;
     if (type === 'Integer' && !Number.isSafeInteger(value)) return undefined;
     if (type === 'Float' && !Number.isFinite(value)) return undefined;
     if (type === 'Boolean' && typeof value !== 'boolean') return undefined;

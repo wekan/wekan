@@ -115,7 +115,8 @@ keeping WeKan option IDs and display labels. For matching fields, an explicit
 OpenProject selection replaces the card's selection, and an explicit clear
 removes it. If the source omits the field or a choice cannot be matched, Sync
 keeps the existing card value. Custom Fields also mirrors text, long text,
-numbers, checkboxes and dates into existing compatible fields by name.
+numbers, checkboxes, dates and HTTP or HTTPS links into existing compatible
+fields by name.
 A null value removes the synced field value. Missing or invalid values leave
 it as it is.
 

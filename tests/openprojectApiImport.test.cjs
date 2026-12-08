@@ -1144,13 +1144,14 @@ test('OpenProject scalar Sync data distinguishes typed values, explicit clears a
   const result = parseOpenProject({ _embedded: { schemas: [schema], elements: [
     { id: 1, customField1: 0, customField2: false, customField3: '2028-02-29',
       customField4: { raw: '**Notes**', html: '<b>Notes</b>' }, customField5: 'https://example.test' },
-    { id: 2, customField1: 1.5, customField2: null, customField3: '2028-02-30', customField4: { html: '<b>Other</b>' } },
+    { id: 2, customField1: 1.5, customField2: null, customField3: '2028-02-30', customField4: { html: '<b>Other</b>' }, customField5: 'https://user:password@example.test' },
   ] } });
   assert.deepEqual({ ...result.tasks[0].openProjectScalarSelections }, {
     Count: { type: 'Integer', localType: 'number', value: 0 },
     Approved: { type: 'Boolean', localType: 'checkbox', value: false },
     'Review day': { type: 'Date', localType: 'date', value: '2028-02-29' },
     Notes: { type: 'Formattable', localType: 'text', value: '**Notes**' },
+    Link: { type: 'Link', localType: 'text', value: 'https://example.test' },
   });
   assert.deepEqual({ ...result.tasks[1].openProjectScalarSelections }, {
     Approved: { type: 'Boolean', localType: 'checkbox', value: null },

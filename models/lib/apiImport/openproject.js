@@ -4,6 +4,17 @@ import { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectPlanni
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
 
+export function validOpenProjectCustomLink(value) {
+  if (typeof value !== 'string' || value.length > 10000 || !/^https?:\/\//i.test(value) ||
+      /[\s\x00-\x1f\x7f<>"\\]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname && !url.username && !url.password);
+  } catch {
+    return false;
+  }
+}
+
 export function openProjectWorkspaceResourceChoices(page, type, resource) {
   const rows = page?._embedded?.elements;
   if (page?._type !== 'Collection' || !Array.isArray(rows) || rows.length !== page.total ||
