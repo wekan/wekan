@@ -443,6 +443,10 @@ Data Center write-back keeps spaces and tabs between a quote and a
 neighboring macro on the same line. List Sync write-back passed in
 Chromium and WebKit. Thanks to xet7.
 
+[Import Teamwork API priorities and time estimates](https://github.com/wekan/wekan/commit/07b4f6f2c321cff38f02f0950d62f674976563ab).
+When Custom Fields is selected, Teamwork API import keeps task priority
+and converts estimated minutes to hours. Thanks to xet7.
+
 [Complete Teamwork API grouping and regression coverage](https://github.com/wekan/wekan/commit/6265093ffab2c529c6a2dd4861e9ea298120c008).
 Teamwork API appears with the other Kanban tools, and the import
 documentation explains project import, List Sync, and write-back.
