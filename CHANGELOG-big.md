@@ -211,6 +211,10 @@ write-back. Items can contain multiple paragraphs or code blocks.
 Description write-back can edit a single-line wiki quote inside a Jira
 quote macro, retaining both levels of quoting and the surrounding content.
 
+[Multiline quotes](https://github.com/wekan/wekan/commit/192369ee43ba97277cefaf7b6ada9d193b75b6c0)
+also preserve delimiters that share a line with the quoted text, including
+quotes inside panels.
+
 </details>
 
 <details>
