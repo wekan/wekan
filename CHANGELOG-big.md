@@ -467,6 +467,12 @@ All three Teamwork API fixture cases passed in Docker Firefox. Thanks to xet7.
 The checks cover the dynamic PDF viewer, scoped Jira sanitization,
 Kanri completion export, and the mobile list header. Thanks to xet7.
 
+[Complete serial site-wide and SMTP browser verification](https://github.com/wekan/wekan/commit/31f6abd1a2a313a84316972aecdc33484ad619cd).
+Chromium, WebKit, and Docker Firefox each passed 104 site-wide and
+shared SMTP cases on Meteor 3.6.2. The greeting, idle, and total SMTP
+deadline cases also passed in all three browsers with the one-second
+test configurations. Thanks to xet7.
+
 [Report Mocha failures in Everything mode](https://github.com/wekan/wekan/commit/2b15611468a86736f865598dd33335b4ff702365).
 The test summary now reports Mocha’s failure count. The Jira Scrum
 regression checks the current missing-date warning. Thanks to xet7.
