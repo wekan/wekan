@@ -643,6 +643,8 @@ template(name="listSyncPopup")
                     |  · {{_ 'start'}}
                   if releaseEndChanged
                     |  · {{_ 'card-end'}}
+                  if releaseStateLabel
+                    |  · {{_ 'status'}}: {{_ releaseStateLabel}}
                   if versionLockChanged
                     |  · locked:
                     if versionLocked

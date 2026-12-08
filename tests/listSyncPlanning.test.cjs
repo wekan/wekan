@@ -727,3 +727,36 @@ test('Jira release dates accept epoch values and explicit unset flags', () => {
   const [clear] = plan({ ...version, releaseDate: undefined, releaseDateSet: false }, [document]).releaseMetadataUpdates;
   assert.deepEqual(clear.dates, { plannedEnd: null });
 });
+
+test('catalog release state syncs explicit transitions and preserves unsupported states', () => {
+  for (const [system, catalogue, planned, released, unsupported] of [
+    ['jira', version => ({ jiraProjectVersions: [version] }), { released: false }, { released: true }, {}],
+    ['openproject', version => ({ openProjectPlanningCatalog: { versions: [version] } }),
+      { status: 'open' }, { status: 'closed' }, { status: 'finished' }],
+  ]) {
+    const origin = 'https://planning.example.test';
+    const version = { id: 8, name: 'Release' };
+    const plan = (state, releases = []) => P.resolvePlanningRecords({
+      boardId: 'board', system, origin, existing: { releases },
+      records: P.sourceProjectPlanning(system, catalogue({ ...version, ...state }), ['releases']),
+    });
+    const [{ document }] = plan(planned).create;
+    assert.ok(document.provenance.syncCatalogStateHash);
+    const [closed] = plan(released, [document]).releaseMetadataUpdates;
+    assert.equal(closed.state, 'released');
+    assert.equal(closed.previousState, 'planned');
+    assert.deepEqual(plan(unsupported, [document]).releaseMetadataUpdates, []);
+    const releasedLocally = { ...document, state: 'released' };
+    assert.deepEqual(P.planCatalogReleaseEdit(releasedLocally, { ...version, ...planned }, system, origin), {
+      before: { state: 'planned' }, fields: { state: 'released' },
+    });
+    assert.equal(P.planCatalogReleaseEdit(releasedLocally, { ...version, ...unsupported }, system, origin), undefined);
+    const cancelled = { ...document, state: 'cancelled' };
+    assert.deepEqual(plan(released, [cancelled]).releaseMetadataUpdates, []);
+    assert.equal(P.planCatalogReleaseEdit(cancelled, { ...version, ...planned }, system, origin), undefined);
+    const { syncCatalogStateHash, ...legacyProvenance } = document.provenance;
+    assert.deepEqual(plan(released, [{ ...document, provenance: legacyProvenance }]).releaseMetadataUpdates, []);
+    assert.equal(plan(planned, [{ ...document, provenance: legacyProvenance }])
+      .releaseMetadataUpdates[0].metadata.syncCatalogStateHash, syncCatalogStateHash);
+  }
+});

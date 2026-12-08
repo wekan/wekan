@@ -171,12 +171,14 @@ function describeSyncPreview({ plan, cards, coverage, blocked, openProjectEntrie
     const card = byId.get(cardId);
     append({ action: 'archive', externalId: String(card.syncExternalId), title: (card.title || '').slice(0, 500), fields: [] });
   }
-  for (const { name, metadata, rename, notes, dates } of releaseMetadataUpdates) {
+  for (const { name, metadata, rename, notes, dates, state } of releaseMetadataUpdates) {
     const title = (name || '').slice(0, 500);
-    if (rename || notes !== undefined || dates) append({ action: 'update', releaseMetadata: true, title, releaseName: rename,
+    if (rename || notes !== undefined || dates || state) append({ action: 'update', releaseMetadata: true, title, releaseName: rename,
       releaseNotesChanged: notes !== undefined, releaseStartChanged: Object.hasOwn(dates || {}, 'plannedStart'),
       releaseEndChanged: Object.hasOwn(dates || {}, 'plannedEnd'),
-      fields: [...(rename ? ['name'] : []), ...(notes !== undefined ? ['description'] : []), ...Object.keys(dates || {})] });
+      ...(state ? { releaseStateLabel: `scrum-state-${state}` } : {}),
+      fields: [...(rename ? ['name'] : []), ...(notes !== undefined ? ['description'] : []), ...Object.keys(dates || {}),
+        ...(state ? ['state'] : [])] });
     if (Object.keys(metadata).every(field => RELEASE_CATALOG_HASH_FIELDS.includes(field))) continue;
     if (typeof metadata.jiraArchived === 'boolean') {
       append({ action: 'update', releaseArchive: true, jiraArchived: metadata.jiraArchived, title, fields: [] });

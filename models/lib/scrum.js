@@ -46,6 +46,7 @@ function provenance(value) {
     jiraArchived: v => choice(v, [true, false]),
     syncCatalogNameHash: catalogHash,
     syncCatalogNotesHash: catalogHash,
+    syncCatalogStateHash: catalogHash,
     syncCatalogStartHash: catalogHash,
     syncCatalogEndHash: catalogHash,
     openProjectVersionLocked: v => choice(v, [true, false]),
