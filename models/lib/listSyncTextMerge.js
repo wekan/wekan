@@ -85,12 +85,20 @@ function syncTextSelector(card, boardId, listId) {
   Object.assign(selector, exactFieldSelector(card, fields));
   return selector;
 }
+const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
+  'dueDate', 'startDate', 'reminderDate', 'dueComplete'];
+
+function canApplyCardSync(source) {
+  return Boolean(source?.type && source.enabled !== false && !source.writeBack && !source.issueDetails &&
+    (source.fields || ['title', 'description']).every(field => field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field)));
+}
+
 function selectSyncTextFields(tasks, fields) {
   const wanted = new Set(fields === undefined ? ['title', 'description'] : fields);
   return tasks.map(task => {
     const selected = { ...task };
-    for (const field of ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete']) if (!wanted.has(field)) delete selected[field];
+    for (const field of CORE_SYNC_FIELDS) if (!wanted.has(field)) delete selected[field];
     return selected;
   });
 }
-module.exports = { planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };
+module.exports = { canApplyCardSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };

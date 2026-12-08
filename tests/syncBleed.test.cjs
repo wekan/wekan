@@ -169,7 +169,7 @@ test('the methods use the check, and the catalog names the attempt SyncBleed', (
   assert.match(methods, /throw new Meteor\.Error\('sync-url-blocked', error\.message\)/);
   const sync = read('server/listSync.js');
   // Recorded before the preview returns, so a preview attempt is seen too.
-  assert.match(sync, /if \(e && e\.ssrfBlocked\) \{\s*recordSyncUrlBlocked\([\s\S]*?\}\s*if \(dryRun\) return/);
+  assert.match(sync, /if \(e && e\.ssrfBlocked\) \{\s*recordSyncUrlBlocked\([\s\S]*?\}\s*if \(dryRun \|\| scopedRun\) return/);
   assert.match(read('models/lib/securityCategories.js'),
     /'ssrf\.list-sync':\s*\{ category: 'ssrf', bleed: 'SyncBleed', severity: 'medium', cwe: 'CWE-918' \}/);
 });

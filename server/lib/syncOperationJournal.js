@@ -115,7 +115,7 @@ function validateStep(step) {
   // (models/lib/listSyncPlanning.js validatePlanningChange).
   const allowed = new Set(['_id','boardId','listId','swimlaneId','title','description','spentTime','archived',
     'archivedAt','dueAt','dueComplete','startAt','syncArchivedFromSourceAt','dateLastActivity','sort','customFields','syncExternalId','syncSourceType','syncSourceKey','syncLastSource',
-    'scrum','scrumRevision']);
+    'scrum','scrumRevision','deletedAt']);
   for (const snapshot of [step.before, step.after]) {
     if (!snapshot) continue;
     if (snapshot._id !== step.cardId || !['boardId','listId'].every(key => typeof snapshot[key] === 'string' && snapshot[key])) fail('invalid-sync-operation-card');
@@ -164,6 +164,9 @@ function validateStep(step) {
         if (typeof value !== 'boolean') fail('invalid-sync-operation-baseline-value');
       } else if (key === 'spentTime' ? typeof value !== 'number' || !Number.isFinite(value) : typeof value !== 'string') fail('invalid-sync-operation-baseline-value');
     }
+  }
+  if (Object.hasOwn(step.before || {}, 'deletedAt') || Object.hasOwn(step.after, 'deletedAt')) {
+    if (step.before?.deletedAt !== null || step.after.deletedAt !== null) fail('invalid-sync-operation-delete-state');
   }
   validateEstimateChange(step);
   validatePlanningChange(step, fail);

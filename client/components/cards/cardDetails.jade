@@ -1986,6 +1986,8 @@ template(name="cardSyncPreviewPopup")
   with result
     if error
       p(role="alert")= error
+    else if success
+      p(role="status") {{_ 'list-sync-now-success'}}
     else
       if preview.blocked
         p {{_ 'sync-preview-blocked'}}
@@ -2013,5 +2015,12 @@ template(name="cardSyncPreviewPopup")
                   li {{this}}
           else
             li {{_ 'no-results'}}
+        if canApply
+          if preview.total
+            button.js-apply-card-sync.primary(type="button" disabled=busy)
+              if busy
+                | {{_ 'list-sync-now-pending'}}
+              else
+                | {{_ 'list-sync-now'}}
   else
     p(role="status") {{_ 'loading'}}

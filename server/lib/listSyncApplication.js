@@ -184,8 +184,14 @@ export async function inspectListSyncOperation(row) {
 // The durable write phase of one reconcile. `lease` is the list lease the run
 // holds, with its mapping checks folded into assertCurrent.
 export async function runDurableListSync({ list, trigger, actorId, lease, plan, creations, fetched,
-  estimateMapping, timeMappings, now = new Date() }) {
-  await resumePending({ listId: list._id, lease });
+  estimateMapping, timeMappings, now = new Date(), scoped = false }) {
+  if (scoped) {
+    if (await readPendingListSyncOperation(list._id)) {
+      throw new Meteor.Error('sync-busy', 'A stored list Sync is pending. Try again after it completes.');
+    }
+  } else {
+    await resumePending({ listId: list._id, lease });
+  }
   const policy = await readPolicy();
   const scope = scopeOf(list);
   return runStoredListSyncOperation({ scope, actorId, trigger, intentId: randomUUID(), lease,
@@ -193,10 +199,11 @@ export async function runDurableListSync({ list, trigger, actorId, lease, plan, 
     build: async ({ assertCurrent }) => {
       await assertCurrent();
       const ids = [...plan.toUpdate.map(row => row.cardId), ...plan.toArchive];
-      const cards = ids.length ? await Cards.find({ _id: { $in: ids }, boardId: list.boardId, listId: list._id },
+      const cards = ids.length ? await Cards.find({ _id: { $in: ids }, boardId: list.boardId, listId: list._id,
+        ...(scoped ? { deletedAt: null } : {}) },
         { transform: null }).fetchAsync() : [];
       const steps = buildListSyncSteps({ creations, updates: plan.toUpdate, archives: plan.toArchive, fetched,
-        current: new Map(cards.map(card => [card._id, card])), estimateMapping, timeMappings, now });
+        current: new Map(cards.map(card => [card._id, card])), estimateMapping, timeMappings, now, scoped });
       await assertCurrent();
       return steps;
     },

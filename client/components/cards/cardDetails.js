@@ -2079,15 +2079,20 @@ Template.cardSyncPreviewPopup.helpers({
 });
 
 Template.cardSyncPreviewPopup.events({
-  async 'click .js-resolve-card-sync-conflict'(event, tpl) {
-    if (tpl.busy.get() || this.cardId !== tpl.data._id) return;
+  async 'click .js-resolve-card-sync-conflict, click .js-apply-card-sync'(event, tpl) {
+    const apply = event.currentTarget.classList.contains('js-apply-card-sync');
+    if (tpl.busy.get() || (!apply && this.cardId !== tpl.data._id)) return;
     const resolution = { cardId: this.cardId, field: this.field, fingerprint: this.fingerprint,
       choice: event.currentTarget.dataset.choice };
     tpl.busy.set(true);
     try {
-      const result = await Meteor.callAsync('resolveListSyncConflict', tpl.data.listId, resolution);
+      const result = apply
+        ? await Meteor.callAsync('syncCardNow', tpl.data._id)
+        : await Meteor.callAsync('resolveListSyncConflict', tpl.data.listId, resolution);
       if (tpl.view.isDestroyed) return;
-      if (result?.resolved) await tpl.loadPreview();
+      if (apply && result && !result.error && !result.skipped) {
+        tpl.result.set({ success: true });
+      } else if (result?.resolved) await tpl.loadPreview();
       else tpl.result.set({ error: result?.error || TAPi18n.__('sync-conflict-refresh') });
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.result.set({ error: error.reason || error.message });

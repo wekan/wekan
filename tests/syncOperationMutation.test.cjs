@@ -71,3 +71,14 @@ test('combined estimate plans preserve typed fields and reject ambiguous or unma
  assert.throws(()=>prepare({...after,customFields:[{_id:'date',value:new Date(1)},...after.customFields.slice(1)]}),/unmapped-field/);
  assert.throws(()=>prepare({...after,customFields:[...after.customFields,{_id:'remaining',value:'1'}]}),/invalid-sync-operation-estimate/);
 });
+
+test('card-scoped Sync checks active card state at apply and replay without writing it', () => {
+  const before = { _id: 'card', boardId: 'board', listId: 'list', title: 'Before', deletedAt: null };
+  const after = { ...before, title: 'After' };
+  const result = prepareSyncOperationMutation({ kind: 'update', cardId: 'card', before, after });
+  assert.equal(result.beforeSelector.deletedAt, null);
+  assert.equal(result.afterSelector.deletedAt, null);
+  assert.deepEqual(result.modifier, { $set: { title: 'After' } });
+  assert.throws(() => prepareSyncOperationMutation({ kind: 'update', cardId: 'card', before,
+    after: { ...after, deletedAt: new Date() } }), /delete-state/);
+});

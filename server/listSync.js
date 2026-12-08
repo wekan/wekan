@@ -45,7 +45,7 @@ import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
-const { planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
+const { canApplyCardSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
 const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning } = require('/models/lib/listSyncPlanning');
@@ -130,9 +130,13 @@ async function previewSyncWatchers(list, plan, cards, snapshots) {
 }
 
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
-  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, previewCard, previewSwimlane } = {}, { assertCurrent }) {
-  const scopedPreview = previewCard || previewSwimlane;
-  if (scopedPreview && !dryRun) return { error: 'Scoped previews are read-only.' };
+  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, previewSwimlane } = {}, { assertCurrent }) {
+  const scoped = targetCard || previewSwimlane;
+  const scopedRun = targetCard && !dryRun;
+  if (previewSwimlane && !dryRun) return { error: 'Swimlane previews are read-only.' };
+  if (scopedRun && (resolution || scheduled || !canApplyCardSync(list.syncSource))) {
+    return { error: 'Run List Sync to use these settings.' };
+  }
   if (dryRun && resolution) return { error: 'Preview cannot resolve conflicts.' };
   const source = list.syncSource;
   if (!source || !source.type || (!dryRun && source.enabled === false)) return { skipped: true };
@@ -144,9 +148,9 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   if (!parser || !fetcher) return { skipped: true, reason: 'no parser/fetcher for source type' };
   let conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
 
-  if (dryRun && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
+  if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
-  if (!dryRun && !resolution && !conflictScope && !recordCoverage) {
+  if (!scoped && !dryRun && !resolution && !conflictScope && !recordCoverage) {
     await assertCurrent();
     return withSyncRunReport(ListSyncRunReports.rawCollection(), list,
       recordCoverage => reconcileList(list, { fetchers, previewConflicts,
@@ -395,7 +399,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }
     parsed.tasks = addSyncTimeEstimates(addSyncEstimates(parsed.tasks, raw, estimateMapping), raw, timeMappings);
     validateListSyncTasks(parsed?.tasks);
-    if ((dryRun && !scopedPreview) || recordCoverage) {
+    if ((dryRun && !scoped) || recordCoverage) {
       const openProjectDetails = source.type === 'openproject' ? {
         timeEntries: openProjectEntries,
         hierarchyLinkKeys: parsed.openProjectHierarchyLinkKeys,
@@ -414,7 +418,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       recordSyncUrlBlocked({ source: dryRun ? 'previewListSync' : 'syncList', userId: currentSyncActor(),
         detail: `list ${list._id}: ${e.ssrfDetail || ''}` });
     }
-    if (dryRun) return { error: String((e && e.message) || e) };
+    if (dryRun || scopedRun) return { error: String((e && e.message) || e) };
     if (!conflictScope) await Lists.updateAsync(listSelector, {
       $set: { 'syncSource.lastSyncError': String((e && e.message) || e).slice(0, 500) },
     });
@@ -455,18 +459,18 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // Manual callers with an assigned-only role review their own existing
   // cards. They must not trigger a list-wide create/update/archive run.
   conflictScope = assertConflictAccess ? await assertConflictAccess() : null;
-  if (dryRun && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
+  if ((dryRun || scopedRun) && conflictScope) return { error: 'Full-list write access is required to preview Sync.' };
 
   const discussionId = source.type === 'todoistapi' ? todoistDiscussionId(source.projectKey) : null;
   const discussionMissing = discussionId && !parsed.tasks.some(task => String(task.externalId) === discussionId);
   let existingCards = (
     await Cards.find({ boardId: list.boardId, listId: list._id, syncSourceType: source.type, syncSourceKey: sourceKey,
-      ...(previewCard ? { syncExternalId: previewCard.externalId } : {}),
+      ...(targetCard ? { syncExternalId: targetCard.externalId } : {}),
       ...(conflictScope || {}) }).fetchAsync()
   ).filter(card => (!discussionMissing || card.syncExternalId !== discussionId) &&
     !omittedSubtasks.has(card.syncExternalId)).map(c => ({
     _id: c._id,
-    ...(previewSwimlane ? { swimlaneId: c.swimlaneId } : {}),
+    ...(scoped ? { swimlaneId: c.swimlaneId } : {}),
     syncExternalId: c.syncExternalId,
     syncSourceType: c.syncSourceType,
     syncSourceKey: c.syncSourceKey,
@@ -499,12 +503,12 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     deletedAt: c.deletedAt,
   }));
 
-  if (previewCard && (existingCards.length !== 1 || existingCards[0]._id !== previewCard.cardId ||
-      existingCards[0].archived || existingCards[0].deletedAt)) {
+  if (targetCard && (existingCards.length !== 1 || existingCards[0]._id !== targetCard.cardId ||
+      existingCards[0].syncSourceKey !== targetCard.sourceKey || existingCards[0].archived || existingCards[0].deletedAt)) {
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
-  if (scopedPreview) {
+  if (scoped) {
     if (previewSwimlane) {
       const counts = new Map();
       for (const card of existingCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
@@ -550,7 +554,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // Inspect before any writes, including for assigned-only review. Do not
     // reveal subtask identifiers/content: only the visible parent is returned.
     let deferArchives = false;
-    const incomingIds = syncSourceSubtasks && !scopedPreview
+    const incomingIds = syncSourceSubtasks && !scoped
       ? new Set(parsed.tasks.map(task => String(task.externalId))) : null;
     for (const cardId of plan.toArchive) {
       const selector = { parentId: cardId, archived: { $ne: true }, _id: { $nin: plan.toArchive } };
@@ -623,7 +627,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       creationPlanning.set(String(task.externalId), result);
     }
     planningCreate = create.filter(row => named.has(row.document._id));
-    if (!conflictScope && !resolution && !scopedPreview) releaseMetadataUpdates = metadataUpdates;
+    if (!conflictScope && !resolution && !scoped) releaseMetadataUpdates = metadataUpdates;
   }
   if (dryRun) {
     const hierarchy = plan && source.type === 'openproject' && source.fields?.includes('openProjectHierarchy') &&
@@ -650,8 +654,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredWatchers, hierarchy, releaseMetadataUpdates,
-      coverage: scopedPreview ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
+    return { ...(targetCard ? { canApply: canApplyCardSync(source) } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredWatchers, hierarchy, releaseMetadataUpdates,
+      coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => previewSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
         : describeSyncConflict(conflict, cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
@@ -693,7 +697,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         ? 'Duplicate local Sync identity. Resolve duplicate card mappings before retrying.'
         : 'Sync field conflict. Review the conflicting values in the Sync popup.';
     await assertCurrent();
-    if (!conflictScope) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
+    if (!conflictScope && !scopedRun) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
     if (previewConflicts && assertConflictAccess) {
@@ -714,6 +718,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // after the run succeeded: its own step, so a failure in it is recorded and
   // retried next run, and never undoes the title / description sync.
   const withSourceDetails = async (result) => {
+    if (scopedRun) return result;
     const dependencies = DEPENDENCY_SYNC_SOURCES.includes(source.type) && source.fields?.includes('dependencies');
     const subtasks = syncSourceSubtasks;
     const steps = [];
@@ -950,6 +955,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // adapter (server/lib/listSyncSteps.js). Otherwise the direct writes below.
   const trigger = scheduled ? 'scheduled' : 'manual';
   const actorId = runActor;
+  if (scopedRun) {
+    const assertScopedCurrent = assertCurrent;
+    assertCurrent = async () => {
+      await assertScopedCurrent();
+      await assertConflictAccess();
+      if (!await Lists.findOneAsync({ ...listSelector, archived: { $ne: true } })) {
+        throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Run Sync again.');
+      }
+    };
+  }
   const decision = await durableSyncDecision({ list, board, trigger, actorId });
   if (decision.eligible) {
     const creations = plan.toCreate.map(task => {
@@ -958,7 +973,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     });
     try {
       await runDurableListSync({ list, trigger, actorId, lease: { assertCurrent }, plan, creations,
-        fetched: existingCards, estimateMapping, timeMappings, now });
+        fetched: existingCards, estimateMapping, timeMappings, now, scoped: Boolean(scopedRun) });
     } catch (e) {
       if (e?.error === 'sync-busy' || e?.error === 'sync-lease-lost') throw e;
       const code = e?.code || e?.message || '';
@@ -974,11 +989,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
           ? 'Sync card changed while applying updates; retry sync.'
           : 'Sync did not finish; its saved progress resumes automatically.';
       await assertCurrent();
-      await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
+      if (!scopedRun) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
       return { error };
     }
     await assertCurrent();
-    await Lists.updateAsync(listSelector, {
+    if (!scopedRun) await Lists.updateAsync(listSelector, {
       $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '',
         ...(notionBodyAfter !== undefined ? { 'syncSource.notionBodyAfter': notionBodyAfter } : {}) },
     });
@@ -1016,11 +1031,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       const previous = existingById.get(update.cardId);
       await assertCurrent();
       // Compare the trusted snapshot without rewriting its custom-field array.
-      const changed = await fieldReadContext.exit(() => Cards.updateAsync(syncTextSelector(previous, list.boardId, list._id), { $set: { ...syncValueChanges(cardChanges, previous, estimateMapping, timeMappings), dateLastActivity: now } }, SYNC_TEXT_WRITE_OPTIONS));
+      const selector = syncTextSelector(previous, list.boardId, list._id);
+      if (scopedRun) selector.deletedAt = null;
+      const changed = await fieldReadContext.exit(() => Cards.updateAsync(selector, { $set: { ...syncValueChanges(cardChanges, previous, estimateMapping, timeMappings), dateLastActivity: now } }, SYNC_TEXT_WRITE_OPTIONS));
       if (!changed) {
         const error = 'Sync card changed while applying updates; retry sync.';
         await assertCurrent();
-        await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
+        if (!scopedRun) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
         return { error };
       }
       // A planning change is Scrum History's, as a manual one is.
@@ -1036,20 +1053,22 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   for (const cardId of plan.toArchive) {
     const previous = existingById.get(cardId);
     await assertCurrent();
-    const changed = await fieldReadContext.exit(() => Cards.updateAsync(syncTextSelector(previous, list.boardId, list._id), {
+    const selector = syncTextSelector(previous, list.boardId, list._id);
+    if (scopedRun) selector.deletedAt = null;
+    const changed = await fieldReadContext.exit(() => Cards.updateAsync(selector, {
       $set: { archived: true, archivedAt: now,
         ...(['todoistapi', 'googletasks', 'mstodo', 'trellolist'].includes(source.type) ? { syncArchivedFromSourceAt: now } : {}) },
     }));
     if (!changed) {
       const error = 'Sync card changed while archiving; retry sync.';
       await assertCurrent();
-      await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
+      if (!scopedRun) await Lists.updateAsync(listSelector, { $set: { 'syncSource.lastSyncError': error } });
       return { error };
     }
   }
 
   await assertCurrent();
-  await Lists.updateAsync(listSelector, {
+  if (!scopedRun) await Lists.updateAsync(listSelector, {
     $set: { 'syncSource.lastSyncedAt': now, 'syncSource.lastSyncError': '',
       ...(notionBodyAfter !== undefined ? { 'syncSource.notionBodyAfter': notionBodyAfter } : {}) },
   });

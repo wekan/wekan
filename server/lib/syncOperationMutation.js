@@ -22,6 +22,11 @@ function prepareSyncOperationMutation(input) {
   const afterSelector = copy(exactFieldSelector(step.after, fields));
   if (step.kind === 'create') return { kind: 'create', document: step.after, afterSelector };
   const beforeSelector = copy(exactFieldSelector(step.before, fields));
+  // An active card may have an explicit null or a missing trash timestamp.
+  if (step.before.deletedAt === null) {
+    beforeSelector.deletedAt = null;
+    afterSelector.deletedAt = null;
+  }
   const $set = {}, $unset = {};
   for (const field of fields) {
     if (field === '_id') continue;

@@ -3161,6 +3161,9 @@ test('previews a linked card without including changes to another card', async (
     for (const card of [first, second]) {
       expect(db.findOne('cards', { _id: card._id }).archived).toBe(false);
     }
+    await page.locator('.js-apply-card-sync').click();
+    await expect.poll(() => db.findOne('cards', { _id: first._id }).archived).toBe(true);
+    expect(db.findOne('cards', { _id: second._id }).archived).toBe(false);
   } finally {
     emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId });
@@ -3223,6 +3226,30 @@ test('previews linked cards in a swimlane across lists without including other s
   } finally {
     emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId: { $in: [firstList, secondList] } });
+  }
+});
+
+test('runs durable Sync for one linked card and leaves list-wide status alone', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const config = { type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'] };
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
+  try {
+    await call(page, 'setListSyncSource', listId, config);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2, durable: true });
+    const first = db.findOne('cards', { listId, syncExternalId: 'SAME-1' });
+    const second = db.findOne('cards', { listId, syncExternalId: 'SAME-2' });
+    const savedStatus = db.findOne('lists', { _id: listId }).syncSource.lastSyncedAt;
+    cardScopeTitles = ['Remote first title', 'Remote second title'];
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 1, durable: true });
+    expect(db.findOne('cards', { _id: first._id }).title).toContain('Remote first title');
+    expect(db.findOne('cards', { _id: second._id }).title).toBe(second.title);
+    expect(db.findOne('lists', { _id: listId }).syncSource.lastSyncedAt).toBe(savedStatus);
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
+    await call(page, 'setListSyncSource', listId, { ...config, fields: ['title', 'labels'] });
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ error: 'Run List Sync to use these settings.' });
+  } finally {
+    cardScopeTitles = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
   }
 });
 
