@@ -254,6 +254,9 @@ when Jira reports an unresolved issue.
 [Resolution timestamps](https://github.com/wekan/wekan/commit/a56583bb7088eed245aeffbf6ffefeaa871c9439)
 can be synced into a separate text field. JSON transfers also preserve
 the time, fractional seconds and offset reported by Jira.
+[Sync coverage](https://github.com/wekan/wekan/commit/323c72383ca28f7cb1a8a67645f2364c379d6e2b)
+distinguishes malformed resolution values from valid values and explicit
+clears without exposing source values.
 
 </details>
 
