@@ -1052,6 +1052,8 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
   teamworkTasks = [{ id: 72, projectId: 70, tasklistId: 71, name: 'Teamwork task',
     description: 'Original', startDate: '2026-12-01', dueDate: '2026-12-04', status: 'active', priority: 'high', estimateMinutes: 31 }];
   const card = () => db.findOne('cards', { listId, syncExternalId: '72' });
+  const syncEstimateId = db.uid('teamworkEstimate');
+  db.insertOne('customFields', { _id: syncEstimateId, boardIds: [board.boardId], name: 'Estimated time (hours)', type: 'number' });
   let importedBoardId;
   try {
     expect(await call(page, 'apiImportList', 'teamworkapi', sign)).toEqual([{ id: '70', name: 'Teamwork fixture' }]);
@@ -1074,15 +1076,20 @@ test('Teamwork API imports a project and List Sync updates its stable task ID', 
     await page.locator('.js-list-sync-find').click();
     await expect(page.locator('.js-list-sync-found option')).toHaveText('Teamwork fixture');
     await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
-      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete'] });
+      fields: ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'estimate'], estimateCustomFieldId: syncEstimateId });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const first = card();
+    expect(first.customFields).toContainEqual({ _id: syncEstimateId, value: 31 / 60 });
     expect(first).toMatchObject({ title: 'Teamwork task', description: 'Original', dueComplete: false,
       startAt: '2026-12-01T00:00:00.000Z', dueAt: '2026-12-04T00:00:00.000Z' });
-    Object.assign(teamworkTasks[0], { name: 'Updated task', dueDate: null, status: 'completed' });
+    Object.assign(teamworkTasks[0], { name: 'Updated task', dueDate: null, status: 'completed', estimateMinutes: 0 });
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     expect(card()).toMatchObject({ _id: first._id, title: 'Updated task', dueComplete: true });
     expect(card().dueAt ?? null).toBeNull();
+    expect(card().customFields).toContainEqual({ _id: syncEstimateId, value: 0 });
+    teamworkTasks[0].estimateMinutes = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
+    expect(card().customFields).not.toContainEqual(expect.objectContaining({ _id: syncEstimateId }));
   } finally {
     teamworkTasks = undefined;
     if (importedBoardId) db.cleanup({ boardIds: [importedBoardId] });

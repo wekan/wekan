@@ -97,6 +97,22 @@ test('GitLab: weight or time estimate into a picked numeric field', () => {
   assert.ok(!rows.some(row => row.path.endsWith('/weight')), 'the weight is mapped, not reported as unmapped');
 });
 
+test('Teamwork estimates convert minutes to hours and distinguish omissions from clears', () => {
+  const source = { type: 'teamworkapi', fields: ['estimate'], estimateCustomFieldId: 'local' };
+  const mapping = syncEstimateMapping(source, definition);
+  assert.equal(mapping.estimateUnit, 'hours');
+  const apply = values => addSyncEstimates([{ externalId: '73' }],
+    { tasks: [{ id: 73, ...values }] }, mapping)[0];
+  assert.equal(apply({ estimateMinutes: 31 }).estimate, 31 / 60);
+  assert.equal(apply({ estimateMinutes: 0 }).estimate, 0);
+  assert.equal(apply({ estimateMinutes: null }).estimate, null);
+  assert.equal(Object.hasOwn(apply({}), 'estimate'), false);
+  for (const estimateMinutes of [-1, 0.5, '31']) {
+    assert.throws(() => apply({ estimateMinutes }), /Invalid Teamwork estimate/);
+  }
+  assert.throws(() => syncEstimateMapping(source, { ...definition, adminOnly: true }), /board-visible/);
+});
+
 test('OpenProject story points require a visible numeric field and preserve null and zero', () => {
   const { syncEstimateMapping, addSyncEstimates } = require('../models/lib/listSyncEstimate');
   const source = { type: 'openproject', fields: ['estimate'], estimateCustomFieldId: 'local' };
