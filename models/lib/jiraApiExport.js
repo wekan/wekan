@@ -4,9 +4,10 @@ import { jiraCloudDescription, jiraDataCenterDescription } from './jiraDescripti
 import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
-import { jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
+import { jiraPersonUpdate, jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
 
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
+const peopleFields = ['assignee', 'reporter'];
 const optionFields = new Set(['priority', 'resolution', ...Object.keys(optionLabels)]);
 
 function validLabel(name) {
@@ -26,9 +27,12 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   function registerField(field, metadata) {
     const canSet = metadata?.operations === undefined ||
       (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
-    if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
+    if (peopleFields.includes(field) && requested.has(field) && Array.isArray(metadata?.operations) &&
+        metadata.operations.includes('set')) {
+      available.set(field, metadata);
+    } else if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
-    } else if (!optionFields.has(field) && field !== 'startDate' && requested.has(field) && canSet) {
+    } else if (!optionFields.has(field) && field !== 'startDate' && !peopleFields.includes(field) && requested.has(field) && canSet) {
       available.set(field, field);
     }
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
@@ -195,6 +199,28 @@ async function planJiraCloudHierarchy(cards, fallback, levels, issueTypeId, subt
     skippedParents: cards.reduce((count, card) => count + cardParentIds(card).length, 0) - parentOf.size };
 }
 
+function jiraCreatePerson(client, base, projectKey, field, id, metadata, lookups) {
+  const identity = client.cloud ? 'accountId' : 'name';
+  const submitted = jiraPersonUpdate(id, identity, metadata);
+  if (!submitted) return undefined;
+  const matches = user => user?.[identity] === id && user.active !== false;
+  if (Array.isArray(metadata.allowedValues) && metadata.allowedValues.length) {
+    return metadata.allowedValues.some(matches) ? submitted : undefined;
+  }
+  const lookupKey = JSON.stringify([field, id]);
+  if (!lookups.has(lookupKey)) {
+    const parameter = client.cloud ? 'accountId' : 'username';
+    const query = new URLSearchParams({ [parameter]: id });
+    if (field === 'assignee') query.set('project', projectKey);
+    const path = field === 'assignee' ? '/user/assignable/search' : '/user';
+    lookups.set(lookupKey, client.get(base + path + '?' + query).then(response => {
+      const allowed = field === 'assignee' ? Array.isArray(response) && response.some(matches) : matches(response);
+      return allowed ? submitted : undefined;
+    }).catch(() => undefined));
+  }
+  return lookups.get(lookupKey);
+}
+
 export async function createJiraIssues(credentials, projectKey, issueTypeId, cards, request, subtaskTypeId) {
   if (typeof projectKey !== 'string' || !/^[A-Z][A-Z0-9_]{0,99}$/i.test(projectKey)) throw new Error('Choose a Jira project');
   if (typeof issueTypeId !== 'string' || !/^[1-9]\d{0,15}$/.test(issueTypeId)) throw new Error('Choose a Jira issue type');
@@ -227,7 +253,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -237,6 +263,8 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (typeof description === 'string' && description.trim()) requested.add('description');
     if (typeof environment === 'string' && environment.trim()) requested.add('environment');
     if (validJiraResolution(resolution)) requested.add('resolution');
+    const people = { assignee, reporter };
+    for (const field of peopleFields) if (typeof people[field] === 'string' && people[field]) requested.add(field);
     const dueDate = exportDay(dueAt);
     if (dueDate) {
       fields.duedate = dueDate;
@@ -267,7 +295,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people };
   });
 
   const availableByType = new Map();
@@ -287,8 +315,11 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   let skippedLabels = 0;
   let skippedTimeEstimates = 0;
   let skippedWorkFields = 0;
+  let skippedPeople = 0;
+  const peopleLookups = new Map();
   const omissions = () => ({
     ...(skippedWorkFields ? { skippedWorkFields } : {}),
+    ...(skippedPeople ? { skippedPeople } : {}),
     ...(skippedParents ? { skippedParents } : {}),
     ...(skippedDueDates ? { skippedDueDates } : {}),
     ...(skippedStartDates ? { skippedStartDates } : {}),
@@ -298,7 +329,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
@@ -328,6 +359,13 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     if (validLabels.length && available.has('labels')) fields.labels = validLabels;
     const unavailableEstimates = available.has('timetracking') ? 0 : Object.keys(fields.timetracking || {}).length;
     if (unavailableEstimates) delete fields.timetracking;
+    let omittedPeople = 0;
+    for (const field of peopleFields) {
+      if (!people[field]) continue;
+      const person = await jiraCreatePerson(client, base, projectKey, field, people[field], available.get(field), peopleLookups);
+      if (person) fields[field] = person;
+      else omittedPeople += 1;
+    }
     let result;
     try {
       result = await post(`${base}/issue`, { fields });
@@ -348,6 +386,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
     if (wantsResolution && !fields.resolution) skippedWorkFields += 1;
+    skippedPeople += omittedPeople;
     if (skipDueDate) skippedDueDates += 1;
     if (startDate && !startField) skippedStartDates += 1;
     skippedLabels += remainingLabels.length - (fields.labels?.length || 0);

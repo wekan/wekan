@@ -969,7 +969,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       if (url.pathname === '/rest/api/2/issue/createmeta/PROJ/issuetypes/10000') {
         return json(200, { start: 0, last: true, values: [
           { fieldId: dueDateAvailable ? 'duedate' : 'summary' },
-          ...(includeDescription ? [{ fieldId: 'description', operations: ['set'] }] : []),
+          ...(includeDescription ? [
+            { fieldId: 'description', operations: ['set'] },
+            { fieldId: 'assignee', operations: ['set'] },
+            { fieldId: 'reporter', operations: ['set'], allowedValues: [{ name: 'jira-reporter', active: true }] },
+          ] : []),
           ...(dueDateAvailable ? [{ fieldId: 'labels' }, { fieldId: 'priority', allowedValues: [{ id: '2', name: 'High' }] },
             { fieldId: 'fixVersions', allowedValues: [{ id: '4', name: 'Next' }] },
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
@@ -977,6 +981,9 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'timetracking', operations: ['set'] },
             { fieldId: 'resolution', operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] }] : []),
         ] });
+      }
+      if (url.pathname === '/rest/api/2/user/assignable/search') {
+        return json(200, [{ name: 'jira-assignee', active: true }]);
       }
       if (url.pathname === '/rest/api/2/issueLinkType') {
         return json(200, { issueLinkTypes: [{ id: '18', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' }] });
@@ -1004,11 +1011,16 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     } });
     const estimateId = db.uid('estimate');
     const resolutionId = db.uid('resolution');
+    const jiraAssignee = db.uid('jira-assignee');
+    const jiraReporter = db.uid('jira-reporter');
+    db.insertOne('customFields', { _id: jiraAssignee, boardIds: [board.boardId], name: 'Jira assignee', type: 'text' });
+    db.insertOne('customFields', { _id: jiraReporter, boardIds: [board.boardId], name: 'Jira reporter', type: 'text' });
     db.insertOne('customFields', { _id: resolutionId, boardIds: [board.boardId], name: 'Jira resolution', type: 'text' });
     db.insertOne('customFields', { _id: estimateId, boardIds: [board.boardId], name: 'Estimate', type: 'number',
       settings: { jiraTimeField: 'original' } });
     db.updateOne('cards', { _id: card._id }, { $set: {
-      customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' }],
+      customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
+        { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' }],
       description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -1029,6 +1041,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     if ((await labels.getAttribute('aria-checked') === 'true') !== includeDates) await labels.click();
     const estimates = page.locator('.js-export-field-toggle[data-field="custom-fields"]');
     if ((await estimates.getAttribute('aria-checked') === 'true') !== includeDates) await estimates.click();
+    const people = page.locator('.js-export-field-toggle[data-field="people"]');
+    if ((await people.getAttribute('aria-checked') === 'true') !== includeDates) await people.click();
     const summary = page.getByText('Jira API', { exact: true });
     await summary.click();
     const form = page.locator('details').filter({ has: summary }).locator('form');
@@ -1061,17 +1075,19 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       await expect(form.getByText('Estimated hours — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Due Date — Skipped 1', { exact: false })).toBeVisible();
       await expect(form.getByText('Labels — Skipped 3', { exact: false })).toBeVisible();
+      await expect(form.getByText('People — Skipped 2')).toBeVisible();
       await expect(form.getByText('Custom Fields — Skipped 1', { exact: false })).toBeVisible();
     }
     expect(calls).toEqual([
       ...['/rest/api/2/project', '/rest/api/2/issue/createmeta/FIRST/issuetypes?startAt=0&maxResults=100',
         '/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100',
         ...(includeDates ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes/10000?startAt=0&maxResults=100'] : []),
-        ...(listExport ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100'] : [])]
+        ...(listExport ? ['/rest/api/2/issue/createmeta/PROJ/issuetypes?startAt=0&maxResults=100'] : []),
+        ...(includeDescription ? ['/rest/api/2/user/assignable/search?username=jira-assignee&project=PROJ'] : [])]
         .map(path => ({ path, method: 'GET', auth: 'Bearer test-token' })),
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
-          ...(includeDescription ? { description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
+          ...(includeDescription ? { assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
           ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }], timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
       ...(listExport ? [
         { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',

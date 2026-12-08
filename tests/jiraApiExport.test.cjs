@@ -545,3 +545,39 @@ test('exports a resolution only if Jira create metadata offers one matching opti
     }
   }
 });
+
+test('exports Jira people only when permitted by the create form and confirmed on the destination', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  for (const [url, version, rows, key, param] of [
+    ['https://example.atlassian.net', '3', 'fields', 'accountId', 'accountId'],
+    ['https://jira.example.test/jira', '2', 'values', 'name', 'username'],
+  ]) {
+    const calls = [];
+    const result = await createJiraIssues({ url, username: 'name@example.com', token: 'test-token' },
+      'PROJ', '10000', [
+        { cardId: 'one', title: 'First', assignee: 'Owner', reporter: 'Reporter' },
+        { cardId: 'two', title: 'Second', assignee: 'Owner', reporter: 'Inactive' },
+      ], async (endpoint, options) => {
+        const path = new URL(endpoint);
+        if (path.pathname.includes('/createmeta/')) return { startAt: 0, total: 2, [rows]: [
+          { fieldId: 'assignee', operations: ['set'] },
+          { fieldId: 'reporter', operations: ['set'], allowedValues: [{ [key]: 'Reporter', active: true }, { [key]: 'Inactive', active: false }] },
+        ] };
+        calls.push({ endpoint, ...options });
+        if (options.method === 'GET') {
+          assert.ok(path.pathname.endsWith('/rest/api/' + version + '/user/assignable/search'));
+          assert.equal(path.searchParams.get(param), 'Owner');
+          assert.equal(path.searchParams.get('project'), 'PROJ');
+          return [{ [key]: 'Owner', active: true }];
+        }
+        return { key: 'PROJ-' + calls.length };
+      });
+    assert.equal(calls.filter(call => call.method === 'GET').length, 1);
+    const [first, second] = calls.filter(call => call.method === 'POST').map(call => call.body.fields);
+    assert.deepEqual(first.assignee, { [key]: 'Owner' });
+    assert.deepEqual(first.reporter, { [key]: 'Reporter' });
+    assert.deepEqual(second.assignee, { [key]: 'Owner' });
+    assert.equal(second.reporter, undefined);
+    assert.equal(result.skippedPeople, 1);
+  }
+});

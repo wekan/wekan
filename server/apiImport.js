@@ -19,7 +19,7 @@ import { anonymizeExportIdentities, assertExportEnabled } from '/models/lib/impo
 import { createOpenProjectWorkPackages, openProjectExportWorkFields, openProjectExportWorkValues, openProjectExportLabelValues, openProjectExportPrincipalFields, openProjectExportScalarFields, openProjectExportChoiceFields, OPENPROJECT_RESPONSIBLE_FIELD, OPENPROJECT_AUTHOR_FIELD } from '/models/lib/openProjectApiExport';
 import { createJiraIssues } from '/models/lib/jiraApiExport';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraIssueExtras';
-import { JIRA_RESOLUTION_FIELD } from '/models/lib/jiraSyncTextFields';
+import { JIRA_RESOLUTION_FIELD, JIRA_SYNC_PEOPLE_FIELDS } from '/models/lib/jiraSyncTextFields';
 import { secureTransfer } from '/server/lib/secureTransfer';
 import * as kanboard from '/models/lib/apiImport/kanboard';
 import * as deck from '/models/lib/apiImport/deck';
@@ -281,10 +281,16 @@ Meteor.methods({
     const includeDates = fields?.includes('dates');
     const includeLabels = fields?.includes('labels');
     const includeCustomFields = fields?.includes('custom-fields');
+    const includePeople = fields?.includes('people');
+    const peopleFields = includePeople ? Object.values(JIRA_SYNC_PEOPLE_FIELDS) : [];
     const { jiraTimeTrackingExport } = require('/models/lib/jiraTimeTracking');
     const timeFields = includeCustomFields ? await ReactiveCache.getCustomFields({ boardIds: boardId, type: 'number', adminOnly: { $ne: true } }) : [];
-    const textFields = includeCustomFields ? await ReactiveCache.getCustomFields({
-      boardIds: boardId, name: { $in: [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD] },
+    const textNames = [
+      ...(includeCustomFields ? [JIRA_ENVIRONMENT_FIELD, JIRA_RESOLUTION_FIELD] : []),
+      ...peopleFields.map(field => field.name),
+    ];
+    const textFields = textNames.length ? await ReactiveCache.getCustomFields({
+      boardIds: boardId, name: { $in: textNames },
       type: 'text', adminOnly: { $ne: true },
     }) : [];
     const fieldId = name => {
@@ -301,7 +307,7 @@ Meteor.methods({
     const cards = await ReactiveCache.getCards(await exporter._scopedCardSelector(boardId), {
       fields: { _id: 1, title: 1, ...(includeDescription ? { description: 1 } : {}),
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeLabels ? { labelIds: 1 } : {}),
-        ...(includeCustomFields ? { customFields: 1 } : {}),
+        ...(textNames.length || includeCustomFields ? { customFields: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
@@ -313,7 +319,16 @@ Meteor.methods({
       ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
       labelNames: labelIds?.map(id => labelsById.get(id)).filter(name => typeof name === 'string'),
     }));
-    await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    const anonymized = await anonymizeExportIdentities({ boardId, cards: records, language: user.profile?.language });
+    if (includePeople && !anonymized) {
+      const peopleMappings = peopleFields.map(({ name, remote }) => [remote, fieldId(name)]).filter(([, id]) => id);
+      cards.forEach((card, index) => {
+        for (const [remote, id] of peopleMappings) {
+          const values = card.customFields?.filter(field => field._id === id) || [];
+          if (values.length === 1 && typeof values[0].value === 'string') records[index][remote] = values[0].value;
+        }
+      });
+    }
     const safeRecords = secureTransfer(records, {
       direction: 'export', source: 'export:jira-api', jiraCloud: jira.jiraApiClient(clean, apiImportRequest).cloud,
     });
