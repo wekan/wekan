@@ -88,7 +88,7 @@ function syncTextSelector(card, boardId, listId) {
 const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
   'dueDate', 'startDate', 'reminderDate', 'dueComplete'];
 
-function canApplyCardSync(source) {
+function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.writeBack && !source.issueDetails &&
     (source.fields || ['title', 'description']).every(field => field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field)));
 }
@@ -101,4 +101,4 @@ function selectSyncTextFields(tasks, fields) {
     return selected;
   });
 }
-module.exports = { canApplyCardSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };
+module.exports = { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, compareSyncCardIds, setSyncDescriptionBaseline };

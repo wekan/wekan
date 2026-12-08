@@ -159,7 +159,10 @@ function buildListSyncSteps({ creations, updates, archives, fetched, current, es
     for (const field of COMPARED_FIELDS) if (Object.hasOwn(seen, field) && !same(stored[field], seen[field])) throw changed();
     if (withCustomFields && !same(stored.customFields, seen.customFields)) throw changed();
     const previous = snapshot(stored, withCustomFields, Object.hasOwn(seen, 'scrum'));
-    if (scoped) previous.deletedAt = null;
+    if (scoped) {
+      if (stored.swimlaneId !== seen.swimlaneId) throw changed();
+      previous.deletedAt = null;
+    }
     return previous;
   };
   const steps = [];

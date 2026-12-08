@@ -221,6 +221,8 @@ template(name="swimlaneSyncPreviewPopup")
         h4= title
         if error
           p(role="alert")= error
+        else if ../applied
+          p(role="status") {{_ 'list-sync-now-success'}}
         else
           if preview.blocked
             p {{_ 'sync-preview-blocked'}}
@@ -239,5 +241,11 @@ template(name="swimlaneSyncPreviewPopup")
                 li {{_ 'no-results'}}
       else
         p {{_ 'no-results'}}
+      if canApply
+        button.js-apply-swimlane-sync.primary(type="button" disabled=busy)
+          if busy
+            | {{_ 'list-sync-now-pending'}}
+          else
+            | {{_ 'list-sync-now'}}
   else
     p(role="status") {{_ 'loading'}}

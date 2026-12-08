@@ -3203,6 +3203,7 @@ test('previews linked cards in a swimlane across lists without including other s
   const [firstList, secondList] = board.listIds;
   const config = { type: 'jira', url: base, projectKey: 'CARDSCOPE', token: 'fixture', fields: ['title'] };
   const otherLaneId = db.uid('preview-other-lane');
+  db.updateOne('boards', { _id: board.boardId }, { $set: { syncEffectsEnabled: true } });
   try {
     for (const listId of [firstList, secondList]) {
       await call(page, 'setListSyncSource', listId, config);
@@ -3223,6 +3224,11 @@ test('previews linked cards in a swimlane across lists without including other s
     for (const listId of [firstList, secondList]) {
       expect(db.find('cards', { listId }).filter(card => card.archived)).toEqual([]);
     }
+    const preview = page.locator('.js-pop-over');
+    await preview.locator('.js-apply-swimlane-sync').click();
+    await expect(preview).toContainText('Sync completed successfully.');
+    expect(db.find('cards', { swimlaneId: selected.swimlaneId }).filter(card => card.archived)).toHaveLength(3);
+    expect(db.findOne('cards', { swimlaneId: otherLaneId }).archived).toBe(false);
   } finally {
     emptyProjects.delete('CARDSCOPE');
     db.deleteMany('listSyncCredentials', { listId: { $in: [firstList, secondList] } });

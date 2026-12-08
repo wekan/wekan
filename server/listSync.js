@@ -45,7 +45,7 @@ import { ensureIndex } from '/server/lib/mongoStartup';
 import ListSyncTargets from '/server/lib/listSyncTargets';
 import ListSyncRunReports from '/server/lib/listSyncRunReports';
 const { withSyncRunReport } = require('/server/lib/syncRunReport');
-const { canApplyCardSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
+const { canApplyScopedSync, planSyncTextMerge, syncTextSelector, selectSyncTextFields, setSyncDescriptionBaseline } = require('/models/lib/listSyncTextMerge');
 const { syncSourceKey, normalizeSyncSource } = require('/models/lib/listSyncSourceIdentity');
 const { syncPlanningFields, sourcePlanning, resolvePlanningRecords, planningRecords, sourceProjectPlanning, localPlanning,
   planCardPlanning } = require('/models/lib/listSyncPlanning');
@@ -130,11 +130,10 @@ async function previewSyncWatchers(list, plan, cards, snapshots) {
 }
 
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
-  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, previewSwimlane } = {}, { assertCurrent }) {
-  const scoped = targetCard || previewSwimlane;
-  const scopedRun = targetCard && !dryRun;
-  if (previewSwimlane && !dryRun) return { error: 'Swimlane previews are read-only.' };
-  if (scopedRun && (resolution || scheduled || !canApplyCardSync(list.syncSource))) {
+  assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, targetSwimlane } = {}, { assertCurrent }) {
+  const scoped = targetCard || targetSwimlane;
+  const scopedRun = Boolean(scoped && !dryRun);
+  if (scopedRun && (resolution || scheduled || !assertConflictAccess || !canApplyScopedSync(list.syncSource))) {
     return { error: 'Run List Sync to use these settings.' };
   }
   if (dryRun && resolution) return { error: 'Preview cannot resolve conflicts.' };
@@ -201,6 +200,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const plankaLabelSnapshots = new Map();
   try {
     sourceKey = syncSourceKey(source);
+    if (scoped && scoped.sourceKey !== sourceKey) return { error: 'Sync settings changed. Run Sync again.' };
     if (!credential || credential.sourceKey !== sourceKey) {
       throw new Error('Save Sync settings with a credential for this server and project before syncing.');
     }
@@ -509,10 +509,10 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   }
 
   if (scoped) {
-    if (previewSwimlane) {
+    if (targetSwimlane) {
       const counts = new Map();
       for (const card of existingCards) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
-      existingCards = existingCards.filter(card => card.swimlaneId === previewSwimlane && !card.archived && !card.deletedAt);
+      existingCards = existingCards.filter(card => card.swimlaneId === targetSwimlane.swimlaneId && !card.archived && !card.deletedAt);
       if (existingCards.some(card => counts.get(card.syncExternalId) !== 1)) {
         return { error: 'Duplicate local Sync identity. Resolve duplicate card mappings before retrying.' };
       }
@@ -647,16 +647,16 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     await assertCurrent();
     if (assertConflictAccess && await assertConflictAccess()) return { error: 'Your card access changed. Run preview again.' };
     if (!await Lists.findOneAsync(listSelector)) return { error: 'Sync settings changed. Run preview again.' };
-    if (previewSwimlane && existingCards.length !== await Cards.find({
+    if (targetSwimlane && existingCards.length !== await Cards.find({
       _id: { $in: existingCards.map(card => card._id) }, boardId: list.boardId, listId: list._id,
-      swimlaneId: previewSwimlane, syncSourceKey: sourceKey, syncSourceType: source.type,
+      swimlaneId: targetSwimlane.swimlaneId, syncSourceKey: sourceKey, syncSourceType: source.type,
       archived: { $ne: true }, deletedAt: null,
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(targetCard ? { canApply: canApplyCardSync(source) } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredWatchers, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: canApplyScopedSync(source) } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredWatchers, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
-      conflicts: conflicts.slice(0, 50).map(conflict => previewSwimlane
+      conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
         : describeSyncConflict(conflict, cardsById.get(conflict.cardId), tasksById.get(conflict.externalId), list, sourceKey, existingCards)) };
   }
@@ -1033,6 +1033,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
       // Compare the trusted snapshot without rewriting its custom-field array.
       const selector = syncTextSelector(previous, list.boardId, list._id);
       if (scopedRun) selector.deletedAt = null;
+      if (targetSwimlane) selector.swimlaneId = targetSwimlane.swimlaneId;
       const changed = await fieldReadContext.exit(() => Cards.updateAsync(selector, { $set: { ...syncValueChanges(cardChanges, previous, estimateMapping, timeMappings), dateLastActivity: now } }, SYNC_TEXT_WRITE_OPTIONS));
       if (!changed) {
         const error = 'Sync card changed while applying updates; retry sync.';
@@ -1055,6 +1056,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     await assertCurrent();
     const selector = syncTextSelector(previous, list.boardId, list._id);
     if (scopedRun) selector.deletedAt = null;
+    if (targetSwimlane) selector.swimlaneId = targetSwimlane.swimlaneId;
     const changed = await fieldReadContext.exit(() => Cards.updateAsync(selector, {
       $set: { archived: true, archivedAt: now,
         ...(['todoistapi', 'googletasks', 'mstodo', 'trellolist'].includes(source.type) ? { syncArchivedFromSourceAt: now } : {}) },

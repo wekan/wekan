@@ -109,6 +109,7 @@ Template.swimlaneActionPopup.events({
 Template.swimlaneSyncPreviewPopup.onCreated(function () {
   const swimlane = Template.currentData();
   this.result = new ReactiveVar(null);
+  this.busy = new ReactiveVar(false);
   Meteor.callAsync('previewSwimlaneListSync', swimlane._id).then(
     lists => { if (!this.view.isDestroyed) this.result.set({ lists }); },
     error => { if (!this.view.isDestroyed) this.result.set({ error: error.reason || error.message }); },
@@ -117,7 +118,28 @@ Template.swimlaneSyncPreviewPopup.onCreated(function () {
 
 Template.swimlaneSyncPreviewPopup.helpers({
   result() { return Template.instance().result.get(); },
+  busy() { return Template.instance().busy.get(); },
+  canApply() {
+    const lists = this.lists || [];
+    return !this.applied && lists.every(list => list.canApply && !list.error && !list.preview?.blocked) &&
+      lists.some(list => list.preview?.total);
+  },
   actionLabel() { return `sync-preview-${this.action}`; },
+});
+
+Template.swimlaneSyncPreviewPopup.events({
+  async 'click .js-apply-swimlane-sync'(event, tpl) {
+    if (tpl.busy.get()) return;
+    tpl.busy.set(true);
+    try {
+      const lists = await Meteor.callAsync('syncSwimlaneNow', tpl.data._id);
+      if (!tpl.view.isDestroyed) tpl.result.set({ lists, applied: true });
+    } catch (error) {
+      if (!tpl.view.isDestroyed) tpl.result.set({ error: error.reason || error.message });
+    } finally {
+      if (!tpl.view.isDestroyed) tpl.busy.set(false);
+    }
+  },
 });
 
 Template.swimlaneActionPopup.helpers({
