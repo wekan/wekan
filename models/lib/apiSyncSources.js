@@ -146,7 +146,7 @@ const DEPENDENCY_SYNC_SOURCES = ['linearapi', 'redmineapi', 'openproject', 'jira
 
 const LABEL_SYNC_SOURCES = ['jira', 'openproject', 'mstodo', 'planka', 'notionapi'];
 const COMMENT_SYNC_SOURCES = ['planka', 'taiga', 'todoistapi', 'openproject', 'redmineapi', 'jira'];
-const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi'];
+const SUBTASK_SYNC_SOURCES = ['taiga', 'asana', 'openproject', 'jira', 'clickupapi', 'linearapi', 'redmineapi', 'todoistapi', 'googletasks', 'wrikeapi', 'mondayapi', 'teamworkapi'];
 
 const SOURCE_PLANNING = {
   jira: ['sprint', 'releases'], gitlab: ['sprint', 'releases'], openproject: ['sprint', 'releases'],
@@ -158,7 +158,7 @@ const { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT
 function listSyncFields(type) {
   if (!SYNC_CAPABLE_SOURCES.includes(type)) return [];
   const planning = SOURCE_PLANNING[type] || [];
-  if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
+  if (type === 'teamworkapi') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete', 'subtasks'];
   if (type === 'kanboard') return ['title', 'description', 'startDate', 'dueDate', 'dueComplete'];
   if (type === 'deck') return ['title', 'description', 'dueDate', 'dueComplete'];
   if (type === 'jira') return ['title', 'description', 'dueDate', 'startDate', 'spentTime', 'estimate',

@@ -30,10 +30,16 @@ test('Teamwork API project import uses bounded pagination, stable task IDs and t
     return { tasks: [{ ...task, id: fail ? 72 : 73, parentTaskId: 72 }], meta: page(1, false) };
   };
   assert.deepEqual(await list(credentials, request), [{ id: '70', name: 'Project' }]);
-  const imported = parseTeamworkApi(await fetch(credentials, '70', request));
+  const document = await fetch(credentials, '70', request);
+  const imported = parseTeamworkApi(document);
   assert.deepEqual(imported.columns, [{ title: 'Milestones' }, { title: 'Empty' }]);
   assert.deepEqual(imported.tasks.map(task => task.externalId), ['72', '73']);
   assert.equal(imported.tasks[1].parent_ref, '72');
+  assert.equal(Object.hasOwn(imported.tasks[0], 'parent_ref'), false);
+  for (const value of [0, '0', null]) {
+    const topLevel = parseTeamworkApi({ ...document, tasks: [{ ...task, parentTaskId: value }] });
+    assert.equal(topLevel.tasks[0].parent_ref, null);
+  }
   assert.equal(imported.tasks[0].startDate, '2026-12-01');
   assert.equal(imported.tasks[0].dueDate, '');
   assert.equal(imported.tasks[0].dueComplete, true);

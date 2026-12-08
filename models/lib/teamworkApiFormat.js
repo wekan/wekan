@@ -50,13 +50,14 @@ export function parseTeamworkApi(document) {
     const description = typeof task.description === 'string'
       ? htmlToText(task.description).replace(/[\\\x60*_[\]~<>]/g, '\\$&') : undefined;
     const parent = teamworkId(task.parentTaskId);
+    const topLevel = [null, 0, '0'].includes(task.parentTaskId);
     return {
       externalId: id, ref: id, title: task.name, column_name: titleOf(listId),
       ...(description !== undefined ? { description } : {}),
       ...calendarFields(task.startDate, 'date_started', 'startDate'),
       ...calendarFields(task.dueDate, 'date_due', 'dueDate'),
       ...(complete !== undefined ? { due_complete: complete, dueComplete: complete } : {}),
-      ...(parent ? { parent_ref: parent } : task.parentTaskId === null || task.parentTaskId === 0 ? { parent_ref: null } : {}),
+      ...(parent || topLevel ? { parent_ref: parent ?? null } : {}),
     };
   });
   return { board: { name: document.project.name },

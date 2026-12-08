@@ -1038,6 +1038,42 @@ test('Teamwork List Sync writes back a task title and completes or reopens the s
   }
 });
 
+test('Teamwork List Sync moves and detaches subtasks by stable parent task ID', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const sign = { url: base, token: 'teamwork-key' };
+  const task = { id: 72, projectId: 70, tasklistId: 71, name: 'Child task', parentTaskId: 73 };
+  teamworkTasks = [task,
+    { id: 73, projectId: 70, tasklistId: 71, name: 'First parent' },
+    { id: 74, projectId: 70, tasklistId: 71, name: 'Second parent' }];
+  const card = id => db.findOne('cards', { listId, syncExternalId: String(id) });
+  try {
+    await call(page, 'setListSyncSource', listId, { type: 'teamworkapi', projectKey: '70', ...sign,
+      fields: ['title', 'subtasks'] });
+    await openSync(page, listId);
+    await expect(page.locator('[data-field="subtasks"] .materialCheckBox')).toHaveClass(/is-checked/);
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 3, subtasksUpdated: 1 });
+    const childId = card(72)._id;
+    const firstParent = card(73)._id;
+    const secondParent = card(74)._id;
+    expect(card(72).parentIds).toEqual([firstParent]);
+
+    delete task.parentTaskId;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ subtasksUpdated: 0 });
+    expect(card(72).parentIds).toEqual([firstParent]);
+
+    task.parentTaskId = 74;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, subtasksUpdated: 1 });
+    expect(card(72)).toMatchObject({ _id: childId, parentIds: [secondParent] });
+
+    task.parentTaskId = 0;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ subtasksUpdated: 1 });
+    expect(card(72)).toMatchObject({ _id: childId, parentIds: [] });
+  } finally {
+    teamworkTasks = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
 test('Basecamp List Sync offers project lookup and validates the account address', async ({ boardPage: page, board }) => {
   await openSync(page, board.listIds[0]);
   await page.locator('.js-list-sync-type').selectOption({ label: 'Basecamp' });

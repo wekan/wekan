@@ -59,7 +59,9 @@ For Teamwork, enter the site URL and API key, then choose a project.
 Board import brings in its task lists and tasks. List Sync uses the Teamwork
 task ID to update the same card when its title, description, dates or
 completion change. Enable write-back to rename, complete, or reopen a
-Teamwork task from its WeKan card.
+Teamwork task from its WeKan card. Select **Subtasks** to mirror parent
+changes for cards in the same Sync list. An omitted parent leaves the current
+link alone. An explicit top-level task removes the link created by Sync.
 
 For Jira, selecting **Labels** with write-back enabled sends additions and
 removals made after the first successful label pull. Sync sends individual
