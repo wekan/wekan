@@ -864,7 +864,7 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
     { type: 'expand', attrs: { title: 'Notes <&> \\*' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify it', marks: [{ type: 'strong' }] }] },
       { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Next' }] },
-      { type: 'panel', attrs: { panelType: 'warning' }, content: [
+      { type: 'panel', attrs: { panelType: 'tip', localId: 'panel-提示' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Review panel' }] },
       ] },
       { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Review quote' }] }] },
@@ -889,7 +889,8 @@ require('node:test').test('Jira Cloud expandable sections keep their title and e
   assert.throws(() => jiraCloudDescription(markdown.replace('</details>', ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('</div>', ''), doc), /formatting/);
   const unsupportedPanel = structuredClone(doc);
-  unsupportedPanel.content[1].content[2].attrs.localId = 'panel-id';
+  unsupportedPanel.content[1].content[2].attrs.panelIcon = 'example';
+  assert.throws(() => jiraCloudDescription(markdown.replace(' data-jira-panel-id="panel-%E6%8F%90%E7%A4%BA"', ''), doc), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown, unsupportedPanel), /formatting/);
   assert.throws(() => jiraCloudDescription(markdown.replace('data-jira-expand=', 'onclick='), doc), /formatting/);
 });

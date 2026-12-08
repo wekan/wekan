@@ -180,7 +180,7 @@ function response() {
       { direction: 'export', source: 'export:jira-api', jiraCloud: true });
     assert.equal(exportedTable.description, structuredTable);
     assert.equal(exportedTable.title, '| Heading |\n| --- |');
-    const cloudPanel = '<div data-jira-panel="info">\n\nText\n\n</div>';
+    const cloudPanel = '<div data-jira-panel="tip" data-jira-panel-id="tip%201">\n\nText\n\n</div>';
     const [exportedPanel] = secureTransfer([{
       description: cloudPanel.replace('<div ', '<div class="discard" '), title: cloudPanel,
     }], { direction: 'export', source: 'export:jira-api', jiraCloud: true });

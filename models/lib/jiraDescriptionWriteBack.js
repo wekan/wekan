@@ -51,7 +51,7 @@ function validExpandAttributes(attrs) {
     : key === 'localId' && validJiraAdfLocalId(attrs.localId));
 }
 
-function readExpandAttributes(encodedId) {
+function readLocalIdAttribute(encodedId) {
   if (encodedId === undefined) return {};
   let localId;
   try {
@@ -127,7 +127,8 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
   } else if (block?.type === 'rule') {
     if (block.attrs || block.marks || block.content) unsupported();
   } else if (block?.type === 'panel') {
-    if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) || Object.keys(block.attrs).length !== 1 ||
+    if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) ||
+        Object.keys(block.attrs).some(key => key !== 'panelType' && (key !== 'localId' || !validJiraAdfLocalId(block.attrs.localId))) ||
         block.marks?.length || !Array.isArray(block.content) || !block.content.length ||
         block.content.some(child => !jiraAdfPanelBlocks.includes(child?.type))) unsupported();
     for (const child of block.content) assertEditableBlock(child, inlineCards);
@@ -411,7 +412,7 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
       continue;
     }
     index++;
-    const attrs = readExpandAttributes(nestedExpand[1]);
+    const attrs = readLocalIdAttribute(nestedExpand[1]);
     if (isHtml(tokens[index], '<summary>')) {
       index++;
       attrs.title = tokens[index]?.type === 'text' ? tokens[index++].content : '';
@@ -532,13 +533,13 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const colorBlock = wiki && token.type === 'html_block' &&
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
-        /^<div data-jira-panel="([a-z]+)">$/.exec(token.content.trim());
+        /^<div data-jira-panel="([a-z]+)"(?: data-jira-panel-id="([^"<>\s]+)")?>$/.exec(token.content.trim());
       if (cloudPanel) {
         const panelType = cloudPanel[1];
         if (!jiraAdfPanelTypes.includes(panelType)) unsupported();
         const body = readBlocks('jira_cloud_panel_close');
         if (!body.length || body.some(child => !jiraAdfPanelBlocks.includes(child.type))) unsupported();
-        content.push({ type: 'panel', attrs: { panelType }, content: body });
+        content.push({ type: 'panel', attrs: { panelType, ...readLocalIdAttribute(cloudPanel[2]) }, content: body });
       } else if (endType === 'jira_cloud_panel_close' && token.type === 'html_block' &&
           token.content.trim() === '</div>') {
         return content;
@@ -576,7 +577,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
           token.content.trim() === '<!-- /jira-panel -->') {
         return content;
       } else if (expand) {
-        const attrs = readExpandAttributes(expand[1]);
+        const attrs = readLocalIdAttribute(expand[1]);
         if (expand[2] !== undefined) {
           attrs.title = expand[2].replace(/&(?:amp|lt|gt);/g, entity => parser.utils.unescapeAll(entity));
           if (jiraAdfExpandTitle(attrs) === undefined) unsupported();
@@ -705,11 +706,11 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         jiraAdfTableMarker(child.attrs, !jiraAdfTableHasHeader(child)),
         ...child.content.flatMap(row => row.content.map(cell => jiraAdfCellMarker(cell.attrs))).filter(Boolean),
       ]] : tableMarkers(child));
-    const expandIds = node => (node?.content || []).flatMap(child =>
-      ['expand', 'nestedExpand'].includes(child.type) && child.attrs?.localId !== undefined
-        ? [[child.type, child.attrs.localId], ...expandIds(child)] : expandIds(child));
-    const previousExpandIds = expandIds(previous);
-    if (JSON.stringify(previousExpandIds) !== JSON.stringify(expandIds(doc))) unsupported();
+    const localNodeIds = node => (node?.content || []).flatMap(child =>
+      ['expand', 'nestedExpand', 'panel'].includes(child.type) && child.attrs?.localId !== undefined
+        ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
+    const previousLocalNodeIds = localNodeIds(previous);
+    if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
     const previousMarkers = tableMarkers(previous);
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
