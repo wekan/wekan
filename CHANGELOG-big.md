@@ -129,6 +129,10 @@ List Sync coverage also reports unavailable changelogs.
 undo changes with the same timestamp in reverse source order to recover
 the earlier sprint assignment and estimate.
 
+[Jira changelog field IDs](https://github.com/wekan/wekan/commit/cf3670f2e709021ffa03e32ee367e35c5abc902f)
+identify sprint and status changes even when Jira localizes their names.
+Older history entries without field IDs still use the field name.
+
 </details>
 
 <details>
