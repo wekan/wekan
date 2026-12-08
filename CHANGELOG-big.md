@@ -103,7 +103,8 @@ Which databases WeKan supports
 markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
-field.
+field. **OpenProject** List Sync saves mapped text fields when durable
+Sync is enabled.
 
 This release fixes the following Jira integration issues:
 
@@ -150,6 +151,18 @@ field can be sent to Jira Cloud and Data Center. Sync checks Jira's edit
 permissions and re-reads the issue and the local card before writing.
 The import, export, and two-way Sync browser tests passed in Chromium and
 WebKit on Meteor 3.6.2.
+
+</details>
+
+This release fixes the following OpenProject integration issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/a9e819d7b14ae625cd5abf86e85652e0427c04d6">Preserve OpenProject text fields in durable List Sync</a>. Thanks to xet7.</summary>
+
+The Sync journal accepts mapped text such as status, category and
+scheduled duration using the same validators as the direct Sync path.
+Existing scheduled-duration mappings remain compatible. The Chromium
+regression verifies durable Sync with versioned OpenProject write-back.
 
 </details>
 
