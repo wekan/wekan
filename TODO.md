@@ -124,7 +124,7 @@ Completed import, export and sync changes are recorded in the
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
   each with Sync Settings and History in its own menu. Support additional
-  custom fields and people mappings.
+  custom fields and map external people to WeKan members during Sync.
 - **Two-way sync** for more Jira and OpenProject fields, as GitLab's write-back
   (`models/lib/listSyncWriteBack.js`).
 - **The rest of their data shown in WeKan**: other OpenProject work package

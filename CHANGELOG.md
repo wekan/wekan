@@ -13,7 +13,8 @@ quotes. **Jira Cloud** table cells retain lists and literal code. Two-way
 **Jira List Sync** covers Environment, issue type, assignee and reporter.
 **OpenProject** List Sync saves mapped text fields when durable
 Sync is enabled and preserves confirmed resource allocation in transfers.
-OpenProject phase assignments can be imported, exported and synced both ways.
+OpenProject phase and people assignments are preserved in JSON transfers
+and can be synced both ways.
 **Basecamp** projects can now supply cards and to-dos to a WeKan list.
 **Nextcloud Deck** and **Kanboard** boards can be imported and synced
 directly from their APIs. Kanboard Sync also writes back task text.
