@@ -1070,6 +1070,20 @@ require('node:test').test('Jira Cloud write-back keeps top-level media separate 
   assert.throws(() => jiraCloudDescription(markdown, null), /formatting/);
 });
 
+require('node:test').test('Jira Data Center write-back preserves single-line quotes inside a quote macro', async () => {
+  const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { jiraDataCenterDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const wiki = '{quote}\nContext\n\nbq. Original *note*\n\n{noformat}\n{quote}\n{noformat}\n{quote}';
+  const imported = jiraWikiToMarkdown(wiki);
+  assert.match(imported, /^> > Original \*\*note\*\*$/m);
+  const edited = imported.replace('Original', 'Revised');
+  const written = jiraDataCenterDescription(edited, wiki, jiraWikiToMarkdown);
+  assert.equal(written, wiki.replace('Original', 'Revised'));
+  assertEquivalentDescription(edited, jiraWikiToMarkdown(written));
+  assert.throws(() => jiraDataCenterDescription('> Context\n>\n> > > Three levels', null, jiraWikiToMarkdown), /formatting/);
+  assert.throws(() => jiraDataCenterDescription('> Context\n>\n> > First\n> >\n> > Second', null, jiraWikiToMarkdown), /formatting/);
+});
+
 require('node:test').test('editing a Jira Data Center quote preserves its code and noformat options', async () => {
   const { jiraWikiToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { jiraDataCenterDescription } = require('../models/lib/jiraDescriptionWriteBack');

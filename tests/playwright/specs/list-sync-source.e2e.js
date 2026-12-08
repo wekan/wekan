@@ -1578,6 +1578,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     await call(page, 'syncListNow', listId);
     expect(jiraWrites[2].body).toEqual({ fields: { description: panel.replace('Original note', '*Edited* note') } });
     const compactMacros = '{quote}\n{panel:title=Compact|borderStyle=dashed} Original compact note {panel}\n\n' +
+      'bq. Original nested note\n\n' +
       '{color:teal}\nOriginal checklist\n\n{color:red}\n* First item\n* Second item\n{color}\n\nOriginal ending\n{color}\n\n' +
       '{color:teal}Original outer {color:#b0d}*inner*{color} and outer{color}.\n\n' +
       '{code:js|title=Sample}const ready = true;{code}\n\n{noformat}  [keep]  {noformat}\n{quote}\n\n' +
@@ -1586,6 +1587,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: 1 });
     const compactCard = db.findOne('cards', { _id: card._id });
     expect(compactCard.description).toContain('<!-- jira-panel-inline:');
+    expect(compactCard.description).toContain('> > Original nested note');
     expect(compactCard.description).toContain('> <!-- jira-quote:inline:%20:%20 -->');
     expect(compactCard.description).toContain('jira-compact:code:js%7Ctitle%3DSample');
     expect(compactCard.description).toContain('jira-compact:noformat:');
