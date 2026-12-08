@@ -14,30 +14,37 @@ test('OpenProject only trusts complete category collections with matching resour
   assert.equal(openProjectCategoryLinks(page([{ ...first, _links: { self: { href: 'https://other.example/api/v3/categories/8' } } }])), undefined);
 });
 
-test('OpenProject API import fills untitled category, status and type links from their resources', async () => {
+test('OpenProject API import fills untitled links from their matching resources', async () => {
   const { fetch } = await import('../models/lib/apiImport/openproject.js');
   const { parseOpenProject } = await import('../models/lib/externalParsers.js');
   const href = '/api/v3/categories/4';
   const status = '/api/v3/statuses/5';
   const type = '/api/v3/types/6';
+  const phase = '/api/v3/project_phases/9';
+  const budget = '/api/v3/budgets/10';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
-      { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type } } },
+      { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
+        projectPhase: { href: phase }, budget: { href: budget } } },
     ] } };
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
       [status]: { _type: 'Status', id: 5, name: 'In progress' },
       [type]: { _type: 'Type', id: 6, name: 'Task' },
+      [phase]: { _type: 'ProjectPhase', id: 9, name: 'Delivery' },
+      [budget]: { _type: 'Budget', id: 10, subject: 'Operating budget' },
     };
     assert.ok(records[pathname]);
     return { ...records[pathname], _links: { self: { href: pathname } } };
-  }, ['labels']);
+  }, ['labels', 'custom-fields']);
   const [task] = parseOpenProject(raw).tasks;
   assert.equal(task.column_name, 'In progress');
   assert.ok(task.tags.includes('Task'));
   assert.deepEqual(task.openProjectCategoryLabels, ['OpenProject category: Operations']);
+  assert.deepEqual(task.openProjectPhaseLabels, ['OpenProject phase: Delivery']);
+  assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
 });
 
 test('OpenProject discovers projects and versions when only workspace routes are available', async () => {

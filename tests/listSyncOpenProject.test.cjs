@@ -134,6 +134,22 @@ test('OpenProject List Sync reads missing category, label and priority titles by
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, priority]);
 });
 
+test('OpenProject List Sync reads untitled budget and phase mappings by resource ID', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const budget = '/api/v3/budgets/12';
+  const phase = '/api/v3/project_phases/13';
+  const item = { ...wp(1, 'One'), _links: { budget: { href: budget }, projectPhase: { href: phase } } };
+  const { context } = harness([
+    { body: { total: 1, _embedded: { elements: [item] } } },
+    { body: { _type: 'Budget', id: 12, subject: 'Operating budget', _links: { self: { href: budget } } } },
+    { body: { _type: 'ProjectPhase', id: 13, name: 'Delivery', _links: { self: { href: phase } } } },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['budget', 'projectPhase'] }, { token: 'KEY' });
+  const [workPackage] = raw._embedded.elements;
+  assert.equal(openProjectTextValue(workPackage, 'budget'), 'Operating budget');
+  assert.equal(openProjectTextValue(workPackage, 'projectPhase'), 'Delivery');
+});
+
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
   const cases = [
     [{ body: { total: 2, _embedded: {} } }],
