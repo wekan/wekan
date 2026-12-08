@@ -932,6 +932,41 @@ require('node:test').test('Jira Cloud table cells retain literal code and its la
   assert.throws(() => jiraCloudDescription(edited.replace('console.warn', '**formatted**'), doc), /formatting/);
 });
 
+require('node:test').test('Jira Cloud table lists retain nesting, numbering, and formatted item blocks', async () => {
+  const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
+  const { adfPlainText } = await import('../models/lib/externalParsers.js');
+  const { sanitizeInput } = await import('../server/lib/inputSanitizer.js');
+  const { jiraCloudDescription, assertEquivalentDescription } = require('../models/lib/jiraDescriptionWriteBack');
+  const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const doc = { type: 'doc', version: 1, content: [{ type: 'table', content: [
+    { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph('Checks')] }] },
+    { type: 'tableRow', content: [{ type: 'tableCell', content: [
+      paragraph('Before'),
+      { type: 'orderedList', attrs: { order: 4 }, content: [
+        { type: 'listItem', content: [paragraph('Build | verify'), { type: 'bulletList', content: [
+          { type: 'listItem', content: [paragraph('Inspect'), {
+            type: 'codeBlock', content: [{ type: 'text', text: 'a | b\n  <literal>' }],
+          }] },
+        ] }] },
+        { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Record', marks: [{ type: 'strong' }] }] }] },
+      ] },
+      { type: 'orderedList', content: [{ type: 'listItem', content: [paragraph('Independent list')] }] },
+    ] }] },
+  ] }] };
+  const imported = jiraTextToMarkdown(doc, adfPlainText);
+  assert.match(imported, /<ol start="4"><li>/);
+  assert.deepEqual(jiraCloudDescription(imported, null), doc);
+  const edited = sanitizeInput(imported.replace('Inspect', 'Review'), { allowJiraTextColor: true, allowJiraCloudNodes: true });
+  const written = jiraCloudDescription(edited, doc);
+  const expected = structuredClone(doc);
+  expected.content[0].content[1].content[0].content[1].content[0].content[1].content[0].content[0] = paragraph('Review');
+  assert.deepEqual(written, expected);
+  assertEquivalentDescription(edited, jiraTextToMarkdown(written, adfPlainText));
+  for (const invalid of [edited.replace('<li>', ''), edited.replace('start="4"', 'start="-4"')]) {
+    assert.throws(() => jiraCloudDescription(invalid, doc), /formatting/);
+  }
+});
+
 require('node:test').test('Jira Cloud table disclosures retain their title, formatting, and neighboring paragraphs', async () => {
   const { jiraTextToMarkdown } = await import('../models/lib/jiraWikiMarkup.js');
   const { adfPlainText } = await import('../models/lib/externalParsers.js');

@@ -25,7 +25,7 @@ function isJiraCellCodeText(board, path) {
     if (typeof type !== 'string' || !/^[a-zA-Z]+$/.test(type)) return false;
     types.push(type);
   }
-  return /^(?:expand )?table tableRow table(?:Cell|Header) (?:nestedExpand )?codeBlock text$/.test(types.join(' '));
+  return /^(?:expand )?table tableRow table(?:Cell|Header) (?:nestedExpand )?(?:(?:bulletList|orderedList) listItem )*codeBlock text$/.test(types.join(' '));
 }
 
 // Server wrapper around the pure structural boundary. This is deliberately the

@@ -83,8 +83,8 @@ function assertEditableAdf(value, inlineCards, rootMedia, mediaByExpand) {
 }
 
 function assertEditableCellBlock(block, inlineCards) {
-  if (!['paragraph', 'heading', 'codeBlock'].includes(block?.type)) unsupported();
-  assertEditableBlock(block, inlineCards);
+  if (!['heading', ...listItemBlocks].includes(block?.type)) unsupported();
+  assertEditableBlock(block, inlineCards, true);
   if (block.type !== 'codeBlock') return;
   if ((block.attrs?.language !== undefined &&
       (typeof block.attrs.language !== 'string' || !safeLanguage.test(block.attrs.language))) ||
@@ -114,7 +114,7 @@ function assertEditableTable(table, inlineCards) {
   });
 }
 
-function assertEditableBlock(block, inlineCards) {
+function assertEditableBlock(block, inlineCards, inTableCell = false) {
   if (block?.type === 'table') {
     assertEditableTable(block, inlineCards);
   } else if (block?.type === 'rule') {
@@ -130,7 +130,10 @@ function assertEditableBlock(block, inlineCards) {
     for (const item of block.content) {
       if (item?.type !== 'listItem' || item.attrs || item.marks?.length ||
           !supportedListItem(item.content)) unsupported();
-      for (const child of item.content) assertEditableBlock(child, inlineCards);
+      for (const child of item.content) {
+        if (inTableCell) assertEditableCellBlock(child, inlineCards);
+        else assertEditableBlock(child, inlineCards);
+      }
     }
   } else {
     if (!['paragraph', 'heading', 'codeBlock'].includes(block?.type) ||
@@ -335,6 +338,7 @@ function inlineContent(tokens, wiki, inlineCards, restoreInlineMedia) {
 }
 
 const jiraCellBlockStart = /^<span data-jira-cell-block="(p|h[1-6]|code(?:-[a-zA-Z0-9_+.#-]{1,32})?)">$/;
+const jiraCellListStart = /^<(ul|ol)(?: start="(0|[1-9]\d{0,15})")?>$/;
 const nestedExpandStart = '<details data-jira-expand="nested">';
 
 function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
@@ -342,6 +346,23 @@ function readJiraTableCell(tokens, inlineCards, restoreInlineMedia) {
   const isHtml = (token, source) => token?.type === 'html_inline' && token.content === source;
   function readCellBlock() {
     const opener = tokens[index++];
+    const list = opener?.type === 'html_inline' && jiraCellListStart.exec(opener.content);
+    if (list) {
+      const [, tag, start] = list;
+      const ordered = tag === 'ol';
+      const order = start === undefined ? undefined : Number(start);
+      if (order !== undefined && (!ordered || !Number.isSafeInteger(order))) unsupported();
+      const content = [];
+      while (isHtml(tokens[index], '<li>')) {
+        index++;
+        const blocks = [];
+        while (index < tokens.length && !isHtml(tokens[index], '</li>')) blocks.push(readCellBlock());
+        if (!supportedListItem(blocks) || !isHtml(tokens[index++], '</li>')) unsupported();
+        content.push({ type: 'listItem', content: blocks });
+      }
+      if (!content.length || !isHtml(tokens[index++], '</' + tag + '>')) unsupported();
+      return { type: ordered ? 'orderedList' : 'bulletList', ...(order === undefined ? {} : { attrs: { order } }), content };
+    }
     const kind = opener?.type === 'html_inline' && jiraCellBlockStart.exec(opener.content)?.[1];
     if (!kind) unsupported();
     const start = index;
@@ -461,7 +482,7 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
             }
           }
           if (!wiki && children.some(child => child.type === 'html_inline' &&
-              (child.content === nestedExpandStart || jiraCellBlockStart.test(child.content)))) {
+              (child.content === nestedExpandStart || jiraCellBlockStart.test(child.content) || jiraCellListStart.test(child.content)))) {
             cell.content = readJiraTableCell(children, inlineCards, restoreInlineMedia);
           } else {
             const content = inlineContent(children, wiki, inlineCards, restoreInlineMedia);
@@ -871,11 +892,13 @@ function assertEquivalentDescription(markdown, canonical) {
     // without modifying the source of a code block or an inline code span.
     for (const token of tokens) {
       if (token.type === 'html_block') {
+        if (token.content.trim() === '<br />') token.content = token.content.replace('<br />', '<br>');
         token.content = token.content.replace(/^<!-- jira-adf-table(-body)?:([A-Za-z0-9%_-]{1,512}) -->$/gm,
           (_line, suffix, encoded) => '<div data-jira-adf-table' + (suffix || '') + '="' + encoded + '"></div>');
       }
       for (const child of token.children || []) {
         if (child.type === 'html_inline') {
+          if (child.content === '<br />') child.content = '<br>';
           child.content = child.content.replace(/^<!-- jira-adf-cell:([A-Za-z0-9%_!~*'().-]{1,32768}) -->$/,
             (_marker, encoded) => '<span data-jira-adf-cell="' + encoded + '"></span>');
         }

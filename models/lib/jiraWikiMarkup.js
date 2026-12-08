@@ -463,6 +463,13 @@ function adfListToMarkdown(node, readText, alternateMarker = false) {
 
 function adfTableCellMarkdown(cell, readText) {
   function blockMarkup(block) {
+    if (isList(block)) {
+      const tag = block.type === 'orderedList' ? 'ol' : 'ul';
+      const order = block.attrs?.order;
+      const start = tag === 'ol' && Number.isSafeInteger(order) && order >= 0 ? ' start="' + order + '"' : '';
+      const items = block.content.map(item => '<li>' + item.content.map(blockMarkup).join('') + '</li>');
+      return '<' + tag + start + '>' + items.join('') + '</' + tag + '>';
+    }
     if (block.type === 'nestedExpand') {
       const title = jiraAdfExpandTitle(block.attrs);
       const summary = title === undefined ? '' : `<summary>${escapeAdfSpanText(title)}</summary>`;
@@ -482,11 +489,16 @@ function adfTableCellMarkdown(cell, readText) {
     const body = readText({ type: 'doc', content: adfMarkdownContent(block.content || [], readText) });
     return `<span data-jira-cell-block="${kind}">${body}</span>`;
   }
-  const isTextBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
-    (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level));
-  if (cell.content?.length && (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
-      cell.content.every(block => isTextBlock(block) || (block?.type === 'nestedExpand' &&
-        Array.isArray(block.content) && block.content.every(isTextBlock)))) {
+  const isList = block => ['bulletList', 'orderedList'].includes(block?.type);
+  const isCellBlock = block => ['paragraph', 'codeBlock'].includes(block?.type) ||
+    (block?.type === 'heading' && /^[1-6]$/.test(block.attrs?.level)) ||
+    (isList(block) && Array.isArray(block.content) && block.content.every(item =>
+      item?.type === 'listItem' && Array.isArray(item.content) && item.content.every(isCellBlock)));
+  const isSupportedBlock = block => isCellBlock(block) || (block?.type === 'nestedExpand' &&
+    Array.isArray(block.content) && block.content.every(isCellBlock));
+  if (Array.isArray(cell.content) && cell.content.length &&
+      (cell.content.length > 1 || cell.content[0]?.type !== 'paragraph') &&
+      cell.content.every(isSupportedBlock)) {
     return cell.content.map(blockMarkup).join('');
   }
   const content = Array.isArray(cell.content) ? cell.content : [];
