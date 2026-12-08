@@ -186,6 +186,10 @@ With Labels selected, Sync adds missing component labels and their
 descriptions even when Jira returns no issues. Filtered lists continue
 to use the labels on the issues in scope.
 
+[Count converted Jira labels in List Sync previews](https://github.com/wekan/wekan/commit/533d8e9a5aef08b768e1f8a580d8396559b78d8e).
+The source coverage report counts project components and valid issue
+priority, component and version selections without exposing their values.
+
 </details>
 
 This release fixes the following browser test:
