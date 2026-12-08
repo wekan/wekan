@@ -441,6 +441,18 @@ test('exports the mapped OpenProject phase instead of its older label', async ()
   const labelValues = openProjectExportLabelValues(['OpenProject phase: Planning']);
   const mappings = openProjectExportWorkFields([{ _id: 'phase', type: 'text', name: 'OpenProject project phase' }]);
   const href = '/api/v3/project_phases/9';
+  const synced = { syncSourceType: 'openproject', syncLastSource: {
+    projectPhase: null, projectPhaseMapping: JSON.stringify(['phase', 'projectPhase', 'text']),
+  }, customFields: [] };
+  assert.deepEqual(openProjectExportWorkValues(synced, mappings), { projectPhase: null });
+  assert.deepEqual(openProjectExportWorkValues({ ...synced, syncLastSource: {
+    ...synced.syncLastSource, projectPhase: 'Previously assigned',
+  } }, mappings), { projectPhase: null });
+  assert.deepEqual(openProjectExportWorkValues({ ...synced, syncLastSource: {
+    ...synced.syncLastSource, projectPhaseMapping: JSON.stringify(['removed-field', 'projectPhase', 'text']),
+  } }, mappings), {});
+  assert.deepEqual(openProjectExportWorkValues({ ...synced, customFields: [{ _id: 'phase', value: 'Delivery' }] },
+    mappings), { projectPhase: 'Delivery' });
   for (const [value, expected] of [['Delivery', { href }], [null, { href: null }], ['Unlisted', undefined]]) {
     const workFields = { ...labelValues, ...openProjectExportWorkValues({ customFields: [{ _id: 'phase', value }] }, mappings) };
     const result = await createOpenProjectWorkPackages(credentials, '5', [{ cardId: 'one', title: 'First', workFields }],

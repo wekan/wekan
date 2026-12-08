@@ -79,6 +79,13 @@ const OPENPROJECT_TEXT_FIELDS = {
       value.length > 0 && !/[\x00-\x1f\x7f]/.test(value) },
 };
 
+function openProjectHasClearedPhase(card, fieldId) {
+  return Boolean(fieldId && card.syncSourceType === 'openproject' &&
+    Object.hasOwn(card.syncLastSource || {}, 'projectPhase') &&
+    card.syncLastSource.projectPhaseMapping === JSON.stringify([fieldId, 'projectPhase', 'text']) &&
+    !(card.customFields || []).some(field => field._id === fieldId));
+}
+
 function openProjectTextValue(workPackage, field) {
   if (!OPENPROJECT_TEXT_FIELDS[field].linked) return workPackage?.[field];
   if (field === 'category' && Object.hasOwn(workPackage?._links || {}, 'categories')) return undefined;
@@ -139,4 +146,4 @@ function importedOpenProjectJournal(comment, { includeAuthor = true } = {}) {
 }
 
 module.exports = { importedOpenProjectJournal, OPENPROJECT_TIME_FIELDS, OPENPROJECT_PROGRESS_FIELD, OPENPROJECT_READ_ONLY_WORK_FIELDS,
-  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };
+  OPENPROJECT_ACTIVITY_HEADING, matchesOpenProjectJournalText, openProjectActivityDetailLengths, OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_WORK_FIELDS, OPENPROJECT_TEXT_FIELDS, openProjectHasClearedPhase, openProjectTextValue, isoDurationHours, sameOpenProjectDuration, validOpenProjectWorkValue };

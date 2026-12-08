@@ -477,7 +477,8 @@ export const formatters = {
       .map(([remote, { name, valid }]) => [name, { remote, valid }]));
     const workPackageTextField = (item, name, value) => {
       const field = textFieldsByName.get(name);
-      return !item.customFieldTypes?.[name] && field?.valid(value) ? field.remote : undefined;
+      if (!field || item.customFieldTypes?.[name]) return undefined;
+      return field.valid(value) || (field.remote === 'projectPhase' && value === null) ? field.remote : undefined;
     };
     const flagNames = new Map(Object.entries(OPENPROJECT_BOOLEAN_FIELDS).map(([remote, name]) => [name, remote]));
     const flagOf = (name, value) => typeof value === 'boolean' ? flagNames.get(name) : undefined;
@@ -577,7 +578,9 @@ export const formatters = {
             if (isMilestoneMarker(name, value)) continue;
             const textField = workPackageTextField(i, name, value);
             if (textField) {
-              if (OPENPROJECT_TEXT_FIELDS[textField].linked) customLinks[textField] = { title: value };
+              if (OPENPROJECT_TEXT_FIELDS[textField].linked) {
+                customLinks[textField] = value === null ? { href: null } : { title: value };
+              }
               else workPackageFields[textField] = value;
               continue;
             }

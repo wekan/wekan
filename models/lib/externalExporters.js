@@ -5,7 +5,7 @@ import { formatters, EXTERNAL_EXPORT_FORMATS } from './externalExportFormatters'
 const { jiraTimeTrackingExport } = require('./jiraTimeTracking');
 const { jiraScrumMetadataExport, jiraFixVersion } = require('./jiraScrumMetadata');
 const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('./jiraEstimateMapping');
-const { OPENPROJECT_TEXT_FIELDS } = require('./openProjectDurations');
+const { OPENPROJECT_TEXT_FIELDS, openProjectHasClearedPhase } = require('./openProjectDurations');
 const { buildCustomFieldsWD } = require('./customFieldsWD');
 const { notDeleted } = require('./softDelete');
 // Formats that export the archived cards and lists as well (collect below).
@@ -232,6 +232,11 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
     }
   };
 
+  const phaseFields = format === 'openproject' && want('custom-fields')
+    ? definitions.filter(field => field.type === 'text' && field.name === OPENPROJECT_TEXT_FIELDS.projectPhase.name)
+    : [];
+  const phaseFieldId = phaseFields.length === 1 && !phaseFields[0].adminOnly ? phaseFields[0]._id : undefined;
+
   const items = cards.map(c => {
     const people = want('people') ? [...(c.assignees || []), ...(c.members || [])].map(username).filter(Boolean) : [];
     const cardChecklists = checklists.filter(cl => cl.cardId === c._id).map(cl => ({
@@ -239,13 +244,17 @@ async function collect(boardId, fields, format, pageCardIds, light, cardSelector
       items: checklistItems.filter(it => it.checklistId === cl._id).map(it => ({ title: it.title, done: Boolean(it.isFinished) })),
     }));
     const customFields = Object.create(null);
+    if (openProjectHasClearedPhase(c, phaseFieldId)) customFields[OPENPROJECT_TEXT_FIELDS.projectPhase.name] = null;
     const customFieldTypes = Object.create(null);
     const openProjectCommentKeys = Object.create(null);
     const openProjectHiddenPrincipalFields = [];
     const openProjectChoiceLinks = Object.create(null);
     for (const field of buildCustomFieldsWD(c.customFields, definitions)) {
       const value = field.trueValue;
-      if (value === undefined || value === null || value === '') continue;
+      if (value === undefined || value === null || value === '') {
+        if (field._id === phaseFieldId && (value === null || value === '')) customFields[field.definition.name] = null;
+        continue;
+      }
       const { name, type, settings } = field.definition;
       if (format === 'openproject' && ['date', 'dropdown', 'dropdownMultiSelect'].includes(type)) {
         customFieldTypes[name] = type === 'date' && settings?.openProjectDateOnly ? 'openProjectDate' : type;

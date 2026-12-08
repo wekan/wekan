@@ -46,6 +46,7 @@ export function openProjectExportWorkValues(card, mappings) {
   for (const [remote, id] of mappings) {
     const entries = (card.customFields || []).filter(entry => entry._id === id);
     if (entries.length === 1) values[remote] = entries[0].value;
+    else if (remote === 'projectPhase' && openProjectDurations.openProjectHasClearedPhase(card, id)) values[remote] = null;
   }
   return values;
 }

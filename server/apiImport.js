@@ -214,6 +214,8 @@ Meteor.methods({
         ...(includeDates ? { startAt: 1, dueAt: 1 } : {}), ...(includeSubtasks ? { parentId: 1, parentIds: 1 } : {}),
         ...(includeDependencies ? { cardDependencies: 1 } : {}),
         ...(workMappings.size || responsibleMappings.size || includePrincipalFields ? { customFields: 1 } : {}),
+        ...(workMappings.has('projectPhase') ? { syncSourceType: 1, 'syncLastSource.projectPhase': 1,
+          'syncLastSource.projectPhaseMapping': 1 } : {}),
         ...(includeLabels ? { labelIds: 1 } : {}), ...(includePeople ? { assignees: 1, watchers: 1 } : {}) },
       sort: { sort: 1, _id: 1 },
     });

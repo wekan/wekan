@@ -3709,7 +3709,7 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
 });
 
 
-test('OpenProject List Sync writes and clears the mapped project phase', async ({ page, user, board }) => {
+test('OpenProject List Sync writes and clears the mapped project phase', async ({ page, request, user, board }) => {
   const listId = board.listIds[0];
   const fieldId = db.uid('openproject-project-phase');
   db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'OpenProject project phase' });
@@ -3734,6 +3734,14 @@ test('OpenProject List Sync writes and clears the mapped project phase', async (
     await call(page, 'syncListNow', listId);
     expect(openProjectWrites[1]?.body).toEqual({ lockVersion: 8, _links: { projectPhase: { href: null } } });
     expect(card().syncLastSource.projectPhase).toBeNull();
+
+    const label = { _id: db.uid('stale-phase-label'), name: 'OpenProject phase: Planning', color: 'blue' };
+    db.updateOne('boards', { _id: board.boardId }, { $push: { labels: label } });
+    db.updateOne('cards', { _id: card()._id }, { $set: { labelIds: [label._id] } });
+    const output = await request.get('/api/boards/' + board.boardId + '/export/openproject?authToken=' + encodeURIComponent(user.token));
+    expect(output.ok()).toBe(true);
+    const item = (await output.json())._embedded.elements.find(row => row.subject === 'Phase');
+    expect(item._links.projectPhase).toEqual({ href: null });
   } finally {
     writablePackage = undefined;
     db.deleteOne('customFields', { _id: fieldId });
