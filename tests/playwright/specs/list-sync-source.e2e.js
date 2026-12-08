@@ -1819,6 +1819,8 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
       '{color:teal}\n{panel:title=Context}\n{quote}\nOriginal color-wrapped quote\n{quote}\n{panel}\n{color}\n\n' +
       '{panel:title=Follow-up}\n{quote}Original first line\nOriginal second line\n{quote}\n{panel}\n\n' +
       '{quote} Original quote {quote}\n\n' +
+      '{panel:title=Adjacent}Original panel{panel}\n{quote}\nOriginal multiline quote\n\nOriginal second paragraph\n{quote}\n' +
+      '{code:js}const ready = true;{code}\n\n' +
       'Before\n{quote}\nOriginal first quote\n{quote}\n{quote} Original second quote {quote}\nAfter\n\n' +
       'See [#build] and [Open the *Guide* for _details_|JIRAWB-2#résumé].\n\nUse [https://example.org/runbook_(production)] or [mailto:reviewer@example.org?subject=Review].\n\n{anchor:build}Checkpoint.';
     writableJiraIssue.fields.description = compactMacros;

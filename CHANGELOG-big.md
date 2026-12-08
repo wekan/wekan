@@ -417,7 +417,8 @@ spacing, including inside panels. Thanks to xet7.
 
 [Preserve Jira quote spacing beside block macros](https://github.com/wekan/wekan/commit/bcd4342e4f321b559ca93d03cae878b642e60be3).
 Data Center write-back preserves line breaks between quote macros and
-adjacent panels, color sections, or code blocks. Thanks to xet7.
+adjacent panels, color sections, or code blocks. List Sync write-back
+passed in Chromium and WebKit. Thanks to xet7.
 
 [Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
 The browser fixture serves the component catalog requested by List Sync.
