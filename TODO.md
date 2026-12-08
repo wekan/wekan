@@ -142,9 +142,6 @@ color, Blocked), and a WeKan board's every field by
 `tests/wekanCardFields.test.cjs`. What is left needs what this checkout does
 not have:
 
-- Nextcloud Deck API import and List Sync against a live Nextcloud
-  instance. The complete import and Sync flow passed in Chromium and WebKit
-  against a local Deck API fixture.
 - Verify Teamwork project import, subtask Sync, and title and completion
   write-back against a live account. The v3 update schema lists
   `descriptionContentType`, `startAt`, and `dueAt`. Verify which rich-text
