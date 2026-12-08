@@ -126,6 +126,11 @@ Select the responsible person separately or alongside the assignee.
 When both roles are selected, Sync preserves existing assignments
 until both roles are resolved. Thanks to xet7.
 
+[Preserve required OpenProject links during write-back](https://github.com/wekan/wekan/commit/00993860132512a38481415a8ab24960fa4f88d4).
+List Sync clears a budget, single category, or project phase when
+the edit form marks the link writable and optional. It reports skipped
+clears and sends other valid edits. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
