@@ -255,6 +255,7 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     budget: { path: /^\/api\/v3\/budgets\/([1-9]\d{0,15})$/, type: 'Budget', nameField: 'subject' },
     projectPhase: { path: /^\/api\/v3\/project_phases\/([1-9]\d{0,15})$/, type: 'ProjectPhase' },
     projectPhaseDefinition: { path: /^\/api\/v3\/project_phase_definitions\/([1-9]\d{0,15})$/, type: 'ProjectPhaseDefinition' },
+    project: { path: /^\/api\/v3\/(?:projects|workspaces)\/([1-9]\d{0,15})$/, types: ['Project', 'Program', 'Portfolio'] },
   }).filter(([field]) => fields.includes(field));
   if (!resources.length) return workPackages;
   const pending = new Map();
@@ -273,9 +274,9 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     return { ...workPackage, _links: updated };
   };
   for (const workPackage of workPackages) {
-    mapLinks(workPackage, (link, { path, type, nameField }) => {
-      const id = typeof link?.href === 'string' && path.exec(link.href)?.[1];
-      if (id && !hasTitle(link) && pending.size < 1000) pending.set(link.href, { id, type, nameField });
+    mapLinks(workPackage, (link, resource) => {
+      const id = typeof link?.href === 'string' && resource.path.exec(link.href)?.[1];
+      if (id && !hasTitle(link) && pending.size < 1000) pending.set(link.href, { id, ...resource });
       return link;
     });
   }
@@ -283,11 +284,13 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
   const names = new Map();
   const lookups = [...pending];
   for (let at = 0; at < lookups.length; at += 4) {
-    await Promise.all(lookups.slice(at, at + 4).map(async ([href, { id, type, nameField = 'name' }]) => {
+    await Promise.all(lookups.slice(at, at + 4).map(async ([href, { id, path, type, types = [type], nameField = 'name' }]) => {
       try {
         const row = await get(href);
         const name = row?.[nameField];
-        if (row?._type === type && String(row.id) === id && row._links?.self?.href === href &&
+        const self = row?._links?.self?.href;
+        if (types.includes(row?._type) && String(row?.id) === id &&
+            typeof self === 'string' && path.exec(self)?.[1] === id &&
             typeof name === 'string' && name.trim()) names.set(href, name);
       } catch (error) {
         if (![403, 404, 410].includes(error.status)) throw error;
@@ -440,7 +443,7 @@ export async function fetch(credentials, id, request, fields) {
   const linkFields = ['status', 'type'];
   const includeLabels = !fields?.length || fields.includes('labels');
   if (includeLabels) linkFields.push('labels', 'categories', 'category', 'priority', 'observedInVersions');
-  if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition');
+  if (includeCustomFields) linkFields.push('budget', 'projectPhaseDefinition', 'project');
   if (includeLabels || includeCustomFields) linkFields.push('projectPhase');
   const elements = await readOpenProjectLinkTitles(get, details, linkFields);
   const { _embedded: hierarchyEmbedded, ...hierarchyWarnings } = includeCustomFields

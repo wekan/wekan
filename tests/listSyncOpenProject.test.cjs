@@ -159,6 +159,20 @@ test('OpenProject List Sync reads untitled budget, phase and phase definition ma
   assert.equal(openProjectTextValue(workPackage, 'projectPhaseDefinition'), 'Standard delivery');
 });
 
+test('OpenProject List Sync resolves a selected workspace name only from the matching resource', async () => {
+  const { openProjectTextValue } = require('../models/lib/openProjectDurations.js');
+  const items = [7, 8].map(id => ({
+    ...wp(id, 'Task'), _links: { project: { href: '/api/v3/workspaces/' + id } },
+  }));
+  const { context } = harness([
+    { body: { total: 2, _embedded: { elements: items } } },
+    { body: { _type: 'Project', id: 7, name: 'Delivery', _links: { self: { href: '/api/v3/workspaces/7' } } } },
+    { body: { _type: 'Project', id: 8, name: 'Wrong workspace', _links: { self: { href: '/api/v3/workspaces/9' } } } },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['project'] }, { token: 'KEY' });
+  assert.deepEqual(Array.from(raw._embedded.elements, row => openProjectTextValue(row, 'project')), ['Delivery', undefined]);
+});
+
 test('negative: OpenProject pagination that is malformed, shrinking, changing or unbounded aborts', async () => {
   const cases = [
     [{ body: { total: 2, _embedded: {} } }],

@@ -24,13 +24,14 @@ test('OpenProject API import fills untitled links from their matching resources'
   const budget = '/api/v3/budgets/10';
   const definition = '/api/v3/project_phase_definitions/11';
   const version = '/api/v3/versions/12';
+  const project = '/api/v3/projects/13';
   const raw = await fetch({ url: 'https://example.test', token: 'test-key' }, '7', async url => {
     const { pathname } = new URL(url);
     if (pathname === '/api/v3/projects/7') return { id: 7, name: 'Selected project' };
     if (pathname === '/api/v3/projects/7/work_packages') return { total: 1, _embedded: { elements: [
       { id: 1, subject: 'Task', _links: { category: { href }, status: { href: status }, type: { href: type },
         projectPhase: { href: phase }, budget: { href: budget }, projectPhaseDefinition: { href: definition },
-        observedInVersions: [{ href: version }] } },
+        observedInVersions: [{ href: version }], project: { href: project } } },
     ] } };
     const records = {
       [href]: { _type: 'Category', id: 4, name: 'Operations' },
@@ -40,9 +41,10 @@ test('OpenProject API import fills untitled links from their matching resources'
       [budget]: { _type: 'Budget', id: 10, subject: 'Operating budget' },
       [definition]: { _type: 'ProjectPhaseDefinition', id: 11, name: 'Standard delivery' },
       [version]: { _type: 'Version', id: 12, name: 'Previous release' },
+      [project]: { _type: 'Project', id: 13, name: 'Operations workspace' },
     };
     assert.ok(records[pathname]);
-    return { ...records[pathname], _links: { self: { href: pathname } } };
+    return { ...records[pathname], _links: { self: { href: pathname === project ? '/api/v3/workspaces/13' : pathname } } };
   }, ['labels', 'custom-fields']);
   const [task] = parseOpenProject(raw).tasks;
   assert.equal(task.column_name, 'In progress');
@@ -51,6 +53,7 @@ test('OpenProject API import fills untitled links from their matching resources'
   assert.deepEqual(task.openProjectPhaseLabels, ['OpenProject phase: Delivery']);
   assert.equal(task.custom_fields['OpenProject budget name'], 'Operating budget');
   assert.equal(task.custom_fields['OpenProject phase definition name'], 'Standard delivery');
+  assert.equal(task.custom_fields['OpenProject workspace name'], 'Operations workspace');
   assert.deepEqual(task.observedVersionLabels, ['observed-in:Previous release']);
 });
 
