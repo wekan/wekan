@@ -104,7 +104,7 @@ markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **OpenProject** List Sync saves mapped text fields when durable
-Sync is enabled.
+Sync is enabled and preserves confirmed resource allocation in transfers.
 
 This release fixes the following Jira integration issues:
 
@@ -154,7 +154,7 @@ WebKit on Meteor 3.6.2.
 
 </details>
 
-This release fixes the following OpenProject integration issue:
+This release fixes the following OpenProject integration issues:
 
 <details>
 <summary><a href="https://github.com/wekan/wekan/commit/a9e819d7b14ae625cd5abf86e85652e0427c04d6">Preserve OpenProject text fields in durable List Sync</a>. Thanks to xet7.</summary>
@@ -163,6 +163,15 @@ The Sync journal accepts mapped text such as status, category and
 scheduled duration using the same validators as the direct Sync path.
 Existing scheduled-duration mappings remain compatible. The Chromium
 regression verifies durable Sync with versioned OpenProject write-back.
+
+</details>
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/377e902a90afdf73262f26aa5d4ecb399461c10f">Preserve OpenProject allocated time in WeKan transfers</a>. Thanks to xet7.</summary>
+
+Confirmed resource allocation imports as Allocated time (hours), round-trips
+through OpenProject JSON, and can be selected in List Sync. An omitted
+value keeps the card's value, and an explicit clear removes it.
 
 </details>
 

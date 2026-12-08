@@ -12,7 +12,7 @@ markers inside inline code, code blocks and noformat blocks. This lets WeKan
 send an edited description back while keeping the original Jira markup. Jira
 imports, exports and two-way **List Sync** also carry the **Environment**
 field. **OpenProject** List Sync saves mapped text fields when durable
-Sync is enabled.
+Sync is enabled and preserves confirmed resource allocation in transfers.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
