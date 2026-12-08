@@ -458,6 +458,11 @@ When a snapshot already includes an issue and lacks its historical
 status, Jira's category change date can establish whether it was done
 at the sprint boundary. Thanks to xet7.
 
+[Resolve historical Jira sprint statuses from the project catalog](https://github.com/wekan/wekan/commit/a6d67ce95b0c2fa38f76e4b5955fbc4dd2f8d4aa).
+When a changelog gives only the old status ID, Jira import uses the
+project status catalog to resolve the snapshot row to a matching WeKan
+list when the catalog gives a unique match. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.
