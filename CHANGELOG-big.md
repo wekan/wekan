@@ -288,6 +288,11 @@ When releases and write-back are enabled for an unfiltered Jira source,
 Sync sends linked release assignments to Jira after checking edit
 permissions and the issue's current fix versions.
 
+[Write OpenProject sprint assignments back from Sync](https://github.com/wekan/wekan/commit/ea7593c36a5a873ecea72bc7af6e4f5e8e276b5c).
+List, card and swimlane Sync can assign or clear a linked OpenProject
+sprint. Sync checks that the current assignment matches its baseline
+and that the work package form accepts the change.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
