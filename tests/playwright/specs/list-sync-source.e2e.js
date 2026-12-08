@@ -2647,6 +2647,10 @@ test('Jira List Sync mirrors labels and preserves locally applied labels', async
     }));
     expect(JSON.stringify(creation)).not.toContain('only-in-preview');
     expect(creation.preview.coverage.source.rows.map(row => row.path)).not.toContain('/issues/*/fields/labels');
+    expect(creation.preview.coverage.source.rows).toContainEqual({
+      path: '/jiraProjectComponents', reason: 'converted', target: 'labels', count: 1,
+    });
+    expect(JSON.stringify(creation)).not.toContain('Unassigned component');
     expect(card()).toBeFalsy();
     expect(components()).toEqual([]);
     expect(db.findOne('boards', { _id: board.boardId }).labels.some(label => label.name === 'only-in-preview')).toBe(false);

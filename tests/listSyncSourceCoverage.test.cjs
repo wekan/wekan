@@ -227,3 +227,26 @@ test('Jira history coverage reports unavailable changelogs without source detail
   assert.equal(row(selected, path, 'converted').count, 1);
   assert.doesNotMatch(JSON.stringify(selected), /jiraHistoryUnavailable/);
 });
+
+test('Jira coverage counts the component catalog and valid option labels without exposing values', () => {
+  const raw = {
+    issues: [{ fields: {
+      priority: null,
+      components: [{ name: 'Private component' }],
+      fixVersions: [{ name: 'Private release' }],
+      versions: [{ id: '98' }],
+    } }],
+    jiraProjectComponents: new Map([['Private unassigned component', { description: 'Private description' }]]),
+  };
+  const labels = report('jira', raw, ['labels']);
+  for (const field of ['priority', 'components', 'fixVersions']) {
+    assert.equal(row(labels, `/issues/*/fields/${field}`, 'converted').target, 'labels');
+  }
+  assert.equal(row(labels, '/issues/*/fields/versions', 'unmapped').count, 1);
+  assert.deepEqual(row(labels, '/jiraProjectComponents', 'converted'),
+    { path: '/jiraProjectComponents', reason: 'converted', target: 'labels', count: 1 });
+  const releases = report('jira', raw, ['releases']);
+  assert.equal(row(releases, '/issues/*/fields/fixVersions', 'converted').target, 'releases');
+  assert.equal(row(releases, '/jiraProjectComponents', 'excluded').count, 1);
+  assert.doesNotMatch(JSON.stringify(labels), /Private|98/);
+});

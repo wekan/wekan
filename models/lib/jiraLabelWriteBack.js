@@ -59,6 +59,21 @@ function planJiraPriorityWriteBack(card, boardLabels, remote) {
 
 const JIRA_OPTION_MARKERS = { components: 'component:', fixVersions: 'version:', versions: 'affects:' };
 
+function jiraSyncFieldLabels(fields) {
+  const values = {};
+  if (fields.priority === null) values['priority:'] = [];
+  else if (typeof fields.priority?.name === 'string' && fields.priority.name.trim()) {
+    values['priority:'] = [fields.priority.name.trim()];
+  }
+  for (const [field, prefix] of Object.entries(JIRA_OPTION_MARKERS)) {
+    const rows = fields[field];
+    if (Array.isArray(rows) && rows.every(row => typeof row?.name === 'string' && row.name.trim())) {
+      values[prefix] = rows.map(row => row.name.trim());
+    }
+  }
+  return values;
+}
+
 function jiraOptionIds(values) {
   if (!Array.isArray(values) || values.some(value => !value || !jiraPriorityId(value))) return undefined;
   return [...new Set(values.map(value => value.id))].sort();
@@ -112,4 +127,4 @@ function jiraLabelsReflectWriteBack(sourceNames, operations) {
   return operations.every(operation => operation.add ? names.has(operation.add) : !names.has(operation.remove));
 }
 
-module.exports = { JIRA_OPTION_MARKERS, jiraOptionIds, jiraOptionWriteBackIds, planJiraOptionWriteBack, jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };
+module.exports = { JIRA_OPTION_MARKERS, jiraSyncFieldLabels, jiraOptionIds, jiraOptionWriteBackIds, planJiraOptionWriteBack, jiraPriorityId, planJiraPriorityWriteBack, jiraLabelBaseline, planJiraLabelWriteBack, jiraLabelsReflectWriteBack };

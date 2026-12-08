@@ -3,6 +3,7 @@
 // or copying their values. Known containers (for example Jira time tracking)
 // are inspected so unused siblings cannot hide beside one mapped field.
 // `sprint` and `releases`: Scrum planning (models/lib/listSyncPlanning.js).
+const { JIRA_OPTION_MARKERS, jiraSyncFieldLabels } = require('../../models/lib/jiraLabelWriteBack');
 const { JIRA_SYNC_TEXT_FIELDS } = require('../../models/lib/jiraSyncTextFields');
 const { OPENPROJECT_TEXT_FIELDS, openProjectTextValue } = require('../../models/lib/openProjectDurations');
 const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field => OPENPROJECT_TEXT_FIELDS[field].linked);
@@ -74,6 +75,10 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
   }
   if (type === 'jira') {
     const fields = issue.fields || {};
+    const labelValues = jiraSyncFieldLabels(fields);
+    const optionLabels = Object.fromEntries(Object.entries({ priority: 'priority:', ...JIRA_OPTION_MARKERS })
+      .filter(([, prefix]) => Object.hasOwn(labelValues, prefix))
+      .map(([field]) => [field, { ...mapped('labels', true), includeEmpty: true }]));
     const resolutionRule = (field, value) => value === null
       ? { ...mapped(field, true), includeEmpty: true }
       : JIRA_SYNC_TEXT_FIELDS[field].valid(value) ? mapped(field, true) : { reason: 'unmapped' };
@@ -89,7 +94,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       // ADF (Cloud v3) and wiki markup (Server, Data Center, v2) are both
       // converted; only WeKan's own Markdown export is read as it is.
       description: mapped('description', typeof fields.description === 'object' || !markdown),
-      status: mapped('column_name'), labels: mapped('labels'),
+      status: mapped('column_name'), labels: mapped('labels'), ...optionLabels,
       comment: Array.isArray(issue.syncComments) ? unusedFallback : selected.has('comments') ? undefined : mapped('comments'),
       ...(selected.has('comments') ? { security: mapped('externalId') } : {}),
       duedate: mapped('dueDate', true),
@@ -261,6 +266,11 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       wekanTextFormat: mapped('externalId'), jiraStartDateFieldId: mapped('externalId'),
       // Which field is the Sprint (server/lib/listSyncFetch.js), not issue data.
       ...(sprintField ? { schema: mapped('externalId') } : {}) };
+    if (type === 'jira' && raw.jiraProjectComponents instanceof Map) {
+      envelope.jiraProjectComponents = mapped('externalId');
+      add('/jiraProjectComponents', selected.has('labels') ? 'converted' : 'excluded',
+        'labels', raw.jiraProjectComponents.size);
+    }
     inspect(raw, envelope, '');
   }
   return { rows: [...rows.values()].sort((a, b) => a.path.localeCompare(b.path) || a.reason.localeCompare(b.reason)),
