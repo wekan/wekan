@@ -473,6 +473,20 @@ test('Jira numeric version dates survive import and Sync without guessing invali
   }
 });
 
+test('Jira List Sync resolves numeric sprint references and leaves unknown references unchanged', () => {
+  const raw = {
+    names: { customfield_1: 'Sprint' },
+    jiraProjectSprints: [{ id: 2, name: 'Current', state: 'active' }],
+    issues: [
+      { key: 'PLAN-1', fields: { customfield_1: '2' } },
+      { key: 'PLAN-2', fields: { customfield_1: [2, 999] } },
+    ],
+  };
+  const planning = P.sourcePlanning('jira', raw, ['sprint']);
+  assert.equal(planning.get('PLAN-1').sprint.recordId, '2');
+  assert.equal(planning.has('PLAN-2'), false);
+});
+
 test('Jira release archive flags remain separate from release state through import, Sync creation and JSON export', () => {
   const { jiraScrumPlanning } = require('../models/lib/jiraScrumPlanning');
   const { jiraFixVersion } = require('../models/lib/jiraScrumMetadata');

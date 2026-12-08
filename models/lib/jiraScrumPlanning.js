@@ -86,6 +86,20 @@ function parseJiraSprint(value) {
     completeDate: when(raw.completeDate) };
 }
 
+function jiraSprintCatalog(values) {
+  const catalog = new Map();
+  for (const value of Array.isArray(values) ? values : []) {
+    const sprint = parseJiraSprint(value);
+    if (sprint) catalog.set(sprint.id, sprint);
+  }
+  return catalog;
+}
+
+function jiraIssueSprint(value, catalog) {
+  const id = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+  return parseJiraSprint(value) || (/^\d+$/.test(id) ? catalog.get(id) : null);
+}
+
 // A Jira field's value at a moment, from the issue's change history
 // (search with expand=changelog - documented): start from the value now and
 // undo every change made after that moment, newest first. `undefined` when
@@ -143,6 +157,7 @@ function jiraVersionDateValue(value) {
 function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = true, sourceUrl } = {}) {
   const issues = (Array.isArray(data) ? data : (data && data.issues) || []).filter(issue => issue && issue.key);
   const fields = jiraPlanningFields(data);
+  const sprintCatalog = jiraSprintCatalog(includeProjectPlanning ? data?.jiraProjectSprints : undefined);
   const keys = new Set(issues.map(issue => issue.key));
   const sprints = new Map(), releases = new Map(), losses = [], cards = [], epicParents = {};
   // Closed sprints, rebuilt from the issues (closedSprintRecords below).
@@ -179,16 +194,20 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     }
   }
   const ranks = [];
+  const currentSprintsByIssue = new Map();
   issues.forEach((issue, index) => {
     const f = issue.fields || {};
     const at = `issues[${index}]`;
     const scrum = { ...jiraScrumMetadata(f).card };
     // Sprints.
     const listed = fields.sprint ? (Array.isArray(f[fields.sprint]) ? f[fields.sprint] : f[fields.sprint] ? [f[fields.sprint]] : []) : [];
+    const currentSprints = [];
+    currentSprintsByIssue.set(issue, currentSprints);
     let open = null;
     for (const value of listed) {
-      const sprint = parseJiraSprint(value);
+      const sprint = jiraIssueSprint(value, sprintCatalog);
       if (!sprint) { lost(`${at}/${fields.sprint}`, 'a sprint value Jira gave in an unknown form'); continue; }
+      currentSprints.push(sprint);
       if (sprint.state === 'closed') {
         if (!sprints.has(sprint.id)) sprints.set(sprint.id, null);
         if (!closed.has(sprint.id)) closed.set(sprint.id, sprint);
@@ -276,7 +295,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
     provenance: { system: 'jira', recordId: sprint.id } }));
   const settings = { ...(planned.length || releases.size || closed.size ? { enabled: true } : {}),
     ...(estimate ? { estimateSource: 'customField', estimateCustomFieldId: estimate.sourceId, estimateUnit: estimate.unit } : {}) };
-  const done = closedSprintRecords({ closed, sprints, issues, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
+  const done = closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses: data?.jiraProjectStatuses,
     numericNames: estimate ? jiraNumericHistoryNames(data) : undefined });
   if (includeProjectPlanning && Array.isArray(data?.wekanSprintSnapshots)) {
     const snapshots = new Map(data.wekanSprintSnapshots.map(row => [String(row?.id), row]));
@@ -335,7 +354,7 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
 // Every snapshot is marked `partial`: a rebuilt one cannot know an issue added
 // and removed again between two history entries. Without a usable timeline
 // only the sprint metadata is imported.
-function closedSprintRecords({ closed, sprints, issues, fields, settings, estimate, lost, projectStatuses, numericNames }) {
+function closedSprintRecords({ closed, sprints, issues, currentSprintsByIssue, fields, settings, estimate, lost, projectStatuses, numericNames }) {
   if (!closed.size) return [];
   const sprintByName = new Map();
   const indexSprint = sprint => {
@@ -345,8 +364,6 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   };
   for (const sprint of closed.values()) indexSprint(sprint);
   for (const sprint of sprints.values()) indexSprint(sprint);
-  const currentSprintsByIssue = new Map(issues.map(issue => [issue, (fields.sprint
-    ? [].concat(issue.fields?.[fields.sprint] || []) : []).map(parseJiraSprint).filter(Boolean)]));
   for (const current of currentSprintsByIssue.values()) {
     for (const sprint of current) indexSprint(sprint);
   }
@@ -486,4 +503,4 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   return records;
 }
 
-module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };
+module.exports = { jiraHistoryFieldMatches, jiraVersionDateValue, jiraPlanningFields, parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraScrumPlanning, jiraValueAt, closedSprintRecords, JIRA_PLANNING_SCHEMA: SCHEMA };

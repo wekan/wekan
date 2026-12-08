@@ -196,6 +196,22 @@ test('Jira project sprint definitions enrich assigned sprints and retain issue-o
   assert.doesNotThrow(() => normalizeScrumTransfer(transfer));
 });
 
+test('Jira sprint IDs resolve to assignments and historical snapshot membership', () => {
+  const { transfer, losses } = P.jiraScrumPlanning({
+    names: { customfield_1: 'Sprint' },
+    issues: [{ key: 'TEST-1', fields: { customfield_1: [42, '43', 999] } }],
+    jiraProjectSprints: [
+      { id: 42, name: 'Previous', state: 'closed', startDate: '2026-09-01T10:00:00Z',
+        completeDate: '2026-09-10T10:00:00Z' },
+      { id: 43, name: 'Current', state: 'active' },
+    ],
+  });
+  assert.deepEqual(transfer.cards[0].scrum, { sprintId: 'jira-sprint-43', pastSprintIds: ['jira-sprint-42'] });
+  const closed = transfer.sprints.find(sprint => sprint.state === 'closed');
+  assert.deepEqual(closed.closeSnapshot.cards.map(card => card.cardId), ['TEST-1']);
+  assert.equal(losses.filter(loss => loss.reason.includes('unknown form')).length, 1);
+});
+
 test('closed Jira project sprints retain dates even without issue history', () => {
   const { transfer, losses } = P.jiraScrumPlanning({
     issues: [{ key: 'TEST-1', fields: { summary: 'Unassigned' } }],

@@ -22,7 +22,7 @@
 //              a clear, applied only against a baseline (see planCardPlanning).
 //   records    the sprint, or the releases, the issue is in.
 const { createHash } = require('node:crypto');
-const { parseJiraSprint, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
+const { parseJiraSprint, jiraSprintCatalog, jiraIssueSprint, jiraPlanningFields, jiraVersionDateValue } = require('./jiraScrumPlanning');
 const { cardReleaseIds, applyCardReleaseChange, MAX_CARD_RELEASES } = require('./scrum');
 const { openProjectVersionLinks, openProjectEmbeddedVersions, openProjectIdsByTitle, openProjectPlanningAssignmentId } = require('./openProjectVersions');
 
@@ -122,13 +122,13 @@ function sourceProjectPlanning(type, raw, fields) {
   return records;
 }
 
-function jiraIssuePlanning(issue, fields, sprintField) {
+function jiraIssuePlanning(issue, fields, sprintField, sprintCatalog) {
   const result = {};
   const f = issue.fields || {};
   if (fields.includes('sprint') && sprintField && Object.hasOwn(f, sprintField)) {
     const value = f[sprintField];
     const listed = value === null ? [] : Array.isArray(value) ? value : [value];
-    const parsed = listed.map(parseJiraSprint);
+    const parsed = listed.map(value => jiraIssueSprint(value, sprintCatalog));
     if (value === null || (Array.isArray(value) && value.length === 0)) result.sprint = null;
     else if (parsed.every(Boolean)) {
       const open = parsed.filter(sprint => sprint.state !== 'closed');
@@ -283,10 +283,11 @@ function sourcePlanning(type, raw, fields) {
     version: openProjectIdsByTitle(records.version),
   };
   const sprintField = type === 'jira' ? jiraPlanningFields(raw).sprint : null;
+  const sprintCatalog = sprintField && fields.includes('sprint') ? jiraSprintCatalog(raw?.jiraProjectSprints) : null;
   for (const issue of issues) {
     if (!issue || typeof issue !== 'object') continue;
     let id, planning;
-    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField); }
+    if (type === 'jira') { id = issue.key; planning = jiraIssuePlanning(issue, fields, sprintField, sprintCatalog); }
     else if (type === 'gitlab') { id = issue.iid ?? issue.id; planning = gitlabIssuePlanning(issue, fields); }
     else if (openProject) { id = issue.id; planning = openProjectIssuePlanning(issue, fields, records, idsByTitle); }
     else { if (issue.pull_request) continue; id = issue.number ?? issue.id; planning = issuesPlanning(issue, fields); }
