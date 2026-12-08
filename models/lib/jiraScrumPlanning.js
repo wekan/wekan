@@ -95,18 +95,23 @@ function jiraHistoryFieldMatches(item, name, fieldId) {
   return typeof item?.field === 'string' && item.field.trim().toLowerCase() === name;
 }
 
-function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId) {
+function jiraHistoryNewestFirst(issue) {
   const histories = issue && issue.changelog && Array.isArray(issue.changelog.histories) ? issue.changelog.histories : null;
   if (!histories) return undefined;
-  let value = current;
   // The Cloud changelog endpoint delivers oldest-first history. Undo ties
   // in reverse source order instead of relying on the timestamp alone.
   const oldestFirst = issue.changelog.oldestFirst === true;
-  const later = histories
-    .map((history, index) => ({ index, created: new Date(history.created), items: Array.isArray(history.items) ? history.items : [] }))
-    .filter(history => Number.isFinite(history.created.getTime()) && history.created > at)
+  return histories
+    .map((history, index) => ({ index, created: new Date(history?.created).getTime(), items: Array.isArray(history?.items) ? history.items : [] }))
+    .filter(history => Number.isFinite(history.created))
     .sort((a, b) => b.created - a.created || (oldestFirst ? b.index - a.index : a.index - b.index));
-  for (const history of later) {
+}
+
+function jiraHistoryValueAt(histories, fieldName, at, current, numericNames, sourceFieldId) {
+  if (!histories) return undefined;
+  let value = current;
+  for (const history of histories) {
+    if (!(history.created > at)) break;
     for (const item of history.items) {
       if (item && (fieldName.startsWith('customfield_') ? jiraNumericHistoryId(item, numericNames) === fieldName : jiraHistoryFieldMatches(item, fieldName, sourceFieldId))) {
         value = { id: item.from, name: item.fromString };
@@ -114,6 +119,10 @@ function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId)
     }
   }
   return value;
+}
+
+function jiraValueAt(issue, fieldName, at, current, numericNames, sourceFieldId) {
+  return jiraHistoryValueAt(jiraHistoryNewestFirst(issue), fieldName, at, current, numericNames, sourceFieldId);
 }
 // The sprint ids a changelog value names ("12, 14").
 const sprintIdsOf = value => new Set(String((value && value.id) || '').split(',').map(id => id.trim()).filter(id => /^\d+$/.test(id)));
@@ -351,6 +360,9 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   // Only current membership or a previous Sprint value can place an issue
   // in a closed sprint. Index those candidates once before taking snapshots.
   const candidatesBySprint = new Map([...closed.keys()].map(id => [id, []]));
+  // An issue can contribute to several boundaries and fields. Order its
+  // changelog once, using the same tie order for every historical value.
+  const historyByIssue = new Map();
   for (const issue of issues) {
     if (!issue.fields || issue.jiraHistoryUnavailable === true) continue;
     const ids = new Set(currentSprintsByIssue.get(issue).map(sprint => sprint.id));
@@ -362,8 +374,14 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
         for (const id of membershipIds(issue, { id: item.from, name: item.fromString })) ids.add(id);
       }
     }
-    for (const id of ids) candidatesBySprint.get(id)?.push(issue);
+    for (const id of ids) {
+      if (!candidatesBySprint.has(id)) continue;
+      candidatesBySprint.get(id).push(issue);
+      if (!historyByIssue.has(issue)) historyByIssue.set(issue, jiraHistoryNewestFirst(issue));
+    }
   }
+  const valueAt = (issue, field, at, current, numericFields, fieldId) =>
+    jiraHistoryValueAt(historyByIssue.get(issue), field, at, current, numericFields, fieldId);
   const statusLists = new Set(issues.map(issue => issue.fields && issue.fields.status && issue.fields.status.name).filter(Boolean));
   const doneById = new Map();
   const doneByName = new Map();
@@ -393,7 +411,7 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
   const estimateOf = (issue, at) => {
     if (!estimate?.mapping) return null;
     const current = jiraEstimateValue(issue.fields || {}, estimate.mapping);
-    const previous = jiraValueAt(issue, estimate.mapping.estimateFieldId, at, { name: current }, numericNames);
+    const previous = valueAt(issue, estimate.mapping.estimateFieldId, at, { name: current }, numericNames);
     const raw = previous === undefined ? current : previous.name ?? previous.id;
     const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : raw;
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
@@ -416,7 +434,7 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
       if (typeof created === 'string' && new Date(created) > at) return false;
       const now = currentSprintsByIssue.get(issue);
       const current = { id: now.map(s => s.id).join(',') };
-      const value = jiraValueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
+      const value = valueAt(issue, 'sprint', at, current, undefined, fields.sprint) ?? current;
       for (const id of membershipIds(issue, value)) {
         if (id === sprint.id) return true;
       }
@@ -424,14 +442,14 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
-      const then = jiraValueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current }, undefined, 'status');
+      const then = valueAt(issue, 'status', at, { id: issue.fields.status?.id, name: current }, undefined, 'status');
       const historicalId = String(then?.id ?? '');
       const status = statusListById.get(historicalId) || (then && statusLists.has(then.name) ? then.name : current);
       let isDone;
       const historicalDone = doneById.get(historicalId) ?? doneByName.get(then?.name);
       if (typeof historicalDone === 'boolean') isDone = historicalDone;
       else {
-        const resolution = jiraValueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
+        const resolution = valueAt(issue, 'resolution', at, undefined, undefined, 'resolution');
         if (resolution?.id !== undefined) isDone = Boolean(String(resolution.id ?? '').trim());
         else if (typeof resolution?.name === 'string') {
           const name = resolution.name.trim();
