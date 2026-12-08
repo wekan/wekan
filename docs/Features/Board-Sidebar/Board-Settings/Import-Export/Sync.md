@@ -108,7 +108,8 @@ An OpenProject JSON export keeps those changes and the accompanying note
 in separate fields.
 
 For OpenProject, a board administrator can select **Custom Fields** to refresh
-the hierarchy choices of an existing board-local dropdown. Sync matches the
+the list, version, or hierarchy choices of an existing board-local dropdown.
+Sync matches the
 field by name and type and requires at least one shared OpenProject choice
 reference. It appends available choices and refreshes source metadata while
 keeping WeKan option IDs and display labels. For matching fields, an explicit

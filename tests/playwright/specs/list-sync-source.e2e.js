@@ -25,7 +25,7 @@ let openProjectObservedVersions, openProjectLabels, openProjectCategories, openP
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
-let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable;
+let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
 let openProjectTimeMode;
 let openProjectTimePatch, openProjectTimePatchCount, openProjectTimePosts, loseOpenProjectTimeResponse, removedOpenProjectTimeEntries, changedOpenProjectTimeNote;
@@ -508,6 +508,18 @@ test.beforeAll(async () => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(writablePackage));
       });
+      return;
+    }
+    if (url.pathname === '/api/v3/projects/13/work_packages') {
+      res.end(JSON.stringify({ total: 1, _embedded: { elements: [{ id: 18, subject: 'List choice',
+        _links: openProjectListChoice === undefined ? {} : { customField8: { href: openProjectListChoice } },
+        _embedded: { schema: { customField8: { name: 'Material', type: 'CustomOption',
+          _links: { allowedValues: [
+            { href: '/api/v3/custom_options/30', title: 'Steel' },
+            { href: '/api/v3/custom_options/31', title: 'Copper' },
+          ] },
+        } } },
+      }] } }));
       return;
     }
     if (url.pathname === '/api/v3/projects/12/work_packages') {
@@ -2370,6 +2382,38 @@ test('OpenProject List Sync refreshes existing hierarchy dropdown metadata', asy
     hierarchyCatalogUnavailable = false;
     hierarchyWeight = undefined;
     hierarchySelection = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('OpenProject List Sync mirrors custom dropdown selections and explicit clears', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const fieldId = db.uid('op-custom-option');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'dropdown', name: 'Material',
+    settings: { dropdownItems: [{ _id: 'steel', name: 'Local steel', openProjectHref: '/api/v3/custom_options/30' }] } });
+  try {
+    openProjectListChoice = '/api/v3/custom_options/31';
+    await call(page, 'setListSyncSource', listId, { type: 'openproject', url: base, projectKey: '13',
+      token: 'fixture', fields: ['title', 'openProjectHierarchy'] });
+    expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(expect.objectContaining({
+      action: 'create', fields: expect.arrayContaining(['openProjectHierarchy']),
+    }));
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1, hierarchyCardsUpdated: 1 });
+    const options = db.findOne('customFields', { _id: fieldId }).settings.dropdownItems;
+    expect(options.map(option => option.name)).toEqual(['Local steel', 'Copper']);
+    const card = () => db.findOne('cards', { listId, syncExternalId: '18' });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
+    for (const value of [undefined, '/api/v3/custom_options/999']) {
+      openProjectListChoice = value;
+      expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 0 });
+      expect(card().customFields).toContainEqual({ _id: fieldId, value: options[1]._id });
+    }
+    openProjectListChoice = null;
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ hierarchyCardsUpdated: 1 });
+    expect(card().customFields || []).not.toContainEqual(expect.objectContaining({ _id: fieldId }));
+  } finally {
+    openProjectListChoice = undefined;
     db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }

@@ -609,10 +609,16 @@ export function parseOpenProject(data) {
     ? schema[key].name.trim().slice(0, MAX_CUSTOM_FIELD_NAME) : key;
   const fieldIdentity = (schema, key) => JSON.stringify([key, schema?.[key]?.type || '']);
   const definitions = new Map();
+  const choiceResources = new Map([
+    ['CustomOption', 'custom_options'],
+    ['Version', 'versions'],
+    ['CustomField::Hierarchy::Item', 'custom_field_items'],
+  ]);
+  const choiceResource = type => typeof type === 'string' ? choiceResources.get(type.replace(/^\[\]/, '')) : undefined;
   const schemaOwners = elements.length ? elements : [{}];
   for (const wp of schemaOwners) {
     const schema = schemaFor(wp);
-    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema).filter(key => hierarchyCatalog.has(key))]) {
+    for (const key of [...customKeys(wp), ...customKeys(wp._links), ...commentKeys(wp), ...customKeys(schema).filter(key => choiceResource(schema[key]?.type))]) {
       const name = fieldName(schema, key);
       if (!definitions.has(name)) definitions.set(name, new Map());
       definitions.get(name).set(fieldIdentity(schema, key), key);
@@ -665,9 +671,18 @@ export function parseOpenProject(data) {
     return distinctNames.get(title)?.get(fieldIdentity(schema, key)) || title;
   };
   const catalogChoicesFor = schema => Object.fromEntries(customKeys(schema).flatMap(key => {
-    const choices = hierarchyCatalog.get(key);
-    const type = fieldTypes.get(schema[key]?.type);
-    return choices?.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
+    const property = schema[key];
+    const type = fieldTypes.get(property?.type);
+    const resource = choiceResource(property?.type);
+    const allowed = property?._links?.allowedValues;
+    const embedded = property?._embedded?.allowedValues;
+    const choices = hierarchyCatalog.get(key) || (resource ? [
+      ...(Array.isArray(allowed) ? allowed.map(choiceReference) : []),
+      ...(Array.isArray(embedded) ? embedded.map(item => choiceReference({
+        href: item?._links?.self?.href, title: item?._links?.self?.title || item?.name || item?.value,
+      })) : []),
+    ].filter(choice => choice.href?.startsWith('/api/v3/' + resource + '/') && choice.title) : []);
+    return choices.length && ['dropdown', 'dropdownMultiSelect'].includes(type)
       ? [[resolvedOpenProjectFieldName(schema, key), { type, choices }]] : [];
   }));
   const openProjectHierarchyLinkKeys = new Map();
@@ -704,12 +719,14 @@ export function parseOpenProject(data) {
     });
     customKeys(links).forEach(key => {
       const link = links[key];
-      const isHierarchy = ['CustomField::Hierarchy::Item', '[]CustomField::Hierarchy::Item'].includes(schema?.[key]?.type);
+      const schemaType = schema?.[key]?.type;
+      const resource = choiceResource(schemaType);
       const selectedLinks = Array.isArray(link) ? link : [link];
       const references = selectedLinks.map(choiceReference);
       const paths = references.map(choice => choice.href);
-      const hasSelection = paths.length && paths.every(path => path?.startsWith('/api/v3/custom_field_items/'));
-      const clearsSelection = isHierarchy && ((Array.isArray(link) && link.length === 0) || link?.href === null);
+      const kind = resource || (!schemaType ? 'custom_field_items' : undefined);
+      const hasSelection = kind && paths.length && paths.every(path => path?.startsWith('/api/v3/' + kind + '/'));
+      const clearsSelection = resource && ((Array.isArray(link) && link.length === 0) || link?.href === null);
       if (hasSelection || clearsSelection) {
         hierarchySelections[resolvedFieldName(key)] = hasSelection ? paths : [];
         const keys = openProjectHierarchyLinkKeys.get(index) || new Set();

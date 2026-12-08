@@ -1110,3 +1110,28 @@ test('OpenProject Dates import reads work package completion from the status col
   assert.equal(parseOpenProject(filtered).tasks[0].due_complete, undefined);
   assert.equal(paths.includes('/api/v3/statuses'), false);
 });
+
+test('OpenProject exposes list and version selections and clear values for Custom Fields Sync', async () => {
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const material = { name: 'Material', type: 'CustomOption', _links: {
+    allowedValues: [{ href: '/api/v3/custom_options/30', title: 'Steel' }],
+  } };
+  const versions = { name: 'Releases', type: '[]Version', _embedded: {
+    allowedValues: [{ name: 'Next', _links: { self: { href: '/api/v3/versions/4' } } }],
+  } };
+  const wrap = (id, material, versions) => ({ id, subject: 'Choice', _links: { customField7: material, customField8: versions } });
+  const result = parseOpenProject({ _embedded: {
+    schemas: [{ customField7: material, customField8: versions }],
+    elements: [
+      wrap(1, { href: '/api/v3/custom_options/30' }, [{ href: '/api/v3/versions/4' }]),
+      wrap(2, { href: null }, []),
+      wrap(3, { href: '/api/v3/users/11' }, [{ href: '/api/v3/versions/4' }, { href: '/api/v3/users/11' }]),
+    ],
+  } });
+  assert.deepEqual(result.tasks.map(task => task.openProjectHierarchySelections && { ...task.openProjectHierarchySelections }), [
+    { Material: ['/api/v3/custom_options/30'], Releases: ['/api/v3/versions/4'] },
+    { Material: [], Releases: [] },
+    undefined,
+  ]);
+  assert.deepEqual(Object.keys(result.tasks[1].openProjectChoiceCatalogs), ['Material', 'Releases']);
+});

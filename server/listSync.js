@@ -28,7 +28,7 @@ import Cards from '/models/cards';
 import CardComments from '/models/cardComments';
 import Boards from '/models/boards';
 import CustomFields from '/models/customFields';
-import { matchingOpenProjectHierarchyFields, mergeOpenProjectHierarchyChoices, previewOpenProjectHierarchySelections, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
+import { openProjectChoiceResource, matchingOpenProjectHierarchyFields, mergeOpenProjectHierarchyChoices, previewOpenProjectHierarchySelections, syncOpenProjectHierarchySelections } from '/server/lib/openProjectHierarchyChoices';
 const { syncEstimateMapping, addSyncEstimates, cardSyncEstimate } = require('/models/lib/listSyncEstimate');
 const { MAPPED_FIELDS, syncTimeFieldSelector, syncTimeMappings, timeMappingIdentities, addSyncTimeEstimates, cardSyncTimes, syncTimeBaseline, syncValueChanges } = require('/models/lib/listSyncTimeEstimates');
 import ListSyncCredentials from '/models/listSyncCredentials';
@@ -642,8 +642,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         const matches = await matchingOpenProjectHierarchyFields(list.boardId, parsed.tasks);
         for (const { source: field, destination } of matches) {
           const merged = await mergeOpenProjectHierarchyChoices(list.boardId, field, destination, assertHierarchyAccess);
-          if (merged?.settings?.dropdownItems?.every(option =>
-            option.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) refreshed.set(field.name, merged);
+          if (openProjectChoiceResource(merged) === openProjectChoiceResource(field)) refreshed.set(field.name, merged);
         }
         result = { ...result, hierarchyCardsUpdated: await syncOpenProjectHierarchySelections({
           list, sourceKey, tasks: parsed.tasks, definitions: refreshed, assertCurrent: assertHierarchyAccess,

@@ -5,15 +5,21 @@ import { planImportedCustomFields } from '/models/lib/importedTaskPlan';
 import { fieldReadContext } from '/server/lib/adminFieldReadContext';
 const { exactFieldSelector } = require('/models/lib/exactFieldSelector');
 
-const isHierarchy = field => field.settings?.dropdownItems?.length &&
-  field.settings.dropdownItems.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'));
+export function openProjectChoiceResource(field) {
+  const options = field?.settings?.dropdownItems;
+  if (!options?.length) return undefined;
+  const resourceOf = option => /^\/api\/v3\/(custom_field_items|custom_options|versions)\/[1-9]\d{0,15}$/
+    .exec(option?.openProjectHref)?.[1];
+  const resource = resourceOf(options[0]);
+  return resource && options.every(option => resourceOf(option) === resource) ? resource : undefined;
+}
 
 function importedChoiceId(fieldId, href) {
   return createHash('sha256').update(JSON.stringify([fieldId, href])).digest('hex');
 }
 
 export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
-  const incoming = planImportedCustomFields(tasks).fields.filter(isHierarchy);
+  const incoming = planImportedCustomFields(tasks).fields.filter(openProjectChoiceResource);
   if (!incoming.length) return [];
   const definitions = await CustomFields.find({ boardIds: [boardId], adminOnly: { $ne: true },
     name: { $in: incoming.map(field => field.name) } }).fetchAsync();
@@ -21,7 +27,7 @@ export async function matchingOpenProjectHierarchyFields(boardId, tasks) {
     const refs = new Set(source.settings.dropdownItems.map(option => option.openProjectHref));
     const matches = definitions.filter(candidate => candidate.name === source.name && candidate.type === source.type &&
       candidate.settings?.dropdownItems?.some(option => refs.has(option?.openProjectHref)));
-    return matches.length === 1 && isHierarchy(matches[0]) ? [{ source, destination: matches[0] }] : [];
+    return matches.length === 1 && openProjectChoiceResource(matches[0]) === openProjectChoiceResource(source) ? [{ source, destination: matches[0] }] : [];
   });
 }
 
@@ -39,8 +45,9 @@ function hierarchyMetadataChanges(option, remote) {
 
 export async function mergeOpenProjectHierarchyChoices(boardId, source, destination, assertCurrent = async () => {}) {
   const current = destination.settings?.dropdownItems;
-  if (destination.boardIds?.length !== 1 || !current?.length ||
-      !current.every(option => option?.openProjectHref?.startsWith('/api/v3/custom_field_items/'))) return destination;
+  const resource = openProjectChoiceResource(destination);
+  if (destination.boardIds?.length !== 1 || !resource ||
+      resource !== openProjectChoiceResource(source)) return destination;
 
   const field = { _id: destination._id, boardIds: [boardId], type: destination.type, name: destination.name };
   const incoming = new Map(source.settings.dropdownItems.map(option => [option.openProjectHref, option]));
