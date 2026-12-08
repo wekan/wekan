@@ -131,6 +131,10 @@ target and observed versions by name. Ambiguous names are skipped.
 Export can use the destination form's type collection to select a work
 package type before applying fields that depend on that type.
 
+[OpenProject List Sync reads type choices from the destination edit form](https://github.com/wekan/wekan/commit/01f73ee9e1218bf520e9318526048cb3e5071515).
+When the form links to the project's allowed types, Sync matches the
+requested type by name and confirms the change before writing it.
+
 </details>
 
 # v13.50 2026-12-08 WeKan ® release
