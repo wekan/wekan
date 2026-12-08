@@ -1004,6 +1004,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
             { fieldId: 'components', allowedValues: [{ id: '6', name: 'Backend' }] },
             { fieldId: 'customfield_10400', name: 'Start date', schema: { type: 'date' }, operations: ['set'] },
             { fieldId: 'timetracking', operations: ['set'] },
+            { fieldId: 'customfield_10600', operations: ['set'],
+              schema: { type: 'number', custom: 'com.pyxis.greenhopper.jira:jsw-story-points' } },
             { fieldId: 'resolution', operations: ['set'], allowedValues: [{ id: '18', name: 'Fixed' }] }] : []),
         ] });
       }
@@ -1056,6 +1058,11 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       provenance: { system: 'jira', projectId: url, recordId: '4' },
     });
     const estimateId = db.uid('estimate');
+    const pointsId = db.uid('story-points');
+    if (includeDescription) db.insertOne('customFields', {
+      _id: pointsId, boardIds: [board.boardId], name: 'Story points', type: 'number',
+      settings: { jiraEstimateFieldId: 'customfield_19999', jiraEstimateUnit: 'points' },
+    });
     const resolutionId = db.uid('resolution');
     const jiraAssignee = db.uid('jira-assignee');
     const jiraReporter = db.uid('jira-reporter');
@@ -1067,7 +1074,8 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
     db.updateOne('cards', { _id: card._id }, { $set: {
       ...(includeDescription ? { scrum: { releaseId: scrumRelease, releaseIds: [scrumRelease, missingRelease] } } : {}),
       customFields: [{ _id: estimateId, value: 1.5 }, { _id: resolutionId, value: 'Fixed' },
-        { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' }],
+        { _id: jiraAssignee, value: 'jira-assignee' }, { _id: jiraReporter, value: 'jira-reporter' },
+        ...(includeDescription ? [{ _id: pointsId, value: 0 }] : [])],
       description: '<!-- jira-panel:title%3DReview -->\n\n<span style="color:red">Review <span style="background-color:#fedec8">**Warning**</span> [now](https://example.test/guide) with `--help`</span>. <u class="discard">Underline</u> H<sub>2</sub>O x<sup>2</sup> <cite>Handbook</cite>\n\n<!-- /jira-panel -->', startAt: new Date('2026-12-07T15:00:00Z'), dueAt: new Date('2026-12-09T15:00:00Z'), labelIds: ['labelone', 'release', 'component'],
     } });
     if (listExport) db.updateOne('cards', { boardId: board.boardId, title: 'Beta Card' }, {
@@ -1145,7 +1153,7 @@ for (const exportMode of ['included', 'hidden in Jira', 'deselected', 'relations
       { path: '/rest/api/2/issue', method: 'POST', auth: 'Bearer test-token',
         body: { fields: { project: { key: 'PROJ' }, issuetype: { id: '10000' }, summary: 'Alpha Card',
           ...(includeDescription ? { assignee: { name: 'jira-assignee' }, reporter: { name: 'jira-reporter' }, description: '{panel:title=Review}\n{color:red}Review *Warning* [now|https://example.test/guide] with {{--help}}{color}. +Underline+ H~2~O x^2^ ??Handbook??\n{panel}' } : {}),
-          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
+          ...(dueDateAvailable ? { duedate: '2026-12-09', customfield_10400: '2026-12-07', components: [{ id: '6' }], priority: { id: '2' }, fixVersions: [{ id: '4' }, { id: '41' }], customfield_10600: 0, timetracking: { originalEstimate: '90m' }, resolution: { id: '18' } } : {}) } } },
       ...(includeDescription ? [
         { path: '/rest/api/2/issue/PROJ-9?fields=fixVersions', method: 'GET', auth: 'Bearer test-token' },
         { path: '/rest/api/2/version/41', method: 'GET', auth: 'Bearer test-token' },

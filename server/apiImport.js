@@ -331,6 +331,8 @@ Meteor.methods({
     const environmentId = fieldId(JIRA_ENVIRONMENT_FIELD);
     const resolutionId = fieldId(JIRA_RESOLUTION_FIELD);
     const estimateSelection = new Set(['custom-fields']);
+    const { jiraEstimateExportMapping, jiraEstimateExportValue } = require('/models/lib/jiraEstimateMapping');
+    const estimateMapping = jiraEstimateExportMapping(timeFields, new Set(fields || []));
     const includeDependencies = fields?.includes('dependencies');
     const includeSubtasks = fields?.includes('subtasks');
     const includeReleases = fields?.includes('scrum');
@@ -358,6 +360,8 @@ Meteor.methods({
     const records = cards.map(({ _id, title, description, startAt, dueAt, labelIds, customFields, cardDependencies, parentId, parentIds, scrum }) => ({
       cardId: _id, title, description, startAt, dueAt, cardDependencies, parentId, parentIds,
       ...(includeCustomFields ? { timetracking: jiraTimeTrackingExport({ customFields }, timeFields, estimateSelection) } : {}),
+      ...(estimateMapping?.estimateUnit === 'points'
+        ? { storyPoints: jiraEstimateExportValue({ customFields }, estimateMapping)[estimateMapping.estimateFieldId] } : {}),
       ...(environmentId ? { environment: customFields?.find(field => field._id === environmentId)?.value } : {}),
       ...(resolutionId ? { resolution: customFields?.find(field => field._id === resolutionId)?.value } : {}),
       ...(includeReleases && cardReleaseIds(scrum).length

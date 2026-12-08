@@ -5,6 +5,7 @@ import { jiraWikiToMarkdown } from './jiraWikiMarkup.js';
 import { cardParentIds } from './cardParents.js';
 import { planImportedLinks } from './importedTaskPlan.js';
 import { jiraPersonUpdate, jiraResolutionOption, validJiraResolution } from './jiraSyncTextFields.js';
+import { JIRA_STORY_POINTS_SCHEMA } from './jiraEstimateMapping.js';
 
 const optionLabels = { fixVersions: 'version:', versions: 'affects:', components: 'component:' };
 const peopleFields = ['assignee', 'reporter'];
@@ -24,6 +25,8 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
   const available = new Map();
   const startDates = new Set();
   const wantsStart = requested.has('startDate');
+  const pointFields = new Set();
+  const wantsPoints = requested.has('storyPoints');
   function registerField(field, metadata) {
     const canSet = metadata?.operations === undefined ||
       (Array.isArray(metadata.operations) && metadata.operations.includes('set'));
@@ -32,16 +35,20 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       available.set(field, metadata);
     } else if (optionFields.has(field) && requested.has(field) && canSet && Array.isArray(metadata.allowedValues)) {
       available.set(field, metadata.allowedValues);
-    } else if (!optionFields.has(field) && field !== 'startDate' && !peopleFields.includes(field) && requested.has(field) && canSet) {
+    } else if (!optionFields.has(field) && field !== 'startDate' && field !== 'storyPoints' && !peopleFields.includes(field) && requested.has(field) && canSet) {
       available.set(field, field);
     }
     if (wantsStart && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
         typeof metadata?.name === 'string' && metadata.name.trim().toLowerCase() === 'start date' &&
         metadata.schema?.type === 'date' &&
         canSet) startDates.add(field);
+    if (wantsPoints && /^customfield_[1-9]\d{0,15}$/.test(field || '') &&
+        metadata?.schema?.type === 'number' && metadata.schema.custom === JIRA_STORY_POINTS_SCHEMA &&
+        canSet) pointFields.add(field);
   }
   function finish() {
     if (startDates.size === 1) available.set('startDate', [...startDates][0]);
+    if (pointFields.size === 1) available.set('storyPoints', [...pointFields][0]);
     return available;
   }
   const base = `/rest/api/${cloud ? '3' : '2'}/issue/createmeta`;
@@ -71,7 +78,7 @@ async function availableCreateFields({ cloud, get }, projectKey, issueTypeId, re
       registerField(field, row);
     }
     offset += rows.length;
-    if ((!wantsStart && available.size === requested.size) || result.last === true || offset === result.total) return finish();
+    if ((!wantsStart && !wantsPoints && available.size === requested.size) || result.last === true || offset === result.total) return finish();
     if (!rows.length) throw new Error('Incomplete Jira create field metadata');
   }
   throw new Error('Jira create field pagination did not finish');
@@ -340,7 +347,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const { parentOf, order, skippedParents } = hierarchy;
   const base = `/rest/api/${cloud ? '3' : '2'}`;
   const requestedByType = new Map();
-  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter, fixVersions }, index) => {
+  const requests = cards.map(({ cardId, title, description, dueAt, startAt, labelNames, timetracking, environment, resolution, assignee, reporter, fixVersions, storyPoints }, index) => {
     const typeId = hierarchy.types?.get(index) || (parentOf.has(index) ? subtaskTypeId : issueTypeId);
     if (!requestedByType.has(typeId)) requestedByType.set(typeId, new Set());
     const requested = requestedByType.get(typeId);
@@ -359,6 +366,9 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
     }
     const startDate = exportDay(startAt);
     if (startDate) requested.add('startDate');
+    const points = typeof storyPoints === 'number' && Number.isFinite(storyPoints) && storyPoints >= 0 && storyPoints <= 1e12
+      ? storyPoints : undefined;
+    if (points !== undefined) requested.add('storyPoints');
     let skippedEstimates = 0;
     const estimates = {};
     for (const field of ['originalEstimate', 'remainingEstimate']) {
@@ -384,7 +394,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       }
     }
     if (names.some(validLabel)) requested.add('labels');
-    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions };
+    return { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions, points };
   });
 
   const { pendingArchives = new Map(), ...versionResult } =
@@ -423,12 +433,14 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
   const created = [];
   const keysByIndex = new Map();
   for (const [position, index] of order.entries()) {
-    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions } = requests[index];
+    const { cardId, fields, typeId, startDate, selectedOptions, skippedEstimates, names, description, environment, resolution, people, fixVersions, points } = requests[index];
     const remaining = requests.length - position - 1;
     const available = availableByType.get(typeId);
     if (parentOf.has(index)) fields.parent = { key: keysByIndex.get(parentOf.get(index)) };
     const startField = available.get('startDate');
     if (startDate && startField) fields[startField] = startDate;
+    const pointField = available.get('storyPoints');
+    if (points !== undefined && pointField) fields[pointField] = points;
     const skipDueDate = !available.has('duedate') && Boolean(fields.duedate);
     if (skipDueDate) delete fields.duedate;
     const wantsResolution = validJiraResolution(resolution);
@@ -502,6 +514,7 @@ export async function createJiraIssues(credentials, projectKey, issueTypeId, car
       if (typeof value === 'string' && value.trim() && !available.has(field)) skippedWorkFields += 1;
     }
     if (wantsResolution && !fields.resolution) skippedWorkFields += 1;
+    if (points !== undefined && !pointField) skippedWorkFields += 1;
     skippedWorkFields += skippedVersions;
     skippedPeople += omittedPeople;
     if (skipDueDate) skippedDueDates += 1;

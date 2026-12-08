@@ -690,3 +690,26 @@ test('Jira export archives new versions only after confirming every issue assign
     assert.equal(version.archived, confirm);
   }
 });
+
+test('Jira export sends story points only to one writable destination story point field', async () => {
+  const { createJiraIssues } = await import('../models/lib/jiraApiExport.js');
+  const credentials = { url: 'https://jira.example.test', token: 'test-token' };
+  const schema = { type: 'number', custom: 'com.pyxis.greenhopper.jira:jsw-story-points' };
+  const points = { fieldId: 'customfield_100', schema, operations: ['set'] };
+  for (const [metadata, expected] of [
+    [[points], 0],
+    [[points, { ...points, fieldId: 'customfield_101' }], undefined],
+    [[{ ...points, operations: ['add'] }], undefined],
+    [[{ ...points, name: 'Story points', schema: { type: 'number' } }], undefined],
+  ]) {
+    const result = await createJiraIssues(credentials, 'PROJ', '10000', [
+      { cardId: 'one', title: 'First', storyPoints: 0 },
+    ], async (url, request) => {
+      if (request.method === 'GET') return { start: 0, last: true, values: metadata };
+      assert.equal(request.body.fields.customfield_100, expected);
+      assert.equal(request.body.fields.customfield_101, undefined);
+      return { key: 'PROJ-9', id: '10003' };
+    });
+    assert.equal(result.skippedWorkFields, expected === undefined ? 1 : undefined);
+  }
+});
