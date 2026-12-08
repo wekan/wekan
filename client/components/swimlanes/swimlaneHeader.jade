@@ -226,6 +226,8 @@ template(name="swimlaneSyncPreviewPopup")
     else
       each lists
         h4= title
+        if writeBack
+          p.quiet WeKan → {{writeBackProvider}}
         if error
           p(role="alert")= error
         else if ../applied

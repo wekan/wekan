@@ -132,7 +132,7 @@ Template.swimlaneSyncPreviewPopup.helpers({
   canApply() {
     const lists = this.lists || [];
     return !this.applied && lists.every(list => list.canApply && !list.error && !list.preview?.blocked) &&
-      lists.some(list => list.preview?.total);
+      lists.some(list => list.preview?.total || list.writeBack);
   },
   actionLabel() { return `sync-preview-${this.action}`; },
 });

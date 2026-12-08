@@ -720,7 +720,7 @@ async function removeOpenProjectTimeEntries({ scope, cards, targets, assertCurre
   }
 }
 
-export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping,
+export async function writeBackToOpenProject({ list, source, sourceKey, credential, assertCurrent, timeMappings = {}, estimateMapping, cardScope,
   readOpenProject = fetchOpenProjectWorkPackages, writeOpenProject = updateOpenProjectWorkPackage, sendTimeEntry = addOpenProjectTimeEntry, removeTimeEntry = removeOpenProjectTimeEntry, updateTimeEntry = updateOpenProjectTimeEntry, fetchJiraIssues, isJiraCloud, updateJiraIssue }) {
   if (source.type !== 'openproject' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to OpenProject is not available in Sandstorm.');
@@ -752,7 +752,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   for (const field of ['startDate', 'dueDate']) {
     if (fields.includes(field)) tasks = addIssueDueDates('openproject', raw, tasks, field);
   }
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byId.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, startAt: 1, dueAt: 1, dueComplete: 1, syncLastSource: 1, customFields: 1 },
   }).fetchAsync();
@@ -794,7 +794,7 @@ export async function writeBackToOpenProject({ list, source, sourceKey, credenti
   if (warnings.size) throw new Error([...warnings].join(' '));
 }
 
-export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, timeMappings = {}, jiraLabelSnapshots }) {
+export async function writeBackToJira({ list, source, sourceKey, credential, assertCurrent, estimateMapping, timeMappings = {}, jiraLabelSnapshots, cardScope }) {
   if (source.type !== 'jira' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Writing back to Jira is not available in Sandstorm.');
   const cloud = isJiraCloud(source.url);
@@ -825,7 +825,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (fields.includes('startDate')) {
     tasks = addIssueDueDates('jira', raw, tasks, 'startDate');
   }
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const cards = await Cards.find({ ...scope, syncExternalId: { $in: [...byKey.keys()] } }, {
     transform: null, fields: { syncExternalId: 1, title: 1, description: 1, archived: 1, dueAt: 1, startAt: 1, syncLastSource: 1, customFields: 1, ...(sendLabels ? { labelIds: 1, jiraLabelBaseline: 1 } : {}) },
   }).fetchAsync();

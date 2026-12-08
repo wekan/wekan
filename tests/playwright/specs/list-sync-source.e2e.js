@@ -26,7 +26,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
-let openProjectAssignee, openProjectWatchers, secondWatchedPackage;
+let openProjectAssignee, openProjectWatchers, secondaryOpenProjectPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -436,7 +436,7 @@ test.beforeAll(async () => {
       return;
     }
     if ((url.pathname === '/api/v3/work_packages/41/watchers' ||
-         (secondWatchedPackage && url.pathname === '/api/v3/work_packages/42/watchers')) && openProjectWatchers !== undefined) {
+         (secondaryOpenProjectPackage && url.pathname === '/api/v3/work_packages/42/watchers')) && openProjectWatchers !== undefined) {
       if (openProjectWatchers === null) return res.writeHead(403).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         total: openProjectWatchers.length, _embedded: { elements: openProjectWatchers },
@@ -449,7 +449,7 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/api/v3/projects/writeback/work_packages') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      const elements = secondWatchedPackage ? [writablePackage, secondWatchedPackage] : [writablePackage];
+      const elements = secondaryOpenProjectPackage ? [writablePackage, secondaryOpenProjectPackage] : [writablePackage];
       res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
@@ -501,6 +501,19 @@ test.beforeAll(async () => {
             ] } },
           } },
         }));
+      });
+      return;
+    }
+    if (secondaryOpenProjectPackage && url.pathname === '/api/v3/work_packages/42' && req.method === 'PATCH') {
+      let raw = '';
+      req.on('data', chunk => { raw += chunk; });
+      req.on('end', () => {
+        const body = JSON.parse(raw);
+        openProjectWrites.push({ body, authorization: req.headers.authorization });
+        if (body.lockVersion !== secondaryOpenProjectPackage.lockVersion) return res.writeHead(409).end();
+        secondaryOpenProjectPackage.subject = body.subject;
+        secondaryOpenProjectPackage.lockVersion += 1;
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(secondaryOpenProjectPackage));
       });
       return;
     }
@@ -1874,7 +1887,7 @@ test('Jira List Sync writes titles, descriptions, due dates and estimates after 
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     const card = db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
     db.updateOne('cards', { _id: card._id }, { $set: { title: 'Edited title', customFields: [{ _id: fieldId, value: 0 }], description: '## Notes\n\nUse \\[~reviewer\\].\n\nH<sub>2</sub>O and x<sup>2</sup>.\n\nGrade **A**, ~~B~~, <u>C</u>. Path C:\\\\Build\\\\Logs. Use **`--help`**.\n\n1. Edited **description**\n   - Nested item\n2. Verify\n\n---\n\n> ## Review\n>\n> Bring **notes**.\n>\n> ---\n>\n> | Result |\n> | --- |\n> | Pass |\n>\n> - Check the build\n>\n> ```js\n> const ready = true;\n> ```\n\n| Item | State |\n| --- | --- |\n| Build | [**Guide**](<https://example.org/guide)>) |\n\n![Build diagram](https://example.org/build.png)' }, $unset: { dueAt: '' } });
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ updated: expect.any(Number) });
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: expect.any(Number) });
     expect(jiraWrites).toEqual([{ body: { fields: { summary: 'Edited title', description: 'h2. Notes\n\nUse \\[~reviewer\\].\n\nH~2~O and x^2^.\n\nGrade *A*, -B-, +C+. Path C:&#92;Build&#92;Logs. Use *{{--help}}*.\n\n# Edited *description*\n#* Nested item\n# Verify\n\n----\n\n{quote}\nh2. Review\n\nBring *notes*.\n\n----\n\n||Result||\n|Pass|\n\n* Check the build\n\n{code:js}\nconst ready = true;\n{code}\n{quote}\n\n||Item||State||\n|Build|[*Guide*|https://example.org/guide)]|\n\n!https://example.org/build.png|alt=Build diagram!', duedate: null, customfield_100: 0 } }, authorization: 'Bearer fixture' }]);
     expect(db.findOne('cards', { _id: card._id })).toMatchObject({
       title: '[JIRAWB-1] Edited title', syncLastSource: { title: '[JIRAWB-1] Edited title', dueDate: '', estimate: 0 },
@@ -2108,7 +2121,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
   const address = 'openproject-watcher@example.test';
   const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/api/v3/users/23' } } };
   writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/api/v3/work_packages/41/watchers' } } };
-  secondWatchedPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/api/v3/work_packages/42/watchers' } } };
+  secondaryOpenProjectPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/api/v3/work_packages/42/watchers' } } };
   openProjectWatchers = [];
   const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
   try {
@@ -2150,7 +2163,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     expect(card()).toMatchObject({ watchers: ['local-watcher'], openProjectSyncedWatcherIds: [] });
   } finally {
     openProjectWatchers = undefined;
-    secondWatchedPackage = undefined;
+    secondaryOpenProjectPackage = undefined;
     writablePackage = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
@@ -4975,6 +4988,57 @@ test('OpenProject catalog Sync keeps same-named source releases separate', async
   }
 });
 
+
+test('OpenProject scoped write-back sends only selected card and swimlane edits', async ({ boardPage: page, board }) => {
+  const listId = board.listIds[0];
+  const otherLaneId = db.uid('write-back-other-lane');
+  writablePackage = { id: 41, subject: 'First package', lockVersion: 7 };
+  secondaryOpenProjectPackage = { id: 42, subject: 'Second package', lockVersion: 11 };
+  openProjectWrites = [];
+  raceOpenProject = false;
+  try {
+    await call(page, 'setListSyncSource', listId, {
+      type: 'openproject', url: base, projectKey: 'writeback', token: 'fixture', fields: ['title'], writeBack: true,
+    });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
+    const first = db.findOne('cards', { listId, syncExternalId: '41' });
+    const second = db.findOne('cards', { listId, syncExternalId: '42' });
+    const lastSyncedAt = db.findOne('lists', { _id: listId }).syncSource.lastSyncedAt;
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Card edit' } });
+    db.updateOne('cards', { _id: second._id }, { $set: { title: 'Edit in another lane' } });
+    await page.getByText('Card edit', { exact: true }).click();
+    await page.locator('.js-open-card-details-menu:visible').first().click();
+    await page.locator('.js-preview-card-sync').click();
+    const popup = page.locator('.js-pop-over');
+    await expect(popup).toContainText('No results');
+    await expect(popup).toContainText('WeKan → OpenProject');
+    await popup.locator('.js-apply-card-sync').click();
+    await expect(popup).toContainText('Sync completed successfully.');
+    expect(openProjectWrites.map(row => row.body)).toEqual([{ lockVersion: 7, subject: 'Card edit' }]);
+    expect(secondaryOpenProjectPackage.subject).toBe('Second package');
+
+    db.insertOne('swimlanes', { _id: otherLaneId, boardId: board.boardId, title: 'Other lane', archived: false, sort: 100 });
+    db.updateOne('cards', { _id: second._id }, { $set: { swimlaneId: otherLaneId } });
+    db.updateOne('cards', { _id: first._id }, { $set: { title: 'Another card edit' } });
+    expect(await call(page, 'syncSwimlaneNow', otherLaneId)).toMatchObject([{ updated: 1 }]);
+    expect(openProjectWrites.map(row => row.body)).toEqual([
+      { lockVersion: 7, subject: 'Card edit' }, { lockVersion: 11, subject: 'Edit in another lane' },
+    ]);
+    const [scope] = await call(page, 'getScopedSyncSettings', 'card', first._id);
+    await call(page, 'setScopedSyncSettings', 'card', first._id, listId, {
+      key: scope.key, version: scope.version, fields: scope.fields, archiveCards: scope.archiveCards, writeBack: false,
+    });
+    expect((await call(page, 'previewCardListSync', first._id)).writeBack).toBe(false);
+    expect(await call(page, 'syncCardNow', first._id)).toMatchObject({ updated: 0 });
+    expect(openProjectWrites).toHaveLength(2);
+    expect(db.findOne('lists', { _id: listId }).syncSource.lastSyncedAt).toBe(lastSyncedAt);
+  } finally {
+    writablePackage = undefined;
+    secondaryOpenProjectPackage = undefined;
+    openProjectWrites = undefined;
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
 
 test('OpenProject write-back skips generated titles and still sends editable text', async ({ boardPage: page, board }) => {
   const listId = board.listIds[0];

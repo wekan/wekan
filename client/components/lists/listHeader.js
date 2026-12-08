@@ -982,15 +982,16 @@ Template.scopedSyncSettingsPopup.events({
     const entries = new FormData(event.currentTarget);
     const fields = entries.getAll('fields');
     const archiveCards = entries.has('archiveCards');
+    const writeBack = entries.has('writeBack');
     tpl.busy.set(true);
     tpl.message.set(null);
     try {
       const version = await Meteor.callAsync('setScopedSyncSettings', tpl.data.type, tpl.data.id, this.listId, {
-        key: this.key, version: this.version, fields, archiveCards,
+        key: this.key, version: this.version, fields, archiveCards, writeBack,
       });
       if (tpl.view.isDestroyed) return;
       tpl.settings.set(tpl.settings.get().map(row => row.listId === this.listId
-        ? { ...row, fields, archiveCards, version } : row));
+        ? { ...row, fields, archiveCards, writeBack, version } : row));
       tpl.message.set({ saved: true });
     } catch (error) {
       if (!tpl.view.isDestroyed) tpl.message.set({ error: error.reason || error.message });

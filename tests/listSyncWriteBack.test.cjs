@@ -102,11 +102,12 @@ const BEFORE = '2026-10-14T09:00:00Z';
   assert.match(fetchSrc, /if \(!\['PUT', 'POST'\]\.includes\(method\) \|\| !\/\^issues\\\/\[1-9\]\[0-9\]\{0,15\}\(\?:\\\/notes\)\?\$\/\.test\(path\)\)/);
   assert.match(fetchSrc, /maxRedirects: 0, maxResponseBytes: MAX_RESPONSE_BYTES,\s*recordBlocked: false/);
   const sync = read('server/listSync.js');
-  assert.match(sync, /if \(recordCoverage && !dryRun && !resolution && !conflictScope && source\.writeBack === true\) \{/,
+  assert.match(sync, /if \(\(recordCoverage \|\| scopedRun\) && !dryRun && !resolution && !conflictScope && source\.writeBack === true\) \{/,
     'once a run, never for a preview, a resolution or an assigned-only member');
   assert.ok(sync.indexOf('await writeBackToGitlab(') < sync.indexOf('const raw = await fetcher('), 'before the run fetches');
   assert.match(sync, /if \(writeError instanceof Meteor\.Error\) throw writeError;/, 'a lost reservation still stops the run');
-  assert.match(sync, /\$set: \{ syncWriteBackError: String/);
+  assert.match(sync, /const message = String\(\(writeError && writeError\.message\) \|\| writeError\)\.slice\(0, 500\)/);
+  assert.match(sync, /else await Lists\.updateAsync\(listSelector, \{ \$set: \{ syncWriteBackError: message/);
   // Negative: the error is beside syncSource, never in it (the run's list writes match syncSource whole).
   assert.doesNotMatch(sync, /syncSource\.lastWriteBackError|'syncSource\.syncWriteBackError'/);
   const executor = read('server/lib/listSyncWriteBack.js');

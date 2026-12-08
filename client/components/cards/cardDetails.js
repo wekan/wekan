@@ -2075,6 +2075,7 @@ Template.cardSyncPreviewPopup.onCreated(function () {
 Template.cardSyncPreviewPopup.helpers({
   result() { return Template.instance().result.get(); },
   busy() { return Template.instance().busy.get(); },
+  canRunSync() { return this.canApply && (this.preview?.total || this.writeBack); },
   actionLabel() { return `sync-preview-${this.action}`; },
 });
 

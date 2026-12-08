@@ -31,7 +31,7 @@ import { syncOneList } from '/server/listSync';
 import { withListSyncLease } from '/server/lib/listSyncLease';
 import { effectiveScopedSyncSource, inheritedScopedFields, readScopedSyncSettings, scopedSyncSettingsKey, writeScopedSyncSettings } from '/server/lib/scopedSyncSettings';
 const { normalizeSyncSource, syncSourceKey } = require('/models/lib/listSyncSourceIdentity');
-const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
+const { SYNC_CAPABLE_SOURCES, WRITE_BACK_SOURCES, listSyncProvider, LIST_SYNC_FIELDS, listSyncFields } = require('/models/lib/apiSyncSources');
 const { ISSUE_DETAIL_SOURCES } = require('/models/lib/listSyncIssueDetails');
 // The credential of a Jira source in a Sandstorm grain: the sign-in is in the
 // Powerbox grant, and this marker only says so; it is never sent anywhere.
@@ -479,6 +479,9 @@ Meteor.methods({
       return { listId: list._id, title: list.title, key: scopedSyncSettingsKey(list, type, id),
         version: current?.version || null, availableFields: inherited,
         fields: current ? inherited.filter(field => current.fields.includes(field)) : inherited,
+        canWriteBack: list.syncSource.writeBack === true && ['jira', 'openproject'].includes(list.syncSource.type),
+        writeBackProvider: listSyncProvider(list.syncSource.type)?.name,
+        writeBack: list.syncSource.writeBack === true && current?.writeBack !== false,
         canArchive: list.syncSource.archiveCards !== false,
         archiveCards: list.syncSource.archiveCards !== false && current?.archiveCards !== false };
     }));
@@ -488,7 +491,8 @@ Meteor.methods({
     check(type, Match.OneOf('card', 'swimlane'));
     check(id, String);
     check(listId, String);
-    check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean });
+    check(settings, { key: String, version: Match.OneOf(String, null), fields: [String], archiveCards: Boolean,
+      writeBack: Match.Optional(Boolean) });
     const readList = async () => (await scopedSettingsLists(this.userId, type, id)).find(list => list._id === listId);
     if (!await readList()) throw new Meteor.Error('not-authorized');
     return withListSyncLease(listId, async ({ assertCurrent }) => {
@@ -499,12 +503,14 @@ Meteor.methods({
       const inherited = inheritedScopedFields(list.syncSource);
       if (settings.key !== key || settings.version !== (current?.version || null) ||
           settings.fields.length > inherited.length || settings.fields.some(field => !inherited.includes(field)) ||
-          (settings.archiveCards && list.syncSource.archiveCards === false)) {
+          (settings.archiveCards && list.syncSource.archiveCards === false) ||
+          (settings.writeBack && list.syncSource.writeBack !== true)) {
         throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Reopen this menu and try again.');
       }
       await assertCurrent();
       return writeScopedSyncSettings(key, {
         fields: inherited.filter(field => settings.fields.includes(field)), archiveCards: settings.archiveCards,
+        writeBack: ['jira', 'openproject'].includes(list.syncSource.type) ? settings.writeBack : undefined,
       });
     });
   },

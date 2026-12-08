@@ -25,13 +25,14 @@ export async function effectiveScopedSyncSource(list, type, id) {
   const settings = await readScopedSyncSettings(list, type, id);
   if (!settings) return source;
   const fields = inheritedScopedFields(source).filter(field => settings.fields.includes(field));
-  return { ...source, fields, archiveCards: source.archiveCards !== false && settings.archiveCards,
+  return { ...source, fields, writeBack: source.writeBack === true && settings.writeBack !== false,
+    archiveCards: source.archiveCards !== false && settings.archiveCards,
     timeMappingIdentities: Object.fromEntries(Object.entries(source.timeMappingIdentities || {})
       .filter(([field]) => fields.includes(field))) };
 }
 
-export async function writeScopedSyncSettings(key, { fields, archiveCards }) {
+export async function writeScopedSyncSettings(key, { fields, archiveCards, writeBack }) {
   const version = randomUUID();
-  await ScopedSyncSettings.upsertAsync(key, { $set: { fields, archiveCards, version } });
+  await ScopedSyncSettings.upsertAsync(key, { $set: { fields, archiveCards, version, ...(writeBack === undefined ? {} : { writeBack }) } });
   return version;
 }

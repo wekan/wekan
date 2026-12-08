@@ -92,7 +92,8 @@ const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'jiraPeople', 'o
   'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels'];
 
 function canApplyScopedSync(source) {
-  return Boolean(source?.type && source.enabled !== false && !source.writeBack && !source.issueDetails &&
+  return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
+    (!source.writeBack || ['jira', 'openproject'].includes(source.type)) &&
     (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || (field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field))));
 }
 

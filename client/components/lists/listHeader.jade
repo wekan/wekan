@@ -796,6 +796,10 @@ template(name="scopedSyncSettingsPopup")
           label
             input(type="checkbox" name="archiveCards" checked=archiveCards disabled=busy)
             |  {{_ 'archive-card'}}
+        if canWriteBack
+          label
+            input(type="checkbox" name="writeBack" checked=writeBack disabled=busy)
+            |  {{_ 'sync-write-back'}}
         button.primary(type="submit" disabled=busy) {{_ 'save'}}
     else
       p {{_ 'no-results'}}

@@ -57,7 +57,7 @@ const { readSyncTarget, replaceSyncTarget, describeCreationConflict } = require(
 const { syncCoverage, prepareSyncWrites, describeSyncPreview, sameOpenProjectTimeEntries, previewIssueLabels, previewMirroredComments } = require('/server/lib/listSyncPreview');
 const { MIRRORED_COMMENT_IDS } = require('/models/lib/listSyncIssueDetails');
 const { describeSyncSourceCoverage } = require('/server/lib/listSyncSourceCoverage');
-const { LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
+const { listSyncProvider, LABEL_SYNC_SOURCES, COMMENT_SYNC_SOURCES, DEPENDENCY_SYNC_SOURCES, SUBTASK_SYNC_SOURCES, todoistDiscussionId, ISSUE_CALENDAR_DATE_SOURCES, CALENDAR_START_DATE_SOURCES, START_DATE_SYNC_SOURCES, CALENDAR_DUE_DATE_SOURCES, DUE_DATE_SYNC_SOURCES } = require('/models/lib/apiSyncSources');
 import { syncSubtasks } from '/server/lib/listSyncSubtasks';
 import { syncDependencies } from '/server/lib/listSyncDependencies';
 import { jiraSyncVoterMembers } from '/models/lib/jiraSyncVoterMembers';
@@ -145,6 +145,25 @@ async function previewSyncPeople(list, plan, cards, snapshots, ownershipField, m
   return { edited, added };
 }
 
+async function scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) {
+  const identity = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, syncSourceType: source.type };
+  const existing = await Cards.find(identity, {
+    fields: { syncExternalId: 1, swimlaneId: 1, archived: 1, deletedAt: 1 },
+  }).fetchAsync();
+  const counts = new Map();
+  for (const card of existing) counts.set(card.syncExternalId, (counts.get(card.syncExternalId) || 0) + 1);
+  const selected = existing.filter(card => !card.archived && !card.deletedAt &&
+    (targetCard ? card._id === targetCard.cardId && card.syncExternalId === targetCard.externalId
+      : card.swimlaneId === targetSwimlane.swimlaneId));
+  if (selected.some(card => counts.get(card.syncExternalId) !== 1)) {
+    throw new Error('Duplicate local Sync identity. Resolve duplicate card mappings before retrying.');
+  }
+  if (!selected.length) return null;
+  return { archived: false, deletedAt: null, syncSourceType: source.type,
+    ...(targetSwimlane ? { swimlaneId: targetSwimlane.swimlaneId } : {}),
+    $or: selected.map(card => ({ _id: card._id, syncExternalId: card.syncExternalId })) };
+}
+
 async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, previewConflicts = false, dryRun = false,
   assertConflictAccess, recordCoverage, scheduled = false, writeBackIo = {}, targetCard, targetSwimlane } = {}, { assertCurrent }) {
   const scoped = targetCard || targetSwimlane;
@@ -205,7 +224,18 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   const listSelector = { _id: list._id, boardId: list.boardId, syncSource: list.syncSource,
     syncRevision: list.syncRevision === undefined ? { $exists: false } : list.syncRevision,
     syncCredentialIncarnation: list.syncCredentialIncarnation === undefined ? { $exists: false } : list.syncCredentialIncarnation };
+  if (scopedRun) {
+    const assertScopedCurrent = assertCurrent;
+    assertCurrent = async () => {
+      await assertScopedCurrent();
+      await assertConflictAccess();
+      if (!await Lists.findOneAsync({ ...listSelector, archived: { $ne: true } })) {
+        throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Run Sync again.');
+      }
+    };
+  }
   let notionBodyAfter;
+  let scopedWriteBackError;
   let peopleSnapshots, watcherSnapshots;
   const memberOwnershipField = MEMBER_SYNC_DETAILS[source.type]?.[2];
   let openProjectEntries;
@@ -235,9 +265,11 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     // #2698: Write local changes first, so this run fetches the updated
     // source. A failure is shown on the list and the read
     // sync goes on; losing the reservation stops the run as everywhere.
-    if (recordCoverage && !dryRun && !resolution && !conflictScope && source.writeBack === true) {
+    if ((recordCoverage || scopedRun) && !dryRun && !resolution && !conflictScope && source.writeBack === true) {
       try {
-        const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo };
+        const cardScope = scopedRun ? await scopedWriteBackCards(list, source, sourceKey, targetCard, targetSwimlane) : undefined;
+        if (scopedRun && !cardScope) return { error: 'There are no active linked cards in this Sync scope.' };
+        const options = { list, source, sourceKey, credential, assertCurrent, ...writeBackIo, cardScope };
         if (source.type === 'todoistapi') await writeBackToTodoist(options);
         else if (source.type === 'googletasks') await writeBackToGoogleTasks(options);
         else if (source.type === 'mstodo') await writeBackToMicrosoftToDo({ ...options, msTodoLabelSnapshots });
@@ -258,12 +290,13 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         else if (source.type === 'planka') await writeBackToPlanka({ ...options, plankaLabelSnapshots });
         else await writeBackToGitlab(options);
         // Beside syncSource, not in it: this run's list writes match syncSource whole.
-        if (list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });
+        if (!scopedRun && list.syncWriteBackError) await Lists.updateAsync(listSelector, { $unset: { syncWriteBackError: '' } });
       } catch (writeError) {
         if (writeError instanceof Meteor.Error) throw writeError;
         await assertCurrent();
-        await Lists.updateAsync(listSelector, {
-          $set: { syncWriteBackError: String((writeError && writeError.message) || writeError).slice(0, 500) } });
+        const message = String((writeError && writeError.message) || writeError).slice(0, 500);
+        if (scopedRun) scopedWriteBackError = message;
+        else await Lists.updateAsync(listSelector, { $set: { syncWriteBackError: message } });
       }
     }
     const checkpointNotion = source.type === 'notionapi' && !dryRun && !resolution && !conflictScope && recordCoverage;
@@ -675,7 +708,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     }).countAsync()) return { error: 'Cards moved or changed. Run preview again.' };
     const cardsById = new Map(existingCards.map(card => [card._id, card]));
     const tasksById = new Map(externalTasks.map(task => [String(task.externalId), task]));
-    return { ...(scoped ? { canApply: canApplyScopedSync(source) } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, hierarchy, releaseMetadataUpdates,
+    return { ...(scoped ? { canApply: canApplyScopedSync(source), writeBack: source.writeBack === true, writeBackProvider: listSyncProvider(source.type)?.name } : {}), preview: describeSyncPreview({ plan, cards: existingCards, openProjectEntries, issueLabels, mirroredComments, mirroredMembers, mirroredWatchers, hierarchy, releaseMetadataUpdates,
       coverage: scoped ? undefined : { ...syncCoverage(parsed, source), source: sourceCoverage }, blocked: conflicts.length > 0 }),
       conflicts: conflicts.slice(0, 50).map(conflict => targetSwimlane
         ? { title: cardsById.get(conflict.cardId)?.title || '', field: conflict.field }
@@ -901,7 +934,8 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
         return { ...result, error };
       }
     }
-    if (scopedUpdates) result = { ...result, updated: scopedUpdates.size };
+    if (scopedUpdates) result = { ...result, updated: scopedUpdates.size,
+      ...(scopedWriteBackError ? { error: scopedWriteBackError } : {}) };
     const selectedComments = COMMENT_SYNC_SOURCES.includes(source.type) && source.fields?.includes('comments');
     const selectedLabels = selectedSourceLabels;
     const selectedAttachments = source.type === 'taiga' && source.fields?.includes('attachments');
@@ -981,16 +1015,6 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
   // adapter (server/lib/listSyncSteps.js). Otherwise the direct writes below.
   const trigger = scheduled ? 'scheduled' : 'manual';
   const actorId = runActor;
-  if (scopedRun) {
-    const assertScopedCurrent = assertCurrent;
-    assertCurrent = async () => {
-      await assertScopedCurrent();
-      await assertConflictAccess();
-      if (!await Lists.findOneAsync({ ...listSelector, archived: { $ne: true } })) {
-        throw new Meteor.Error('sync-settings-changed', 'Sync settings changed. Run Sync again.');
-      }
-    };
-  }
   const decision = await durableSyncDecision({ list, board, trigger, actorId });
   if (decision.eligible) {
     const creations = plan.toCreate.map(task => {
