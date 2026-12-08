@@ -388,6 +388,11 @@ its closed sprint when the project catalog identifies it uniquely.
 Edits preserve consecutive quote macros and their original line
 spacing, including inside panels. Thanks to xet7.
 
+[Verify Jira label retries with the project components catalog](https://github.com/wekan/wekan/commit/2b6ecbfc67abcceb426167030c9a6427f287a1d8).
+The browser fixture serves the component catalog requested by List Sync.
+Label write-back and retry checks passed in Chromium and WebKit. Thanks
+to xet7.
+
 [Respect read-only Jira story point mappings](https://github.com/wekan/wekan/commit/c287e70bfdc1059383204e7c030af98509c060e8).
 Jira List Sync imports story points into read-only WeKan fields and
 continues to send other selected edits. Thanks to xet7.
