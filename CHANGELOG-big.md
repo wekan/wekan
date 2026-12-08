@@ -323,6 +323,12 @@ Linked releases can move between Planned and Released when the other side
 still matches the last synced status. Sync preserves WeKan’s Cancelled and
 OpenProject’s Finished states.
 
+[Write back Jira and OpenProject release catalog settings](https://github.com/wekan/wekan/commit/f73e11877cbdde6bfc23754bf9ce8879dd97716c).
+Board admins can edit Jira’s archive flag and OpenProject’s sharing and lock
+settings in the Scrum release editor. A manual unfiltered List Sync sends
+the edits when write-back is enabled and the provider still has the
+expected settings.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
