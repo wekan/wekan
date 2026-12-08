@@ -92,6 +92,8 @@ details; WeKan's are below.
   to the macOS account's `.docker/run/docker.sock` Unix socket. Confirm a
   complete passing matrix on the current checkout, including the serial
   site-wide terms and shared SMTP tests in Everything mode.
+  The Jira import, export, and Environment List Sync regression tests passed
+  in Chromium and WebKit on a fresh Meteor 3.6.2 bundle on 2026-12-08.
 
 ## Feature requests: Import, Export and Sync with other programs
 

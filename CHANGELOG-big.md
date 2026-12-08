@@ -148,6 +148,8 @@ explicit clear removes the card value, and an omitted field preserves it.
 With write-back enabled, changes and explicit clears to the mapped text
 field can be sent to Jira Cloud and Data Center. Sync checks Jira's edit
 permissions and re-reads the issue and the local card before writing.
+The import, export, and two-way Sync browser tests passed in Chromium and
+WebKit on Meteor 3.6.2.
 
 </details>
 
