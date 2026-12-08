@@ -136,6 +136,11 @@ Clearing a card's progress sends an empty value when the work package
 schema marks progress writable and optional. For required progress,
 Sync reports the skipped clear and sends other valid edits. Thanks to xet7.
 
+[Normalize whole-day OpenProject duration edits](https://github.com/wekan/wekan/commit/fb2b786a8a42b1e32b94bef6f5e1cbc616138118).
+List Sync sends equivalent durations such as PT48H as whole days.
+It reports unsupported duration edits and still sends other valid
+changes. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
