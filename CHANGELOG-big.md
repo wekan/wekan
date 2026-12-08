@@ -107,8 +107,8 @@ export respects the create form’s field restrictions. Jira Sync preserves
 unassigned project components and matches assignees to verified members.
 Card and swimlane Sync can use the source linked to a card, including on
 lists with no Sync source. Jira and OpenProject release dates and status
-sync in both directions. **ClickUp and Asana** assignees can sync to
-verified members.
+sync in both directions. **ClickUp, Asana, Linear and Planka** can sync
+assignees or card members to verified members.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -208,6 +208,11 @@ and settings for the selected provider.
 Select Members to match assignees by verified email for list, card and
 swimlane Sync. Missing email addresses preserve existing memberships.
 A complete assignee list can remove members that Sync added.
+
+[Sync Linear and Planka memberships by verified email](https://github.com/wekan/wekan/commit/d1ada020f67856fc957885247345abdfefeba79a).
+The Members option matches Linear assignees and Planka card members to
+active WeKan board members. Hidden emails and missing membership data
+leave existing memberships in place.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
 Manual scoped Sync can apply verified-member changes from Jira,

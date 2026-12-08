@@ -131,7 +131,8 @@ Completed import, export and sync changes are recorded in the
 - **Sync more than a list**: extend swimlane and single-card execution
   to the remaining provider details.
   Support more custom field types and extend Sync member mapping to the
-  remaining providers that expose usable assignee identities.
+  remaining providers, including Wrike and monday.com where their APIs
+  expose usable assignee identities.
 - **Two-way sync** for remaining Jira and OpenProject fields.
 - **The rest of their data shown in WeKan**: other OpenProject work package
   fields in Sync and custom field types without a WeKan equivalent remain open.
