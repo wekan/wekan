@@ -9,7 +9,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
-  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraEnvironment', 'openProjectHierarchy']);
+  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', 'jiraEnvironment', 'jiraIssueType', 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -73,7 +73,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
     const fields = issue.fields || {};
     const timeRules = {}, trackingRules = { timeSpentSeconds: mapped('spentTime', true) };
     for (const [field, mapping] of Object.entries(timeMappings)) {
-      if (field === 'jiraVotes' || field === 'jiraEnvironment') continue;
+      if (['jiraVotes', 'jiraEnvironment', 'jiraIssueType'].includes(field)) continue;
       timeRules[mapping.flat] = Object.hasOwn(fields.timetracking || {}, mapping.nested) ? unusedFallback : mapped(field, true);
       trackingRules[mapping.nested] = mapped(field, true);
     }
@@ -92,6 +92,7 @@ function issueRules(type, issue, estimateMapping, timeMappings, selected = new S
       timespent: fields.timetracking?.timeSpentSeconds == null ? mapped('spentTime', true) : unusedFallback,
       ...timeRules, timetracking: trackingRules,
       ...(timeMappings.jiraEnvironment ? { environment: { ...mapped('jiraEnvironment', true), includeEmpty: true } } : {}),
+      ...(timeMappings.jiraIssueType ? { issuetype: mapped('jiraIssueType', true) } : {}),
       ...(timeMappings.jiraVotes ? { votes: { votes: mapped('jiraVotes') } } : {}),
       ...(selected.has('releases') ? { fixVersions: mapped('releases', true) } : {}),
       ...(sprintField && selected.has('sprint') ? { [sprintField]: mapped('sprint', true) } : {}),

@@ -246,6 +246,7 @@ async function fetchJiraCloudIssues(base, jql, headers, estimateFieldId, plannin
   if (planning.comments || planning.voterIdentities || planning.history) fields.push('security');
   if (planning.votes) fields.push('votes');
   if (planning.environment) fields.push('environment');
+  if (planning.issueType && !fields.includes('issuetype')) fields.push('issuetype');
   url.searchParams.set('fields', fields.join(','));
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
     const { body } = await fetchJson(url.href, headers);
@@ -328,14 +329,14 @@ export async function fetchJiraIssues(syncSource, credential) {
     };
   };
   const planning = { startDateField, labels, releases: fields.includes('releases'), dependencies: fields.includes('dependencies'), comments, voterIdentities, history,
-    subtasks: fields.includes('subtasks'), environment: fields.includes('jiraEnvironment'), votes: fields.includes('jiraVotes'),
+    subtasks: fields.includes('subtasks'), environment: fields.includes('jiraEnvironment'), votes: fields.includes('jiraVotes'), issueType: fields.includes('jiraIssueType'),
     sprintField: fields.includes('sprint') ? await fetchJiraSprintField(base, headers) : null };
   if (cloud) {
     return complete(await fetchJiraCloudIssues(base, query, headers, syncSource.estimateFieldId, planning));
   }
   const estimateFieldId = syncSource.estimateFieldId;
   if (estimateFieldId !== undefined && !/^customfield_\d{1,20}$/.test(estimateFieldId)) throw new Error('Invalid Jira estimate field');
-  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : [])];
+  const extraFields = [...(startDateField ? [startDateField] : []), ...(estimateFieldId ? [estimateFieldId] : []), ...(planning.dependencies ? ['issuelinks'] : []), ...(planning.subtasks ? ['parent'] : []), ...(comments || voterIdentities || history ? ['security'] : []), ...(labels ? ['labels', 'priority', 'components', 'fixVersions', 'versions'] : []), ...(planning.votes ? ['votes'] : []), ...(planning.environment ? ['environment'] : []), ...(planning.issueType ? ['issuetype'] : [])];
   const selectedFields = extraFields.length ? `&fields=*navigable,${extraFields.join(',')}` : '';
   const issues = []; let total;
   for (let page = 0; page < MAX_SYNC_PAGES; page += 1) {
@@ -476,7 +477,8 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
   const { isDeepStrictEqual } = require('node:util');
   let skippedStartDate = false;
   let skippedEnvironment = false;
-  if (startDateField || Object.hasOwn(fields, 'environment')) {
+  let skippedIssueType = false;
+  if (startDateField || Object.hasOwn(fields, 'environment') || Object.hasOwn(fields, 'issuetype')) {
     const { body: metadata } = await fetchJson(`${url}/editmeta`, { ...auth, Accept: 'application/json' })
       .catch(error => {
         if ([403, 404].includes(error.status)) return {};
@@ -496,8 +498,19 @@ export async function updateJiraIssue(source, credential, issue, fields, assertC
       delete fields.environment;
       skippedEnvironment = true;
     }
+    if (Object.hasOwn(fields, 'issuetype')) {
+      const { jiraIssueTypeChange } = require('/models/lib/jiraIssueType');
+      const issueType = jiraIssueTypeChange(issue.fields?.issuetype, fields.issuetype, metadata?.fields?.issuetype);
+      fields = { ...fields };
+      if (issueType) fields.issuetype = issueType;
+      else {
+        delete fields.issuetype;
+        skippedIssueType = true;
+      }
+    }
   }
-  const result = updated => ({ updated, skippedStartDate, ...(skippedEnvironment ? { skippedEnvironment } : {}) });
+  const result = updated => ({ updated, skippedStartDate,
+    ...(skippedEnvironment ? { skippedEnvironment } : {}), ...(skippedIssueType ? { skippedIssueType } : {}) });
   if (!Object.keys(fields).length && !timetracking) return result(false);
   const selected = Object.keys(fields);
   const requested = timetracking ? [...selected, 'timetracking'] : selected;

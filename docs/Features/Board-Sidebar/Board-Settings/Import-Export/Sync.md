@@ -60,6 +60,12 @@ removals made after the first successful label pull. Sync sends individual
 changes and preserves other labels already in Jira. Disabling and
 re-enabling the field starts with a fresh pull.
 
+To sync Jira issue types, add one board-visible text field named
+**Jira issue type** and select it in List Sync. With write-back enabled, enter
+the exact name of a type allowed by Jira's edit metadata. Sync only switches
+between types with the same subtask status and hierarchy level. An empty field
+does not clear the issue type.
+
 For Jira Service Management, select **Comments**, enable write-back, then
 enable **WeKan → Jira Service Management (Comments · Public)**. New
 top-level WeKan comments on eligible customer requests become public replies

@@ -4,6 +4,7 @@ const { isCalendarDate } = require('./listSyncIssueDueDates');
 const { cardSyncEstimate, estimateChanges } = require('./listSyncEstimate');
 const { JIRA_VOTES_FIELD } = require('./jiraVotes');
 const { JIRA_ENVIRONMENT_FIELD, validJiraEnvironment } = require('./jiraEnvironment');
+const { JIRA_ISSUE_TYPE_FIELD, validJiraIssueType } = require('./jiraIssueType');
 const TIME_FIELDS = {
   originalEstimate: { key: 'original', nested: 'originalEstimateSeconds', flat: 'timeoriginalestimate' },
   remainingEstimate: { key: 'remaining', nested: 'remainingEstimateSeconds', flat: 'timeestimate' },
@@ -20,10 +21,10 @@ const OPENPROJECT_READ_ONLY_FIELDS = {
   progress: { ...OPENPROJECT_PROGRESS_FIELD, unit: 'percent' },
   ...Object.fromEntries(OPENPROJECT_READ_ONLY_WORK_FIELDS.map(spec => [spec.remote, { ...spec, unit: spec.duration ? 'hours' : 'percent' }])),
 };
-const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes', 'jiraEnvironment'];
+const MAPPED_FIELDS = [...Object.keys(TIME_FIELDS), ...Object.keys(OPENPROJECT_READ_ONLY_FIELDS), 'jiraVotes', 'jiraEnvironment', 'jiraIssueType'];
 function syncTimeFieldSelector(type) {
   return type === 'openproject' ? { name: { $in: [...Object.values(OPENPROJECT_TIME_FIELDS), ...Object.values(OPENPROJECT_READ_ONLY_FIELDS)].map(spec => spec.name) } }
-    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: { $in: [JIRA_VOTES_FIELD, JIRA_ENVIRONMENT_FIELD] } }] };
+    : { $or: [{ 'settings.jiraTimeField': { $in: ['original', 'remaining'] } }, { name: { $in: [JIRA_VOTES_FIELD, JIRA_ENVIRONMENT_FIELD, JIRA_ISSUE_TYPE_FIELD] } }] };
 }
 function invalid(message) {
   const error = new Error(message); error.code = 'sync-time-estimate-invalid'; throw error;
@@ -33,12 +34,15 @@ function syncTimeMappings(source, definitions = [], estimateMapping = null) {
   for (const field of MAPPED_FIELDS) {
     const spec = TIME_FIELDS[field];
     if (!source.fields?.includes(field)) continue;
-    if (field === 'jiraEnvironment') {
-      const matches = definitions.filter(definition => definition.name === JIRA_ENVIRONMENT_FIELD);
+    if (field === 'jiraEnvironment' || field === 'jiraIssueType') {
+      const name = field === 'jiraEnvironment' ? JIRA_ENVIRONMENT_FIELD : JIRA_ISSUE_TYPE_FIELD;
+      const matches = definitions.filter(definition => definition.name === name);
       const localFieldId = matches[0]?._id;
       if (source.type !== 'jira' || matches.length !== 1 || matches[0].type !== 'text' || matches[0].adminOnly ||
           typeof localFieldId !== 'string' || !localFieldId || localFieldId === estimateMapping?.localFieldId) {
-        invalid('Sync Jira Environment requires exactly one board-visible text field named "Jira environment".');
+        invalid(field === 'jiraEnvironment'
+          ? 'Sync Jira Environment requires exactly one board-visible text field named "Jira environment".'
+          : 'Sync Jira issue type requires exactly one board-visible text field named "Jira issue type".');
       }
       mappings[field] = { localFieldId, unit: 'text', identity: JSON.stringify([localFieldId, field, 'text']),
         ...(matches[0].readOnly ? { jiraReadOnly: true } : {}) };
@@ -116,6 +120,13 @@ function addSyncTimeEstimates(tasks, raw, mappings) {
         result[field] = markdown.trim() ? markdown : null;
         continue;
       }
+      if (field === 'jiraIssueType') {
+        if (source.issuetype === undefined) continue;
+        const name = source.issuetype?.name;
+        if (!validJiraIssueType(name)) invalid('Invalid Jira issue type.');
+        result[field] = name;
+        continue;
+      }
       if (field === 'jiraVotes') {
         const value = source.votes?.votes;
         if (value === undefined) continue;
@@ -181,6 +192,10 @@ function cardSyncTimes(card, mappings) {
     if (!['date', 'boolean', 'text'].includes(mapping.unit)) return [field, cardSyncEstimate(card, mapping)];
     const values = (card.customFields || []).filter(entry => entry._id === mapping.localFieldId);
     const value = values[0]?.value === '' ? null : values[0]?.value ?? null;
+    if (field === 'jiraIssueType') {
+      if (values.length > 1 || (value !== null && !validJiraIssueType(value))) invalid('Invalid local Jira issue type.');
+      return [field, value];
+    }
     if (field === 'jiraEnvironment') {
       if (values.length > 1 || (value !== null && !validJiraEnvironment(value))) invalid('Invalid local Jira Environment.');
       return [field, value];

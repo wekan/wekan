@@ -3,6 +3,7 @@ const { randomUUID, createHash } = require('node:crypto');
 const { EJSON, calculateObjectSize } = require('bson');
 const { normalizeJiraEstimateMapping } = require('../../models/lib/jiraEstimateMapping');
 const { OPENPROJECT_TIME_FIELDS, OPENPROJECT_TEXT_FIELDS } = require('../../models/lib/openProjectDurations');
+const { validJiraIssueType } = require('../../models/lib/jiraIssueType');
 const { validJiraEnvironment } = require('../../models/lib/jiraEnvironment');
 const { MAPPED_FIELDS, OPENPROJECT_READ_ONLY_FIELDS } = require('../../models/lib/listSyncTimeEstimates');
 const { isCalendarDate } = require('../../models/lib/listSyncIssueDueDates');
@@ -45,7 +46,7 @@ function estimateIdentity(value, field = 'estimate', sourceType) {
       if (JSON.stringify([parts[0], ...openProject]) !== value) throw new Error();
       return parts[0];
     }
-    if (field === 'jiraEnvironment') {
+    if (field === 'jiraEnvironment' || field === 'jiraIssueType') {
       if (sourceType !== 'jira' || JSON.stringify([parts[0], field, 'text']) !== value) throw new Error();
       return parts[0];
     }
@@ -93,7 +94,8 @@ function validateEstimateChange(step) {
     const value = snapshot?.customFields?.find(field => field._id === fieldId)?.value;
     if (value === undefined || value === null) continue;
     const unit = OPENPROJECT_READ_ONLY_FIELDS[field]?.unit;
-    const valid = field === 'jiraEnvironment' ? validJiraEnvironment(value)
+    const valid = field === 'jiraIssueType' ? validJiraIssueType(value)
+      : field === 'jiraEnvironment' ? validJiraEnvironment(value)
       : unit === 'text' ? value === '' || OPENPROJECT_TEXT_FIELDS[field].valid(value)
       : unit === 'boolean' ? typeof value === 'boolean'
       : unit === 'date' ? value === '' || (value instanceof Date && Number.isFinite(value.getTime()))
@@ -147,7 +149,8 @@ function validateStep(step) {
         ids.add(id);
       } else if (estimateFields.includes(key)) {
         const unit = OPENPROJECT_READ_ONLY_FIELDS[key]?.unit;
-        const valid = key === 'jiraEnvironment' ? validJiraEnvironment(value)
+        const valid = key === 'jiraIssueType' ? validJiraIssueType(value)
+          : key === 'jiraEnvironment' ? validJiraEnvironment(value)
           : unit === 'text' ? OPENPROJECT_TEXT_FIELDS[key].valid(value)
           : unit === 'boolean' ? typeof value === 'boolean' : unit === 'date' ? isCalendarDate(value)
           : typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12;

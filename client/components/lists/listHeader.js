@@ -1,3 +1,4 @@
+import { JIRA_ISSUE_TYPE_FIELD } from '/models/lib/jiraIssueType';
 import { OPENPROJECT_READ_ONLY_WORK_NAMES, OPENPROJECT_DERIVED_DATES, OPENPROJECT_BOOLEAN_FIELDS, OPENPROJECT_MILESTONE_FIELD, OPENPROJECT_TEXT_FIELDS } from '/models/lib/openProjectDurations';
 import { JIRA_ENVIRONMENT_FIELD } from '/models/lib/jiraEnvironment';
 import { JIRA_VOTES_FIELD } from '/models/lib/jiraVotes';
@@ -945,6 +946,7 @@ const syncFieldLabel = field => ({ notionPeople: 'members', taskOrder: 'sort', t
 const openProjectDerivedNames = { ...OPENPROJECT_READ_ONLY_WORK_NAMES, ...OPENPROJECT_DERIVED_DATES, ...OPENPROJECT_BOOLEAN_FIELDS, ...Object.fromEntries(Object.entries(OPENPROJECT_TEXT_FIELDS).map(([field, { name }]) => [field, name])), openProjectMilestone: OPENPROJECT_MILESTONE_FIELD };
 function syncFieldText(field) {
   if (field === 'reminderDate') return 'Microsoft To Do · Reminder';
+  if (field === 'jiraIssueType') return JIRA_ISSUE_TYPE_FIELD;
   if (field === 'jiraEnvironment') return JIRA_ENVIRONMENT_FIELD;
   if (field === 'jiraVotes') return JIRA_VOTES_FIELD;
   if (field === 'jiraHistory') return `Jira · ${TAPi18n.__('history')}`;

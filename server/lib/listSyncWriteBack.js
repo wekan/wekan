@@ -762,8 +762,8 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   const readWiki = issue => value => jiraWikiToMarkdown(value, { baseUrl: jiraWikiBaseUrl(issue) });
   const writableTimes = Object.fromEntries(Object.entries(timeMappings)
     .filter(([field, mapping]) => ['originalEstimate', 'remainingEstimate'].includes(field) && !mapping.jiraReadOnly));
-  const environmentMapping = timeMappings.jiraEnvironment?.jiraReadOnly ? undefined : timeMappings.jiraEnvironment;
-  const writableCustomFields = environmentMapping ? { ...writableTimes, jiraEnvironment: environmentMapping } : writableTimes;
+  const writableCustomFields = { ...writableTimes, ...Object.fromEntries(Object.entries(timeMappings)
+    .filter(([field, mapping]) => ['jiraEnvironment', 'jiraIssueType'].includes(field) && !mapping.jiraReadOnly)) };
   const writableMappings = estimateMapping ? { ...writableCustomFields, estimate: estimateMapping } : writableCustomFields;
   const fields = (source.fields || ['title', 'description']).filter(field =>
     ['title', 'description', 'dueDate', 'startDate'].includes(field) || Object.hasOwn(writableMappings, field));
@@ -817,6 +817,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   let invalidTimeEstimates = 0;
   let skippedStartDates = 0;
   let skippedEnvironments = 0;
+  let skippedIssueTypes = 0;
   for (const { card, body } of planTaskTextWriteBack({ tasks, cards: datedCards, fields, timeMappings: writableMappings })) {
     const issue = byKey.get(card.syncExternalId);
     const prefix = `[${issue.key}] `;
@@ -843,6 +844,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
         : jiraTextToMarkdown(remoteFields.environment, adfPlainText, { baseUrl: jiraWikiBaseUrl(issue) });
       if (text !== null) assertEquivalentDescription(text, canonicalEnvironment || '');
     }
+    if (body.jiraIssueType !== undefined) remoteFields.issuetype = body.jiraIssueType;
     const startDateField = body.startDate !== undefined && raw.jiraStartDateFieldId &&
       card.syncLastSource?.startDateMapping === raw.jiraStartDateFieldId ? raw.jiraStartDateFieldId : undefined;
     if (startDateField) remoteFields[startDateField] = body.startDate || null;
@@ -863,12 +865,13 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
     const selector = { ...scope, _id: card._id, deletedAt: null, ...exactFieldSelector(card,
       ['syncExternalId', 'title', 'description', 'archived', 'dueAt', 'startAt', 'syncLastSource', ...(Object.keys(writableMappings).length ? ['customFields'] : [])]) };
     await assertCurrent();
-    const { updated, skippedStartDate, skippedEnvironment } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
+    const { updated, skippedStartDate, skippedEnvironment, skippedIssueType } = await updateJiraIssue(source, credential, issue, remoteFields, async () => {
       await assertCurrent();
       return !!await fieldReadContext.exit(() => Cards.findOneAsync(selector, { fields: { _id: 1 } }));
     }, timetracking, startDateField);
     if (skippedStartDate) skippedStartDates += 1;
     if (skippedEnvironment) skippedEnvironments += 1;
+    if (skippedIssueType) skippedIssueTypes += 1;
     if (!updated) continue;
     const changes = {};
     if (remoteFields.summary && card.title !== prefix + remoteFields.summary) changes.title = prefix + remoteFields.summary;
@@ -924,6 +927,7 @@ export async function writeBackToJira({ list, source, sourceKey, credential, ass
   if (invalidTimeEstimates) {
     warnings.push(`Jira skipped ${invalidTimeEstimates} time estimate edit(s). Enter a duration in whole minutes, including zero.`);
   }
+  if (skippedIssueTypes) warnings.push('Jira did not allow ' + skippedIssueTypes + ' issue type edit(s).');
   if (skippedEnvironments) warnings.push(`Jira did not allow ${skippedEnvironments} Environment edit(s).`);
   if (skippedStartDates) {
     warnings.push(`Jira did not allow ${skippedStartDates} Start date edit(s).`);

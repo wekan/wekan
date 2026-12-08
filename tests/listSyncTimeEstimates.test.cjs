@@ -41,6 +41,35 @@ test('Jira Environment maps rich text, explicit clears and missing values throug
     after: { ...after, customFields: [{ _id: 'unmapped', value: 'extra' }] } }), /unmapped-field-change/);
 });
 
+test('Jira issue type maps through the Sync journal and resolves only an allowed same-level type', () => {
+  const { jiraIssueTypeChange } = require('../models/lib/jiraIssueType');
+  const { validateStep } = require('../server/lib/syncOperationJournal');
+  const source = { type: 'jira', fields: ['jiraIssueType'] };
+  const definition = { _id: 'type', type: 'text', name: 'Jira issue type' };
+  const mappings = time.syncTimeMappings(source, [definition]);
+  const task = { externalId: 'DEMO-1' };
+  const current = { id: '10', name: 'Task', subtask: false, hierarchyLevel: 0 };
+  const bug = { id: '11', name: 'Bug', subtask: false, hierarchyLevel: 0 };
+  const metadata = { operations: ['set'], allowedValues: [bug] };
+  const parse = fields => time.addSyncTimeEstimates([task], { issues: [{ key: task.externalId, fields }] }, mappings)[0];
+  const mapped = parse({ issuetype: current });
+  assert.equal(mapped.jiraIssueType, 'Task');
+  assert.equal(parse({}).jiraIssueType, undefined);
+  const card = { _id: 'card', boardId: 'board', listId: 'list', syncSourceType: 'jira',
+    ...time.syncValueChanges({ jiraIssueType: mapped.jiraIssueType }, null, null, mappings),
+    syncLastSource: time.syncTimeBaseline(mapped, mappings) };
+  assert.deepEqual(time.cardSyncTimes(card, mappings), { jiraIssueType: 'Task' });
+  assert.doesNotThrow(() => validateStep({ kind: 'create', cardId: 'card', before: null, after: card }));
+  assert.deepEqual(jiraIssueTypeChange(current, 'Bug', metadata), { id: '11' });
+  for (const allowedValues of [
+    [{ ...bug, hierarchyLevel: 1 }],
+    [{ ...bug, subtask: true }],
+    [bug, { ...bug, id: '12' }],
+  ]) assert.equal(jiraIssueTypeChange(current, 'Bug', { ...metadata, allowedValues }), undefined);
+  assert.equal(jiraIssueTypeChange(current, null, metadata), undefined);
+  assert.equal(jiraIssueTypeChange(current, 'Bug', { ...metadata, operations: 'set' }), undefined);
+});
+
 test('OpenProject single-category Sync tracks set, clear and unsupported plural responses', () => {
   const { openProjectTextValue, OPENPROJECT_TEXT_FIELDS } = require('../models/lib/openProjectDurations');
   const { syncTimeMappings, addSyncTimeEstimates } = require('../models/lib/listSyncTimeEstimates');

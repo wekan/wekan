@@ -577,7 +577,10 @@ test.beforeAll(async () => {
     if (url.pathname === '/rest/api/2/issue/901/editmeta') {
       if (writableJiraIssue?.denyStartDateEditMetadata) return res.writeHead(404).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-        fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false } },
+        fields: { customfield_105: { schema: { type: 'date' }, operations: ['set'], required: false },
+          ...(writableJiraIssue?.issueTypeOptions ? { issuetype: {
+            operations: ['set'], required: true, allowedValues: writableJiraIssue.issueTypeOptions,
+          } } : {}) },
       }));
       return;
     }
@@ -598,6 +601,9 @@ test.beforeAll(async () => {
         req.on('end', () => {
           jiraWrites.push({ body: JSON.parse(raw), authorization: req.headers.authorization });
           Object.assign(writableJiraIssue.fields, jiraWrites.at(-1).body.fields);
+          const issueType = jiraWrites.at(-1).body.fields?.issuetype;
+          if (issueType) writableJiraIssue.fields.issuetype =
+            writableJiraIssue.issueTypeOptions.find(option => option.id === issueType.id);
           const edit = jiraWrites.at(-1).body.update?.timetracking?.[0]?.edit;
           for (const [field, duration] of Object.entries(edit || {})) {
             writableJiraIssue.fields.timetracking[field + 'Seconds'] = Number.parseInt(duration, 10) * 60;
@@ -2602,6 +2608,47 @@ test('Jira List Sync writes and clears Environment from the mapped text field', 
     expect(card().customFields).toEqual([]);
   } finally {
     jiraEnvironment = undefined;
+    db.deleteMany('customFields', { _id: fieldId });
+    db.deleteMany('listSyncCredentials', { listId });
+  }
+});
+
+test('Jira List Sync writes only permitted edits to the mapped issue type', async ({ page, user, board }) => {
+  const listId = db.find('lists', { boardId: board.boardId })[0]._id;
+  const fieldId = db.uid('jira-write-issue-type');
+  db.insertOne('customFields', { _id: fieldId, boardIds: [board.boardId], type: 'text', name: 'Jira issue type' });
+  const card = () => db.findOne('cards', { listId, syncExternalId: 'JIRAWB-1' });
+  const task = { id: '10', name: 'Task', subtask: false };
+  const bug = { id: '11', name: 'Bug', subtask: false };
+  const subtask = { id: '12', name: 'Subtask', subtask: true };
+  writableJiraIssue = { id: '901', key: 'JIRAWB-1', fields: { summary: 'Typed issue', issuetype: task },
+    issueTypeOptions: [task, bug, subtask] };
+  jiraWrites = [];
+  try {
+    await loginWithToken(page, user.id, user.token);
+    await openBoard(page, board.boardId, board.slug);
+    await call(page, 'setListSyncSource', listId, { type: 'jira', url: base, projectKey: 'JIRAWB',
+      token: 'fixture', fields: ['title', 'jiraIssueType'], writeBack: true });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(card().customFields).toContainEqual({ _id: fieldId, value: 'Task' });
+    expect(card().syncLastSource.jiraIssueType).toBe('Task');
+    const setType = value => db.updateOne('cards', { _id: card()._id },
+      { $set: { customFields: value ? [{ _id: fieldId, value }] : [] } });
+    setType('Bug');
+    await call(page, 'syncListNow', listId);
+    expect(jiraWrites.map(write => write.body), db.findOne('lists', { _id: listId })?.syncWriteBackError)
+      .toEqual([{ fields: { issuetype: { id: '11' } } }]);
+    expect(card().syncLastSource.jiraIssueType).toBe('Bug');
+    for (const invalid of ['Subtask', 'Unknown', '']) {
+      setType(invalid);
+      await call(page, 'syncListNow', listId);
+      expect(jiraWrites).toHaveLength(1);
+      expect(writableJiraIssue.fields.issuetype).toEqual(bug);
+      expect(db.findOne('lists', { _id: listId }).syncWriteBackError).toContain('did not allow 1 issue type edit');
+    }
+  } finally {
+    writableJiraIssue = undefined;
+    jiraWrites = undefined;
     db.deleteMany('customFields', { _id: fieldId });
     db.deleteMany('listSyncCredentials', { listId });
   }
