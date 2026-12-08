@@ -109,6 +109,17 @@ disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 The card menu can preview pending Sync changes for one linked card.
 
+This release fixes the following OpenProject export issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/4963dca39001610b1aac4eb415fc3bcd3de5274b">Preserve existing watchers when OpenProject paginates them</a>. Thanks to xet7.</summary>
+
+Export reads all pages of the existing watcher list before adding any
+missing watchers. This also avoids sending duplicate additions for
+people already watching on a later page.
+
+</details>
+
 This release adds the following List Sync improvement:
 
 <details>
