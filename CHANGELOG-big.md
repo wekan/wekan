@@ -102,9 +102,9 @@ Which databases WeKan supports
 **In short:** **OpenProject** API import and List Sync preserve workspace
 and author names when work packages provide only resource links. API
 import also recovers assignee and responsible-party names. List Sync can
-match assignees to verified board members and close or reopen work packages.
-**Jira** API
-export skips descriptions, due dates and labels when the create form
+match either person to a verified board member and close or reopen work
+packages. **Jira** API export skips descriptions, due dates and labels when
+the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
 
@@ -120,6 +120,11 @@ name in the card field. Both project and workspace link formats work.
 The Members setting matches a work package's individual assignee by
 verified email. Existing assignments remain when email is unavailable.
 An explicit clear removes only the assignment added by Sync. Thanks to xet7.
+
+[Sync OpenProject responsible people to verified board members](https://github.com/wekan/wekan/commit/1f17beda59f1566bc973ea276486726c01f9db2e).
+Select the responsible person separately or alongside the assignee.
+When both roles are selected, Sync preserves existing assignments
+until both roles are resolved. Thanks to xet7.
 
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when

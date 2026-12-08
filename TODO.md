@@ -157,8 +157,8 @@ not have:
   subtask Sync, and title and completion write-back cases with the API fixture.
 - Basecamp List Sync against an account with card tables and to-do lists.
   The API fixture and Chromium and WebKit settings tests pass locally.
-- Verify OpenProject assignee List Sync against a live instance with
-  visible and withheld user email addresses.
+- Verify OpenProject assignee and responsible-person List Sync against a
+  live instance with visible and withheld user email addresses.
 - Verify Jira assignee List Sync against live Cloud and Data Center projects,
   including Cloud accounts with hidden email addresses.
 - Jira Server and Data Center, checked with a real instance: WeKan's Jira
