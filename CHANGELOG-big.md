@@ -420,6 +420,10 @@ The browser fixture serves the component catalog requested by List Sync.
 Label write-back and retry checks passed in Chromium and WebKit. Thanks
 to xet7.
 
+[Export Scrum release assignments as Jira fix versions](https://github.com/wekan/wekan/commit/919cbe2f88b295ce78714ab103cb926626b4aaf1).
+Jira API export uses the issue type's allowed versions and preserves
+same-server IDs when names are ambiguous. Thanks to xet7.
+
 [Respect read-only Jira story point mappings](https://github.com/wekan/wekan/commit/c287e70bfdc1059383204e7c030af98509c060e8).
 Jira List Sync imports story points into read-only WeKan fields and
 continues to send other selected edits. Thanks to xet7.
