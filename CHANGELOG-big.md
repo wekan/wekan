@@ -140,6 +140,10 @@ sprint. Ambiguous names and comma-separated entries are left unresolved.
 [Import reports the number of affected issues](https://github.com/wekan/wekan/commit/84a614a8b40ea06ecdf755bc92ecf682bd934404)
 when name-only changes leave historical sprint membership unresolved.
 
+[Reconstructing closed sprints](https://github.com/wekan/wekan/commit/1b563476ff986427e137624fe36765395646bebb)
+uses an index of current and historical sprint assignments so each
+snapshot only evaluates issues that could belong to it.
+
 </details>
 
 <details>
