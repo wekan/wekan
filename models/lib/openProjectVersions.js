@@ -2,6 +2,7 @@ const OPENPROJECT_LABEL_PREFIX = 'OpenProject label: ';
 const OPENPROJECT_OBSERVED_VERSION_PREFIX = 'observed-in:';
 
 const OPENPROJECT_LABEL_COLLECTIONS = [
+  { remote: 'targetVersions', field: 'openProjectTargetVersionLabels', prefix: 'version:' },
   { remote: 'observedInVersions', field: 'observedVersionLabels', prefix: OPENPROJECT_OBSERVED_VERSION_PREFIX },
   { remote: 'projectPhase', single: true, field: 'openProjectPhaseLabels', prefix: 'OpenProject phase: ' },
   { remote: 'priority', single: true, field: 'openProjectPriorityLabels', prefix: 'priority:' },

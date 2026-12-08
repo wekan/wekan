@@ -797,6 +797,7 @@ export function parseOpenProject(data) {
 
     const labelCollections = {};
     const sourceLabels = [];
+    const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
     for (const { remote, legacy, single, field, prefix } of OPENPROJECT_LABEL_COLLECTIONS) {
       const singleKey = single ? remote : legacy && !Object.hasOwn(links, remote) ? legacy : undefined;
       if (singleKey && Object.hasOwn(links, singleKey)) {
@@ -809,22 +810,20 @@ export function parseOpenProject(data) {
         }
         continue;
       }
-      if (!Array.isArray(links[remote])) continue;
-      const titles = links[remote].map(link => typeof link?.title === 'string' ? link.title.trim() : '');
+      const source = remote === 'targetVersions' ? openProjectVersionLinks(wp) : links[remote];
+      if (!Array.isArray(source)) continue;
+      const titles = source.map(link => {
+        const title = typeof link?.title === 'string' ? link.title.trim() : '';
+        if (title || remote !== 'targetVersions') return title;
+        const id = openProjectPlanningLinkId(link?.href, 'version');
+        const name = id && (versions.get(id) || projectVersions.get(id));
+        return typeof name === 'string' ? name.trim() : '';
+      });
       const names = [...new Set(titles.filter(Boolean))].map(title => prefix + title);
       sourceLabels.push(...names);
       if (titles.every(Boolean)) labelCollections[field] = names;
     }
-    const versions = new Map(openProjectEmbeddedVersions(wp).map(version => [String(version?.id), version?.name]));
-    const tags = [
-      halTitle(links.type),
-      ...(openProjectVersionLinks(wp) || []).map(link => {
-        const id = openProjectPlanningLinkId(link?.href, 'version');
-        const name = halTitle(link) || (id && (versions.get(id) || projectVersions.get(id)));
-        return typeof name === 'string' && name.trim() ? `version:${name}` : null;
-      }),
-      ...sourceLabels,
-    ].filter(Boolean);
+    const tags = [halTitle(links.type), ...sourceLabels].filter(Boolean);
     const journal = openProjectJournal(wp);
     return {
       ...(files.length ? { attachments: files } : {}),

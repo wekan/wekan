@@ -27,6 +27,8 @@ function harness(responses, extras = {}) {
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectProject(...args),
     readOpenProjectLinkTitles: async (...args) =>
       (await import('../models/lib/apiImport/openproject.js')).readOpenProjectLinkTitles(...args),
+    readOpenProjectPlanning: async (...args) =>
+      (await import('../models/lib/apiImport/openproject.js')).readOpenProjectPlanning(...args),
     ...require('../models/lib/openProjectVersions.js'), ...extras,
     fetchSafe: async (url, options) => {
       calls.push({ url, options });
@@ -136,6 +138,28 @@ test('OpenProject List Sync resolves untitled label collections by resource ID',
     ['observed-in:Previous release', 'priority:High', 'OpenProject label: Urgent', ...previous]);
   assert.deepEqual(selectedIssueLabelNames(second, 'openproject', previous), ['OpenProject label: Urgent', ...previous]);
   assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [label, category, version, priority]);
+});
+
+test('OpenProject Labels sync resolves target versions and preserves assignments on incomplete lookups', async () => {
+  const task = (id, links) => ({ ...wp(id, 'Task'), _links: links });
+  const version = '/api/v3/versions/8';
+  const unavailable = '/api/v3/versions/9';
+  const { context, calls } = harness([
+    { body: { total: 4, _embedded: { elements: [
+      task(1, { targetVersions: [{ href: version }] }),
+      task(2, { targetVersions: [{ href: version }, { href: unavailable }], labels: [] }),
+      task(3, { targetVersions: [], version: { href: version } }),
+      task(4, { version: { href: version } }),
+    ] } } },
+    { body: { id: 8, name: 'Next release' } },
+    { status: 403 },
+  ]);
+  const raw = await context.fetchOpenProjectWorkPackages({ ...config, fields: ['labels'] }, { token: 'KEY' });
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const { selectedIssueLabelNames } = require('../models/lib/listSyncIssueDetails.js');
+  const labels = Array.from(parseOpenProject(raw).tasks, row => selectedIssueLabelNames(row, 'openproject', ['version:Previous']));
+  assert.deepEqual(labels, [['version:Next release'], ['version:Previous'], [], ['version:Next release']]);
+  assert.deepEqual(calls.slice(1).map(call => new URL(call.url).pathname), [version, unavailable]);
 });
 
 test('OpenProject List Sync reads untitled budget, phase and phase definition mappings by resource ID', async () => {
