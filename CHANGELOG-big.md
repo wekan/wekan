@@ -107,6 +107,18 @@ packages. **Jira** API export skips descriptions, due dates and labels when
 the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
+The card menu can preview pending Sync changes for one linked card.
+
+This release adds the following List Sync improvement:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/55e7253c90fee4873d4c095ad9bf8c0d85c4e710">Preview Sync changes from a linked card</a>. Thanks to xet7.</summary>
+
+Open Sync preview from the card menu to see which fields would change,
+whether the card would be archived, or which fields have conflicts.
+The preview uses the list's saved source and leaves card content unchanged.
+
+</details>
 
 This release fixes the following List Sync permissions issue:
 
