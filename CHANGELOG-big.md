@@ -97,6 +97,21 @@ Which databases WeKan supports
 
 </details>
 
+# Upcoming WeKan ® release
+
+**In short:** **OpenProject** API import and List Sync preserve workspace
+names when work packages provide only a project or workspace link.
+
+This release fixes the following OpenProject integration issue:
+
+<details>
+<summary><a href="https://github.com/wekan/wekan/commit/becc0cde87003b9492faf15d236e3e7b0f48be2d">Resolve OpenProject workspace names by ID</a>. Thanks to xet7.</summary>
+
+Import and List Sync verify the resource ID before using the workspace
+name in the card field. Both project and workspace link formats work.
+
+</details>
+
 # v13.50 2026-12-08 WeKan ® release
 
 **In short:** **Jira Data Center** preserves description quote markers, and

@@ -5,6 +5,13 @@ each one changed and the project status are in
 Written by `node releases/changelog-short.mjs` from CHANGELOG-big.md:
 make changes there.
 
+# Upcoming WeKan ® release
+
+**OpenProject** API import and List Sync preserve workspace
+names when work packages provide only a project or workspace link.
+
+[All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
+
 # v13.50 2026-12-08 WeKan ® release
 
 **Jira Data Center** preserves description quote markers, and
