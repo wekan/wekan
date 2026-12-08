@@ -183,6 +183,11 @@ Each menu shows up to 20 scoped reports from the last 30 days, subject
 to the current list write permissions. A swimlane shows each list's
 outcome separately.
 
+[Save Sync settings from the card and swimlane menus](https://github.com/wekan/wekan/commit/4dfb1eb949bdbe47d0698ca9d5eda714dcefd995).
+Choose a subset of the fields selected in the list and optionally
+disable archival for that scope. Its preview and manual runs use those
+preferences with the list's saved source and credential.
+
 </details>
 
 This release fixes the following List Sync permissions issue:
