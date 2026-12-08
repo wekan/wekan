@@ -144,6 +144,10 @@ when name-only changes leave historical sprint membership unresolved.
 uses an index of current and historical sprint assignments so each
 snapshot only evaluates issues that could belong to it.
 
+[Renamed Jira statuses](https://github.com/wekan/wekan/commit/c500ba057920a89038fccbd88004e01164279e54)
+match the current list by status ID when that ID identifies a single
+list on the imported board.
+
 </details>
 
 <details>
