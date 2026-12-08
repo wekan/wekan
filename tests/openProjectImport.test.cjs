@@ -28,7 +28,10 @@ async function main() {
   assert.equal(isoDurationHours('PT1H30M'), 1.5);
   assert.equal(isoDurationHours('P1DT2H'), 26);
   assert.equal(isoDurationHours('PT45S'), 0.01);
-  for (const bad of ['P', 'PT', '1H', 'PT1X', 5, null]) assert.equal(isoDurationHours(bad), undefined);
+  assert.equal(isoDurationHours('P1D'), 24);
+  for (const bad of ['P', 'PT', 'P1DT', '1H', 'PT1X', `PT${'9'.repeat(310)}H`, 5, null]) {
+    assert.equal(isoDurationHours(bad), undefined);
+  }
 
   const parsed = parseOpenProject(fixture);
   assert.equal(parsed.board.name, 'Audit project');

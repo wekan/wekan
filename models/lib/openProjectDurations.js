@@ -7,9 +7,10 @@ const OPENPROJECT_TIME_FIELDS = {
 function isoDurationHours(value, precision = 100) {
   if (typeof value !== 'string') return undefined;
   const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value);
-  if (!m || value === 'P' || value === 'PT') return undefined;
+  if (!m || value === 'P' || value.endsWith('T')) return undefined;
   const [, d = 0, h = 0, min = 0, sec = 0] = m;
-  return Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
+  const hours = Math.round((Number(d) * 24 + Number(h) + Number(min) / 60 + Number(sec) / 3600) * precision) / precision;
+  return Number.isFinite(hours) ? hours : undefined;
 }
 
 function sameOpenProjectDuration(left, right) {
@@ -47,7 +48,7 @@ function openProjectActivityDetailLengths(details) {
 const OPENPROJECT_SCHEDULED_DURATION = 'OpenProject scheduled duration';
 
 function validOpenProjectScheduledDuration(value) {
-  return typeof value === 'string' && value.length <= 64 && !value.endsWith('T') &&
+  return typeof value === 'string' && value.length <= 64 &&
     Number.isFinite(isoDurationHours(value, 3600));
 }
 
