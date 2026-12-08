@@ -26,7 +26,7 @@ let openProjectVersionMetadata;
 let openProjectObservedVersions, openProjectLabels, openProjectCategories, openProjectLegacyCategory, openProjectPriority, openProjectPhase, openProjectBudget, openProjectPhaseDefinition, openProjectWorkspace;
 let openProjectCatalogWorkPackage;
 let openProjectCatalogRequests = 0;
-let openProjectAssignee, openProjectWatchers;
+let openProjectAssignee, openProjectWatchers, secondWatchedPackage;
 let openProjectScheduleFlags, openProjectWorkPackageType, openProjectWorkPackageStatus;
 let hierarchyWeight, hierarchySelection, hierarchyCatalogUnavailable, openProjectListChoice, openProjectScalarValues, openProjectVersionChoices, openProjectPrincipalChoices;
 let openProjectCommentPosts, failOpenProjectCommentPost, moveOpenProjectCommentTarget;
@@ -435,7 +435,8 @@ test.beforeAll(async () => {
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
-    if (url.pathname === '/api/v3/work_packages/41/watchers' && openProjectWatchers !== undefined) {
+    if ((url.pathname === '/api/v3/work_packages/41/watchers' ||
+         (secondWatchedPackage && url.pathname === '/api/v3/work_packages/42/watchers')) && openProjectWatchers !== undefined) {
       if (openProjectWatchers === null) return res.writeHead(403).end();
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
         total: openProjectWatchers.length, _embedded: { elements: openProjectWatchers },
@@ -448,7 +449,8 @@ test.beforeAll(async () => {
     }
     if (url.pathname === '/api/v3/projects/writeback/work_packages') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ total: 1, _embedded: { elements: [writablePackage] } }));
+      const elements = secondWatchedPackage ? [writablePackage, secondWatchedPackage] : [writablePackage];
+      res.end(JSON.stringify({ total: elements.length, _embedded: { elements } }));
       return;
     }
     if (url.pathname === '/api/v3/work_packages/schemas/10-20') {
@@ -2103,6 +2105,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
   const address = 'openproject-watcher@example.test';
   const remote = { _type: 'User', id: 23, email: address, _links: { self: { href: '/api/v3/users/23' } } };
   writablePackage = { id: 41, subject: 'Watched work', _links: { watchers: { href: '/api/v3/work_packages/41/watchers' } } };
+  secondWatchedPackage = { id: 42, subject: 'Other work', _links: { watchers: { href: '/api/v3/work_packages/42/watchers' } } };
   openProjectWatchers = [];
   const card = () => db.findOne('cards', { listId, syncExternalId: '41' });
   try {
@@ -2119,7 +2122,7 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     }));
     expect(card()).toBeFalsy();
     openProjectWatchers = [];
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 2 });
     db.updateOne('cards', { _id: card()._id }, { $set: { watchers: ['local-watcher'] } });
     openProjectWatchers = [remote];
     const preview = (await call(page, 'previewListSync', listId)).preview;
@@ -2129,19 +2132,22 @@ test('OpenProject List Sync preserves local watchers and reconciles verified sou
     expect(JSON.stringify(preview)).not.toContain(address);
     expect(card().watchers).toEqual(['local-watcher']);
     const cardPreview = (await call(page, 'previewCardListSync', card()._id)).preview;
-    expect(cardPreview.items).toEqual(preview.items);
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
+    expect(cardPreview.items).toEqual(preview.items.filter(item => item.externalId === '41'));
+    expect(await call(page, 'syncCardNow', card()._id)).toMatchObject({ updated: 1, openProjectWatchersUpdated: 1 });
+    expect(db.findOne('cards', { listId, syncExternalId: '42' }).watchers || []).toEqual([]);
+    expect(await call(page, 'scopedSyncRunReports', 'card', card()._id)).toMatchObject([{ updated: 1 }]);
     expect(card()).toMatchObject({ watchers: ['local-watcher', user.id], openProjectSyncedWatcherIds: [user.id] });
     openProjectWatchers = null;
     expect((await call(page, 'previewListSync', listId)).preview.items).toEqual([]);
     await call(page, 'syncListNow', listId);
     expect(card().watchers).toEqual(['local-watcher', user.id]);
     openProjectWatchers = [];
-    expect((await call(page, 'previewListSync', listId)).preview.items).toEqual(preview.items);
+    expect((await call(page, 'previewListSync', listId)).preview.items).toEqual(cardPreview.items);
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectWatchersUpdated: 1 });
     expect(card()).toMatchObject({ watchers: ['local-watcher'], openProjectSyncedWatcherIds: [] });
   } finally {
     openProjectWatchers = undefined;
+    secondWatchedPackage = undefined;
     writablePackage = undefined;
     db.deleteMany('listSyncCredentials', { listId });
   }
@@ -2165,7 +2171,9 @@ test('OpenProject List Sync maps assignees to verified board members', async ({ 
     expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 1 });
     expect(card().members || []).toEqual([]);
     openProjectAssignee = assignee;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ openProjectPeopleUpdated: 1 });
+    const lanePreview = await call(page, 'previewSwimlaneListSync', card().swimlaneId);
+    expect(lanePreview[0].preview.items).toContainEqual(expect.objectContaining({ fields: ['members'] }));
+    expect(await call(page, 'syncSwimlaneNow', card().swimlaneId)).toMatchObject([{ updated: 1, openProjectPeopleUpdated: 1 }]);
     expect(card()).toMatchObject({ members: [user.id], openProjectSyncedMemberIds: [user.id] });
     openProjectAssignee = { ...assignee, email: undefined };
     await call(page, 'syncListNow', listId);
@@ -2554,7 +2562,8 @@ test('OpenProject List Sync mirrors visible time entries on the card', { tag: '@
     expect((await call(page, 'previewListSync', listId)).preview.items).toContainEqual(
       expect.objectContaining({ action: 'update', externalId: '1', fields: ['timeEntries'] }),
     );
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 1 });
+    expect(await call(page, 'syncCardNow', card._id)).toMatchObject({ updated: 1, timeEntriesUpdated: 1 });
+    expect(await call(page, 'syncListNow', listId)).toMatchObject({ timeEntriesUpdated: 0 });
     const [overflowReport] = await call(page, 'listSyncRunReports', listId);
     expect(overflowReport.coverage.source.rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ path: '/timeEntries', reason: 'converted', count: 500 }),

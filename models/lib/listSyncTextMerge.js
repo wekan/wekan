@@ -88,9 +88,12 @@ function syncTextSelector(card, boardId, listId) {
 const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS,
   'dueDate', 'startDate', 'reminderDate', 'dueComplete'];
 
+const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'jiraPeople', 'openProjectPeople',
+  'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries'];
+
 function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.writeBack && !source.issueDetails &&
-    (source.fields || ['title', 'description']).every(field => field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field)));
+    (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || (field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field))));
 }
 
 function selectSyncTextFields(tasks, fields) {
