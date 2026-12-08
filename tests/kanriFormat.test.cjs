@@ -261,7 +261,8 @@ async function main() {
     assert.match(creator, /planImportedLabels\(this\._tasks\(data\), LABEL_COLORS\)/, 'tag colors reach the board labels');
     assert.doesNotMatch(creator, /getLabel\(name, 'black'\)/, 'a colored label is found by its name');
     const collector = read('models/lib/externalExporters.js');
-    assert.match(collector, /c\.dueAt && c\.dueComplete \? \{ dueComplete: true \}/);
+    assert.match(collector, /: \(c\.dueAt && c\.dueComplete \? true : undefined\);/);
+    assert.match(collector, /dueComplete !== undefined \? \{ dueComplete \}/);
     assert.match(collector, /c\.color \? \{ color: c\.color \}/);
     const page = read('client/components/import/import.js');
     assert.match(read('models/lib/importSources.js'), /\{ key: 'kanri', name: 'Kanri'[,}]/); // the one list of sources

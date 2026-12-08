@@ -22,8 +22,10 @@ assert.equal((tigre[key].match(/PDF/g) || []).length, 2,
   'literal format appears in both warning and action');
 const jade = fs.readFileSync(path.join(root,
   'client/components/cards/attachments.jade'), 'utf8');
-assert.match(jade, /pdf-preview-error \{\{_ 'preview-pdf-not-supported' \}\}/,
-  'PDF attachment fallback displays this translation');
+assert.match(jade, /#pdf-viewer-slot\(data-fallback="\{\{_ 'preview-pdf-not-supported'\}\}"\)/,
+  'PDF attachment fallback receives this translation');
+const client = fs.readFileSync(path.join(root, 'client/components/cards/attachments.js'), 'utf8');
+assert.match(client, /fallback\.textContent = pdfSlot\.dataset\.fallback;/);
 const rows = JSON.parse(fs.readFileSync(path.join(root,
   'releases/translations/audited-corrections.json'), 'utf8'))
   .filter(row => row.locale === 'tig' && row.key === key);

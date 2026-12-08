@@ -46,7 +46,7 @@ firstGuard(scopedImport, 'importScoped');
 
 assert.match(scopedImport, /const userId = this\.userId;/,
   'importScoped captures the authenticated method user before awaiting');
-assert.match(scopedImport, /const safeDoc = sanitizeImported\(parsedFile\?\.document \?\? doc, 'scoped', this\);/);
+assert.match(scopedImport, /const safeDoc = sanitizeImported\(parsedFile\?\.document \?\? doc, 'scoped', this,\s*parsedFile \? undefined : scopedJiraImportPath\(doc\)\);/);
 assert.match(scopedImport, /scopedDoc = scopedExternalDocument\(safeDoc, \{/);
 assert.match(scopedImport, /new ScopedImporter\(target, scopedDoc, \{[^}]*\buserId,/,
   'the scoped importer receives sanitized data and the authenticated method user');

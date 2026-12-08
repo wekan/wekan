@@ -46,7 +46,7 @@ function offenders(css, ids) {
 test('no element a template starts hidden is shown by its own id rule', () => {
   const ids = new Set();
   for (const f of files.filter(f => f.endsWith('.jade'))) for (const id of hiddenIds(read(f))) ids.add(id);
-  assert.ok(ids.has('zip-viewer') && ids.has('rich-viewer') && ids.has('pdf-viewer'), 'the slideshow viewers are found');
+  assert.ok(ids.has('zip-viewer') && ids.has('rich-viewer') && ids.has('office-viewer'), 'the slideshow viewers are found');
   const css = files.filter(f => f.endsWith('.css')).map(read).join('\n');
   assert.deepEqual(offenders(css, ids), []);
 });

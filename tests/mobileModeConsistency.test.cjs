@@ -91,8 +91,8 @@ test('the list title shows whichever markup rendered it', () => {
   // carrying the .list-rotated class, expanded a plain one.
   assert.ok(/div\.list-rotated\s*\n\s*h2\.list-header-name/.test(listJade),
     'the collapsed branch wraps the title in a div.list-rotated');
-  assert.ok(/if collapsed[\s\S]*?else\s*\n(?:\s*\/\/-.*\n)*\s*a\.list-collapse-indicator[\s\S]*?\n\s*div\s*\n\s*h2\.list-header-name/.test(listJade),
-    'and the expanded branch wraps it in a plain div, after its own caret');
+  assert.ok(/if collapsed[\s\S]*?else\s*\n(?:\s*\/\/-.*\n)*\s*a\.list-collapse-indicator[\s\S]*?\n\s*\.list-header-title\s*\n\s*h2\.list-header-name/.test(listJade),
+    'and the expanded branch wraps it in the title div, after its own caret');
   const rule = /\.mobile-mode \.list-header > div:not\(\.list-rotated\)[^{]*\{([^}]*)\}/
     .exec(boardCss);
   assert.ok(rule, 'the wrapper must be dropped from the layout in mobile mode');

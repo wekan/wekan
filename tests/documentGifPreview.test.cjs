@@ -202,7 +202,8 @@ test('every document search query is board-authorized', () => {
 test('the browser renders the full office-open-xml-viewer, not a server GIF slideshow', () => {
   const jade = read('client/components/cards/attachments.jade');
   const client = read('client/components/cards/attachments.js');
-  assert.match(jade, /object#pdf-viewer\.hidden\(type="application\/pdf"\)/);
+  assert.match(jade, /#pdf-viewer-slot\(data-fallback=/);
+  assert.match(client, /const pdf = document\.createElement\('object'\);[\s\S]*?pdf\.type = 'application\/pdf';[\s\S]*?pdfSlot\.replaceChildren\(pdf\);/);
   assert.match(jade, /#office-viewer\.hidden/);
   assert.match(client, /openOfficeAttachment\(/);
   assert.doesNotMatch(jade, /document-gif-viewer|js-document-prev|js-document-next/);
