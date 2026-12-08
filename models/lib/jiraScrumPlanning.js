@@ -364,6 +364,7 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
   };
   const records = [];
+  const unresolvedSprintNames = new Set();
   for (const sprint of closed.values()) {
     const startedAt = sprint.startDate;
     const completedAt = sprint.completeDate || sprint.endDate;
@@ -383,7 +384,11 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
       const value = jiraValueAt(issue, 'sprint', at, { id: now.map(s => s.id).join(',') }, undefined, fields.sprint);
       if (value === undefined) return now.some(s => s.id === sprint.id);
       if (value.id !== undefined && value.id !== null && String(value.id).trim()) return sprintIdsOf(value).has(sprint.id);
-      return typeof value.name === 'string' && sprintByName.get(value.name.trim()) === sprint.id;
+      const name = typeof value.name === 'string' ? value.name.trim() : '';
+      if (!name) return false;
+      const id = sprintByName.get(name);
+      if (!id) unresolvedSprintNames.add(issue.key);
+      return id === sprint.id;
     };
     const row = (issue, at) => {
       const current = (issue.fields.status && issue.fields.status.name) || 'Imported';
@@ -419,6 +424,9 @@ function closedSprintRecords({ closed, sprints, issues, fields, settings, estima
       ? "is imported with its commitment and close rebuilt from the issues (partial): Jira's sprint report has no documented API"
       : 'is imported with partial snapshots: no imported issues establish its commitment or close';
     lost(`sprint/${sprint.id}`, `closed sprint "${sprint.name}" ${history}`);
+  }
+  if (unresolvedSprintNames.size) {
+    lost('issues/changelog/sprint', `Some Jira sprint names could not be matched to a single sprint (affected issues: ${unresolvedSprintNames.size}). Their historical membership remains partial.`);
   }
   return records;
 }

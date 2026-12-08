@@ -282,9 +282,14 @@ test('Jira reconstructs a name-only sprint change only for an unambiguous single
     makeIssue('TEST-2', '999', 'Release train'),
     makeIssue('TEST-3', null, 'Release train, Other sprint'),
   ] };
-  const snapshot = () => P.jiraScrumPlanning(raw).transfer.sprints.find(sprint => sprint._id === 'jira-sprint-32');
+  const plan = () => P.jiraScrumPlanning(raw);
+  const snapshot = () => plan().transfer.sprints.find(sprint => sprint._id === 'jira-sprint-32');
+  const unresolved = () => plan().losses.find(loss => loss.path === 'issues/changelog/sprint')?.reason;
   assert.deepEqual(snapshot().startSnapshot.cards.map(card => card.cardId), ['TEST-1']);
   assert.deepEqual(snapshot().closeSnapshot.cards, []);
+  assert.match(unresolved(), /affected issues: 1/);
+  assert.doesNotMatch(unresolved(), /Release train|TEST-3/);
   raw.jiraProjectSprints.push({ id: 33, name: closed.name, state: 'future' });
   assert.deepEqual(snapshot().startSnapshot.cards, []);
+  assert.match(unresolved(), /affected issues: 2/);
 });
