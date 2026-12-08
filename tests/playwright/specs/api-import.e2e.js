@@ -790,7 +790,8 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
               { title: 'Incident', href: '/api/v3/categories/4' }, { title: 'Review', href: '/api/v3/categories/5' },
             ] } },
             projectPhase: { writable: true, _links: { allowedValues: [{ title: 'Delivery', href: '/api/v3/project_phases/9' }] } },
-            targetVersions: { writable: true, _links: { allowedValues: versions.map((link, index) => ({ ...link, title: index ? 'Later' : 'Next' })) } },
+            targetVersions: { writable: true, _links: { allowedValues: versions.map((link, index) =>
+              ({ ...link, title: scope === 'card' ? 'Same version' : (index ? 'Later' : 'Next') })) } },
             type: { writable: true, _links: { allowedValues: [{ title: typeName, href: '/api/v3/types/3' }] } },
             priority: { writable: JSON.parse(body)._links?.type?.href === '/api/v3/types/3', _links: { allowedValues: [{ title: 'High', href: '/api/v3/priorities/4' }] } },
             ...(isMilestone && JSON.parse(body)._links?.type ? { date: { type: 'Date', writable: true } } : {}),
@@ -859,8 +860,10 @@ for (const scope of ['card', 'list']) test(`OpenProject API export sends only th
     const nextRelease = db.uid('next-release');
     const laterRelease = db.uid('later-release');
     if (scope === 'card') {
-      db.insertOne('scrumReleases', { _id: nextRelease, boardId: board.boardId, name: 'Next', state: 'planned' });
-      db.insertOne('scrumReleases', { _id: laterRelease, boardId: board.boardId, name: 'Later', state: 'planned' });
+      for (const [index, releaseId] of [nextRelease, laterRelease].entries()) {
+        db.insertOne('scrumReleases', { _id: releaseId, boardId: board.boardId, name: 'Same version', state: 'planned',
+          provenance: { system: 'openproject', projectId: url, recordId: versions[index].href.split('/').pop() } });
+      }
     }
     db.updateOne('cards', { _id: card._id }, { $set: {
       assignees: [assignee._id],

@@ -221,7 +221,10 @@ function exportWorkPayload(values = {}, { startDate, dueDate }) {
   let skipped = 0;
   for (const field of Object.keys(labelCollections)) {
     if (!Array.isArray(values[field]) || !values[field].length) continue;
-    if (values[field].every(OPENPROJECT_TEXT_FIELDS.priority.valid)) payload[field] = values[field];
+    if (values[field].every(value => OPENPROJECT_TEXT_FIELDS.priority.valid(value) ||
+        (field === 'targetVersions' && typeof value?.href === 'string' && labelCollections.targetVersions.path.test(value.href)))) {
+      payload[field] = values[field];
+    }
     else skipped += 1;
   }
   let automatic = false;
@@ -284,8 +287,8 @@ function allowedWorkLink(value, property, path, titleField = 'name') {
     ...(Array.isArray(links) ? links : []),
     ...(Array.isArray(embedded) ? embedded.map(item => ({ title: item?.[titleField], href: item?._links?.self?.href })) : []),
   ];
-  const matched = new Set(candidates.filter(link => link?.title === value &&
-    typeof link.href === 'string' && path.test(link.href)).map(link => link.href));
+  const matched = new Set(candidates.filter(link => typeof link?.href === 'string' && path.test(link.href) &&
+    (typeof value === 'string' ? link.title === value : link.href === value?.href)).map(link => link.href));
   return matched.size === 1 ? { href: matched.values().next().value } : undefined;
 }
 
@@ -300,8 +303,8 @@ function applyWorkField(body, field, value, schema) {
       return true;
     }
     if (single && value.length !== 1) return false;
-    const links = value.map(name => allowedWorkLink(name, schema?.[target], collection.path));
-    if (links.some(link => !link)) return false;
+    const links = value.map(reference => allowedWorkLink(reference, schema?.[target], collection.path));
+    if (links.some(link => !link) || new Set(links.map(link => link.href)).size !== links.length) return false;
     (body._links ||= {})[target] = single ? links[0] : links;
     return true;
   }

@@ -231,18 +231,23 @@ Meteor.methods({
     const releaseIds = includeReleases ? [...new Set(cards.flatMap(card => cardReleaseIds(card.scrum)))] : [];
     const releases = releaseIds.length ? await ScrumReleases.find({
       boardId, _id: { $in: releaseIds }, state: { $in: ['planned', 'released'] }, scrumImportPending: { $exists: false },
-    }, { fields: { name: 1 } }).fetchAsync() : [];
-    const releaseNames = new Map(releases.map(release => [release._id, release.name]));
+    }, { fields: { name: 1, provenance: 1 } }).fetchAsync() : [];
+    const releaseVersions = new Map(releases.map(({ _id, name, provenance }) => {
+      const recordId = provenance?.recordId;
+      const sameServer = provenance?.system === 'openproject' && provenance.projectId === clean.url;
+      return [_id, sameServer && /^[1-9]\d{0,15}$/.test(recordId)
+        ? { href: `/api/v3/versions/${recordId}` } : name];
+    }));
     const records = cards.map(card => ({
       cardId: card._id, title: card.title, description: card.description, startAt: card.startAt, dueAt: card.dueAt, dueComplete: card.dueComplete,
       parentId: card.parentId, parentIds: card.parentIds, cardDependencies: card.cardDependencies,
       ...(includeWorkFields ? { scalarFields: openProjectExportScalarFields(card, definitions),
         choiceFields: openProjectExportChoiceFields(card, definitions) } : {}),
-      ...(workMappings.size || includeLabels || releaseNames.size ? { workFields: {
+      ...(workMappings.size || includeLabels || releaseVersions.size ? { workFields: {
         ...openProjectExportLabelValues(card.labelIds?.map(id => labelsById.get(id))),
         ...openProjectExportWorkValues(card, workMappings),
         ...(includeReleases && cardReleaseIds(card.scrum).length ? {
-          targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseNames.get(id)).filter(Boolean))],
+          targetVersions: [...new Set(cardReleaseIds(card.scrum).map(id => releaseVersions.get(id)).filter(Boolean))],
         } : {}),
       } } : {}),
     }));

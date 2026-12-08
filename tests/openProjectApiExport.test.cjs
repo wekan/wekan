@@ -1092,3 +1092,27 @@ test('exports the source OpenProject author only when one user matches and the c
     assert.equal(result.skippedWorkFields, mode === 'accepted' ? undefined : 1);
   }
 });
+
+test('OpenProject API export uses an exact version reference only when the form allows it', async () => {
+  const { createOpenProjectWorkPackages } = await import('../models/lib/openProjectApiExport.js');
+  const choices = [
+    { title: 'Same release name', href: '/api/v3/versions/4' },
+    { title: 'Same release name', href: '/api/v3/versions/8' },
+  ];
+  for (const [value, expected] of [
+    [{ href: '/api/v3/versions/8' }, '/api/v3/versions/8'],
+    [{ href: '/api/v3/versions/9' }, undefined],
+    ['Same release name', undefined],
+  ]) {
+    const result = await createOpenProjectWorkPackages(credentials, '5', [
+      { cardId: 'one', title: 'First', workFields: { targetVersions: [value] } },
+    ], async (url, { body }) => {
+      if (url.endsWith('/form')) return { _type: 'Form', _embedded: { schema: {
+        targetVersions: { writable: true, _links: { allowedValues: choices } },
+      } } };
+      assert.deepEqual(body._links?.targetVersions, expected ? [{ href: expected }] : undefined);
+      return { _type: 'WorkPackage', id: 1 };
+    });
+    assert.equal(result.skippedWorkFields, expected ? undefined : 1);
+  }
+});
