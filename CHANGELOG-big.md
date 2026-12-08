@@ -383,6 +383,11 @@ API import and List Sync use the workspace collection when the first
 request to the older project collection returns HTTP 404 or 410. The
 remaining pages come from the same collection.
 
+[API export](https://github.com/wekan/wekan/commit/f1f7800fd6be587ce1bb34c91b5728ceec709e88)
+also supports workspace-scoped forms and work-package creation when the
+older project route returns HTTP 404, 405 or 410. Export stops on a
+transport failure so it cannot create a duplicate by retrying.
+
 </details>
 
 <details>
