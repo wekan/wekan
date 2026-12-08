@@ -453,6 +453,11 @@ Closed-sprint import can use current fields for unrestricted issues
 last updated at or before the sprint start or close. It checks each
 boundary separately and marks the rebuilt snapshots partial. Thanks to xet7.
 
+[Use Jira category change dates for sprint completion](https://github.com/wekan/wekan/commit/2632a6134fc0ce0e8106b4e9c3cc88b9e1f4a205).
+When a snapshot already includes an issue and lacks its historical
+status, Jira's category change date can establish whether it was done
+at the sprint boundary. Thanks to xet7.
+
 [Keep metadata-only Jira sprints through JSON transfer](https://github.com/wekan/wekan/commit/a542b6bf8661e796d5f8b26a7557594f32a848ab).
 WeKan’s Jira export records when a closed sprint has dates but no
 snapshots. Reimport preserves those dates and the existing card links.

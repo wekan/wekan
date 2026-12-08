@@ -121,8 +121,9 @@ Completed import, export and sync changes are recorded in the
     whether Jira supports multiline quote macros nested inside other quote
     macros before adding that combination.
 - **More Jira project records**: find independent evidence of commitments
-  and completion for sprint boundaries where issue timestamps and changelogs
-  cannot establish the historical state. Preserve other project-wide records.
+  and completion for sprint boundaries where issue timestamps, category
+  change dates, and changelogs cannot establish the historical state.
+  Preserve other project-wide records.
 - **Export to the service**: support more fields in both services. Verify Jira Cloud hierarchy export
   against a live project with levels above Epic.
 - **Sync more than a list**: add swimlane and single-card Sync targets,
