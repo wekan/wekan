@@ -91,12 +91,12 @@ const CORE_SYNC_FIELDS = ['title', 'description', 'spentTime', 'estimate', ...MA
 const SCOPED_DETAIL_FIELDS = ['notionPeople', 'teamworkPeople', 'jiraPeople', 'openProjectPeople',
   'openProjectResponsiblePeople', 'openProjectWatchers', 'timeEntries', 'comments', 'labels'];
 
-const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'kanboard', 'planka', 'trellolist', 'gitlab']);
+const SCOPED_WRITE_BACK_SOURCES = new Set(['jira', 'openproject', 'teamworkapi', 'kanboard', 'planka', 'trellolist', 'gitlab', 'mstodo']);
 
 function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
     (!source.writeBack || SCOPED_WRITE_BACK_SOURCES.has(source.type)) &&
-    (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || (field !== 'reminderDate' && CORE_SYNC_FIELDS.includes(field))));
+    (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field)));
 }
 
 function selectSyncTextFields(tasks, fields) {

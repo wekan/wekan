@@ -110,7 +110,7 @@ const SNAPSHOT_FIELDS = ['_id', 'boardId', 'listId', 'swimlaneId', 'title', 'des
 const PLANNING_SNAPSHOT_FIELDS = ['scrum', 'scrumRevision'];
 // Fields the direct path compares against its fetched snapshot before writing.
 const COMPARED_FIELDS = ['title', 'description', 'spentTime', 'archived', 'syncExternalId', 'syncSourceType',
-  'syncSourceKey', 'syncLastSource', 'dueAt', 'dueComplete', 'startAt', 'scrum', 'scrumRevision'];
+  'syncSourceKey', 'syncLastSource', 'dueAt', 'dueComplete', 'startAt', 'reminderAt', 'scrum', 'scrumRevision'];
 
 function durableSyncEligibility({ list, board, trigger, flags, ruleActionTypes, actorId }) {
   if (!['manual', 'scheduled'].includes(trigger)) return { eligible: false, reason: 'trigger' };
@@ -159,6 +159,7 @@ function buildListSyncSteps({ creations, updates, archives, fetched, current, es
     for (const field of COMPARED_FIELDS) if (Object.hasOwn(seen, field) && !same(stored[field], seen[field])) throw changed();
     if (withCustomFields && !same(stored.customFields, seen.customFields)) throw changed();
     const previous = snapshot(stored, withCustomFields, Object.hasOwn(seen, 'scrum'));
+    if (Object.hasOwn(seen, 'reminderAt') && stored.reminderAt !== undefined) previous.reminderAt = stored.reminderAt;
     if (scoped) {
       if (stored.swimlaneId !== seen.swimlaneId) throw changed();
       previous.deletedAt = null;

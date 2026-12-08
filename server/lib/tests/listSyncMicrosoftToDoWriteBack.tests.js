@@ -20,15 +20,18 @@ describe('List Sync Microsoft To Do write-back', function () {
     const as = work => DDP._CurrentMethodInvocation.withValue(context, work);
     const link = 'Linked:\n- Source: https://example.invalid/pump';
     const task = { id: 'T1', title: 'Pump', body: { contentType: 'html', content: 'Old notes' },
+      isReminderOn: false,
       dueDateTime: { dateTime: '2026-12-10T14:30:00', timeZone: 'UTC' },
       '@odata.etag': '"version-1"', status: 'notStarted', linkedResources: [
         { displayName: 'Source', webUrl: 'https://example.invalid/pump' },
       ] };
+    const other = { id: 'T2', title: 'Valve', status: 'notStarted', isReminderOn: false, '@odata.etag': '"version-1"' };
+    const remoteTasks = () => [...(task.removed ? [] : [{ ...task }]), { ...other }];
     const writes = [];
     const request = async (url, options) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith('/todo/lists')) return { value: [{ id: 'L1', displayName: 'Pumps' }] };
-      if (pathname.endsWith('/lists/L1/tasks')) return { value: task.removed ? [] : [{ ...task }] };
+      if (pathname.endsWith('/lists/L1/tasks')) return { value: remoteTasks() };
       assert.equal(pathname, '/v1.0/me/todo/lists/L1/tasks/T1');
       assert.equal(options.method, 'PATCH');
       assert.equal(options.headers['If-Match'], '"version-1"');
@@ -36,8 +39,8 @@ describe('List Sync Microsoft To Do write-back', function () {
       Object.assign(task, options.body);
       return { ...task };
     };
-    const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: task.removed ? [] : [{ ...task }] }] }) };
-    const run = () => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request } }));
+    const fetchers = { mstodo: async () => ({ mstodo: true, lists: [{ id: 'L1', displayName: 'Pumps', tasks: remoteTasks() }] }) };
+    const run = (options = {}) => as(async () => syncOneList(await Lists.findOneAsync(listId), { fetchers, writeBackIo: { request }, ...options }));
     const card = id => Cards.rawCollection().findOne({ boardId, syncExternalId: id });
     try {
       await Meteor.users.rawCollection().insertOne({ _id: actor, username: `mstodo-${actor}`, profile: {} });
@@ -46,20 +49,39 @@ describe('List Sync Microsoft To Do write-back', function () {
       await Swimlanes.rawCollection().insertOne({ _id: swimlaneId, boardId, title: 'Lane', archived: false, sort: 0 });
       await Lists.rawCollection().insertOne({ _id: listId, boardId, swimlaneId, title: 'Issues', archived: false, sort: 0 });
       await as(() => Meteor.server.method_handlers.setListSyncSource.apply(context, [listId, {
-        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description', 'dueDate'], writeBack: true, writeBackState: true,
+        type: 'mstodo', projectKey: 'L1', token: 'fixture', fields: ['title', 'description', 'dueDate', 'reminderDate'], writeBack: true, writeBackState: true,
       }]));
-      assert.equal((await run()).created, 1);
+      assert.equal((await run()).created, 2);
       const local = await card('T1');
       assert.equal(local.dueAt.toISOString(), '2026-12-10T14:30:00.000Z');
       const description = `a < b & c\nnext line\n\n${link}`;
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'New pump', description, dueAt: new Date('2026-12-11T16:45:00Z') } });
-      const updated = await run();
+      const unselected = await card('T2');
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: 'Unselected edit' } });
+      await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { reminderAt: new Date('2026-12-11T11:00:00Z') } });
+      const runCard = () => run({
+        targetCard: { cardId: local._id, externalId: local.syncExternalId, sourceKey: local.syncSourceKey },
+        assertConflictAccess: async () => null,
+      });
+      const updated = await runCard();
       assert.equal(updated.error, undefined, JSON.stringify(updated));
+      assert.equal(other.title, 'Valve');
+      assert.equal((await card('T2')).title, 'Unselected edit');
+      await Cards.rawCollection().updateOne({ _id: unselected._id }, { $set: { title: other.title } });
       assert.deepEqual(writes, [{ title: 'New pump', body: { contentType: 'html', content: 'a &lt; b &amp; c<br>next line' },
-        dueDateTime: { dateTime: '2026-12-11T16:45:00.000', timeZone: 'UTC' } }]);
-      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description, dueDate: '2026-12-11T16:45:00.000Z' });
+        dueDateTime: { dateTime: '2026-12-11T16:45:00.000', timeZone: 'UTC' }, isReminderOn: true,
+        reminderDateTime: { dateTime: '2026-12-11T11:00:00.000', timeZone: 'UTC' } }]);
+      assert.deepEqual((await card('T1')).syncLastSource, { title: 'New pump', description, dueDate: '2026-12-11T16:45:00.000Z', reminderDate: '2026-12-11T11:00:00.000Z' });
       assert.equal((await run()).error, undefined);
       assert.equal(writes.length, 1);
+      await Boards.rawCollection().updateOne({ _id: boardId }, { $set: { syncEffectsEnabled: true } });
+      task.isReminderOn = false;
+      const clearedReminder = await runCard();
+      assert.equal(clearedReminder.error, undefined, JSON.stringify(clearedReminder));
+      assert.equal(clearedReminder.durable, true);
+      assert.equal((await card('T1')).reminderAt ?? null, null);
+      assert.equal((await card('T1')).syncLastSource.reminderDate, '');
+      await Boards.rawCollection().updateOne({ _id: boardId }, { $set: { syncEffectsEnabled: false } });
       task.title = 'Microsoft edit';
       await Cards.rawCollection().updateOne({ _id: local._id }, { $set: { title: 'WeKan edit' } });
       assert.equal((await run()).conflicts[0].field, 'title');

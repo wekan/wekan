@@ -347,7 +347,7 @@ export async function writeBackToGoogleTasks({ list, source, sourceKey, credenti
   }
 }
 
-export async function writeBackToMicrosoftToDo({ list, source, sourceKey, credential, assertCurrent, msTodoLabelSnapshots, request = apiImportRequest }) {
+export async function writeBackToMicrosoftToDo({ list, source, sourceKey, credential, assertCurrent, msTodoLabelSnapshots, cardScope, request = apiImportRequest }) {
   if (source.type !== 'mstodo' || !source.writeBack || !source.writeBackSince) return;
   if (isSandstormServer()) throw new Error('Microsoft To Do Sync is not available in Sandstorm.');
   const raw = await fetchMicrosoftToDo(credential, source.projectKey, request);
@@ -362,7 +362,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
   const dates = microsoftTodoSyncDates(source.fields);
   addMicrosoftTodoSyncDates(raw, tasks, dates);
   const localDates = dates.map(({ local }) => local);
-  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey };
+  const scope = { boardId: list.boardId, listId: list._id, syncSourceKey: sourceKey, ...cardScope };
   const labelSince = source.msTodoLabelWriteBackSince;
   const sendLabels = msTodoLabelSnapshots && labelSince instanceof Date && source.fields?.includes('labels');
   const labelFields = sendLabels ? { labelIds: 1, msTodoLabelBaseline: 1 } : {};
@@ -457,7 +457,7 @@ export async function writeBackToMicrosoftToDo({ list, source, sourceKey, creden
       msTodoLabelSnapshots.set(card._id, { localIds, patch });
     }
   }
-  const stateSince = source.mstodoStateSince;
+  const stateSince = cardScope ? undefined : source.mstodoStateSince;
   const openStatuses = ['notStarted', 'inProgress', 'waitingOnOthers', 'deferred'];
   for (const card of stateSince ? cards : []) {
     if (writes >= MAX_WRITES_PER_RUN) break;

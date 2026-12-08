@@ -24,7 +24,7 @@ function describeSyncConflict(conflict, card, task, list, sourceKey, cards = [])
     const text = row => [row.title || '', row.description || ''].filter(Boolean).join('\n\n');
     return { ...conflict, duplicate: true, local: text(card), retained: text(group[0]), fingerprint };
   }
-  if (!['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'dueComplete'].includes(conflict.field) || !card || !task) return conflict;
+  if (!['title', 'description', 'spentTime', 'estimate', ...MAPPED_FIELDS, 'dueDate', 'startDate', 'reminderDate', 'dueComplete'].includes(conflict.field) || !card || !task) return conflict;
   const field = conflict.field;
   const local = card[field], incoming = task[field];
   const fingerprint = createHash('sha256').update(JSON.stringify([
