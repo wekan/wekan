@@ -1242,11 +1242,15 @@ test('Teamwork List Sync moves and detaches subtasks by stable parent task ID', 
     expect(card(72).parentIds).toEqual([firstParent]);
 
     task.parentTaskId = 74;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ created: 0, subtasksUpdated: 1 });
+    expect(await call(page, 'previewCardListSync', childId)).toMatchObject({
+      canApply: true, preview: { updated: 1, items: [{ externalId: '72', fields: ['subtasks'] }] },
+    });
+    expect(card(72).parentIds).toEqual([firstParent]);
+    expect(await call(page, 'syncCardNow', childId)).toMatchObject({ created: 0, updated: 1, subtasksUpdated: 1 });
     expect(card(72)).toMatchObject({ _id: childId, parentIds: [secondParent] });
 
     task.parentTaskId = 0;
-    expect(await call(page, 'syncListNow', listId)).toMatchObject({ subtasksUpdated: 1 });
+    expect(await call(page, 'syncSwimlaneNow', card(72).swimlaneId)).toMatchObject([{ updated: 1, subtasksUpdated: 1 }]);
     expect(card(72)).toMatchObject({ _id: childId, parentIds: [] });
   } finally {
     teamworkTasks = undefined;
@@ -1458,6 +1462,12 @@ test('Wrike List Sync uses stable task IDs and updates dates and completion', as
     const card = db.findOne('cards', { listId, syncExternalId: 'Task1' });
     const child = db.findOne('cards', { listId, syncExternalId: 'Task2' });
     expect(child.parentId).toBe(card._id);
+    records[1].superTaskIds = [];
+    expect(await call(page, 'syncCardNow', child._id)).toMatchObject({ updated: 1, subtasksUpdated: 1 });
+    expect(db.findOne('cards', { _id: child._id }).parentIds).toEqual([]);
+    records[1].superTaskIds = ['Task1'];
+    expect(await call(page, 'syncCardNow', child._id)).toMatchObject({ updated: 1, subtasksUpdated: 1 });
+    expect(db.findOne('cards', { _id: child._id }).parentId).toBe(card._id);
     await call(page, 'setListSyncSource', listId, { type: 'wrikeapi', url, projectKey: 'Folder1',
       token: 'wrike-test', fields: ['title', 'startDate', 'dueDate', 'dueComplete'] });
     records = [{ ...records[0], title: 'Release ready', status: 'Completed', dates: { type: 'Backlog' } }, { ...records[1], title: 'Updated child' }];

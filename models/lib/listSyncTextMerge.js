@@ -3,6 +3,7 @@ const { createHash } = require('node:crypto');
 const { MAPPED_FIELDS } = require('./listSyncTimeEstimates');
 const { sameOpenProjectDuration } = require('./openProjectDurations');
 const { exactFieldSelector } = require('./exactFieldSelector');
+const { SUBTASK_SYNC_SOURCES } = require('./apiSyncSources');
 
 // All workers protect the same first mapping, independent of cursor order.
 const compareSyncCardIds = (a, b) => a._id < b._id ? -1 : a._id > b._id ? 1 : 0;
@@ -97,9 +98,10 @@ function canApplyScopedSync(source) {
   return Boolean(source?.type && source.enabled !== false && !source.issueDetails &&
     (!source.writeBack || SCOPED_WRITE_BACK_SOURCES.has(source.type)) &&
     (source.fields || ['title', 'description']).every(field => SCOPED_DETAIL_FIELDS.includes(field) || CORE_SYNC_FIELDS.includes(field) ||
-      (source.type === 'googletasks' && ['subtasks', 'taskOrder'].includes(field)) ||
+      (field === 'subtasks' && SUBTASK_SYNC_SOURCES.includes(source.type)) ||
+      (source.type === 'googletasks' && field === 'taskOrder') ||
       (source.type === 'openproject' && field === 'openProjectHierarchy') ||
-      (['jira', 'openproject'].includes(source.type) && ['subtasks', 'dependencies'].includes(field)) ||
+      (['jira', 'openproject'].includes(source.type) && field === 'dependencies') ||
       (source.type === 'jira' && field === 'jiraVoterIdentities')));
 }
 

@@ -590,7 +590,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     return { error: 'This card no longer has a unique active Sync mapping in the list.' };
   }
 
-  const scopedSubtasks = Boolean(scoped && ['googletasks', 'jira', 'openproject'].includes(source.type) && source.fields?.includes('subtasks'));
+  const scopedSubtasks = Boolean(scoped && SUBTASK_SYNC_SOURCES.includes(source.type) && source.fields?.includes('subtasks'));
   const scopedDependencies = Boolean(scoped && ['jira', 'openproject'].includes(source.type) && source.fields?.includes('dependencies'));
   const scopedGoogleOrder = Boolean(scoped && source.type === 'googletasks' && source.fields?.includes('taskOrder'));
   const structureTasks = scopedSubtasks || scopedDependencies || scopedGoogleOrder ? parsed.tasks : undefined;
@@ -729,7 +729,7 @@ async function reconcileList(list, { fetchers = LIST_SYNC_FETCHERS, resolution, 
     const taskOrderUpdates = new Set();
     if (plan && scopedSubtasks) {
       await syncSubtasks({ list, sourceKey, tasks: structureTasks, cardScope: scopedCards,
-        googleTaskParentSince: source.googleTaskParentWriteBackSince, preserveMissing: true, dryRun: true,
+        googleTaskParentSince: source.googleTaskParentWriteBackSince, preserveMissing: source.type !== 'asana', dryRun: true,
         markChanged: id => subtaskUpdates.add(id) });
     }
     if (plan && scopedGoogleOrder) {
