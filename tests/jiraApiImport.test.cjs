@@ -278,6 +278,8 @@ test('Jira Cloud history follows complete pages only for unrestricted issues in 
     [issues[0], { key: 'OTHER-1' }]), /Unexpected Jira history/);
   const unavailable = await readJiraCloudIssueHistories(async () => { throw Object.assign(new Error('Forbidden'), { status: 403 }); }, 'DEMO', issues);
   assert.equal(unavailable[0].changelog, undefined);
+  assert.equal(unavailable[0].jiraHistoryUnavailable, true);
+  assert.equal(result[1].jiraHistoryUnavailable, true);
 });
 
 test('Jira API import includes complete history in all-fields and Comments imports, and limits Scrum-only history', async () => {
@@ -363,7 +365,7 @@ test('Jira project versions include releases with no issue assignments when Scru
     denied = true;
     const fallback = jiraScrumPlanning(await client.fetch(credentials, 'DEMO', request, ['scrum']));
     assert.deepEqual(fallback.transfer.releases.map(release => release.name), ['Current release']);
-    assert.equal(fallback.losses[0].path, 'jiraProjectVersions');
+    assert.ok(fallback.losses.some(loss => loss.path === 'jiraProjectVersions'));
   }
 });
 
@@ -475,5 +477,6 @@ test('Jira Data Center does not trust a history count with missing or repeated r
   const withHistory = histories => ({ ...issue, changelog: { startAt: 0, total: histories.length, histories } });
   const complete = withHistory([{ id: '1' }, { id: 2 }]);
   assert.deepEqual(completeJiraDataCenterHistories([complete, withHistory([{ id: '1' }, { id: 1 }]),
-    withHistory([{}]), { ...complete, changelog: { ...complete.changelog, total: 3 } }]), [complete, issue, issue, issue]);
+    withHistory([{}]), { ...complete, changelog: { ...complete.changelog, total: 3 } }]),
+  [complete, ...Array.from({ length: 3 }, () => ({ ...issue, jiraHistoryUnavailable: true }))]);
 });

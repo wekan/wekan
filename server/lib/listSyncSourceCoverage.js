@@ -10,7 +10,7 @@ const openProjectLinkedText = Object.keys(OPENPROJECT_TEXT_FIELDS).filter(field 
 const WRITABLE_FIELDS = new Set(['title', 'description', 'spentTime', 'estimate', 'originalEstimate', 'remainingEstimate', 'progress',
   'derivedStartDate', 'derivedDueDate', 'derivedEstimatedTime', 'derivedRemainingTime', 'allocatedTime', 'derivedPercentageDone', 'position',
   'scheduleManually', 'ignoreNonWorkingDays', 'readonly', 'hasProjectAttributes', 'duration', 'createdAt', 'updatedAt', 'displayId', ...openProjectLinkedText,
-  'sprint', 'releases', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
+  'sprint', 'releases', 'jiraHistory', 'dueDate', 'startDate', 'dependencies', 'subtasks', 'labels', 'comments', 'jiraVotes', ...Object.keys(JIRA_SYNC_TEXT_FIELDS), 'openProjectHierarchy']);
 const { jiraPlanningFields } = require('../../models/lib/jiraScrumPlanning');
 const mapped = (target, converted = false) => ({ target, converted });
 const unusedFallback = { reason: 'fallback' };
@@ -204,6 +204,13 @@ function describeSyncSourceCoverage(type, raw, fields, estimateMapping = null, t
       continue;
     }
     const rules = issueRules(type, issue, estimateMapping, timeMappings, selected, sprintField, markdown, raw.jiraStartDateFieldId);
+    if (type === 'jira') {
+      rules.jiraHistoryUnavailable = mapped('externalId');
+      if (selected.has('jiraHistory')) {
+        if (issue.jiraHistoryUnavailable === true) add(issuePath + '/changelog', 'unmapped', 'jiraHistory');
+        else if (Array.isArray(issue.changelog?.histories)) rules.changelog = mapped('jiraHistory', true);
+      }
+    }
     if (workPackages) {
       const plan = openProjectDetails?.planningByIssue?.get(String(issue.id));
       for (const [key, field] of [

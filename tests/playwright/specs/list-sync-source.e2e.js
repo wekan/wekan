@@ -2736,6 +2736,10 @@ test('Jira List Sync displays history and retains the last complete snapshot', a
       { ...event, author: { displayName: 'Wrong author' } },
       { ...event, id: Number(event.id) },
     ] };
+    const { preview } = await call(page, 'previewListSync', listId);
+    expect(preview.coverage.source.rows).toContainEqual({
+      path: '/issues/*/changelog', target: 'jiraHistory', reason: 'unmapped', count: 1,
+    });
     await call(page, 'syncListNow', listId);
     expect(card().jiraIssueHistory).toEqual(lastComplete);
     await page.evaluate(() => Popup.close());

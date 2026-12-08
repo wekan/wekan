@@ -218,3 +218,12 @@ test('OpenProject planning coverage follows resolved assignments and explicit cl
   assert.equal(row(result, path + 'sprint', 'unmapped').count, 1);
   assert.doesNotMatch(JSON.stringify(result), /Private/);
 });
+
+test('Jira history coverage reports unavailable changelogs without source details', () => {
+  const raw = { issues: [{ jiraHistoryUnavailable: true }, { changelog: { histories: [] } }] };
+  const path = '/issues/*/changelog';
+  const selected = report('jira', raw, ['jiraHistory']);
+  assert.deepEqual(row(selected, path, 'unmapped'), { path, target: 'jiraHistory', count: 1, reason: 'unmapped' });
+  assert.equal(row(selected, path, 'converted').count, 1);
+  assert.doesNotMatch(JSON.stringify(selected), /jiraHistoryUnavailable/);
+});

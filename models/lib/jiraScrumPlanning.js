@@ -131,6 +131,10 @@ function jiraScrumPlanning(data, { estimate = null, includeProjectPlanning = tru
   // Closed sprints, rebuilt from the issues (closedSprintRecords below).
   const closed = new Map();
   const lost = (path, reason) => losses.push({ path, reason });
+  const unavailableHistory = issues.filter(issue => issue.jiraHistoryUnavailable === true).length;
+  if (unavailableHistory) {
+    lost('issues/changelog', `Jira changelogs unavailable for imported issues (count: ${unavailableHistory}). Their historical sprint membership and estimates could not be reconstructed.`);
+  }
   const addRelease = version => {
     const id = String(version.id);
     if (releases.has(id)) return;
@@ -378,7 +382,8 @@ function closedSprintRecords({ closed, issues, fields, settings, estimate, lost,
     };
     const named = issues.filter(issue => issue.fields && fields.sprint
       && [].concat(issue.fields[fields.sprint] || []).map(parseJiraSprint).some(s => s && s.id === sprint.id));
-    const candidates = issues.filter(issue => issue.fields && (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }) !== undefined));
+    const candidates = issues.filter(issue => issue.fields && issue.jiraHistoryUnavailable !== true &&
+      (named.includes(issue) || jiraValueAt(issue, 'sprint', startedAt, { id: '' }) !== undefined));
     const startSnapshot = snapshot(startedAt, candidates.filter(issue => inSprintAt(issue, startedAt)));
     const closeSnapshot = snapshot(completedAt, candidates.filter(issue => inSprintAt(issue, completedAt)));
     records.push({ _id: sprintId(sprint.id), name: sprint.name, goal: sprint.goal, state: 'closed',

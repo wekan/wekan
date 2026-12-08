@@ -152,7 +152,7 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
   const result = [];
   for (const { changelog: _embeddedHistory, ...issue } of issues) {
     if (issue.fields?.security !== null) {
-      result.push(issue);
+      result.push({ ...issue, jiraHistoryUnavailable: true });
       continue;
     }
     try {
@@ -160,7 +160,7 @@ export async function readJiraCloudIssueHistories(get, projectKey, issues) {
       result.push({ ...issue, changelog: { histories } });
     } catch (error) {
       if (![403, 404].includes(error.status)) throw error;
-      result.push(issue);
+      result.push({ ...issue, jiraHistoryUnavailable: true });
     }
   }
   return result;
@@ -171,11 +171,11 @@ export function completeJiraDataCenterHistories(issues) {
     const { changelog, ...row } = issue;
     if (issue.fields?.security !== null || !Array.isArray(changelog?.histories) ||
         changelog.startAt !== 0 || changelog.total !== changelog.histories.length ||
-        changelog.histories.length > MAX_ISSUES) return row;
+        changelog.histories.length > MAX_ISSUES) return { ...row, jiraHistoryUnavailable: true };
     const ids = new Set();
     for (const record of changelog.histories) {
       const id = typeof record?.id === 'string' || Number.isSafeInteger(record?.id) ? String(record.id) : '';
-      if (!id || ids.has(id)) return row;
+      if (!id || ids.has(id)) return { ...row, jiraHistoryUnavailable: true };
       ids.add(id);
     }
     return issue;

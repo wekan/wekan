@@ -120,6 +120,8 @@ test('a closed sprint: committed at its start, done at its close, from the chang
     issue('A-4', doing, []),
     { key: 'A-5', fields: { created: '2026-09-10T00:00:00Z', status: doing, customfield_1: [sprint] } },
     { key: 'A-6', fields: { created: '2026-09-15T00:00:00Z', status: doing, customfield_1: [sprint] } },
+    { key: 'A-7', jiraHistoryUnavailable: true,
+      fields: { created: '2026-08-20T00:00:00Z', status: done, customfield_1: [sprint] } },
   ] });
   const closed = plan.transfer.sprints.find(s => s._id === 'jira-sprint-20');
   assert.equal(closed.state, 'closed');
@@ -132,6 +134,7 @@ test('a closed sprint: committed at its start, done at its close, from the chang
     'at the close: A-3 was taken out, A-2 was not done yet');
   assert.deepEqual(plan.transfer.cards.find(card => card._id === 'A-3').scrum.pastSprintIds, [closed._id]);
   assert.equal(closed.startSnapshot.partial, true, 'rebuilt, and says so');
+  assert.match(plan.losses.find(loss => loss.path === 'issues/changelog').reason, /count: 1/);
   assert.doesNotThrow(() => normalizeScrumTransfer(plan.transfer), 'a valid native transfer');
 });
 
