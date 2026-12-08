@@ -569,6 +569,33 @@ test('OpenProject status write-back uses a unique transition from the versioned 
   assert.equal(calls.length, 2);
 });
 
+test('OpenProject confirms a linked status collection choice through the versioned edit form', async () => {
+  const { openProjectWorkspaceResourceChoices } = await import('../models/lib/apiImport/openproject.js');
+  const status = { href: '/api/v3/statuses/4' };
+  const initial = { body: { _type: 'Form', _embedded: { schema: {
+    status: { writable: true, _links: { allowedValues: { href: '/api/v3/statuses' } } },
+  } } } };
+  const catalog = { body: { _type: 'Collection', total: 1, count: 1, _embedded: { elements: [
+    { _type: 'Status', id: 4, name: 'Ready', _links: { self: status } },
+  ] } } };
+  for (const allowed of [true, false]) {
+    const confirmed = allowed ? { body: { _type: 'Form', _embedded: {
+      validationErrors: {}, payload: { _links: { status } },
+    } } } : { status: 422 };
+    const { context, calls } = harness([initial, catalog, confirmed, {
+      body: { id: 41, subject: 'Independent edit', ...(allowed ? { _links: { status } } : {}) },
+    }], { openProjectWorkspaceResourceChoices });
+    const warning = await context.updateOpenProjectWorkPackage(config, { token: 'fixture' }, { id: 41, lockVersion: 7 },
+      { status: 'Ready', title: 'Independent edit' });
+    assert.deepEqual(calls.map(call => call.options.method || 'GET'), ['POST', 'GET', 'POST', 'PATCH']);
+    assert.deepEqual(JSON.parse(calls[3].options.body), {
+      lockVersion: 7, subject: 'Independent edit', ...(allowed ? { _links: { status } } : {}),
+    });
+    if (allowed) assert.equal(warning, undefined);
+    else assert.match(warning, /did not confirm the requested status transition/);
+  }
+});
+
 test('OpenProject priority write-back ignores choices outside the priority resource', async () => {
   const credential = { token: 'fixture' };
   const workPackage = { id: 41, lockVersion: 7 };

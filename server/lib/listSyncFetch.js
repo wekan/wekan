@@ -850,6 +850,7 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
     ['category', /^\/api\/v3\/categories\/[1-9]\d*$/],
     ['projectPhase', /^\/api\/v3\/project_phases\/[1-9]\d*$/],
   ].filter(([field]) => Object.hasOwn(fields, field));
+  let previewStatus = false;
   if (linkFields.length) {
     if (source.statusId || source.filterId || linkFields.some(([field]) =>
         !(['budget', 'category', 'projectPhase'].includes(field) && fields[field] === null) && (typeof fields[field] !== 'string' || !fields[field].trim()))) {
@@ -899,6 +900,15 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
         }
       }
       let embedded = property?._embedded?.allowedValues;
+      if (field === 'status' && property?.writable === true && links?.href === '/api/v3/statuses') {
+        const choices = await fetchJson(base + '/api/v3/statuses', { ...auth, Accept: 'application/hal+json' })
+          .then(({ body }) => openProjectWorkspaceResourceChoices(body, 'Status', 'statuses')).catch(() => undefined);
+        if (stillCurrent && !await stillCurrent()) return;
+        if (choices) {
+          embedded = choices;
+          previewStatus = true;
+        }
+      }
       if (field === 'priority' && property?.writable === true && links?.href === '/api/v3/priorities') {
         const choices = await fetchJson(base + '/api/v3/priorities', { ...auth, Accept: 'application/hal+json' })
           .then(({ body }) => openProjectPriorityChoices(body)).catch(() => undefined);
@@ -972,6 +982,23 @@ export async function updateOpenProjectWorkPackage(source, credential, workPacka
       (payload._links ||= {})[field] = link;
     } else {
       warnings.push('OpenProject did not allow this ' + field + ' assignment.');
+    }
+  }
+  const status = payload._links?.status;
+  if (previewStatus && status) {
+    // A name in the global catalog does not establish a workflow transition.
+    const form = await writeSyncJson(`${base}/api/v3/work_packages/${id}/form`, 'POST', auth, payload)
+      .catch(error => {
+        if (![400, 403, 422].includes(error.status)) throw error;
+        return null;
+      });
+    if (stillCurrent && !await stillCurrent()) return;
+    const { payload: preview, validationErrors } = form?._embedded || {};
+    if (form?._type !== 'Form' || preview?._links?.status?.href !== status.href ||
+        Object.keys(validationErrors || {}).length) {
+      delete payload._links.status;
+      if (!Object.keys(payload._links).length) delete payload._links;
+      warnings.push('OpenProject did not confirm the requested status transition.');
     }
   }
   const type = payload._links?.type;
