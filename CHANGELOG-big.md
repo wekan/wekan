@@ -115,6 +115,10 @@ This release fixes the following OpenProject integration issue:
 Import and List Sync verify the resource ID before using the workspace
 name in the card field. Both project and workspace link formats work.
 
+[Respect read-only OpenProject fields during List Sync write-back](https://github.com/wekan/wekan/commit/ec44fe51fd7fae2309e62eaa66da4514963e47a1).
+Sync still imports values for read-only WeKan fields. Write-back skips
+those fields while sending other selected changes. Thanks to xet7.
+
 [Fix OpenProject export with empty custom fields](https://github.com/wekan/wekan/commit/c6796fc23fdf153e69bb2b9347e7b7d0c5c56ec6).
 Empty custom field values no longer cause the OpenProject JSON export
 to fail, including after a custom date edit. Thanks to xet7.
