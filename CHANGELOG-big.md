@@ -132,6 +132,11 @@ The optional release creation setting creates project-only versions
 for assigned open Scrum releases and includes dates and notes when
 selected. The result reports created and skipped versions. Thanks to xet7.
 
+[Finalize locked and closed OpenProject versions after card export](https://github.com/wekan/wekan/commit/2dec60e26f5fe23fe6ab4ef837008568f01f9308).
+New versions stay open until OpenProject confirms the exported card
+assignments. Export reports any version status it could not apply.
+Thanks to xet7.
+
 [Export Scrum release assignments to OpenProject target versions](https://github.com/wekan/wekan/commit/d0486977a57d7289477e3f6cb71fe69bde8e9534).
 With Scrum settings selected, OpenProject API export matches a card's
 assigned releases against the destination's allowed versions. Cards
