@@ -161,6 +161,11 @@ boundaries and fields.
 provide the current names, goals and dates for sprints already assigned to
 imported issues. Dates present only on the issues are retained.
 
+[Numeric Jira sprint references](https://github.com/wekan/wekan/commit/25c37dc99fb52075cecf4d8b69599b25a38cceab)
+resolve against the project catalog during import and List Sync. Import
+also uses the resolved assignments in historical snapshots. Unrecognized
+references leave existing List Sync assignments intact.
+
 </details>
 
 <details>
