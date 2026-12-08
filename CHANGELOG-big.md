@@ -131,6 +131,11 @@ List Sync clears a budget, single category, or project phase when
 the edit form marks the link writable and optional. It reports skipped
 clears and sends other valid edits. Thanks to xet7.
 
+[Clear optional OpenProject progress during List Sync write-back](https://github.com/wekan/wekan/commit/9f038d24f0233c79a70d2981b677bf59abb99d95).
+Clearing a card's progress sends an empty value when the work package
+schema marks progress writable and optional. For required progress,
+Sync reports the skipped clear and sends other valid edits. Thanks to xet7.
+
 [Preserve OpenProject status and type from work package names](https://github.com/wekan/wekan/commit/dec3aa2d69b47c78a07948a41e7e92a64d04a8f4).
 Import and List Sync use the work package’s status and type names when
 the corresponding links lack titles. Import, JSON export, and List Sync
