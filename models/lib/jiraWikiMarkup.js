@@ -757,7 +757,20 @@ export function mapJiraAdfInlineMedia(node, visit) {
   return { ...node, content: node.content.map(child => mapJiraAdfInlineMedia(child, visit)) };
 }
 
-export const jiraAdfPanelTypes = Object.freeze(['info', 'note', 'tip', 'warning', 'success', 'error']);
+export const jiraAdfPanelTypes = Object.freeze(['info', 'note', 'tip', 'warning', 'success', 'error', 'custom']);
+const jiraAdfPanelOverrideKeys = ['panelColor', 'panelIcon', 'panelIconId', 'panelIconText'];
+
+export function jiraAdfPanelOverrides(attrs) {
+  const values = {};
+  for (const key of jiraAdfPanelOverrideKeys) {
+    if (!Object.hasOwn(attrs, key)) continue;
+    const value = attrs[key];
+    if (typeof value !== 'string' || value.length > 512 || !value.isWellFormed() || /[\x00-\x1f\x7f]/.test(value)) return null;
+    values[key] = value;
+  }
+  return values;
+}
+
 export const jiraAdfPanelBlocks = Object.freeze(['paragraph', 'heading', 'bulletList', 'orderedList']);
 
 const mediaMarker = Symbol();
@@ -831,7 +844,10 @@ function adfWithMarkdown(node, readText, alternateListMarker = false) {
   if (node.type === 'panel' && jiraAdfPanelTypes.includes(node.attrs?.panelType)) {
     const body = content.map(child => readText(child).replace(/^\n+|\n+$/g, '')).join('\n\n');
     const localId = validJiraAdfLocalId(node.attrs.localId) ? ` data-jira-panel-id="${encodeURIComponent(node.attrs.localId)}"` : '';
-    return { type: 'text', text: `\n<div data-jira-panel="${node.attrs.panelType}"${localId}>\n\n${body}\n\n</div>\n\n` };
+    const overrides = jiraAdfPanelOverrides(node.attrs);
+    const metadata = overrides && Object.keys(overrides).length
+      ? ` data-jira-panel-overrides="${encodeURIComponent(JSON.stringify(overrides))}"` : '';
+    return { type: 'text', text: `\n<div data-jira-panel="${node.attrs.panelType}"${localId}${metadata}>\n\n${body}\n\n</div>\n\n` };
   }
   if (node.type === 'expand') {
     const title = jiraAdfExpandTitle(node.attrs);

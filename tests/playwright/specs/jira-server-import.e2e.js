@@ -46,7 +46,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
       { type: 'paragraph', content: [{ type: 'text', text: 'Read before deploying', marks: [{ type: 'strong' }] }] },
     ] }, { type: 'expand', attrs: { title: 'Deployment notes', localId: 'deploy-details' }, content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'Verify the rollout', marks: [{ type: 'strong' }] }] },
-      { type: 'panel', attrs: { panelType: 'tip', localId: 'tip-panel' }, content: [
+      { type: 'panel', attrs: { panelType: 'custom', localId: 'custom-panel', panelColor: '#deebff' }, content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Deploy in stages' }] },
       ] },
       { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pause at each gate' }] }] },
@@ -82,7 +82,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     const board = db.findOne('boards', { _id: boardId });
     const card = db.findOne('cards', { boardId });
     expect(card.description).toContain('<div data-jira-panel="warning">');
-    expect(card.description).toContain('<div data-jira-panel="tip" data-jira-panel-id="tip-panel">');
+    expect(card.description).toContain('<div data-jira-panel="custom" data-jira-panel-id="custom-panel" data-jira-panel-overrides=');
     expect(card.description).toContain('<details data-jira-expand="true" data-jira-expand-id="deploy-details">');
     expect(card.description).toContain('<details data-jira-expand="nested" data-jira-expand-id="table-details">');
     expect(card.description).toContain('<div data-jira-adf-table=');
@@ -117,7 +117,7 @@ test('Jira Cloud imports additional list paragraphs and code inside one list ite
     await details.locator('summary').click();
     await expect(details.locator('strong')).toHaveText('Verify the rollout');
     await expect(details.locator('strong')).toBeVisible();
-    await expect(details.locator('[data-jira-panel="tip"]')).toHaveText('Deploy in stages');
+    await expect(details.locator('[data-jira-panel="custom"]')).toHaveText('Deploy in stages');
     await expect(details.locator('blockquote')).toHaveText('Pause at each gate');
     await details.locator('summary').press('Enter');
     await expect(details.locator('strong')).toBeHidden();

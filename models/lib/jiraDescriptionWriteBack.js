@@ -2,7 +2,7 @@
 
 const {
   jiraAdfDateIso, jiraAdfStatusAttributes, jiraAdfMentionAttributes, jiraAdfMentionFallback,
-  jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes,
+  jiraAdfEmojiAttributes, jiraAdfExpandTitle, validJiraAdfLocalId, jiraAdfMediaBlock, jiraAdfPanelTypes, jiraAdfPanelOverrides,
   jiraAdfPanelBlocks, jiraAdfTableAttributes, jiraAdfTableHasHeader, jiraAdfTableMarker, jiraAdfTableGrid, jiraAdfCellMarker, jiraAdfInlineMedia, mapJiraAdfInlineMedia, jiraCodeMacroLanguage,
   jiraCompactLiteralLanguage, JIRA_WIKI_LITERAL_BLOCK, JIRA_WIKI_INLINE_LITERAL, decodeJiraWikiAnchor, jiraWikiIssueAnchorTarget, jiraWikiColor, JIRA_WIKI_COLOR_MAX_DEPTH,
 } = require('./jiraWikiMarkup');
@@ -61,6 +61,19 @@ function readLocalIdAttribute(encodedId) {
   }
   if (!validJiraAdfLocalId(localId) || encodeURIComponent(localId) !== encodedId) unsupported();
   return { localId };
+}
+
+function readPanelOverrides(encoded) {
+  if (encoded === undefined) return {};
+  let attrs;
+  try {
+    attrs = JSON.parse(decodeURIComponent(encoded));
+  } catch {
+    unsupported();
+  }
+  const overrides = attrs && jiraAdfPanelOverrides(attrs);
+  if (!overrides || !Object.keys(overrides).length || encodeURIComponent(JSON.stringify(overrides)) !== encoded) unsupported();
+  return overrides;
 }
 
 // Replacing a structured description with only its readable text would lose
@@ -127,8 +140,11 @@ function assertEditableBlock(block, inlineCards, inTableCell = false) {
   } else if (block?.type === 'rule') {
     if (block.attrs || block.marks || block.content) unsupported();
   } else if (block?.type === 'panel') {
-    if (!jiraAdfPanelTypes.includes(block.attrs?.panelType) ||
-        Object.keys(block.attrs).some(key => key !== 'panelType' && (key !== 'localId' || !validJiraAdfLocalId(block.attrs.localId))) ||
+    const attrs = block.attrs;
+    const overrides = attrs && jiraAdfPanelOverrides(attrs);
+    if (!jiraAdfPanelTypes.includes(attrs?.panelType) || !overrides ||
+        Object.keys(attrs).some(key => key !== 'panelType' && !Object.hasOwn(overrides, key) &&
+          (key !== 'localId' || !validJiraAdfLocalId(attrs.localId))) ||
         block.marks?.length || !Array.isArray(block.content) || !block.content.length ||
         block.content.some(child => !jiraAdfPanelBlocks.includes(child?.type))) unsupported();
     for (const child of block.content) assertEditableBlock(child, inlineCards);
@@ -533,13 +549,13 @@ function markdownToAdf(markdown, { wiki = false, inlineCards, rootMedia = [], me
       const colorBlock = wiki && token.type === 'html_block' &&
         /^<!-- jira-color-block:(\S+) -->$/.exec(token.content.trim());
       const cloudPanel = !wiki && !endType && token.type === 'html_block' &&
-        /^<div data-jira-panel="([a-z]+)"(?: data-jira-panel-id="([^"<>\s]+)")?>$/.exec(token.content.trim());
+        /^<div data-jira-panel="([a-z]+)"(?: data-jira-panel-id="([^"<>\s]+)")?(?: data-jira-panel-overrides="([^"<>\s]+)")?>$/.exec(token.content.trim());
       if (cloudPanel) {
         const panelType = cloudPanel[1];
         if (!jiraAdfPanelTypes.includes(panelType)) unsupported();
         const body = readBlocks('jira_cloud_panel_close');
         if (!body.length || body.some(child => !jiraAdfPanelBlocks.includes(child.type))) unsupported();
-        content.push({ type: 'panel', attrs: { panelType, ...readLocalIdAttribute(cloudPanel[2]) }, content: body });
+        content.push({ type: 'panel', attrs: { panelType, ...readLocalIdAttribute(cloudPanel[2]), ...readPanelOverrides(cloudPanel[3]) }, content: body });
       } else if (endType === 'jira_cloud_panel_close' && token.type === 'html_block' &&
           token.content.trim() === '</div>') {
         return content;
@@ -711,6 +727,13 @@ function jiraCloudDescription(markdown, previous, { mediaReferencesAsText = fals
         ? [[child.type, child.attrs.localId], ...localNodeIds(child)] : localNodeIds(child));
     const previousLocalNodeIds = localNodeIds(previous);
     if (JSON.stringify(previousLocalNodeIds) !== JSON.stringify(localNodeIds(doc))) unsupported();
+    const panelFormats = node => (node?.content || []).flatMap(child => {
+      const overrides = child.type === 'panel' && jiraAdfPanelOverrides(child.attrs);
+      const descendants = panelFormats(child);
+      return overrides && (child.attrs.panelType === 'custom' || Object.keys(overrides).length)
+        ? [[child.attrs.panelType, overrides], ...descendants] : descendants;
+    });
+    if (JSON.stringify(panelFormats(previous)) !== JSON.stringify(panelFormats(doc))) unsupported();
     const previousMarkers = tableMarkers(previous);
     if (previousMarkers.some(markers => markers.some(Boolean)) &&
         JSON.stringify(previousMarkers) !== JSON.stringify(tableMarkers(doc))) unsupported();
