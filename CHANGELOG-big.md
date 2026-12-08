@@ -137,6 +137,10 @@ New versions stay open until OpenProject confirms the exported card
 assignments. Export reports any version status it could not apply.
 Thanks to xet7.
 
+[Optionally preserve sharing for exported OpenProject versions](https://github.com/wekan/wekan/commit/cd34937b717ce75e31198bff538dc87a91f6b296).
+New versions use project-only sharing by default. Keep Visibility copies
+the source sharing mode when the destination confirms it. Thanks to xet7.
+
 [Export Scrum release assignments to OpenProject target versions](https://github.com/wekan/wekan/commit/d0486977a57d7289477e3f6cb71fe69bde8e9534).
 With Scrum settings selected, OpenProject API export matches a card's
 assigned releases against the destination's allowed versions. Cards
