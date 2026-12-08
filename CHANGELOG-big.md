@@ -107,9 +107,9 @@ packages, and can sync watchers to verified board members. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
-Card and swimlane Sync can use a separate server or project for linked
-cards of the same provider. Jira and OpenProject release dates and status
-can sync in both directions.
+Card and swimlane Sync can use the provider, server and project linked
+to a card, including on lists with no Sync source. Jira and OpenProject
+release dates and status can sync in both directions.
 
 This release adds the following OpenProject List Sync improvement:
 
@@ -199,6 +199,11 @@ list credential.
 Board admins can select another server or project already linked to cards
 in the scope when it uses the list's provider. The scope uses its own
 credential and updates cards linked to that connection.
+
+[Allow scoped Sync with different or unconfigured list providers](https://github.com/wekan/wekan/commit/a76c23e722543cb1c0a52c89594746ddbaad4a7f).
+A board admin can pick the source of a linked card even when its list uses a
+different provider or has no Sync source. The scope has its own credential
+and settings for the selected provider.
 
 [Sync provider people and time entries within a card or swimlane](https://github.com/wekan/wekan/commit/b2d3eecd126525138761cba12753341d6eea5142).
 Manual scoped Sync can apply verified-member changes from Jira,

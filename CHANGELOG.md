@@ -15,9 +15,9 @@ packages, and can sync watchers to verified board members. **Jira** API
 export skips descriptions, due dates and labels when the create form
 disallows them. **Jira List Sync** preserves project components
 without issue assignments and matches assignees to verified board members.
-Card and swimlane Sync can use a separate server or project for linked
-cards of the same provider. Jira and OpenProject release dates and status
-can sync in both directions.
+Card and swimlane Sync can use the provider, server and project linked
+to a card, including on lists with no Sync source. Jira and OpenProject
+release dates and status can sync in both directions.
 
 [All changes so far](CHANGELOG-big.md#upcoming-wekan--release)
 
