@@ -1234,3 +1234,23 @@ test('OpenProject workspace descriptions honor the Description selection', async
     assert.equal(parseOpenProject(pruneImportDocument(exported, ['title'], 'openproject')).board.description, undefined);
   }
 });
+
+test('OpenProject reads status and type resources only for work packages without names', async () => {
+  const { readOpenProjectLinkTitles } = await import('../models/lib/apiImport/openproject.js');
+  const { parseOpenProject } = await import('../models/lib/externalParsers.js');
+  const links = { status: { href: '/api/v3/statuses/4' }, type: { href: '/api/v3/types/2' } };
+  const named = { id: 1, status: 'Ready', type: 'Feature', _links: links };
+  const read = async href => {
+    assert.equal(href, links.status.href);
+    return { _type: 'Status', id: 4, name: 'Current status', _links: { self: { href } } };
+  };
+  const rows = await readOpenProjectLinkTitles(read, [named, { id: 2, type: 'Feature', _links: links }], ['status', 'type']);
+  const { tasks } = parseOpenProject({ elements: rows });
+  assert.equal(tasks[0].column_name, 'Ready');
+  assert.equal(tasks[1].column_name, 'Current status');
+  assert.deepEqual(tasks.map(task => task.tags), [['Feature'], ['Feature']]);
+  assert.deepEqual(rows[0]._links, links);
+  assert.equal(rows[1]._links.status.title, 'Current status');
+  assert.deepEqual(await readOpenProjectLinkTitles(() => assert.fail('Unexpected resource lookup'),
+    [named], ['status', 'type']), [named]);
+});

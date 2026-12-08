@@ -369,6 +369,9 @@ export async function readOpenProjectLinkTitles(get, workPackages, fields) {
     if (!links) return workPackage;
     const updated = { ...links };
     for (const [field, resource] of resources) {
+      // The parser already has the display name for these two API properties.
+      if ((field === 'status' || field === 'type') &&
+          openProjectDurations.OPENPROJECT_TEXT_FIELDS[field].valid(workPackage[field])) continue;
       if (resource.many) {
         if (Array.isArray(links[field])) updated[field] = links[field].map(link => visit(link, resource));
       } else if (links[field] && (field !== 'category' || !Object.hasOwn(links, 'categories'))) {
